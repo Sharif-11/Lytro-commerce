@@ -113,6 +113,33 @@ export class CreatedShopRepository {
       .where(eq(operatorCreatedShops.tenantId, tenantId));
   }
 
+  /**
+   * CS-9, CS-10, CS-11: what the shop's public pages read: both safeguards and whether opens are counted, all off once
+   * the seller first signed in, and for a shop that signed up by itself.
+   */
+  async publicFlags(
+    db: Executor,
+    tenantId: string,
+  ): Promise<{ ordersPaused: boolean; hiddenFromSearch: boolean; countsOpens: boolean }> {
+    const [row] = await db
+      .select({
+        ordersPaused: operatorCreatedShops.ordersPaused,
+        hiddenFromSearch: operatorCreatedShops.hiddenFromSearch,
+        sellerSignedInAt: operatorCreatedShops.sellerSignedInAt,
+      })
+      .from(operatorCreatedShops)
+      .where(eq(operatorCreatedShops.tenantId, tenantId))
+      .limit(1);
+    if (!row || row.sellerSignedInAt !== null) {
+      return { ordersPaused: false, hiddenFromSearch: false, countsOpens: false };
+    }
+    return {
+      ordersPaused: row.ordersPaused,
+      hiddenFromSearch: row.hiddenFromSearch,
+      countsOpens: true,
+    };
+  }
+
   /** CS-11: the storefront was opened once more before the seller's first sign-in. */
   async countOpen(db: Executor, tenantId: string): Promise<void> {
     await db

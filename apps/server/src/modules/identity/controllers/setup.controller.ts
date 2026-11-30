@@ -2,7 +2,12 @@ import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } fr
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
-import { setupEnterSchema, type SetupEnterInput } from '@lytronix/validators';
+import {
+  MediaKind,
+  MediaPurpose,
+  setupEnterSchema,
+  type SetupEnterInput,
+} from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import { AllowPendingPassword } from '../../../common/decorators/allow-pending-password';
@@ -19,6 +24,8 @@ import type { SessionRecord } from '../ports/session-store';
 import { HandoverSteps } from '../services/handover-steps';
 import { SessionService } from '../services/session.service';
 
+const WELCOME_PHOTOS = 5;
+
 class SetupEnterDto extends createZodDto(setupEnterSchema) {}
 
 const setupEnteredSchema = z.object({
@@ -33,6 +40,8 @@ const handoverWelcomeSchema = z.object({
   shopName: z.string(),
   slug: z.string(),
   logo: imageViewSchema.nullable(),
+  // The shop's newest product photos, up to five thumbnails, beside the "+N" of the rest.
+  photos: z.array(z.string()),
   productCount: z.number(),
   categoryCount: z.number(),
   // CS-8: the terms come with the first password, for a shop Lytro created whose seller has not taken them yet.
@@ -44,6 +53,7 @@ interface HandoverWelcome {
   shopName: string;
   slug: string;
   logo: ImageView | null;
+  photos: string[];
   productCount: number;
   categoryCount: number;
   termsOwed: boolean;
@@ -119,6 +129,11 @@ export class SetupController {
     if (tenantId === null) throw new ApiError('not_found', 'NotCreatedByLytro', {});
     const facts = await this.handover.welcomeOf(request.session);
     if (facts === null) throw new ApiError('not_found', 'NotCreatedByLytro', {});
-    return { ...facts, logo: await this.media.logoOf(tenantId) };
+    const recent = await this.media.list(tenantId, { kind: MediaKind.Image, page: 1, limit: 20 });
+    const photos = recent.media
+      .filter((each) => each.purpose === MediaPurpose.ProductImage && each.urls !== null)
+      .slice(0, WELCOME_PHOTOS)
+      .map((each) => each.urls?.thumbnail ?? '');
+    return { ...facts, logo: await this.media.logoOf(tenantId), photos };
   }
 }

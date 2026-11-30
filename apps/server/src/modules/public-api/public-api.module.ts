@@ -1,3 +1,5 @@
+import { DrizzleCreatedShopPublicFlags } from '../../database/adapters/created-shops.adapter';
+import { CREATED_SHOP_PUBLIC_FLAGS } from './tokens';
 import { Module } from '@nestjs/common';
 import { ClientIp } from '../../common/client-ip';
 import { apiOrigin, mainOrigin } from '../../common/shop-address';
@@ -128,6 +130,7 @@ import {
     PublicPaymentMethodsController,
   ],
   providers: [
+    { provide: CREATED_SHOP_PUBLIC_FLAGS, useClass: DrizzleCreatedShopPublicFlags },
     { provide: API_KEY_STORE, useClass: DrizzleApiKeyStore },
     { provide: API_USAGE_STORE, useClass: DrizzleApiUsageStore },
     { provide: API_CLOCK, useValue: (): Date => new Date() },

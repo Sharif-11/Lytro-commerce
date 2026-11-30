@@ -13,6 +13,7 @@ import {
 } from '@lytronix/db';
 import { IdentityKind } from '@lytronix/validators';
 import type { CreatedShopsStore } from '../../modules/team/ports/created-shops-store';
+import type { CreatedShopPublicFlags } from '../../modules/public-api/ports/created-shop-flags';
 import type {
   CreatedShopGate,
   CreatedShopStanding,
@@ -162,5 +163,24 @@ export class DrizzleCreatedShopsStore implements CreatedShopsStore {
 
   markHandedOver(tx: Transaction, tenantId: string, at: Date): Promise<void> {
     return this.shops.markHandedOver(tx, tenantId, at);
+  }
+}
+
+/** OPERATOR-CREATED-SHOPS-PLAN CS-9 to CS-11: the safeguards a shop's public pages and orders read. */
+@Injectable()
+export class DrizzleCreatedShopPublicFlags implements CreatedShopPublicFlags {
+  constructor(
+    @Inject(DatabaseService) private readonly database: Pick<DatabaseService, 'handle'>,
+    @Inject(CreatedShopRepository) private readonly shops: CreatedShopRepository,
+  ) {}
+
+  flags(
+    tenantId: string,
+  ): Promise<{ ordersPaused: boolean; hiddenFromSearch: boolean; countsOpens: boolean }> {
+    return this.shops.publicFlags(this.database.handle.db, tenantId);
+  }
+
+  countOpen(tenantId: string): Promise<void> {
+    return this.shops.countOpen(this.database.handle.db, tenantId);
   }
 }

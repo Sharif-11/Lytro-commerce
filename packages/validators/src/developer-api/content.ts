@@ -249,6 +249,10 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       slug: 'megh',
       // PAYG fair use (PF-13): true while a pay-as-you-go shop waits for its first top-up.
       paused: false,
+      // OPERATOR-CREATED-SHOPS-PLAN CS-10, CS-9, CS-11: a shop Lytro created, before its seller first signs in.
+      ordersPaused: false,
+      hiddenFromSearch: false,
+      countsOpens: false,
       metaPixelId: null,
       brand: null,
       logo: LOGO,

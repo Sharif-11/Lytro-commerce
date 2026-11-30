@@ -2,7 +2,9 @@ import {
   applyDecorators,
   Controller,
   Get,
+  HttpCode,
   Inject,
+  Post,
   Query,
   Req,
   Res,
@@ -27,6 +29,9 @@ import { MediaService } from '../../media/services/media.service';
 import { StorefrontDesignService } from '../../storefront-design/services/storefront-design.service';
 import { TenantService } from '../../tenancy/services/tenant.service';
 import { PublicKeyGuard, type PublicApiRequest } from '../guards/public-key.guard';
+import { OkDto } from '../../../common/dto/ok.dto';
+import type { CreatedShopPublicFlags } from '../ports/created-shop-flags';
+import { CREATED_SHOP_PUBLIC_FLAGS } from '../tokens';
 import { AdTrackingService } from '../services/ad-tracking.service';
 import type { PublicShopView } from '../types/public-api';
 
@@ -38,6 +43,11 @@ const publicShopViewSchema = z.object({
   name: z.string(),
   // PYG-25 (PF-13, PF-35): a pay-as-you-go shop's storefront paused until it activates.
   paused: z.boolean(),
+  // OPERATOR-CREATED-SHOPS-PLAN CS-10, CS-9, CS-11: a shop Lytro created, until its seller first signs in: ordering
+  // says "শিগগিরই অর্ডার নেওয়া শুরু হবে", search engines are told not to list it, and its opens are counted.
+  ordersPaused: z.boolean(),
+  hiddenFromSearch: z.boolean(),
+  countsOpens: z.boolean(),
   slug: z.string(),
   metaPixelId: z.string().nullable(),
   // BRN-07: the shop's own identity as tokens, for the storefront and the shop's own site; null for Lytro's default.
@@ -94,6 +104,7 @@ export class PublicShopController {
     @Inject(DeliveryZoneService) private readonly zones: DeliveryZoneService,
     @Inject(StorefrontDesignService) private readonly designs: StorefrontDesignService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
+    @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
   ) {}
 
   @Get()
@@ -125,10 +136,14 @@ export class PublicShopController {
     // PYG-29 (PF-15, PF-40, PFQ-4): a pay-as-you-go storefront shows no direct contact -- its address and Facebook page
     // stay -- so the shop can't be used as a catalogue only.
     const hidden = contactHidden(fairUseOn, shop.row.state);
+    const created = await this.createdShops.flags(tenantId);
     return {
       name: shop.row.shopName,
       // PYG-25 (PF-13, PF-35): its storefront shows "শিগগিরই আবার চালু হচ্ছে" until it activates.
       paused: storefrontPaused(fairUseOn, shop.row),
+      ordersPaused: created.ordersPaused,
+      hiddenFromSearch: created.hiddenFromSearch,
+      countsOpens: created.countsOpens,
       slug: shop.row.slug,
       metaPixelId: await this.adTracking.pixelOf(tenantId),
       brand: await this.brand.live(tenantId),
@@ -154,5 +169,23 @@ export class PublicShopController {
       })),
       extraDeliveryChargePerKg: delivery.extraDeliveryChargePerKg,
     };
+  }
+
+  @Post('opened')
+  @HttpCode(200)
+  @ServedWhilePaused()
+  @ResponseMessage('Success')
+  @ApiOperation({
+    summary:
+      "Counts one opening of a shop Lytro created, before its seller's first sign-in, for the console's list; nothing for any other shop (CS-11)",
+  })
+  @ZodResponse({ type: OkDto })
+  async opened(@Req() request: PublicApiRequest): Promise<{ ok: true }> {
+    const shop = request.apiShop;
+    if (!shop) throw new Error('the public key guard names the shop');
+    if ((await this.createdShops.flags(shop.row.id)).countsOpens) {
+      await this.createdShops.countOpen(shop.row.id);
+    }
+    return { ok: true };
   }
 }
