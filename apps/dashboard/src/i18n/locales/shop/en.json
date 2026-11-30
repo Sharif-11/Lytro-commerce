@@ -1279,5 +1279,12 @@
   "ppBatchNoExpiry": "No expiry",
   "ppPartIn": "In stock",
   "ppPartOut": "Out of stock",
-  "ppSeeSerials": "See serials"
+  "ppSeeSerials": "See serials",
+  "ppInCombos": "In combos",
+  "ppInCombosN_one": "{{count}} combo: {{names}}",
+  "ppInCombosN_other": "{{count}} combos: {{names}}",
+  "oeCombos": "Combos",
+  "oeInCombos": "In combos",
+  "oeInCombosN_one": "{{count}}",
+  "oeInCombosN_other": "{{count}}"
 }

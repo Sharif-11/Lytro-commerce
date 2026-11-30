@@ -29,6 +29,7 @@ import {
   useCreateProduct,
   useDuplicateProduct,
   useProduct,
+  useProductCombos,
   useRemoveProduct,
   useSaveProduct,
 } from '@/api/products';
@@ -92,6 +93,7 @@ import { StockTag } from '@/views/products/product-row';
 import { StatusTag } from '@/components/ui/status-tag';
 import { ComboDeliveryCard, ComboOutBanners, ComboPartsCard, KindCard } from './combo-card';
 import { EditLead, SavedStock } from './edit-more';
+import { CombosSheet } from './combos-sheet';
 import { InCombosDialog } from './in-combos-dialog';
 import { combosIn } from './in-combos';
 import { ArchivedProduct } from './archived-product';
@@ -510,9 +512,12 @@ function ProductPage({
   const [firstSaved, setFirstSaved] = useState(false);
   const [quickZones, setQuickZones] = useState(false);
   // §7.50a: what the card can't hold, each in its own sheet from আরও সেটিংস.
-  const [editSheet, setEditSheet] = useState<'options' | 'offers' | 'addOns' | 'parts' | null>(
-    null,
-  );
+  const [editSheet, setEditSheet] = useState<
+    'options' | 'offers' | 'addOns' | 'parts' | 'combos' | null
+  >(null);
+  // CMB-08 (§7.50a): the combos a saved product is a part of, for the কম্বো group's যে কম্বোতে আছে.
+  const holding = useProductCombos(product && !isCombo ? product.id : null);
+  const holdingCombos = holding.data?.combos ?? [];
   const [stockChange, setStockChange] = useState<{ reason: StockEditReason | null } | null>(null);
   const addOptions = useAddOptions();
   const delivery = useDeliverySettings();
@@ -1238,6 +1243,16 @@ function ProductPage({
                     onParts={() => {
                       setEditSheet('parts');
                     }}
+                    combos={
+                      holdingCombos.length > 0
+                        ? {
+                            count: holdingCombos.length,
+                            onOpen: () => {
+                              setEditSheet('combos');
+                            },
+                          }
+                        : null
+                    }
                   />
                 ) : null
               }
@@ -1705,6 +1720,13 @@ function ProductPage({
           onSheet={setStockSheet}
         />
       ) : null}
+      <CombosSheet
+        open={editSheet === 'combos'}
+        combos={holdingCombos}
+        onClose={() => {
+          setEditSheet(null);
+        }}
+      />
       <SavedSheet
         product={justSaved}
         first={firstSaved}

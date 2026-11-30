@@ -1279,5 +1279,12 @@
   "ppBatchNoExpiry": "মেয়াদ নেই",
   "ppPartIn": "স্টকে আছে",
   "ppPartOut": "স্টক শেষ",
-  "ppSeeSerials": "সিরিয়াল দেখুন"
+  "ppSeeSerials": "সিরিয়াল দেখুন",
+  "ppInCombos": "কম্বোতে আছে",
+  "ppInCombosN_one": "{{count}}টা কম্বো: {{names}}",
+  "ppInCombosN_other": "{{count}}টা কম্বো: {{names}}",
+  "oeCombos": "কম্বো",
+  "oeInCombos": "যে কম্বোতে আছে",
+  "oeInCombosN_one": "{{count}}টি",
+  "oeInCombosN_other": "{{count}}টি"
 }

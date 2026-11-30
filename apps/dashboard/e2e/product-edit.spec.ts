@@ -228,3 +228,49 @@ test('no count since the switch left: no line, the empty box; left empty, nothin
   expect(sent(log, 'PATCH', '/products/p-free')).toEqual([{ name: 'Honey cake, small' }]);
   expect(sent(log, 'POST', '/products/p-free/stock-additions')).toHaveLength(0);
 });
+
+/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v0`). */
+const solo: ProductFixture = {
+  id: 'p-solo',
+  name: ['সুতি পাঞ্জাবি', 'Cotton panjabi'],
+  basePrice: '1800.00',
+  active: true,
+  stockState: 'in',
+  primaryCategoryId: null,
+  variantCount: 1,
+  stockTracking: 'not_tracked',
+};
+const pack: ProductFixture = {
+  id: 'p-pack',
+  name: ['ঈদ গিফট সেট', 'Eid gift set'],
+  basePrice: '2400.00',
+  active: true,
+  stockState: 'in',
+  primaryCategoryId: null,
+  variantCount: 1,
+  kind: 'combo',
+  stockTracking: 'not_tracked',
+  parts: [{ quantity: '1.000', variantIds: ['p-solo-v0'] }],
+};
+
+// TENANT-DASHBOARD-DESIGN §7.50a (PNG 16's কম্বো): the combos the product is in, counted, each opening its own page.
+test('In combos: the combos a product is in, counted in More settings, each opening its page', async ({
+  page,
+}) => {
+  await open(page, '/products/p-solo/edit', withProducts(solo, pack));
+  await more(page).click();
+  const row = main(page).getByRole('button', { name: /^In combos/ });
+  await expect(row).toContainText('1');
+  await row.click();
+  const sheet = page.getByRole('dialog', { name: 'In combos' });
+  await expect(sheet.getByRole('link', { name: 'Eid gift set' })).toHaveAttribute(
+    'href',
+    `/${SLUG}/products/p-pack`,
+  );
+});
+
+test('In combos: a product in no combo has no such row', async ({ page }) => {
+  await open(page, '/products/p-pack/edit', withProducts(solo, pack));
+  await more(page).click();
+  await expect(main(page).getByRole('button', { name: /^In combos/ })).toHaveCount(0);
+});

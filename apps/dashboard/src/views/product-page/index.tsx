@@ -6,7 +6,12 @@ import { formatTakaExact } from '@lytronix/ui';
 import { ApiClientError } from '@lytronix/api-client';
 import { useProductStock } from '@/api/attributes';
 import { useProductOrders } from '@/api/orders';
-import { useDuplicateProduct, useProduct, useRemoveProduct } from '@/api/products';
+import {
+  useDuplicateProduct,
+  useProduct,
+  useProductCombos,
+  useRemoveProduct,
+} from '@/api/products';
 import { useSales } from '@/api/sales';
 import { Icon } from '@/components/icon';
 import { ProductShareSheet } from '@/components/product-share/product-share';
@@ -30,6 +35,7 @@ import type { ProductDetail } from '@/types/product';
 import { OrderRow } from '@/views/orders/order-list';
 import { useCategoryName } from '@/views/products/product-words';
 import { ArchivedProduct } from '@/views/product/archived-product';
+import { CombosSheet } from '@/views/product/combos-sheet';
 import { InCombosDialog } from '@/views/product/in-combos-dialog';
 import { combosIn } from '@/views/product/in-combos';
 import { RemoveDialog } from '@/views/product/remove-dialog';
@@ -99,6 +105,10 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
   const [stockSheet, setStockSheet] = useState<StockSheet | null>(null);
   const { copied, copy } = useCopyToClipboard(1600);
   const inCombos = combosIn(remove.error);
+  // CMB-08 (§7.50b): the combos this product is a part of, for the কম্বোতে আছে row.
+  const holding = useProductCombos(product.kind === ProductKind.Combo ? null : product.id);
+  const [combosOpen, setCombosOpen] = useState(false);
+  const holdingCombos = holding.data?.combos ?? [];
   const combo = product.kind === ProductKind.Combo;
   const kind: StockKind = {
     tracked: product.stockTracking === StockTracking.Tracked,
@@ -368,7 +378,20 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
             </Card>
           ) : null}
           <div className="order-7 empty:hidden lg:order-none">
-            <PageRows history={openHistory} serials={openSerials} />
+            <PageRows
+              history={openHistory}
+              serials={openSerials}
+              combos={
+                holdingCombos.length > 0
+                  ? {
+                      names: holdingCombos.map((each) => each.name),
+                      onOpen: () => {
+                        setCombosOpen(true);
+                      },
+                    }
+                  : null
+              }
+            />
           </div>
         </div>
       </div>
@@ -495,6 +518,13 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
         kind={kind}
         mayManage={mayManageStock}
         onSheet={setStockSheet}
+      />
+      <CombosSheet
+        open={combosOpen}
+        combos={holdingCombos}
+        onClose={() => {
+          setCombosOpen(false);
+        }}
       />
     </div>
   );

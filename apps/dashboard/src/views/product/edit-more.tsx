@@ -151,6 +151,7 @@ export function EditLead({
   onOffers,
   onAddOns,
   onParts,
+  combos,
 }: {
   form: ProductForm;
   product: ProductDetail;
@@ -160,6 +161,8 @@ export function EditLead({
   onOffers: () => void;
   onAddOns: () => void;
   onParts: () => void;
+  /** CMB-08 (`oe-edit-more`'s কম্বো): how many combos the product is in, and what opens them; null for none. */
+  combos: { count: number; onOpen: () => void } | null;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
   if (form.parts.length > 0 || product.kind === ProductKind.Combo) {
@@ -219,6 +222,17 @@ export function EditLead({
           />
         </MoreRows>
       </MoreGroup>
+      {combos ? (
+        <MoreGroup title={t('oeCombos')}>
+          <MoreRows>
+            <MoreRow
+              title={t('oeInCombos')}
+              value={t('oeInCombosN', { count: combos.count })}
+              onOpen={combos.onOpen}
+            />
+          </MoreRows>
+        </MoreGroup>
+      ) : null}
     </>
   );
 }

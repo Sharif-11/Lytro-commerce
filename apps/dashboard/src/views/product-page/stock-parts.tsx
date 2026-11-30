@@ -332,12 +332,15 @@ export function ComboParts({ product }: { product: ProductDetail }): React.JSX.E
 export function PageRows({
   history,
   serials,
+  combos,
 }: {
   history: (() => void) | null;
   serials: (() => void) | null;
+  /** CMB-08 (§7.50b, PNG 13): the combos the product is in, by name, and what opens them; null for none. */
+  combos: { names: readonly string[]; onOpen: () => void } | null;
 }): React.JSX.Element | null {
   const { t } = useTranslation('shop');
-  if (!history && !serials) return null;
+  if (!history && !serials && !combos) return null;
   return (
     <Card flush>
       <RowList>
@@ -360,6 +363,20 @@ export function PageRows({
             </span>
             <span className="flex min-w-0 flex-1 flex-col text-left">
               <span className="text-[16px] font-medium">{t('ppSeeSerials')}</span>
+            </span>
+            <Icon name="right" />
+          </button>
+        ) : null}
+        {combos ? (
+          <button type="button" className={rowClass} onClick={combos.onOpen}>
+            <span className="grid size-10 flex-none place-items-center rounded-[10px] bg-neutral-100 text-fg-muted">
+              <Icon name="layers" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col text-left">
+              <span className="text-[16px] font-medium">{t('ppInCombos')}</span>
+              <span className="text-[14px] text-fg-muted">
+                {t('ppInCombosN', { count: combos.names.length, names: combos.names.join(', ') })}
+              </span>
             </span>
             <Icon name="right" />
           </button>

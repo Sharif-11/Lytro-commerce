@@ -4,7 +4,7 @@ import { comboPicker, eidCombo } from './support/combos';
 import { burka, withBurka } from './support/designs';
 import { mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import { productOrders } from './support/orders';
-import { drawnProducts } from './support/products';
+import { drawnProducts, type ProductFixture } from './support/products';
 import { expiringShop } from './support/stock';
 import { DESIGN_ATTRIBUTE_ID } from './support/variants';
 
@@ -552,4 +552,43 @@ test('someone who may only read products sees the page with no actions and no or
   await expect(main(page).getByRole('heading', { name: 'Recent orders' })).toHaveCount(0);
   await expect(main(page).getByTestId('pd-sales')).toHaveCount(0);
   await expect(main(page).getByRole('button', { name: 'Add stock' })).toHaveCount(0);
+});
+
+/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v0`). */
+const solo: ProductFixture = {
+  id: 'p-solo',
+  name: ['সুতি পাঞ্জাবি', 'Cotton panjabi'],
+  basePrice: '1800.00',
+  active: true,
+  stockState: 'in',
+  primaryCategoryId: null,
+  variantCount: 1,
+  stockTracking: 'not_tracked',
+};
+const pack: ProductFixture = {
+  id: 'p-pack',
+  name: ['ঈদ গিফট সেট', 'Eid gift set'],
+  basePrice: '2400.00',
+  active: true,
+  stockState: 'in',
+  primaryCategoryId: null,
+  variantCount: 1,
+  kind: 'combo',
+  stockTracking: 'not_tracked',
+  parts: [{ quantity: '1.000', variantIds: ['p-solo-v0'] }],
+};
+
+// §7.50b (PNG 13's কম্বোতে আছে): the combos the product is a part of, named, each opening its page.
+test('a product in a combo names the combos it is in, each opening its page (oe-pd)', async ({
+  page,
+}) => {
+  await open(page, '/products/p-solo', {
+    products: { ...drawnProducts(), products: [solo, pack] },
+  });
+  const row = main(page).getByRole('button', { name: /^In combos/ });
+  await expect(row).toContainText('1 combo: Eid gift set');
+  await row.click();
+  await expect(
+    page.getByRole('dialog', { name: 'In combos' }).getByRole('link', { name: 'Eid gift set' }),
+  ).toHaveAttribute('href', `/${SLUG}/products/p-pack`);
 });
