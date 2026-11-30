@@ -20,10 +20,11 @@ function readRecoveryNote(): boolean {
 }
 
 /**
- * Step 3 (AUTH-19, 20, 27, 28; the prototype's `ux-password`): every new owner sets a password, with the three rules
- * checked as they type, and no Skip (Fixes · UI/UX batch 2, item 1.5) -- accounts made before are not asked. After a
- * reset (AUTH-19) the session must set one too, and the owner's steps are over. A Facebook-only account is told that
- * Facebook is its only way back in.
+ * Step 3 (AUTH-19, 20, 27, 28; the prototype's `ux-password`, then the onboarding ease's `oe-password`): a new owner
+ * may set a password, with the three rules checked as they type, or tap পরে করব and go on to the shop type, signing in
+ * by code until one is set (the owner, 2026-11-30; ONBOARDING-FLOW-DESIGN §7.2). After a reset (AUTH-19) the session
+ * must set one, with no পরে করব, and the owner's steps are over. A Facebook-only account is told that Facebook is its
+ * only way back in.
  */
 export function SetPassword(): React.JSX.Element {
   const { t } = useTranslation('onboarding');
@@ -75,6 +76,21 @@ export function SetPassword(): React.JSX.Element {
         <Button type="submit" wide busy={save.isPending}>
           {t('pwSave')}
         </Button>
+        {search.required ? null : (
+          <>
+            <Button
+              tone="outline"
+              wide
+              className="-mt-1"
+              onClick={() => {
+                void navigate({ to: '/set-up' });
+              }}
+            >
+              {t('pwLater')}
+            </Button>
+            <p className="-mt-0.5 text-[14px] text-fg-muted">{t('pwLaterNote')}</p>
+          </>
+        )}
       </form>
     </OnboardingFrame>
   );

@@ -216,24 +216,34 @@ describeIfDatabase('sign-up by phone, end to end', () => {
     expect(response.body).toMatchObject({ address: 'fashion-house-2' });
   });
 
-  it('refuses a typed address that is taken, and offers the next free one', async () => {
+  // ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): the link the dashboard showed, taken before the tap, gives way to
+  // the next free one and nothing stops the seller.
+  it('takes the next free link when the one shown was taken meanwhile', async () => {
     const entered = await enter(texts.freshPhone());
     const response = await createShop(entered, {
       ownerName: 'Amina',
       shopName: 'Other Name',
       address: 'fashion-house',
     });
-    expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({
-      error: {
-        code: 'conflict',
-        message: 'এই লিংকটি আগে থেকেই নেওয়া আছে। fashion-house-3 চেষ্টা করুন।',
-        details: {
-          suggestion: 'fashion-house-3',
-          fields: [{ field: 'address', problem: 'taken' }],
-        },
-      },
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ address: 'fashion-house-3' });
+  });
+
+  it('finishes a name too short for a link with -shop, and makes shop- and four digits from none', async () => {
+    const short = await createShop(await enter(texts.freshPhone()), {
+      ownerName: 'Amina',
+      shopName: 'ক',
+      address: 'k',
     });
+    expect(short.status).toBe(201);
+    expect(short.body).toMatchObject({ address: 'k-shop' });
+
+    const none = await createShop(await enter(texts.freshPhone()), {
+      ownerName: 'Amina',
+      shopName: '!!!',
+    });
+    expect(none.status).toBe(201);
+    expect((none.body as { address: string }).address).toMatch(/^shop-\d{4}$/);
   });
 
   it('refuses shop creation without a session, and without the CSRF token (SEC-14)', async () => {

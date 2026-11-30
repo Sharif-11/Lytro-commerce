@@ -138,7 +138,8 @@ describeIfDatabase("TEN-26, TEN-31: the dashboard's own pages are never a shop",
     expect(pages.filter((page) => !listed.includes(page))).toEqual([]);
   });
 
-  it('refuses a page name as a new shop address', async () => {
+  // ONBOARDING-FLOW-DESIGN §7.2: a reserved name is treated as taken, so the shop gets the next free link instead.
+  it('never gives a new shop a page name as its address', async () => {
     const phone = texts.freshPhone();
     await post('/auth/phone/code', { phone });
     const entered = await post('/auth/phone/verify', { phone, code: texts.codeFor(phone) });
@@ -151,13 +152,13 @@ describeIfDatabase("TEN-26, TEN-31: the dashboard's own pages are never a shop",
         host: 'localhost',
       },
     );
-    expect(shop.status).toBe(409);
-    expect(shop.body).toMatchObject({ error: { details: { suggestion: 'checkout-2' } } });
+    expect(shop.status).toBe(201);
+    expect(shop.body).toMatchObject({ address: 'checkout-2' });
   });
 
   // TEN-26 (the owner, 2026-11-10): download.lytro.app is the listener downloads bucket's address and staging.lytro.app the
   // staging platform's, so a shop there would never be reached.
-  it("refuses the platform's download and staging addresses as a new shop's", async () => {
+  it("never gives a new shop the platform's download and staging addresses", async () => {
     for (const address of ['download', 'staging']) {
       const phone = texts.freshPhone();
       await post('/auth/phone/code', { phone });
@@ -171,8 +172,8 @@ describeIfDatabase("TEN-26, TEN-31: the dashboard's own pages are never a shop",
           host: 'localhost',
         },
       );
-      expect(shop.status, address).toBe(409);
-      expect(shop.body).toMatchObject({ error: { details: { suggestion: `${address}-2` } } });
+      expect(shop.status, address).toBe(201);
+      expect(shop.body).toMatchObject({ address: `${address}-2` });
     }
   });
 });
