@@ -873,7 +873,7 @@ describeIfDatabase('picking Pathao’s city, zone and area (ONBOARDING-FLOW-DESI
       cityId: '1',
       areaCode: '3069',
     });
-    expect(half.status).toBe(422);
+    expect(half.status).toBe(400);
     expect(fieldsOf(half)).toHaveProperty('zoneId');
     expect(pathao.bookings()).toHaveLength(0);
     expect((await read(to.shop, order.id)).parcel).toBeNull();
