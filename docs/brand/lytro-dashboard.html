@@ -430,7 +430,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
       <optgroup label="The install box (proposal 2026-11-26)"><option value="app-first">First landing · Install the app (Chrome on Android)</option><option value="app-first-fb">· inside Facebook on Android: Open in Chrome</option><option value="app-first-ios">· an iPhone, in Safari: Apple's two taps</option><option value="app-first-ios-fb">· an iPhone, inside Facebook</option><option value="app-first-other">· Android before Chrome offers it, or another browser: the menu steps</option><option value="app-home">Home · the same row on top, until installed or closed</option><option value="app-home-fb">· inside Facebook</option></optgroup>
       <optgroup label="Live chat with Lytro (sketch 2026-11-27)"><option value="lc-home-peek">Home · the small chat button, first 5 seconds</option><option value="lc-home-gone">· after it slides away</option><option value="lc-menu">Menu · the button, always there</option><option value="lc-unread-any">Any screen (orders) · Lytro replied: the button with a count and a sound</option><option value="lc-chat">The chat · names in two colours, a photo, a deleted photo, 7 days</option><option value="lc-offhours">· outside hours: when we answer, and WhatsApp</option><option value="lc-busy">· 10 minutes unanswered: the busy line</option><option value="lc-ai">· an AI answer, labelled, and Talk to a person</option><option value="lc-chat-desktop">· on a computer: the side panel (switch to Computer)</option><option value="lc-sound">Notifications · chat sound beside the bell's</option></optgroup>
       <optgroup label="In-app tutorial videos (sketch 2026-11-27)"><option value="tv-products-empty">Products · no products yet: the row for part 3 (adding a product)</option><option value="tv-products">· with products</option><option value="tv-quick-add">Quick add · the row for part 3</option><option value="tv-categories">Categories · the row for part 2</option><option value="tv-shopdetails">Shop details · part 1 on top, part 4 in the shop link card</option><option value="tv-delivery">Delivery · the row for part 1</option><option value="tv-share-sheet">Share sheet · part 4 inside it</option><option value="tv-meta">Ads and feed · one card, parts 5 and 6a (6b hidden until set)</option><option value="tv-couriers">Couriers · the row for part 7</option><option value="tv-dismissed">· Don’t show again (toast)</option><option value="tv-player">The player · full screen, 9:16, inside the app</option><option value="tv-player-end">· at the end: watch again, next video</option><option value="tv-menu">Menu · the Tutorials row</option><option value="tv-list">Menu › Tutorials · the series in order</option></optgroup><optgroup label="Home · the first four videos for a new seller (sketch 2026-11-27)"><option value="tv-first-landing">First landing (quick add) · install row, welcome, the row for part 3</option><option value="tv-home-new">Home · first visit: the videos head the set-up card, nothing watched</option><option value="tv-home-half">· two of four watched</option><option value="tv-home-done">· all four watched: one line with All tutorials</option><option value="tv-home-dismissed">· Don’t show again (toast)</option></optgroup>
-      <optgroup label="Onboarding ease (sketch 2026-11-30)"><option value="oe-signin">1 Sign-in · the code screen without the cost note</option><option value="oe-create">2 Create shop · the shop name and your name, no link field</option><option value="oe-password">3 Password · or পরে করব</option><option value="oe-first">4 First landing · the product form, the shop link in bold, install</option><option value="oe-more">5 · আরও সেটিংস open: the stock moved here</option><option value="oe-saved">6 · first product saved: install pushed again</option><option value="oe-home">7 Home · the link, আপনার শপ আপনার মতো সাজান, install, samples</option><option value="oe-samples-remove">8 · remove the samples (sheet)</option><option value="oe-products">9 Products · the samples note</option><option value="oe-book">10 Order · booking Pathao: the area picked here</option></optgroup>
+      <optgroup label="Onboarding ease (sketch 2026-11-30)"><option value="oe-signin">1 Sign-in · the code screen without the cost note</option><option value="oe-create">2 Create shop · the shop name and your name, no link field</option><option value="oe-password">3 Password · or পরে করব</option><option value="oe-first">4 First landing · the product form, the shop link in bold, install</option><option value="oe-more">5 · আরও সেটিংস open: the stock moved here</option><option value="oe-saved">6 · first product saved: install pushed again</option><option value="oe-home">7 Home · the link, আপনার শপ আপনার মতো সাজান, install, samples</option><option value="oe-samples-remove">8 · remove the samples (sheet)</option><option value="oe-products">9 Products · the samples note</option><option value="oe-edit">15 Edit · the same short form, filled (sizes, three designs)</option><option value="oe-pd">10 Product page · mobile-first (one column; photo, price, stock and link first; stock as rows)</option><option value="oe-edit-more">16 · আরও সেটিংস on edit: stock, options and prices, offers, add-ons, combos</option><option value="oe-book">17 Order · booking Pathao: the area picked here</option></optgroup>
       <optgroup label="Later phases (design only)"><option value="storefront">Storefront settings · slides as a carousel (Slice 12)</option><option value="storefront-tiles">· one banner and two tiles (Slice 12)</option><option value="storefront-empty">· no slides yet (Slice 12)</option><option value="sh-slide">· slide editor with the focal point (Slice 12)</option><option value="sh-slide-new">· new slide (Slice 12)</option><option value="sh-slide-preview">· both crops (Slice 12)</option><option value="sh-slide-delete">· remove slide (Slice 12)</option><option value="storefront-saved">· slide saved (Slice 12)</option></optgroup>
     </select>
   </label>
@@ -11605,7 +11605,11 @@ const oeForm = (o) => {
   html = oeCut(html, `<div class="pf-switch"><span class="switch "></span><div><div class="l1">${L('অর্ডার পেলে বানাই', 'Made to order')}</div>`);
   html = html.replace(L('অর্ডার পেলে বানাই, ', 'Made to order, '), '');
   // The count joins the top of আরও সেটিংস' own স্টক group (made to order, counted in, low-stock warning stay under it).
-  if (o.moreOpen) html = html.replace(`<h4>${L('স্টক', 'Stock')}</h4>`, `<h4>${L('স্টক', 'Stock')} <span class="pq-opt">${L('(ঐচ্ছিক)', '(optional)')}</span></h4>${oeStockCount()}`);
+  if (o.moreOpen && !o.edit) html = html.replace(`<h4>${L('স্টক', 'Stock')}</h4>`, `<h4>${L('স্টক', 'Stock')} <span class="pq-opt">${L('(ঐচ্ছিক)', '(optional)')}</span></h4>${oeStockCount()}`);
+  if (o.edit) {
+    html = html.replace(`<h1>${L('নতুন প্রোডাক্ট', 'New product')}</h1>`, `<h1>${L('প্রোডাক্ট এডিট', 'Edit product')}</h1>`).replace(pqCombo(), '');
+    if (o.moreOpen) html = html.replace('</summary>', `</summary>${oeEditGroups()}`).replace(`<h4>${L('স্টক', 'Stock')}</h4>`, `<h4>${L('স্টক', 'Stock')}</h4>${oeEditStock()}`);
+  }
   if (o.first) html = tvAfterTtl(html, oeLinkCard());
   return html;
 };
@@ -11641,7 +11645,108 @@ SCREENS['oe-book'] = { ...SCREENS.order, base: 'order', sheet: () => sheet(t('bo
   <div class="grid2">${field(L('জোন', 'Zone'), L('মিরপুর', 'Mirpur'), { trail: ic('down') })}${field(L('এরিয়া', 'Area'), null, { ph: L('সিলেক্ট করুন', 'Select'), trail: ic('down') })}</div>
   <div class="grid2">${field(t('codAmt'), '1,780', { pre: '৳' })}${field(t('weight'), '0.5')}</div>`, btn('p w', L('বুক করুন', 'Book'))) };
 SCREENS['oe-preview'] = { bare: true, path: '', render: () => `<div class="scroll" style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center"><div><p style="font-size:15px;margin-bottom:12px">${L('শপটা দেখুন খুললে ফোনে আপনার আসল শপ খোলে, স্যাম্পল প্রোডাক্ট দিয়ে সাজানো (স্টোরফ্রন্ট বিল্ডার স্কেচ: oe-clothing, oe-cosmetics)।', 'See your shop opens the real shop, filled with sample products (storefront builder sketch: oe-clothing, oe-cosmetics).')}</p>${btn('o', L('ফিরে যান', 'Back'), "onclick=\"go('oe-home')\"")}</div></div>` };
-(function initOe() { const h = location.hash.replace('#', ''); if (h && h.startsWith('oe-') && SCREENS[h] && h !== ST.screen) { ST.shop = 'new'; const st = document.getElementById('selState'); if (st && [...st.options].some((x) => x.value === 'new')) st.value = 'new'; ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
+/* Edit is the short form too (the owner, 2026-11-30: "every time product edit or create screen is the shorter one we
+   pick"): the same card filled with the saved product; stock lives in আরও সেটিংস; whatever the card cannot hold opens its
+   own sheet from আরও সেটিংস, never the long editor. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 0;border-top:1px solid var(--line);text-align:left;font-size:15px;color:var(--text)}
+.oe-row:first-of-type{border-top:0}
+.oe-row .t{flex:1;display:flex;flex-direction:column;gap:2px}.oe-row .t small{font-size:13px;color:var(--muted)}
+.oe-row .v{font-size:14px;color:var(--muted)}
+.oe-stk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.oe-stk span{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:14px;background:var(--n50)}
+</style>`);
+const oeRow = (title, sub, value, goTo) => `<button class="oe-row" ${goTo ? `onclick="go('${goTo}')"` : ''}><span class="t">${title}${sub ? `<small>${sub}</small>` : ''}</span>${value ? `<span class="v">${value}</span>` : ''}${ic('right', 16)}</button>`;
+const oeGrp = (h, body) => `<div class="pq-grp"><h4>${h}</h4>${body}</div>`;
+/* The saved product's stock by design and size, and the stock's own sheets. */
+const oeEditStock = () => `<div class="oe-stk"><span>${pqDesignName(1)}: S 4 · M 6 · L 3</span><span>${pqDesignName(2)}: S 2 · M 5 · L 0</span><span>${pqDesignName(3)}: S 8 · M 7 · L 5</span></div>
+  <p class="hint">${L('মোট ৪০ পিস। খালি ঘর রাখলে সেই সাইজের কোনো লিমিট থাকে না।', '40 pcs in all. An empty cell means no limit for that size.')}</p>
+  ${oeRow(L('স্টক বদলান', 'Change the stock'), L('ডিজাইন আর সাইজ অনুযায়ী', 'By design and size'), null)}
+  ${oeRow(L('স্টকের হিস্ট্রি', 'Stock history'), L('কবে কত এল, কত বিক্রি হলো', 'What came in and what sold, by date'), null)}
+  ${oeRow(L('নষ্ট বা হারানো বাদ দিন', 'Write off damaged or lost'), null, null)}`;
+/* What the short card cannot show, each in its own sheet. */
+const oeEditGroups = () => oeGrp(L('দাম আর অপশন', 'Price and options'),
+    oeRow(L('আরও অপশন', 'More options'), L('রঙ, ম্যাটেরিয়াল বা অন্য কিছু যোগ করুন', 'Add colour, material or anything else'), null)
+    + oeRow(L('সাইজ বা ডিজাইন অনুযায়ী আলাদা দাম', 'A different price by size or design'), L('যেমন XL-এ ৳১০০ বেশি', 'e.g. ৳100 more for XL'), L('একই দাম', 'One price')))
+  + oeGrp(L('অফার আর অ্যাড-অন', 'Offers and add-ons'),
+    oeRow(L('অফার', 'Offers'), L('ছাড়, ২টা কিনলে ১টা ফ্রি', 'Discounts, buy two get one'), L('১টি চালু', '1 running'))
+    + oeRow(L('অ্যাড-অন', 'Add-ons'), L('গিফট র‍্যাপ, নাম লেখা', 'Gift wrap, a name printed'), L('নেই', 'None')))
+  + oeGrp(L('কম্বো', 'Combos'), oeRow(L('যে কম্বোতে আছে', 'In combos'), null, L('২টি', '2')));
+const OE_EDIT = () => ({ ...pqFilled, photos: pqThree(), sizes: ['S', 'M', 'L'], qty: '40', edit: true });
+SCREENS['oe-edit'] = { ...oePq, path: '/products/7f3a/edit', render: () => oeForm(OE_EDIT()) };
+SCREENS['oe-edit-more'] = { ...oePq, path: '/products/7f3a/edit', render: () => oeForm({ ...OE_EDIT(), moreOpen: true }) };
+/* The product page, mobile-first (the owner, 2026-11-30): everything #449 shows and does, laid out for a 390 px phone
+   first -- one column; the photo, then the name and price, then the key facts (stock, the link with Copy and Share);
+   the stock by design as stacked rows, never a table; big tap targets; Edit (the short form), Share and ⋯ pinned at the
+   bottom. On a computer the same parts sit in two columns: the photos and the stock and orders on the left, the facts,
+   the link, the 30 days and the rows on the right, the actions at the top. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-hero{position:relative;margin:-16px -16px 0;height:300px;overflow:hidden;background:var(--n100)}
+.oe-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.oe-hero .cnt{position:absolute;right:12px;bottom:12px;background:rgba(16,32,31,.72);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px}
+.oe-thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.oe-thumbs span{flex:none;width:60px;height:60px;border-radius:10px;overflow:hidden;border:2px solid transparent;position:relative;background:var(--n100)}
+.oe-thumbs span.on{border-color:var(--primary)}
+.oe-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.oe-thumbs .pl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.28)}
+.oe-name{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px}
+.oe-name h1{font-size:22px;line-height:1.3}
+.oe-price{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.oe-price b{font-size:26px;font-weight:700}.oe-price span{color:var(--muted);font-size:15px}
+.oe-facts{padding:0}
+.oe-fact{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-top:1px solid var(--line)}
+.oe-fact:first-child{border-top:0}
+.oe-fact .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex:none}
+.oe-fact .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.oe-fact .k{font-size:13px;color:var(--muted)}
+.oe-fact .v{font-size:17px;font-weight:700}
+.oe-fact .s{font-size:14px;color:var(--muted)}
+.oe-fact .u{font-size:15px;font-weight:600;word-break:break-all}
+.oe-lbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 16px 14px}
+.oe-lbtns .btn{min-height:48px;justify-content:center}
+.oe-dr{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.oe-dr:first-of-type{border-top:0}
+.oe-dr img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+.oe-dr .b{flex:1;display:flex;flex-direction:column;gap:8px}
+.oe-sz{display:flex;flex-wrap:wrap;gap:6px}
+.oe-sz span{min-width:60px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;background:var(--surface)}
+.oe-sz span i{font-style:normal;color:var(--muted);font-size:13px}
+.oe-sz span.low{background:var(--warning-soft);border-color:var(--mar-300)}
+.oe-sz span.out{background:var(--danger-soft);border-color:#f0b4b8;color:var(--danger)}
+.oe-two{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.oe-two>div{display:flex;flex-direction:column;gap:16px}
+.frame.desktop .oe-hero{margin:0;border-radius:var(--r-card);height:auto;aspect-ratio:1/1}
+</style>`);
+const OE_PD_DESIGNS = () => PD.designs.slice(0, 3);
+const oePdHero = (o) => {
+  const pics = o.one ? [PD.img] : OE_PD_DESIGNS();
+  const thumbs = [...pics, pics[1] || pics[0]];
+  return `<div class="oe-hero">${plsD(pics[0])}<span class="cnt">1 / ${thumbs.length}</span></div>
+  <div class="oe-thumbs">${thumbs.map((d, i) => `<span class="${i === 0 ? 'on' : ''}">${plsD(d)}${i === thumbs.length - 1 ? `<span class="pl">${ic('play', 20)}</span>` : ''}</span>`).join('')}</div>`;
+};
+const oePdName = () => `<div class="oe-name"><h1>${L(...PD.n)}</h1><span class="st ok">${L('অ্যাক্টিভ', 'Active')}</span></div>
+  <div class="oe-price"><b class="num">${money(PD.min)}</b><span>${L(...PD.cat)}</span></div>`;
+/* The key facts, at the top: how many can be sold, and the link with Copy, Share and See. */
+const oePdFacts = () => `<div class="card oe-facts">
+  <div class="oe-fact"><span class="ic">${ic('box', 20)}</span><span class="b"><span class="k">${L('স্টক', 'Stock')}</span><span class="v">${L('৪০ পিস বিক্রি করা যাবে', '40 pcs can be sold')}</span><span class="s">${L('৩ পিস শিপের অপেক্ষায় · হাতে ৪৩', '3 waiting to ship · 43 in hand')}</span></span>${isRO() ? '' : btn('o sm', `${ic('plus', 16)} ${L('স্টক', 'Stock')}`)}</div>
+  <div class="oe-fact"><span class="ic">${ic('share', 20)}</span><span class="b"><span class="k">${L('প্রোডাক্টের লিংক', 'Product link')}</span><span class="u">ghorkonna.lytro.app/l/2a7f9e3c</span>
+    </span></div>
+  <div class="oe-lbtns">${btn('o', `${ic('copy', 18)} ${L('কপি', 'Copy')}`)}${btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`, "onclick=\"go('pd-share')\"")}${btn('o', `${ic('external', 18)} ${L('দেখুন', 'See')}`)}</div>
+</div>`;
+/* The stock by design and size, as stacked rows: a design per row, its sizes as chips that wrap. */
+const oePdStock = () => `<div class="card"><div class="sechead"><h2>${L('ডিজাইন আর সাইজ অনুযায়ী স্টক', 'Stock by design and size')}</h2></div>
+  ${OE_PD_DESIGNS().map((d, i) => `<div class="oe-dr">${plsD(d)}<div class="b"><b>${L(`ডিজাইন ${i + 1}`, `Design ${i + 1}`)}</b><div class="oe-sz">${PD_SIZES.map((sz, j) => { const n = PD_GRID[i][j]; const cls = n === 0 ? 'out' : n <= 1 ? 'low' : ''; return `<span class="${cls}"><i>${sz}</i><b>${n}</b></span>`; }).join('')}</div></div></div>`).join('')}
+  <p class="hint" style="margin-top:8px">${L('লাল: শেষ। হলুদ: কম।', 'Red: none left. Yellow: low.')}</p></div>`;
+const oePdActs = () => isRO() ? '' : actionbar(btn('p pd-edit', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('oe-edit')\""), btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`, "onclick=\"go('pd-share')\""), `<button class="btn o pd-more" aria-label="${L('আরও', 'More')}" onclick="go('pd-menu')">${ic('more', 20)}</button>`);
+const oePdPage = (o = {}) => {
+  if (ST.device === 'desktop') {
+    const deskActs = isRO() ? '' : `<div class="pd-deskacts">${btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`)}${btn('p', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('oe-edit')\"")}<button class="btn o pd-more" aria-label="${L('আরও', 'More')}">${ic('more', 20)}</button></div>`;
+    return `<div class="pd-deskhead">${deskActs}</div><div class="oe-two"><div>${oePdHero(o)}${oePdStock()}${pdOrders()}</div><div>${oePdName()}${oePdFacts()}${pdSales()}${pdLinks()}</div></div>`;
+  }
+  return `<div class="pd-col">${oePdHero(o)}${oePdName()}${oePdFacts()}${oePdStock()}${pdSales()}${pdOrders()}${pdLinks()}</div>${oePdActs()}`;
+};
+SCREENS['oe-pd'] = { ...PD_BASE, render: () => oePdPage({}) };
+(function initOe() { const h = location.hash.replace('#', ''); if (h && h.startsWith('oe-') && SCREENS[h] && h !== ST.screen) { if (!h.startsWith('oe-edit') && !h.startsWith('oe-pd')) ST.shop = 'new'; const st = document.getElementById('selState'); if (st && [...st.options].some((x) => x.value === 'new')) st.value = 'new'; ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
 /* ---------- end of Onboarding ease (sketch) ---------- */
 /* ---------- end of in-app tutorial videos (sketch) ---------- */
 /* ---------- Home: the first four videos for a new seller (sketch 2026-11-27) ----------

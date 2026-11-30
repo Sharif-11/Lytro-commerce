@@ -344,9 +344,16 @@ changes (`#oe-pp`, `oe-search`).
 Also from the review: the install row goes right after শপটা দেখুন inside the link card; "নমুনা" is "স্যাম্পল" everywhere;
 the confirm sheet's "won't come back" line is dropped.
 
-### 7.4 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/, in flow order)
+### 7.4 Product edit and the product page (owner, 2026-11-30)
+
+Add and edit both open the short form; edit is the same card filled, with what the card cannot hold in আরও সেটিংস
+(TENANT-DASHBOARD-DESIGN.md §7.50a). The read-only product page is laid out mobile-first (§7.50b).
+
+### 7.5 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/, in flow order)
 
 01 sign-in · 02 create shop · 03 password · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
-07 Home · 08 remove the samples · 09 products · 10 booking Pathao · 11 preview, clothing · 12 preview, cosmetics ·
-13–15 the product page top to bottom (the form in 14) · 16 its form with inside picked · 17–19 the `/l/` landing link
-(the same page, Royal theme) top to bottom · 20 checkout · 21 a sample's last tap · 22 search · 23 console.
+07 Home · 08 remove the samples · 09 products · 10–13 the product page on a phone, top to bottom · 14 the product page
+on a computer · 15 edit, the short form filled · 16 আরও সেটিংস on edit · 17 booking Pathao · 18 preview, clothing ·
+19 preview, cosmetics · 20–22 the shop's product page top to bottom (the form in 21) · 23 its form with inside picked ·
+24–26 the `/l/` landing link (the same page, Royal theme) · 27 checkout · 28 a sample's last tap · 29 search ·
+30 console.
