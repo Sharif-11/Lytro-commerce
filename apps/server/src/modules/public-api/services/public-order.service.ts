@@ -75,7 +75,8 @@ export class PublicOrderService {
   ): Promise<OrderPlaced> {
     const tenantId = shop.row.id;
     const source = this.sourceOf(input, key);
-    const location = await this.pricing.thanaOf(input.locationId);
+    // ONBOARDING-FLOW-DESIGN §7.2: a thana, or the inside or outside the shopper chose (the schema asks for one).
+    const place = await this.pricing.placeOf(input);
     const toMeta = await this.adTracking.sendsPurchases(tenantId);
     // PYG-22 (PF-1, PF-20): a pay-as-you-go shop's order from Lytro arrives locked, with fair use on.
     const access = accessForNewOrder(await this.fairUse.isOn(), shop.row.state, source);
@@ -92,7 +93,7 @@ export class PublicOrderService {
         type: FulfilmentType.Delivery,
         customerName: input.customerName,
         phone: input.phone,
-        location,
+        place,
         deliveryAddress: input.deliveryAddress,
         tableRef: null,
         items: input.items,
