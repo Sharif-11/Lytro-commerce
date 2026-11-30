@@ -520,8 +520,10 @@ test.describe('what a sign-in changes elsewhere', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.getByLabel('Thana')).toHaveValue(String(THANA.mirpur));
-    await expect(page.getByLabel('Full address')).toHaveValue('House 12/B, Road 3, Mirpur 10');
+    // ONBOARDING-FLOW-DESIGN §7.2: a saved address fills the one box, its thana and district written after it.
+    await expect(page.getByLabel('Full address')).toHaveValue(
+      'House 12/B, Road 3, Mirpur 10, Mirpur, Dhaka',
+    );
 
     await page.getByRole('button', { name: 'Office' }).click();
     await expect(page.getByRole('button', { name: 'Office' })).toHaveAttribute(
@@ -532,17 +534,19 @@ test.describe('what a sign-in changes elsewhere', () => {
       'aria-pressed',
       'false',
     );
-    await expect(page.getByLabel('Thana')).toHaveValue(String(THANA.tejgaon));
-    await expect(page.getByLabel('Full address')).toHaveValue('Level 5, Kawran Bazar');
-    await expect(page.locator('.sum .r.total .price')).toHaveText('৳770');
+    await expect(page.getByLabel('Full address')).toHaveValue(
+      'Level 5, Kawran Bazar, Tejgaon, Dhaka',
+    );
+    // Outside unless the shopper says otherwise: the address is the seller's to read.
+    await expect(page.locator('.sum .r.total .price')).toHaveText('৳830');
 
     await page.getByRole('button', { name: 'Place order · cash on delivery' }).click();
     await page.waitForURL('**/order/K7F2M9QX');
     expect((await shop.sent()).orders[0]?.body).toMatchObject({
       customerName: 'Rumana',
       phone: '01711223344',
-      locationId: THANA.tejgaon,
-      deliveryAddress: 'Level 5, Kawran Bazar',
+      deliveryChoice: 'outside',
+      deliveryAddress: 'Level 5, Kawran Bazar, Tejgaon, Dhaka',
     });
   });
 

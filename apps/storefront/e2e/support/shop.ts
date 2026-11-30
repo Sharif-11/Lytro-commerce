@@ -89,11 +89,13 @@ export async function seedCart(page: Page, lines: CartLine[]): Promise<void> {
   }, JSON.stringify(lines));
 }
 
-/** The area the shopper already set, as a cookie (SFT-20). */
-export async function seedArea(page: Page, shop: OpenShop, thanaId: number): Promise<void> {
-  await page
-    .context()
-    .addCookies([{ name: 'lytro-area', value: String(thanaId), url: shop.url('/') }]);
+/** Inside or outside as the shopper already chose it, as a cookie (SFT-20, ONBOARDING-FLOW-DESIGN §7.2). */
+export async function seedDelivery(
+  page: Page,
+  shop: OpenShop,
+  choice: 'inside' | 'outside',
+): Promise<void> {
+  await page.context().addCookies([{ name: 'lytro-delivery', value: choice, url: shop.url('/') }]);
 }
 
 export const panjabiLine = (extra: Partial<CartLine> = {}): CartLine => ({
@@ -177,13 +179,21 @@ export function alertOn(page: Page) {
 }
 
 /** Fills the checkout's or landing form's fields, as a shopper would. */
+/** The order form filled: the name, the phone, inside or outside (ONBOARDING-FLOW-DESIGN §7.2; inside unless said,
+    so a total reads the home zone's ৳70 as before) and the address written whole. */
 export async function fillOrderForm(
   page: Page,
-  fields: { name?: string; phone?: string; thana?: string; address?: string } = {},
+  fields: { name?: string; phone?: string; where?: 'inside' | 'outside'; address?: string } = {},
 ): Promise<void> {
   await page.getByLabel('Name', { exact: true }).fill(fields.name ?? 'Rumana Akter');
   await page.getByLabel('Mobile number').fill(fields.phone ?? '01711223344');
-  await page.getByLabel('District').selectOption({ label: 'Dhaka' });
-  await page.getByLabel('Thana').selectOption({ label: fields.thana ?? 'Mirpur' });
-  await page.getByLabel('Full address').fill(fields.address ?? 'House 12/B, Road 3, Mirpur 10');
+  await deliveryRow(page, fields.where ?? 'inside').click();
+  await page
+    .locator('#co-address, #order-address')
+    .fill(fields.address ?? 'House 12/B, Road 3, Mirpur 10');
+}
+
+/** One row of ডেলিভারি কোথায়: inside is the first, outside the second (ONBOARDING-FLOW-DESIGN §7.2). */
+export function deliveryRow(page: Page, where: 'inside' | 'outside') {
+  return page.locator('.dw-zone').nth(where === 'inside' ? 0 : 1);
 }
