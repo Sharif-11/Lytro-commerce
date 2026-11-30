@@ -1406,6 +1406,10 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Product retrieved.',
     bn: 'প্রোডাক্ট পাওয়া গেছে।',
   },
+  ProductCombosListed: {
+    en: 'The combos this product is in.',
+    bn: 'এই প্রোডাক্ট যে কম্বোগুলোতে আছে।',
+  },
   ProductCreated: {
     en: 'Product added.',
     bn: 'প্রোডাক্ট যোগ হয়েছে।',

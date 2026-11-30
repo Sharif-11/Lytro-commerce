@@ -354,6 +354,22 @@ export class ProductService {
     return this.transactions.run((tx) => this.detail(tx, tenantId, productId));
   }
 
+  /**
+   * CMB-08 (TENANT-DASHBOARD-DESIGN §7.50a, §7.50b): the combos any of the product's variants is a part of, named, for
+   * its page's কম্বোতে আছে row and its edit's যে কম্বোতে আছে. None for a product in no combo.
+   */
+  combosHolding(tenantId: string, productId: string): Promise<{ id: string; name: string }[]> {
+    return this.transactions.run(async (tx) => {
+      const variants = await this.products.listVariants(tx, tenantId, productId, true);
+      const combos = await this.combos.usedBy(
+        tx,
+        tenantId,
+        variants.map((variant) => variant.id),
+      );
+      return combos.map((combo) => ({ id: combo.id, name: combo.name }));
+    });
+  }
+
   /** LIF-16: every product of the shop and its variants, for its data export. */
   listForExport(tenantId: string): Promise<ExportedProduct[]> {
     return this.transactions.run(async (tx) => {
