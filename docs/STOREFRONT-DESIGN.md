@@ -482,11 +482,14 @@ the sketch. It renders every screen with no missing strings in either language a
 ## 12. Onboarding ease: the order form, the sample preview, the search box (sketch 2026-11-30)
 
 The whole change and every case: ONBOARDING-FLOW-DESIGN.md §7. On the shop:
-- **The order form** (product page, landing page, checkout alike; `lytro-storefront.html` group "Onboarding ease"):
-  জেলা and থানা go; **ডেলিভারি কোথায়** offers the shop's two default zones by name and charge, outside chosen by default,
-  and the summary follows; **পুরো ঠিকানা** is one required box (`oe-landing`, `oe-landing-inside`, `oe-checkout`).
+- **The order form** (the product page as built, which `/p/` and `/l/` both open, and checkout):
+  জেলা and থানা go; **ডেলিভারি কোথায়** offers the shop's inside and outside zones only (owner, 2026-11-30), by name and
+  charge, outside chosen by default, and the delivery line, the total and the button's amount follow; **ডেলিভারি
+  ঠিকানা** is one required box (`lytro-storefront-builder.html` #oe-pp, #oe-pp-in, #oe-pp-l; `lytro-storefront.html`
+  oe-checkout).
 - **The sample preview** (`lytro-storefront-builder.html` #oe-clothing, #oe-cosmetics): a new shop, seen only by its
   owner, in its type's starting theme, filled with that type's sample products; the shop's own name, no logo yet, no
-  reviews, no bestseller claims. No tag or banner. The last tap on a sample says it is a sample (`oe-refused`).
+  reviews, no bestseller claims. No tag or banner. The last tap on a sample says "এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায়
+  না।" (#oe-pp-refused). New shops only.
   Shoppers, search engines and the page cache never see samples.
-- **The search box** says "প্রোডাক্ট খুঁজুন" (`oe-search`).
+- **The search box** says "প্রোডাক্ট খুঁজুন", in the header and the search panel (#oe-pp, `oe-search`).

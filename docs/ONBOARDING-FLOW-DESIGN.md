@@ -173,50 +173,53 @@ Built 2026-10-19 as a fresh Vite + React app (the old `apps/admin`, which also c
 
 The owner, after a week in which sellers set up on day one and never came back (one real order in seven days): make the
 first minutes easier, show the seller a real-looking shop at once, and push the app so orders reach them. Sketches:
-`docs/brand/lytro-dashboard.html` group "Onboarding ease (sketch 2026-11-30)" (`oe-*`),
-`docs/brand/lytro-storefront-builder.html` editor buttons "নমুনা প্রিভিউ: পোশাক / কসমেটিক্স" (`#oe-clothing`, `#oe-cosmetics`),
-`docs/brand/lytro-storefront.html` group "Onboarding ease" (`oe-*`), `docs/brand/lytro-operator.html` group "Onboarding
-ease" (`oe-shop-contact`). Sample photos: `docs/brand/sample-photos/onboarding-samples/` (borrowed from bonikai.shop, the
-owner's call; `SOURCES.md` names each photo's page so any can be swapped).
+`docs/brand/lytro-dashboard.html` group "Onboarding ease (sketch 2026-11-30)" (`oe-*`);
+`docs/brand/lytro-storefront-builder.html` editor buttons (`#oe-clothing`, `#oe-cosmetics` for the sample preview;
+`#oe-pp`, `#oe-pp-in`, `#oe-pp-l`, `#oe-pp-refused` for the product page as built); `docs/brand/lytro-storefront.html`
+group "Onboarding ease" (`oe-checkout`, `oe-search`); `docs/brand/lytro-operator.html` group "Onboarding ease"
+(`oe-shop-contact`). Sample photos: `docs/brand/sample-photos/onboarding-samples/` (borrowed from bonikai.shop, the
+owner's call; `SOURCES.md` names each photo's page so any can be swapped). Revised the same day after the owner's review
+of the first 18 screens (sign-in approved as drawn).
 
 ### 7.1 The flow
 
 1. **Sign-in, code** (`oe-signin`). The note "পুরনো শপে কোড দিয়ে লগইন করলে শপের ফ্রি SMS থেকে একটা খরচ হয়…" goes.
    The charge itself stays (the owner: "keep charging, hide the note").
-2. **Create shop** (`oe-create`): **the shop's name only.** The link field goes; under the name a quiet line shows the
-   link the name makes ("আপনার শপের লিংক হবে megh-fashion.lytro.app"), live as they type.
+2. **Create shop** (`oe-create`): **শপের নাম and আপনার নাম, as built; the link field goes.** Under the shop's name a
+   quiet line shows the link the name makes ("আপনার শপের লিংক হবে megh-fashion.lytro.app"), live as they type.
 3. **Password** (`oe-password`): optional, a full-width **পরে করব** under Save.
 4. **Shop type** (`ob-setup`, unchanged): optional as now.
-5. **First landing: the product form** (`oe-first`), not Home. At its top, the shop's link in bold with **কপি** and
-   **শপটা দেখুন**, then the install row.
-6. **The product form is today's**, with one change: the stock count moves into **আরও সেটিংস** (`oe-more`). Empty, the
-   product sells without a count.
+5. **First landing: the product form** (`oe-first`), not Home. At its top, the link card: the shop's link in bold,
+   **কপি** and **শপটা দেখুন**, and **right after শপটা দেখুন, inside the card, the install row**.
+6. **The product form is today's**, with two changes: the stock count moves into **আরও সেটিংস** (`oe-more`; empty, the
+   product sells without a count), and the **অর্ডার পেলে বানাই** switch leaves the form.
 7. **After the first product is saved** (`oe-saved`): the saved sheet carries the install push first ("অর্ডার এলে সাথে
    সাথে জানতে অ্যাপ ইনস্টল করুন"), then today's share links.
-8. **Home** (`oe-home`): the bold link, the card **আপনার শপ আপনার মতো সাজান** (logo, Facebook page link, ডিজাইন বদলান,
-   শপটা দেখুন), the install row, the samples card, then today's set-up checklist.
-9. **শপটা দেখুন** opens the shop itself with **sample products for the shop's type** (`#oe-clothing`, `#oe-cosmetics`),
-   seen only by the seller; **নমুনা প্রোডাক্ট সরান** (`oe-samples-remove`) takes them away for good.
+8. **Home** (`oe-home`): the link card (with the install row right after শপটা দেখুন), the card **আপনার শপ আপনার মতো
+   সাজান** (logo, Facebook page link, ডিজাইন বদলান, শপটা দেখুন), the samples card, then today's set-up checklist.
+9. **শপটা দেখুন** opens the shop itself with **স্যাম্পল প্রোডাক্ট for the shop's type** (`#oe-clothing`,
+   `#oe-cosmetics`), seen only by the seller; **স্যাম্পল প্রোডাক্ট সরান** (`oe-samples-remove`) takes them away.
+10. **The shop's order form** (`#oe-pp`, `#oe-pp-in`, `#oe-pp-l`, `oe-checkout`): one **ডেলিভারি ঠিকানা** box and
+    **ডেলিভারি কোথায়** (inside or outside, outside by default); the total follows the choice. The search box says
+    **প্রোডাক্ট খুঁজুন** (`oe-search`).
 
-### 7.2 Every case, and my reading
+### 7.2 Every case, and the reading
 
 **Sign-in and the code charge**
 - The note goes wherever it shows today (the code sign-in screen). The charge rules do not change: a code sign-in to an
   existing shop uses one of the shop's free SMS, then ৳0.55; a sign-up code costs the shop nothing, as today.
 - More sellers will now sign in by code (the password can wait), so more of them meet the charge without being told.
-  That is the owner's choice; noted here so the support answers know it.
+  The owner's choice; noted so the support answers know it.
 
 **Create shop**
-- One field. The link is made from the name by #458's rule (English letters as typed, Bangla written in English
-  letters, a word list for shop words). The preview line updates as they type.
+- **Two fields as built: শপের নাম, then আপনার নাম** (owner, 2026-11-30: kept). The link field goes; the link is made from
+  the shop's name by #458's rule (English letters as typed, Bangla written in English letters, a word list for shop
+  words). The preview line under the shop's name updates as they type.
 - **The name gives no usable link** (only symbols, or one or two letters): the server makes `shop-` and four digits, or
-  adds `-shop` to a short one, as the test page does. The line shows that link.
+  adds `-shop` to a short one. The line shows that link.
 - **The link is taken**, also between the preview and the tap: the server takes the next free one (`megh-fashion-2`)
   and says nothing; the seller sees the final link on the next screen. No error stops them.
 - **Reserved words** (admin, api, …): treated as taken.
-- **"আপনার নাম" (the owner's name)**, required on today's form, goes with "name only". My reading: the account's name
-  becomes optional and is added later in Settings › অ্যাকাউন্ট; until then the shop's name stands in wherever a person's
-  name is printed (invoices, the staff list, emails). **Open question 1.**
 - A returning owner (a deleted shop's balance carried over) and a refused sign-up (AUTH-30) keep today's notices.
 - The link still cannot be changed after the shop is made (changing it is a separate, open item).
 
@@ -229,39 +232,41 @@ owner's call; `SOURCES.md` names each photo's page so any can be swapped).
 **Shop type**
 - Optional as now. Skipped, the shop is "other": the Bold theme (`startingTheme(null)`) and the mixed sample set.
 
-**First landing and the link**
-- The seller lands on `/<slug>/products/new` (quick add), with today's first-landing banner replaced by the link card
-  and the install row. Home is one tap away on the tab bar.
+**First landing and the link card**
+- The seller lands on `/<slug>/products/new` (quick add), with today's first-landing banner replaced by the link card.
+  Home is one tap away on the tab bar.
 - The link card: the full address in bold (wraps on a narrow phone, never cut), **কপি** (toast "কপি হয়েছে"),
-  **শপটা দেখুন** (opens the shop in a new tab, see Samples).
+  **শপটা দেখুন** (opens the shop in a new tab, see Samples), then the install row inside the card.
 - The same card heads Home and replaces Home's old "আপনার শপের লিংক" card (no second link card).
 
 **Installing the app: three pushes**
-- The install row on the first landing, the install row on Home, and once in the sheet after the first product is
-  saved. The row picks its words as today: one tap in Chrome; "Chrome-এ খুলুন" inside Facebook's browser; Share → Add to
-  Home Screen on an iPhone; hidden when the app is already installed (standalone).
+- The install row inside the link card, right after শপটা দেখুন, on the first landing and on Home (owner,
+  2026-11-30), and once in the sheet after the first product is saved. The row picks its words as today: one tap in
+  Chrome; "Chrome-এ খুলুন" inside Facebook's browser; Share → Add to Home Screen on an iPhone; hidden when the app is
+  already installed (standalone).
 - Closing a row hides the rows as today (one closed state). **The after-first-product push shows once even if a row
   was closed**: that is the moment the reason (orders) makes sense.
 
-**Stock in আরও সেটিংস**
+**Stock in আরও সেটিংস, and অর্ডার পেলে বানাই**
 - The card loses the stock box; আরও সেটিংস' own স্টক group starts with **কত পিস আছে (ঐচ্ছিক)**, then today's
-  অর্ডার পেলে বানাই, কীসে গোনেন, কম স্টকে জানান. The collapsed summary starts "স্টক, …".
+  কীসে গোনেন and কম স্টকে জানান. The collapsed summary starts "স্টক, …".
 - **Empty = no count**: the product never shows out of stock, never goes "short", never sorts last for stock, and gets
   no low-stock warning. A number starts the count from that number; clearing it stops the count.
 - **Designs and sizes**: the split by design or design × size lives in the same group; all empty = no count.
 - **Products made before this keep their counts** (nothing is migrated to "no count").
-- "অর্ডার পেলে বানাই" now overlaps "empty = no count". **Open question 2** (keep the switch, or let empty stock say it).
+- **অর্ডার পেলে বানাই leaves the product form, add and edit** (owner, 2026-11-30): **the UI only**. The data and its
+  behaviour stay, and products that already have it keep it; the form just no longer shows the switch (empty stock
+  says the same thing for new products).
 - PAYG's new-product fee and every other control are unchanged.
 
-**Sample products (seller-only preview)**
+**স্যাম্পল প্রোডাক্ট (seller-only preview)**
 - **A set per shop type**: clothing, shoes and bags, cosmetics, electronics, mobiles and gadgets, grocery, food and
   bakery, books and stationery, pharmacy, home and décor; a skipped type or "other" gets a mixed set. Each set shows in
   the theme that type starts on (`STARTING_THEME`): clothing in Studio, cosmetics in Soft, and so on.
-- **My reading of how they exist** (recommended): the samples are **not rows in the shop**. They are one platform
+- **How they exist** (owner, 2026-11-30: agreed): the samples are **not rows in the shop**. They are one platform
   catalogue per type, drawn into the shop's preview while the shop has not removed them. So they are never in the
   product list, the plan's product limit, the Facebook catalogue feed, Google, the sitemap, Pixel events, reports or
-  media usage, and nothing has to be copied or cleaned. (The first plan said "copied into each new shop"; this does the
-  same with nothing to undo.) **Open question 3.**
+  media usage, and nothing has to be copied or cleaned.
 - **Who sees them**: only the seller, through শপটা দেখুন (a signed preview link from the dashboard that marks that browser
   as the shop's preview for a day). A shopper, a search engine and the page cache see the public shop: the empty
   "শিগগিরই আবার আসুন" until a real product exists, then only real products. Preview requests bypass the page cache and
@@ -269,23 +274,25 @@ owner's call; `SOURCES.md` names each photo's page so any can be swapped).
 - **No tag and no banner** in the preview: it looks like the real shop. The dashboard says once, in the samples card,
   that they are samples and only the seller sees them.
 - **Changing the shop type** while the samples are there swaps the preview to the new type's set (and theme only if the
-  seller never chose a theme). **Once removed, nothing comes back**, whatever the type becomes.
+  seller never chose a theme). Once removed, they stay removed whatever the type becomes; the confirm sheet does not say
+  so (owner, 2026-11-30: not needed).
 - **The seller's own products show with the samples**, newest first (theirs come first); a category of theirs with the
   same name as a sample category hides the sample one.
 - **Everything in the preview works**: categories, product pages, sizes, cart, the order form. The last tap on a sample
-  says "এটা নমুনা প্রোডাক্ট, তাই অর্ডার হয়নি। আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।" (`oe-refused`):
-  no order, no SMS, no fraud check, no Pixel event. A cart mixing samples and the seller's own products drops the sample
-  lines with that note and places the rest (a real order, as a seller's test order is today).
+  says **"এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায় না।"** and "আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।"
+  (`#oe-pp-refused`): no order, no SMS, no fraud check, no Pixel event. A cart mixing samples and the seller's own
+  products drops the sample lines with that note and places the rest (a real order, as a seller's test order is today).
 - **The seller's logo, name, theme and design apply to the preview at once**: that is the point of "make it yours".
-- **নমুনা প্রোডাক্ট সরান**: on Home's samples card and on the product list; a confirm sheet (`oe-samples-remove`); after
+- **স্যাম্পল প্রোডাক্ট সরান**: on Home's samples card and on the product list; a confirm sheet (`oe-samples-remove`); after
   it, both cards go and the preview shows only the seller's products or the empty shop.
-- **The samples card stays until the samples are removed**, however many products the seller adds. **Open question 4**
-  (or hide it after, say, five real products).
-- **Shops made before this** get no samples. **Open question 5.**
+- **The samples card stays on Home until the seller removes the samples** (owner, 2026-11-30), however many products they
+  add.
+- **New shops only** (owner, 2026-11-30): shops made before this get no samples.
 - **Photos per type** come from bonikai.shop with no watermark, logo, shop name or price on them; names, prices and
   descriptions are ours. Clothing has enough; cosmetics had only about four clean photos (most are posters with phone
   numbers and logos), so its set leans on accessories; books and stationery has no bonikai category; pharmacy would come
-  from health and grocery. **Open question 6.**
+  from health and grocery. **The owner will collect photos for the thin types later** (2026-11-30); until then each set
+  uses what there is, and the gap stays noted here.
 
 **Home: আপনার শপ আপনার মতো সাজান**
 - **Logo**: the tile uploads in place (same rules as Settings › logo: square crop, the shop's app icon follows). Once
@@ -293,48 +300,53 @@ owner's call; `SOURCES.md` names each photo's page so any can be swapped).
 - **Facebook page link**: typed in place with **সেভ**. Accepts a page or profile link (facebook.com/…, m.facebook.com/…,
   fb.me/…, profile.php?id=…, with or without https://); anything else says "ফেসবুক পেজের লিংক দিন". Saved as the shop's
   Facebook page, so the shop shows its Facebook and Messenger buttons. Empty is allowed.
-- **ডিজাইন বদলান** opens the design editor (`/design`). On a phone the editor is the builder's phone layout. **Open
-  question 7** (what it opens on a phone first: the themes, or the editor).
+- **ডিজাইন বদলান** opens the design editor (`/design`); **on a phone it opens the theme list first** (switch theme), and
+  the editor from there (owner, 2026-11-30).
 - **শপটা দেখুন**: the preview, as above.
 - **When logo and Facebook link are both set** the card shrinks to one row ("শপ সাজানো হয়েছে · ডিজাইন বদলান"). The
   set-up checklist's "লোগো আপলোড করুন" ticks from the card.
 
-**The order form on the shop** (product page, landing page, checkout alike; `oe-landing`, `oe-checkout`)
-- জেলা and থানা go. **ডেলিভারি কোথায়**: two choices from the shop's two default zones, by their own names and charges
-  ("ঢাকা শহর ৳70" / "ঢাকার বাইরে ৳130" on a new shop), **outside by default**; the summary's delivery line follows the
-  choice. **পুরো ঠিকানা**: one required box ("বাসা/রোড, এলাকা, থানা, জেলা").
-- **A shop with more zones than the two** (one owner made a "ঢাকা" zone by district): **Open question 8** (show only
-  inside and outside, or every zone as a choice).
+**The order form on the shop** (the product page as built, which `/p/` and `/l/` links both open since 2026-11-24, and
+checkout)
+- জেলা and থানা go. **ডেলিভারি কোথায়**: two choices, the shop's inside and outside zones by their own names and
+  charges ("ঢাকা শহর ৳70" / "ঢাকার বাইরে ৳130" on a new shop), **outside by default**. The summary's delivery line, the
+  total and the button's "পণ্য হাতে পেয়ে দেবেন ৳…" follow the choice (`#oe-pp`, `#oe-pp-in`).
+  **ডেলিভারি ঠিকানা**: one required box ("বাসা/রোড, এলাকা, থানা, জেলা").
+- **A shop with more than two zones** (one owner made a "ঢাকা" zone by district): **only inside and outside on the
+  form** (owner, 2026-11-30); the extra zones do not show there.
 - **A product that only goes inside** (DLV-07): outside is shown off with "এই প্রোডাক্ট শুধু ঢাকা শহরে যায়" and inside
   is chosen.
 - **The extra charge per kg** and any free-delivery offer apply on top of the chosen zone, as today.
 - **A shopper who picks inside but writes a Chattogram address**: the order shows both; the seller corrects the charge
-  before confirming (today's edit). The order page adds "ঠিকানা দেখে ডেলিভারি চার্জ মিলিয়ে নিন" while the address and
-  the choice disagree is a later nicety, not in this change.
+  before confirming (today's edit).
 - **Saved addresses** of signed-in shoppers keep their text; old ones with a district and thana read as one line.
 - **Courier booking**: Steadfast takes the address as text, as now. **Pathao and RedX**: the seller picks city, zone and
-  area while booking (`oe-book`), with the shopper's address shown above the pickers. My reading: the pick is remembered
-  for the same customer's next order.
+  area while booking (`oe-book`), with the shopper's address shown above the pickers; the pick is remembered for the
+  same customer's next order.
 
-**The search box**: its placeholder becomes "প্রোডাক্ট খুঁজুন" (English "Search products"); nothing else changes
-(`oe-search`).
+**The search box**: "প্রোডাক্ট খুঁজুন" (English "Search products") in the header box and the search panel; nothing else
+changes (`#oe-pp`, `oe-search`).
 
 **The console** (`oe-shop-contact`): see OPERATOR-CONSOLE-DESIGN.md §10i.
 
-### 7.3 Open questions
+### 7.3 The owner's answers (2026-11-30)
 
-1. The owner's own name, required on today's create-shop form: drop it (my reading, the shop name stands in) or ask it
-   later on Home?
-2. "অর্ডার পেলে বানাই": keep the switch, or drop it now that empty stock means no count?
-3. Samples as a platform catalogue drawn into the preview (recommended) rather than rows copied into each shop: agreed?
-4. The samples card: until removed (my reading), or hidden after five real products?
-5. Shops made before this (27 today, most with no products): give them the samples too?
-6. Sample photos where bonikai.shop is thin (cosmetics, books and stationery, pharmacy): other photos, or a smaller set?
-7. ডিজাইন বদলান on a phone: the theme list first, or straight into the editor?
-8. A shop with more than two delivery zones: two choices only, or every zone?
+1. **আপনার নাম on create shop: kept** (create shop = শপের নাম + আপনার নাম, no link field).
+2. **অর্ডার পেলে বানাই: removed from the product form only** (add and edit); data and behaviour stay; products that have
+   it keep it.
+3. **Samples as a platform catalogue drawn into the seller's preview**, not rows in the shop: agreed.
+4. **The samples card stays on Home until the seller removes the samples.**
+5. **Existing shops get no samples**: new shops only.
+6. **Thin photo types** (cosmetics, books and stationery, pharmacy): the owner collects photos later; use what there is
+   now, the gap noted.
+7. **ডিজাইন বদলান on a phone**: the theme list first, the editor from there.
+8. **A shop with more than two zones**: only inside and outside on the order form.
+Also from the review: the install row goes right after শপটা দেখুন inside the link card; "নমুনা" is "স্যাম্পল" everywhere;
+the confirm sheet's "won't come back" line is dropped.
 
-### 7.4 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/)
+### 7.4 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/, in flow order)
 
 01 sign-in · 02 create shop · 03 password · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
 07 Home · 08 remove the samples · 09 products · 10 booking Pathao · 11 preview, clothing · 12 preview, cosmetics ·
-13 order form (outside) · 14 order form (inside) · 15 checkout · 16 a sample's last tap · 17 search · 18 console.
+13–15 the product page top to bottom (the form in 14) · 16 its form with inside picked · 17–19 the `/l/` landing link
+(the same page, Royal theme) top to bottom · 20 checkout · 21 a sample's last tap · 22 search · 23 console.

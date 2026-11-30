@@ -1973,7 +1973,7 @@ function oeLanding(o) {
     let html = landingPage({ ...o, thana: o.zone === 'in' ? 'mirpur' : '' });
     html = html.replace(`<div class="r" style="font-size:13px;color:var(--muted)"><span>${t('deliv_exact_thana')}</span></div>`, '');
     html = html.replace(`${t('delivery')}</span>`, `${t('delivery')} · ${zone[1]}</span>`).replace(`${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)} · ${zone[1]}</span>`, `${t('delivery')} · ${zone[1]}</span>`);
-    if (o.refused) html = html.replace('<div class="ofrm" style="display:flex;flex-direction:column;gap:16px">', `<div class="ofrm" style="display:flex;flex-direction:column;gap:16px"><div class="banner info">${I.info}<span><b>${L('এটা নমুনা প্রোডাক্ট, তাই অর্ডার হয়নি।', 'This is a sample product, so no order was placed.')}</b><br>${L('আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।', 'Your customers order your own products exactly like this.')}</span></div>`);
+    if (o.refused) html = html.replace('<div class="ofrm" style="display:flex;flex-direction:column;gap:16px">', `<div class="ofrm" style="display:flex;flex-direction:column;gap:16px"><div class="banner info">${I.info}<span><b>${L('এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায় না।', 'This is a sample product; it cannot be ordered.')}</b><br>${L('আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।', 'Your customers order your own products exactly like this.')}</span></div>`);
     return html;
   } finally { orderForm = keep; }
 }

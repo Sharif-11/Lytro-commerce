@@ -2939,12 +2939,14 @@ more `tutorial_dismissals` row (screen `home`).
 ### 7.50 Onboarding ease: the first landing, Home's own-shop card, the samples, stock in আরও সেটিংস (sketch 2026-11-30)
 
 The whole change and every case: ONBOARDING-FLOW-DESIGN.md §7. On the dashboard (sketch group "Onboarding ease",
-`oe-*`): the first landing is the product form with the shop's link in bold (কপি, শপটা দেখুন) and the install row
-(`oe-first`); the stock count moves to the top of আরও সেটিংস' স্টক group, empty meaning no count (`oe-more`); the
+`oe-*`): the first landing is the product form with the shop's link in bold (কপি, শপটা দেখুন, then the install row inside the
+card) (`oe-first`); the stock count moves to the top of আরও সেটিংস' স্টক group, empty meaning no count, and the
+অর্ডার পেলে বানাই switch leaves the form, add and edit, the UI only (`oe-more`; owner, 2026-11-30); the
 first save's sheet pushes the install before the share links (`oe-saved`); Home gets the bold link card (replacing its
-old link card), **আপনার শপ আপনার মতো সাজান** (logo in place, Facebook page link in place, ডিজাইন বদলান, শপটা দেখুন), the
-install row and the samples card (`oe-home`); the product list and Home say once that sample products show the shop,
-only to the seller, with **নমুনা প্রোডাক্ট সরান** and its confirm sheet (`oe-products`, `oe-samples-remove`); booking
+old link card, the install row inside it), **আপনার শপ আপনার মতো সাজান** (logo in place, Facebook page link in place,
+ডিজাইন বদলান: on a phone the theme list first, শপটা দেখুন) and the samples card, which stays until the samples are
+removed (`oe-home`); the product list and Home say once that স্যাম্পল প্রোডাক্ট show the shop, only to the seller,
+with **স্যাম্পল প্রোডাক্ট সরান** and its confirm sheet (`oe-products`, `oe-samples-remove`); booking
 Pathao or RedX picks city, zone and area from the shopper's written address (`oe-book`). Named deviation: the saved
 sheet's install push sits above the share links (pq-saved puts share first).
 
