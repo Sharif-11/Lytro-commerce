@@ -214,7 +214,6 @@ export function SignIn(): React.JSX.Element {
         )}
         {mode === 'password' ? <Link to="/forgot-password">{t('forgotPw')}</Link> : null}
       </StepLinks>
-      {mode === 'code' ? <p className="text-[14px] text-fg-muted">{t('freeSmsNote')}</p> : null}
       {offered.length > 0 ? (
         <>
           <div className="flex items-center gap-3 text-[13px] text-fg-subtle before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
