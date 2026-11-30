@@ -124,7 +124,8 @@ function refusalOf(response: CourierResponse, login: boolean): CourierRefusal {
 /**
  * CRR-01, CRR-06, D6-5, D6-11, D6-14 (Phase 6 Slice 6.3, read agreed 2026-11-05): Pathao, from its merchant document and tried in its
  * sandbox. A login with the merchant's password gives tokens, and a refresh token works once, so Lytro keeps the newest pair and
- * never the password. Every booking names a pickup store. It reads the area from the address, which is why the thana must be in it. It
+ * never the password. Every booking names a pickup store. It reads the area from the address, which is why the thana must be in it,
+ * unless staff picked its city, zone and area for an order that has only a written address (ONBOARDING-FLOW-DESIGN §7.2). It
  * takes whole taka and whole quantities. A repeated order number makes a second parcel and it can't be asked by our number, so a lost
  * answer goes to staff, and there is no cancel call. Its proof of a message is the secret itself, sent unchanged, so unlike Steadfast's
  * it doesn't cover the body. Messages and a real parcel haven't been tried: its sandbox can't send them.
@@ -206,7 +207,24 @@ export class PathaoAdapter implements CourierAdapter {
    * The owner, 2026-11-19 (its sandbox the same day): its own cities, a city's zones, a zone's areas. An area it says it
    * doesn't collect from (`pickup_available` false) can't hold a store, so it isn't offered.
    */
-  async storePlaces(account: CourierAccount, which: StorePlaceLevel): Promise<StorePlacesAnswer> {
+  storePlaces(account: CourierAccount, which: StorePlaceLevel): Promise<StorePlacesAnswer> {
+    return this.places(account, which, 'pickup_available');
+  }
+
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the same lists for a parcel's destination. An area it says it doesn't deliver to
+   * (`home_delivery_available` false) isn't offered.
+   */
+  deliveryPlaces(account: CourierAccount, which: StorePlaceLevel): Promise<StorePlacesAnswer> {
+    return this.places(account, which, 'home_delivery_available');
+  }
+
+  /** Its cities, a city's zones or a zone's areas, leaving out an area whose `serves` flag says no. */
+  private async places(
+    account: CourierAccount,
+    which: StorePlaceLevel,
+    serves: 'pickup_available' | 'home_delivery_available',
+  ): Promise<StorePlacesAnswer> {
     const [path, idField, nameField] =
       which.level === 'city'
         ? ['/city-list', 'city_id', 'city_name']
@@ -220,7 +238,7 @@ export class PathaoAdapter implements CourierAdapter {
     const rows = bodyOf(response.body['data'])?.['data'];
     const places = (Array.isArray(rows) ? rows : []).flatMap((row: unknown) => {
       const place = bodyOf(row);
-      if (place?.['pickup_available'] === false) return [];
+      if (place?.[serves] === false) return [];
       const id = codeOf(place, idField);
       const name = textOf(place, nameField);
       return id !== null && name !== null ? [{ id, name }] : [];
@@ -262,6 +280,14 @@ export class PathaoAdapter implements CourierAdapter {
       item_weight: Math.max(SMALLEST_WEIGHT_KG, Number(booking.weightKg ?? SMALLEST_WEIGHT_KG)),
       amount_to_collect: Number(booking.cod),
       ...(booking.note !== null ? { special_instruction: booking.note } : {}),
+      // ONBOARDING-FLOW-DESIGN §7.2: the city, zone and area staff picked; without them it reads the area from the address.
+      ...(booking.place !== null
+        ? {
+            recipient_city: Number(booking.place.cityId),
+            recipient_zone: Number(booking.place.zoneId),
+            recipient_area: Number(booking.place.areaId),
+          }
+        : {}),
     });
     if (response.status < 200 || response.status >= 300) {
       return { outcome: 'refused', refusal: this.refusalOrThrow(response) };

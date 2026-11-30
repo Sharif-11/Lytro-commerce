@@ -2469,7 +2469,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   },
   CourierAreaNeeded: {
     en: (p) => `Choose the ${String(p['courier'])} area for this address before booking.`,
-    bn: (p) => `বুক করার আগে এই ঠিকানার জন্য ${String(p['courier'])}-এর এরিয়া বেছে নিন।`,
+    bn: (p) => `বুক করার আগে এই ঠিকানার জন্য ${String(p['courier'])}-এর এরিয়া সিলেক্ট করুন।`,
   },
   CourierWeightNeeded: {
     en: (p) =>

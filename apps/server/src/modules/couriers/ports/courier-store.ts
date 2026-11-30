@@ -80,6 +80,12 @@ export interface CourierStore {
     tenantId: string,
     orderId: string,
   ): Promise<SelectCourierParcel | null>;
+  /** The order's newest parcel in any state. */
+  latestParcel(
+    tx: Transaction,
+    tenantId: string,
+    orderId: string,
+  ): Promise<SelectCourierParcel | null>;
   lockParcel(
     tx: Transaction,
     tenantId: string,

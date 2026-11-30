@@ -75,10 +75,35 @@ const ZONES: Record<string, { zone_id: number; zone_name: string }[]> = {
     { zone_id: 52, zone_name: 'Mirpur' },
   ],
 };
-const AREAS: Record<string, { area_id: number; area_name: string; pickup_available: boolean }[]> = {
+// ONBOARDING-FLOW-DESIGN §7.2: an area also says whether it delivers there (`home_delivery_available`).
+const AREAS: Record<
+  string,
+  {
+    area_id: number;
+    area_name: string;
+    pickup_available: boolean;
+    home_delivery_available: boolean;
+  }[]
+> = {
   '298': [
-    { area_id: 3069, area_name: 'Dhanmondi 27', pickup_available: true },
-    { area_id: 3070, area_name: 'Lake Circus', pickup_available: false },
+    {
+      area_id: 3069,
+      area_name: 'Dhanmondi 27',
+      pickup_available: true,
+      home_delivery_available: true,
+    },
+    {
+      area_id: 3070,
+      area_name: 'Lake Circus',
+      pickup_available: false,
+      home_delivery_available: true,
+    },
+    {
+      area_id: 3071,
+      area_name: 'Rayer Bazar',
+      pickup_available: false,
+      home_delivery_available: false,
+    },
   ],
 };
 

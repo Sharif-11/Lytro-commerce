@@ -371,13 +371,19 @@ export class OrderFulfilment {
     return (grams / 1000).toFixed(3);
   }
 
-  /** CUS-12 (Slice 6.4): where an order goes, for choosing its courier area; one this shop can't see is not found. */
-  async placeOf(tenantId: string, orderId: string): Promise<{ locationId: number | null }> {
+  /**
+   * CUS-12 (Slice 6.4): where an order goes, for choosing its courier area, and whose it is, so the same customer's next order
+   * starts from the courier area picked before (ONBOARDING-FLOW-DESIGN §7.2); one this shop can't see is not found.
+   */
+  async placeOf(
+    tenantId: string,
+    orderId: string,
+  ): Promise<{ locationId: number | null; customerId: string | null }> {
     const order = await this.store.run(tenantId, (tx) =>
       this.store.findOrder(tx, tenantId, orderId, false),
     );
     if (!order) throw new ApiError('not_found', 'OrderNotFound', {});
-    return { locationId: order.locationId };
+    return { locationId: order.locationId, customerId: order.customerId };
   }
 
   /** Slice 6.3: the order's items added up, for a courier that asks how many. */

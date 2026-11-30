@@ -170,6 +170,14 @@ export class DrizzleCourierStore implements CourierStore {
     return this.couriers.liveParcel(tx, tenantId, orderId);
   }
 
+  latestParcel(
+    tx: Transaction,
+    tenantId: string,
+    orderId: string,
+  ): Promise<SelectCourierParcel | null> {
+    return this.couriers.latestParcel(tx, tenantId, orderId);
+  }
+
   lockParcel(
     tx: Transaction,
     tenantId: string,
