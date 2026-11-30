@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Kv } from '@/components/ui/kv';
 import { formatDayMonthYear } from '@/lib/dates';
+import { stockTotalsOf } from '@/lib/stock-totals';
 import type { ProductStock } from '@/types/attribute';
 import type { ProductDetail } from '@/types/product';
 import { AddStockSheet } from './add-stock-sheet';
@@ -21,31 +22,6 @@ import type { StockKind } from './variants-card';
 export interface StockSheet {
   kind: 'add' | 'history' | 'batches' | 'serials' | 'missing';
   variantId: string | null;
-}
-
-/** The figures of what a product holds: its shared stock's, or its variants' together. */
-function totalsOf(stock: ProductStock): {
-  canSell: number;
-  waiting: number;
-  onHand: number;
-  missing: number;
-} {
-  if (stock.shared) {
-    return {
-      canSell: Number(stock.shared.available),
-      waiting: Number(stock.shared.reserved),
-      onHand: Number(stock.shared.onHand),
-      missing: 0,
-    };
-  }
-  const sum = (pick: (each: ProductStock['variants'][number]) => string | number | null) =>
-    stock.variants.reduce((total, each) => total + Number(pick(each) ?? 0), 0);
-  return {
-    canSell: sum((each) => each.available),
-    waiting: sum((each) => each.reserved),
-    onHand: sum((each) => each.onHand),
-    missing: sum((each) => each.missingSerials),
-  };
 }
 
 /**
@@ -72,7 +48,7 @@ export function StockCard({
   const titleId = useId();
   const amount = useAmountText();
   const batches = useProductBatches(product.id, { enabled: kind.batch });
-  const totals = stock ? totalsOf(stock) : null;
+  const totals = stock ? stockTotalsOf(stock) : null;
   const unit = kind.unit;
 
   const open = batches.data?.batches ?? [];
