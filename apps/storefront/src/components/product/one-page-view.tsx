@@ -28,6 +28,7 @@ import type { ShopChat } from '@/lib/shop/shop-chat';
 import { pixelEvent } from '../landing/pixel-events';
 import { Icon } from '../icon';
 import { OrdersPausedBanner } from '../shell';
+import { OrdersSoon } from './orders-soon';
 import { ChoiceText } from '../order/choice-text';
 import { LineExtras, NoticeBanner, TaxRows } from '../order/order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from '../order/pay-chooser';
@@ -91,6 +92,8 @@ export interface OnePageViewProps {
   /** SFT-16: with the storefront off, a landing link shows only this product -- no cart, no way into the shop. */
   storefrontOn: boolean;
   shareUrl: string;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop Lytro created whose seller has not signed in yet takes no orders. */
+  ordersPaused?: boolean;
 }
 
 /** One more size or design, in the same order (the owner's "add another"). */
@@ -586,7 +589,9 @@ export function OnePageView(props: OnePageViewProps) {
         </div>
       </div>
 
-      {soldOut ? null : (
+      {props.ordersPaused === true ? (
+        <OrdersSoon language={props.language} shareUrl={props.shareUrl} />
+      ) : soldOut ? null : (
         <div className="two pp-form">
           <div className="ofrm" ref={form} onFocus={begin}>
             <div className="pp-fh">
@@ -832,7 +837,7 @@ export function OnePageView(props: OnePageViewProps) {
         words={words}
       />
 
-      {soldOut ? null : (
+      {soldOut || props.ordersPaused === true ? null : (
         <div className="buybar pp-bar">
           <span className="tot">
             {/* The line as picked: its price with any add-ons, times the quantity (a half kg reads half the price). */}

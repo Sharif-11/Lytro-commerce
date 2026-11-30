@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { withBusyMetadata, withBusyPage } from '@/components/busy-page';
 import { CheckoutView } from '@/components/order/checkout-view';
+import { OrdersSoon } from '@/components/product/orders-soon';
 import { OfflinePage } from '@/components/pages';
 import { ShopShell } from '@/components/shop-shell';
 import {
@@ -48,15 +49,20 @@ export default withBusyPage(async function CheckoutPage() {
       tight
       pausedInPage
     >
-      <CheckoutView
-        language={language}
-        shopPhone={page.info.contact.phone}
-        areaId={frame.areaId}
-        shopper={signedIn}
-        addresses={addresses}
-        methods={methods}
-        savingPaused={page.savingPaused}
-      />
+      {/* OPERATOR-CREATED-SHOPS-PLAN CS-10: no checkout before the seller of a shop Lytro created first signs in. */}
+      {page.info.ordersPaused === true ? (
+        <OrdersSoon language={language} shareUrl={page.shop.publicOrigin} />
+      ) : (
+        <CheckoutView
+          language={language}
+          shopPhone={page.info.contact.phone}
+          areaId={frame.areaId}
+          shopper={signedIn}
+          addresses={addresses}
+          methods={methods}
+          savingPaused={page.savingPaused}
+        />
+      )}
     </ShopShell>
   );
 });
