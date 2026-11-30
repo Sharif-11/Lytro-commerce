@@ -23,6 +23,8 @@ export interface CourierAdapter {
   hasStores: boolean;
   /** The owner, 2026-11-19: a new pickup store can be made in it from Lytro. */
   addsStores: boolean;
+  /** ONBOARDING-FLOW-DESIGN §7.2: its own city, zone and area are picked for an order with only a written address. */
+  hasPlaces: boolean;
   takesWeight: boolean;
   /** D6-8: cancelled from Lytro; otherwise staff confirm they did it in its panel. */
   canCancel: boolean;
@@ -103,6 +105,18 @@ export interface CourierAreaChoice {
   name: string;
   /** A match the operator hasn't confirmed: "likely". */
   suggested: boolean;
+}
+
+/**
+ * GET /couriers/:key/last-place (ONBOARDING-FLOW-DESIGN §7.2): where the courier last took this order's customer's parcel. RedX's
+ * area with its district; Pathao's city, zone and area, whose names its own lists give.
+ */
+export interface LastCourierPlace {
+  areaCode: string;
+  name: string | null;
+  zillaId: number | null;
+  cityId: string | null;
+  zoneId: string | null;
 }
 
 /** One piece of a parcel's news, newest first, in the courier's words (CRR-12). */

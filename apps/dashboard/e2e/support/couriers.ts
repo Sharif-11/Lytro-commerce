@@ -24,6 +24,7 @@ export const ADAPTERS = [
     needsThana: false,
     hasStores: false,
     addsStores: false,
+    hasPlaces: false,
     takesWeight: false,
     canCancel: false,
     retiring: false,
@@ -36,6 +37,7 @@ export const ADAPTERS = [
     needsThana: true,
     hasStores: true,
     addsStores: true,
+    hasPlaces: true,
     takesWeight: true,
     canCancel: false,
     retiring: false,
@@ -48,6 +50,7 @@ export const ADAPTERS = [
     needsThana: false,
     hasStores: true,
     addsStores: false,
+    hasPlaces: false,
     takesWeight: true,
     canCancel: true,
     retiring: false,
@@ -112,6 +115,22 @@ export interface CouriersFixture {
     thana: { areaCode: string; name: string; suggested: boolean }[];
     zilla: { areaCode: string; name: string; suggested: boolean }[];
   };
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: where each courier last took the order's customer's parcel (GET /couriers/:key/last-place);
+   * none by default.
+   */
+  lastPlace?: Partial<
+    Record<
+      CourierKey,
+      {
+        areaCode: string;
+        name: string | null;
+        zillaId: number | null;
+        cityId: string | null;
+        zoneId: string | null;
+      }
+    >
+  >;
   stores?: { id: string; name: string; address: string | null; active: boolean }[];
   /** The owner, 2026-11-19: a store made from Lytro waits for the courier to switch it on. */
   newStoresWaiting?: boolean;
@@ -129,6 +148,19 @@ const STORE_PLACES: Record<string, { id: string; name: string }[]> = {
     { id: '52', name: 'Mirpur' },
   ],
   'area:298': [{ id: '3069', name: 'Dhanmondi 27' }],
+};
+
+/** ONBOARDING-FLOW-DESIGN §7.2: Pathao's places it delivers to, for an order with only a written address. */
+const DELIVERY_PLACES: Record<string, { id: string; name: string }[]> = {
+  ...STORE_PLACES,
+  'area:52': [
+    { id: '1101', name: 'Mirpur 10' },
+    { id: '1102', name: 'Mirpur 11' },
+  ],
+  'area:298': [
+    { id: '3069', name: 'Dhanmondi 27' },
+    { id: '3070', name: 'Lake Circus' },
+  ],
 };
 
 /** Part 36's `c36`: Steadfast the default with its messages arriving, and Pathao with none yet and its store chosen. */
@@ -349,6 +381,17 @@ export function couriersAnswer(
       return { data: connectionView(connection) };
     }
     return undefined;
+  }
+  const places = /^\/couriers\/([a-z]+)\/places$/.exec(path);
+  if (method === 'GET' && places) {
+    const zone = url.searchParams.get('zoneId');
+    const city = url.searchParams.get('cityId');
+    const which = zone ? `area:${zone}` : city ? `zone:${city}` : 'city';
+    return { data: { places: DELIVERY_PLACES[which] ?? [] } };
+  }
+  const lastPlace = /^\/couriers\/([a-z]+)\/last-place$/.exec(path);
+  if (method === 'GET' && lastPlace) {
+    return { data: { place: fixture.lastPlace?.[(lastPlace[1] ?? '') as CourierKey] ?? null } };
   }
   const areas = /^\/couriers\/([a-z]+)\/areas$/.exec(path);
   if (method === 'GET' && areas) {

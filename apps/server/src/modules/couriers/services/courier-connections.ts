@@ -62,6 +62,11 @@ export interface CourierAdapterView {
   hasStores: boolean;
   /** The owner, 2026-11-19: a new pickup store can be made in it from Lytro. */
   addsStores: boolean;
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: its own cities, zones and areas can be picked for an order with only a written address
+   * (Pathao).
+   */
+  hasPlaces: boolean;
   takesWeight: boolean;
   /** D6-8: it can be cancelled from Lytro; otherwise staff confirm they did it in its panel. */
   canCancel: boolean;
@@ -157,6 +162,7 @@ export class CourierConnections {
         needsThana: adapter.needsThana,
         hasStores: adapter.pickupStores !== undefined,
         addsStores: adapter.addPickupStore !== undefined,
+        hasPlaces: adapter.deliveryPlaces !== undefined,
         takesWeight: adapter.limits.weightKg !== null,
         canCancel: adapter.cancel !== undefined,
         retiring: this.stateOf(states, adapter.key) === RetireState.Retiring,
@@ -508,15 +514,37 @@ export class CourierConnections {
     const adapter = this.adapterOf(courierKey);
     const storePlaces = adapter.storePlaces?.bind(adapter);
     if (!storePlaces) throw new ApiError('not_found', 'CourierCannotAddStores', {});
-    const which: StorePlaceLevel =
-      query.zoneId !== undefined
-        ? { level: 'area', zoneId: query.zoneId }
-        : query.cityId !== undefined
-          ? { level: 'zone', cityId: query.cityId }
-          : { level: 'city' };
+    const which = this.levelOf(query);
     const { account } = await this.accountOf(tenantId, courierKey);
     const answer = await this.asked(adapter, account, () => storePlaces(account, which));
     return { places: answer.places };
+  }
+
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the courier's cities; a city's zones; a zone's areas it delivers to. Staff pick one of each for
+   * an order that carries only a written address, and a booking's pick is checked against the zone's areas.
+   */
+  async deliveryPlaces(
+    tenantId: string,
+    courierKey: CourierKey,
+    query: { cityId?: string; zoneId?: string },
+  ): Promise<{ places: StorePlace[] }> {
+    const adapter = this.adapterOf(courierKey);
+    const deliveryPlaces = adapter.deliveryPlaces?.bind(adapter);
+    if (!deliveryPlaces) throw new ApiError('not_found', 'CourierHasNoAreas', {});
+    const which = this.levelOf(query);
+    const { account } = await this.accountOf(tenantId, courierKey);
+    const answer = await this.asked(adapter, account, () => deliveryPlaces(account, which));
+    return { places: answer.places };
+  }
+
+  /** Which of the courier's lists: a zone's areas, a city's zones, or its cities. */
+  private levelOf(query: { cityId?: string; zoneId?: string }): StorePlaceLevel {
+    return query.zoneId !== undefined
+      ? { level: 'area', zoneId: query.zoneId }
+      : query.cityId !== undefined
+        ? { level: 'zone', cityId: query.cityId }
+        : { level: 'city' };
   }
 
   /**
