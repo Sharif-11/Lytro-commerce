@@ -18,10 +18,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { RadioMark } from '@/components/ui/kv';
 import { RowList } from '@/components/ui/list-row';
+import { SetupLocked } from '@/components/setup-locked';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { StatusTag } from '@/components/ui/status-tag';
 import { useErrorText } from '@/hooks/use-error-text';
+import { useInSetup } from '@/hooks/use-in-setup';
 import { useShell } from '@/shell/shell-context';
 import type { CourierAdapter, CourierConnected, MessageAddress } from '@/types/couriers';
 import { FIELD_LABEL, LEAD_WORD, PASTE_STEPS, tokenLabel } from './words';
@@ -71,6 +73,7 @@ export function ConnectSheet({
   onConnected: (connected: CourierConnected) => void;
 }): React.JSX.Element {
   const { t } = useTranslation('menu');
+  const inSetup = useInSetup();
   const connect = useConnectCourier();
   const fields =
     mode === 'login'
@@ -106,7 +109,7 @@ export function ConnectSheet({
         <Button
           wide
           busy={connect.isPending}
-          disabled={!ready}
+          disabled={!ready || inSetup}
           onClick={() => {
             const credentials = Object.fromEntries(
               fields.map((field) => [field, (values[field] ?? '').trim()]),
@@ -118,42 +121,44 @@ export function ConnectSheet({
         </Button>
       }
     >
-      {connect.isError ? <ConnectRefusal error={connect.error} adapter={adapter} /> : null}
-      <p className="-mb-1 text-[14px] text-fg-muted">{lead}</p>
-      {fields.map((field) => {
-        const label = FIELD_LABEL[field];
-        const secret = field !== 'username' && field !== 'clientId';
-        return (
-          <Field
-            key={field}
-            label={label ? ('brand' in label ? label.brand : t(label.word)) : field}
-            // SEC-08: every key, secret and password is masked as it's typed; only the login's email and Pathao's client ID show.
-            type={secret ? 'password' : field === 'username' ? 'email' : 'text'}
-            autoComplete={secret ? 'new-password' : 'off'}
-            spellCheck={false}
-            placeholder={
-              mode === 'connect'
-                ? field === 'username'
-                  ? 'you@example.com'
-                  : undefined
-                : secret || field === 'username'
-                  ? '••••••••'
-                  : undefined
-            }
-            help={field === 'password' && mode === 'connect' ? t('crPtPass') : undefined}
-            value={values[field] ?? ''}
-            onChange={(event) => {
-              setValues({ ...values, [field]: event.target.value });
-            }}
-          />
-        );
-      })}
-      {mode === 'connect' && adapter.needsArea ? (
-        <Banner tone="neutral">{t('crRxArea')}</Banner>
-      ) : null}
-      {mode === 'login' ? null : (
-        <p className="-mt-1 text-[14px] text-fg-muted">{t('crTesting')}</p>
-      )}
+      <SetupLocked body={t('csLockedCourier')}>
+        {connect.isError ? <ConnectRefusal error={connect.error} adapter={adapter} /> : null}
+        <p className="-mb-1 text-[14px] text-fg-muted">{lead}</p>
+        {fields.map((field) => {
+          const label = FIELD_LABEL[field];
+          const secret = field !== 'username' && field !== 'clientId';
+          return (
+            <Field
+              key={field}
+              label={label ? ('brand' in label ? label.brand : t(label.word)) : field}
+              // SEC-08: every key, secret and password is masked as it's typed; only the login's email and Pathao's client ID show.
+              type={secret ? 'password' : field === 'username' ? 'email' : 'text'}
+              autoComplete={secret ? 'new-password' : 'off'}
+              spellCheck={false}
+              placeholder={
+                mode === 'connect'
+                  ? field === 'username'
+                    ? 'you@example.com'
+                    : undefined
+                  : secret || field === 'username'
+                    ? '••••••••'
+                    : undefined
+              }
+              help={field === 'password' && mode === 'connect' ? t('crPtPass') : undefined}
+              value={values[field] ?? ''}
+              onChange={(event) => {
+                setValues({ ...values, [field]: event.target.value });
+              }}
+            />
+          );
+        })}
+        {mode === 'connect' && adapter.needsArea ? (
+          <Banner tone="neutral">{t('crRxArea')}</Banner>
+        ) : null}
+        {mode === 'login' ? null : (
+          <p className="-mt-1 text-[14px] text-fg-muted">{t('crTesting')}</p>
+        )}
+      </SetupLocked>
     </Sheet>
   );
 }

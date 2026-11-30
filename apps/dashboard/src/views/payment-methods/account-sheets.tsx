@@ -15,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chips';
 import { Dialog } from '@/components/ui/dialog';
 import { AreaField, Field } from '@/components/ui/field';
+import { SetupLocked } from '@/components/setup-locked';
 import { Sheet } from '@/components/ui/sheet';
+import { useInSetup } from '@/hooks/use-in-setup';
 import { useShell } from '@/shell/shell-context';
 import type { PaymentAccount, PaymentMethodRow } from '@/types/payment-methods';
 import { accountNumberOf, bodyOf, methodName, typeWord } from './words';
@@ -84,6 +86,7 @@ function problemsOf(error: unknown, index: number): Record<string, string> {
  */
 function WalletSheet({ row, account, onClose, onDelete }: AccountSheetProps): React.JSX.Element {
   const { t } = useTranslation('menu');
+  const inSetup = useInSetup();
   const name = methodName(row.method, t);
   const { save, write } = useSaveAccount(row, account);
   const [number, setNumber] = useState(account ? accountNumberOf(account) : '');
@@ -144,7 +147,7 @@ function WalletSheet({ row, account, onClose, onDelete }: AccountSheetProps): Re
           ) : null}
           <Button
             busy={save.isPending}
-            disabled={number.trim() === '' || accountName.trim() === ''}
+            disabled={inSetup || number.trim() === '' || accountName.trim() === ''}
             wide={!account}
             onClick={submit}
           >
@@ -153,55 +156,57 @@ function WalletSheet({ row, account, onClose, onDelete }: AccountSheetProps): Re
         </>
       }
     >
-      {save.isError && Object.keys(problems).length === 0 ? (
-        <ErrorBanner error={save.error} />
-      ) : null}
-      <Field
-        label={t('pmNumber', { wallet: name })}
-        value={number}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="01XXXXXXXXX"
-        error={numberError ?? problems.number}
-        onChange={(event) => {
-          setNumber(event.target.value);
-          setNumberError(null);
-        }}
-      />
-      <Field
-        label={t('pmName')}
-        value={accountName}
-        error={problems.accountName}
-        onChange={(event) => {
-          setAccountName(event.target.value);
-        }}
-      />
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[14px] font-medium text-fg-muted">{t('pmType')}</span>
-        <div className="flex flex-wrap gap-2">
-          {TYPES.map((each) => (
-            <Chip
-              key={each}
-              on={type === each}
-              onClick={() => {
-                setType(each);
-              }}
-            >
-              {typeWord(each, t)}
-            </Chip>
-          ))}
+      <SetupLocked body={t('csLockedMoney')}>
+        {save.isError && Object.keys(problems).length === 0 ? (
+          <ErrorBanner error={save.error} />
+        ) : null}
+        <Field
+          label={t('pmNumber', { wallet: name })}
+          value={number}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="01XXXXXXXXX"
+          error={numberError ?? problems.number}
+          onChange={(event) => {
+            setNumber(event.target.value);
+            setNumberError(null);
+          }}
+        />
+        <Field
+          label={t('pmName')}
+          value={accountName}
+          error={problems.accountName}
+          onChange={(event) => {
+            setAccountName(event.target.value);
+          }}
+        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[14px] font-medium text-fg-muted">{t('pmType')}</span>
+          <div className="flex flex-wrap gap-2">
+            {TYPES.map((each) => (
+              <Chip
+                key={each}
+                on={type === each}
+                onClick={() => {
+                  setType(each);
+                }}
+              >
+                {typeWord(each, t)}
+              </Chip>
+            ))}
+          </div>
+          <p className="text-[14px] text-fg-muted">{hint[type]}</p>
         </div>
-        <p className="text-[14px] text-fg-muted">{hint[type]}</p>
-      </div>
-      <AreaField
-        label={t('pmNote')}
-        value={note}
-        error={problems.note}
-        onChange={(event) => {
-          setNote(event.target.value);
-        }}
-      />
+        <AreaField
+          label={t('pmNote')}
+          value={note}
+          error={problems.note}
+          onChange={(event) => {
+            setNote(event.target.value);
+          }}
+        />
+      </SetupLocked>
     </Sheet>
   );
 }
@@ -209,6 +214,7 @@ function WalletSheet({ row, account, onClose, onDelete }: AccountSheetProps): Re
 /** A bank account (WAL-14, the prototype's `sh-pm33-bank`): its bank, name and number, and what's optional. */
 function BankSheet({ row, account, onClose, onDelete }: AccountSheetProps): React.JSX.Element {
   const { t } = useTranslation('menu');
+  const inSetup = useInSetup();
   const { save, write } = useSaveAccount(row, account);
   const [bankName, setBankName] = useState(account?.bankName ?? '');
   const [accountName, setAccountName] = useState(account?.accountName ?? '');
@@ -259,7 +265,10 @@ function BankSheet({ row, account, onClose, onDelete }: AccountSheetProps): Reac
           <Button
             busy={save.isPending}
             disabled={
-              bankName.trim() === '' || accountName.trim() === '' || accountNumber.trim() === ''
+              inSetup ||
+              bankName.trim() === '' ||
+              accountName.trim() === '' ||
+              accountNumber.trim() === ''
             }
             wide={!account}
             onClick={submit}
@@ -269,65 +278,67 @@ function BankSheet({ row, account, onClose, onDelete }: AccountSheetProps): Reac
         </>
       }
     >
-      {save.isError && Object.keys(problems).length === 0 ? (
-        <ErrorBanner error={save.error} />
-      ) : null}
-      <Field
-        label={t('pmBankName')}
-        value={bankName}
-        error={problems.bankName}
-        onChange={(event) => {
-          setBankName(event.target.value);
-        }}
-      />
-      <Field
-        label={t('pmName')}
-        value={accountName}
-        error={problems.accountName}
-        onChange={(event) => {
-          setAccountName(event.target.value);
-        }}
-      />
-      <Field
-        label={t('pmBankNo')}
-        value={accountNumber}
-        error={problems.accountNumber}
-        onChange={(event) => {
-          setAccountNumber(event.target.value);
-        }}
-      />
-      <Field
-        label={t('pmBranch')}
-        value={branch}
-        error={problems.branch}
-        onChange={(event) => {
-          setBranch(event.target.value);
-        }}
-      />
-      <Field
-        label={t('pmRouting')}
-        value={routingNumber}
-        error={problems.routingNumber}
-        onChange={(event) => {
-          setRoutingNumber(event.target.value);
-        }}
-      />
-      <Field
-        label={t('pmSwift')}
-        value={swiftCode}
-        error={problems.swiftCode}
-        onChange={(event) => {
-          setSwiftCode(event.target.value);
-        }}
-      />
-      <AreaField
-        label={t('pmInstr')}
-        value={instructions}
-        error={problems.instructions}
-        onChange={(event) => {
-          setInstructions(event.target.value);
-        }}
-      />
+      <SetupLocked body={t('csLockedMoney')}>
+        {save.isError && Object.keys(problems).length === 0 ? (
+          <ErrorBanner error={save.error} />
+        ) : null}
+        <Field
+          label={t('pmBankName')}
+          value={bankName}
+          error={problems.bankName}
+          onChange={(event) => {
+            setBankName(event.target.value);
+          }}
+        />
+        <Field
+          label={t('pmName')}
+          value={accountName}
+          error={problems.accountName}
+          onChange={(event) => {
+            setAccountName(event.target.value);
+          }}
+        />
+        <Field
+          label={t('pmBankNo')}
+          value={accountNumber}
+          error={problems.accountNumber}
+          onChange={(event) => {
+            setAccountNumber(event.target.value);
+          }}
+        />
+        <Field
+          label={t('pmBranch')}
+          value={branch}
+          error={problems.branch}
+          onChange={(event) => {
+            setBranch(event.target.value);
+          }}
+        />
+        <Field
+          label={t('pmRouting')}
+          value={routingNumber}
+          error={problems.routingNumber}
+          onChange={(event) => {
+            setRoutingNumber(event.target.value);
+          }}
+        />
+        <Field
+          label={t('pmSwift')}
+          value={swiftCode}
+          error={problems.swiftCode}
+          onChange={(event) => {
+            setSwiftCode(event.target.value);
+          }}
+        />
+        <AreaField
+          label={t('pmInstr')}
+          value={instructions}
+          error={problems.instructions}
+          onChange={(event) => {
+            setInstructions(event.target.value);
+          }}
+        />
+      </SetupLocked>
     </Sheet>
   );
 }

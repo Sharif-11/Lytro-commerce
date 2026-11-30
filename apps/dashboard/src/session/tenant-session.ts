@@ -6,6 +6,9 @@ import { shopOfPath } from './shop-of-path';
 // server-side. A copy every tab and the installed app share (CsrfTokenStore, 2026-11-23) lets a reload, a second tab or
 // a link opened from an SMS work without a fresh sign-in, for as long as the session cookie (7 days) lasts.
 const CSRF_STORAGE_KEY = 'lytro.tenant.csrf';
+// OPERATOR-CREATED-SHOPS-PLAN CS-3: a Lytro setup session keeps its own token beside a person's own, so opening setup
+// mode on a browser never replaces that person's sign-in, and leaving it brings theirs back.
+const SETUP_CSRF_STORAGE_KEY = 'lytro.tenant.setup.csrf';
 
 /**
  * Holds the tenant session's CSRF token and the last `/me` result, and the auth-init gate every protected
@@ -21,11 +24,18 @@ export class TenantSession {
 
   private signedOutElsewhere: () => void = () => undefined;
 
+  private setupToken: string | null;
+
   constructor(
     baseUrl = '/api/v1',
     private readonly tokens = new CsrfTokenStore(CSRF_STORAGE_KEY),
+    private readonly setupTokens = new CsrfTokenStore(SETUP_CSRF_STORAGE_KEY),
   ) {
     this.csrfToken = tokens.read();
+    this.setupToken = setupTokens.read();
+    setupTokens.watch((token) => {
+      this.setupToken = token;
+    });
     tokens.watch((token) => {
       const wasSignedIn = this.csrfToken !== null;
       this.csrfToken = token;
@@ -34,7 +44,7 @@ export class TenantSession {
     });
     this.client = new ApiClient({
       baseUrl,
-      getCsrfToken: () => this.csrfToken,
+      getCsrfToken: () => this.setupToken ?? this.csrfToken,
       // TEN-31: every call from a shop's page names that shop; the server checks the person belongs to it.
       getShop: () => shopOfPath(window.location.pathname),
       // I18N-01, NTC-15: the server's words (the bell, Lytro's notices, every message) come in the language the page
@@ -55,7 +65,10 @@ export class TenantSession {
     const csrfAtStart = this.csrfToken;
     try {
       this.me = await this.client.get<MeResponse>('/me');
+      // CS-6: a setup session that ended (the seller signed in, or it ran out) leaves the person's own session.
+      if (this.setupToken !== null && !this.me.setup) this.leaveSetup();
     } catch {
+      if (this.setupToken !== null) this.leaveSetup();
       if (this.csrfToken === csrfAtStart) this.clear();
     } finally {
       this.resolveReady();
@@ -79,6 +92,20 @@ export class TenantSession {
     if (me) this.me = me;
   }
 
+  /** CS-3: the console's one-time link opened a Lytro setup session on this browser. */
+  enterSetup(csrfToken: string): void {
+    this.setupToken = csrfToken;
+    this.setupTokens.write(csrfToken);
+    this.me = null;
+  }
+
+  /** CS-3: setup mode left or ended. */
+  leaveSetup(): void {
+    this.setupToken = null;
+    this.setupTokens.clear();
+    this.me = null;
+  }
+
   getMe(): MeResponse | null {
     return this.me;
   }
@@ -91,7 +118,7 @@ export class TenantSession {
 
   /** Whether a session was established: true right after sign-in, before any /me has run. */
   isSignedIn(): boolean {
-    return this.csrfToken !== null;
+    return this.csrfToken !== null || this.setupToken !== null;
   }
 
   clear(): void {

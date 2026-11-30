@@ -154,6 +154,7 @@ function BareShell({
     signIn: me.signIn,
     staffPhone: me.phone,
     emailBounced: me.emailBounced ?? false,
+    setup: me.setup ?? null,
     // A page without the shell reads no notices, so only a refused save says changes can't be saved.
     savingPaused: refusedSaving,
     limitedMode: false,

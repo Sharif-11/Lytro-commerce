@@ -1537,5 +1537,7 @@
   "sdLeftBackLine": "It shows again when products come.",
   "ssGridLines": "A grid shows whole lines of four.",
   "sndChat": "Sound for a chat message",
-  "sndChatD": "The same sound plays when Lytro replies, on any screen. On this device only."
+  "sndChatD": "The same sound plays when Lytro replies, on any screen. On this device only.",
+  "csLockedMoney": "Where the money goes is the owner’s choice alone. After hand-over the owner adds the number here.",
+  "csLockedCourier": "A courier’s keys are the owner’s alone. After hand-over the owner connects the courier here."
 }

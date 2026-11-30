@@ -78,5 +78,10 @@
   "irIphone": "Share → Add to Home Screen",
   "irIphoneInApp": "⋯ → Open in Safari → Share → Add to Home Screen",
   "irMenu": "⋮ → Install app / Add to Home screen",
-  "irLater": "Not now"
+  "irLater": "Not now",
+  "csWelcomeTitle": "The shop is yours · orders are open",
+  "csWelcomeBody": "Everything Lytro changed is in Activity. Lytro’s setup mode has ended.",
+  "csWelcomeWallet": "Add your bKash/Nagad number",
+  "csWelcomeCourier": "Connect a courier",
+  "csWelcomeShare": "Share your shop link"
 }

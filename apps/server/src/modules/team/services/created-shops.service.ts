@@ -206,7 +206,7 @@ export class CreatedShopsService {
       });
     });
     return {
-      url: `${shopDashboardUrl(this.env, 'setup')}?code=${encodeURIComponent(code)}`,
+      url: `${shopDashboardUrl(this.env, 'auth/setup')}?code=${encodeURIComponent(code)}`,
       expiresAt: expiresAt.toISOString(),
     };
   }
