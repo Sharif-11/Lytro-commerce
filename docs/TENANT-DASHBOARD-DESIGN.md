@@ -2970,12 +2970,12 @@ Every case, and the reading:
   variant table as a full-screen sheet, offer card, add-ons card, in-combos dialog, history sheet, write-off).
 - **A product saved with several option types** (size × colour × material) **and per-variant prices**: the card shows
   the sizes chips and the default price; the other option types and the prices are summed up in their rows ("২ রকম
-  অপশন আরও", "৫টি আলাদা দাম") and edited there. My reading: the card's price box edits the default only; variants with
-  their own price keep it, and a line under the box says "কিছু সাইজে আলাদা দাম, আরও সেটিংসে দেখুন". **Question A**: or
-  should changing the card's price ask whether to change every variant?
+  অপশন আরও", "৫টি আলাদা দাম") and edited there. **Decided (owner, 2026-11-30)**: the card's price box changes only the
+  default price; variants with their own price keep it, and nothing asks. A line under the box says "কিছু সাইজে আলাদা
+  দাম, আরও সেটিংসে দেখুন" while any variant has its own price.
 - **A product whose first option is not size** (colour only, or an option the short form does not hold): the card shows
-  no sizes row; the options row in আরও সেটিংস holds them. **Question B**: should the card show the first option, whatever
-  it is, as chips?
+  no sizes row; the options row in আরও সেটিংস holds them. **Decided (owner, 2026-11-30)**: a first option that is not size is
+  never shown on the card as chips; it stays in আরও সেটিংস.
 - **Batch-counted products** (expiry): the স্টক group shows the batches as rows (code, count, nearest expiry first) with
   ব্যাচ যোগ করুন; no typed count. **Serial-counted**: the count from the serials, with সিরিয়াল দেখুন and সিরিয়াল যোগ
   করুন. Turning batches or serials on or off stays in আরও সেটিংস › স্টক, and no longer opens the long form.
@@ -2983,15 +2983,16 @@ Every case, and the reading:
   group in আরও সেটিংস (the parts, each with its count, opening today's part sheets); its stock is what the parts allow.
   A new combo still starts from the card's "কম্বো প্যাক বানাতে চান?".
 - **অর্ডার পেলে বানাই on a saved product that has it**: the switch is gone, the setting stays; the স্টক group says
-  "এই প্রোডাক্ট অর্ডার পেলে বানানো হয়" with "বন্ধ করুন". **Question C**: allow turning it off there, or leave it as it
-  is until the data is cleaned?
+  "এই প্রোডাক্ট অর্ডার পেলে বানানো হয়" with **বন্ধ করুন**. **Decided (owner, 2026-11-30)**: yes, turning it off is
+  offered there, and only on products that have it on; once off, the line goes and the product counts its stock (none
+  if the count is left empty).
 - **Upfront payment, delivery zones per product, condition, tax, SKU and barcode**: in আরও সেটিংস as today's quick add
   already has them; per-variant SKU and barcode in the variant sheet.
 - **An archived product**: edit shows today's archived banner over the same short form.
 - **Problems at Save** (a split stock cell empty, a price missing): shown on the card as today's variant problems.
 - **Staff who may not manage products**: no Edit, as today (the read-only page).
-- **The long editor**: no longer opened by default. **Question D**: keep a quiet "পুরো এডিটর" link in আরও সেটিংস while
-  the sheets are being finished, or remove it at once?
+- **The long editor**: no longer opened by default. **Decided (owner, 2026-11-30)**: a quiet **পুরো এডিটর** link at the
+  bottom of আরও সেটিংস stays for now (on add and edit), opening today's long editor with everything typed so far.
 
 #### 7.50b The read-only product page, mobile-first (owner, 2026-11-30)
 
