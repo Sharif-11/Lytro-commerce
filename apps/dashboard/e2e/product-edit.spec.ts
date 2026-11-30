@@ -229,7 +229,7 @@ test('no count since the switch left: no line, the empty box; left empty, nothin
   expect(sent(log, 'POST', '/products/p-free/stock-additions')).toHaveLength(0);
 });
 
-/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v0`). */
+/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v1`). */
 const solo: ProductFixture = {
   id: 'p-solo',
   name: ['সুতি পাঞ্জাবি', 'Cotton panjabi'],
@@ -250,7 +250,7 @@ const pack: ProductFixture = {
   variantCount: 1,
   kind: 'combo',
   stockTracking: 'not_tracked',
-  parts: [{ quantity: '1.000', variantIds: ['p-solo-v0'] }],
+  parts: [{ quantity: '1.000', variantIds: ['p-solo-v1'] }],
 };
 
 // TENANT-DASHBOARD-DESIGN §7.50a (PNG 16's কম্বো): the combos the product is in, counted, each opening its own page.

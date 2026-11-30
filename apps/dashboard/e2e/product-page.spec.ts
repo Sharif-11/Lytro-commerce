@@ -554,7 +554,7 @@ test('someone who may only read products sees the page with no actions and no or
   await expect(main(page).getByRole('button', { name: 'Add stock' })).toHaveCount(0);
 });
 
-/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v0`). */
+/** CMB-08: a plain product, and a combo with it as its one part (its one variant is `p-solo-v1`). */
 const solo: ProductFixture = {
   id: 'p-solo',
   name: ['সুতি পাঞ্জাবি', 'Cotton panjabi'],
@@ -575,7 +575,7 @@ const pack: ProductFixture = {
   variantCount: 1,
   kind: 'combo',
   stockTracking: 'not_tracked',
-  parts: [{ quantity: '1.000', variantIds: ['p-solo-v0'] }],
+  parts: [{ quantity: '1.000', variantIds: ['p-solo-v1'] }],
 };
 
 // §7.50b (PNG 13's কম্বোতে আছে): the combos the product is a part of, named, each opening its page.
