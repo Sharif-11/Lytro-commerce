@@ -70,6 +70,7 @@ import { requestIdOf } from '@/lib/help-line';
 import { extraOptionTypes } from '@/lib/short-edit';
 import { overLimit, reconcile, type SplitAttribute } from '@/lib/variant-matrix';
 import {
+  countsStock,
   madeToOrderBefore,
   quickBody,
   quickStockMode,
@@ -1276,8 +1277,10 @@ function ProductPage({
                   : null
               }
               onFull={() => {
-                // Decision D: today's long editor, with everything typed so far.
-                if (product === null) update(quickBody(form, quickMode));
+                // Decision D: today's long editor, with everything typed so far; a count typed comes along, none
+                // leaves the type's own stock settings for the long form to ask.
+                if (product === null && countsStock(form, quickMode))
+                  update(quickBody(form, quickMode));
                 setFullOpen(true);
               }}
             />

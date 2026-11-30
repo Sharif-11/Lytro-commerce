@@ -10,6 +10,8 @@ export const Route = createFileRoute('/$shop/products_/$productId_/edit')({
       hub: 'shop',
       section: 'products',
       title: 'secProducts',
+      // §7.50a: from 1024 px the header names the short form, as a new product's names it.
+      deskTitle: 'shop:oeEditTitle',
       back: '/$shop/products/$productId',
     },
   },

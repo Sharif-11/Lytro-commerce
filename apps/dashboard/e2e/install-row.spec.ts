@@ -10,8 +10,10 @@ import {
 } from './support/menu';
 
 // TENANT-DASHBOARD-DESIGN §7.1a (the sketch's `app-first*` and `app-home*`, approved by the owner 2026-11-26): the app
-// offered the moment the shop is made, in one row on top of the first landing and of Home, its one action following the
-// browser; and AUTH-12 amended: someone still signed in who opens the entry screen goes to their shop.
+// offered the moment the shop is made, its one action following the browser -- on the first landing inside the shop's
+// bold link card, right after শপটা দেখুন (§7.50, `oe-first`), on Home, and once in the sheet after the shop's first
+// product (`oe-saved`), even if the row was closed; and AUTH-12 amended: someone still signed in who opens the entry
+// screen goes to their shop.
 
 async function open(page: Page, path: string, state: ShopState = {}): Promise<void> {
   await mockApi(page, { language: 'en', ...state });
@@ -21,8 +23,8 @@ async function open(page: Page, path: string, state: ShopState = {}): Promise<vo
 
 const main = (page: Page) => page.getByRole('main');
 const row = (page: Page) => main(page).getByText('Install the app', { exact: true });
-const welcome = (page: Page) =>
-  main(page).getByText('Your shop is ready! Add your first product, then share its link.');
+/** The first landing's bold link card (§7.50, `oe-first`), by its label. */
+const welcome = (page: Page) => main(page).getByText('Your shop', { exact: true });
 
 test.describe('on a phone', () => {
   test.skip(
@@ -30,7 +32,7 @@ test.describe('on a phone', () => {
     'the row is a phone’s; a computer installs from its address bar',
   );
 
-  test("app-first: where Chrome offers it, Install sits above the welcome and opens the browser's dialog", async ({
+  test("app-first: where Chrome offers it, Install sits in the link card after See your shop and opens the browser's dialog", async ({
     page,
   }) => {
     await open(page, '/products/new?first=1', DAY_ONE);
@@ -38,10 +40,12 @@ test.describe('on a phone', () => {
     await expect(row(page)).toHaveCount(0);
     await offerInstall(page);
     await expect(row(page)).toBeVisible();
-    // Above the welcome line, the first thing on the page.
-    const rowTop = (await row(page).boundingBox())?.y ?? Infinity;
-    const welcomeTop = (await welcome(page).boundingBox())?.y ?? -Infinity;
-    expect(rowTop).toBeLessThan(welcomeTop);
+    // Inside the link card, right after See your shop (the owner, 2026-11-30).
+    const rowTop = (await row(page).boundingBox())?.y ?? -Infinity;
+    const seeBottom = await main(page).getByRole('link', { name: 'See your shop' }).boundingBox();
+    expect(rowTop).toBeGreaterThan((seeBottom?.y ?? Infinity) + (seeBottom?.height ?? 0) - 1);
+    const photosTop = (await main(page).getByText('Photos · Video').boundingBox())?.y ?? -Infinity;
+    expect(rowTop).toBeLessThan(photosTop);
 
     await main(page).getByRole('button', { name: 'Install', exact: true }).click();
     await expect.poll(() => page.evaluate(() => document.body.dataset['prompted'])).toBe('yes');
@@ -77,9 +81,9 @@ test.describe('on a phone', () => {
 
     await main(page).getByRole('button', { name: 'Not now' }).click();
     await expect(row(page)).toHaveCount(0);
-    // The welcome's own Later is still there, and Home doesn't bring the row back.
-    await main(page).getByRole('button', { name: 'Later' }).click();
-    await expect(page).toHaveURL(`/${SLUG}`);
+    // The link card stays; Home doesn't bring the row back.
+    await expect(welcome(page)).toBeVisible();
+    await page.goto(`/${SLUG}`);
     await expect(main(page).getByText('Add your first product').first()).toBeVisible();
     await expect(row(page)).toHaveCount(0);
   });
@@ -112,6 +116,48 @@ test.describe('on a phone', () => {
     await open(page, '', BILLING_STAFF);
     await expect(main(page).getByRole('heading').first()).toBeVisible();
     await expect(row(page)).toHaveCount(0);
+  });
+
+  test("oe-saved: after the shop's first product the sheet pushes the app before the link, even once the row was closed", async ({
+    page,
+  }) => {
+    await onAnIphone(page);
+    await open(page, '/products/new?first=1', {
+      ...DAY_ONE,
+      products: { limit: 20, products: [] },
+    });
+    await main(page).getByRole('button', { name: 'Not now' }).click();
+    await expect(row(page)).toHaveCount(0);
+    await main(page).getByLabel('Name', { exact: true }).fill('Casual shirt');
+    await main(page).getByLabel('Price', { exact: true }).fill('1250');
+    await main(page).getByRole('button', { name: 'Save', exact: true }).first().click();
+    const saved = page.getByRole('dialog', { name: /Product saved/ });
+    await expect(saved).toBeVisible();
+    const push = saved.getByText('Install the app to hear about orders the moment they come');
+    await expect(push).toBeVisible();
+    await expect(saved).toContainText(
+      'Your shop app sits on the home screen and tells you when an order comes.',
+    );
+    await expect(saved.getByText('Install the app', { exact: true })).toBeVisible();
+    // Under the product, before its link to share.
+    const pushTop = (await push.boundingBox())?.y ?? Infinity;
+    const shareTop =
+      (await saved.getByText('Share its link: shoppers can order right from it.').boundingBox())
+        ?.y ?? -Infinity;
+    expect(pushTop).toBeLessThan(shareTop);
+  });
+
+  test('oe-saved: a later product saved pushes nothing', async ({ page }) => {
+    await onAnIphone(page);
+    await open(page, '/products/new', DAY_ONE);
+    await main(page).getByLabel('Name', { exact: true }).fill('Casual shirt');
+    await main(page).getByLabel('Price', { exact: true }).fill('1250');
+    await main(page).getByRole('button', { name: 'Save', exact: true }).first().click();
+    const saved = page.getByRole('dialog', { name: /Product saved/ });
+    await expect(saved).toBeVisible();
+    await expect(
+      saved.getByText('Install the app to hear about orders the moment they come'),
+    ).toHaveCount(0);
   });
 
   test('a browser that is neither a phone nor offering shows nothing', async ({ page }) => {
