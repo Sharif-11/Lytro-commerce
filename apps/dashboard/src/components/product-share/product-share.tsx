@@ -1,5 +1,5 @@
 import { TutorialScreen } from '@lytronix/validators';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatTakaExact } from '@lytronix/ui';
@@ -30,9 +30,16 @@ function coverOf(product: ProductDetail, photoIds: readonly string[]): string | 
  * Messenger) and See the page; on a product with photo designs, the link opening with one of them chosen (`?d=`, DC-3),
  * the whole product by default; then the shop's own link, as Home's card has it. A pay-as-you-go shop not open yet is
  * told when the link opens. A copy or share ticks the set-up checklist's "link shared" (SUP-01), as Home's card does.
- * Quick add's save sheet (`pq-saved`) is the same body with its own heading and buttons.
+ * Quick add's save sheet (`pq-saved`) is the same body with its own heading and buttons, and after the shop's first
+ * product the app's install push between the product and its link (`oe-saved`, `afterProduct`).
  */
-export function ProductShareBody({ product }: { product: ProductDetail }): React.JSX.Element {
+export function ProductShareBody({
+  product,
+  afterProduct,
+}: {
+  product: ProductDetail;
+  afterProduct?: ReactNode;
+}): React.JSX.Element {
   const { t } = useTranslation('shop');
   // Home's link card's own words for the shop's link (one definition).
   const { t: home } = useTranslation('home');
@@ -79,6 +86,7 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
           </span>
         </span>
       </div>
+      {afterProduct}
       <p className="text-[14px] text-fg-muted">{t('qsLead')}</p>
       <div
         className="flex h-12 items-center rounded-control border border-line-strong bg-surface px-3 text-[16px]"

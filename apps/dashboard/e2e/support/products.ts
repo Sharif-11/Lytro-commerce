@@ -58,6 +58,8 @@ export interface ProductFixture {
   matrix?: MatrixFixture;
   descriptions?: DescriptionFixture[];
   stockTracking?: 'tracked' | 'not_tracked';
+  /** When it was made; now when left out. A test about the made-to-order line (§7.50a, decision C) names it. */
+  createdAt?: string;
   stockUnit?: string;
   serialTracked?: boolean;
   sharedStock?: boolean;
@@ -306,7 +308,7 @@ function summary(product: ProductFixture, language: Language): unknown {
         product.offers?.find((each) => each.state === 'running') ?? product.offers?.[0] ?? null;
       return held ? { id: held.offerId, name: held.name, state: held.state } : null;
     })(),
-    createdAt: new Date().toISOString(),
+    createdAt: product.createdAt ?? new Date().toISOString(),
   };
 }
 

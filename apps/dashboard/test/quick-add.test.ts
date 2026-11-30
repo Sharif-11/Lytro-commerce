@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AttributeDataType, StockTracking } from '@lytronix/validators';
 import { NEW_PRODUCT, type ProductForm } from '../src/lib/product-form';
 import {
+  countsStock,
   gridOf,
+  madeToOrderBefore,
   quickBody,
   quickStockMode,
   quickStockProblems,
@@ -12,7 +14,8 @@ import {
 } from '../src/lib/quick-add';
 import { reconcile, type SplitAttribute } from '../src/lib/variant-matrix';
 
-// Quick add's stock rules (TENANT-DASHBOARD-DESIGN §7.4b): one shared box by default, the split a tap away, no silent 0.
+// Quick add's stock rules (TENANT-DASHBOARD-DESIGN §7.4b, §7.50): one shared box by default, the split a tap away; the
+// count is optional -- left empty, the product counts no stock (the owner, 2026-11-30).
 const DESIGN = 'design-attribute';
 
 const split = (attributeId: string, values: string[]): SplitAttribute => ({
@@ -36,12 +39,12 @@ const designs = split(DESIGN, ['D1', 'D2', 'D3']);
 const sizes = split('size', ['S', 'M', 'L']);
 
 describe('quick add: the stock box (§7.4b)', () => {
-  it('asks one box by default, and none for made to order', () => {
+  it('asks one box by default, whatever the type would count', () => {
     expect(quickStockMode(formWith([designs, sizes]), false, DESIGN)).toBe('one');
     const made = formWith([designs], {
       settings: { ...NEW_PRODUCT.settings, stockTracking: StockTracking.NotTracked },
     });
-    expect(quickStockMode(made, true, DESIGN)).toBe('made');
+    expect(quickStockMode(made, false, DESIGN)).toBe('one');
   });
 
   it('splits by design under the photos when only designs split it, else in the grid', () => {
@@ -65,15 +68,24 @@ describe('quick add: the stock box (§7.4b)', () => {
     expect(grid.columns.map((column) => column.label)).toEqual(['S', 'M', 'L']);
   });
 
-  it('never lets an empty box through silently; "০ রেখেই সেভ করুন" does', () => {
+  it('lets an empty box through: no count (§7.50)', () => {
     const form = formWith([designs]);
-    expect(quickStockProblems(form, 'one', false).empty).toBe(true);
-    expect(quickStockProblems(form, 'one', true).empty).toBe(false);
-    expect(quickStockProblems({ ...form, sharedOpeningStock: '5' }, 'one', false).empty).toBe(
-      false,
-    );
+    expect(quickStockProblems(form, 'one').cells).toEqual([]);
+    expect(quickStockProblems(form, 'designs').cells).toEqual([]);
+    expect(countsStock(form, 'one')).toBe(false);
+    expect(countsStock({ ...form, sharedOpeningStock: '5' }, 'one')).toBe(true);
+  });
+
+  it('marks the split boxes left empty beside ones with a number', () => {
+    const form = formWith([designs]);
     const split = { ...form, variants: withRowStock(form.variants, ['design-attribute:D1'], '4') };
-    expect(quickStockProblems(split, 'designs', false).cells).toHaveLength(2);
+    expect(quickStockProblems(split, 'designs').cells).toHaveLength(2);
+    expect(countsStock(split, 'designs')).toBe(true);
+  });
+
+  it('counts batches and serials whatever the box says', () => {
+    const batches = formWith([], { settings: { ...NEW_PRODUCT.settings, batchTracked: true } });
+    expect(countsStock(batches, 'one')).toBe(true);
   });
 });
 
@@ -91,7 +103,7 @@ describe('quick add: what the server is sent (§7.4b, INV-24)', () => {
     expect(new Set(body.variants.map((row) => row.packAmount))).toEqual(new Set(['1']));
   });
 
-  it("sends each split box as its variant's own, and nothing for made to order", () => {
+  it("sends each split box as its variant's own, counted", () => {
     const form = formWith([designs]);
     const typed = {
       ...form,
@@ -99,9 +111,33 @@ describe('quick add: what the server is sent (§7.4b, INV-24)', () => {
     };
     const split = quickBody(typed, 'designs');
     expect(split.sharedStock).toBe(false);
+    expect(split.settings.stockTracking).toBe(StockTracking.Tracked);
     expect(split.variants.map((row) => row.openingStock)).toEqual(['3', '3', '3']);
-    const made = quickBody({ ...form, sharedOpeningStock: '9' }, 'made');
-    expect([made.sharedStock, made.sharedOpeningStock, made.openingStock]).toEqual([false, '', '']);
+  });
+
+  it('sends no count for an empty box: not tracked, never out of stock (§7.50)', () => {
+    const form = formWith([designs, sizes], {
+      settings: { ...NEW_PRODUCT.settings, stockTracking: StockTracking.Tracked },
+    });
+    const body = quickBody(form, 'one');
+    expect(body.settings.stockTracking).toBe(StockTracking.NotTracked);
+    expect([body.sharedStock, body.sharedOpeningStock, body.openingStock]).toEqual([false, '', '']);
+    expect(body.settings.batchTracked).toBe(false);
+    // A number starts the count, even where the type would make it to order.
+    const made = formWith([], {
+      settings: { ...NEW_PRODUCT.settings, stockTracking: StockTracking.NotTracked },
+      sharedOpeningStock: '7',
+    });
+    const counted = quickBody(made, 'one');
+    expect(counted.settings.stockTracking).toBe(StockTracking.Tracked);
+    expect(counted.openingStock).toBe('7');
+  });
+
+  it('tells a product made to order by the old switch from one saved without a count since', () => {
+    const before = { stockTracking: StockTracking.NotTracked, createdAt: '2026-11-20T10:00:00Z' };
+    expect(madeToOrderBefore(before)).toBe(true);
+    expect(madeToOrderBefore({ ...before, createdAt: '2026-12-02T10:00:00Z' })).toBe(false);
+    expect(madeToOrderBefore({ ...before, stockTracking: StockTracking.Tracked })).toBe(false);
   });
 
   it('gives the size button to clothing and shoes-and-bags shops only', () => {
