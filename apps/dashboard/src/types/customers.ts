@@ -16,7 +16,7 @@ export interface CustomerSummary {
 
 /** One customer: where their latest delivery went, and their shopper account (CUS-14). */
 export interface Customer extends CustomerSummary {
-  lastAddress: { locationId: number; deliveryAddress: string } | null;
+  lastAddress: { locationId: number | null; deliveryAddress: string } | null;
   account: { createdAt: string } | null;
 }
 
