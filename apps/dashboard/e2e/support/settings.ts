@@ -1,3 +1,4 @@
+import { facebookPageUrlOf } from '@lytronix/validators';
 import type { Language } from './mock-api';
 import { PRESETS } from './presets';
 
@@ -20,6 +21,8 @@ export interface SettingsFixture {
   storefrontEnabled: boolean;
   /** What the server makes of an uploaded image: ready, or refused with its reason. */
   upload: 'ready' | { refused: string };
+  /** TEN-30: the shop's Facebook page, as the server keeps it (Home's own-shop card writes it); none when left out. */
+  facebookPage?: string | null;
 }
 
 /** The prototype's `shopdetails`: Megh Fashion, a support phone, no email, its Mirpur address, selling clothing. */
@@ -54,6 +57,7 @@ function view(settings: SettingsFixture): unknown {
     defaultAdvanceAmount: null,
     logo: settings.logo,
     storefrontEnabled: settings.storefrontEnabled,
+    facebookPage: settings.facebookPage ?? null,
   };
 }
 
@@ -101,6 +105,10 @@ export function settingsWrite(
     }
     if (typeof body?.storefrontEnabled === 'boolean')
       settings.storefrontEnabled = body.storefrontEnabled;
+    if (body && 'facebookPage' in body) {
+      settings.facebookPage =
+        typeof body.facebookPage === 'string' ? facebookPageUrlOf(body.facebookPage) : null;
+    }
     return { data: view(settings) };
   }
   if (method === 'PUT' && path === '/business-type') {

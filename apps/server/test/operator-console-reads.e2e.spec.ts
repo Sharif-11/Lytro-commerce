@@ -148,6 +148,8 @@ interface OperatorShop {
   suspension: { at: string; reason: string | null; by: string | null } | null;
   paymentPageSuspension: { at: string; reason: string | null } | null;
   newShopCap: { set: boolean | null; holds: boolean };
+  ownerPhone: string | null;
+  facebookPage: string | null;
 }
 
 describeIfDatabase('a shop for the operator (OPERATOR-CONSOLE-DESIGN §5)', () => {
@@ -166,8 +168,17 @@ describeIfDatabase('a shop for the operator (OPERATOR-CONSOLE-DESIGN §5)', () =
         suspension: null,
         paymentPageSuspension: null,
         newShopCap: { set: null, holds: false },
+        // §10i: no Facebook page until the seller gives one.
+        facebookPage: null,
       });
       expect(fresh.planVersion).toEqual(expect.any(Number));
+
+      // OPERATOR-CONSOLE-DESIGN §10i: the owner's sign-in phone, and the Facebook page once the seller gives one on Home.
+      expect(fresh.ownerPhone).toMatch(/^\+8801\d{9}$/);
+      ok(await shop.patch('/shop-settings', { facebookPage: 'facebook.com/console.one' }));
+      expect((ok(await getJson(port, route, operator.headers)) as OperatorShop).facebookPage).toBe(
+        'https://www.facebook.com/console.one',
+      );
 
       ok(
         await postJson(

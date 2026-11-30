@@ -20,6 +20,7 @@ import { DeleteDataPanel, ExtendPanel, OwnerResetPanel } from './account-panels'
 import { AddonsCards } from './addons-card';
 import { OverridesCard } from './overrides-card';
 import { ChatCard } from './chat-card';
+import { ContactCard } from './contact-card';
 import { CouriersCard } from './couriers-card';
 import { CourierPanel, ErrorsPanel, SalesPanel, SmsPanel, WaitingPanel } from './figure-panels';
 import { ShopFiguresSection, type FigureList } from './figures';
@@ -220,6 +221,8 @@ export function Shop(): React.JSX.Element {
           })}
         </Banner>
       ) : null}
+      {/* §10i: the seller's WhatsApp and Facebook page, under the title. */}
+      <ContactCard shop={data} />
       <ConsoleCard>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Fact label={t('shop.plan')}>

@@ -40,7 +40,7 @@ test('shows a working shop: its jobs, its figures, the folded checklist and the 
   await expect(main(page).getByRole('heading', { name: 'শপ প্রস্তুত করুন' })).toBeVisible();
   await expect(main(page).getByText('ঢাকা সিটির ভেতরে ৳70 · বাইরে ৳130')).toBeVisible();
 
-  await expect(main(page).getByRole('heading', { name: 'আপনার শপের লিংক' })).toBeVisible();
+  await expect(main(page).locator('#shop-link').getByText('megh.lytro.app')).toBeVisible();
 });
 
 test('opens a new shop on its checklist, with nothing in the queue yet (SUP-01)', async ({
@@ -84,31 +84,110 @@ test('opens a new shop on its checklist, with nothing in the queue yet (SUP-01)'
   await expect(main(page).getByText('স্টক কম', { exact: true })).toHaveCount(0);
 });
 
-test('records the link as shared when it is copied, and shares it to Facebook and WhatsApp', async ({
+// ONBOARDING-FLOW-DESIGN §7.2 (the sketch's `oe-home`): the shop's link in bold at the top, কপি and শপটা দেখুন.
+test('heads Home with the link in bold; a copy records the link as shared', async ({
   page,
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, DAY_ONE);
   const card = main(page).locator('#shop-link');
+  await expect(card.getByText('আপনার শপ', { exact: true })).toBeVisible();
+  await expect(card.getByText('megh.lytro.app', { exact: true })).toBeVisible();
+  // The old link card (with its Facebook and WhatsApp shares) is gone: one link card only.
+  await expect(main(page).getByRole('heading', { name: 'আপনার শপের লিংক' })).toHaveCount(0);
   const shared = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/home/link-shared'),
   );
   await card.getByRole('button', { name: 'কপি' }).click();
   await shared;
-  await expect(card.getByRole('button', { name: 'কপি হয়েছে' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^https:\/\/megh\./);
+  await expect(page.getByText('কপি হয়েছে')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://megh.lytro.app');
+  const see = card.getByRole('link', { name: 'শপটা দেখুন' });
+  await expect(see).toHaveAttribute('href', 'https://megh.lytro.app');
+  await expect(see).toHaveAttribute('target', '_blank');
+  // The link card comes first, then আপনার শপ আপনার মতো সাজান, then the set-up checklist.
+  const top = async (text: string): Promise<number> =>
+    (await main(page).getByText(text, { exact: true }).first().boundingBox())?.y ?? -1;
+  const link = await top('আপনার শপ');
+  const own = await top('আপনার শপ আপনার মতো সাজান');
+  const checklist = await top('শপ প্রস্তুত করুন');
+  expect(link).toBeLessThan(own);
+  expect(own).toBeLessThan(checklist);
+});
 
-  const address = encodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()));
-  await expect(card.getByRole('link', { name: 'Facebook' })).toHaveAttribute(
-    'href',
-    `https://www.facebook.com/sharer/sharer.php?u=${address}`,
+test("makes the shop the seller's own: the Facebook page saved in place, the design a tap away", async ({
+  page,
+}) => {
+  await open(page, DAY_ONE);
+  const own = main(page)
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'আপনার শপ আপনার মতো সাজান' }) })
+    .last();
+  await expect(
+    own.getByText('লোগো, ফেসবুক পেজ আর ডিজাইন দিন। কাস্টমার একটা সুন্দর, আপনার নিজের শপ দেখবেন।'),
+  ).toBeVisible();
+  await expect(own.getByRole('button', { name: 'লোগো দিন' })).toBeVisible();
+  await expect(own.getByText('শপের উপরে আর ফোনের অ্যাপ আইকনে দেখাবে')).toBeVisible();
+  const field = own.getByLabel(/ফেসবুক পেজের লিংক/);
+  await expect(field).toHaveAttribute('placeholder', 'facebook.com/megh.fashion');
+  await field.fill('megh fashion');
+  await own.getByRole('button', { name: 'সেভ' }).click();
+  await expect(own.getByText('ফেসবুক পেজের লিংক দিন')).toBeVisible();
+  const saved = page.waitForRequest(
+    (request) => request.method() === 'PATCH' && request.url().endsWith('/api/v1/shop-settings'),
   );
-  await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+  await field.fill('fb.me/megh.fashion');
+  await own.getByRole('button', { name: 'সেভ' }).click();
+  expect((await saved).postDataJSON()).toEqual({ facebookPage: 'fb.me/megh.fashion' });
+  await expect(page.getByText('ফেসবুক পেজের লিংক সেভ হয়েছে')).toBeVisible();
+  await expect(field).toHaveValue('facebook.com/megh.fashion');
+  await expect(own.getByRole('link', { name: 'শপটা দেখুন' })).toHaveAttribute(
     'href',
-    `https://wa.me/?text=${address}`,
+    'https://megh.lytro.app',
   );
-  await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('target', '_blank');
+  // On a phone the theme list comes first; on a computer, the design editor.
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  await own.getByRole('button', { name: 'ডিজাইন বদলান' }).click();
+  await expect(page).toHaveURL(
+    phone ? `/${SLUG}/settings/storefront/design/themes` : `/${SLUG}/settings/storefront/design`,
+  );
+});
+
+test('folds the own-shop card to one row once the logo and the Facebook page are set', async ({
+  page,
+}) => {
+  const pixel =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await open(page, {
+    ...DAY_ONE,
+    settings: {
+      shopName: 'মেঘ ফ্যাশন',
+      contactPhone: null,
+      contactEmail: null,
+      businessAddress: null,
+      businessType: 'clothing',
+      logo: { id: 'm-logo', urls: { main: pixel, thumbnail: pixel } },
+      storefrontEnabled: true,
+      upload: 'ready',
+      facebookPage: 'https://www.facebook.com/megh.fashion',
+    },
+  });
+  await expect(main(page).getByText('শপ সাজানো হয়েছে')).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'ডিজাইন বদলান' })).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: 'আপনার শপ আপনার মতো সাজান' })).toHaveCount(
+    0,
+  );
+});
+
+test('shows staff without the settings right only the link, not the own-shop card', async ({
+  page,
+}) => {
+  await open(page, { isOwner: false, permissions: ['inventory:read'] });
+  await expect(main(page).locator('#shop-link').getByText('megh.lytro.app')).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: 'আপনার শপ আপনার মতো সাজান' })).toHaveCount(
+    0,
+  );
 });
 
 test('leads with the order jobs, each opening its tab, and Today has its tiles (§7.32)', async ({
@@ -202,7 +281,7 @@ test('shows a staff member only the parts their role reaches (STF-11)', async ({
   await expect(main(page).getByText('ব্যালেন্স', { exact: true })).toHaveCount(0);
   await expect(main(page).getByText('প্ল্যানের দিন বাকি')).toHaveCount(0);
   await expect(main(page).getByText(/শপ প্রস্তুত করুন/)).toHaveCount(0);
-  await expect(main(page).getByRole('heading', { name: 'আপনার শপের লিংক' })).toBeVisible();
+  await expect(main(page).locator('#shop-link').getByText('megh.lytro.app')).toBeVisible();
 });
 
 test('leaves out the days left on pay-as-you-go, which has no period', async ({ page }) => {
