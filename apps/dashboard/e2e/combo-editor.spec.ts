@@ -167,7 +167,7 @@ test('a new combo saves its fields and parts, nothing of a product’s stock, an
   for (const field of ['stockTracking', 'stockUnit', 'batchTracked', 'serialTracked', 'variants']) {
     expect(body).not.toHaveProperty(field);
   }
-  await expect(main(page).getByRole('heading', { name: 'Product link' })).toBeVisible();
+  await expect(main(page).getByTestId('pd-link')).toContainText('/l/p-new-');
   await expect(main(page).getByRole('link', { name: 'Edit' }).first()).toBeAttached();
 });
 

@@ -117,7 +117,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
     <Link
       to="/$shop/products/$productId/edit"
       params={{ shop: slug, productId: product.id }}
-      className={`${buttonClass('primary', 'md')} ${wide ? 'flex-1' : ''} justify-center no-underline`}
+      className={`${buttonClass('primary', 'md')} ${wide ? '!flex-[1.6]' : ''} justify-center no-underline`}
     >
       <Icon name="pencil" />
       {t('ppEdit')}
@@ -129,9 +129,11 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
       {t('ppShare')}
     </Button>
   );
-  const moreButton = (
+  // In the phone's bar Edit takes the most room and More its icon's (the sketch's `pd-edit`, `pd-more`).
+  const moreButton = (inBar: boolean): React.JSX.Element => (
     <Button
       tone="outline"
+      className={inBar ? '!w-12 !flex-none !px-0' : undefined}
       aria-label={t('ppMore')}
       onClick={() => {
         setMenu(true);
@@ -168,7 +170,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
         <div className="hidden justify-end gap-2 lg:flex">
           {shareButton}
           {editLink(false)}
-          {moreButton}
+          {moreButton(false)}
         </div>
       ) : null}
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-columns">
@@ -375,7 +377,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
           <ActionBar>
             {editLink(true)}
             {shareButton}
-            {moreButton}
+            {moreButton(true)}
           </ActionBar>
         </div>
       ) : null}
