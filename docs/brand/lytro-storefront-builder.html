@@ -2346,6 +2346,34 @@ Object.assign(EDITOR, {
   },
 });
 /* ---------- end of the design editor's notes (proposal) ---------- */
+/* ---------- Shops Lytro creates for a seller (sketch, 2026-11-30; docs/OPERATOR-CREATED-SHOPS-PLAN.md) ----------
+   CS-10 (decided): until the seller's first sign-in the shop's order form and checkout say "শিগগিরই অর্ডার নেওয়া শুরু
+   হবে"; browsing, the landing link and sharing work, and the page is hidden from search (CS-9). */
+function csPaused() {
+  const h = ppPage();
+  const a = h.indexOf('<div class="pp-form">');
+  const b = h.indexOf('<div class="pp-trust">');
+  if (a < 0 || b < 0) throw new Error('Created shops: the order form was not found');
+  const box = `<div class="cs-soon"><div class="cs-sic">${ic('cart')}</div><h2>${L('শিগগিরই অর্ডার নেওয়া শুরু হবে', 'Orders open soon')}</h2><p>${L('এই শপ এখনো অর্ডার নিচ্ছে না। প্রোডাক্টগুলো দেখুন, পছন্দ হলে লিংকটা রেখে দিন।', 'This shop is not taking orders yet. Have a look around, and keep the link if you like something.')}</p><a class="cs-sh">${ic('share')} ${L('লিংক শেয়ার করুন', 'Share the link')}</a></div>`;
+  let out = h.slice(0, a) + box + h.slice(b);
+  out = out.replace(/<div class="pp-bar">[\s\S]*?<\/div>(?=<\/div>$|$)/, '');
+  // Nothing can be ordered, so the cart is empty: no count on its icon.
+  out = out.replace('<sup>2</sup>', '');
+  return out;
+}
+Object.assign(EDITOR, {
+  'cs-paused': { label: ['Lytro-র তৈরি শপ: অর্ডার বন্ধ', 'Shop Lytro created: orders paused'], note: ['বিক্রেতা প্রথমবার না ঢোকা পর্যন্ত (CS-10, সিদ্ধান্ত): অর্ডার ফর্ম আর চেকআউটের জায়গায় “শিগগিরই অর্ডার নেওয়া শুরু হবে”; দেখা, ল্যান্ডিং লিংক আর শেয়ার চলে; সার্চে দেখায় না (CS-9)। প্রথম সাইন-ইনে নিজে থেকে চালু।', 'Until the seller first signs in (CS-10, decided): in place of the order form and checkout, “Orders open soon”; browsing, the landing link and sharing work; hidden from search (CS-9). Opens by itself at the first sign-in.'], render: () => csPaused() },
+});
+document.head.insertAdjacentHTML('beforeend', `<style>
+.shop .cs-soon{margin:16px;border:1px solid var(--line, #e5e5e5);border-radius:var(--r-card, 14px);padding:22px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;background:var(--surface, #fff)}
+.shop .cs-soon h2{margin:0;font-size:20px}
+.shop .cs-soon p{margin:0;font-size:15px;color:var(--muted, #444);line-height:1.55;max-width:36ch}
+.shop .cs-sic{width:48px;height:48px;border-radius:50%;background:var(--soft, #f2f2f2);display:flex;align-items:center;justify-content:center}
+.shop .cs-sic .ico{width:24px;height:24px}
+.shop .cs-sh{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--accent, #0e6b66);margin-top:4px}
+.shop .cs-sh .ico{width:18px;height:18px}
+</style>`);
+/* ---------- end of shops Lytro creates (sketch) ---------- */
 
 function render() {
   const theme = THEMES[STATE.screen];
