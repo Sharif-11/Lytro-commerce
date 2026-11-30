@@ -65,6 +65,8 @@ export const meResponseSchema = z.object({
       }),
     })
     .nullable(),
+  // OPERATOR-CREATED-SHOPS-PLAN CS-4: a Lytro setup session, for the bar on every screen; null for a person's own.
+  setup: z.object({ operator: z.string().nullable(), endsAt: z.string() }).nullable(),
   // TEN-31: every shop the signed-in person may open -- one opens directly, several show the picker.
   shops: z.array(
     z.object({ slug: z.string(), shopName: z.string(), role: z.enum(['owner', 'staff']) }),

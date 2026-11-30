@@ -24,6 +24,7 @@ import { MediaService } from '../../media/services/media.service';
 import { MailService } from '../../shared/mail/services/mail.service';
 import { StaffService } from '../../staff/services/staff.service';
 import { IdentitiesService } from '../services/identities.service';
+import { HandoverSteps } from '../services/handover-steps';
 import { ShopMemberships, type ShopListing } from '../services/shop-memberships';
 import { isStaffSignIn } from '../services/staff-sign-in';
 import { TenantService } from '../../tenancy/services/tenant.service';
@@ -75,6 +76,8 @@ export interface MeResponse {
       } & ShopStanding)
     | null;
   shops: ShopListing[];
+  /** CS-4: the setup session's operator and when it ends; null for a person's own session. */
+  setup: { operator: string | null; endsAt: string } | null;
   /** LIF-21: the person has no shop open yet and owns a deleted one, whose balance the new shop takes over -- for
       create-shop's note. False whenever a shop is open, and for staff. */
   hasDeletedShop: boolean;
@@ -124,6 +127,7 @@ const STEPS_AHEAD: readonly TenantState[] = [
 @UseGuards(SessionGuard, DashboardGuard)
 export class MeController {
   constructor(
+    @Inject(HandoverSteps) private readonly handover: HandoverSteps,
     @Inject(StaffService) private readonly staff: StaffService,
     @Inject(ShopMemberships) private readonly memberships: ShopMemberships,
     @Inject(BrandService) private readonly brand: BrandService,
@@ -194,6 +198,13 @@ export class MeController {
               ...(await this.standingOf(tenant)),
             },
       shops,
+      setup:
+        signedIn?.setupOperatorId != null
+          ? {
+              operator: await this.handover.operatorOf(signedIn),
+              endsAt: signedIn.expiresAt.toISOString(),
+            }
+          : null,
       hasDeletedShop,
       needsPhone,
       language: tenant === null ? null : await this.staff.languageOf(tenant, userId),

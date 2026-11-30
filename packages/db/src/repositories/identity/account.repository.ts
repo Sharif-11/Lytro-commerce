@@ -42,6 +42,26 @@ export class AccountRepository {
     return rows[0] ?? null;
   }
 
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-8: whether the account ever accepted the terms (sign-up records them; Lytro's own
+   * account for a seller does not, nor does a staff phone). */
+  async hasAcceptedTerms(db: Executor, subscriberId: string): Promise<boolean> {
+    const rows = await db
+      .select({ termsVersion: subscribers.termsVersion })
+      .from(subscribers)
+      .where(eq(subscribers.id, subscriberId))
+      .limit(1);
+    const version = rows[0]?.termsVersion ?? null;
+    return version !== null && version !== '';
+  }
+
+  /** CS-7: the temporary password Lytro made ends at the seller's first sign-in. */
+  async clearPasswordHash(db: Executor, subscriberId: string): Promise<void> {
+    await db
+      .update(subscribers)
+      .set({ passwordHash: null })
+      .where(eq(subscribers.id, subscriberId));
+  }
+
   async markSignedIn(db: Executor, subscriberId: string, at: Date): Promise<void> {
     await db.update(subscribers).set({ lastSignInAt: at }).where(eq(subscribers.id, subscriberId));
   }

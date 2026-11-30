@@ -9,6 +9,8 @@ import {
 } from '@lytronix/validators';
 import { FieldsError } from '../../../common/api-error';
 import { MINUTE_MS } from '../../../common/time';
+import { HandoverSteps } from './handover-steps';
+import { LegalAcceptance } from './legal-acceptance';
 import { PasswordHasher } from './password-hasher';
 import { SessionService } from './session.service';
 import { SignInAudit } from './sign-in-audit';
@@ -31,6 +33,8 @@ export class PasswordService {
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(SignInLockout) private readonly lockout: SignInLockout,
     @Inject(SignInAudit) private readonly signInAudit: SignInAudit,
+    @Inject(HandoverSteps) private readonly handover: HandoverSteps,
+    @Inject(LegalAcceptance) private readonly acceptance: LegalAcceptance,
   ) {}
 
   async set(session: SessionRecord, input: SetPasswordInput): Promise<void> {
@@ -43,8 +47,24 @@ export class PasswordService {
       await this.checkCurrent(session, current, input.currentPassword);
     }
 
+    // OPERATOR-CREATED-SHOPS-PLAN CS-8: the seller of a shop Lytro created takes the terms with their first password,
+    // recorded exactly as sign-up records them.
+    const termsOwed = await this.handover.termsOwed(session);
+    if (termsOwed && input.acceptTerms !== true) {
+      throw new FieldsError([
+        {
+          field: 'acceptTerms',
+          problem: FieldProblemCode.Required,
+          messageKey: 'AcceptTermsToContinue',
+        },
+      ]);
+    }
+    const accepted = termsOwed ? await this.acceptance.now() : null;
+
     const passwordHash = await this.hasher.hash(input.newPassword);
     await this.gateway.run(async (tx) => {
+      if (accepted !== null)
+        await this.gateway.recordAcceptance(tx, session.subscriberId, accepted);
       await this.gateway.setPasswordHash(tx, session.subscriberId, passwordHash);
       await this.sessions.completePasswordChange(tx, session);
     });

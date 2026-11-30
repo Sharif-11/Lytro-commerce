@@ -19,3 +19,5 @@ export const OAUTH_PROVIDERS = Symbol('OAUTH_PROVIDERS');
 export const OAUTH_STATE_STORE = Symbol('OAUTH_STATE_STORE');
 // 2026-11-20: how the bot check reaches Cloudflare's Siteverify (fetch; the e2e suites answer as Cloudflare would).
 export const TURNSTILE_FETCH = Symbol('TURNSTILE_FETCH');
+// OPERATOR-CREATED-SHOPS-PLAN: a shop Lytro created, as sign-in and setup mode see it.
+export const CREATED_SHOP_GATE = Symbol('CREATED_SHOP_GATE');

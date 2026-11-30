@@ -146,6 +146,11 @@ export {
   type NewChatPhoto,
 } from './repositories/platform/chat.repository';
 export {
+  CreatedShopRepository,
+  type CreatedShopRow,
+  type SpentSetupLink,
+} from './repositories/platform/created-shops.repository';
+export {
   TutorialRepository,
   type TutorialOldFiles,
 } from './repositories/platform/tutorial.repository';

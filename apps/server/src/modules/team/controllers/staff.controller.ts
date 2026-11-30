@@ -29,10 +29,13 @@ import { StaffService, type StaffTenant } from '../../staff/services/staff.servi
 import type { StaffList, StaffMember } from '../../staff/types/staff';
 import { CreateStaffDto, ResetStaffPasswordDto, UpdateStaffDto } from '../dto/staff.dto';
 import { StaffListDto, StaffMemberDto } from '../dto/staff-response.dto';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // STF-01 to STF-05 over HTTP. Each route declares the permission it needs (STF-11).
 @ApiTags('Staff')
 @Controller('staff')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class StaffController {

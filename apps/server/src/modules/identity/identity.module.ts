@@ -1,3 +1,7 @@
+import { EdgeCacheModule } from '../shared/edge-cache/edge-cache.module';
+import { DrizzleCreatedShopGate } from '../../database/adapters/created-shops.adapter';
+import { SetupController } from './controllers/setup.controller';
+import { HandoverSteps } from './services/handover-steps';
 import { Module } from '@nestjs/common';
 import { ENV } from '../../config/tokens';
 import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
@@ -79,6 +83,7 @@ import {
   SIGNUP_ATTEMPT_STORE,
   SIGNUP_RATE_LIMIT_PER_IP,
   SESSION_STORE,
+  CREATED_SHOP_GATE,
   SIGNUP_GATEWAY,
   SIGNUP_SETTINGS,
   TRIAL_CREATION_STORE,
@@ -112,9 +117,12 @@ import {
     MediaModule,
     // TRM-12, LIF-12: /me carries the plan's term and a lapsed shop's deletion date.
     BillingModule,
+    // OPERATOR-CREATED-SHOPS-PLAN CS-9, CS-10: the seller's first sign-in drops the shop's kept pages.
+    EdgeCacheModule,
   ],
   controllers: [
     AuthController,
+    SetupController,
     ShopsController,
     MeController,
     OauthController,
@@ -124,6 +132,8 @@ import {
     LegalAcceptance,
     { provide: CHALLENGE_STORE, useClass: DrizzleChallengeStore },
     { provide: SESSION_STORE, useClass: DrizzleSessionStore },
+    { provide: CREATED_SHOP_GATE, useClass: DrizzleCreatedShopGate },
+    HandoverSteps,
     {
       provide: GOOGLE_PROVIDER,
       inject: [ENV, OutsideCalls],
@@ -243,6 +253,7 @@ import {
   // The session and dashboard gates, shared with the team routes (staff) so those routes apply the same rules.
   exports: [
     OwnerSignInResetService,
+    HandoverSteps,
     SessionService,
     SessionGuard,
     // DashboardGuard is built in each module that uses it, so what it injects is exported with it.

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { AuditAction, AuditResult, type SignInMethod } from '@lytronix/validators';
+import { AuditAction, AuditResult, SignInMethod } from '@lytronix/validators';
 import type { Transaction } from '@lytronix/db';
 import { originAllowed, sessionCookieName } from '../../../common/cookies';
 import { DAY_MS } from '../../../common/time';
@@ -13,6 +13,9 @@ import type { OpenedSession, SessionContext, SessionSettings } from '../types/se
 // D1, SEC-07, SEC-14: server-side sessions. The cookie carries a random token; only its SHA-256 is stored.
 export const SESSION_COOKIE = 'lytronix_session';
 export const SESSION_TTL_MS = 7 * DAY_MS;
+// OPERATOR-CREATED-SHOPS-PLAN CS-3: a Lytro setup session rides its own cookie, never the seller's, so opening setup mode
+// on a browser never replaces a person's own session there, and leaving it brings that one back.
+export const SETUP_COOKIE = 'lytronix_setup';
 
 @Injectable()
 export class SessionService {
@@ -37,6 +40,56 @@ export class SessionService {
   /** TEN-29: the cookie's name, `__Host-` prefixed wherever cookies are Secure. */
   get cookieName(): string {
     return sessionCookieName(SESSION_COOKIE, this.settings.secureCookies);
+  }
+
+  /** CS-3: the setup session cookie's name. */
+  get setupCookieName(): string {
+    return sessionCookieName(SETUP_COOKIE, this.settings.secureCookies);
+  }
+
+  /**
+   * CS-3: opens a Lytro setup session in a shop Lytro created, in the caller's unit of work: it acts as the shop's owner,
+   * names the operator, and lasts `ttlMs` (SETUP_SESSION_HOURS) at most.
+   */
+  async openSetup(
+    tx: Transaction,
+    values: {
+      subscriberId: string;
+      tenantId: string;
+      operatorId: string;
+      ttlMs: number;
+      context: SessionContext;
+    },
+  ): Promise<OpenedSession> {
+    const token = randomBytes(32).toString('base64url');
+    const csrfToken = randomBytes(32).toString('base64url');
+    await this.store.insert(tx, {
+      tokenHash: this.digest(token),
+      csrfHash: this.digest(csrfToken),
+      subscriberId: values.subscriberId,
+      tenantId: values.tenantId,
+      userId: null,
+      mustSetPassword: false,
+      signInMethod: SignInMethod.Password,
+      expiresAt: new Date(this.clock.now().getTime() + values.ttlMs),
+      userAgent: values.context.userAgent,
+      ip: values.context.ip,
+      setupOperatorId: values.operatorId,
+    });
+    const maxAge = Math.floor(values.ttlMs / 1000);
+    return {
+      cookie: `${this.setupCookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${String(maxAge)}${this.secureSuffix()}`,
+      csrfToken,
+    };
+  }
+
+  /** CS-3: ends the setup session on this browser (the bar's "বের হন"); no sign-out is logged for anyone. */
+  async endSetup(session: SessionRecord): Promise<void> {
+    await this.store.revoke(session.id, this.clock.now());
+  }
+
+  clearSetupCookie(): string {
+    return `${this.setupCookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${this.secureSuffix()}`;
   }
 
   /** TEN-29: whether a state-changing request may come from this Origin. */
@@ -76,9 +129,16 @@ export class SessionService {
 
   /** The live session named by the request's cookie, or null. Expired and revoked sessions do not resolve. */
   async resolve(cookieHeader: string | undefined): Promise<SessionRecord | null> {
-    const token = this.readToken(cookieHeader);
+    // CS-3: a live setup session wins on the browser that opened it; one that ended leaves the person's own session.
+    const setupToken = this.readToken(cookieHeader, this.setupCookieName);
+    if (setupToken !== null) {
+      const setup = await this.store.findActive(this.digest(setupToken), this.clock.now());
+      if (setup !== null && setup.setupOperatorId !== null) return setup;
+    }
+    const token = this.readToken(cookieHeader, this.cookieName);
     if (token === null) return null;
-    return this.store.findActive(this.digest(token), this.clock.now());
+    const session = await this.store.findActive(this.digest(token), this.clock.now());
+    return session !== null && session.setupOperatorId === null ? session : null;
   }
 
   async revoke(session: SessionRecord): Promise<void> {
@@ -130,11 +190,11 @@ export class SessionService {
     return this.settings.secureCookies ? '; Secure' : '';
   }
 
-  private readToken(cookieHeader: string | undefined): string | null {
+  private readToken(cookieHeader: string | undefined, cookieName: string): string | null {
     if (!cookieHeader) return null;
     for (const part of cookieHeader.split(';')) {
       const [name, ...rest] = part.trim().split('=');
-      if (name === this.cookieName && rest.length > 0) return rest.join('=');
+      if (name === cookieName && rest.length > 0) return rest.join('=');
     }
     return null;
   }
