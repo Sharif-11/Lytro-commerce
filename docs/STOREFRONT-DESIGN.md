@@ -478,3 +478,15 @@ the shell and recently viewed catalogue responses (CCH-10). Copy lives in one di
 Landing page, Later phases), the device (phone 390, tablet 820, desktop 1280), the language and the brand
 (Lytro default, or one of two example shops' identities, drawn from their tokens as the app does). Every button that leads somewhere in the design leads there in
 the sketch. It renders every screen with no missing strings in either language and no horizontal overflow.
+
+## 12. Onboarding ease: the order form, the sample preview, the search box (sketch 2026-11-30)
+
+The whole change and every case: ONBOARDING-FLOW-DESIGN.md §7. On the shop:
+- **The order form** (product page, landing page, checkout alike; `lytro-storefront.html` group "Onboarding ease"):
+  জেলা and থানা go; **ডেলিভারি কোথায়** offers the shop's two default zones by name and charge, outside chosen by default,
+  and the summary follows; **পুরো ঠিকানা** is one required box (`oe-landing`, `oe-landing-inside`, `oe-checkout`).
+- **The sample preview** (`lytro-storefront-builder.html` #oe-clothing, #oe-cosmetics): a new shop, seen only by its
+  owner, in its type's starting theme, filled with that type's sample products; the shop's own name, no logo yet, no
+  reviews, no bestseller claims. No tag or banner. The last tap on a sample says it is a sample (`oe-refused`).
+  Shoppers, search engines and the page cache never see samples.
+- **The search box** says "প্রোডাক্ট খুঁজুন" (`oe-search`).

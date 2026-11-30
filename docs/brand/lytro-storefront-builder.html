@@ -2347,6 +2347,58 @@ Object.assign(EDITOR, {
 });
 /* ---------- end of the design editor's notes (proposal) ---------- */
 
+// ---------- Onboarding ease (sketch, 2026-11-30): the sample products a NEW shop is shown in ----------
+// Only the seller sees these (শপটা দেখুন on the product form and Home); a shopper who opens the link meanwhile sees the
+// empty shop. Every shop type has its own set, in the theme that type starts on (STARTING_THEME): clothing in Studio,
+// cosmetics in Soft; a skipped or "other" type gets a mixed set. No tag and no banner: the preview looks like the real
+// shop. The shop's own name, no logo yet (its first letter), no reviews (a new shop has none). Photos borrowed from
+// bonikai.shop (sample-photos/onboarding-samples/SOURCES.md); names and prices are ours.
+const OE = (p) => `../onboarding-samples/${p}`;
+const OE_SAMPLES = {
+  clothing: {
+    ...SHOPS.studio, name: ['মেঘ ফ্যাশন', 'Megh Fashion'], mark: 'মে', logo: false, quotes: [],
+    cats: [['পাঞ্জাবি', 'Panjabi', OE('clothing/02')], ['আবায়া ও বোরকা', 'Abaya and borka', OE('clothing/01')], ['হিজাব', 'Hijab', OE('clothing/04')], ['থ্রি-পিস', 'Three-piece', OE('clothing/05')], ['বাচ্চাদের', 'Kids', OE('clothing/06')]],
+    products: [
+      { n: ['এমব্রয়ডারি পাঞ্জাবি', 'Embroidered panjabi'], i: OE('clothing/02'), price: 1650, was: 1950 },
+      { n: ['জর্জেট আবায়া', 'Georgette abaya'], i: OE('clothing/01'), price: 1850, isNew: true },
+      { n: ['সাদা কটন পাঞ্জাবি', 'White cotton panjabi'], i: OE('clothing/03'), price: 1450 },
+      { n: ['জর্জেট খিমার', 'Georgette khimar'], i: OE('clothing/04'), price: 650, isNew: true },
+      { n: ['আনস্টিচড থ্রি-পিস', 'Unstitched three-piece'], i: OE('clothing/05'), price: 1350, was: 1600 },
+      { n: ['বাচ্চাদের হুডি', 'Kids hoodie'], i: OE('clothing/06'), price: 890, isNew: true },
+    ],
+    hero: { ...SHOPS.studio.hero, i: OE('clothing/02'), k: ['নতুন কালেকশন', 'New collection'], h: ['উৎসবের নতুন পোশাক', 'New clothes for the festival'], p: ['পাঞ্জাবি, আবায়া আর থ্রি-পিস, সারাদেশে ক্যাশ অন ডেলিভারি', 'Panjabis, abayas and three-pieces, cash on delivery nationwide'] },
+    banners: [{ ...SHOPS.studio.banners[0], i: OE('clothing/03') }, { ...SHOPS.studio.banners[1], i: OE('clothing/01'), b: ['আবায়া', 'Abayas'], s: ['নতুন ডিজাইন', 'New designs'] }],
+    layout: ['announce', 'header', 'hero', 'cats', ['latest', 'grid'], 'banners', ['sale', 'rail'], 'trust', 'footer'],
+  },
+  cosmetics: {
+    ...SHOPS.soft, name: ['গ্লো বিউটি', 'Glow Beauty'], mark: 'গ্লো', logo: false, quotes: [],
+    cats: [['স্কিন কেয়ার', 'Skin care', OE('cosmetics/01'), 0], ['বডি কেয়ার', 'Body care', OE('cosmetics/02'), 0], ['ফেস মিস্ট', 'Face mist', OE('cosmetics/03'), 0], ['পারফিউম', 'Perfume', OE('cosmetics/04'), 0], ['জুয়েলারি', 'Jewellery', OE('cosmetics/05'), 0]],
+    products: [
+      { n: ['নাইট ক্রিম', 'Night cream'], i: OE('cosmetics/01'), price: 450, was: 550 },
+      { n: ['পারফিউম, ৩০ মিলি', 'Perfume, 30 ml'], i: OE('cosmetics/04'), price: 1200, was: 1500 },
+      { n: ['টারমারিক বডি অয়েল', 'Turmeric body oil'], i: OE('cosmetics/02'), price: 380, isNew: true },
+      { n: ['স্লিপিং ফেস মিস্ট', 'Sleeping face mist'], i: OE('cosmetics/03'), price: 550 },
+      { n: ['গোল্ডেন ব্রেসলেট', 'Golden bracelet'], i: OE('cosmetics/05'), price: 350, isNew: true },
+      { n: ['স্টোন ব্রেসলেট', 'Stone bracelet'], i: OE('cosmetics/06'), price: 420 },
+    ],
+    hero: { ...SHOPS.soft.hero, i: OE('cosmetics/04'), k: ['নতুন কালেকশন', 'New collection'], p: ['স্কিন কেয়ার, পারফিউম আর জুয়েলারি, সারাদেশে ক্যাশ অন ডেলিভারি', 'Skin care, perfume and jewellery, cash on delivery nationwide'] },
+    banners: [{ ...SHOPS.soft.banners[0], i: OE('cosmetics/01') }, { ...SHOPS.soft.banners[1], i: OE('cosmetics/05') }],
+    layout: ['announce', 'header', 'hero', 'cats', ['latest', 'rail'], 'banners', ['sale', 'grid'], 'trust', 'footer'],
+  },
+};
+Object.assign(EDITOR, {
+  'oe-clothing': {
+    label: ['নমুনা প্রিভিউ: পোশাক', 'Sample preview: clothing'],
+    note: ['নতুন পোশাকের শপ, শুধু মালিক দেখেন (শপটা দেখুন): স্টুডিও থিম, শপের নিজের নাম, লোগো এখনো নেই, নমুনা প্রোডাক্ট। কোনো ট্যাগ বা ব্যানার নেই।', 'A new clothing shop as only its owner sees it (See your shop): Studio, the shop’s own name, no logo yet, sample products. No tag or banner.'],
+    render: () => renderShop('studio', STATE.outlined, null, OE_SAMPLES.clothing),
+  },
+  'oe-cosmetics': {
+    label: ['নমুনা প্রিভিউ: কসমেটিক্স', 'Sample preview: cosmetics'],
+    note: ['নতুন কসমেটিক্সের শপ: সফট থিম, কসমেটিক্সের নমুনা সেট। ধরন বদলালে প্রিভিউও বদলায়, নমুনা সরানো না পর্যন্ত।', 'A new cosmetics shop: Soft, the cosmetics sample set. Changing the shop type swaps the set, until the samples are removed.'],
+    render: () => renderShop('soft', STATE.outlined, null, OE_SAMPLES.cosmetics),
+  },
+});
+
 function render() {
   const theme = THEMES[STATE.screen];
   const ed = EDITOR[STATE.screen];
