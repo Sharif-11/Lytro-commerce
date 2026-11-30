@@ -17,23 +17,17 @@ export async function openQuickMore(page: Page): Promise<void> {
     .click();
 }
 
-/** The options and the variant table: today's full form, from আরও সেটিংস. */
+/** Today's long editor (§7.50a, decision D): আরও সেটিংস, then the quiet "Full editor" at its foot. */
 export async function toFullForm(page: Page): Promise<void> {
   await toFullFormIn(page, 'en');
 }
 
-/** The same, in the shop's language: আরও সেটিংস, then "ডিজাইন বা সাইজভেদে আলাদা দাম, SKU". */
+/** The same, in the shop's language: আরও সেটিংস, then "পুরো এডিটর". */
 export async function toFullFormIn(page: Page, language: 'bn' | 'en'): Promise<void> {
   const main = page.getByRole('main');
   const bn = language === 'bn';
   await main.getByRole('button', { name: bn ? /^আরও সেটিংস/ : /^More settings/ }).click();
-  await main
-    .getByRole('button', {
-      name: bn
-        ? 'ডিজাইন বা সাইজভেদে আলাদা দাম, SKU'
-        : 'A different price or SKU per design or size',
-    })
-    .click();
+  await main.getByRole('button', { name: bn ? 'পুরো এডিটর' : 'Full editor' }).click();
 }
 
 /**

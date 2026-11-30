@@ -14,7 +14,7 @@ const MB = 1024 * 1024;
 async function open(page: Page, path: string, state: ShopState = {}): Promise<ApiLog> {
   const log = await mockApi(page, { language: 'en', ...state });
   // §7.4c: a product opens its page; the editor is at .../edit.
-  await page.goto(`/${SLUG}/products/${path === 'new' ? path : `${path}/edit`}`);
+  await page.goto(`/${SLUG}/products/${path === 'new' ? path : `${path}/edit?full=1`}`);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeAttached();
   return log;
 }
@@ -215,7 +215,11 @@ test('a new product with its photo is saved in one request, the photo its design
   await expect(main(page).getByRole('button', { name: 'Photo 1', exact: true })).toBeVisible();
   await main(page).getByLabel('Name', { exact: true }).fill('Kurta');
   await main(page).getByLabel('Price', { exact: true }).fill('900');
-  await main(page).getByLabel('Stock', { exact: true }).fill('5');
+  // §7.50: the count is in আরও সেটিংস › স্টক.
+  await main(page)
+    .getByRole('button', { name: /^More settings/ })
+    .click();
+  await main(page).getByLabel('How many you have', { exact: true }).fill('5');
   await save(page).click();
   await closeSaved(page);
   await expect(page).toHaveURL(`/${SLUG}/products`);

@@ -12,7 +12,7 @@ import { closeSaved } from './support/quick-add';
 async function open(page: Page, path: string, state: ShopState = {}): Promise<ApiLog> {
   const log = await mockApi(page, { language: 'en', ...state });
   // §7.4c: a product opens its page; the editor is at .../edit.
-  await page.goto(`/${SLUG}/products/${path === 'new' ? path : `${path}/edit`}`);
+  await page.goto(`/${SLUG}/products/${path === 'new' ? path : `${path}/edit?full=1`}`);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeAttached();
   return log;
 }
@@ -113,20 +113,19 @@ test('a new product says what is missing, then saves in one request and shows it
 }) => {
   const log = await open(page, 'new');
   await save(page).click();
-  // Quick add (§7.4b): the stock box is asked too, never a silent 0.
-  await expect(save(page)).toHaveText('Fix 3 things to save');
-  await expect(main(page).getByRole('alert').first()).toHaveText('Fix 3 things to save');
+  // §7.50: the stock is optional now (empty counts none), so only the name and the price are asked.
+  await expect(save(page)).toHaveText('Fix 2 things to save');
+  await expect(main(page).getByRole('alert').first()).toHaveText('Fix 2 things to save');
   await expect(main(page).getByText('A name is needed')).toBeVisible();
   await expect(main(page).getByText('A price is needed')).toBeVisible();
-  await expect(main(page).getByText(/^Write the stock./)).toBeVisible();
   await expectAccessible(page);
 
   await main(page).getByLabel('Name', { exact: true }).fill('Panjabi');
   await main(page).getByLabel('Price', { exact: true }).fill('12.345');
   await expect(main(page).getByText('A price is a number, like 450 or 99.50')).toBeVisible();
   await main(page).getByLabel('Price', { exact: true }).fill('1250');
-  await main(page).getByLabel('Stock', { exact: true }).fill('8');
   await moreSettings(page);
+  await main(page).getByLabel('How many you have', { exact: true }).fill('8');
   await main(page)
     .getByRole('button', { name: /^Category/ })
     .click();
@@ -299,7 +298,7 @@ test('Archive and Delete for good ask first, then go back to the list with a toa
   await expect(toast(page)).toHaveText('Denim jacket archived · find it under Archived');
   expect(log.calls.some((call) => call.method === 'DELETE' && call.query === '')).toBe(true);
 
-  await page.goto(`/${SLUG}/products/p-3/edit`);
+  await page.goto(`/${SLUG}/products/p-3/edit?full=1`);
   await moreSettings(page);
   await main(page).getByRole('button', { name: 'Delete for good' }).click();
   await page
