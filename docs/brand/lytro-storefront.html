@@ -1973,7 +1973,6 @@ function oeLanding(o) {
     let html = landingPage({ ...o, thana: o.zone === 'in' ? 'mirpur' : '' });
     html = html.replace(`<div class="r" style="font-size:13px;color:var(--muted)"><span>${t('deliv_exact_thana')}</span></div>`, '');
     html = html.replace(`${t('delivery')}</span>`, `${t('delivery')} · ${zone[1]}</span>`).replace(`${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)} · ${zone[1]}</span>`, `${t('delivery')} · ${zone[1]}</span>`);
-    if (o.refused) html = html.replace('<div class="ofrm" style="display:flex;flex-direction:column;gap:16px">', `<div class="ofrm" style="display:flex;flex-direction:column;gap:16px"><div class="banner info">${I.info}<span><b>${L('এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায় না।', 'This is a sample product; it cannot be ordered.')}</b><br>${L('আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।', 'Your customers order your own products exactly like this.')}</span></div>`);
     return html;
   } finally { orderForm = keep; }
 }
@@ -1991,7 +1990,7 @@ const oeScroll = "var s=document.querySelector('#frame .scroll'),f=document.quer
 def('oe-landing', { group: OE_G, label: 'Product page form · address only, inside or outside (outside by default)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({}), landingBar(P[0])) });
 def('oe-landing-inside', { group: OE_G, label: '· inside picked: the charge follows', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({ zone: 'in' }), landingBar(P[0])) });
 def('oe-checkout', { group: OE_G, label: 'Checkout · the same choice and one address box', url: 'megh.lytro.app/checkout', render: () => shell(coHdr48(), oeCheckout()) });
-def('oe-refused', { group: OE_G, label: 'Sample product · the last tap says it is a sample (seller’s preview only)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({ refused: true, name: L('রুমানা আক্তার', 'Rumana Akter'), phone: '01711223344', address: L('বাসা ১২/বি, রোড ৩, মিরপুর ১০, ঢাকা', 'House 12/B, Road 3, Mirpur 10, Dhaka') }), landingBar(P[0])) });
+def('oe-placed', { ...SCREENS['confirm-cod'], group: OE_G, label: 'Sample product ordered (seller’s preview) · the normal order-placed screen, nothing saved' });
 def('oe-search', { group: OE_G, label: 'Search · the box says প্রোডাক্ট খুঁজুন', url: 'megh.lytro.app/search', render: () => { const keep = S.search_ph; S.search_ph = ['প্রোডাক্ট খুঁজুন', 'Search products']; try { return shell({}, homePage(), searchOverlay()); } finally { S.search_ph = keep; } } });
 /* ---------- end of Onboarding ease (sketch) ---------- */
 

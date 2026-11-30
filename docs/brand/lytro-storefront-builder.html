@@ -2402,7 +2402,7 @@ Object.assign(EDITOR, {
 // ---------- Onboarding ease: the product page as built (one page for /p/ and /l/ since 2026-11-24) with the new form ----------
 // জেলা and থানা go; ডেলিভারি কোথায় offers the shop's two zones, outside chosen by default, and the summary's delivery line,
 // the total and the button's "pay on arrival" amount follow the choice; one ডেলিভারি ঠিকানা box. The header's search box
-// says প্রোডাক্ট খুঁজুন. o.zone: 'in' or 'out'. o.refused: a sample's last tap (the seller's preview).
+// says প্রোডাক্ট খুঁজুন. o.zone: 'in' or 'out'.
 document.head.insertAdjacentHTML('beforeend', `<style>
 .oe-zz{display:flex;flex-direction:column;gap:8px}
 .oe-zz .lb{font-size:14px;font-weight:600;color:var(--text)}
@@ -2430,14 +2430,12 @@ function oePpPage(o) {
   html = html.replace(`<div class="r"><span>${pw('delivery')}</span><span>${money(130)}</span></div><div class="hint">${pw('exact')}</div>`, `<div class="r"><span>${pw('delivery')} · ${T(OE_ZONE[zone][0])}</span><span>${money(charge)}</span></div>`);
   html = html.split(money(items + 130)).join(money(items + charge));
   html = html.split(L('পণ্য খুঁজুন...', 'Search products...')).join(L('প্রোডাক্ট খুঁজুন', 'Search products'));
-  if (o.refused) html = html.replace('<a class="pp-cta">', `<div class="oe-refuse"><b>${L('এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায় না।', 'This is a sample product; it cannot be ordered.')}</b><br>${L('আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।', 'Your customers order your own products exactly like this.')}</div><a class="pp-cta">`);
   return html;
 }
 Object.assign(EDITOR, {
   'oe-pp': { label: ['প্রোডাক্ট পেজ: নতুন অর্ডার ফর্ম', 'Product page: the new order form'], note: ['/p/ লিংক, যেমন বানানো আছে: জেলা আর থানা নেই; ডেলিভারি কোথায় (বাইরে আগে থেকে সিলেক্ট), একটা ডেলিভারি ঠিকানা; মোট চার্জের সাথে বদলায়। সার্চ বক্সে প্রোডাক্ট খুঁজুন।', 'The /p/ link as built: no district or thana; Delivery to (outside picked), one delivery address; the total follows. Search box: Search products.'], render: () => oePpPage({}) },
   'oe-pp-in': { label: ['প্রোডাক্ট পেজ: ভেতরে সিলেক্ট', 'Product page: inside picked'], note: ['ঢাকা শহর সিলেক্ট করলে ডেলিভারি ৳70, মোট আর বাটনের টাকা সাথে সাথে বদলায়।', 'Dhaka city picked: delivery ৳70, and the total and the button follow.'], render: () => oePpPage({ zone: 'in' }) },
   'oe-pp-l': { label: ['ল্যান্ডিং পেজ /l/: নতুন অর্ডার ফর্ম', 'Landing page /l/: the new order form'], note: ['/l/ লিংক একই পেজ খোলে (২০২৬-১১-২৪ থেকে); এখানে অন্য থিমে (রাজকীয়, পারফিউম)।', 'The /l/ link opens the same page (since 2026-11-24); shown here in another theme (Royal, perfume).'], render: () => oePpPage({ theme: 'royal' }) },
-  'oe-pp-refused': { label: ['প্রোডাক্ট পেজ: স্যাম্পলের শেষ ট্যাপ', 'Product page: a sample\u2019s last tap'], note: ['শুধু মালিকের প্রিভিউতে: স্যাম্পল প্রোডাক্টে অর্ডার নেওয়া যায় না।', 'Only in the owner\u2019s preview: a sample product cannot be ordered.'], render: () => oePpPage({ refused: true }) },
 });
 
 function render() {

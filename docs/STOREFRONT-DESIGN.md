@@ -489,7 +489,10 @@ The whole change and every case: ONBOARDING-FLOW-DESIGN.md §7. On the shop:
   oe-checkout).
 - **The sample preview** (`lytro-storefront-builder.html` #oe-clothing, #oe-cosmetics): a new shop, seen only by its
   owner, in its type's starting theme, filled with that type's sample products; the shop's own name, no logo yet, no
-  reviews, no bestseller claims. No tag or banner. The last tap on a sample says "এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায়
-  না।" (#oe-pp-refused). New shops only.
+  reviews, no bestseller claims. No tag or banner. New shops only.
+- **Ordering a sample in the preview** (owner, 2026-11-30): it goes through like a real order and ends on the normal
+  order-placed screen (`oe-placed`), saying nothing about samples; **nothing is saved** (no order row, no SMS, no fraud
+  check, no Pixel or CAPI event, no stock change, nothing in the dashboard). A cart mixing samples and real products: the
+  real lines become a real order as today, the sample lines are dropped silently.
   Shoppers, search engines and the page cache never see samples.
 - **The search box** says "প্রোডাক্ট খুঁজুন", in the header and the search panel (#oe-pp, `oe-search`).

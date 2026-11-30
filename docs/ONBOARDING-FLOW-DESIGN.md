@@ -175,7 +175,7 @@ The owner, after a week in which sellers set up on day one and never came back (
 first minutes easier, show the seller a real-looking shop at once, and push the app so orders reach them. Sketches:
 `docs/brand/lytro-dashboard.html` group "Onboarding ease (sketch 2026-11-30)" (`oe-*`);
 `docs/brand/lytro-storefront-builder.html` editor buttons (`#oe-clothing`, `#oe-cosmetics` for the sample preview;
-`#oe-pp`, `#oe-pp-in`, `#oe-pp-l`, `#oe-pp-refused` for the product page as built); `docs/brand/lytro-storefront.html`
+`#oe-pp`, `#oe-pp-in`, `#oe-pp-l` for the product page as built); `docs/brand/lytro-storefront.html`
 group "Onboarding ease" (`oe-checkout`, `oe-search`); `docs/brand/lytro-operator.html` group "Onboarding ease"
 (`oe-shop-contact`). Sample photos: `docs/brand/sample-photos/onboarding-samples/` (borrowed from bonikai.shop, the
 owner's call; `SOURCES.md` names each photo's page so any can be swapped). Revised the same day after the owner's review
@@ -278,10 +278,12 @@ of the first 18 screens (sign-in approved as drawn).
   so (owner, 2026-11-30: not needed).
 - **The seller's own products show with the samples**, newest first (theirs come first); a category of theirs with the
   same name as a sample category hides the sample one.
-- **Everything in the preview works**: categories, product pages, sizes, cart, the order form. The last tap on a sample
-  says **"এটা স্যাম্পল প্রোডাক্ট, অর্ডার নেওয়া যায় না।"** and "আপনার নিজের প্রোডাক্টে কাস্টমার ঠিক এভাবেই অর্ডার করবেন।"
-  (`#oe-pp-refused`): no order, no SMS, no fraud check, no Pixel event. A cart mixing samples and the seller's own
-  products drops the sample lines with that note and places the rest (a real order, as a seller's test order is today).
+- **Everything in the preview works, ordering included** (owner, 2026-11-30: "we don't need to say that it's a sample,
+  don't take order"): a sample product ordered in the seller's preview goes through exactly like a real order and ends on
+  the normal order-placed screen (`oe-placed`), with **no message that it was a sample**. **Nothing is saved**: no order
+  row, no SMS, no fraud check, no Pixel or CAPI event, no stock change, nothing in the dashboard (no order, no bell, no
+  count). **A cart mixing samples and the seller's real products**: the real lines become a real order as today (the
+  seller's own test order); the sample lines are dropped silently, and the order-placed screen shows the real order.
 - **The seller's logo, name, theme and design apply to the preview at once**: that is the point of "make it yours".
 - **স্যাম্পল প্রোডাক্ট সরান**: on Home's samples card and on the product list; a confirm sheet (`oe-samples-remove`); after
   it, both cards go and the preview shows only the seller's products or the empty shop.
@@ -342,7 +344,8 @@ changes (`#oe-pp`, `oe-search`).
 7. **ডিজাইন বদলান on a phone**: the theme list first, the editor from there.
 8. **A shop with more than two zones**: only inside and outside on the order form.
 Also from the review: the install row goes right after শপটা দেখুন inside the link card; "নমুনা" is "স্যাম্পল" everywhere;
-the confirm sheet's "won't come back" line is dropped.
+the confirm sheet's "won't come back" line is dropped; a sample ordered in the preview says nothing about being a
+sample: the normal order-placed screen, nothing saved.
 
 ### 7.4 Product edit and the product page (owner, 2026-11-30)
 
@@ -355,5 +358,5 @@ Add and edit both open the short form; edit is the same card filled, with what t
 07 Home · 08 remove the samples · 09 products · 10–13 the product page on a phone, top to bottom · 14 the product page
 on a computer · 15 edit, the short form filled · 16 আরও সেটিংস on edit · 17 booking Pathao · 18 preview, clothing ·
 19 preview, cosmetics · 20–22 the shop's product page top to bottom (the form in 21) · 23 its form with inside picked ·
-24–26 the `/l/` landing link (the same page, Royal theme) · 27 checkout · 28 a sample's last tap · 29 search ·
+24–26 the `/l/` landing link (the same page, Royal theme) · 27 checkout · 28 a sample ordered: the normal order-placed screen · 29 search ·
 30 console.
