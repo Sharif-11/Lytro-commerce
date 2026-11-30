@@ -121,9 +121,8 @@ test("makes the shop the seller's own: the Facebook page saved in place, the des
 }) => {
   await open(page, DAY_ONE);
   const own = main(page)
-    .locator('div')
-    .filter({ has: page.getByRole('heading', { name: 'আপনার শপ আপনার মতো সাজান' }) })
-    .last();
+    .locator('.rounded-card')
+    .filter({ has: page.getByRole('heading', { name: 'আপনার শপ আপনার মতো সাজান' }) });
   await expect(
     own.getByText('লোগো, ফেসবুক পেজ আর ডিজাইন দিন। কাস্টমার একটা সুন্দর, আপনার নিজের শপ দেখবেন।'),
   ).toBeVisible();

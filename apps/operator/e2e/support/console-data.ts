@@ -623,7 +623,7 @@ export interface ShopFixture {
   paymentPageSuspension: { at: string; reason: string } | null;
   newShopCap: { set: boolean | null; holds: boolean };
   overrides: Record<string, unknown>[];
-  /** §10i: the owner's sign-in phone, as the server keeps it (+8801…), and the shop's Facebook page. */
+  /** §10i: the owner's sign-in phone, as the server keeps it (01…), and the shop's Facebook page. */
   ownerPhone: string | null;
   facebookPage: string | null;
 }
@@ -652,7 +652,7 @@ function shop(
     paymentPageSuspension: null,
     newShopCap: { set: null, holds: state === 'pay_as_you_go' },
     overrides: [],
-    ownerPhone: '+8801711223344',
+    ownerPhone: '01711223344',
     facebookPage: null,
     ...more,
   };

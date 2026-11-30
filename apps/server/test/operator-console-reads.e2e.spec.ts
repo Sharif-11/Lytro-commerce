@@ -174,7 +174,7 @@ describeIfDatabase('a shop for the operator (OPERATOR-CONSOLE-DESIGN §5)', () =
       expect(fresh.planVersion).toEqual(expect.any(Number));
 
       // OPERATOR-CONSOLE-DESIGN §10i: the owner's sign-in phone, and the Facebook page once the seller gives one on Home.
-      expect(fresh.ownerPhone).toMatch(/^\+8801\d{9}$/);
+      expect(fresh.ownerPhone).toMatch(/^01[3-9]\d{8}$/);
       ok(await shop.patch('/shop-settings', { facebookPage: 'facebook.com/console.one' }));
       expect((ok(await getJson(port, route, operator.headers)) as OperatorShop).facebookPage).toBe(
         'https://www.facebook.com/console.one',

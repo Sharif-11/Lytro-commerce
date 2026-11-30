@@ -11,7 +11,8 @@ export const FACEBOOK_PAGE_MAX_LENGTH = 300;
 
 // A Facebook username or page id: letters, digits and dots (older page names also carry hyphens or underscores).
 const MESSENGER_USERNAME = /^[A-Za-z0-9._-]+$/;
-const FACEBOOK_HOSTS = new Set(['facebook.com', 'fb.com']);
+// fb.me is Facebook's own short link (ONBOARDING-FLOW-DESIGN §7.2: Home's own-shop card takes it as a page link).
+const FACEBOOK_HOSTS = new Set(['facebook.com', 'fb.com', 'fb.me']);
 // www., m., web. or mbasic. before a Facebook or Messenger host only: m.me's own "m." is the host, not a subdomain.
 const FACEBOOK_SUBDOMAINS = /^(?:www|m|web|mbasic)\.(?=(?:facebook|fb|messenger)\.com(?![\w.-]))/i;
 
@@ -67,7 +68,7 @@ export function messengerUsernameOf(input: string): string | null {
 
 /**
  * A Facebook page's link in one form, https://www.facebook.com/<page>, from whatever a seller pasted: with or without
- * https, www or m., on facebook.com or fb.com. A profile.php link keeps its id. Null for anything else.
+ * https, www or m., on facebook.com, fb.com or fb.me. A profile.php link keeps its id. Null for anything else.
  */
 export function facebookPageUrlOf(input: string): string | null {
   const typed = input.trim();

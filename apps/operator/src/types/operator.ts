@@ -311,7 +311,7 @@ export interface OperatorShop {
   suspension: { at: string; reason: string | null; by: string | null } | null;
   paymentPageSuspension: { at: string; reason: string | null } | null;
   newShopCap: { set: boolean | null; holds: boolean };
-  /** OPERATOR-CONSOLE-DESIGN §10i: the owner's sign-in phone (+8801…), and the shop's Facebook page. */
+  /** OPERATOR-CONSOLE-DESIGN §10i: the owner's sign-in phone (01…), and the shop's Facebook page. */
   ownerPhone: string | null;
   facebookPage: string | null;
 }
