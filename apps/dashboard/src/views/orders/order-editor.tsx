@@ -5,13 +5,14 @@ import { ApiClientError } from '@lytronix/api-client';
 import { formatTaka } from '@lytronix/ui';
 import {
   AddressFieldState,
+  DeliveryChoice,
   FulfilmentType,
   PaymentMethod,
   Permission,
   SmsEvent,
   type AddressRead,
 } from '@lytronix/validators';
-import { useLocations } from '@/api/delivery';
+import { useDeliverySettings, useLocations } from '@/api/delivery';
 import { useCustomerByPhone } from '@/api/customers';
 import {
   useCreateOrder,
@@ -259,8 +260,20 @@ function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
     });
   };
 
+  // ONBOARDING-FLOW-DESIGN §7.2: an order with no thana was priced at the inside or outside its shopper chose; its
+  // zone, found among the shop's zones, prices it until a thana is picked.
+  const zoneOnly = order !== null && order.location === null && order.deliveryZone !== null;
+  const settings = useDeliverySettings({ enabled: zoneOnly });
+  const keptZone = zoneOnly
+    ? settings.data?.zones.find((zone) => zone.id === order.deliveryZone?.id)
+    : undefined;
+  const zoneChoice = keptZone?.isHome
+    ? DeliveryChoice.Inside
+    : keptZone?.isFallback
+      ? DeliveryChoice.Outside
+      : null;
   // D4-9: priced once the typing rests, from what the server would make of it.
-  const typed = JSON.stringify(quoteOf(draft));
+  const typed = JSON.stringify(quoteOf(draft, zoneChoice));
   const resting = useDebouncedValue(typed, PRICING_REST_MS);
   const quote = useOrderQuote(JSON.parse(resting) as OrderBody | null);
   const priced = draft.lines.length > 0 ? quote.data : undefined;

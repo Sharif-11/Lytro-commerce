@@ -29,6 +29,7 @@ import { transactionIdField } from '../../common/transaction-id';
 import {
   CallOutcome,
   CancelReason,
+  DeliveryChoice,
   FulfillmentStatus,
   FulfilmentType,
   OrderPaymentStatus,
@@ -234,10 +235,15 @@ type OrderDetails = {
 /**
  * MNU-04, amended 2026-10-29: a delivery needs the customer's name, phone, thana and address; a takeaway the name and
  * phone, with no address or delivery charge; a dine-in only its table, the name and phone optional. Checked on what
- * the order holds once the request is applied, so an edit is checked like a new order.
+ * the order holds once the request is applied, so an edit is checked like a new order. ONBOARDING-FLOW-DESIGN §7.2
+ * (2026-11-30): a delivery a shopper placed by choosing inside or outside has its zone and no thana, and keeps it.
  */
 export function fulfilmentProblems(
-  order: Required<Omit<OrderDetails, 'deliveryCharge'>> & { deliveryCharge: number | null },
+  order: Required<Omit<OrderDetails, 'deliveryCharge'>> & {
+    deliveryCharge: number | null;
+    /** The zone a delivery already holds; with one, it needs no thana. */
+    deliveryZoneId?: string | null;
+  },
 ): { field: keyof OrderDetails; problem: FieldProblemCode }[] {
   const problems: { field: keyof OrderDetails; problem: FieldProblemCode }[] = [];
   const need = (field: keyof OrderDetails, present: boolean) => {
@@ -255,7 +261,7 @@ export function fulfilmentProblems(
     need('tableRef', order.tableRef !== null);
   }
   if (type === FulfilmentType.Delivery) {
-    need('locationId', order.locationId !== null);
+    need('locationId', order.locationId !== null || (order.deliveryZoneId ?? null) !== null);
     need('deliveryAddress', order.deliveryAddress !== null);
   } else {
     refuseHere('locationId', order.locationId !== null);
@@ -269,6 +275,9 @@ export function fulfilmentProblems(
 // itself, so the quote is this object, not the checked one with its check taken off.
 const orderFields = z.object({
   ...orderDetails,
+  // ONBOARDING-FLOW-DESIGN §7.2: a delivery with no thana priced at the zone a shopper chose -- what editing such an order
+  // previews its total with. Staff still enter a new order by its thana, which a create checks for.
+  deliveryChoice: z.enum(DeliveryChoice).optional(),
   status: z.enum([OrderStatus.Pending, OrderStatus.Confirmed]).optional(),
   payment: orderPaymentSchema.optional(),
   items: orderItemsField,
@@ -301,14 +310,29 @@ export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 // checked when it is made, so New order's totals show before the customer's details are in.
 export const quoteOrderSchema = orderFields;
 
+/** A shopper's order or estimate names where it goes once: a thana, or inside or outside (ONBOARDING §7.2). */
+function oneDestination(
+  value: { locationId?: number; deliveryChoice?: DeliveryChoice },
+  ctx: Ctx,
+  required = true,
+): void {
+  if (value.locationId !== undefined && value.deliveryChoice !== undefined) {
+    refuse(ctx, ['deliveryChoice'], FieldProblemCode.NotAllowed, 'A thana or a choice, not both.');
+  } else if (required && value.locationId === undefined && value.deliveryChoice === undefined) {
+    refuse(ctx, ['deliveryChoice'], FieldProblemCode.Required, 'Required.');
+  }
+}
+
 // POST /v1/orders (ORD-02, SFT-06, LND-07, D4-2): a shopper's order, delivered and paid in cash on delivery. Only what
 // a shopper chooses: a price, discount, delivery charge or status is refused by name. `source` is the Lytro
-// storefront's alone to say; any other key's order is the API's.
+// storefront's alone to say; any other key's order is the API's. Where it goes is a thana, or (ONBOARDING-FLOW-DESIGN
+// §7.2, 2026-11-30) inside or outside, the shop's home or fallback zone -- one of the two, never both.
 export const publicOrderSchema = z
   .object({
     customerName: textField(CUSTOMER_NAME_MAX_LENGTH),
     phone: orderPhoneField,
-    locationId: z.number().int().positive(),
+    locationId: z.number().int().positive().optional(),
+    deliveryChoice: z.enum(DeliveryChoice).optional(),
     deliveryAddress: textField(ORDER_ADDRESS_MAX_LENGTH),
     shopperNote: textField(SHOPPER_NOTE_MAX_LENGTH).optional(),
     source: z.enum([OrderSource.Storefront, OrderSource.LandingPage]).optional(),
@@ -324,7 +348,10 @@ export const publicOrderSchema = z
       .max(ORDER_LINES_MAX)
       .superRefine(capturedOnce),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    oneDestination(value, ctx);
+  });
 export type PublicOrderInput = z.infer<typeof publicOrderSchema>;
 
 // PATCH orders/:id (ORD-11): any of the details, and `items`, the whole list as it should now be. Until the order ships.
@@ -505,20 +532,26 @@ export type ReturnOrderInput = z.infer<typeof returnOrderSchema>;
 
 // POST /v1/delivery-estimate (SFT-20, LND-08): a cart's items, and the thana they would go to once it is chosen. Priced
 // by the same function an order is (ORD-06a); before a thana is known the answer is a range across the shop's zones.
-export const deliveryEstimateSchema = z.object({
-  locationId: z.number().int().positive().optional(),
-  items: z
-    .array(
-      z.object({
-        variantId: catalogueIdSchema,
-        quantity: positiveQuantityField,
-        // MNU-02 (Slice 4.8e): the add-ons chosen, priced into the line as an order prices them; left out, the defaults.
-        modifiers: orderItemSchema.shape.modifiers,
-      }),
-    )
-    .min(1)
-    .max(ORDER_LINES_MAX),
-});
+// ONBOARDING-FLOW-DESIGN §7.2: or inside or outside, priced at that zone.
+export const deliveryEstimateSchema = z
+  .object({
+    locationId: z.number().int().positive().optional(),
+    deliveryChoice: z.enum(DeliveryChoice).optional(),
+    items: z
+      .array(
+        z.object({
+          variantId: catalogueIdSchema,
+          quantity: positiveQuantityField,
+          // MNU-02 (Slice 4.8e): the add-ons chosen, priced into the line as an order prices them; left out, the defaults.
+          modifiers: orderItemSchema.shape.modifiers,
+        }),
+      )
+      .min(1)
+      .max(ORDER_LINES_MAX),
+  })
+  .superRefine((value, ctx) => {
+    oneDestination(value, ctx, false);
+  });
 export type DeliveryEstimateInput = z.infer<typeof deliveryEstimateSchema>;
 
 // GET orders (ORD-13, ORD-45, ORD-52): newest first, 20 a page; by the status shown, either axis, where it came from,

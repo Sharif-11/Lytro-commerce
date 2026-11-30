@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { designed, designedVariant, designPhoto, panjabi, THANA } from './support/fixtures';
-import { openShop, seedArea } from './support/shop';
+import { designed, designedVariant, designPhoto, panjabi } from './support/fixtures';
+import { openShop, seedDelivery } from './support/shop';
 
 // Slice 9.10, D9-32: a shop's pages Cloudflare's edge keeps. A page every shopper sees alike -- not signed in, in
 // Bangla, on the shop's Lytro address -- carries the edge's lifetime and the tags the server's purges name it by, and
@@ -104,7 +104,7 @@ test.describe("a shop's pages kept at the edge", () => {
     await expect(page.getByRole('heading', { name: 'শপটি এই মুহূর্তে খুব ব্যস্ত' })).toBeVisible();
   });
 
-  test("the shopper's own link and area are applied in the browser, and the charge is asked as the edge keeps it", async ({
+  test("the shopper's own link and inside or outside are applied in the browser, and the charge is asked as the edge keeps it", async ({
     page,
   }) => {
     const shop = await openShop(
@@ -112,12 +112,13 @@ test.describe("a shop's pages kept at the edge", () => {
       (language) => ({ products: [designed(language), panjabi(language)] }),
       'bn',
     );
-    await seedArea(page, shop, THANA.mirpur);
+    await seedDelivery(page, shop, 'inside');
     const asked = page.waitForResponse(
-      (response) => response.url().includes('/api/estimate?') && response.url().includes('a='),
+      (response) =>
+        response.url().includes('/api/estimate?') && response.url().includes('d=inside'),
     );
     const answer = await page.goto(shop.url(`/p/designed?v=${designedVariant(2, 'XL')}`));
-    // The page as every shopper gets it opens on no design and no area...
+    // The page as every shopper gets it opens on no design and outside...
     expect(answer?.headers()[EDGE]).toMatch(/^max-age=300,/);
     // ...and this shopper's link chooses the design and size, the gallery on its cover.
     const cards = page.locator('.pcards .pcard');
@@ -140,7 +141,7 @@ test.describe("a shop's pages kept at the edge", () => {
         `p:${shop.fixture.products[0]?.product.id ?? ''}`,
       ]),
     );
-    // The one product page (SB-31): the shopper's area is the order form's, its charge the summary's.
+    // The one product page (SB-31): the shopper's choice is the order form's, its charge the summary's.
     await expect(page.locator('.sum .r', { hasText: 'ঢাকা শহর' })).toContainText('ডেলিভারি');
   });
 });

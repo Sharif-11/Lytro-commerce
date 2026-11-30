@@ -332,6 +332,11 @@ export function OrderRow({
             ) : null}
             {order.area ? (
               <span className="truncate text-[14px] text-fg-muted">{words.area(order.area)}</span>
+            ) : order.zone ? (
+              // ONBOARDING-FLOW-DESIGN §7.2: no thana, so the zone the shopper chose.
+              <span className="truncate text-[14px] text-fg-muted">
+                {words.named({ nameEn: order.zone.en, nameBn: order.zone.bn })}
+              </span>
             ) : null}
           </>
         )}

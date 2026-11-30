@@ -412,6 +412,9 @@ export interface OrderListItem {
   /** Slice 4.8a: where it goes, the thana and its zilla named; null for one at the counter. A locked order names its
    * zilla alone (PF-21). */
   area: OrderArea | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: the zone a delivery with no thana was priced for (a shopper's inside or outside),
+   * named; null for every other order. */
+  zone: Bilingual | null;
   /** ORD-51 (Slice 4.8a): how many calls went unanswered, as the order shows it. */
   unansweredCalls: number;
   /** Slice 6.7 (read agreed 2026-11-06): where its live parcel stands, for the row's courier line. */

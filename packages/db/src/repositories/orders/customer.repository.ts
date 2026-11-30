@@ -170,7 +170,7 @@ export class CustomerRepository {
     tx: Transaction,
     tenantId: string,
     customerId: string,
-  ): Promise<{ locationId: number; deliveryAddress: string } | null> {
+  ): Promise<{ locationId: number | null; deliveryAddress: string } | null> {
     await this.transactions.setTenantContext(tx, tenantId);
     const [row] = await tx
       .select({ locationId: orders.locationId, deliveryAddress: orders.deliveryAddress })
@@ -184,7 +184,8 @@ export class CustomerRepository {
       )
       .orderBy(desc(orders.createdAt), desc(orders.id))
       .limit(1);
-    if (!row || row.locationId === null || row.deliveryAddress === null) return null;
+    // ONBOARDING-FLOW-DESIGN §7.2: a shopper who chose inside or outside gave the address alone, with no thana.
+    if (!row || row.deliveryAddress === null) return null;
     return { locationId: row.locationId, deliveryAddress: row.deliveryAddress };
   }
 

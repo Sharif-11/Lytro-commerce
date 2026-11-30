@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { phoneShown } from '@lytronix/validators';
+import type { DeliveryChoice } from '@lytronix/validators/enums';
+import type { DeliveryOption } from '@/lib/delivery-choice';
 import type {
   DeliveryEstimate,
   EstimateItem,
@@ -10,7 +12,8 @@ import type {
 } from '@/lib/api/storefront-api';
 import { plainNumber, type Words } from '@/lib/i18n/words';
 import { Icon } from '../icon';
-import { useDeliveryEstimate, useLocations } from './use-delivery';
+import { DeliveryWhere } from '../order/delivery-where';
+import { useDeliveryEstimate } from './use-delivery';
 
 /** The prototype's sheet: from the bottom on a phone, a centred dialog on a wide screen; as a `drawer`, the cart's
     full-height panel. Escape or the scrim closes. */
@@ -267,58 +270,47 @@ export function AreaFields({
   );
 }
 
-/** SFT-20: "Set your area": pick a thana, see what delivering these items there costs, keep it. */
-export function AreaSheet({
+/** SFT-20, ONBOARDING-FLOW-DESIGN §7.2: the cart's ডেলিভারি কোথায় -- inside or outside, what delivering these items
+    there costs, kept for every page after. */
+export function DeliverySheet({
   words,
   items,
-  areaId,
+  options,
+  chosen,
   shopPhone,
   onSave,
   onClose,
 }: {
   words: Words;
   items: EstimateItem[] | null;
-  areaId: number | null;
+  options: readonly DeliveryOption[];
+  chosen: DeliveryChoice | null;
   shopPhone: string | null;
-  onSave: (thanaId: number) => void;
+  onSave: (choice: DeliveryChoice) => void;
   onClose: () => void;
 }) {
-  const locations = useLocations(true);
-  const [zillaId, setZillaId] = useState<number | null>(null);
-  const [thanaId, setThanaId] = useState<number | null>(areaId);
-  const shownZilla = zillaId ?? zillaOf(locations, thanaId);
-  const estimate = useDeliveryEstimate(null, thanaId === null ? null : items, thanaId);
+  const [picked, setPicked] = useState<DeliveryChoice | null>(chosen);
+  const estimate = useDeliveryEstimate(null, picked === null ? null : items, picked);
   return (
     <Sheet
-      title={words.t('area_title')}
+      title={words.t('dw_where')}
       words={words}
       onClose={onClose}
       footer={
         <button
           type="button"
           className="btn primary"
-          disabled={thanaId === null}
+          disabled={picked === null}
           onClick={() => {
-            if (thanaId !== null) onSave(thanaId);
+            if (picked !== null) onSave(picked);
           }}
         >
-          {words.t('area_save')}
+          {words.t('dw_done')}
         </button>
       }
     >
-      <div className="sub">{words.t('area_hint')}</div>
-      <AreaFields
-        locations={locations}
-        zillaId={shownZilla}
-        thanaId={thanaId}
-        words={words}
-        onZilla={(id) => {
-          setZillaId(id);
-          setThanaId(null);
-        }}
-        onThana={setThanaId}
-      />
-      {thanaId !== null && estimate ? (
+      <DeliveryWhere options={options} chosen={picked} words={words} bare onChoose={setPicked} />
+      {picked !== null && estimate ? (
         <DeliveryBanner estimate={estimate} words={words} shopPhone={shopPhone} />
       ) : null}
     </Sheet>

@@ -1,13 +1,13 @@
 import { AttributeDataType } from '@lytronix/validators/enums';
 import { expect, type Page, test } from '@playwright/test';
-import { EMBROIDER, GIFT_WRAP, idOf, PACKING, panjabi, THANA, WRAP } from './support/fixtures';
+import { EMBROIDER, GIFT_WRAP, idOf, PACKING, panjabi, WRAP } from './support/fixtures';
 import {
   alertOn,
   fillOrderForm,
   hijabLine,
   openShop,
   panjabiLine,
-  seedArea,
+  seedDelivery,
   seedCart,
 } from './support/shop';
 
@@ -231,9 +231,9 @@ test.describe('ordering on the product page (SB-31)', () => {
 });
 
 test.describe('the cart (SFT-05, SFT-20)', () => {
-  test('shows the exact charge and the tax it includes once the area is set', async ({ page }) => {
+  test('shows the exact charge of the choice and the tax it includes', async ({ page }) => {
     const shop = await openShop(page);
-    await seedArea(page, shop, THANA.mirpur);
+    await seedDelivery(page, shop, 'inside');
     await seedCart(page, [panjabiLine(), hijabLine()]);
     await page.goto(shop.url('/cart'));
     const cart = page.getByRole('dialog');
@@ -243,29 +243,38 @@ test.describe('the cart (SFT-05, SFT-20)', () => {
     await expect(cart.locator('.r', { hasText: 'Includes VAT' })).toContainText('৳92.85');
   });
 
-  test("before an address shows the shop's highest charge and one total, and Checkout leads on (PD-25)", async ({
+  test('prices outside until the shopper says inside, one total, and Checkout leads on (ONBOARDING §7.2)', async ({
     page,
   }) => {
     const shop = await openShop(page);
     await seedCart(page, [panjabiLine()]);
     await page.goto(shop.url('/cart'));
     const cart = page.getByRole('dialog');
+    await expect(cart.getByText('Delivery · Outside Dhaka')).toBeVisible();
     await expect(cart.locator('.r.total .price')).toHaveText('৳1,380');
     await expect(cart.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout');
     await expect(cart.getByText('Online ordering opens soon')).toHaveCount(0);
   });
 
-  test('blocks Checkout where the shop does not deliver, with its phone (DLV-06)', async ({
+  test('blocks Checkout where a product does not go, until inside is chosen (DLV-07)', async ({
     page,
   }) => {
-    const shop = await openShop(page);
-    await seedArea(page, shop, THANA.ruma);
+    const shop = await openShop(page, (language) => {
+      const row = panjabi(language);
+      return { products: [{ ...row, product: { ...row.product, deliveryZoneIds: ['inside'] } }] };
+    });
     await seedCart(page, [panjabiLine()]);
     await page.goto(shop.url('/cart'));
     const cart = page.getByRole('dialog');
-    await expect(cart.getByText('We do not deliver to Bandarban')).toBeVisible();
-    await expect(cart.getByText('call 01711223344')).toBeVisible();
+    await expect(
+      cart.getByText("Cotton Panjabi can't be delivered to this address."),
+    ).toBeVisible();
     await expect(cart.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    await cart.locator('.sum .r').nth(1).getByRole('button', { name: 'change' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Delivery to' });
+    await sheet.locator('.dw-zone').first().click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(cart.getByRole('link', { name: 'Checkout' })).toBeVisible();
   });
 
   test('checks each line: a new price, sold out still orderable, no longer sold, options that no longer fit', async ({

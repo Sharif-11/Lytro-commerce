@@ -1,14 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import { PaymentPolicy } from '@lytronix/validators/enums';
-import { EMBROIDER, GIFT_WRAP, idOf, panjabi, THANA, threePiece, WRAP } from './support/fixtures';
+import { EMBROIDER, GIFT_WRAP, idOf, panjabi, threePiece, WRAP } from './support/fixtures';
 import {
   alertOn,
+  deliveryRow,
   fillOrderForm,
   hijabLine,
   openShop,
   panjabiLine,
-  seedArea,
   seedCart,
+  seedDelivery,
 } from './support/shop';
 
 // SFT-06, DLV-06, ORD-02 (Slice 4.8e, the prototype's `checkout`, `confirm-cod`): one page, guest, cash on delivery.
@@ -24,7 +25,9 @@ test.describe('placing an order', () => {
     await page.goto(shop.url('/checkout'));
     await fillOrderForm(page);
     await page.getByLabel('A note for the shop (optional)').fill('Call after 2 pm');
-    await expect(page.locator('.field .help', { hasText: 'Dhaka city · ৳70' })).toBeVisible();
+    await expect(page.locator('.sum .r', { hasText: 'Delivery · Dhaka city' })).toContainText(
+      '৳70',
+    );
     await expect(page.locator('.sum .r.total .price')).toHaveText('৳2,020');
     await place(page).click();
     await page.waitForURL('**/order/K7F2M9QX');
@@ -36,7 +39,7 @@ test.describe('placing an order', () => {
     expect(order?.body).toEqual({
       customerName: 'Rumana Akter',
       phone: '01711223344',
-      locationId: THANA.mirpur,
+      deliveryChoice: 'inside',
       deliveryAddress: 'House 12/B, Road 3, Mirpur 10',
       shopperNote: 'Call after 2 pm',
       source: 'storefront',
@@ -188,10 +191,10 @@ test.describe('the form', () => {
     await page.goto(shop.url('/checkout'));
     await page.getByLabel('Mobile number').fill('0171');
     await place(page).click();
-    await expect(alertOn(page)).toHaveText('Fix 4 things');
+    // ONBOARDING-FLOW-DESIGN §7.2: outside is chosen from the start, so the choice is never one to fix.
+    await expect(alertOn(page)).toHaveText('Fix 3 things');
     await expect(page.getByText('Enter your name')).toBeVisible();
     await expect(page.getByText('Enter a valid mobile number (01XXXXXXXXX)')).toBeVisible();
-    await expect(page.getByText('Pick a thana')).toBeVisible();
     await expect(page.getByText('Address is needed')).toBeVisible();
     // The owner, 2026-11-10: the address and the note are boxes of several lines; a missing address turns red.
     await expect(page.locator('#co-address')).toHaveJSProperty('tagName', 'TEXTAREA');
@@ -199,7 +202,7 @@ test.describe('the form', () => {
     await expect(page.locator('#co-note')).toHaveJSProperty('tagName', 'TEXTAREA');
     expect((await shop.sent()).requests).toBe(0);
     await page.getByLabel('Name', { exact: true }).fill('Rumana');
-    await expect(alertOn(page)).toHaveText('Fix 3 things');
+    await expect(alertOn(page)).toHaveText('Fix 2 things');
   });
 
   test('shows the server’s refusal of a field on the field', async ({ page }) => {
@@ -222,51 +225,72 @@ test.describe('the form', () => {
     await expect(page.getByText('Enter a valid mobile number (01XXXXXXXXX)')).toBeVisible();
   });
 
-  test('opens with the area the shopper already set, and a change follows them (SFT-20)', async ({
+  test('asks inside or outside in place of a district and thana, outside from the start (ONBOARDING §7.2)', async ({
     page,
   }) => {
     const shop = await openShop(page);
-    await seedArea(page, shop, THANA.dhanmondi);
     await seedCart(page, [hijabLine()]);
     await page.goto(shop.url('/checkout'));
-    await expect(page.getByLabel('Thana')).toHaveValue(String(THANA.dhanmondi));
-    await expect(page.getByLabel('District')).toHaveValue('1');
+    await expect(page.getByLabel('District')).toHaveCount(0);
+    await expect(page.getByLabel('Thana')).toHaveCount(0);
+    await expect(page.locator('.dw-zone')).toHaveText(['Dhaka city৳70', 'Outside Dhaka৳130']);
+    await expect(deliveryRow(page, 'outside')).toHaveClass(/\bon\b/);
+    await expect(page.locator('.sum .r', { hasText: 'Delivery · Outside Dhaka' })).toContainText(
+      '৳130',
+    );
+    await expect(page.locator('.sum .r.total .price')).toHaveText('৳830');
+    await expect(page.getByLabel('Full address')).toHaveAttribute(
+      'placeholder',
+      'House/road, area, thana, district',
+    );
+  });
+
+  test('opens on the choice the shopper made before, and a change follows them (SFT-20)', async ({
+    page,
+  }) => {
+    const shop = await openShop(page);
+    await seedDelivery(page, shop, 'inside');
+    await seedCart(page, [hijabLine()]);
+    await page.goto(shop.url('/checkout'));
+    await expect(deliveryRow(page, 'inside')).toHaveClass(/\bon\b/);
     await expect(page.locator('.sum .r.total .price')).toHaveText('৳770');
-    await page.getByLabel('District').selectOption({ label: 'Gazipur' });
-    await expect(page.locator('.sum .r.total .price')).toHaveText(/৳700/);
-    await page.getByLabel('Thana').selectOption({ label: 'Tongi' });
+    await deliveryRow(page, 'outside').click();
     await expect(page.locator('.sum .r.total .price')).toHaveText('৳830');
     const cookies = await page.context().cookies(shop.url('/'));
-    expect(cookies.find((cookie) => cookie.name === 'lytro-area')?.value).toBe('12');
+    expect(cookies.find((cookie) => cookie.name === 'lytro-delivery')?.value).toBe('outside');
   });
 
-  test('before a thana shows the range', async ({ page }) => {
+  test('places an order with the address alone, no thana (ONBOARDING §7.2)', async ({ page }) => {
     const shop = await openShop(page);
     await seedCart(page, [hijabLine()]);
     await page.goto(shop.url('/checkout'));
-    await expect(page.locator('.sum .r.total .price')).toHaveText('৳770 – ৳830');
+    await fillOrderForm(page, {
+      where: 'outside',
+      address: 'House 4, Road 2, Agrabad, Chattogram',
+    });
+    await expect(page.locator('.sum .r.total .price')).toHaveText('৳830');
+    await place(page).click();
+    await page.waitForURL('**/order/K7F2M9QX');
+    const [order] = (await shop.sent()).orders;
+    expect(order?.body).toMatchObject({
+      deliveryChoice: 'outside',
+      deliveryAddress: 'House 4, Road 2, Agrabad, Chattogram',
+    });
+    expect(order?.body).not.toHaveProperty('locationId');
   });
 
-  test('no delivery to the thana says so and holds the button (DLV-06)', async ({ page }) => {
-    const shop = await openShop(page);
-    await seedCart(page, [hijabLine()]);
-    await page.goto(shop.url('/checkout'));
-    await page.getByLabel('District').selectOption({ label: 'Bandarban' });
-    await page.getByLabel('Thana').selectOption({ label: 'Ruma' });
-    await expect(page.getByText('We do not deliver to Bandarban')).toBeVisible();
-    await expect(place(page)).toBeDisabled();
-  });
-
-  test('never places on the charge of the thana before (SFT-20)', async ({ page }) => {
+  test('never places on the charge of the choice before (SFT-20)', async ({ page }) => {
     const shop = await openShop(page);
     await seedCart(page, [hijabLine()]);
     await page.goto(shop.url('/checkout'));
     await fillOrderForm(page);
+    // Inside answered first, so the change to outside is the one waiting.
+    await expect(page.locator('.sum .r.total .price')).toHaveText('৳770');
     await page.route('**/api/estimate', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       await route.continue();
     });
-    await page.getByLabel('Thana').selectOption({ label: 'Dhanmondi' });
+    await deliveryRow(page, 'outside').click();
     await expect(place(page)).toBeDisabled();
     await expect(place(page)).toBeEnabled();
   });
@@ -399,7 +423,7 @@ test.describe('what the shop refuses', () => {
     await expect(page.getByText('Your cart is empty')).toBeVisible();
   });
 
-  test('an advance holding the delivery charge names no figure until the thana is known (PRD-08)', async ({
+  test('an advance holding the delivery charge follows inside or outside (PRD-08)', async ({
     page,
   }) => {
     const shop = await openShop(page, (language) => ({
@@ -414,9 +438,7 @@ test.describe('what the shop refuses', () => {
     }));
     await seedCart(page, [lawnLine()]);
     await page.goto(shop.url('/checkout'));
-    await expect(
-      page.getByRole('button', { name: 'Place order and pay', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Place order and pay ৳130' })).toBeVisible();
     await fillOrderForm(page);
     await expect(page.getByRole('button', { name: 'Place order and pay ৳70' })).toBeVisible();
   });
