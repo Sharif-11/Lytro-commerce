@@ -1,4 +1,4 @@
-import { StockUnit } from '@lytronix/validators/enums';
+import { DeliveryChoice, StockUnit } from '@lytronix/validators/enums';
 import { describe, expect, it } from 'vitest';
 import { Words } from '../src/lib/i18n/words';
 import {
@@ -13,7 +13,7 @@ import {
 const filled: OrderFields = {
   customerName: ' Rumana Akter ',
   phone: '01711 223344',
-  thanaId: 3,
+  delivery: DeliveryChoice.Outside,
   deliveryAddress: 'House 12/B',
   shopperNote: '',
 };
@@ -23,7 +23,7 @@ describe('the order form (SFT-06, LND-07)', () => {
     expect(orderFieldProblems(NO_FIELDS)).toEqual([
       'customerName',
       'phone',
-      'locationId',
+      'deliveryChoice',
       'deliveryAddress',
     ]);
     expect(orderFieldProblems(filled)).toEqual([]);
@@ -31,12 +31,12 @@ describe('the order form (SFT-06, LND-07)', () => {
     expect(orderFieldProblems({ ...filled, deliveryAddress: '   ' })).toEqual(['deliveryAddress']);
   });
 
-  it('sends what was typed, trimmed, and no note when none was written', () => {
+  it('sends what was typed, trimmed, inside or outside in place of a thana, and no note when none was written', () => {
     const items = [{ variantId: 'a', quantity: 1 }];
     expect(orderBody(filled, items, 'storefront')).toEqual({
       customerName: 'Rumana Akter',
       phone: '01711 223344',
-      locationId: 3,
+      deliveryChoice: 'outside',
       deliveryAddress: 'House 12/B',
       source: 'storefront',
       items,
@@ -62,10 +62,12 @@ describe('the answer to an order (ORD-02)', () => {
       code: 'validation_error',
       details: { fields: names.map((field) => ({ field, problem: 'invalid_format' })) },
     });
-    expect(readOrderAnswer(422, fields('phone', 'locationId'))).toEqual({
+    expect(readOrderAnswer(422, fields('phone', 'deliveryChoice'))).toEqual({
       kind: 'fields',
-      fields: ['phone', 'locationId'],
+      fields: ['phone', 'deliveryChoice'],
     });
+    // An API caller's thana is no field of this form: a fresh check names what is wrong.
+    expect(readOrderAnswer(422, fields('locationId'))).toEqual({ kind: 'recheck' });
     expect(readOrderAnswer(422, fields('items.0.modifiers'))).toEqual({ kind: 'recheck' });
     expect(readOrderAnswer(422, fields('payment'))).toEqual({ kind: 'advance' });
     expect(readOrderAnswer(422, fields('payment.method'))).toEqual({ kind: 'advance' });
