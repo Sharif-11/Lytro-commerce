@@ -4,6 +4,7 @@ import type {
   SelectDeliveryZoneArea,
   ZoneAreas,
 } from '@lytronix/db';
+import type { DeliveryChoice } from '@lytronix/validators';
 
 // The stored rows, as aliases of the shared types (ENGINEERING-STANDARDS §4), never copies.
 export type ZoneRecord = SelectDeliveryZone;
@@ -83,3 +84,11 @@ export interface ResolvedZoneView {
   matchedBy: 'thana' | 'city' | 'zilla' | 'fallback';
   zone: ZoneView;
 }
+
+/**
+ * Where a delivery goes, as it was asked: a thana, whose zone its areas decide (DLV-02), or (ONBOARDING-FLOW-DESIGN
+ * §7.2, 2026-11-30) a shopper's inside or outside, the shop's home or fallback zone.
+ */
+export type DeliveryPlace =
+  | { kind: 'thana'; location: ResolvedZoneView['location'] }
+  | { kind: 'choice'; choice: DeliveryChoice };

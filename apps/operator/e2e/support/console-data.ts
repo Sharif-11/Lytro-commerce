@@ -623,6 +623,9 @@ export interface ShopFixture {
   paymentPageSuspension: { at: string; reason: string } | null;
   newShopCap: { set: boolean | null; holds: boolean };
   overrides: Record<string, unknown>[];
+  /** §10i: the owner's sign-in phone, as the server keeps it (01…), and the shop's Facebook page. */
+  ownerPhone?: string | null;
+  facebookPage?: string | null;
 }
 
 function shop(
@@ -649,6 +652,8 @@ function shop(
     paymentPageSuspension: null,
     newShopCap: { set: null, holds: state === 'pay_as_you_go' },
     overrides: [],
+    ownerPhone: '01711223344',
+    facebookPage: null,
     ...more,
   };
 }
@@ -668,6 +673,7 @@ export function drawnShops(): ShopFixture[] {
       'p-starter',
       3,
       '2026-11-14',
+      { facebookPage: 'https://www.facebook.com/rahim.fashion' },
     ),
     shop(
       GADGET,
@@ -717,6 +723,8 @@ export function drawnShops(): ShopFixture[] {
       'p-payg',
       1,
       null,
+      // An account made with Facebook only, before every owner gave a phone (§10i).
+      { ownerPhone: null },
     ),
     shop(
       'ten-0019',
@@ -813,6 +821,8 @@ export function shopDetail(each: ShopFixture): Record<string, unknown> {
     suspension: each.suspension,
     paymentPageSuspension: each.paymentPageSuspension,
     newShopCap: each.newShopCap,
+    ownerPhone: each.ownerPhone ?? null,
+    facebookPage: each.facebookPage ?? null,
   };
 }
 

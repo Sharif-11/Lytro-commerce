@@ -431,6 +431,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
       <optgroup label="Shops Lytro creates (sketch 2026-11-30)"><option value="cs-setup">Setup mode · Products, the bar on every screen</option><option value="cs-setup-refused">· a refused action: a bKash account number (sheet)</option><option value="cs-first">First sign-in · Lytro set this shop up for you</option><option value="cs-first-terms">· terms and your own password</option><option value="cs-first-home">· Home: the shop is yours, orders open</option><option value="cs-bulk-later">Later (phase 2) · many photos, one product card each</option></optgroup>
       <optgroup label="Live chat with Lytro (sketch 2026-11-27)"><option value="lc-home-peek">Home · the small chat button, first 5 seconds</option><option value="lc-home-gone">· after it slides away</option><option value="lc-menu">Menu · the button, always there</option><option value="lc-unread-any">Any screen (orders) · Lytro replied: the button with a count and a sound</option><option value="lc-chat">The chat · names in two colours, a photo, a deleted photo, 7 days</option><option value="lc-offhours">· outside hours: when we answer, and WhatsApp</option><option value="lc-busy">· 10 minutes unanswered: the busy line</option><option value="lc-ai">· an AI answer, labelled, and Talk to a person</option><option value="lc-chat-desktop">· on a computer: the side panel (switch to Computer)</option><option value="lc-sound">Notifications · chat sound beside the bell's</option></optgroup>
       <optgroup label="In-app tutorial videos (sketch 2026-11-27)"><option value="tv-products-empty">Products · no products yet: the row for part 3 (adding a product)</option><option value="tv-products">· with products</option><option value="tv-quick-add">Quick add · the row for part 3</option><option value="tv-categories">Categories · the row for part 2</option><option value="tv-shopdetails">Shop details · part 1 on top, part 4 in the shop link card</option><option value="tv-delivery">Delivery · the row for part 1</option><option value="tv-share-sheet">Share sheet · part 4 inside it</option><option value="tv-meta">Ads and feed · one card, parts 5 and 6a (6b hidden until set)</option><option value="tv-couriers">Couriers · the row for part 7</option><option value="tv-dismissed">· Don’t show again (toast)</option><option value="tv-player">The player · full screen, 9:16, inside the app</option><option value="tv-player-end">· at the end: watch again, next video</option><option value="tv-menu">Menu · the Tutorials row</option><option value="tv-list">Menu › Tutorials · the series in order</option></optgroup><optgroup label="Home · the first four videos for a new seller (sketch 2026-11-27)"><option value="tv-first-landing">First landing (quick add) · install row, welcome, the row for part 3</option><option value="tv-home-new">Home · first visit: the videos head the set-up card, nothing watched</option><option value="tv-home-half">· two of four watched</option><option value="tv-home-done">· all four watched: one line with All tutorials</option><option value="tv-home-dismissed">· Don’t show again (toast)</option></optgroup>
+      <optgroup label="Onboarding ease (sketch 2026-11-30)"><option value="oe-signin">1 Sign-in · the code screen without the cost note</option><option value="oe-create">2 Create shop · the shop name and your name, no link field</option><option value="oe-password">3 Password · or পরে করব</option><option value="oe-first">4 First landing · the product form, the shop link in bold, install</option><option value="oe-more">5 · আরও সেটিংস open: the stock moved here</option><option value="oe-saved">6 · first product saved: install pushed again</option><option value="oe-home">7 Home · the link, আপনার শপ আপনার মতো সাজান, install, samples</option><option value="oe-samples-remove">8 · remove the samples (sheet)</option><option value="oe-products">9 Products · the samples note</option><option value="oe-edit">15 Edit · the same short form, filled (sizes, three designs)</option><option value="oe-pd">10 Product page · mobile-first (one column; photo, price, stock and link first; stock as rows)</option><option value="oe-edit-more">16 · আরও সেটিংস on edit: stock, options and prices, offers, add-ons, combos</option><option value="oe-book">17 Order · booking Pathao: the area picked here</option></optgroup>
       <optgroup label="Later phases (design only)"><option value="storefront">Storefront settings · slides as a carousel (Slice 12)</option><option value="storefront-tiles">· one banner and two tiles (Slice 12)</option><option value="storefront-empty">· no slides yet (Slice 12)</option><option value="sh-slide">· slide editor with the focal point (Slice 12)</option><option value="sh-slide-new">· new slide (Slice 12)</option><option value="sh-slide-preview">· both crops (Slice 12)</option><option value="sh-slide-delete">· remove slide (Slice 12)</option><option value="storefront-saved">· slide saved (Slice 12)</option></optgroup>
     </select>
   </label>
@@ -11544,6 +11545,212 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tv-yt{display:inline-flex;align-items:center;gap:6px;margin:14px 2px 4px;color:var(--primary);font-weight:600;font-size:15px;text-decoration:none}
 </style>`);
 (function initTv() { const h = location.hash.replace('#', ''); if (h && h.startsWith('tv-') && SCREENS[h] && h !== ST.screen) { ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
+/* ---------- Onboarding ease (sketch, 2026-11-30) ----------
+   The owner, after a week of sellers who set up on day 1 and never came back: sign-up asks only the shop's name (the
+   link is made from it), the password and the shop type can wait, the seller lands on the product form with the shop's
+   link in bold, Home shows the shop can be made theirs (logo, Facebook page, design), the app install is offered on the
+   first landing, on Home and once after the first product, and the stock count moves into আরও সেটিংস (left empty, the
+   product sells without a count). The sample products are a preview only the seller sees: no tag, never in the product
+   list, one button takes them away. The code sign-in charge stays; only its note goes. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-link{display:flex;flex-direction:column;gap:10px}
+.oe-link .k{font-size:14px;color:var(--muted)}
+.oe-link .u{font-size:19px;font-weight:700;color:var(--text);word-break:break-all;line-height:1.3}
+.oe-link .acts{display:flex;gap:8px;flex-wrap:wrap}
+.oe-link .install{margin:2px 0 0}
+.oe-mine{display:flex;flex-direction:column;gap:12px}
+.oe-mine .lead2{font-size:14px;color:var(--muted)}
+.oe-logo{display:flex;align-items:center;gap:12px}
+.oe-lg{width:64px;height:64px;border-radius:14px;border:1.5px dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:12px;flex:none;background:var(--n50)}
+.oe-logo .b{display:flex;flex-direction:column;gap:2px}.oe-logo .b .l2{font-size:13px;color:var(--muted)}
+.oe-fb{display:flex;gap:8px;align-items:flex-end}.oe-fb .field{flex:1;margin:0}
+.oe-mine .acts{display:flex;gap:8px;flex-wrap:wrap}
+.oe-samples{display:flex;gap:12px;align-items:flex-start;background:var(--info-soft);border-color:var(--teal-200)}
+.oe-samples>svg{flex:none;color:var(--info);margin-top:2px}
+.oe-samples .b{display:flex;flex-direction:column;gap:4px;flex:1}.oe-samples .b .l2{font-size:13px;color:var(--muted)}
+.oe-samples .btn{margin-top:6px;align-self:flex-start}
+.oe-push{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.oe-push .why{font-size:14px;color:var(--muted)}
+.oe-addr{border:1px solid var(--line);border-radius:var(--r-control);padding:10px 12px;background:var(--n50);font-size:14px}
+.oe-addr .k{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+</style>`);
+const OE_LINK = 'megh-fashion.lytro.app';
+const oeAsNew = (fn) => () => { const s = ST.shop; ST.shop = 'new'; try { return fn(); } finally { ST.shop = s; } };
+/* Take one balanced <div> (from the index of its opening tag) out of an html string. */
+const oeCut = (html, startText) => {
+  const at = html.indexOf(startText);
+  if (at < 0) return html;
+  const re = /<div\b|<\/div>/g; re.lastIndex = at; let depth = 0; let m;
+  while ((m = re.exec(html))) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) return html.slice(0, at) + html.slice(m.index + 6); }
+  return html;
+};
+/* The shop's link, bold, where the seller lands and on Home. */
+const oeLinkCard = () => `<div class="card oe-link"><span class="k">${L('আপনার শপ', 'Your shop')}</span><span class="u">${OE_LINK}</span><div class="acts">${btn('o sm', t('copy'))}${btn('p sm', ic('shop') + ' ' + L('শপটা দেখুন', 'See your shop'), "onclick=\"go('oe-preview')\"")}</div>${installRow('chrome')}</div>`;
+/* The owner, 2026-11-30: the install row goes right after শপটা দেখুন, inside the link card, on the first landing and on Home. */
+/* The samples, said once in plain words, with the one button. */
+const oeSamplesCard = () => `<div class="card oe-samples">${ic('info')}<span class="b"><b>${L('শপ দেখাতে কিছু স্যাম্পল প্রোডাক্ট দেওয়া আছে', 'A few sample products show what your shop will look like')}</b><span class="l2">${L('শুধু আপনি দেখছেন, কাস্টমার দেখেন না। আপনার প্রোডাক্ট এই লিস্টে থাকে, স্যাম্পলগুলো থাকে না।', 'Only you see them, never your customers. Your own products are in this list; the samples are not.')}</span>${btn('o sm', L('স্যাম্পল প্রোডাক্ট সরান', 'Remove the samples'), "onclick=\"go('oe-samples-remove')\"")}</span></div>`;
+/* Home's new card: the shop made the seller's own. */
+const oeMineCard = () => `<div class="card oe-mine"><div><h3>${L('আপনার শপ আপনার মতো সাজান', 'Make the shop yours')}</h3><p class="lead2">${L('লোগো, ফেসবুক পেজ আর ডিজাইন দিন। কাস্টমার একটা সুন্দর, আপনার নিজের শপ দেখবেন।', 'Add your logo, Facebook page and design. Your customers see a beautiful shop that is yours.')}</p></div>
+  <div class="oe-logo"><button class="oe-lg">${ic('camera')}<span>${L('লোগো', 'Logo')}</span></button><span class="b"><b>${L('লোগো দিন', 'Add your logo')}</b><span class="l2">${L('শপের উপরে আর ফোনের অ্যাপ আইকনে দেখাবে', 'Shows at the top of your shop and on its app icon')}</span></span></div>
+  <div class="oe-fb">${field(`${L('ফেসবুক পেজের লিংক', 'Facebook page link')} <span class="pq-opt">${L('(ঐচ্ছিক)', '(optional)')}</span>`, null, { ph: 'facebook.com/megh.fashion' })}${btn('o', L('সেভ', 'Save'))}</div>
+  <div class="acts">${btn('p sm', ic('layers') + ' ' + L('ডিজাইন বদলান', 'Change the design'))}${btn('o sm', ic('shop') + ' ' + L('শপটা দেখুন', 'See your shop'), "onclick=\"go('oe-preview')\"")}</div></div>`;
+/* The product form: the stock box leaves the card for আরও সেটিংস; the first landing starts with the link and the install row. */
+const oeStockCount = () => `${field(L('কত পিস আছে', 'How many you have'), null, { ph: L('খালি রাখলে যত খুশি', 'Empty: no limit'), pre: '' })}<p class="hint">${L('খালি রাখলে প্রোডাক্টটা কখনো স্টক শেষ দেখাবে না, যত অর্ডার আসে নেওয়া যাবে। সংখ্যা দিলে স্টক গোনা শুরু হয়।', 'Left empty, the product never shows out of stock and takes every order. A number starts the count.')}</p>`;
+const oeForm = (o) => {
+  o = o || {};
+  let html = pqForm({ ...o, first: false });
+  const stock = pqStock(o);
+  if (stock) html = html.replace(stock, '');
+  html = html.replace('<span class="pq-sum">', `<span class="pq-sum">${L('স্টক, ', 'Stock, ')}`);
+  // The owner, 2026-11-30: অর্ডার পেলে বানাই leaves the form (add and edit) -- the UI only; the data and behaviour stay.
+  html = oeCut(html, `<div class="pf-switch"><span class="switch "></span><div><div class="l1">${L('অর্ডার পেলে বানাই', 'Made to order')}</div>`);
+  html = html.replace(L('অর্ডার পেলে বানাই, ', 'Made to order, '), '');
+  // The count joins the top of আরও সেটিংস' own স্টক group (made to order, counted in, low-stock warning stay under it).
+  if (o.moreOpen && !o.edit) html = html.replace(`<h4>${L('স্টক', 'Stock')}</h4>`, `<h4>${L('স্টক', 'Stock')} <span class="pq-opt">${L('(ঐচ্ছিক)', '(optional)')}</span></h4>${oeStockCount()}`);
+  if (o.edit) {
+    html = html.replace(`<h1>${L('নতুন প্রোডাক্ট', 'New product')}</h1>`, `<h1>${L('প্রোডাক্ট এডিট', 'Edit product')}</h1>`).replace(pqCombo(), '');
+    if (o.moreOpen) html = html.replace('</summary>', `</summary>${oeEditGroups()}`).replace(`<h4>${L('স্টক', 'Stock')}</h4>`, `<h4>${L('স্টক', 'Stock')}</h4>${oeEditStock()}`);
+    // The owner, 2026-11-30: a quiet পুরো এডিটর link at the bottom of আরও সেটিংস, for now.
+    if (o.moreOpen) { const at = html.indexOf('</details>', html.indexOf('pq-more')); if (at > 0) html = html.slice(0, at) + `<button class="lnk oe-full" style="display:block;margin:12px 0 4px;font-size:14px">${L('পুরো এডিটর', 'Full editor')}</button>` + html.slice(at); }
+  }
+  if (o.first) html = tvAfterTtl(html, oeLinkCard());
+  return html;
+};
+const oePq = { ...SCREENS.product, base: 'products', path: '/products/new', get title() { return ST.device === 'desktop' ? 'pf_new' : 'secProducts'; } };
+SCREENS['oe-signin'] = { bare: true, path: '', render: () => {
+  const html = uxSignCode();
+  const note = t('freeSmsNote');
+  const at = html.indexOf(note);
+  if (at < 0) return html;
+  const open = html.lastIndexOf('<p', at); const close = html.indexOf('</p>', at);
+  return open >= 0 && close > at && html.slice(open, at).indexOf('<p', 2) < 0 ? html.slice(0, open) + html.slice(close + 4) : html.replace(note, '');
+} };
+SCREENS['oe-create'] = { bare: true, path: '/create-shop', render: () => obFrame({ step: 1, title: t('csTitle'), lead: L('শুধু শপের নাম দিন। লিংক নাম থেকে নিজে থেকেই তৈরি হবে।', 'Just name your shop. Its link is made from the name.'), body: `${field(t('csName'), L('মেঘ ফ্যাশন', 'Megh Fashion'), { help: L('যেকোনো ভাষায়, 60 অক্ষরের মধ্যে।', 'Any script, up to 60 characters.') })}<p class="hint" style="margin:-4px 0 16px">${L('আপনার শপের লিংক হবে', 'Your shop link will be')} <b>${OE_LINK}</b></p>${field(t('csOwner'), L('রুমানা আক্তার', 'Rumana Akter'))}${btn('p w', t('csSubmit'), "onclick=\"go('oe-password')\"")}` }) };
+SCREENS['oe-password'] = { bare: true, path: '/set-password', render: () => obFrame({ step: 2, title: t('pwTitle'), lead: L('পাসওয়ার্ড দিলে পরের বার কোড ছাড়াই লগইন করতে পারবেন।', 'With a password you can sign in next time without a code.'), body: `${field(t('pwNew'), null, { ph: '••••••••' })}${rules([false, false, false])}${btn('p w', t('pwSave'))}${btn('o w', L('পরে করব', 'Later'), "style=\"margin-top:10px\" onclick=\"go('ob-setup')\"")}<p class="hint" style="margin-top:12px">${L('পরে সেটিংস থেকে দিতে পারবেন। ততদিন কোড দিয়ে লগইন হবে।', 'You can add one later in Settings. Until then you sign in with a code.')}</p>` }) };
+SCREENS['oe-first'] = { ...oePq, render: () => oeForm({ first: true }) };
+SCREENS['oe-more'] = { ...oePq, render: () => oeForm({ ...pqFilled, photos: [{ img: 'fashion-3' }], moreOpen: true }) };
+SCREENS['oe-saved'] = { ...oePq, render: () => oeForm({ ...pqFilled, photos: [{ img: 'fashion-3' }] }), base: 'oe-first', sheet: () => sheet(L('প্রোডাক্ট সেভ হয়েছে ✓', 'Product saved ✓'), oeSavedWithPush(), pqSavedFoot()) };
+const oeSavedPush = () => `<div class="oe-push"><b>${L('অর্ডার এলে সাথে সাথে জানতে অ্যাপ ইনস্টল করুন', 'Install the app to hear about orders the moment they come')}</b><span class="why">${L('ফোনের হোম স্ক্রিনে আপনার শপের অ্যাপ থাকবে, অর্ডার এলে নোটিফিকেশন আসবে।', 'Your shop app sits on the home screen and tells you when an order comes.')}</span>${installRow('chrome')}</div>`;
+/* The install push goes right under the saved product, before the share links: the order alert is the point. */
+function oeSavedWithPush() { const body = pqSavedBody(false); const end = body.indexOf('</div>', body.indexOf('<div class="pq-saved-p">')) + 6; return body.slice(0, end) + oeSavedPush().replace('margin-top:14px;padding-top:14px;border-top:1px solid var(--line)', '') + body.slice(end); }
+SCREENS['oe-home'] = { ...SCREENS.home, render: oeAsNew(() => {
+  let html = SCREENS.home.render();
+  html = oeCut(html, `<div class="card"><h3>${t('shopLink')}</h3>`);
+  return tvAfterTtl(html, `${oeLinkCard()}${oeMineCard()}${oeSamplesCard()}`);
+}) };
+SCREENS['oe-samples-remove'] = { ...SCREENS['oe-home'], base: 'oe-home', sheet: () => sheet(L('স্যাম্পল প্রোডাক্ট সরাবেন?', 'Remove the sample products?'), `<p>${L('আপনার শপের প্রিভিউ থেকে সব স্যাম্পল প্রোডাক্ট আর তাদের ক্যাটাগরি সরে যাবে। আপনার নিজের প্রোডাক্ট আর ক্যাটাগরি যেমন আছে থাকবে।', 'Every sample product and its category leaves your shop preview. Your own products and categories stay as they are.')}</p>`, `${btn('o', L('থাক', 'Keep them'))}${btn('p', L('সরান', 'Remove'))}`) };
+SCREENS['oe-products'] = { ...SCREENS.products, render: oeAsNew(() => tvAfterTtl(SCREENS.products.render(), oeSamplesCard())) };
+SCREENS['oe-book'] = { ...SCREENS.order, base: 'order', sheet: () => sheet(t('bookTitle'), `
+  ${field(t('courierPick'), 'Pathao', { trail: ic('down') })}
+  <div class="oe-addr"><span class="k">${L('কাস্টমারের ঠিকানা', 'The customer wrote')}</span>${L('বাসা ১২/বি, রোড ৩, মিরপুর ১০, ঢাকা', 'House 12/B, Road 3, Mirpur 10, Dhaka')}</div>
+  <p class="hint" style="margin:8px 0 12px">${L('ঠিকানা দেখে Pathao-র শহর, জোন আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।', 'Read the address and pick Pathao’s city, zone and area. The customer only writes the address.')}</p>
+  ${field(L('শহর', 'City'), L('ঢাকা', 'Dhaka'), { trail: ic('down') })}
+  <div class="grid2">${field(L('জোন', 'Zone'), L('মিরপুর', 'Mirpur'), { trail: ic('down') })}${field(L('এরিয়া', 'Area'), null, { ph: L('সিলেক্ট করুন', 'Select'), trail: ic('down') })}</div>
+  <div class="grid2">${field(t('codAmt'), '1,780', { pre: '৳' })}${field(t('weight'), '0.5')}</div>`, btn('p w', L('বুক করুন', 'Book'))) };
+SCREENS['oe-preview'] = { bare: true, path: '', render: () => `<div class="scroll" style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center"><div><p style="font-size:15px;margin-bottom:12px">${L('শপটা দেখুন খুললে ফোনে আপনার আসল শপ খোলে, স্যাম্পল প্রোডাক্ট দিয়ে সাজানো (স্টোরফ্রন্ট বিল্ডার স্কেচ: oe-clothing, oe-cosmetics)।', 'See your shop opens the real shop, filled with sample products (storefront builder sketch: oe-clothing, oe-cosmetics).')}</p>${btn('o', L('ফিরে যান', 'Back'), "onclick=\"go('oe-home')\"")}</div></div>` };
+/* Edit is the short form too (the owner, 2026-11-30: "every time product edit or create screen is the shorter one we
+   pick"): the same card filled with the saved product; stock lives in আরও সেটিংস; whatever the card cannot hold opens its
+   own sheet from আরও সেটিংস, never the long editor. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 0;border-top:1px solid var(--line);text-align:left;font-size:15px;color:var(--text)}
+.oe-row:first-of-type{border-top:0}
+.oe-row .t{flex:1;display:flex;flex-direction:column;gap:2px}.oe-row .t small{font-size:13px;color:var(--muted)}
+.oe-row .v{font-size:14px;color:var(--muted)}
+.oe-stk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.oe-stk span{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:14px;background:var(--n50)}
+</style>`);
+const oeRow = (title, sub, value, goTo) => `<button class="oe-row" ${goTo ? `onclick="go('${goTo}')"` : ''}><span class="t">${title}${sub ? `<small>${sub}</small>` : ''}</span>${value ? `<span class="v">${value}</span>` : ''}${ic('right', 16)}</button>`;
+const oeGrp = (h, body) => `<div class="pq-grp"><h4>${h}</h4>${body}</div>`;
+/* The saved product's stock by design and size, and the stock's own sheets. */
+const oeEditStock = () => `<div class="oe-stk"><span>${pqDesignName(1)}: S 4 · M 6 · L 3</span><span>${pqDesignName(2)}: S 2 · M 5 · L 0</span><span>${pqDesignName(3)}: S 8 · M 7 · L 5</span></div>
+  <p class="hint">${L('মোট ৪০ পিস। খালি ঘর রাখলে সেই সাইজের কোনো লিমিট থাকে না।', '40 pcs in all. An empty cell means no limit for that size.')}</p>
+  ${oeRow(L('স্টক বদলান', 'Change the stock'), L('ডিজাইন আর সাইজ অনুযায়ী', 'By design and size'), null)}
+  ${oeRow(L('স্টকের হিস্ট্রি', 'Stock history'), L('কবে কত এল, কত বিক্রি হলো', 'What came in and what sold, by date'), null)}
+  ${oeRow(L('নষ্ট বা হারানো বাদ দিন', 'Write off damaged or lost'), null, null)}`;
+/* What the short card cannot show, each in its own sheet. */
+const oeEditGroups = () => oeGrp(L('দাম আর অপশন', 'Price and options'),
+    oeRow(L('আরও অপশন', 'More options'), L('রঙ, ম্যাটেরিয়াল বা অন্য কিছু যোগ করুন', 'Add colour, material or anything else'), null)
+    + oeRow(L('সাইজ বা ডিজাইন অনুযায়ী আলাদা দাম', 'A different price by size or design'), L('যেমন XL-এ ৳১০০ বেশি', 'e.g. ৳100 more for XL'), L('একই দাম', 'One price')))
+  + oeGrp(L('অফার আর অ্যাড-অন', 'Offers and add-ons'),
+    oeRow(L('অফার', 'Offers'), L('ছাড়, ২টা কিনলে ১টা ফ্রি', 'Discounts, buy two get one'), L('১টি চালু', '1 running'))
+    + oeRow(L('অ্যাড-অন', 'Add-ons'), L('গিফট র‍্যাপ, নাম লেখা', 'Gift wrap, a name printed'), L('নেই', 'None')))
+  + oeGrp(L('কম্বো', 'Combos'), oeRow(L('যে কম্বোতে আছে', 'In combos'), null, L('২টি', '2')));
+const OE_EDIT = () => ({ ...pqFilled, photos: pqThree(), sizes: ['S', 'M', 'L'], qty: '40', edit: true });
+SCREENS['oe-edit'] = { ...oePq, path: '/products/7f3a/edit', render: () => oeForm(OE_EDIT()) };
+SCREENS['oe-edit-more'] = { ...oePq, path: '/products/7f3a/edit', render: () => oeForm({ ...OE_EDIT(), moreOpen: true }) };
+/* The product page, mobile-first (the owner, 2026-11-30): everything #449 shows and does, laid out for a 390 px phone
+   first -- one column; the photo, then the name and price, then the key facts (stock, the link with Copy and Share);
+   the stock by design as stacked rows, never a table; big tap targets; Edit (the short form), Share and ⋯ pinned at the
+   bottom. On a computer the same parts sit in two columns: the photos and the stock and orders on the left, the facts,
+   the link, the 30 days and the rows on the right, the actions at the top. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-hero{position:relative;margin:-16px -16px 0;height:300px;overflow:hidden;background:var(--n100)}
+.oe-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.oe-hero .cnt{position:absolute;right:12px;bottom:12px;background:rgba(16,32,31,.72);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px}
+.oe-thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.oe-thumbs span{flex:none;width:60px;height:60px;border-radius:10px;overflow:hidden;border:2px solid transparent;position:relative;background:var(--n100)}
+.oe-thumbs span.on{border-color:var(--primary)}
+.oe-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.oe-thumbs .pl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.28)}
+.oe-name{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px}
+.oe-name h1{font-size:22px;line-height:1.3}
+.oe-price{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.oe-price b{font-size:26px;font-weight:700}.oe-price span{color:var(--muted);font-size:15px}
+.oe-facts{padding:0}
+.oe-fact{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-top:1px solid var(--line)}
+.oe-fact:first-child{border-top:0}
+.oe-fact .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex:none}
+.oe-fact .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.oe-fact .k{font-size:13px;color:var(--muted)}
+.oe-fact .v{font-size:17px;font-weight:700}
+.oe-fact .s{font-size:14px;color:var(--muted)}
+.oe-fact .u{font-size:15px;font-weight:600;word-break:break-all}
+.oe-lbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 16px 14px}
+.oe-lbtns .btn{min-height:48px;justify-content:center}
+.oe-dr{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.oe-dr:first-of-type{border-top:0}
+.oe-dr img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+.oe-dr .b{flex:1;display:flex;flex-direction:column;gap:8px}
+.oe-sz{display:flex;flex-wrap:wrap;gap:6px}
+.oe-sz span{min-width:60px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;background:var(--surface)}
+.oe-sz span i{font-style:normal;color:var(--muted);font-size:13px}
+.oe-sz span.low{background:var(--warning-soft);border-color:var(--mar-300)}
+.oe-sz span.out{background:var(--danger-soft);border-color:#f0b4b8;color:var(--danger)}
+.oe-two{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.oe-two>div{display:flex;flex-direction:column;gap:16px}
+.frame.desktop .oe-hero{margin:0;border-radius:var(--r-card);height:auto;aspect-ratio:1/1}
+</style>`);
+const OE_PD_DESIGNS = () => PD.designs.slice(0, 3);
+const oePdHero = (o) => {
+  const pics = o.one ? [PD.img] : OE_PD_DESIGNS();
+  const thumbs = [...pics, pics[1] || pics[0]];
+  return `<div class="oe-hero">${plsD(pics[0])}<span class="cnt">1 / ${thumbs.length}</span></div>
+  <div class="oe-thumbs">${thumbs.map((d, i) => `<span class="${i === 0 ? 'on' : ''}">${plsD(d)}${i === thumbs.length - 1 ? `<span class="pl">${ic('play', 20)}</span>` : ''}</span>`).join('')}</div>`;
+};
+const oePdName = () => `<div class="oe-name"><h1>${L(...PD.n)}</h1><span class="st ok">${L('অ্যাক্টিভ', 'Active')}</span></div>
+  <div class="oe-price"><b class="num">${money(PD.min)}</b><span>${L(...PD.cat)}</span></div>`;
+/* The key facts, at the top: how many can be sold, and the link with Copy, Share and See. */
+const oePdFacts = () => `<div class="card oe-facts">
+  <div class="oe-fact"><span class="ic">${ic('box', 20)}</span><span class="b"><span class="k">${L('স্টক', 'Stock')}</span><span class="v">${L('৪০ পিস বিক্রি করা যাবে', '40 pcs can be sold')}</span><span class="s">${L('৩ পিস শিপের অপেক্ষায় · হাতে ৪৩', '3 waiting to ship · 43 in hand')}</span></span>${isRO() ? '' : btn('o sm', `${ic('plus', 16)} ${L('স্টক', 'Stock')}`)}</div>
+  <div class="oe-fact"><span class="ic">${ic('share', 20)}</span><span class="b"><span class="k">${L('প্রোডাক্টের লিংক', 'Product link')}</span><span class="u">ghorkonna.lytro.app/l/2a7f9e3c</span>
+    </span></div>
+  <div class="oe-lbtns">${btn('o', `${ic('copy', 18)} ${L('কপি', 'Copy')}`)}${btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`, "onclick=\"go('pd-share')\"")}${btn('o', `${ic('external', 18)} ${L('দেখুন', 'See')}`)}</div>
+</div>`;
+/* The stock by design and size, as stacked rows: a design per row, its sizes as chips that wrap. */
+const oePdStock = () => `<div class="card"><div class="sechead"><h2>${L('ডিজাইন আর সাইজ অনুযায়ী স্টক', 'Stock by design and size')}</h2></div>
+  ${OE_PD_DESIGNS().map((d, i) => `<div class="oe-dr">${plsD(d)}<div class="b"><b>${L(`ডিজাইন ${i + 1}`, `Design ${i + 1}`)}</b><div class="oe-sz">${PD_SIZES.map((sz, j) => { const n = PD_GRID[i][j]; const cls = n === 0 ? 'out' : n <= 1 ? 'low' : ''; return `<span class="${cls}"><i>${sz}</i><b>${n}</b></span>`; }).join('')}</div></div></div>`).join('')}
+  <p class="hint" style="margin-top:8px">${L('লাল: শেষ। হলুদ: কম।', 'Red: none left. Yellow: low.')}</p></div>`;
+const oePdActs = () => isRO() ? '' : actionbar(btn('p pd-edit', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('oe-edit')\""), btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`, "onclick=\"go('pd-share')\""), `<button class="btn o pd-more" aria-label="${L('আরও', 'More')}" onclick="go('pd-menu')">${ic('more', 20)}</button>`);
+const oePdPage = (o = {}) => {
+  if (ST.device === 'desktop') {
+    const deskActs = isRO() ? '' : `<div class="pd-deskacts">${btn('o', `${ic('share', 18)} ${L('শেয়ার', 'Share')}`)}${btn('p', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('oe-edit')\"")}<button class="btn o pd-more" aria-label="${L('আরও', 'More')}">${ic('more', 20)}</button></div>`;
+    return `<div class="pd-deskhead">${deskActs}</div><div class="oe-two"><div>${oePdHero(o)}${oePdStock()}${pdOrders()}</div><div>${oePdName()}${oePdFacts()}${pdSales()}${pdLinks()}</div></div>`;
+  }
+  return `<div class="pd-col">${oePdHero(o)}${oePdName()}${oePdFacts()}${oePdStock()}${pdSales()}${pdOrders()}${pdLinks()}</div>${oePdActs()}`;
+};
+SCREENS['oe-pd'] = { ...PD_BASE, render: () => oePdPage({}) };
+(function initOe() { const h = location.hash.replace('#', ''); if (h && h.startsWith('oe-') && SCREENS[h] && h !== ST.screen) { if (!h.startsWith('oe-edit') && !h.startsWith('oe-pd')) ST.shop = 'new'; const st = document.getElementById('selState'); if (st && [...st.options].some((x) => x.value === 'new')) st.value = 'new'; ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
+/* ---------- end of Onboarding ease (sketch) ---------- */
 /* ---------- end of in-app tutorial videos (sketch) ---------- */
 /* ---------- Home: the first four videos for a new seller (sketch 2026-11-27) ----------
    The owner, 2026-11-27: "i want to route new seller to tutorial so link tutorial in home screen for new seller. sketch

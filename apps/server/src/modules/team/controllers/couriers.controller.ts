@@ -20,6 +20,8 @@ import {
   type CourierAreasForOrderQuery,
   type CourierKey,
   type CourierPayoutsQuery,
+  type CourierPlacesQuery,
+  type LastCourierPlaceQuery,
   type StorePlacesQuery,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
@@ -30,6 +32,10 @@ import { OkDto } from '../../../common/dto/ok.dto';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import type { PickupStore, StorePlace } from '../../couriers/ports/courier-adapter';
 import { CourierAreaList, type CourierAreaChoice } from '../../couriers/services/courier-area-list';
+import {
+  CourierLastPlace,
+  type LastCourierPlace,
+} from '../../couriers/services/courier-last-place';
 import { OrderFulfilment } from '../../orders/services/order-fulfilment';
 import {
   CourierConnections,
@@ -53,6 +59,9 @@ import {
   CourierConnectionDto,
   CourierAreaChoicesDto,
   CourierAreasForOrderDto,
+  CourierPlacesQueryDto,
+  LastCourierPlaceDto,
+  LastCourierPlaceQueryDto,
   CourierConnectionListDto,
   CourierPayoutDto,
   CourierPayoutListDto,
@@ -87,6 +96,7 @@ export class CouriersController {
     @Inject(CourierConnections) private readonly connections: CourierConnections,
     @Inject(CourierMessages) private readonly messages: CourierMessages,
     @Inject(CourierAreaList) private readonly areas: CourierAreaList,
+    @Inject(CourierLastPlace) private readonly lastPlace: CourierLastPlace,
     @Inject(CourierPayouts) private readonly payouts: CourierPayouts,
     @Inject(OrderFulfilment) private readonly fulfilment: OrderFulfilment,
     @Inject(CatalogueRequest) private readonly request: CatalogueRequest,
@@ -106,7 +116,48 @@ export class CouriersController {
     @Req() request: DashboardRequest,
   ): Promise<{ thana: CourierAreaChoice[]; zilla: CourierAreaChoice[] }> {
     const order = await this.fulfilment.placeOf(this.request.tenantIdOf(request), query.orderId);
-    return this.areas.forOrder(courierKeyOf(key), order, query.q);
+    return this.areas.forOrder(courierKeyOf(key), order, query.q, query.zillaId);
+  }
+
+  @Get(':key/places')
+  @RequirePermission(Permission.OrdersManage)
+  @ResponseMessage('CourierStorePlacesListed')
+  @ApiOperation({
+    summary:
+      "The courier's cities; with cityId a city's zones; with zoneId a zone's areas it delivers to: what staff pick for an order with only a written address (ONBOARDING-FLOW-DESIGN §7.2)",
+  })
+  @ZodResponse({ type: CourierStorePlacesDto })
+  async placesFor(
+    @Param('key') key: string,
+    @Query(new ZodValidationPipe(CourierPlacesQueryDto.schema)) query: CourierPlacesQuery,
+    @Req() request: DashboardRequest,
+  ): Promise<{ places: StorePlace[] }> {
+    const tenantId = this.request.tenantIdOf(request);
+    // The order is this shop's, so the courier's lists are read for one of its own orders.
+    await this.fulfilment.placeOf(tenantId, query.orderId);
+    return this.connections.deliveryPlaces(tenantId, courierKeyOf(key), query);
+  }
+
+  @Get(':key/last-place')
+  @RequirePermission(Permission.OrdersManage)
+  @ResponseMessage('CourierAreasListed')
+  @ApiOperation({
+    summary:
+      "Where this courier last took the order's customer's parcel, to start the same customer's next booking from (ONBOARDING-FLOW-DESIGN §7.2)",
+  })
+  @ZodResponse({ type: LastCourierPlaceDto })
+  async lastPlaceFor(
+    @Param('key') key: string,
+    @Query(new ZodValidationPipe(LastCourierPlaceQueryDto.schema)) query: LastCourierPlaceQuery,
+    @Req() request: DashboardRequest,
+  ): Promise<{ place: LastCourierPlace | null }> {
+    return {
+      place: await this.lastPlace.of(
+        this.request.tenantIdOf(request),
+        query.orderId,
+        courierKeyOf(key),
+      ),
+    };
   }
 
   @Get('payouts')

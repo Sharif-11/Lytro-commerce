@@ -110,14 +110,40 @@ export type ConfirmCourierAreasInput = z.infer<typeof confirmCourierAreasSchema>
 export const refreshCourierAreasSchema = z.object({ courierKey: z.enum(CourierKey) }).strict();
 export type RefreshCourierAreasInput = z.infer<typeof refreshCourierAreasSchema>;
 
-/** GET couriers/:key/areas (CUS-12): the areas staff can choose for an order, its thana's first, then a search of its zilla. */
+/**
+ * GET couriers/:key/areas (CUS-12): the areas staff can choose for an order, its thana's first, then a search of its zilla.
+ * An order with no thana (the shop's address-only order form, ONBOARDING-FLOW-DESIGN §7.2) is searched in the zilla staff
+ * chose from its written address.
+ */
 export const courierAreasForOrderSchema = z
   .object({
     orderId: z.guid(),
     q: z.string().trim().min(1).max(COURIER_FIELD_MAX_LENGTH).optional(),
+    zillaId: z.coerce.number().int().positive().optional(),
   })
   .strict();
 export type CourierAreasForOrderQuery = z.infer<typeof courierAreasForOrderSchema>;
+
+/**
+ * GET couriers/:key/places (ONBOARDING-FLOW-DESIGN §7.2, the sketch's `oe-book`): for a courier with its own cities, zones and
+ * areas (Pathao), the cities; with `cityId` a city's zones; with `zoneId` a zone's areas it delivers to. Staff pick one of
+ * each for an order that carries only a written address.
+ */
+export const courierPlacesQuerySchema = z
+  .object({
+    orderId: z.guid(),
+    cityId: courierPlaceId.optional(),
+    zoneId: courierPlaceId.optional(),
+  })
+  .strict();
+export type CourierPlacesQuery = z.infer<typeof courierPlacesQuerySchema>;
+
+/**
+ * GET couriers/:key/last-place (ONBOARDING-FLOW-DESIGN §7.2): the area this order's customer was last booked to with this
+ * courier, so the same customer's next order starts from it.
+ */
+export const lastCourierPlaceQuerySchema = z.object({ orderId: z.guid() }).strict();
+export type LastCourierPlaceQuery = z.infer<typeof lastCourierPlaceQuerySchema>;
 
 /** The operator's reason, for the platform audit log only; shops are told in Lytro's own words (Slice 6.6's read). */
 const retireReason = z.string().trim().min(1).max(COURIER_RETIRE_REASON_MAX_LENGTH);
@@ -147,7 +173,8 @@ export type CourierPayoutsQuery = z.infer<typeof courierPayoutsQuerySchema>;
 /**
  * POST orders/:id/book (CRR-05, CRR-06, D6-7, read agreed 2026-11-04): what staff choose when booking. The cash on delivery is
  * not here: it is always what the order says is due. Left out, `courierKey` is the shop's default courier. Weight and area
- * count only where the courier takes them.
+ * count only where the courier takes them. For a courier with its own cities and zones (Pathao), `areaCode` is its area's id
+ * and `cityId` and `zoneId` come with it, all three or none (ONBOARDING-FLOW-DESIGN §7.2).
  */
 export const bookOrderSchema = z
   .object({
@@ -155,11 +182,33 @@ export const bookOrderSchema = z
     note: z.string().trim().min(1).max(PARCEL_NOTE_MAX_LENGTH).optional(),
     weightKg: z.number().positive().max(1000).optional(),
     areaCode: z.string().trim().min(1).max(COURIER_FIELD_MAX_LENGTH).optional(),
+    cityId: courierPlaceId.optional(),
+    zoneId: courierPlaceId.optional(),
     serials: z.array(itemSerialsSchema).max(ORDER_LINES_MAX).optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
     serialsOnce(value.serials, ctx, 'serials');
+    const placed = value.cityId !== undefined || value.zoneId !== undefined;
+    if (!placed) return;
+    for (const field of ['cityId', 'zoneId', 'areaCode'] as const) {
+      if (value[field] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'Required.',
+          params: { problem: FieldProblemCode.Required },
+        });
+      }
+    }
+    if (value.areaCode !== undefined && !/^\d+$/.test(value.areaCode)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['areaCode'],
+        message: 'Not an area of this courier.',
+        params: { problem: FieldProblemCode.InvalidFormat },
+      });
+    }
   });
 export type BookOrderInput = z.infer<typeof bookOrderSchema>;
 

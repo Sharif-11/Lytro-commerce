@@ -439,6 +439,8 @@ const orderPageSchema = z.object({
           zilla: z.object({ id: z.number(), nameEn: z.string(), nameBn: z.string() }),
         })
         .nullable(),
+      // ONBOARDING-FLOW-DESIGN §7.2: a delivery with no thana names the zone the shopper chose.
+      zone: z.object({ en: z.string(), bn: z.string() }).nullable(),
       unansweredCalls: z.number(),
       // Slice 6.7: where its live parcel stands, and what a courier reported that staff haven't marked seen.
       parcel: z

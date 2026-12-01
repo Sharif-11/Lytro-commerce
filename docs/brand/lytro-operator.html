@@ -4696,6 +4696,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* ---------- end of shops Lytro creates (sketch) ---------- */
 
 
+/* ---------- Onboarding ease (sketch, 2026-11-30): reaching a seller from the shop page ----------
+   The owner: "in operator side i can reach their whatsapp by their phone and can browse their facebook page url if they
+   provide". A card under the shop's title: the owner's sign-in phone with a WhatsApp button (wa.me/880…, opens a chat in
+   WhatsApp or WhatsApp Web), and the shop's Facebook page link when the seller gave one (opens in a new tab); without one,
+   the line says so. Nothing is sent by the console itself. */
+const oeContactCard = (o) => `<div class="card"><div class="sechead"><h3>${tvL('Reach the seller', 'সেলারের সাথে যোগাযোগ')}</h3></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px"><span class="mono" style="font-size:15px">01711223344</span>${btn(tvL('WhatsApp', 'WhatsApp'), 'primary')}<span style="color:var(--subtle)">wa.me/8801711223344</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px"><span style="color:var(--n700)">${tvL('Facebook page', 'ফেসবুক পেজ')}</span>${o.fb ? `<a href="#" onclick="return false" style="color:var(--primary);font-weight:600;text-decoration:underline">facebook.com/rahim.fashion</a>${btn(tvL('Open', 'খুলুন'), 'ghost')}` : `<span style="color:var(--n700)">${tvL('Not given yet', 'এখনো দেননি')}</span>`}</div>
+  <div class="hint" style="margin-top:10px">${tvL('The phone the owner signs in with. The Facebook link is the one the seller added on Home.', 'মালিক যে ফোনে লগইন করেন। ফেসবুক লিংক সেলার হোমে যেটা দিয়েছেন।')}</div></div>`;
+const oeShop = (fb) => () => { const h = SCREENS.tenant.render(); const at = h.indexOf('<div class="card'); return at < 0 ? oeContactCard({ fb }) + h : h.slice(0, at) + oeContactCard({ fb }) + h.slice(at); };
+def('oe-shop-contact', { ...SCREENS.tenant, group: 'Onboarding ease (sketch 2026-11-30)', label: 'Shop page · WhatsApp and the Facebook page', render: oeShop(true) });
+def('oe-shop-contact-nofb', { ...SCREENS.tenant, group: 'Onboarding ease (sketch 2026-11-30)', label: '· no Facebook page given', render: oeShop(false) });
+/* ---------- end of Onboarding ease (sketch) ---------- */
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};
   for (const [id, s] of Object.entries(SCREENS)) (groups[s.group] = groups[s.group] || []).push([id, s.label]);

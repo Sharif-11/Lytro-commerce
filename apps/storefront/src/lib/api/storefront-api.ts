@@ -3,6 +3,7 @@ import type {
   BrandCorners,
   BrandFont,
   BrandSpacing,
+  DeliveryChoice,
   ItemCondition,
   OrderStatus,
   PaymentMethod,
@@ -399,7 +400,8 @@ export interface OrderItemInput extends EstimateItem {
 export interface OrderInput {
   customerName: string;
   phone: string;
-  locationId: number;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside; the shopper writes the whole address. */
+  deliveryChoice?: DeliveryChoice;
   deliveryAddress: string;
   shopperNote?: string;
   source: 'storefront' | 'landing_page';
@@ -803,12 +805,12 @@ export class StorefrontApi {
     );
   }
 
-  /** The items as they stand now, and what delivering the ones that can be ordered would cost, to a thana or (before
-      one is picked) across the shop's zones. Null when the server refuses the request itself. */
+  /** The items as they stand now, and what delivering the ones that can be ordered would cost, inside or outside (or,
+      with neither, across the shop's zones). Null when the server refuses the request itself. */
   async estimate(
     shop: StorefrontShopContext,
     shopper: ShopperRequest,
-    body: { locationId?: number; items: EstimateItem[] },
+    body: { deliveryChoice?: DeliveryChoice; items: EstimateItem[] },
   ): Promise<DeliveryEstimate | null> {
     const answer = await this.call<DeliveryEstimate>(
       shop,

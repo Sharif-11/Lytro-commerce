@@ -14,7 +14,7 @@ import { closeSaved, toFullForm } from './support/quick-add';
 async function open(page: Page, path: string, state: ShopState = {}): Promise<ApiLog> {
   const log = await mockApi(page, { language: 'en', ...state });
   // §7.4c: a product opens its page; the editor is at .../edit.
-  await page.goto(`/${SLUG}/products/${path === 'new' ? path : `${path}/edit`}`);
+  await page.goto(`/${SLUG}/products/${path.startsWith('new') ? path : `${path}/edit?full=1`}`);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeAttached();
   return log;
 }
@@ -107,7 +107,8 @@ test('a saved product: its defaults line without change, a weight adjusting the 
     .toEqual([{ lowStockThreshold: 3, weightKg: 0.4, deliveryCharge: 60 }]);
   // §7.4c: Save returns to the product's page; Edit opens the editor again.
   await expect(page).toHaveURL(`/${SLUG}/products/p-1`);
-  await main(page).getByRole('link', { name: 'Edit' }).click();
+  // Edit opens the short form now (§7.50a); the long one is its own address.
+  await page.goto(`/${SLUG}/products/p-1/edit?full=1`);
   await expect(stock(page).getByLabel('Weight (kg)')).toHaveValue('0.4');
 
   // Turned off, the charge stays as it is.
@@ -265,8 +266,8 @@ test("a variant's own settings: its name opens them, empty follows the product, 
 test('a new phone: serials (IMEI) and condition up front, what the type sets, serials refused on a measured unit', async ({
   page,
 }) => {
-  const log = await open(page, 'new', { products: typed(PHONES) });
-  // Serials on by the type's defaults: quick add opens today's full form (§7.4b), as built.
+  // The long editor (§7.50a: a type keeping serials no longer opens it by itself).
+  const log = await open(page, 'new?full=1', { products: typed(PHONES) });
   await expect(main(page).getByRole('button', { name: 'Making a combo pack?' })).toHaveCount(0);
   await expect(main(page).getByText('Defaults: Mobiles and gadgets')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'change' })).toBeVisible();

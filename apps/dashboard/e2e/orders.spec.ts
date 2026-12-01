@@ -353,6 +353,23 @@ function order(orders: OrderFixture[], id: string): OrderFixture {
   return found;
 }
 
+test('an order a shopper placed by inside or outside: its address and zone, no thana (ONBOARDING §7.2)', async ({
+  page,
+}) => {
+  const state = day((orders) => {
+    const placed = order(orders, 'o-47');
+    placed.area = null;
+    placed.address = ['বাসা 4, রোড 2, আগ্রাবাদ, চট্টগ্রাম', 'House 4, Road 2, Agrabad, Chattogram'];
+    placed.deliveryCharge = 130;
+  });
+  await open(page, '/orders', state);
+  await expect(row(page, '261031-0047')).toContainText('House 4, Road 2, Agrabad, Chattogram');
+  await expect(row(page, '261031-0047')).toContainText('Outside Dhaka');
+  await row(page, '261031-0047').click();
+  await expect(main(page)).toContainText('House 4, Road 2, Agrabad, Chattogram · Outside Dhaka');
+  await expect(main(page)).toContainText('Delivery · Outside Dhaka');
+});
+
 const IMEIS = ['356938035643809', '356938035643817', '356938035643825'] as const;
 
 test('Mark shipped: a recent courier in one tap, a tracking code, and the stock out', async ({

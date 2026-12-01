@@ -480,6 +480,13 @@ export function orderSummary(order: OrderFixture, language: Language) {
           },
         }
       : null,
+    // ONBOARDING-FLOW-DESIGN §7.2: a delivery placed by inside or outside has no thana, and names its zone.
+    zone:
+      order.area || order.fulfilment !== 'delivery'
+        ? null
+        : order.deliveryCharge === 70
+          ? { en: 'Inside Dhaka', bn: 'ঢাকার ভেতরে' }
+          : { en: 'Outside Dhaka', bn: 'ঢাকার বাইরে' },
     unansweredCalls: order.calls.filter((call) => call.outcome === 'no_answer').length,
     parcel:
       order.parcel && LIVE.includes(order.parcel.state ?? 'booked')

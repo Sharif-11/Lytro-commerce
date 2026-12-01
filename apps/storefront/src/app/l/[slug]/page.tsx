@@ -126,7 +126,7 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
           zones={page.info.deliveryZones}
           chat={shopChatOf(page.info.contact)}
           linkedVariantId={opening.linkedVariantId}
-          areaId={opening.areaId}
+          delivery={opening.delivery}
           initialEstimate={opening.estimate}
           openInBrowser={opening.openInBrowser}
           methods={methods}

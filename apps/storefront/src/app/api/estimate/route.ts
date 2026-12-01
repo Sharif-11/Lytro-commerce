@@ -19,7 +19,7 @@ export const GET = withBusyAnswer(async (request: Request): Promise<Response> =>
   if (query === null) return Response.json(null, { status: 400 });
   const parsed = deliveryEstimateSchema.safeParse({
     items: [{ variantId: query.variantId, quantity: query.quantity }],
-    ...(query.areaId === null ? {} : { locationId: query.areaId }),
+    ...(query.delivery === null ? {} : { deliveryChoice: query.delivery }),
   });
   if (!parsed.success) return Response.json(null, { status: 400 });
   const estimate = await storefrontApi.estimate(page.shop, page.shopper, parsed.data);

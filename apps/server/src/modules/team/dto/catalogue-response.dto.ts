@@ -325,6 +325,12 @@ export const productDetailSchema = z.object({
 });
 export class ProductDetailDto extends createZodDto(productDetailSchema) {}
 
+// CMB-08 (§7.50a, §7.50b): the combos a product is a part of, by id and name.
+export const productCombosSchema = z.object({
+  combos: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export class ProductCombosDto extends createZodDto(productCombosSchema) {}
+
 // Slice 4.8c: what a combo's parts come to as the editor has them.
 export class ComboQuoteViewDto extends createZodDto(
   z.object({

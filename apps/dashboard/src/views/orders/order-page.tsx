@@ -628,11 +628,16 @@ function CustomerCard({
     order.location === null
       ? null
       : (locations.data?.zillas.find((each) => each.id === order.location?.zillaId) ?? null);
+  // ONBOARDING-FLOW-DESIGN §7.2: an order a shopper placed by inside or outside has no thana; its zone says where.
+  const zoneName =
+    order.location === null && order.deliveryZone
+      ? words.named({ nameEn: order.deliveryZone.name.en, nameBn: order.deliveryZone.name.bn })
+      : null;
   const where = [
     order.deliveryAddress,
     order.location
       ? [words.named(order.location), zilla ? words.named(zilla) : null].filter(Boolean).join(', ')
-      : null,
+      : zoneName,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -703,9 +708,11 @@ function CustomerCard({
             <>
               <p className="mt-1 text-[14px] text-fg-muted">
                 {t('fair.district')}{' '}
-                <b className="text-fg">{order.district ? words.named(order.district) : ''}</b>
+                <b className="text-fg">
+                  {order.district ? words.named(order.district) : (zoneName ?? '')}
+                </b>
                 {locked
-                  ? order.deliveryZone
+                  ? order.deliveryZone && order.district
                     ? ` · ${words.named({ nameEn: order.deliveryZone.name.en, nameBn: order.deliveryZone.name.bn })}`
                     : ''
                   : order.location

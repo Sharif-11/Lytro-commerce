@@ -148,6 +148,9 @@ export interface TenantOperatorFactsRow {
   paymentPageSuspendedAt: Date | null;
   paymentPageSuspendedReason: string | null;
   newShopCap: boolean | null;
+  /** OPERATOR-CONSOLE-DESIGN §10i: the phone the owner signs in with, and the Facebook page the seller gave. */
+  ownerPhone: string | null;
+  facebookPage: string | null;
 }
 
 // D8-7: a shop's creation time as a page link holds it, to the millisecond (the column keeps microseconds), so the
@@ -182,9 +185,18 @@ export class TenantRepository {
         paymentPageSuspendedAt: tenants.paymentPageSuspendedAt,
         paymentPageSuspendedReason: tenants.paymentPageSuspendedReason,
         newShopCap: tenants.newShopCap,
+        ownerPhone: subscriberIdentities.value,
+        facebookPage: tenants.facebookPage,
       })
       .from(tenants)
       .leftJoin(plans, eq(plans.id, tenants.planId))
+      .leftJoin(
+        subscriberIdentities,
+        and(
+          eq(subscriberIdentities.id, tenants.ownerIdentityId),
+          eq(subscriberIdentities.kind, IdentityKind.Phone),
+        ),
+      )
       .where(eq(tenants.id, id))
       .limit(1);
     return rows[0] ?? null;

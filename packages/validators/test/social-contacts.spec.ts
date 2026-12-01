@@ -71,6 +71,7 @@ describe('facebookPageUrlOf', () => {
       'https://m.facebook.com/meghfashion/',
       'http://web.facebook.com/meghfashion?ref=bookmarks',
       'fb.com/meghfashion',
+      'fb.me/meghfashion',
     ]) {
       expect(facebookPageUrlOf(typed), typed).toBe('https://www.facebook.com/meghfashion');
     }

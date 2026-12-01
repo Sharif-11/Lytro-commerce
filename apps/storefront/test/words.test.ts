@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseArea } from '../src/lib/area';
+import { DeliveryChoice } from '@lytronix/validators/enums';
+import type { DeliveryZoneView } from '../src/lib/api/storefront-api';
+import {
+  deliveryCookieValue,
+  deliveryOptions,
+  openingChoice,
+  parseDeliveryChoice,
+} from '../src/lib/delivery-choice';
 import { APP_COPY } from '../src/lib/i18n/app-copy';
 import { COPY } from '../src/lib/i18n/copy';
 import { money, parseLanguage, Words } from '../src/lib/i18n/words';
@@ -30,6 +37,7 @@ describe('Words (I18N-01)', () => {
       'unavailable_hint',
       'no_delivery_hint',
       'delivers_only',
+      'search_ph',
     ]);
     expect(new Words('en').t('save', { n: 170 })).toBe('Save ৳170');
   });
@@ -48,12 +56,65 @@ describe('Words (I18N-01)', () => {
   });
 });
 
-describe('parseArea (SFT-20)', () => {
-  it('takes only a positive thana id', () => {
-    expect(parseArea('42')).toBe(42);
-    expect(parseArea('0')).toBeNull();
-    expect(parseArea('-3')).toBeNull();
-    expect(parseArea('4x')).toBeNull();
-    expect(parseArea(undefined)).toBeNull();
+describe('inside or outside (SFT-20, ONBOARDING-FLOW-DESIGN §7.2)', () => {
+  const zone = (
+    id: string,
+    kind: 'home' | 'fallback' | 'other',
+    charge: string,
+    noDelivery = false,
+  ): DeliveryZoneView => ({
+    id,
+    name: { en: id, bn: id },
+    charge,
+    noDelivery,
+    kind,
+  });
+  const zones = [
+    zone('far', 'other', '200.00'),
+    zone('out', 'fallback', '130.00'),
+    zone('in', 'home', '70.00'),
+  ];
+
+  it('takes only inside or outside from the cookie', () => {
+    expect(parseDeliveryChoice('inside')).toBe(DeliveryChoice.Inside);
+    expect(parseDeliveryChoice('outside')).toBe(DeliveryChoice.Outside);
+    expect(parseDeliveryChoice('42')).toBeNull();
+    expect(parseDeliveryChoice(undefined)).toBeNull();
+    expect(deliveryCookieValue(DeliveryChoice.Inside)).toMatch(/^lytro-delivery=inside; Path=\/;/);
+  });
+
+  it('offers the home and fallback zones only, inside first, whatever other zones the shop has', () => {
+    const rows = deliveryOptions(zones);
+    expect(rows.map((row) => [row.choice, row.zone.id, row.off])).toEqual([
+      ['inside', 'in', false],
+      ['outside', 'out', false],
+    ]);
+  });
+
+  it('opens outside by default, on the remembered one while it is open', () => {
+    const rows = deliveryOptions(zones);
+    expect(openingChoice(rows, null)).toBe(DeliveryChoice.Outside);
+    expect(openingChoice(rows, DeliveryChoice.Inside)).toBe(DeliveryChoice.Inside);
+  });
+
+  it('shows a zone a product does not go to off, and opens on the other (DLV-07)', () => {
+    const rows = deliveryOptions(zones, [['in']]);
+    expect(rows.find((row) => row.choice === DeliveryChoice.Outside)).toEqual(
+      expect.objectContaining({ off: true, limited: true }),
+    );
+    expect(openingChoice(rows, null)).toBe(DeliveryChoice.Inside);
+    expect(openingChoice(rows, DeliveryChoice.Outside)).toBe(DeliveryChoice.Inside);
+  });
+
+  it('shows a zone the shop does not deliver to off, not as limited (DLV-06)', () => {
+    const rows = deliveryOptions([
+      zone('in', 'home', '70.00'),
+      zone('out', 'fallback', '130.00', true),
+    ]);
+    expect(rows[1]).toEqual(expect.objectContaining({ off: true, limited: false }));
+    expect(openingChoice(rows, null)).toBe(DeliveryChoice.Inside);
+    expect(
+      openingChoice(deliveryOptions([zone('out', 'fallback', '1.00', true)]), null),
+    ).toBeNull();
   });
 });

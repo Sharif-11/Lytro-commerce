@@ -108,15 +108,18 @@ test.describe('a product limited to some zones (DLV-07)', () => {
   const limited = (zoneId: string) =>
     rice({ stockUnit: StockUnit.Piece, deliveryZoneIds: [zoneId], name: 'Frozen fish' });
 
-  test('the landing page says where it goes, and a refusal names it', async ({ page }) => {
+  test('the landing page says where it goes, shows outside off and opens inside', async ({
+    page,
+  }) => {
     const inside = ZONES[0]?.id ?? '';
     const shop = await openShop(page, () => ({ products: [limited(inside)] }));
     await page.goto(shop.url('/l/miniket-rice'));
     await expect(page.getByText('Delivers to Dhaka city only')).toBeVisible();
-    await page.getByLabel('District').selectOption({ label: 'Gazipur' });
-    await page.getByLabel('Thana').selectOption({ label: 'Tongi' });
-    await expect(page.getByText("Frozen fish can't be delivered to this address.")).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Confirm order' }).first()).toBeDisabled();
+    // ONBOARDING-FLOW-DESIGN §7.2: outside off, said under the rows, and inside chosen.
+    await expect(page.locator('.dw-zone').nth(1)).toHaveClass(/\boff\b/);
+    await expect(page.locator('.dw-zone').first()).toHaveClass(/\bon\b/);
+    await expect(page.getByText('This product only goes to Dhaka city')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirm order' }).first()).toBeEnabled();
     await expect(alertOn(page)).toHaveCount(0);
   });
 
@@ -125,9 +128,10 @@ test.describe('a product limited to some zones (DLV-07)', () => {
     const shop = await openShop(page, () => ({ products: [limited(inside)] }));
     await page.goto(shop.url('/p/miniket-rice'));
     await addToCart(page).click();
+    // Outside by default: the checkout names the product that does not go there, until inside is chosen.
     await page.goto(shop.url('/checkout'));
-    await page.getByLabel('District').selectOption({ label: 'Gazipur' });
-    await page.getByLabel('Thana').selectOption({ label: 'Tongi' });
     await expect(page.getByText("Frozen fish can't be delivered to this address.")).toBeVisible();
+    await page.locator('.dw-zone').first().click();
+    await expect(page.getByText("Frozen fish can't be delivered to this address.")).toHaveCount(0);
   });
 });

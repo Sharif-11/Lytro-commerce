@@ -490,6 +490,7 @@ export const MESSAGE_KEYS = [
   'CategorySuggestionsSaved',
   'ProductsListed',
   'ProductRetrieved',
+  'ProductCombosListed',
   'ProductCreated',
   'ProductUpdated',
   'ProductVariantsSaved',

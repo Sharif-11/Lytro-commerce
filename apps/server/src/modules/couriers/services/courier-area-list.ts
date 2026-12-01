@@ -60,6 +60,13 @@ export interface OrderPlace {
   locationId: number | null;
 }
 
+/** ONBOARDING-FLOW-DESIGN §7.2: a live area, with the zilla it is in, to start a picker from. */
+export interface CourierAreaPlace {
+  areaCode: string;
+  name: string;
+  zillaId: number | null;
+}
+
 function viewOf(row: SelectCourierArea): CourierAreaView {
   return {
     id: row.id,
@@ -89,6 +96,8 @@ function choiceOf(row: SelectCourierArea): CourierAreaChoice {
  * week and on the operator's word; new areas are matched to thanas, and what the operator placed is never undone. An area RedX stops
  * listing is retired. A booking picks the area by itself only where the order's thana has one area and it is named after the thana;
  * otherwise staff choose, from the thana's areas first, then by searching the order's zilla. An area is never sent from another zilla.
+ * An order with no thana (the shop's address-only order form, ONBOARDING-FLOW-DESIGN §7.2) has staff pick the zilla from its written
+ * address and an area in it; any live area is taken for it.
  */
 @Injectable()
 export class CourierAreaList {
@@ -267,14 +276,23 @@ export class CourierAreaList {
     });
   }
 
-  /** CUS-12: what staff can choose for an order: its thana's areas, then a search of its zilla. */
+  /**
+   * CUS-12: what staff can choose for an order: its thana's areas, then a search of its zilla. An order with no thana is searched
+   * in the zilla staff chose from its written address (ONBOARDING-FLOW-DESIGN §7.2).
+   */
   async forOrder(
     courierKey: CourierKey,
     order: OrderPlace,
     q: string | undefined,
+    zillaId?: number,
   ): Promise<{ thana: CourierAreaChoice[]; zilla: CourierAreaChoice[] }> {
     this.withAreas(courierKey);
-    const thana = order.locationId !== null ? await this.locations.thana(order.locationId) : null;
+    if (order.locationId === null) {
+      if (zillaId === undefined) return { thana: [], zilla: [] };
+      const inZilla = await this.store.inZilla(courierKey, zillaId, q, COURIER_AREA_SEARCH_MAX);
+      return { thana: [], zilla: inZilla.map(choiceOf) };
+    }
+    const thana = await this.locations.thana(order.locationId);
     if (!thana) return { thana: [], zilla: [] };
     const inThana = await this.store.inThana(courierKey, thana.id);
     const shown = new Set(inThana.map((row) => row.areaCode));
@@ -287,7 +305,8 @@ export class CourierAreaList {
 
   /**
    * CUS-12, CRR-10, read agreed 2026-11-06: the area a booking sends. Given one, it must be live and in the order's zilla. Not given, the
-   * thana's only area is used when it is named after the thana; anything else asks staff to choose. A guessed area is never sent.
+   * thana's only area is used when it is named after the thana; anything else asks staff to choose. A guessed area is never sent. An
+   * order with no thana takes the live area staff picked from its written address (ONBOARDING-FLOW-DESIGN §7.2).
    */
   async choose(
     adapter: CourierAdapter,
@@ -301,7 +320,12 @@ export class CourierAreaList {
       });
     if (areaCode !== undefined) {
       const area = await this.store.findByCode(adapter.key, areaCode);
-      if (!area || area.retiredAt !== null || !thana || area.zillaId !== thana.zillaId) {
+      const addressOnly = order.locationId === null;
+      if (
+        !area ||
+        area.retiredAt !== null ||
+        (!addressOnly && (!thana || area.zillaId !== thana.zillaId))
+      ) {
         throw new ApiError(
           'conflict',
           'CourierAreaNotFound',
@@ -321,6 +345,13 @@ export class CourierAreaList {
       return { areaCode: only.areaCode, name: only.name };
     }
     throw needed();
+  }
+
+  /** ONBOARDING-FLOW-DESIGN §7.2: an area still listed, with its zilla; null for one the courier no longer lists. */
+  async liveArea(courierKey: CourierKey, areaCode: string): Promise<CourierAreaPlace | null> {
+    const area = await this.store.findByCode(courierKey, areaCode);
+    if (!area || area.retiredAt !== null) return null;
+    return { areaCode: area.areaCode, name: area.name, zillaId: area.zillaId };
   }
 
   private withAreas(courierKey: CourierKey): CourierAdapter {

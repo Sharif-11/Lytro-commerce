@@ -231,7 +231,7 @@ for (const [width, height] of [
 }
 
 test.describe('the landing page (PD-4, PD-6, PD-25)', () => {
-  test('takes a design by its photo, shows its cover in the summary, and the highest charge until a thana', async ({
+  test('takes a design by its photo, shows its cover in the summary, and the charge of the choice', async ({
     page,
   }) => {
     const shop = await openShop(page, withDesigns());
@@ -245,14 +245,13 @@ test.describe('the landing page (PD-4, PD-6, PD-25)', () => {
     await expect(summary.locator('.vr')).toHaveText('Size: S × 1 piece');
     await expect(summary.locator('.vr b')).toHaveText(['Size:']);
     const delivery = page.locator('.side .sum .r').nth(1);
+    // ONBOARDING-FLOW-DESIGN §7.2: outside from the start, its charge exact; inside chosen, the total follows.
+    await expect(delivery).toContainText('Delivery · Outside Dhaka');
     await expect(delivery).toContainText('৳130');
-    await expect(page.locator('.side .sum')).toContainText(
-      'Choose your thana to see the exact delivery charge',
-    );
+    await expect(page.locator('.side .sum')).not.toContainText('Choose your thana');
     await expect(page.locator('.side .sum .r.total .price')).toHaveText('৳1,380');
     await fillOrderForm(page);
     await expect(delivery).toContainText('৳70');
-    await expect(page.locator('.side .sum')).not.toContainText('Choose your thana');
     await expect(page.locator('.side .sum .r.total .price')).toHaveText('৳1,320');
     await page.getByRole('button', { name: 'Confirm order' }).click();
     await expect(page.getByText('Thank you! Your order is placed')).toBeVisible();
@@ -338,31 +337,36 @@ test.describe('the cart (PD-21, PD-25, PD-26)', () => {
     await seedCart(page, [panjabiLine()]);
     await page.goto(shop.url('/cart'));
     const cart = page.getByRole('dialog');
+    // ONBOARDING-FLOW-DESIGN §7.2: outside until the shopper says inside, in the cart's own sheet.
+    await expect(cart.locator('.sum .r').nth(1)).toContainText('Outside Dhaka');
     await expect(cart.locator('.sum .r').nth(1)).toContainText('৳130');
     await expect(cart.locator('.sum .r.total .price')).toHaveText('৳1,380');
-    await cart
-      .getByRole('button', { name: 'Set your address to see the exact delivery charge' })
-      .click();
-    const sheet = page.getByRole('dialog', { name: 'Your address' });
-    await sheet.getByLabel('District').selectOption({ label: 'Dhaka' });
-    await sheet.getByLabel('Thana').selectOption({ label: 'Mirpur' });
-    await sheet.getByRole('button', { name: 'Set address' }).click();
+    await cart.locator('.sum .r').nth(1).getByRole('button', { name: 'change' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Delivery to' });
+    await expect(sheet.getByLabel('District')).toHaveCount(0);
+    await sheet.locator('.dw-zone').first().click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
     await expect(cart.getByText('Delivery · Dhaka city')).toBeVisible();
     await expect(cart.locator('.sum .r.total .price')).toHaveText('৳1,320');
-    await expect(cart.getByText('Set your address to see the exact delivery charge')).toHaveCount(
-      0,
-    );
   });
 
-  test("asks for the shopper's thana in the order summary's words on the product page", async ({
+  test('asks inside or outside on the product page, never a district or thana (ONBOARDING §7.2)', async ({
     page,
   }) => {
-    // The one product page (SB-31): the order form asks for the area, and its summary says why.
+    // The one product page (SB-31): the order form asks where it goes, outside from the start.
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/cotton-panjabi'));
-    await expect(
-      page.locator('.sum').getByText('Choose your thana to see the exact delivery charge'),
-    ).toBeVisible();
+    await expect(page.getByLabel('District')).toHaveCount(0);
+    await expect(page.locator('.pp-form .dw-zone')).toHaveText([
+      'Dhaka city৳70',
+      'Outside Dhaka৳130',
+    ]);
+    await expect(page.locator('.pp-form .dw-zone').nth(1)).toHaveClass(/\bon\b/);
+    await expect(page.getByLabel('Delivery address')).toHaveAttribute(
+      'placeholder',
+      'House/road, area, thana, district',
+    );
+    await expect(page.locator('.sum')).not.toContainText('Choose your thana');
   });
 });
 

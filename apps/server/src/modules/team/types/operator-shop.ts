@@ -22,6 +22,12 @@ export interface OperatorShop {
   paymentPageSuspension: { at: Date; reason: string | null } | null;
   /** TVR-04: what the operator set (null: as its kind says), and whether the cap holds for this shop now. */
   newShopCap: { set: boolean | null; holds: boolean };
+  /**
+   * OPERATOR-CONSOLE-DESIGN §10i (the owner, 2026-11-30): the phone the owner signs in with (null: an account with no
+   * phone), for the console's WhatsApp button, and the Facebook page the seller gave on Home (null: none yet).
+   */
+  ownerPhone: string | null;
+  facebookPage: string | null;
 }
 
 /** PLN-13, PLN-11: the shop's add-ons and packs, and each limit as its plan, override and add-ons make it. */

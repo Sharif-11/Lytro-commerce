@@ -37,6 +37,7 @@ import {
   type CancelAnswer,
   type CourierAccount,
   type CourierAdapter,
+  type CourierPlace,
   type CourierRefusal,
   type ParcelBooking,
 } from '../ports/courier-adapter';
@@ -45,6 +46,7 @@ import { COURIER_CLOCK, COURIER_STORE } from '../tokens';
 import { CourierAreaList } from './courier-area-list';
 import { CourierCalls } from './courier-calls';
 import { CourierConnections } from './courier-connections';
+import { placeCodeOf } from './courier-place';
 import { CourierRegistry } from './courier-registry';
 
 // D6-11: after a lost answer, wait this long before asking by our own number: Steadfast's answers are cached for 60 seconds.
@@ -53,6 +55,12 @@ export const FIRST_LOOK_UP_AFTER_MS = 2 * MINUTE_MS;
 const RETRY_AFTER_SECONDS = 60;
 // The server acting on its own: the minute pass settling a booking whose answer it found (D6-11).
 const SYSTEM: ResolvedActor = { id: null, ip: null, type: ActorType.System };
+
+/** ONBOARDING-FLOW-DESIGN §7.2: the city, zone and area staff picked, as the courier lists the area. */
+interface PickedPlace {
+  place: CourierPlace;
+  name: string;
+}
 
 /** What a claim left ready for the call. */
 interface Claim {
@@ -105,7 +113,9 @@ export class CourierBooking {
     const who = await this.activity.resolve(shop.id, actor);
     // Before the claim: nothing is set aside for a login that has ended, and renewing proves nothing about the parcel.
     await this.connections.renewIfDue(shop.id, input.courierKey);
-    const claim = await this.claim(shop, orderId, input, who);
+    // Checked with the courier before anything is set aside, as the claim holds a transaction and no call is made inside one.
+    const picked = await this.pickedPlace(shop.id, input);
+    const claim = await this.claim(shop, orderId, input, who, picked);
     const { adapter, account } = claim.connection;
     let answer: BookingAnswer;
     try {
@@ -299,12 +309,36 @@ export class CourierBooking {
     });
   }
 
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: for a courier with its own cities and zones (Pathao), the city, zone and area staff picked, the
+   * area checked against the zone's areas the courier delivers to; null when none was picked or the courier has no such lists.
+   */
+  private async pickedPlace(tenantId: string, input: BookOrderInput): Promise<PickedPlace | null> {
+    const { cityId, zoneId, areaCode } = input;
+    if (cityId === undefined || zoneId === undefined || areaCode === undefined) return null;
+    const courierKey =
+      input.courierKey ??
+      (await this.store.run(tenantId, (tx) => this.store.findDefaultConnection(tx, tenantId)))
+        ?.courierKey;
+    const adapter = courierKey !== undefined ? this.registry.of(courierKey) : undefined;
+    if (courierKey === undefined || adapter?.deliveryPlaces === undefined) return null;
+    const { places } = await this.connections.deliveryPlaces(tenantId, courierKey, { zoneId });
+    const area = places.find((each) => each.id === areaCode);
+    if (!area) {
+      throw new ApiError('conflict', 'CourierAreaNotFound', { courierKey }, undefined, {
+        courier: adapter.name,
+      });
+    }
+    return { place: { cityId, zoneId, areaId: area.id }, name: area.name };
+  }
+
   /** Claims the order for this booking, in one short transaction. */
   private claim(
     shop: HandlingShop,
     orderId: string,
     input: BookOrderInput,
     who: ResolvedActor,
+    picked: PickedPlace | null,
   ): Promise<Claim> {
     return this.store.run(shop.id, async (tx) => {
       // PYG-22, PF-23: booking a pay-as-you-go order at step 1 confirms it (৳3); a locked one can't be booked yet.
@@ -316,7 +350,7 @@ export class CourierBooking {
       );
       const connection = await this.connections.chosenWithin(tx, shop.id, input.courierKey);
       const { adapter } = connection;
-      const booking = await this.bookingOf(tx, shop.id, order, input, connection);
+      const booking = await this.bookingOf(tx, shop.id, order, input, connection, picked);
       const now = this.clock();
       const aside = await this.fulfilment.setAsideWithin(tx, shop, order, now);
       // Booked before and called off, its stock is already out: only a first booking takes any.
@@ -354,7 +388,8 @@ export class CourierBooking {
   /**
    * CRR-06, CRR-10, CRR-30, D6-14: the parcel as this courier will get it, or a refusal saying what to change, before anything is
    * sent. Cash on delivery is what the order says is due (read agreed 2026-11-04). The address is the order's own text with its thana
-   * and zilla: a courier reads the address as written, and riders read it too.
+   * and zilla: a courier reads the address as written, and riders read it too. An order with only a written address
+   * (ONBOARDING-FLOW-DESIGN §7.2) goes to the courier area staff picked: RedX's area, or Pathao's city, zone and area.
    */
   private async bookingOf(
     tx: Transaction,
@@ -362,6 +397,7 @@ export class CourierBooking {
     order: OrderRecord,
     input: BookOrderInput,
     connection: { adapter: CourierAdapter; account: CourierAccount },
+    picked: PickedPlace | null,
   ): Promise<ParcelBooking> {
     const { adapter, account } = connection;
     const { limits, name: courier } = adapter;
@@ -384,9 +420,14 @@ export class CourierBooking {
       throw this.limitError('CourierPhoneNotTaken', adapter, limits.phoneDigits);
     }
     const area = order.locationId !== null ? await this.locations.areaOf(order.locationId) : null;
-    // A delivery order always has a thana's ID, so this is one no longer in the list, which this courier couldn't read an area from.
-    if (adapter.needsThana && area === null) {
-      throw this.limitError('CourierThanaNeeded', adapter);
+    if (adapter.needsThana && area === null && picked === null) {
+      // An order with only a written address: staff pick the courier's own area (ONBOARDING-FLOW-DESIGN §7.2). One with a thana no
+      // longer in the list is one this courier couldn't read an area from.
+      throw order.locationId === null
+        ? new ApiError('conflict', 'CourierAreaNeeded', { courierKey: adapter.key }, undefined, {
+            courier: adapter.name,
+          })
+        : this.limitError('CourierThanaNeeded', adapter);
     }
     // An address is written on several lines (the dashboard's and the storefront's boxes, the owner's word of 2026-11-10,
     // and the landing page's always were); a courier's label takes one, so each line break is a comma.
@@ -427,8 +468,10 @@ export class CourierBooking {
       cod: limits.wholeTakaCod ? Math.ceil(Number(order.due)).toFixed(2) : order.due,
       note,
       weightKg: await this.weightOf(tx, tenantId, order, input, adapter),
-      areaCode: courierArea?.areaCode ?? null,
-      areaName: courierArea?.name ?? null,
+      // A picked city, zone and area is kept on the parcel as one code, so the same customer's next order can start from it.
+      areaCode: courierArea?.areaCode ?? (picked !== null ? placeCodeOf(picked.place) : null),
+      areaName: courierArea?.name ?? picked?.name ?? null,
+      place: picked?.place ?? null,
       quantity: await this.fulfilment.quantityWithin(tx, tenantId, order.id),
       // Read agreed 2026-11-06: what the goods are worth, before the delivery charge.
       goodsValue: Math.max(0, Number(order.grandTotal) - Number(order.deliveryCharge)).toFixed(2),

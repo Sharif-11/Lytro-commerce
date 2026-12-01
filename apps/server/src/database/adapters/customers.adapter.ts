@@ -41,7 +41,7 @@ export class DrizzleCustomerStore implements CustomerStore {
     tx: Transaction,
     tenantId: string,
     customerId: string,
-  ): Promise<{ locationId: number; deliveryAddress: string } | null> {
+  ): Promise<{ locationId: number | null; deliveryAddress: string } | null> {
     return this.customers.lastAddress(tx, tenantId, customerId);
   }
 

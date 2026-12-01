@@ -19,6 +19,7 @@ import { CourierBookingPass } from './services/courier-booking-pass';
 import { CourierCalls } from './services/courier-calls';
 import { CourierChecks } from './services/courier-checks';
 import { CourierFraudScores } from './services/courier-fraud-scores';
+import { CourierLastPlace } from './services/courier-last-place';
 import { CourierPayouts } from './services/courier-payouts';
 import { CourierRetiring } from './services/courier-retiring';
 import { CourierConnections } from './services/courier-connections';
@@ -88,6 +89,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     RedxAdapter,
     CourierRegistry,
     CourierAreaList,
+    CourierLastPlace,
     CourierCalls,
     CourierMessages,
     CourierConnections,
@@ -101,6 +103,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   ],
   exports: [
     CourierAreaList,
+    CourierLastPlace,
     CourierConnections,
     CourierMessages,
     CourierBooking,

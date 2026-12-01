@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { DeliveryChoice } from '@lytronix/validators/enums';
 import {
   type DeliveryEstimate,
   type EstimateItem,
@@ -9,7 +10,7 @@ import {
 } from '@/lib/api/storefront-api';
 import { estimateQueryString } from '@/lib/product/estimate-query';
 
-/** An estimate as the browser last had it answered: for which items and area, and whether the server was too busy. */
+/** An estimate as the browser last had it answered: for which items and choice, and whether the server was too busy. */
 interface EstimateAnswer {
   key: string | null;
   estimate: DeliveryEstimate | null;
@@ -26,17 +27,18 @@ export interface SettledEstimate {
 }
 
 // SFT-20, LND-08: the delivery charge for what the shopper has picked, worked out by the server's one pricing function
-// (never here). The page's first render brings the first answer; a change of item, quantity or area asks again. With
-// no first answer (the cart, Slice 12b), it asks at once. `settled` says the answer is for what is on the page now, so a
-// checkout never places an order on the charge of the thana before. A product or landing page names its product, so a
+// (never here). The page's first render brings the first answer; a change of item, quantity or inside or outside
+// (ONBOARDING-FLOW-DESIGN §7.2) asks again. With no first answer (the cart, Slice 12b), it asks at once. `settled` says
+// the answer is for what is on the page now, so a checkout never places an order on the charge of the choice before.
+// A product or landing page names its product, so a
 // charge for one of its variants alone is asked in the form Cloudflare's edge keeps (Slice 9.10, estimate-query.ts).
 export function useSettledEstimate(
   initial: DeliveryEstimate | null,
   items: EstimateItem[] | null,
-  areaId: number | null,
+  delivery: DeliveryChoice | null,
   productId?: string,
 ): SettledEstimate {
-  const key = items === null ? null : JSON.stringify({ items, areaId, productId });
+  const key = items === null ? null : JSON.stringify({ items, delivery, productId });
   const [answer, setAnswer] = useState<EstimateAnswer>({
     key: initial === null ? null : key,
     estimate: initial,
@@ -65,18 +67,18 @@ export function useSettledEstimate(
 export function useDeliveryEstimate(
   initial: DeliveryEstimate | null,
   items: EstimateItem[] | null,
-  areaId: number | null,
+  delivery: DeliveryChoice | null,
 ): DeliveryEstimate | null {
-  return useSettledEstimate(initial, items, areaId).estimate;
+  return useSettledEstimate(initial, items, delivery).estimate;
 }
 
 async function fetchEstimate(
   key: string,
   signal: AbortSignal,
 ): Promise<Omit<EstimateAnswer, 'key'>> {
-  const { items, areaId, productId } = JSON.parse(key) as {
+  const { items, delivery, productId } = JSON.parse(key) as {
     items: EstimateItem[];
-    areaId: number | null;
+    delivery: DeliveryChoice | null;
     productId?: string;
   };
   const [only] = items;
@@ -92,14 +94,14 @@ async function fetchEstimate(
             productId,
             variantId: only.variantId,
             quantity: only.quantity,
-            areaId,
+            delivery,
           })}`,
           { signal },
         )
       : await fetch('/api/estimate', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(areaId === null ? { items } : { items, locationId: areaId }),
+          body: JSON.stringify(delivery === null ? { items } : { items, deliveryChoice: delivery }),
           signal,
         });
     if (response.ok) {

@@ -189,13 +189,14 @@ export const orders = tenant.table(
     }),
     // MNU-04: a delivery has its customer, thana and address; a takeaway its customer and no address; a dine-in its
     // table. Only a delivery has a zone or a delivery charge. CUS-09: once its customer is erased, the name, phone and
-    // address are gone.
+    // address are gone. ONBOARDING-FLOW-DESIGN §7.2 (2026-11-30): a shopper who chose inside or outside gives no thana,
+    // so a delivery has a thana or the zone it was priced with.
     check(
       'orders_fulfilment_check',
       sql`CASE ${t.fulfilmentType}
         WHEN 'delivery' THEN (${t.customerErasedAt} IS NOT NULL OR (${t.customerName} IS NOT NULL
           AND ${t.customerPhone} IS NOT NULL AND ${t.deliveryAddress} IS NOT NULL))
-          AND ${t.locationId} IS NOT NULL AND ${t.tableRef} IS NULL
+          AND (${t.locationId} IS NOT NULL OR ${t.deliveryZoneId} IS NOT NULL) AND ${t.tableRef} IS NULL
         WHEN 'takeaway' THEN (${t.customerErasedAt} IS NOT NULL OR (${t.customerName} IS NOT NULL
           AND ${t.customerPhone} IS NOT NULL))
           AND ${t.locationId} IS NULL AND ${t.deliveryAddress} IS NULL AND ${t.tableRef} IS NULL

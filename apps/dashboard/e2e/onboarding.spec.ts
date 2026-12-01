@@ -50,7 +50,7 @@ test('asks an owner verified by Google for a phone before Create shop, keeping w
   }
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page).toHaveURL('/create-shop');
-  await expect(page.getByLabel('Shop link')).toHaveValue('megh');
+  await expect(page.getByText('Your shop link will be megh.lytro.app')).toBeVisible();
   expect(log.calls.filter((call) => call.path === '/me/identities/verify').at(-1)?.body).toEqual({
     kind: 'phone',
     value: PHONE,
@@ -224,8 +224,7 @@ test('walks a new owner from the website to quick add: code, shop, checkout, pas
   // The address brought from the website stays; the name does not overwrite it.
   await expect(page).toHaveURL('/create-shop');
   await page.getByLabel('শপের নাম').fill('Rumana Fashion');
-  await expect(page.getByLabel('শপের লিংক')).toHaveValue('megh');
-  await expect(page.getByText('লিংকটা ঠিক আছে')).toBeVisible();
+  await expect(page.getByText('আপনার শপের লিংক হবে megh.lytro.app')).toBeVisible();
   await page.getByLabel('আপনার নাম').fill('রুমানা আক্তার');
   await page.getByRole('button', { name: 'শপ তৈরি করুন' }).click();
 
@@ -291,34 +290,48 @@ test('continues without paying from the checkout, on the trial, to the password 
   );
 });
 
-test('fills the link from the name as it is typed, from Latin letters only, until the owner edits it (AUTH-11)', async ({
+// ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): no link field; the line under the name shows the link it makes.
+test('makes the link from the name as it is typed, with no link field (AUTH-11)', async ({
   page,
 }) => {
-  await mockOnboarding(page, { signedIn: true });
+  const log = await mockOnboarding(page, { signedIn: true });
   await page.goto('/create-shop');
+  await expect(page.getByLabel('শপের লিংক')).toHaveCount(0);
+  await expect(
+    page.getByText('শুধু শপের নাম দিন। লিংক নাম থেকে নিজে থেকেই তৈরি হবে।'),
+  ).toBeVisible();
   const name = page.getByLabel('শপের নাম');
-  const link = page.getByLabel('শপের লিংক');
   await name.fill('Megh Fashion');
-  await expect(link).toHaveValue('megh-fashion');
-  await expect(page.getByText('megh-fashion.lytro.app')).toBeVisible();
-  await expect(page.getByText('app.lytro.app/megh-fashion')).toBeVisible();
+  await expect(page.getByText('আপনার শপের লিংক হবে megh-fashion.lytro.app')).toBeVisible();
+  // One or two letters get "-shop"; nothing usable becomes shop- and four digits.
+  await name.fill('ক');
+  await expect(page.getByText('আপনার শপের লিংক হবে ko-shop.lytro.app')).toBeVisible();
+  await name.fill('!!!');
+  await expect(page.getByText(/আপনার শপের লিংক হবে shop-\d{4}\.lytro\.app/)).toBeVisible();
   // A name in Bangla is written in English letters (AUTH-11; the owner, 2026-11-28).
   await name.fill('মেঘ ফ্যাশন');
-  await expect(link).toHaveValue('megh-fashion');
-  await link.fill('Megh Shop');
-  await expect(link).toHaveValue('megh-shop');
-  await name.fill('Something Else');
-  await expect(link).toHaveValue('megh-shop');
+  await expect(page.getByText('আপনার শপের লিংক হবে megh-fashion.lytro.app')).toBeVisible();
+  await page.getByLabel('আপনার নাম').fill('রুমানা আক্তার');
+  await page.getByRole('button', { name: 'শপ তৈরি করুন' }).click();
+  await expect
+    .poll(() => log.sent('POST', '/shops'))
+    .toEqual({
+      ownerName: 'রুমানা আক্তার',
+      shopName: 'মেঘ ফ্যাশন',
+      address: 'megh-fashion',
+    });
 });
 
-test("says a taken link is taken, and offers the server's next free one", async ({ page }) => {
-  await mockOnboarding(page, { signedIn: true, takenAddresses: ['megh'] });
+test("shows the server's next free link when the name's link is taken, and sends that one", async ({
+  page,
+}) => {
+  const log = await mockOnboarding(page, { signedIn: true, takenAddresses: ['megh'] });
   await page.goto('/create-shop');
-  await page.getByLabel('শপের লিংক').fill('megh');
-  await expect(page.getByText('এই লিংকটা নেওয়া হয়ে গেছে।')).toBeVisible();
-  await page.getByRole('button', { name: 'megh-2' }).click();
-  await expect(page.getByLabel('শপের লিংক')).toHaveValue('megh-2');
-  await expect(page.getByText('লিংকটা ঠিক আছে')).toBeVisible();
+  await page.getByLabel('শপের নাম').fill('Megh');
+  await expect(page.getByText('আপনার শপের লিংক হবে megh-2.lytro.app')).toBeVisible();
+  await page.getByLabel('আপনার নাম').fill('রুমানা');
+  await page.getByRole('button', { name: 'শপ তৈরি করুন' }).click();
+  await expect.poll(() => log.sent('POST', '/shops')).toMatchObject({ address: 'megh-2' });
 });
 
 test("tells a returning owner the earlier shop's balance comes along, and keeps everything typed when refused", async ({
@@ -335,7 +348,7 @@ test("tells a returning owner the earlier shop's balance comes along, and keeps 
   ).toBeVisible();
   await page.getByLabel('শপের নাম').fill('Megh Fashion');
   await page.getByLabel('আপনার নাম').fill('রুমানা');
-  await expect(page.getByText('লিংকটা ঠিক আছে')).toBeVisible();
+  await expect(page.getByText('আপনার শপের লিংক হবে megh-fashion.lytro.app')).toBeVisible();
   await page.getByRole('button', { name: 'শপ তৈরি করুন' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'কিছু তৈরি হয়নি' })).toBeVisible();
   await expect(page.getByLabel('শপের নাম')).toHaveValue('Megh Fashion');
@@ -385,11 +398,28 @@ test('checks the three password rules as they are typed, and holds Save until al
   expect(log.sent('POST', '/auth/password')).toEqual({ newPassword: 'megh2026' });
 });
 
-test('asks for a new password with no Skip after a reset (AUTH-19)', async ({ page }) => {
+// ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): the password can wait; signing in is by code until then.
+test('lets a new owner leave the password for later and go on to the shop type', async ({
+  page,
+}) => {
+  const log = await mockOnboarding(page, { signedIn: true, hasShop: true });
+  await page.goto('/set-password');
+  await expect(
+    page.getByText('পাসওয়ার্ড দিলে পরের বার কোড ছাড়াই লগইন করতে পারবেন।'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('পরে সেটিংস থেকে দিতে পারবেন। ততদিন কোড দিয়ে লগইন হবে।'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL('/set-up');
+  expect(log.sent('POST', '/auth/password')).toBeUndefined();
+});
+
+test('asks for a new password with no পরে করব after a reset (AUTH-19)', async ({ page }) => {
   await mockOnboarding(page, { signedIn: true, hasShop: true });
   await page.goto('/set-password?required=true');
   await expect(page.getByRole('heading', { name: 'নতুন পাসওয়ার্ড দিন' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'এখন বাদ দিন' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'পরে করব' })).toHaveCount(0);
 });
 
 test('opens the one shop, or the picker with each shop and role when there are several (TEN-15)', async ({

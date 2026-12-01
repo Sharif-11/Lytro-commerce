@@ -139,3 +139,25 @@ describe('SlugService.checkAddress (AUTH-11)', () => {
     });
   });
 });
+
+// ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): a new shop's link is never refused.
+describe('claimable (onboarding ease)', () => {
+  it('keeps the link shown when it is free', async () => {
+    const service = slugsWith(fakeAvailability([]));
+    expect(await service.claimable('megh-fashion', 'মেঘ ফ্যাশন')).toBe('megh-fashion');
+  });
+
+  it('takes the next free one when the link shown was taken or is reserved', async () => {
+    expect(await slugsWith(fakeAvailability(['megh-fashion'])).claimable('megh-fashion', 'x')).toBe(
+      'megh-fashion-2',
+    );
+    expect(await slugsWith(fakeAvailability(['www'])).claimable('www', 'x')).toBe('www-2');
+  });
+
+  it("falls back to the name's own English letters, then the shared rule", async () => {
+    const service = slugsWith(fakeAvailability([]));
+    expect(await service.claimable('', 'Fashion House')).toBe('fashion-house');
+    expect(await service.claimable('ab', 'ab')).toBe('ab-shop');
+    expect(await service.claimable('', 'মেঘ')).toMatch(/^shop-\d{4}$/);
+  });
+});

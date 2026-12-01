@@ -547,6 +547,11 @@ describeIfDatabase('a combo made of its parts (CMB-01, CMB-02, CMB-08, CMB-10)',
     expect(errorOf(forGood).details).toEqual({
       combos: [{ id: pack.id, name: 'Skincare combo' }],
     });
+    // §7.50a, §7.50b: the product page and its edit name the combos it is in; a product in none lists none.
+    const holding = await shop.get(`/products/${serum.id}/combos`);
+    expect(holding.status).toBe(200);
+    expect(holding.body).toEqual({ combos: [{ id: pack.id, name: 'Skincare combo' }] });
+    expect((await shop.get(`/products/${pack.id}/combos`)).body).toEqual({ combos: [] });
 
     expect((await shop.post(`/products/${serum.id}/restore`, {})).status).toBe(201);
     expect((await stockOf(shop, pack.id)).combo).toEqual({

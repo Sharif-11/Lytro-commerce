@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { areaCookieValue } from '@/lib/area';
-import { PaymentPolicy } from '@lytronix/validators/enums';
+import { type DeliveryChoice, PaymentPolicy } from '@lytronix/validators/enums';
+import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
 import { checkCart, type CheckedCart, type CheckedLine } from '@/lib/cart/cart-check';
 import { productPath } from '@/lib/design/card-links';
 import {
@@ -14,20 +14,22 @@ import {
 } from '@/lib/cart/cart-store';
 import { type Language, money, Words } from '@/lib/i18n/words';
 import { countedUnits } from '@/lib/product/quantity';
-import type { DeliveryEstimate, EstimateItem } from '@/lib/api/storefront-api';
+import type { DeliveryEstimate, DeliveryZoneView, EstimateItem } from '@/lib/api/storefront-api';
 import { Icon } from '../icon';
 import { InShell } from '../in-shell';
 import { ChoiceText } from '../order/choice-text';
 import { LineExtras, TaxRows } from '../order/order-parts';
 import { Stepper } from '../product/buy-parts';
-import { AreaSheet, DeliveryBanner, Sheet } from '../product/sheets';
+import { DeliveryBanner, DeliverySheet, Sheet } from '../product/sheets';
 import { useDeliveryEstimate } from '../product/use-delivery';
 import { useCart } from './use-cart';
 
 export interface CartButtonProps {
   language: Language;
   shopPhone: string | null;
-  areaId: number | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: the shop's zones, and the inside or outside this device chose last. */
+  zones: DeliveryZoneView[];
+  delivery: DeliveryChoice | null;
   /** The /cart address opens the drawer at once. */
   startOpen?: boolean;
 }
@@ -40,7 +42,8 @@ export function CartButton(props: CartButtonProps) {
   const words = useMemo(() => new Words(props.language), [props.language]);
   const lines = useCart();
   const [open, setOpen] = useState<'cart' | 'area' | null>(props.startOpen ? 'cart' : null);
-  const [areaId, setAreaId] = useState(props.areaId);
+  const options = useMemo(() => deliveryOptions(props.zones), [props.zones]);
+  const [delivery, setDelivery] = useState(() => openingChoice(options, props.delivery));
   // PD-21: the line last removed, and where it was, while it can be put back.
   const [removed, setRemoved] = useState<{ line: CartLine; at: number } | null>(null);
   useEffect(() => {
@@ -99,7 +102,7 @@ export function CartButton(props: CartButtonProps) {
             words={words}
             lines={lines ?? []}
             items={items}
-            areaId={areaId}
+            delivery={delivery}
             shopPhone={props.shopPhone}
             onArea={() => {
               setOpen('area');
@@ -129,15 +132,16 @@ export function CartButton(props: CartButtonProps) {
       ) : null}
       {open === 'area' ? (
         <InShell>
-          <AreaSheet
+          <DeliverySheet
             words={words}
             items={items}
-            areaId={areaId}
+            options={options}
+            chosen={delivery}
             shopPhone={props.shopPhone}
             onClose={backToCart}
-            onSave={(thanaId) => {
-              document.cookie = areaCookieValue(thanaId);
-              setAreaId(thanaId);
+            onSave={(choice) => {
+              document.cookie = deliveryCookieValue(choice);
+              setDelivery(choice);
               setOpen('cart');
             }}
           />
@@ -148,12 +152,12 @@ export function CartButton(props: CartButtonProps) {
 }
 
 /** The drawer itself. It asks for its lines' check each time it opens (one counted call), and again when a quantity
-    or the area changes. */
+    or the choice changes. */
 function CartDrawer({
   words,
   lines,
   items,
-  areaId,
+  delivery,
   shopPhone,
   onArea,
   onRemove,
@@ -162,15 +166,15 @@ function CartDrawer({
   words: Words;
   lines: CartLine[];
   items: EstimateItem[] | null;
-  areaId: number | null;
+  delivery: DeliveryChoice | null;
   shopPhone: string | null;
   onArea: () => void;
   onRemove: (key: string) => void;
   onClose: () => void;
 }) {
-  const answer = useDeliveryEstimate(null, items, areaId);
+  const answer = useDeliveryEstimate(null, items, delivery);
   const estimate = items === null ? null : answer;
-  const areaSet = areaId !== null;
+  const areaSet = delivery !== null;
   const cart = checkCart(lines, estimate);
   if (lines.length === 0) {
     return (
