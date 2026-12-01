@@ -10,6 +10,7 @@ import { P88_SHOPS_PAIRS } from './compare-p88-shops';
 import { LIVE_CHAT_PAIRS } from './compare-live-chat';
 import { CREATED_SHOP_PAIRS } from './compare-created-shops';
 import { TUTORIAL_PAIRS } from './compare-tutorials';
+import { VISIT_PAIRS } from './compare-visits';
 import { retiringCouriers } from './support/courier-mock';
 import { phase7Changes, phase7RateHistory, phase7Rates } from './support/notice-mock';
 import {
@@ -938,6 +939,8 @@ const PAIRS: Pair[] = [
   ...LIVE_CHAT_PAIRS,
   ...TUTORIAL_PAIRS,
   ...CREATED_SHOP_PAIRS,
+  // VISIT-COUNTER-PLAN VC-10: the shop list's visits and a shop's visits card.
+  ...VISIT_PAIRS,
 ];
 
 const DEVICES: Device[] = ['phone', 'desktop', 'tablet'];

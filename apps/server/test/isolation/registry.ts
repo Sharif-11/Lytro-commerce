@@ -18,6 +18,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'GET /me':
     'naming a shop the person does not belong to answers 404; summary shows only the named shop',
   'GET /me/identities': 'lists only the session account identities',
+  // VISIT-COUNTER-PLAN §4, checked in test/visits.e2e.spec.ts: the marker names the shop the call names only, and on
+  // another shop it is a visit like any other.
+  'GET /me/open-marker': "marks the named shop's own link only; another shop counts the visit",
   'POST /me/identities/code': 'code is sent to the session account only',
   'POST /me/identities/verify':
     'adds an identity to the session account only; a held identity is refused',
@@ -301,6 +304,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // OPERATOR-CREATED-SHOPS-PLAN CS-11, checked in test/created-shops.e2e.spec.ts: counts an opening of the key's own
   // shop only, and nothing for a shop Lytro did not create.
   'POST /public/shop/opened': "counts an opening of the key's own shop only",
+  // VISIT-COUNTER-PLAN VC-1, checked in test/visits.e2e.spec.ts: a view counts for the key's own shop only; a member or
+  // link marker of another shop doesn't keep it out.
+  'POST /public/shop/visits': "counts a view of the key's own shop only",
   // Phase 3 Slice 9a, checked in test/public-catalogue.e2e.spec.ts: the catalogue of the key's shop only.
   'GET /public/catalogue/version': "the key's own shop's version only",
   'GET /public/catalogue/products': "lists and searches only the key's own shop's active products",

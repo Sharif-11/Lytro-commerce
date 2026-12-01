@@ -675,6 +675,10 @@ export enum QueueName {
   // TENANT-DASHBOARD-DESIGN §7.49, OPERATOR-CONSOLE-DESIGN §10h: each night, the tutorial files replaced or removed
   // 7 days ago deleted from the public media bucket.
   TutorialFilesTick = 'tutorial_files_tick',
+  // VISIT-COUNTER-PLAN VC-5: each hour, the storefront visits counted in Redis written to the daily figures; each night,
+  // the figures past their 90 days removed.
+  VisitFlushTick = 'visit_flush_tick',
+  VisitPurgeTick = 'visit_purge_tick',
 }
 
 // Who performed the action (AUD-02). `system` is the platform itself (a scheduled job); `platform_support` is an

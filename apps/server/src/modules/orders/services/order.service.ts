@@ -652,6 +652,11 @@ export class OrderService {
     ) as Record<OrderStatus, number>;
   }
 
+  /** VISIT-COUNTER-PLAN VC-10: the orders placed since the moment, beside the shop's visits on the console's card. */
+  countPlacedSince(tenantId: string, since: Date): Promise<number> {
+    return this.store.run(tenantId, (tx) => this.store.countPlacedSince(tx, tenantId, since));
+  }
+
   async list(tenantId: string, query: OrderListQuery): Promise<OrderPage> {
     const from = query.dateFrom !== undefined ? dhakaDayStart(query.dateFrom) : null;
     const before =

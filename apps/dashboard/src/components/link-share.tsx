@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { withShareTag } from '@lytronix/validators';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/classes';
@@ -48,7 +49,7 @@ export function LinkShare({
             tone="outline"
             size="xs"
             onClick={() => {
-              void copy(url).then((ok) => {
+              void copy(withShareTag(url, 'copy')).then((ok) => {
                 if (ok) onShared?.();
               });
             }}
@@ -61,9 +62,9 @@ export function LinkShare({
       <div className="flex flex-wrap gap-2">
         {share(
           t('facebook'),
-          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(withShareTag(url, 'fb'))}`,
         )}
-        {share(t('whatsapp'), `https://wa.me/?text=${encodeURIComponent(url)}`)}
+        {share(t('whatsapp'), `https://wa.me/?text=${encodeURIComponent(withShareTag(url, 'wa'))}`)}
       </div>
     </>
   );

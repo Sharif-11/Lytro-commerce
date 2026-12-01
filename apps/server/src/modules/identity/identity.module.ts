@@ -1,4 +1,5 @@
 import { EdgeCacheModule } from '../shared/edge-cache/edge-cache.module';
+import { VisitsModule } from '../visits/visits.module';
 import { DrizzleCreatedShopGate } from '../../database/adapters/created-shops.adapter';
 import { SetupController } from './controllers/setup.controller';
 import { HandoverSteps } from './services/handover-steps';
@@ -120,6 +121,8 @@ import {
     BillingModule,
     // OPERATOR-CREATED-SHOPS-PLAN CS-9, CS-10: the seller's first sign-in drops the shop's kept pages.
     EdgeCacheModule,
+    // VISIT-COUNTER-PLAN §4: /me sets the browser's member marker.
+    VisitsModule,
   ],
   controllers: [
     AuthController,

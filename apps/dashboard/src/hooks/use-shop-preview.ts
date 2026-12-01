@@ -1,3 +1,4 @@
+import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopAddress } from '@/hooks/use-shop-address';
 
 /**
@@ -7,5 +8,6 @@ import { useShopAddress } from '@/hooks/use-shop-address';
  */
 export function useShopPreview(): { href: string } {
   const { url } = useShopAddress();
-  return { href: url };
+  // VISIT-COUNTER-PLAN §4: the seller opening their own shop carries the marker, so the visit isn't counted.
+  return { href: useOwnVisitLink(url) ?? url };
 }

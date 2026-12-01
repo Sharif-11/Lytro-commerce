@@ -18,7 +18,12 @@ import {
   type MetaBrowserEventInput,
   metaBrowserEventSchema,
   publicShopQuerySchema,
+  visitBeaconSchema,
+  type VisitBeaconInput,
 } from '@lytronix/validators';
+import { ClientIp } from '../../../common/client-ip';
+import { StorefrontShopper } from '../../../common/storefront-shopper';
+import { VisitCounter, type VisitAnswer } from '../../visits/services/visit-counter';
 import { liveBrandSchema } from '../../../common/dto/brand.dto';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 import { publicStorefrontSchema } from '../../../common/dto/storefront.dto';
@@ -97,6 +102,10 @@ const publicShopViewSchema = z.object({
   extraDeliveryChargePerKg: z.string(),
 });
 export class PublicShopViewDto extends createZodDto(publicShopViewSchema) {}
+export class VisitBeaconDto extends createZodDto(visitBeaconSchema) {}
+export class VisitAnswerDto extends createZodDto(
+  z.object({ counted: z.boolean(), self: z.boolean() }),
+) {}
 export class PublicShopQueryDto extends createZodDto(publicShopQuerySchema) {}
 
 // D3-1, API-07: the public API's first route: which shop a public key belongs to. The catalogue's routes sit behind the
@@ -115,6 +124,9 @@ export class PublicShopController {
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
     @Inject(MetaShopEvents) private readonly metaEvents: MetaShopEvents,
+    @Inject(VisitCounter) private readonly visits: VisitCounter,
+    @Inject(StorefrontShopper) private readonly shoppers: StorefrontShopper,
+    @Inject(ClientIp) private readonly clientIp: ClientIp,
   ) {}
 
   @Get()
@@ -201,6 +213,33 @@ export class PublicShopController {
       await this.metaEvents.copy(shop.row.id, body, this.metaEvents.shopperOf(request));
     }
     return { ok: true };
+  }
+
+  @Post('visits')
+  @HttpCode(200)
+  @ServedWhilePaused()
+  @ResponseMessage('Success')
+  @ApiOperation({
+    summary:
+      "Counts one page view of the shop's storefront, or one Facebook preview of it, as its own server tells it; never a database write, and nothing about the shopper kept (VISIT-COUNTER-PLAN VC-1 to VC-9)",
+  })
+  @ZodResponse({ type: VisitAnswerDto })
+  visit(
+    @Body(new ZodValidationPipe(VisitBeaconDto.schema)) body: VisitBeaconInput,
+    @Req() request: PublicApiRequest,
+  ): Promise<VisitAnswer> {
+    const shop = request.apiShop;
+    if (!shop) throw new Error('the public key guard names the shop');
+    // Only the storefront's own server vouches for a shopper: any other caller's view isn't counted.
+    return this.visits.count(
+      shop.row.id,
+      body,
+      {
+        visitor: this.shoppers.of(request),
+        address: this.clientIp.resolve(request) ?? 'unknown',
+      },
+      new Date(),
+    );
   }
 
   @Post('opened')

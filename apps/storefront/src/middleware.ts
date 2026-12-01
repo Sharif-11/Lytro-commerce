@@ -1,12 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isFacebookPreviewer } from '@lytronix/validators';
 import { STOREFRONT_BUILD_ID } from '@/lib/app/build-id';
-import { EdgeCachePolicy, type EdgeRequest } from '@/lib/edge/edge-cache';
+import {
+  EDGE_HOST_HEADER,
+  EDGE_RENDER_HEADER,
+  EdgeCachePolicy,
+  type EdgeRequest,
+} from '@/lib/edge/edge-cache';
 import { EdgeRenderer } from '@/lib/edge/edge-renderer';
 import { PageKeepPolicy } from '@/lib/edge/page-keep';
 import { figuresLine, PageServer } from '@/lib/edge/page-server';
 import { connectPageCache, RedisPageStore } from '@/lib/edge/page-store';
 import { StorefrontEnvironment } from '@/lib/env';
 import { PREVIEW_PATH, STOREFRONT_PATH_HEADER, STOREFRONT_QUERY_HEADER } from '@/lib/request-path';
+import { DIRECT, VISIT_PATH, type VisitBeaconBody } from '@/lib/visits/visit-beacon';
 
 // Puts each request's path and query where the pages can read them (lib/request-path.ts). A page every shopper of its
 // shop sees alike is drawn once more inside the storefront instead (lib/edge): kept in the storefront's Redis and
@@ -30,7 +37,34 @@ if (pages !== null) {
   }, 60_000).unref();
 }
 
+/**
+ * VISIT-COUNTER-PLAN VC-7: Facebook fetching a page's preview -- someone pasted its link into Facebook or Messenger -- is
+ * counted as "shared on Facebook". It runs no script, so the storefront tells its own visit route here, on the side,
+ * before any copy answers it; the page is never held up for it. A copy Cloudflare answers never reaches this.
+ */
+function countPreview(request: NextRequest, host: string): void {
+  const path = request.nextUrl.pathname;
+  if (request.method !== 'GET' || path.includes('.') || path === PREVIEW_PATH) return;
+  const headers = new Headers({
+    'content-type': 'application/json',
+    'user-agent': request.headers.get('user-agent') ?? '',
+    [EDGE_RENDER_HEADER]: '1',
+    [EDGE_HOST_HEADER]: host,
+  });
+  const address = request.headers.get(env.clientIpHeader);
+  if (address !== null) headers.set(env.clientIpHeader, address);
+  const body: VisitBeaconBody = { path, signals: DIRECT, preview: true };
+  void fetch(`${env.selfUrl}${VISIT_PATH}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  }).catch(() => undefined);
+}
+
 export async function middleware(request: NextRequest): Promise<Response> {
+  if (isFacebookPreviewer(request.headers.get('user-agent'))) {
+    countPreview(request, (request.headers.get('host') ?? '').toLowerCase());
+  }
   const asked: EdgeRequest = {
     method: request.method,
     host: (request.headers.get('host') ?? '').toLowerCase(),

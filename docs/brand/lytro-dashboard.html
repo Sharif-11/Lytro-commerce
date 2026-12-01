@@ -430,6 +430,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
       <optgroup label="Products · share link and product page (proposal 2026-11-25)"><option value="pl-share-row">Products list · a row opens the product page (pd-detail); its share icon opens the share sheet</option><option value="pl-share-sheet">· the share sheet: the landing link, Copy, Share, See the page; a design link; the shop link</option><option value="pl-share-design">· a design chosen: the link opens with it (?d=)</option><option value="pl-share-copied">· copied (toast)</option><option value="pl-share-paused">· the shop not open yet: the link still shows, with when it opens</option><option value="pl-share-wide">· on a computer</option><option value="pd-detail">Product page · one photo: stock, link, last 30 days, recent orders; Edit, Share, more</option><option value="pd-detail-designs">· several designs: the stock by design and size</option><option value="pd-made">· made to order: no stock counted</option><option value="pd-menu">· the more menu: see in the shop, duplicate, archive, delete</option><option value="pd-delete">· delete: the remove dialog as built</option><option value="pd-archived">· archived: restore or delete for good</option><option value="pd-share">· share from the product page</option><option value="pd-wide">· on a computer</option></optgroup>
       <optgroup label="The install box (proposal 2026-11-26)"><option value="app-first">First landing · Install the app (Chrome on Android)</option><option value="app-first-fb">· inside Facebook on Android: Open in Chrome</option><option value="app-first-ios">· an iPhone, in Safari: Apple's two taps</option><option value="app-first-ios-fb">· an iPhone, inside Facebook</option><option value="app-first-other">· Android before Chrome offers it, or another browser: the menu steps</option><option value="app-home">Home · the same row on top, until installed or closed</option><option value="app-home-fb">· inside Facebook</option></optgroup>
       <optgroup label="Shops Lytro creates (sketch 2026-11-30)"><option value="cs-setup">Setup mode · Products, the bar on every screen</option><option value="cs-setup-refused">· a refused action: a bKash account number (sheet)</option><option value="cs-first">First sign-in · Lytro set this shop up for you</option><option value="cs-first-terms">· terms and your own password</option><option value="cs-first-home">· Home: the shop is yours, orders open</option><option value="cs-bulk-later">Later (phase 2) · many photos, one product card each</option></optgroup>
+      <optgroup label="Shop visits on Home · LATER (sketch 2026-12-01)"><option value="vc-home">Home · people who opened your shop in the last 7 days (LATER)</option><option value="vc-home-none">· nobody yet: share a link</option></optgroup>
       <optgroup label="Live chat with Lytro (sketch 2026-11-27)"><option value="lc-home-peek">Home · the small chat button, first 5 seconds</option><option value="lc-home-gone">· after it slides away</option><option value="lc-menu">Menu · the button, always there</option><option value="lc-unread-any">Any screen (orders) · Lytro replied: the button with a count and a sound</option><option value="lc-chat">The chat · names in two colours, a photo, a deleted photo, 7 days</option><option value="lc-offhours">· outside hours: when we answer, and WhatsApp</option><option value="lc-busy">· 10 minutes unanswered: the busy line</option><option value="lc-ai">· an AI answer, labelled, and Talk to a person</option><option value="lc-chat-desktop">· on a computer: the side panel (switch to Computer)</option><option value="lc-sound">Notifications · chat sound beside the bell's</option></optgroup>
       <optgroup label="In-app tutorial videos (sketch 2026-11-27)"><option value="tv-products-empty">Products · no products yet: the row for part 3 (adding a product)</option><option value="tv-products">· with products</option><option value="tv-quick-add">Quick add · the row for part 3</option><option value="tv-categories">Categories · the row for part 2</option><option value="tv-shopdetails">Shop details · part 1 on top, part 4 in the shop link card</option><option value="tv-delivery">Delivery · the row for part 1</option><option value="tv-share-sheet">Share sheet · part 4 inside it</option><option value="tv-meta">Ads and feed · one card, parts 5 and 6a (6b hidden until set)</option><option value="tv-couriers">Couriers · the row for part 7</option><option value="tv-dismissed">· Don’t show again (toast)</option><option value="tv-player">The player · full screen, 9:16, inside the app</option><option value="tv-player-end">· at the end: watch again, next video</option><option value="tv-menu">Menu · the Tutorials row</option><option value="tv-list">Menu › Tutorials · the series in order</option></optgroup><optgroup label="Home · the first four videos for a new seller (sketch 2026-11-27)"><option value="tv-first-landing">First landing (quick add) · install row, welcome, the row for part 3</option><option value="tv-home-new">Home · first visit: the videos head the set-up card, nothing watched</option><option value="tv-home-half">· two of four watched</option><option value="tv-home-done">· all four watched: one line with All tutorials</option><option value="tv-home-dismissed">· Don’t show again (toast)</option></optgroup>
       <optgroup label="Onboarding ease (sketch 2026-11-30)"><option value="oe-signin">1 Sign-in · the code screen without the cost note</option><option value="oe-create">2 Create shop · the shop name and your name, no link field</option><option value="oe-password">3 Password · or পরে করব</option><option value="oe-first">4 First landing · the product form, the shop link in bold, install</option><option value="oe-more">5 · আরও সেটিংস open: the stock moved here</option><option value="oe-saved">6 · first product saved: install pushed again</option><option value="oe-home">7 Home · the link, আপনার শপ আপনার মতো সাজান, install, samples</option><option value="oe-samples-remove">8 · remove the samples (sheet)</option><option value="oe-products">9 Products · the samples note</option><option value="oe-edit">15 Edit · the same short form, filled (sizes, three designs)</option><option value="oe-pd">10 Product page · mobile-first (one column; photo, price, stock and link first; stock as rows)</option><option value="oe-edit-more">16 · আরও সেটিংস on edit: stock, options and prices, offers, add-ons, combos</option><option value="oe-book">17 Order · booking Pathao: the area picked here</option></optgroup>
@@ -12016,6 +12017,55 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cs-bf{display:flex;justify-content:flex-end;margin-top:12px}
 </style>`);
 /* ---------- end of shops Lytro creates (sketch) ---------- */
+/* ---------- Shop visits on Home: LATER (sketch, 2026-12-01; docs/VISIT-COUNTER-PLAN.md VC-11) ----------
+   The console shows visits first (vc-* in lytro-operator.html). This card is the seller's own view of the same numbers,
+   sketched only: the owner decides whether and when. Different people over the last 7 days, page views, the main
+   source, the most viewed product; the seller's own visits are never in it. */
+const VC_WEEK = [['বুধ', 'Wed', 17], ['বৃহ', 'Thu', 26], ['শুক্র', 'Fri', 11], ['শনি', 'Sat', 19], ['রবি', 'Sun', 24], ['সোম', 'Mon', 15], ['আজ', 'Today', 21]];
+const vcHomeCard = (none) => {
+  const later = `<span class="vch-later">${L('পরে', 'LATER')}</span>`;
+  if (none) return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে এখনো কেউ আপনার শপ দেখেনি', 'Nobody has opened your shop in the last 7 days')}</b><span>${L('ফেসবুক পেজে একটা প্রোডাক্টের লিংক পোস্ট করুন, যারা দেখবে এখানে তাদের সংখ্যা আসবে।', 'Post a product’s link on your Facebook page; the people who open it show up here.')}</span></div></div>
+    <div class="vch-act">${btn('p', `${ic('share', 18)}${L('লিংক শেয়ার করুন', 'Share a link')}`)}</div></div>`;
+  const max = Math.max(...VC_WEEK.map((d) => d[2]));
+  const bars = VC_WEEK.map(([bn, en, n], i) => `<span class="vch-col ${i === 6 ? 'today' : ''}"><i style="height:${Math.round((n / max) * 100)}%"></i><em>${L(bn, en)}</em></span>`).join('');
+  return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে আপনার শপ দেখেছে <span class="num">96</span> জন', '<span class="num">96</span> people opened your shop in the last 7 days')}</b><span>${L('133 বার পেজ দেখা · বেশিরভাগ ফেসবুক থেকে', '133 page views · mostly from Facebook')}</span></div></div>
+    <div class="vch-bars">${bars}</div>
+    <div class="vch-row">${ic('trend', 16)}<span>${L('সবচেয়ে বেশি দেখা: <b>চিকনকারি কুর্তি</b> · 38 বার', 'Most viewed: <b>চিকনকারি কুর্তি</b> · 38 times')}</span></div>
+    <div class="vch-foot">${L('একজন 7 দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once in the 7 days. Your own and your staff’s visits are not counted.')}</div></div>`;
+};
+const vcHomeNote = () => csNote(L('পরে, এখন বানানো হবে না (VC-11): আগে কনসোলে ভিজিট দেখা। এই কার্ড Home-এ “আপনার শপের লিংক”-এর ঠিক উপরে বসবে, লিংক শেয়ারের পাশেই তার ফল; মালিক ঠিক করবেন কবে।', 'LATER, not built now (VC-11): the console shows visits first. This card would sit on Home right above “Your shop link”, the result next to the sharing; the owner decides when.'));
+// The card goes right above the shop-link card; the sketch note goes first.
+const vcOnHome = (self, none) => {
+  const h = SCREENS.home.render.call(self);
+  const at = h.indexOf(`>${t('shopLink')}<`);
+  const card = at < 0 ? -1 : h.lastIndexOf('<div class="card', at);
+  if (card < 0) throw new Error('Visit counter: the shop-link card was not found on Home');
+  return vcHomeNote() + h.slice(0, card) + vcHomeCard(none) + h.slice(card);
+};
+SCREENS['vc-home'] = { ...SCREENS.home, render() { return vcOnHome(this, false); } };
+SCREENS['vc-home-none'] = { ...SCREENS.home, render() { return vcOnHome(this, true); } };
+document.head.insertAdjacentHTML('beforeend', `<style>
+.vch{position:relative;display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.vch-later{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#7c2d12;border:1px dashed #b45309}
+.vch-top{display:flex;gap:12px;align-items:flex-start;padding-right:56px}
+.vch-ic{width:40px;height:40px;border-radius:12px;background:var(--primary-soft, #effaf8);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}
+.vch-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vch-tt b{font-size:16px;line-height:1.35}
+.vch-tt span{font-size:14px;color:var(--n700)}
+.vch-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:84px;align-items:end}
+.vch-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.vch-col i{display:block;width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:var(--teal-300, #7fdcd3)}
+.vch-col.today i{background:var(--primary)}
+.vch-col em{font-style:normal;font-size:12px;color:var(--n700)}
+.vch-col.today em{font-weight:700;color:var(--ink, #10201f)}
+.vch-row{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink, #10201f)}
+.vch-row svg.i{color:var(--primary)}
+.vch-foot{font-size:13px;color:var(--n700);border-top:1px solid var(--line);padding-top:10px}
+.vch-act{display:flex}
+.vch-act .btn{display:inline-flex;align-items:center;gap:8px}
+</style>`);
+(function initVc() { const h = location.hash.replace('#', ''); if (h && h.startsWith('vc-') && SCREENS[h] && h !== ST.screen) { ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
+/* ---------- end of shop visits on Home (sketch, LATER) ---------- */
 </script>
 </body>
 </html>

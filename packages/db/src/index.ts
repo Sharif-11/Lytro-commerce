@@ -166,6 +166,12 @@ export {
 } from './repositories/platform/meta-order-matches.repository';
 export { ShopReadinessRepository } from './repositories/platform/shop-readiness.repository';
 export {
+  ShopVisitRepository,
+  type ShopVisitDayAdd,
+  type ShopVisitDayRow,
+  type ShopVisitSpan,
+} from './repositories/platform/shop-visits.repository';
+export {
   MediaCostRepository,
   type MediaCostAlertRow,
   type MediaCostDayRow,

@@ -32,6 +32,8 @@ export interface OpenShop {
     opens: number;
     /** MO-1: the browser events passed on for the server to copy. */
     metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
+    /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told the server of. */
+    visits: Record<string, unknown>[];
   }>;
   /** Slice 9.10: what the server refuses from now on; none lifts every refusal. */
   refuse: (refusals: Refusal[]) => Promise<void>;
@@ -71,6 +73,7 @@ export async function openShop(
           listRequests: string[];
           opens: number;
           metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
+          visits: Record<string, unknown>[];
         };
       };
       return body.data;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Permission, TutorialScreen } from '@lytronix/validators';
+import { Permission, TutorialScreen, withShareTag } from '@lytronix/validators';
 import { useMarkLinkShared } from '@/api/home';
 import {
   LOOK_TAB,
@@ -361,9 +361,9 @@ function NoOrders({ mayEnter }: { mayEnter: boolean }): React.JSX.Element {
   const share = async (): Promise<void> => {
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({ url });
+        await navigator.share({ url: withShareTag(url, 'copy') });
       } else {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(withShareTag(url, 'copy'));
         showToast(t('copied'));
       }
       shared.mutate();

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { withShareTag } from '@lytronix/validators';
 import { useMarkLinkShared } from '@/api/home';
 import { Icon } from '@/components/icon';
 import { InstallRow } from '@/components/install-row';
@@ -33,7 +34,8 @@ export function OwnShopLinkCard({ id }: { id?: string }): React.JSX.Element {
           tone="outline"
           size="sm"
           onClick={() => {
-            void copy(url).then((ok) => {
+            // VISIT-COUNTER-PLAN §5: a copied link carries Lytro's copy tag.
+            void copy(withShareTag(url, 'copy')).then((ok) => {
               if (!ok) return;
               showToast(shell('copied'));
               shared.mutate();

@@ -102,7 +102,10 @@ test('heads Home with the link in bold; a copy records the link as shared', asyn
   await card.getByRole('button', { name: 'কপি' }).click();
   await shared;
   await expect(page.getByText('কপি হয়েছে')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://megh.lytro.app');
+  // VISIT-COUNTER-PLAN §5: a copied link carries Lytro's copy tag.
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'https://megh.lytro.app/?s=copy',
+  );
   const see = card.getByRole('link', { name: 'শপটা দেখুন' });
   await expect(see).toHaveAttribute('href', 'https://megh.lytro.app');
   await expect(see).toHaveAttribute('target', '_blank');

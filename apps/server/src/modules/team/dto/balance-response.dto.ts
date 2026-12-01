@@ -94,6 +94,13 @@ export const tenantSummarySchema = z.object({
   periodEnd: dateField().nullable(),
   // D8-24: the owner's phone, so a search by it shows which shop matched.
   ownerPhone: z.string().nullable(),
+  // VISIT-COUNTER-PLAN VC-10: the last 7 days' page views, different people, Facebook previews and the last visit.
+  visits: z.object({
+    views: z.number(),
+    people: z.number(),
+    previews: z.number(),
+    lastVisitAt: dateField().nullable(),
+  }),
 });
 export class TenantSummaryDto extends createZodDto(tenantSummarySchema) {}
 

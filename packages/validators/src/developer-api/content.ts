@@ -335,6 +335,25 @@ export const DOC_ROUTES: readonly DocRoute[] = [
     data: { ok: true },
   },
   {
+    // VISIT-COUNTER-PLAN VC-1: the storefront's own count of a page view; counted only with the storefront's secret.
+    id: 'shop-visits',
+    g: 'shop',
+    m: 'POST',
+    p: '/shop/visits',
+    internal: true,
+    what: [
+      'Lytro স্টোরফ্রন্টের একটা পেজ দেখা গোনে, শুধু স্টোরফ্রন্টের নিজের সার্ভার থেকে এলে। আপনার সাইটে এটা লাগবে না।',
+      "Counts one page view of the Lytro storefront, only when the storefront's own server tells it. Your site never needs it.",
+    ],
+    params: [
+      P('pageKind', 'body', 'string', true, 'পেজের ধরন।', 'The kind of page.'),
+      P('channel', 'body', 'string', true, 'ভিজিট কোথা থেকে এসেছে।', 'Where the visit came from.'),
+    ],
+    body: { pageKind: 'landing', channel: 'facebook' },
+    ok: ['সফল হয়েছে', 'Success'],
+    data: { counted: false, self: false },
+  },
+  {
     id: 'products',
     g: 'catalogue',
     m: 'GET',

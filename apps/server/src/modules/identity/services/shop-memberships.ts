@@ -52,22 +52,33 @@ export class ShopMemberships {
 
   /** Every shop the person may open, for the shop picker: their own first, then the one they work in. */
   async list(session: SessionRecord): Promise<ShopListing[]> {
+    return (await this.shopsOf(session)).map(({ tenant, role }) => this.listing(tenant, role));
+  }
+
+  /** VISIT-COUNTER-PLAN §4: the shops the person belongs to, by ID, for the browser's member marker. */
+  async tenantIdsOf(session: SessionRecord): Promise<string[]> {
+    return (await this.shopsOf(session)).map(({ tenant }) => tenant.id);
+  }
+
+  private async shopsOf(
+    session: SessionRecord,
+  ): Promise<{ tenant: TenantSummary; role: ShopListing['role'] }[]> {
     if (isStaffSignIn(session)) {
       const tenant = session.tenantId ? await this.summaries.findById(session.tenantId) : null;
-      return tenant ? [this.listing(tenant, 'staff')] : [];
+      return tenant ? [{ tenant, role: 'staff' }] : [];
     }
     const owned = await this.gateway.run((tx) =>
       this.gateway.findOwnedTenant(tx, session.subscriberId),
     );
     const staffShop = await this.staff.staffShopOf(session.subscriberId);
-    const listings: ShopListing[] = [];
+    const shops: { tenant: TenantSummary; role: ShopListing['role'] }[] = [];
     const ownedSummary = owned ? await this.summaries.findById(owned.id) : null;
-    if (ownedSummary) listings.push(this.listing(ownedSummary, 'owner'));
+    if (ownedSummary) shops.push({ tenant: ownedSummary, role: 'owner' });
     const staffSummary = staffShop?.active
       ? await this.summaries.findById(staffShop.tenantId)
       : null;
-    if (staffSummary) listings.push(this.listing(staffSummary, 'staff'));
-    return listings;
+    if (staffSummary) shops.push({ tenant: staffSummary, role: 'staff' });
+    return shops;
   }
 
   private async check(

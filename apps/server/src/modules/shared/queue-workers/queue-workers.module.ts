@@ -50,6 +50,8 @@ import { PaymentEvidenceModule } from '../../payment-evidence/payment-evidence.m
 import { LiveChatModule } from '../../live-chat/live-chat.module';
 import { TutorialsModule } from '../../tutorials/tutorials.module';
 import { TutorialFilesTickWorker } from './services/tutorial-files-tick-worker';
+import { VisitFlushTickWorker } from './services/visit-flush-tick-worker';
+import { VisitsModule } from '../../visits/visits.module';
 import { FraudCheckWorker } from './services/fraud-check-worker';
 import { PackAutoBuyWorker } from './services/pack-auto-buy-worker';
 import { UsageNoticeWorker } from './services/usage-notice-worker';
@@ -105,6 +107,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     PaymentEvidenceModule,
     LiveChatModule,
     TutorialsModule,
+    // VISIT-COUNTER-PLAN VC-5: the hourly flush.
+    VisitsModule,
     NotificationsModule,
     NoticesModule,
     ReconciliationModule,
@@ -148,6 +152,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     EvidenceSweepWorker,
     ChatTickWorker,
     TutorialFilesTickWorker,
+    VisitFlushTickWorker,
     ReconciliationTickWorker,
     RawMessagePurgeTickWorker,
     NotificationPurgeTickWorker,
