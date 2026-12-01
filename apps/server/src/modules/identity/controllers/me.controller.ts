@@ -25,6 +25,7 @@ import { MailService } from '../../shared/mail/services/mail.service';
 import { StaffService } from '../../staff/services/staff.service';
 import { IdentitiesService } from '../services/identities.service';
 import { HandoverSteps } from '../services/handover-steps';
+import { SellerAppVersion } from '../services/seller-app-version';
 import { ShopMemberships, type ShopListing } from '../services/shop-memberships';
 import { isStaffSignIn } from '../services/staff-sign-in';
 import { TenantService } from '../../tenancy/services/tenant.service';
@@ -88,6 +89,11 @@ export interface MeResponse {
   language: 'bn' | 'en' | null;
   /** NTF-06 (Slice 7.3's read): Lytro stopped emailing the owner's address, for the dashboard's banner. */
   emailBounced: boolean;
+  /**
+   * SELLER-APP-PLAN SA-16: the oldest seller app version the server still serves, as 1.2.3. The app asks /me at start, and
+   * an older copy shows only its Update screen. The web dashboard reads nothing here.
+   */
+  sellerApp: { minVersion: string };
 }
 
 /** PAYG-FAIR-USE-PLAN: fair use as the dashboard reads it. */
@@ -140,6 +146,7 @@ export class MeController {
     @Inject(MailService) private readonly mail: MailService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(RateService) private readonly rates: RateService,
+    @Inject(SellerAppVersion) private readonly sellerApp: SellerAppVersion,
   ) {}
 
   @Get()
@@ -209,6 +216,7 @@ export class MeController {
       needsPhone,
       language: tenant === null ? null : await this.staff.languageOf(tenant, userId),
       emailBounced: tenant !== null && isOwner ? await this.ownerEmailStopped(tenant.id) : false,
+      sellerApp: { minVersion: await this.sellerApp.lowest() },
     };
   }
 

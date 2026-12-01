@@ -18,6 +18,7 @@ design; this is the procedure.
 | `scripts/make-env.sh`                                            | The server's settings and secrets, written once                                                                                                                                                        |
 | `scripts/lytro-ssh`                                              | The one command GitHub's deploy key may run on the server                                                                                                                                              |
 | `scripts/deploy.sh`                                              | One deploy: pull, dump, migrate, replace each process in turn                                                                                                                                          |
+| `scripts/firebase-key.sh`                                        | Lytro's Firebase key into `firebase.env`, for the seller app's push (SA.1)                                                                                                                             |
 | `scripts/outside-check.sh`                                       | Every host checked from outside, after each deploy                                                                                                                                                     |
 
 ## What you need first
@@ -138,6 +139,23 @@ limits back. RUNBOOKS §14 has what to do while Cloudflare is down.
 The first time the Deploy workflow builds on `main`, GitHub makes the five `lytro-*` packages **private**. Make each
 public, once: your profile → Packages → the package → Package settings → Change visibility → Public. The server pulls
 them without a token. They hold only the public repository's code, never a secret.
+
+### The seller app's push (Firebase, SA.1)
+
+Optional until the seller app ships (SELLER-APP-PLAN SA-8). Without it the server keeps each phone's token and sends
+nothing to phones; the browsers' push goes on as before. The key is a secret: it never goes in a chat or the repository.
+
+1. **Firebase console → Add project** (`Lytro`), then **Add app → Android** with the package `app.lytro.seller` (and
+   `app.lytro.seller.staging` for the staging app, SA-15). Cloud Messaging is on by default.
+2. **Project settings → Service accounts → Generate new private key.** Firebase downloads a JSON file. Copy it to the
+   server yourself (`scp firebase-key.json lytro@<address>:/tmp/`).
+3. **On the server:** `sudo bash /opt/lytro/state/current/scripts/firebase-key.sh /tmp/firebase-key.json`, then
+   `sudo shred -u /tmp/firebase-key.json`. It writes `/opt/lytro/env/firebase.env` and prints nothing of the key.
+4. **Remake `api-1`, `api-2` and `worker`** ("Day to day" below), or deploy again. Each process says once in its log
+   `phone push is off: ...` with a code when it has no key or can't use it (`fcm_key_missing`, `fcm_key_not_base64`,
+   `fcm_key_not_json`, `fcm_key_fields`), and nothing when push is on.
+
+A new key replaces the old the same way (step 2 to 4); delete the old one in Firebase afterwards.
 
 ## 6. The first deploy
 
@@ -294,7 +312,7 @@ only on the server: JSON lines in its journal, kept 14 days (`journalctl CONTAIN
   exit
   ```
   `--wait` returns once each is healthy. The worker reads `server.env` too: for a setting it uses, do the same for
-  `worker`.
+  `worker`. `firebase.env` (the seller app's push) is read by all three.
 - **Rolling back:** re-run an earlier commit's Deploy workflow (Actions → Deploy → that run → Re-run all jobs). It
   deploys that commit's images again. Migrations only ever add, so the older code runs on the newer database.
 - **The dumps before each deploy:** `/opt/lytro/backups/pre-deploy/`, the last five, for a quick rollback on the server.

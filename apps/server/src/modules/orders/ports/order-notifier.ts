@@ -15,6 +15,11 @@ export interface PlacedOrderNotice {
   locked?: { district: { bn: string; en: string } | null; fee: string } | null;
   /** INV-25 (ORDERS-BEYOND-STOCK OB-10): it arrived short of stock, so the notice says so. */
   short?: boolean;
+  /**
+   * SELLER-APP-PLAN SA-31: the photo its first item with one was ordered with (a design's own), as the order list's first
+   * thumbnail is, for the push to show; null when none has a photo. Shown on a locked order too: it names no one.
+   */
+  photo?: string | null;
 }
 
 /**

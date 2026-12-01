@@ -140,6 +140,35 @@ follow the sketch.
    version, the first item's photo on each order in the order list (SA-29), and an optional photo on a push
    message (SA-31). The order-list photo can go first, on its own, so the web's list (SA-30) need not wait for the rest. The owner creates a Firebase project and saves its service-account key in a file that is never opened or
    printed, as with `resend.env`.
+
+   **Built (Slice SA.1, 2026-12-01):**
+   - **Push to phones (SA-8).** A second provider beside web push sends through FCM's HTTP v1 API, signed with the
+     service account's key (Google's OAuth token, kept for its hour). The phone sends `{ kind: "fcm", token, appVersion }`
+     to the browsers' own `POST /push/subscriptions`; check and stop take `{ token }`. Every notice that reaches a
+     browser reaches the phone too, with the same switches, language, urgency and lifetime.
+   - **The token rides on the session, not the shop.** It lives in `control.phone_push_tokens`, tied to the session
+     that signed the app in. So one phone hears every shop its person belongs to, and every way a session ends deletes
+     its token: sign-out, signed out everywhere, a password change, a staff member removed. A revoked session is never
+     pushed to. The same token sent by another session moves to it, so a shared phone follows whoever signed in last. A
+     Lytro setup session can't take one.
+   - **Until Lytro has a Firebase key, phone push is off.** Tokens are still kept, nothing is sent, and the browsers'
+     push is untouched. `deploy/scripts/firebase-key.sh` puts the key in `firebase.env` (deploy/README.md, "The seller
+     app's push").
+   - **The alert (SA-31).** It goes as an FCM notification (title, words, the photo), so Android shows it even when
+     the app isn't running. It is tagged so a newer one replaces it. It is filed in an Android channel per group:
+     `orders`, `payments`, `couriers`, `stock`, `media`, `account`, plus `lytro` for a test or a chat answer. The data
+     (`id`, `url`, `tag`, `kind`, `image`) goes with it. The photo is the first ordered item's that has one, kept on the
+     notification as `image_url`.
+   - **The lowest app version (SA-16).** `GET /me` answers `sellerApp.minVersion`: the platform setting
+     `seller_app_min_version`, seeded `1.0.0`. The operator changes it through the settings route; it has no row on the
+     console's Settings page yet. A signed-out app learns it at sign-in, before it can change anything.
+   - **SA-29 needed nothing.** The order list's `thumbs` (the first three lines' photos) and `items` (#448, OB-20) are
+     the photo and the +N; the web's list (SA-30) already draws them.
+   - **Open for SA.4:**
+     - The app makes the channels.
+     - The sketch's Call and Open buttons on the new-order alert (`sa-push`) need the app to draw its own alert from a
+       data-only message. That is a one-line switch on the server once the app does it.
+     - The console row for the lowest version gets sketched with the app frame (SA.3).
 2. **SA.2 Shared label:** the label's rules move from `apps/dashboard` into a shared package. Nothing changes on screen,
    and the dashboard's compare pairs prove it.
 3. **SA.3 App frame (Wave 0, items 2 and 3):** `apps/seller-app`, its CI (types, lint, unit tests, an Android build),

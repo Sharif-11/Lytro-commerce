@@ -157,6 +157,8 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
     'Live chat messages one person may send in a minute (LC-25).',
   [PlatformSettingKey.TutorialsPlaylistUrl]:
     'The YouTube playlist Menu › Tutorials links to at its end; empty for no link (OPERATOR-CONSOLE-DESIGN §10h).',
+  [PlatformSettingKey.SellerAppMinVersion]:
+    'The oldest seller app version still served, as 1.2.3; an older app shows only its Update screen (SA-16).',
 };
 
 // A positive-int check, the only shape any key needs today; slice 7 extends this map, not a switch, as more
@@ -280,6 +282,7 @@ const VALIDATORS: Record<PlatformSettingKey, (value: unknown) => boolean> = {
   [PlatformSettingKey.ChatPhotoDays]: isPositiveInt,
   [PlatformSettingKey.ChatMessagesPerMinute]: isPositiveInt,
   [PlatformSettingKey.TutorialsPlaylistUrl]: isPlaylistOrCleared,
+  [PlatformSettingKey.SellerAppMinVersion]: isAppVersion,
 };
 
 // D8-77: the help line's two hours, each checked against the other.

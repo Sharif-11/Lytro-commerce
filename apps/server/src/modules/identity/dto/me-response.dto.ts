@@ -81,6 +81,8 @@ export const meResponseSchema = z.object({
   // NTF-06 (Slice 7.3's read): the owner's email bounced or marked Lytro's email as spam, so Lytro stopped emailing it --
   // the dashboard's banner asks them to fix it. Always false for staff, who are never emailed notices.
   emailBounced: z.boolean(),
+  // SELLER-APP-PLAN SA-16: the oldest seller app version served, as 1.2.3; an older app shows only its Update screen.
+  sellerApp: z.object({ minVersion: z.string() }),
 });
 export class MeResponseDto extends createZodDto(meResponseSchema) {}
 

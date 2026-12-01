@@ -456,6 +456,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   place: { en: 'Place', bn: 'জায়গা' },
   // A signed link's token, never a field a seller fills.
   preview: null,
+  // SELLER-APP-PLAN SA-8: the push token Firebase gave the seller app on this phone, sent by the app, never typed.
+  token: null,
   productIds: { en: 'Products', bn: 'প্রোডাক্ট' },
   // SB-9: the public product list's filter of products on sale.
   onSale: { en: 'On sale only', bn: 'শুধু ছাড়ের প্রোডাক্ট' },
