@@ -11731,18 +11731,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    The console shows visits first (vc-* in lytro-operator.html). This card is the seller's own view of the same numbers,
    sketched only: the owner decides whether and when. Different people over the last 7 days, page views, the main
    source, the most viewed product; the seller's own visits are never in it. */
-const vcHN = (n) => (LANG === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n));
 const VC_WEEK = [['বুধ', 'Wed', 17], ['বৃহ', 'Thu', 26], ['শুক্র', 'Fri', 11], ['শনি', 'Sat', 19], ['রবি', 'Sun', 24], ['সোম', 'Mon', 15], ['আজ', 'Today', 21]];
 const vcHomeCard = (none) => {
   const later = `<span class="vch-later">${L('পরে', 'LATER')}</span>`;
-  if (none) return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত ৭ দিনে এখনো কেউ আপনার শপ দেখেনি', 'Nobody has opened your shop in the last 7 days')}</b><span>${L('ফেসবুক পেজে একটা প্রোডাক্টের লিংক পোস্ট করুন, যারা দেখবে এখানে তাদের সংখ্যা আসবে।', 'Post a product’s link on your Facebook page; the people who open it show up here.')}</span></div></div>
+  if (none) return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে এখনো কেউ আপনার শপ দেখেনি', 'Nobody has opened your shop in the last 7 days')}</b><span>${L('ফেসবুক পেজে একটা প্রোডাক্টের লিংক পোস্ট করুন, যারা দেখবে এখানে তাদের সংখ্যা আসবে।', 'Post a product’s link on your Facebook page; the people who open it show up here.')}</span></div></div>
     <div class="vch-act">${btn('p', `${ic('share', 18)}${L('লিংক শেয়ার করুন', 'Share a link')}`)}</div></div>`;
   const max = Math.max(...VC_WEEK.map((d) => d[2]));
   const bars = VC_WEEK.map(([bn, en, n], i) => `<span class="vch-col ${i === 6 ? 'today' : ''}"><i style="height:${Math.round((n / max) * 100)}%"></i><em>${L(bn, en)}</em></span>`).join('');
-  return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত ৭ দিনে আপনার শপ দেখেছে <span class="num">৯৬</span> জন', '<span class="num">96</span> people opened your shop in the last 7 days')}</b><span>${L('১৩৩ বার পেজ দেখা · বেশিরভাগ ফেসবুক থেকে', '133 page views · mostly from Facebook')}</span></div></div>
+  return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে আপনার শপ দেখেছে <span class="num">96</span> জন', '<span class="num">96</span> people opened your shop in the last 7 days')}</b><span>${L('133 বার পেজ দেখা · বেশিরভাগ ফেসবুক থেকে', '133 page views · mostly from Facebook')}</span></div></div>
     <div class="vch-bars">${bars}</div>
-    <div class="vch-row">${ic('trend', 16)}<span>${L('সবচেয়ে বেশি দেখা: <b>চিকনকারি কুর্তি</b> · ৩৮ বার', 'Most viewed: <b>চিকনকারি কুর্তি</b> · 38 times')}</span></div>
-    <div class="vch-foot">${L('একজন ৭ দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once in the 7 days. Your own and your staff’s visits are not counted.')}</div></div>`;
+    <div class="vch-row">${ic('trend', 16)}<span>${L('সবচেয়ে বেশি দেখা: <b>চিকনকারি কুর্তি</b> · 38 বার', 'Most viewed: <b>চিকনকারি কুর্তি</b> · 38 times')}</span></div>
+    <div class="vch-foot">${L('একজন 7 দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once in the 7 days. Your own and your staff’s visits are not counted.')}</div></div>`;
 };
 const vcHomeNote = () => csNote(L('পরে, এখন বানানো হবে না (VC-11): আগে কনসোলে ভিজিট দেখা। এই কার্ড Home-এ “আপনার শপের লিংক”-এর ঠিক উপরে বসবে, লিংক শেয়ারের পাশেই তার ফল; মালিক ঠিক করবেন কবে।', 'LATER, not built now (VC-11): the console shows visits first. This card would sit on Home right above “Your shop link”, the result next to the sharing; the owner decides when.'));
 // The card goes right above the shop-link card; the sketch note goes first.

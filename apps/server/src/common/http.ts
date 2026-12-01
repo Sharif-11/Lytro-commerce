@@ -5,7 +5,7 @@ export interface HttpRequest {
 }
 
 export interface HttpResponse {
-  setHeader(name: string, value: string): unknown;
+  setHeader(name: string, value: string | string[]): unknown;
 }
 
 export function headerValue(value: string | string[] | undefined): string | undefined {

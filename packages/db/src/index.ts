@@ -156,6 +156,12 @@ export {
 } from './repositories/platform/tutorial.repository';
 export { PlatformAdEventRepository } from './repositories/platform/platform-ad-events.repository';
 export {
+  ShopVisitRepository,
+  type ShopVisitDayAdd,
+  type ShopVisitDayRow,
+  type ShopVisitSpan,
+} from './repositories/platform/shop-visits.repository';
+export {
   MediaCostRepository,
   type MediaCostAlertRow,
   type MediaCostDayRow,

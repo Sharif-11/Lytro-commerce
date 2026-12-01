@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { TenantState, dateField } from '@lytronix/validators';
+import { TenantState, VISIT_CHANNELS, VISIT_PAGE_KINDS, dateField } from '@lytronix/validators';
 import { shopAddonsSchema } from './addons-response.dto';
 
 // OPERATOR-CONSOLE-DESIGN §15: what the console's screens read that the older operator routes do not carry.
@@ -23,6 +23,32 @@ export const operatorShopSchema = z.object({
   newShopCap: z.object({ set: z.boolean().nullable(), holds: z.boolean() }),
 });
 export class OperatorShopDto extends createZodDto(operatorShopSchema) {}
+
+// VISIT-COUNTER-PLAN VC-10: a shop's visits card -- its last 14 days, today's live.
+const countsOf = <T extends readonly [string, ...string[]]>(names: T) =>
+  z.object(
+    Object.fromEntries(names.map((name) => [name, z.number()])) as Record<T[number], z.ZodNumber>,
+  );
+export const operatorShopVisitsSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  days: z.array(z.object({ day: z.string(), views: z.number(), people: z.number() })),
+  views: z.number(),
+  people: z.number(),
+  orders: z.number(),
+  lastVisitAt: dateField().nullable(),
+  previews: z.number(),
+  lastPreviewAt: dateField().nullable(),
+  channels: countsOf(VISIT_CHANNELS),
+  kinds: countsOf(VISIT_PAGE_KINDS),
+  products: z.array(
+    z.object({ productId: z.string(), name: z.string().nullable(), views: z.number() }),
+  ),
+});
+export class OperatorShopVisitsDto extends createZodDto(operatorShopVisitsSchema) {}
+
+// VISIT-COUNTER-PLAN §4: the one-time marker the console's "open the shop" links carry.
+export class OpenMarkerDto extends createZodDto(z.object({ marker: z.string() })) {}
 
 // The console's view of a shop's add-ons doesn't count an allowance's uses (Slice 7.7's usesLeft is the shop's own).
 const operatorShopAddonSchema = shopAddonsSchema.shape.addons.element

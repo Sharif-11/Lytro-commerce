@@ -1100,6 +1100,13 @@
       "when": 1796050260911,
       "tag": "0157_operator_created_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1796143002490,
+      "tag": "0158_shop_visits",
+      "breakpoints": true
     }
   ]
 }

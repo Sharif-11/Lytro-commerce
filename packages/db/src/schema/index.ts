@@ -74,6 +74,7 @@ export * from './control/addons';
 export * from './control/request-errors';
 export * from './control/live-chat';
 export * from './control/shop-days';
+export * from './control/shop-visits';
 export * from './control/media-costs';
 export * from './control/platform-ad-events';
 export * from './control/payment-method-types';

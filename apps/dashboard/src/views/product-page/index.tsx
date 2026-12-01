@@ -7,6 +7,7 @@ import {
   SalesBucket,
   StockState,
   StockTracking,
+  withShareTag,
 } from '@lytronix/validators';
 import { formatTakaExact } from '@lytronix/ui';
 import { ApiClientError } from '@lytronix/api-client';
@@ -25,6 +26,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { StatusTag } from '@/components/ui/status-tag';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useErrorText } from '@/hooks/use-error-text';
+import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { todayInputValue } from '@/lib/dates';
 import { linkOf } from '@/lib/product-link';
@@ -112,6 +114,8 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
   };
   const shown = linkOf(host, product, null);
   const url = `https://${shown}`;
+  // VISIT-COUNTER-PLAN §4, §5: opening it carries the seller's marker; a copy, Lytro's copy tag.
+  const openUrl = useOwnVisitLink(url) ?? url;
   const share = (): void => {
     setMenu(false);
     setSharing(true);
@@ -162,7 +166,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
       {mayManage ? (
         <div className="hidden justify-end gap-2 lg:flex">
           <a
-            href={url}
+            href={openUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={`${buttonClass('outline', 'md')} no-underline`}
@@ -329,7 +333,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
                 tone="outline"
                 size="sm"
                 onClick={() => {
-                  void copy(url).then((ok) => {
+                  void copy(withShareTag(url, 'copy')).then((ok) => {
                     if (ok) showToast(t('qsCopiedToast'));
                   });
                 }}
@@ -342,7 +346,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
                 {t('ppShare')}
               </Button>
               <a
-                href={url}
+                href={openUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${buttonClass('outline', 'sm')} no-underline`}
@@ -427,7 +431,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
       >
         <RowList>
           <a
-            href={url}
+            href={openUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={`${rowClass} no-underline`}

@@ -4699,64 +4699,73 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    shopper's browser (cached pages too), different people over 7 days, sources, whether Facebook fetched a link's preview, and
    the seller's own visits kept apart. The Lytro team's visits are never counted (VC-1 to VC-12). */
 const VC_G = 'Visit counter (sketch 2026-12-01)';
-const vcN = (n) => (L.lang === 'bn' ? Number(n).toLocaleString('en-IN').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : Number(n).toLocaleString('en-US'));
+// The console writes figures in Latin digits in both languages, and times as "12 মিনিট আগে" (useAgo).
+const vcN = (n) => Number(n).toLocaleString('en-US');
 const vcDash = '<span class="vc-dash">—</span>';
 // Per shop in the list: views and different people over the last 7 days, Facebook preview fetches, last visit (null = none).
 const VC_ROWS = {
-  'ten-0034': { v: 1240, u: 518, fb: 23, last: ['today 11:41', 'আজ ১১:৪১'] },
-  'ten-0001': { v: 133, u: 96, fb: 9, last: ['today 11:20', 'আজ ১১:২০'] },
-  'ten-0007': { v: 58, u: 31, fb: 2, last: ['yesterday 21:10', 'গতকাল ২১:১০'] },
-  'ten-0040': { v: 36, u: 22, fb: 0, last: ['today 09:05', 'আজ ০৯:০৫'] },
-  'ten-0015': { v: 7, u: 5, fb: 0, last: ['3 days ago', '৩ দিন আগে'] },
-  'ten-0051': { v: 3, u: 2, fb: 0, last: ['6 days ago', '৬ দিন আগে'] },
+  'ten-0034': { v: 1240, u: 518, fb: 23, last: ['12 min ago', '12 মিনিট আগে'] },
+  'ten-0001': { v: 133, u: 96, fb: 9, last: ['40 min ago', '40 মিনিট আগে'] },
+  'ten-0007': { v: 58, u: 31, fb: 2, last: ['15 h ago', '15 ঘণ্টা আগে'] },
+  'ten-0040': { v: 36, u: 22, fb: 0, last: ['3 h ago', '3 ঘণ্টা আগে'] },
+  'ten-0015': { v: 7, u: 5, fb: 0, last: ['3 d ago', '3 দিন আগে'] },
+  'ten-0051': { v: 3, u: 2, fb: 0, last: ['6 d ago', '6 দিন আগে'] },
   'ten-0019': { v: 0, u: 0, fb: 1, last: null },
   'ten-0012': { v: 0, u: 0, fb: 0, last: null },
   'ten-0023': { v: 0, u: 0, fb: 0, last: null },
   'ten-0044': { v: 0, u: 0, fb: 0, last: null },
 };
-const VC_ORDER = Object.keys(VC_ROWS);
-function vcShops(filter) {
-  const all = VC_ORDER.map((id) => TENANTS.find((x) => x.id === id));
-  const list = all.filter((x) => (filter === 'none' ? VC_ROWS[x.id].v === 0 : filter === 'some' ? VC_ROWS[x.id].v > 0 : true));
-  const nSome = all.filter((x) => VC_ROWS[x.id].v > 0).length;
+const VC_ORDER = TENANTS.map((x) => x.id).filter((id) => VC_ROWS[id]);
+// Built on the shop list as it is (p88ShopsPage, OPERATOR-CONSOLE-DESIGN v7): its own columns and filters stay; the visits
+// take two narrow columns and one more filter, so the list still fits beside the menu.
+function vcShopRows(list) {
   const cols = [
-    { k: 'shop', label: t('c_shop'), w: 'minmax(190px,1.4fr)', cls: 'main' },
-    { k: 'state', label: t('c_state'), w: '120px' },
-    { k: 'views', label: oL('Visits · 7 days', 'ভিজিট · ৭ দিন'), w: '120px' },
-    { k: 'uniq', label: oL('People · 7 days', 'মানুষ · ৭ দিন'), w: '120px' },
-    { k: 'fb', label: oL('Facebook', 'ফেসবুক'), w: '200px' },
-    { k: 'last', label: oL('Last visit', 'শেষ ভিজিট'), w: '140px' },
+    { k: 'shop', label: t('c_shop'), w: 'minmax(150px,1.4fr)', cls: 'main' },
+    { k: 'owner', label: t('p88_c_owner'), w: '118px' },
+    { k: 'state', label: t('c_state'), w: '116px' },
+    { k: 'plan', label: t('c_plan'), w: '100px' },
+    { k: 'period', label: t('c_period'), w: '120px' },
+    { k: 'visits', label: oL('Visits · 7 days', 'ভিজিট · ৭ দিন'), w: '128px' },
+    { k: 'fb', label: oL('Shared on Facebook', 'ফেসবুকে শেয়ার'), w: '104px' },
+    { k: 'acts', label: '', w: '60px', cls: 'acts' },
   ];
   const rows = list.map((x) => {
     const v = VC_ROWS[x.id];
     const page = v.v ? 'vc-shop' : 'vc-shop-none';
     return { on: `go('${page}')`, cells: {
-      shop: `<div>${x.name}</div><div style="font-size:12px;color:var(--subtle);font-weight:400">${x.slug}.lytro.app</div>`,
+      shop: `<div>${x.name}</div><div style="font-size:12px;color:var(--muted);font-weight:400">${x.slug}.lytro.app</div>${x.suspendedAt ? `<div style="margin-top:4px">${st('bad', t('suspended'))}</div>` : x.overrides.length ? `<div style="margin-top:4px">${st('mute plain', `${x.overrides.length} ${t('t_overrides').toLowerCase()}`)}</div>` : ''}`,
+      owner: `<span class="mono">${p88Phone(x.id)}</span>`,
       state: stateChip(x.state),
-      views: v.v ? `<b class="num">${vcN(v.v)}</b>` : st('mute plain', oL('None', 'নেই')),
-      uniq: v.u ? `<span class="num">${vcN(v.u)}</span>` : vcDash,
-      fb: v.fb ? st('ok', oL('Shared · ' + v.fb + ' times', 'শেয়ার হয়েছে · ' + vcN(v.fb) + ' বার')) : st('mute plain', oL('Not shared', 'শেয়ার হয়নি')),
-      last: v.last ? oL(v.last[0], v.last[1]) : vcDash,
+      plan: `${x.plan} <span style="color:var(--muted)">v${x.planV}</span>`,
+      period: x.periodEnd ? `<span class="num">${dateS(x.periodEnd)}</span><div style="color:${daysTo(x.periodEnd) < 0 ? 'var(--danger)' : 'var(--muted)'};font-size:12px">${daysTo(x.periodEnd) >= 0 ? '+' : ''}${daysTo(x.periodEnd)}d</div>` : `<span style="color:var(--muted)">${t('p88_no_period')}</span>`,
+      visits: v.v ? `<span class="num"><b>${vcN(v.v)}</b> <span class="vc-ppl">· ${oL(vcN(v.u) + ' people', vcN(v.u) + ' জন')}</span></span><div class="vc-last">${oL('Last ', 'শেষ ')}${oL(v.last[0], v.last[1])}</div>` : `<span class="vc-dash">${oL('None', 'নেই')}</span>`,
+      fb: v.fb ? st('ok', oL(v.fb + ' times', vcN(v.fb) + ' বার')) : vcDash,
+      acts: btn(t('open'), 'ghost sm', `event.stopPropagation();go('${page}')`),
     } };
   });
-  const chip = (id, label, n, on) => `<span class="chip ${on ? 'on' : ''}" onclick="go('${id}')">${label}<span class="c">${vcN(n)}</span></span>`;
-  return `
-  <div class="ttl"><div><h1>${t('tenants')}</h1><div class="sub">${t('tn_sub')}</div></div></div>
+  return table(cols, rows, emptyBox(t('tn_empty'), t('tn_empty_hint'), 'store'));
+}
+function vcShops(filter) {
+  const all = VC_ORDER.map((id) => TENANTS.find((x) => x.id === id));
+  const list = all.filter((x) => (filter === 'none' ? VC_ROWS[x.id].v === 0 : filter === 'some' ? VC_ROWS[x.id].v > 0 : true));
+  const states = [['', t('p88_all_states')], ...['trial', 'pay_as_you_go', 'active', 'grace', 'read_only', 'locked', 'archived', 'deleted'].map((x) => [x, t('s_' + x)])];
+  const plans = [['', t('p88_all_plans')], ...PLANS.map((p) => [p.id, p.name])];
+  const sorts = [['newest', t('p88_sort_newest')], ['name', t('p88_sort_name')], ['period_end', t('p88_sort_period')]];
+  const visits = [['', oL('All', 'সব')], ['some', oL('Visited', 'ভিজিট আছে')], ['none', oL('No visits', 'ভিজিট নেই')]];
+  return `${p88Title(t('tenants'), t('tn_sub'))}
   <div class="search">${I.search}<input placeholder="${t('search_ph')}"><span class="kbd">/</span></div>
-  <div class="chips">${chip('vc-shops', oL('All', 'সব'), all.length, !filter)}${chip('vc-shops-some', oL('Visited', 'ভিজিট আছে'), nSome, filter === 'some')}${chip('vc-shops-none-f', oL('No visits', 'ভিজিট নেই'), all.length - nSome, filter === 'none')}</div>
-  <div class="vc-sub">${oL('Last 7 days, most visited first. Today’s numbers are live.', 'শেষ ৭ দিন, বেশি ভিজিট আগে। আজকের সংখ্যা লাইভ।')}</div>
-  ${table(cols, rows, emptyBox(t('tn_empty'), t('tn_empty_hint'), 'store'))}
-  <div class="vc-foot">${oL('Counted in the shopper’s browser, so cached pages count too. People: one person counts once across the 7 days, per browser. Left out: bots, the Lytro team, and the shop’s owner and staff. Shared: Facebook fetched a link’s preview at least that often.', 'ক্রেতার ব্রাউজারে গোনা হয়, তাই ক্যাশ করা পেজও গোনা হয়। মানুষ: একজন ৭ দিনে একবারই গোনা হন, ব্রাউজার প্রতি। বাদ: বট, লিট্রো টিম, আর শপের মালিক ও স্টাফ। শেয়ার: ফেসবুক অন্তত এতবার লিংকের প্রিভিউ নিয়েছে।')}</div>`;
+  <div class="p88-filters">${p88Pick(t('p88_f_state'), select(states, ''))}${p88Pick(t('p88_f_plan'), select(plans, ''))}${p88Pick(oL('Visits · 7 days', 'ভিজিট · ৭ দিন'), select(visits, filter || ''))}${p88Pick(t('p88_f_sort'), select(sorts, 'newest'), true)}</div>
+  ${vcShopRows(list)}
+  <div class="vc-foot">${oL('Counted in the shopper’s browser, so cached pages count too; today’s numbers are live. People: one person counts once across the 7 days, per browser. Not counted: bots, the Lytro team, and the shop’s owner and staff. Shared: Facebook fetched a link’s preview at least that often.', 'ক্রেতার ব্রাউজারে গোনা হয়, তাই ক্যাশ করা পেজও গোনা হয়; আজকের সংখ্যা লাইভ। মানুষ: একজন ৭ দিনে একবারই গোনা হন, ব্রাউজার প্রতি। গোনা হয় না: বট, লিট্রো টিম, আর শপের মালিক ও স্টাফ। শেয়ার: ফেসবুক অন্তত এতবার লিংকের প্রিভিউ নিয়েছে।')}</div>`;
 }
 const VC_DAYS = [8, 12, 9, 14, 18, 11, 9, 17, 26, 11, 19, 24, 15, 21];
 const VC_SRC = [['Facebook', 'ফেসবুক', 118], ['Messenger', 'মেসেঞ্জার', 41], ['Direct', 'সরাসরি', 24], ['WhatsApp', 'হোয়াটসঅ্যাপ', 8], ['Other', 'অন্যান্য', 8], ['Copied link', 'কপি করা লিংক', 7], ['Instagram', 'ইনস্টাগ্রাম', 5], ['Google', 'গুগল', 3]];
 const VC_KIND = [['Landing pages', 'ল্যান্ডিং পেজ', 121], ['Product pages', 'প্রোডাক্ট পেজ', 52], ['Home', 'হোম', 29], ['Categories', 'ক্যাটাগরি', 12]];
 const VC_TOP = [['চিকনকারি কুর্তি', 74], ['পাকিস্তানি থ্রি পিস', 51], ['প্রিন্টেড শার্ট', 23], ['জর্জেট ওড়না', 9]];
-const VC_MON = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
 const vcDay = (i) => {
   const d = new Date(Date.UTC(2026, 11, 1) - (13 - i) * 86400000);
   if (i === 13) return oL('Today', 'আজ');
-  return L.lang === 'bn' ? vcN(d.getUTCDate()) + ' ' + VC_MON[d.getUTCMonth()] : d.getUTCDate() + ' ' + d.toLocaleString('en', { month: 'short', timeZone: 'UTC' });
+  return d.getUTCDate() + ' ' + d.toLocaleString('en', { month: 'short', timeZone: 'UTC' });
 };
 const vcBar = (label, n, max, cls) => `<div class="vc-bar ${cls || ''}"><span class="vc-bl">${label}</span><span class="vc-bt"><i style="width:${Math.max(2, Math.round((n / max) * 100))}%"></i></span><span class="vc-bn num">${vcN(n)}</span></div>`;
 function vcCard(none) {
@@ -4765,12 +4774,12 @@ function vcCard(none) {
     <div class="vc-none"><b>${oL('No visits in the last 14 days', 'শেষ ১৪ দিনে কোনো ভিজিট নেই')}</b><span>${oL('Nobody opened this shop’s pages, and Facebook never fetched a preview of its links. The seller has probably not shared a link yet.', 'কেউ এই শপের পেজ খোলেনি, আর ফেসবুকও কখনো এর লিংকের প্রিভিউ নেয়নি। বিক্রেতা সম্ভবত এখনো কোনো লিংক শেয়ার করেননি।')}</span></div></div>`;
   const max = Math.max(...VC_DAYS);
   const total = VC_DAYS.reduce((a, b) => a + b, 0);
-  return `<div class="card vc-card">${head(st('ok', oL('Shared on Facebook · 11 times · last today 11:20', 'ফেসবুকে শেয়ার হয়েছে · ১১ বার · শেষ আজ ১১:২০')))}
+  return `<div class="card vc-card">${head(st('ok', oL('Shared on Facebook · 11 times · last 40 min ago', 'ফেসবুকে শেয়ার হয়েছে · 11 বার · শেষ 40 মিনিট আগে')))}
     <div class="facts vc-facts">
       <div class="fact"><span class="k">${oL('Page views', 'পেজ দেখা')}</span><span class="v num">${vcN(total)}</span></div>
       <div class="fact"><span class="k">${oL('People', 'মানুষ')}</span><span class="v num">${vcN(131)}</span></div>
       <div class="fact"><span class="k">${oL('Orders, same days', 'অর্ডার, একই দিনে')}</span><span class="v num">${vcN(3)}</span></div>
-      <div class="fact"><span class="k">${oL('Last visit', 'শেষ ভিজিট')}</span><span class="v">${oL('today 11:20', 'আজ ১১:২০')}</span></div>
+      <div class="fact"><span class="k">${oL('Last visit', 'শেষ ভিজিট')}</span><span class="v">${oL('40 min ago', '40 মিনিট আগে')}</span></div>
     </div>
     <div class="vc-grid">
       <div><div class="vc-h">${oL('By day', 'দিন অনুযায়ী')}<span class="vc-live">${oL('today live', 'আজকেরটা লাইভ')}</span></div>${VC_DAYS.map((n, i) => vcBar(vcDay(i), n, max, i === 13 ? 'vc-today' : '')).join('')}</div>
@@ -4787,14 +4796,15 @@ const vcShop = (x, none) => {
   return h.slice(0, at) + vcCard(none) + h.slice(at);
 };
 const T12 = TENANTS.find((x) => x.id === 'ten-0012');
-def('vc-shops', { nav: 'tenants', group: VC_G, label: 'Shops · list with visits, people, Facebook shared, last visit', url: 'admin.lytro.app/shops', bandTitle: 'tenants', render: () => vcShops() });
-def('vc-shops-some', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· the “Visited” chip', url: 'admin.lytro.app/shops?visits=some', bandTitle: 'tenants', render: () => vcShops('some') });
-def('vc-shops-none-f', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· the “No visits” chip', url: 'admin.lytro.app/shops?visits=none', bandTitle: 'tenants', render: () => vcShops('none') });
+def('vc-shops', { nav: 'tenants', group: VC_G, label: 'Shops · list with visits and people, Facebook shared, last visit', url: 'admin.lytro.app/shops', bandTitle: 'tenants', render: () => vcShops() });
+def('vc-shops-some', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· the “Visited” filter', url: 'admin.lytro.app/shops?visits=some', bandTitle: 'tenants', render: () => vcShops('some') });
+def('vc-shops-none-f', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· the “No visits” filter', url: 'admin.lytro.app/shops?visits=none', bandTitle: 'tenants', render: () => vcShops('none') });
 def('vc-shop', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: 'Shop page · the Visits card', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'vc-shops', render: () => vcShop(T1, false) });
 def('vc-shop-none', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· no visits, never shared', url: 'admin.lytro.app/shops/nusrat-cosmetics', bandTitle: 'tenants', back: 'vc-shops', render: () => vcShop(T12, true) });
 document.head.insertAdjacentHTML('beforeend', `<style>
 .vc-dash{color:var(--n700)}
-.vc-sub{font-size:13px;color:var(--n700);margin-top:-8px}
+.vc-ppl{color:var(--n700);font-weight:400}
+.vc-last{font-size:12px;color:var(--muted)}
 .vc-head{align-items:center;flex-wrap:wrap;margin-bottom:4px}
 .vc-head h3{margin:0}
 .vc-facts{margin:8px 0 16px}

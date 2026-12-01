@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { TenantSort, TenantState } from '@lytronix/validators';
+import { TenantSort, TenantState, VISIT_FILTERS, type VisitFilter } from '@lytronix/validators';
 import { Shops } from '@/views/shops';
 
 const STATES = Object.values(TenantState);
@@ -18,6 +18,8 @@ export interface ShopsSearch {
   state?: TenantState;
   planId?: string;
   sort?: TenantSort;
+  /** VISIT-COUNTER-PLAN VC-10: shops with visits in the last 7 days, or without. */
+  visits?: VisitFilter;
 }
 
 export const Route = createFileRoute('/_console/shops/')({
@@ -31,6 +33,7 @@ export const Route = createFileRoute('/_console/shops/')({
     ...(oneOf(STATES, search.state) ? { state: oneOf(STATES, search.state) } : {}),
     ...(typeof search.planId === 'string' ? { planId: search.planId } : {}),
     ...(oneOf(SORTS, search.sort) ? { sort: oneOf(SORTS, search.sort) } : {}),
+    ...(oneOf(VISIT_FILTERS, search.visits) ? { visits: oneOf(VISIT_FILTERS, search.visits) } : {}),
   }),
   component: Shops,
 });

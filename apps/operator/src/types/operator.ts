@@ -243,6 +243,8 @@ export interface TenantSummary {
   periodEnd: string | null;
   /** D8-24: the owner's phone, so a search by it shows which shop matched. */
   ownerPhone: string | null;
+  /** VISIT-COUNTER-PLAN VC-10: the last 7 days' page views, different people, Facebook previews and the last visit. */
+  visits: { views: number; people: number; previews: number; lastVisitAt: string | null };
 }
 
 export interface TenantSummaryPage {

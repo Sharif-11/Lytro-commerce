@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
 import { Button } from '@lytronix/ui';
 import { TenantState } from '@lytronix/validators';
-import { useShop, useShopFigures } from '@/api/shops';
+import { useShop, useShopFigures, useShopOpenLink } from '@/api/shops';
 import { Banner } from '@/components/ui/banner';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsoleCard, ConsolePage, PageTitle } from '@/components/ui/console-page';
@@ -27,6 +27,7 @@ import { ShopFiguresSection, type FigureList } from './figures';
 import { PaymentsCard } from './payments-card';
 import { PhonesCard } from './phones-card';
 import { AdjustPanel, AssignPanel, RestorePanel, SuspendPanel } from './shop-panels';
+import { VisitsCard } from './visits-card';
 
 type HeaderPanel = 'suspend' | 'restore' | 'adjust' | 'assign' | 'extend' | 'reset' | 'delete';
 
@@ -53,6 +54,8 @@ export function Shop(): React.JSX.Element {
   const [panel, setPanel] = useState<HeaderPanel | null>(search.open ?? null);
   const [list, setList] = useState<FigureList | null>(null);
   const [overridePanelOpen, setOverridePanelOpen] = useState(false);
+  // VISIT-COUNTER-PLAN §4: the shop's link carries the console's marker, so opening it isn't counted as a visit.
+  const shopLink = useShopOpenLink(id, `https://${shop.data?.slug ?? 'www'}.lytro.app`);
 
   function close(): void {
     setPanel(null);
@@ -118,7 +121,7 @@ export function Shop(): React.JSX.Element {
             <ShopStateChip state={data.state} />{' '}
             {data.suspension ? <StatusChip tone="bad">{t('shop.suspended')}</StatusChip> : null}{' '}
             <a
-              href={`https://${data.slug}.lytro.app`}
+              href={shopLink}
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline"
@@ -255,7 +258,11 @@ export function Shop(): React.JSX.Element {
           <Fact label={t('shop.overrides')}>{data.overrideCount}</Fact>
         </div>
       </ConsoleCard>
-      <ShopFiguresSection shopId={data.id} onOpen={setList} />
+      <ShopFiguresSection
+        shopId={data.id}
+        onOpen={setList}
+        afterFigures={<VisitsCard shopId={data.id} />}
+      />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PaymentsCard shop={data} />
         <PhonesCard shopId={data.id} />

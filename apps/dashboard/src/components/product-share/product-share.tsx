@@ -1,4 +1,4 @@
-import { TutorialScreen } from '@lytronix/validators';
+import { TutorialScreen, withShareTag } from '@lytronix/validators';
 import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/classes';
 import { Sheet } from '@/components/ui/sheet';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { linkOf } from '@/lib/product-link';
 import { useShell } from '@/shell/shell-context';
@@ -48,6 +49,8 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
   };
   const shown = linkOf(host, product, designId);
   const url = `https://${shown}`;
+  // VISIT-COUNTER-PLAN §5: each share button tags the link with where it went; §4: opening it carries the marker.
+  const openUrl = useOwnVisitLink(url) ?? url;
   const design = product.designs.find((each) => each.id === designId) ?? null;
   const cover = design
     ? coverOf(product, design.photoIds)
@@ -55,12 +58,18 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
   const paused = tenant.fairUse?.on === true && tenant.fairUse.paused;
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const fallback = [
-    { name: t('qsWhatsapp'), href: `https://wa.me/?text=${encodeURIComponent(url)}` },
+    {
+      name: t('qsWhatsapp'),
+      href: `https://wa.me/?text=${encodeURIComponent(withShareTag(url, 'wa'))}`,
+    },
     {
       name: t('qsFacebook'),
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(withShareTag(url, 'fb'))}`,
     },
-    { name: t('qsMessenger'), href: `fb-messenger://share/?link=${encodeURIComponent(url)}` },
+    {
+      name: t('qsMessenger'),
+      href: `fb-messenger://share/?link=${encodeURIComponent(withShareTag(url, 'ms'))}`,
+    },
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -110,7 +119,7 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
         <Button
           tone="primary"
           onClick={() => {
-            void copy(url).then((ok) => {
+            void copy(withShareTag(url, 'copy')).then((ok) => {
               if (!ok) return;
               showToast(t('qsCopiedToast'));
               markShared();
@@ -125,7 +134,7 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
             tone="outline"
             onClick={() => {
               void navigator
-                .share({ title: product.name, url })
+                .share({ title: product.name, url: withShareTag(url, 'copy') })
                 .then(markShared)
                 .catch(() => undefined);
             }}
@@ -135,7 +144,7 @@ export function ProductShareBody({ product }: { product: ProductDetail }): React
           </Button>
         ) : null}
         <a
-          href={url}
+          href={openUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={`${buttonClass('outline', 'md')} justify-center no-underline`}

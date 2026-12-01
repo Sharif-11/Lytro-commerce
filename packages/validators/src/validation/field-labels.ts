@@ -82,6 +82,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   category: { en: 'Category', bn: 'ক্যাটাগরি' },
   categoryId: { en: 'Category', bn: 'ক্যাটাগরি' },
   categoryIds: { en: 'Categories', bn: 'ক্যাটাগরি' },
+  // VISIT-COUNTER-PLAN VC-3: where a storefront visit came from.
+  channel: { en: 'Where from', bn: 'কোথা থেকে' },
   charge: { en: 'Delivery charge', bn: 'ডেলিভারি চার্জ' },
   choices: { en: 'Choices', bn: 'পছন্দ' },
   cityCodes: { en: 'Cities', bn: 'সিটি' },
@@ -253,9 +255,13 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   lineId: { en: 'Item', bn: 'আইটেম' },
   lines: { en: 'Counted stock', bn: 'কাউন্ট করা স্টক' },
   mainColor: { en: 'Main colour', bn: 'মূল কালার' },
+  // VISIT-COUNTER-PLAN §4: the one-time marker on a link the console or dashboard opens the shop with.
+  marker: { en: 'Link marker', bn: 'লিংকের মার্কার' },
   maxSelect: { en: 'Most to choose', bn: 'সর্বোচ্চ বাছাই' },
   mediaId: { en: 'Photo', bn: 'ছবি' },
   mediaIds: { en: 'Photos', bn: 'ছবি' },
+  // VISIT-COUNTER-PLAN §4: the shops a signed-in seller belongs to, as the browser's marker holds them.
+  member: { en: 'Shop marker', bn: 'শপের মার্কার' },
   metaPixelId: { en: 'Meta Pixel ID', bn: 'মেটা পিক্সেল আইডি' },
   // ADM-09 (Phase 8 Slice 8.4): what the top-consumers report ranks shops by.
   metric: { en: 'What to rank by', bn: 'কীসের হিসাবে সাজাবেন' },
@@ -297,6 +303,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   ownerName: { en: 'Your name', bn: 'আপনার নাম' },
   packAmount: { en: 'Pack amount', bn: 'প্যাক অ্যামাউন্ট' },
   page: { en: 'Page', bn: 'পেজ' },
+  // VISIT-COUNTER-PLAN VC-2: the kind of storefront page a visit is counted by.
+  pageKind: { en: 'Page kind', bn: 'পেজের ধরন' },
   paired_devices: { en: 'Paired devices', bn: 'পেয়ার্ড ডিভাইস' },
   parentId: { en: 'Parent category', bn: 'প্যারেন্ট ক্যাটাগরি' },
   part: { en: 'Combo item', bn: 'কম্বোর আইটেম' },
@@ -421,6 +429,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   variants: { en: 'Variants', bn: 'ভ্যারিয়েন্ট' },
   videoId: { en: 'Video', bn: 'ভিডিও' },
   visible: { en: 'Visible', bn: 'ভিজিবল' },
+  // VISIT-COUNTER-PLAN VC-10: the shop list narrowed to shops with visits in the last 7 days, or without.
+  visits: { en: 'Visits', bn: 'ভিজিট' },
   websites: { en: 'Website addresses', bn: 'ওয়েবসাইট অ্যাড্রেস' },
   weightKg: { en: 'Weight (kg)', bn: 'ওজন (কেজি)' },
   zillaIds: { en: 'Districts', bn: 'জেলা' },
