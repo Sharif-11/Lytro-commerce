@@ -64,6 +64,8 @@ export interface DocRoute {
   auth?: boolean;
   /** No API key: the Meta feed. */
   nokey?: boolean;
+  /** Lytro's own storefront calls it; a seller's site never does, so the docs page leaves it out. */
+  internal?: boolean;
   /** Answers CSV, of which csvHead is the first line. */
   csv?: boolean;
   csvHead?: string;
@@ -249,6 +251,10 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       slug: 'megh',
       // PAYG fair use (PF-13): true while a pay-as-you-go shop waits for its first top-up.
       paused: false,
+      // OPERATOR-CREATED-SHOPS-PLAN CS-10, CS-9, CS-11: a shop Lytro created, before its seller first signs in.
+      ordersPaused: false,
+      hiddenFromSearch: false,
+      countsOpens: false,
       metaPixelId: null,
       brand: null,
       logo: LOGO,
@@ -290,6 +296,21 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       'brand আর design হলো Lytro স্টোরফ্রন্টের ডিজাইন; নিজের সাইটে এগুলো বাদ দিতে পারেন।',
       "brand and design are the Lytro storefront's own look; your own site can ignore them.",
     ],
+  },
+  {
+    // OPERATOR-CREATED-SHOPS-PLAN CS-11: the storefront's own count of a created shop's link opens.
+    id: 'shop-opened',
+    g: 'shop',
+    m: 'POST',
+    p: '/shop/opened',
+    internal: true,
+    what: [
+      'Lytro যে শপ বানিয়ে রেখেছে, বিক্রেতা প্রথমবার ঢোকার আগ পর্যন্ত তার লিংক কতবার খোলা হলো তা গোনে। অন্য সব শপে কিছুই করে না; আপনার সাইটে এটা লাগবে না।',
+      'Counts one opening of a shop Lytro set up, until its seller first signs in. It does nothing for any other shop; your site never needs it.',
+    ],
+    params: [],
+    ok: ['সফল হয়েছে', 'Success'],
+    data: { ok: true },
   },
   {
     id: 'products',
@@ -666,6 +687,14 @@ export const DOC_ROUTES: readonly DocRoute[] = [
         'The thana\u2019s id (from /locations). Left out, you get range.',
       ),
       P(
+        'deliveryChoice',
+        'body',
+        'string',
+        false,
+        'থানার বদলে inside (শপের নিজের এলাকা) বা outside (বাকি সব জায়গা); সেই জোনের চার্জ আসে। locationId-এর সাথে একসাথে নয়।',
+        'Instead of a thana: inside (the shop\u2019s own area) or outside (everywhere else), priced at that zone. Not with locationId.',
+      ),
+      P(
         'items',
         'body',
         'array',
@@ -741,9 +770,17 @@ export const DOC_ROUTES: readonly DocRoute[] = [
         'locationId',
         'body',
         'number',
-        true,
-        'থানার id (/locations থেকে)।',
-        'The thana\u2019s id (from /locations).',
+        false,
+        'থানার id (/locations থেকে)। এটা বা deliveryChoice, একটা লাগবেই।',
+        'The thana\u2019s id (from /locations). This or deliveryChoice is required.',
+      ),
+      P(
+        'deliveryChoice',
+        'body',
+        'string',
+        false,
+        'থানা না জানলে inside (শপের নিজের এলাকা) বা outside (বাকি সব জায়গা); কাস্টমার পুরো ঠিকানা deliveryAddress-এ লেখেন। locationId-এর সাথে একসাথে নয়।',
+        'Without a thana: inside (the shop\u2019s own area) or outside (everywhere else); the shopper writes the whole address in deliveryAddress. Not with locationId.',
       ),
       P(
         'deliveryAddress',
@@ -1385,5 +1422,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
     data: { version: '184.7' },
   },
 ];
+
+/** The routes a seller's own site may call: every one but those Lytro's storefront alone calls. */
+export const SELLER_DOC_ROUTES: readonly DocRoute[] = DOC_ROUTES.filter((r) => r.internal !== true);
 
 /* Every route with a key meets these, in this order (public-key.guard.ts); then the route's own. */

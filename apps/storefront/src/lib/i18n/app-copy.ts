@@ -107,6 +107,15 @@ export const APP_COPY = {
   no_delivery_call: ['অন্য ঠিকানা দিন, বা {p}-এ কথা বলুন।', 'Try another address, or call {p}.'],
   // DLV-07: a product limited to more than one zone names them all.
   delivers_only: ['শুধু {z}-এ ডেলিভারি হয়', 'Delivers to {z} only'],
+  // ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): inside or outside in place of a district and thana, and one
+  // address box; a product that goes to one of them only says so under the other.
+  dw_where: ['ডেলিভারি কোথায়', 'Delivery to'],
+  dw_address_ph: ['বাসা/রোড, এলাকা, থানা, জেলা', 'House/road, area, thana, district'],
+  dw_only: ['এই প্রোডাক্ট শুধু {z}-এ যায়', 'This product only goes to {z}'],
+  dw_err: ['ডেলিভারি কোথায় সিলেক্ট করুন', 'Choose where it goes'],
+  dw_done: ['ঠিক আছে', 'Done'],
+  // ONBOARDING-FLOW-DESIGN §7.2: the header box and the search panel say what they find.
+  search_ph: ['প্রোডাক্ট খুঁজুন', 'Search products'],
   // PRD-17: a chart the shop gave as a photo.
   sc_image: ['সাইজ চার্টের ছবি', 'Size chart image'],
   // ATR-04: a yes-or-no detail, and the buttons the prototype draws only as icons.

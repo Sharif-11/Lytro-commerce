@@ -3,6 +3,7 @@ import type {
   BrandCorners,
   BrandFont,
   BrandSpacing,
+  DeliveryChoice,
   ItemCondition,
   OrderStatus,
   PaymentMethod,
@@ -115,6 +116,12 @@ export interface PublicShop {
   /** PYG-23 (PAYG-FAIR-USE-PLAN PF-13): a pay-as-you-go storefront waiting for its first top-up; absent from an older
       server's answer. */
   paused?: boolean;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop Lytro created, until its seller first signs in: browse, never order. */
+  ordersPaused?: boolean;
+  /** CS-9: the same shop kept out of search engines meanwhile. */
+  hiddenFromSearch?: boolean;
+  /** CS-11: the console counts the shop link's opens meanwhile. */
+  countsOpens?: boolean;
 }
 
 /** SB-16: a category or product a design's button or row names, that shoppers can reach. */
@@ -393,7 +400,8 @@ export interface OrderItemInput extends EstimateItem {
 export interface OrderInput {
   customerName: string;
   phone: string;
-  locationId: number;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside; the shopper writes the whole address. */
+  deliveryChoice?: DeliveryChoice;
   deliveryAddress: string;
   shopperNote?: string;
   source: 'storefront' | 'landing_page';
@@ -797,12 +805,12 @@ export class StorefrontApi {
     );
   }
 
-  /** The items as they stand now, and what delivering the ones that can be ordered would cost, to a thana or (before
-      one is picked) across the shop's zones. Null when the server refuses the request itself. */
+  /** The items as they stand now, and what delivering the ones that can be ordered would cost, inside or outside (or,
+      with neither, across the shop's zones). Null when the server refuses the request itself. */
   async estimate(
     shop: StorefrontShopContext,
     shopper: ShopperRequest,
-    body: { locationId?: number; items: EstimateItem[] },
+    body: { deliveryChoice?: DeliveryChoice; items: EstimateItem[] },
   ): Promise<DeliveryEstimate | null> {
     const answer = await this.call<DeliveryEstimate>(
       shop,
@@ -813,6 +821,11 @@ export class StorefrontApi {
     );
     if (answer.status === 422 || answer.status === 400) return null;
     return StorefrontApi.required(answer, 'the delivery estimate');
+  }
+
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-11: one opening of a shop Lytro created, counted until its seller first signs in. */
+  async opened(shop: StorefrontShopContext, shopper: ShopperRequest): Promise<void> {
+    await this.call<{ ok: true }>(shop, shopper, 'POST', '/v1/shop/opened', {});
   }
 
   /** WAL-06, PAY-06: how a shopper may pay; none is what a checkout has when this can't be read, and the order says why. */

@@ -2936,6 +2936,95 @@ more `tutorial_dismissals` row (screen `home`).
 1. Staff never see the head; they have Menu › টিউটোরিয়াল.
 2. The first landing after sign-up stays quick add, with the part 3 row under the welcome.
 
+### 7.50 Onboarding ease: the first landing, Home's own-shop card, the samples, stock in আরও সেটিংস (sketch 2026-11-30)
+
+The whole change and every case: ONBOARDING-FLOW-DESIGN.md §7. On the dashboard (sketch group "Onboarding ease",
+`oe-*`): the first landing is the product form with the shop's link in bold (কপি, শপটা দেখুন, then the install row inside the
+card) (`oe-first`); the stock count moves to the top of আরও সেটিংস' স্টক group, empty meaning no count, and the
+অর্ডার পেলে বানাই switch leaves the form, add and edit, the UI only (`oe-more`; owner, 2026-11-30); the
+first save's sheet pushes the install before the share links (`oe-saved`); Home gets the bold link card (replacing its
+old link card, the install row inside it), **আপনার শপ আপনার মতো সাজান** (logo in place, Facebook page link in place,
+ডিজাইন বদলান: on a phone the theme list first, শপটা দেখুন) and the samples card, which stays until the samples are
+removed (`oe-home`); the product list and Home say once that স্যাম্পল প্রোডাক্ট show the shop, only to the seller,
+with **স্যাম্পল প্রোডাক্ট সরান** and its confirm sheet (`oe-products`, `oe-samples-remove`); booking
+Pathao or RedX picks city, zone and area from the shopper's written address (`oe-book`). Named deviation: the saved
+sheet's install push sits above the share links (pq-saved puts share first).
+
+#### 7.50a Add and edit are both the short form (owner, 2026-11-30)
+
+The owner: "every time product edit or create screen is the shorter one we pick". Today (`views/product/index.tsx`) quick
+add shows only for a new product that is not a combo, not counted in batches or serials, with the options not opened;
+every saved product opens the long editor. The rule now: **add and edit always open the short form**; edit is the same
+card filled with the saved product (`oe-edit`). The stock lives in আরও সেটিংস, the অর্ডার পেলে বানাই switch is gone
+(UI only), and whatever the card cannot hold opens its own sheet from আরও সেটিংস (`oe-edit-more`), never the long
+editor by default.
+
+Every case, and the reading:
+- **The card on edit**: photos (designs as today), name, price, sizes (the chips, removable), category, description,
+  then সেভ করুন. Title "প্রোডাক্ট এডিট". No combo card (that is for a new product).
+- **আরও সেটিংস on edit**, top to bottom: **দাম আর অপশন** (আরও অপশন: colour, material or any option type beyond sizes and
+  designs; সাইজ বা ডিজাইন অনুযায়ী আলাদা দাম: the per-variant prices, "একই দাম" or "৩টি আলাদা দাম"); **অফার আর
+  অ্যাড-অন** (the offer cards of today's editor, "১টি চালু"; add-ons); **কম্বো** (the combos this product is in);
+  **স্টক** (the saved counts by design and size as chips, then স্টক বদলান, স্টকের হিস্ট্রি, নষ্ট বা হারানো বাদ দিন); then
+  today's groups (size chart, delivery, taking payment, others). Each row opens the existing sheet for it (options sheet,
+  variant table as a full-screen sheet, offer card, add-ons card, in-combos dialog, history sheet, write-off).
+- **A product saved with several option types** (size × colour × material) **and per-variant prices**: the card shows
+  the sizes chips and the default price; the other option types and the prices are summed up in their rows ("২ রকম
+  অপশন আরও", "৫টি আলাদা দাম") and edited there. **Decided (owner, 2026-11-30)**: the card's price box changes only the
+  default price; variants with their own price keep it, and nothing asks. A line under the box says "কিছু সাইজে আলাদা
+  দাম, আরও সেটিংসে দেখুন" while any variant has its own price.
+- **A product whose first option is not size** (colour only, or an option the short form does not hold): the card shows
+  no sizes row; the options row in আরও সেটিংস holds them. **Decided (owner, 2026-11-30)**: a first option that is not size is
+  never shown on the card as chips; it stays in আরও সেটিংস.
+- **Batch-counted products** (expiry): the স্টক group shows the batches as rows (code, count, nearest expiry first) with
+  ব্যাচ যোগ করুন; no typed count. **Serial-counted**: the count from the serials, with সিরিয়াল দেখুন and সিরিয়াল যোগ
+  করুন. Turning batches or serials on or off stays in আরও সেটিংস › স্টক, and no longer opens the long form.
+- **Combos**: a combo's edit is the same card (name, price, photos, description, category); **কম্বোর অংশ** is the first
+  group in আরও সেটিংস (the parts, each with its count, opening today's part sheets); its stock is what the parts allow.
+  A new combo still starts from the card's "কম্বো প্যাক বানাতে চান?".
+- **অর্ডার পেলে বানাই on a saved product that has it**: the switch is gone, the setting stays; the স্টক group says
+  "এই প্রোডাক্ট অর্ডার পেলে বানানো হয়" with **বন্ধ করুন**. **Decided (owner, 2026-11-30)**: yes, turning it off is
+  offered there, and only on products that have it on; once off, the line goes and the product counts its stock (none
+  if the count is left empty).
+- **Upfront payment, delivery zones per product, condition, tax, SKU and barcode**: in আরও সেটিংস as today's quick add
+  already has them; per-variant SKU and barcode in the variant sheet.
+- **An archived product**: edit shows today's archived banner over the same short form.
+- **Problems at Save** (a split stock cell empty, a price missing): shown on the card as today's variant problems.
+- **Staff who may not manage products**: no Edit, as today (the read-only page).
+- **The long editor**: no longer opened by default. **Decided (owner, 2026-11-30)**: a quiet **পুরো এডিটর** link at the
+  bottom of আরও সেটিংস stays for now (on add and edit), opening today's long editor with everything typed so far.
+
+#### 7.50b The read-only product page, mobile-first (owner, 2026-11-30)
+
+The product page (`/products/:id`, #449) keeps all its content and actions and is laid out for a 390 px phone first
+(`oe-pd`): one column; **the photo** (one large photo, 300 px tall, the count "1 / 4", thumbnails under it, the video
+marked), **the name and the status chip, the price and the category**, then **the key facts card**: স্টক ("৪০ পিস
+বিক্রি করা যাবে", "৩ পিস শিপের অপেক্ষায় · হাতে ৪৩", + স্টক) and the product link (the address, then কপি, শেয়ার,
+দেখুন as three 48 px buttons). Then **the stock by design and size as stacked rows** (a design's photo and name, its sizes
+as chips that wrap; red none left, yellow low), গত ৩০ দিনে, সাম্প্রতিক অর্ডার, and the rows (স্টক হিস্ট্রি, কম্বোতে
+আছে). **Edit, Share and ⋯ stay pinned at the bottom**; Edit opens the short form. No side-by-side panels and no table at
+phone width. On a computer (`oe-pd` at Desktop) the same parts sit in two columns: the photo, the stock rows and the
+orders on the left; the name, the price, the key facts, the 30 days and the rows on the right; Share, Edit and ⋯ at the
+top right. Today's page and its sketch are already one column at 390 px; the change is the order (photo and facts first,
+the link up from the middle), the big photo, and the stock grid as rows (the built `DesignGrid` table scrolls sideways
+once there are many sizes).
+
+Every case, and the reading:
+- **No photo**: the photo area is a tile "ছবি দিন" (opens the short form at its photos); the name and price move up.
+- **Many variants** (say 8 designs × 6 sizes): one row per design, the sizes wrapping onto two lines; after five
+  designs, "সব ডিজাইন দেখুন (৮)" opens the rest. A size with its own price shows it on its chip ("XL ৳1,350").
+- **Several option types**: one row per first option (design or colour), its title naming the others ("লাল · কটন"),
+  the sizes as chips.
+- **A combo**: the stock card says how many combos can be made ("৫টা কম্বো বানানো যাবে") and lists the parts as rows
+  (photo, name, count in the combo, its stock); no design grid.
+- **A batch-counted product**: the stock card lists the batches as rows (code, count, expiry; the nearest expiry first,
+  an expired one red); **serial-counted**: the count and a row "সিরিয়াল দেখুন".
+- **No count** (stock left empty): the stock fact says "স্টক গোনা হয় না · যত অর্ডার আসে নেওয়া যায়"; no stock rows.
+- **An archived product**: today's archived banner at the top; no stock card, no link card (it is not for sale); the
+  bottom bar is ফিরিয়ে আনুন and একেবারে ডিলিট, as built.
+- **Hidden from the shop** or **the shop not open yet**: the link stays, with the line the share sheet already uses.
+- **Staff without product rights**: everything readable, no Edit and no + স্টক.
+- **A long name** wraps; the status chip stays at the right of the first line.
 ## 8. Screens designed for later phases
 
 Kept in the prototype under "Later phases (design only)", exactly as designed on 2026-10-20, so the

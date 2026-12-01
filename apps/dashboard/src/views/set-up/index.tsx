@@ -29,7 +29,8 @@ export function SetUp(): React.JSX.Element {
   const home = useHome({ enabled: Boolean(me.data?.tenant) });
 
   async function finish(): Promise<void> {
-    const slug = me.data?.tenant?.slug;
+    // The person read before the shop was made has no shop yet: asked again, so a quick tap never lands on /shops.
+    const slug = me.data?.tenant?.slug ?? (await me.refetch()).data?.tenant?.slug;
     if (!slug) {
       void navigate({ to: '/shops' });
       return;

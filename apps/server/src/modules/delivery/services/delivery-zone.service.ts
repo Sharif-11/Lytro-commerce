@@ -5,6 +5,7 @@ import {
   DEFAULT_FALLBACK_ZONE_CHARGE,
   DEFAULT_HOME_CITY,
   DEFAULT_HOME_ZONE_CHARGE,
+  DeliveryChoice,
   FieldProblemCode,
   MAX_DELIVERY_ZONES,
   ServerFieldProblemCode,
@@ -26,6 +27,7 @@ import type { CatalogueActor } from '../../catalogue/types/catalogue';
 import { ZoneInUse, type DeliveryZoneStore } from '../ports/delivery-stores';
 import { DELIVERY_ZONE_STORE } from '../tokens';
 import type {
+  DeliveryPlace,
   DeliverySettingsView,
   HomeAreaKind,
   ResolvedZoneView,
@@ -295,6 +297,20 @@ export class DeliveryZoneService {
   async zonesWithin(tx: Transaction, tenantId: string): Promise<ZoneView[]> {
     await this.zones.ensureDefaults(tx, tenantId, DEFAULTS);
     return (await this.view(tx, tenantId)).zones;
+  }
+
+  /**
+   * DLV-02, ONBOARDING-FLOW-DESIGN §7.2: the zone a delivery goes to, inside a transaction the caller already holds --
+   * a thana's by its areas, a shopper's inside the home zone and outside the fallback, whatever other zones there are.
+   */
+  async placeWithin(tx: Transaction, tenantId: string, place: DeliveryPlace): Promise<ZoneView> {
+    if (place.kind === 'thana')
+      return (await this.resolveWithin(tx, tenantId, place.location)).zone;
+    const zone = (await this.zonesWithin(tx, tenantId)).find((row) =>
+      place.choice === DeliveryChoice.Inside ? row.isHome : row.isFallback,
+    );
+    if (!zone) throw new ApiError('not_found', 'DeliveryZoneNotFound', {});
+    return zone;
   }
 
   /**

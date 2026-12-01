@@ -1,7 +1,7 @@
 'use client';
 
 import { discountPercent } from '@lytronix/validators/common';
-import { type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
+import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DeliveryEstimate,
@@ -19,6 +19,7 @@ import {
   estimateItemOf,
   orderItemOf,
 } from '@/lib/cart/cart-store';
+import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
 import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
 import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
 import { lineImageOf, withDesign } from '@/lib/product/designs';
@@ -28,7 +29,9 @@ import type { ShopChat } from '@/lib/shop/shop-chat';
 import { pixelEvent } from '../landing/pixel-events';
 import { Icon } from '../icon';
 import { OrdersPausedBanner } from '../shell';
+import { OrdersSoon } from './orders-soon';
 import { ChoiceText } from '../order/choice-text';
+import { DeliveryWhere } from '../order/delivery-where';
 import { LineExtras, NoticeBanner, TaxRows } from '../order/order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from '../order/pay-chooser';
 import { PlacedView } from '../order/placed-view';
@@ -55,17 +58,10 @@ import {
   TrustStrip,
 } from './one-page-parts';
 import { AddOnGroups, AskedFields, ComboInside, usePicks } from './pickers';
-import {
-  AreaFields,
-  DeliveryBanner,
-  ShareLinks,
-  ShareSheet,
-  SizeChartSheet,
-  zillaOf,
-} from './sheets';
+import { DeliveryBanner, ShareLinks, ShareSheet, SizeChartSheet } from './sheets';
 import { type BrowserOpening, useBrowserOpening } from './use-browser-opening';
 import { useDesignChoice } from './use-design-choice';
-import { useLocations, useSettledEstimate } from './use-delivery';
+import { useSettledEstimate } from './use-delivery';
 
 export interface OnePageViewProps {
   language: Language;
@@ -80,9 +76,10 @@ export interface OnePageViewProps {
   linkedVariantId: string | null;
   /** DC-3: the design a design card's link names; null for none. */
   linkedDesignId?: string | null;
-  areaId: number | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside as the page opens (the remembered one, else outside). */
+  delivery: DeliveryChoice | null;
   initialEstimate: DeliveryEstimate | null;
-  /** Slice 9.10: a page Cloudflare's edge keeps; the browser applies the `?v=` link and the area after the first paint. */
+  /** Slice 9.10: a page Cloudflare's edge keeps; the browser applies the `?v=` link and the choice after the first paint. */
   openInBrowser?: boolean;
   /** WAL-06, SFT-10: how this shop can be paid first; asked for only when the product needs it. */
   methods: ShopperPaymentMethod[];
@@ -91,6 +88,8 @@ export interface OnePageViewProps {
   /** SFT-16: with the storefront off, a landing link shows only this product -- no cart, no way into the shop. */
   storefrontOn: boolean;
   shareUrl: string;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop Lytro created whose seller has not signed in yet takes no orders. */
+  ordersPaused?: boolean;
 }
 
 /** One more size or design, in the same order (the owner's "add another"). */
@@ -136,7 +135,6 @@ export function OnePageView(props: OnePageViewProps) {
   const [quantity, setQuantity] = useState(() => rule.first);
   const [extras, setExtras] = useState<ExtraLine[]>([]);
   const nextKey = useRef(1);
-  const [zillaId, setZillaId] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'size' | 'share' | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [toast, setToast] = useState(false);
@@ -146,8 +144,12 @@ export function OnePageView(props: OnePageViewProps) {
   const closeSheet = useCallback(() => {
     setSheet(null);
   }, []);
-  const locations = useLocations(true);
-  const placing = useOrderPlacing({ initialThana: props.areaId, source: props.source });
+  // ONBOARDING-FLOW-DESIGN §7.2: inside or outside, outside unless the product only goes inside (DLV-07).
+  const options = useMemo(
+    () => deliveryOptions(props.zones, [product.deliveryZoneIds]),
+    [props.zones, product.deliveryZoneIds],
+  );
+  const placing = useOrderPlacing({ initialDelivery: props.delivery, source: props.source });
   const { fields, problems, notice } = placing;
   const picks = usePicks(product);
 
@@ -189,11 +191,11 @@ export function OnePageView(props: OnePageViewProps) {
   const answer = useSettledEstimate(
     props.initialEstimate,
     lines.length > 0 ? lines.map(estimateItemOf) : null,
-    fields.thanaId,
+    fields.delivery,
     product.id,
   );
   const { estimate } = answer;
-  const { setThana } = placing;
+  const { setDelivery } = placing;
   const { openOn } = designs;
   useBrowserOpening(
     props.openInBrowser === true,
@@ -208,9 +210,9 @@ export function OnePageView(props: OnePageViewProps) {
           setSelection(linked);
           openOn(linked);
         }
-        if (opening.areaId !== null) setThana(opening.areaId);
+        if (opening.delivery !== null) setDelivery(openingChoice(options, opening.delivery));
       },
-      [choice, openOn, product, setThana],
+      [choice, openOn, product, setDelivery, options],
     ),
   );
 
@@ -236,15 +238,15 @@ export function OnePageView(props: OnePageViewProps) {
       ? estimate.lines.reduce((sum, line) => sum + Number(line.itemTotal), 0)
       : null;
   const itemTotal = asked ?? worked;
-  const thana = fields.thanaId;
+  const delivery = fields.delivery;
   const exact =
-    thana !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
+    delivery !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
       ? Number(estimate.deliveryCharge)
       : null;
-  const range = thana === null ? (estimate?.range ?? null) : null;
-  const undeliverable = thana !== null && estimate !== null && !estimate.deliverable;
+  const range = delivery === null ? (estimate?.range ?? null) : null;
+  const undeliverable = delivery !== null && estimate !== null && !estimate.deliverable;
   const total = totalWith(itemTotal, exact, range);
-  // PD-25: before the thana is known, the shop's highest charge and one total, never a range.
+  // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
   const shownTotal = itemTotal + (exact ?? highest ?? 0);
   const paysFirst = product.paymentPolicy !== PaymentPolicy.None;
@@ -495,7 +497,7 @@ export function OnePageView(props: OnePageViewProps) {
             // Slice 9.10 (`p910-busy-delivery`): a charge the server was too busy to work out says so, with Try again.
             <DeliveryLine
               estimate={estimate}
-              areaSet={thana !== null}
+              areaSet={delivery !== null}
               words={words}
               onArea={scrollToForm}
               busy={{ onRetry: answer.retry }}
@@ -586,7 +588,9 @@ export function OnePageView(props: OnePageViewProps) {
         </div>
       </div>
 
-      {soldOut ? null : (
+      {props.ordersPaused === true ? (
+        <OrdersSoon language={props.language} shareUrl={props.shareUrl} />
+      ) : soldOut ? null : (
         <div className="two pp-form">
           <div className="ofrm" ref={form} onFocus={begin}>
             <div className="pp-fh">
@@ -630,26 +634,25 @@ export function OnePageView(props: OnePageViewProps) {
                   <div className="err">{words.t('err_phone')}</div>
                 ) : null}
               </div>
-              <AreaFields
-                locations={locations}
-                zillaId={zillaId ?? zillaOf(locations, thana)}
-                thanaId={thana}
+              <DeliveryWhere
+                options={options}
+                chosen={delivery}
                 words={words}
-                onZilla={(id) => {
-                  setZillaId(id);
-                  placing.setThana(null);
+                error={problems.includes('deliveryChoice') ? words.t('dw_err') : null}
+                onChoose={(next) => {
+                  placing.setDelivery(next);
+                  // SFT-20: the choice every product page and the cart price delivery by next.
+                  document.cookie = deliveryCookieValue(next);
                 }}
-                onThana={placing.setThana}
-                thanaError={problems.includes('locationId') ? words.t('err_thana') : null}
               />
               <div className="field">
-                <label htmlFor="order-address">{words.t('address')}</label>
+                <label htmlFor="order-address">{words.t('co_address')}</label>
                 <textarea
                   id="order-address"
                   className="textarea"
                   autoComplete="street-address"
                   maxLength={ADDRESS_MAX}
-                  placeholder={words.t('address_ph')}
+                  placeholder={words.t('dw_address_ph')}
                   value={fields.deliveryAddress}
                   onChange={(event) => {
                     placing.setField('deliveryAddress', event.target.value);
@@ -735,11 +738,6 @@ export function OnePageView(props: OnePageViewProps) {
                     {exact !== null ? money(exact) : highest !== null ? money(highest) : '—'}
                   </span>
                 </div>
-                {highest !== null ? (
-                  <div className="r" style={{ fontSize: 13, color: 'var(--muted)' }}>
-                    <span>{words.t('deliv_exact_thana')}</span>
-                  </div>
-                ) : null}
                 <div className="r total">
                   <span>{words.t('grand_total')}</span>
                   <span className="price">{money(shownTotal)}</span>
@@ -832,7 +830,7 @@ export function OnePageView(props: OnePageViewProps) {
         words={words}
       />
 
-      {soldOut ? null : (
+      {soldOut || props.ordersPaused === true ? null : (
         <div className="buybar pp-bar">
           <span className="tot">
             {/* The line as picked: its price with any add-ons, times the quantity (a half kg reads half the price). */}

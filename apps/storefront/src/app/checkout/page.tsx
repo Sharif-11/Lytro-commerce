@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { withBusyMetadata, withBusyPage } from '@/components/busy-page';
 import { CheckoutView } from '@/components/order/checkout-view';
+import { OrdersSoon } from '@/components/product/orders-soon';
 import { OfflinePage } from '@/components/pages';
 import { ShopShell } from '@/components/shop-shell';
+import { checkoutAddresses } from '@/lib/order/saved-address';
 import {
   loadAddresses,
   loadFrame,
@@ -36,8 +38,13 @@ export default withBusyPage(async function CheckoutPage() {
     loadShopper(),
     storefrontApi.paymentMethods(page.shop, page.shopper),
   ]);
-  const addresses = signedIn === null ? [] : await loadAddresses(page);
+  const saved = signedIn === null ? [] : await loadAddresses(page);
   const language = page.words.language;
+  // ONBOARDING-FLOW-DESIGN §7.2: a saved address with a thana names it, and its district, in its one line.
+  const locations = saved.some((row) => row.location !== null)
+    ? await storefrontApi.locations(page.shop, page.shopper).catch(() => null)
+    : null;
+  const addresses = checkoutAddresses(saved, locations, language);
   // SB-17: the theme's header, footer and tokens, as every other page of the shop wears them.
   return (
     <ShopShell
@@ -48,15 +55,21 @@ export default withBusyPage(async function CheckoutPage() {
       tight
       pausedInPage
     >
-      <CheckoutView
-        language={language}
-        shopPhone={page.info.contact.phone}
-        areaId={frame.areaId}
-        shopper={signedIn}
-        addresses={addresses}
-        methods={methods}
-        savingPaused={page.savingPaused}
-      />
+      {/* OPERATOR-CREATED-SHOPS-PLAN CS-10: no checkout before the seller of a shop Lytro created first signs in. */}
+      {page.info.ordersPaused === true ? (
+        <OrdersSoon language={language} shareUrl={page.shop.publicOrigin} />
+      ) : (
+        <CheckoutView
+          language={language}
+          shopPhone={page.info.contact.phone}
+          zones={page.info.deliveryZones}
+          delivery={frame.delivery}
+          shopper={signedIn}
+          addresses={addresses}
+          methods={methods}
+          savingPaused={page.savingPaused}
+        />
+      )}
     </ShopShell>
   );
 });

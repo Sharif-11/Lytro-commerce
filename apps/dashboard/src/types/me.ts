@@ -112,6 +112,8 @@ export interface MeResponse {
   tenant: MeTenant | null;
   /** TEN-31: every shop the person may open -- one opens directly, several show the picker (TEN-15). */
   shops: ShopListing[];
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-4: a Lytro setup session (the bar on every screen); null for a person's own. */
+  setup?: { operator: string | null; endsAt: string } | null;
   /** LIF-21: no shop open yet, and a deleted one whose balance the new shop takes over (create-shop's note). */
   hasDeletedShop: boolean;
   /** AUTH-28 (amended 2026-10-31): no shop to open and no verified phone, so a phone comes before create-shop. */

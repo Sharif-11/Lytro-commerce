@@ -689,6 +689,149 @@ test.describe('Booking from the order', () => {
     expect(body).not.toHaveProperty('areaCode');
   });
 
+  // ONBOARDING-FLOW-DESIGN §7.2 (the sketch's `oe-book`, PNG 17): the shop's order form takes only a written address.
+  test("an order with only a written address: Pathao's city, zone and area picked from it, none refused", async ({
+    page,
+  }) => {
+    const log = await open(page, '/orders/o-47', {
+      couriers: couriers(),
+      orders: dayWith((order) => {
+        order.area = null;
+      }),
+    });
+    await main(page).getByRole('button', { name: 'Book courier' }).click();
+    const sheet = dialog(page, 'Book courier');
+    // Steadfast takes the address as text: nothing to pick.
+    await expect(sheet.getByText('The customer wrote')).toHaveCount(0);
+    await sheet.getByRole('radio', { name: 'Pathao' }).click();
+    await expect(sheet.getByText('The customer wrote')).toBeVisible();
+    await expect(sheet.getByText('House 5, Road 10, Mirpur 11')).toBeVisible();
+    await expect(
+      sheet.getByText(
+        'Read the address and pick Pathao’s city, zone and area. The customer only writes the address.',
+      ),
+    ).toBeVisible();
+    await expect(sheet.getByLabel('Zone')).toBeDisabled();
+    await sheet.getByRole('button', { name: 'Book with Pathao' }).click();
+    await expect(
+      sheet.getByText('Pick Pathao’s city, zone and area.', { exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => sent(log, 'POST', '/orders/o-47/book')).toEqual([]);
+    await sheet.getByLabel('City').selectOption({ label: 'Dhaka' });
+    await sheet.getByLabel('Zone').selectOption({ label: 'Mirpur' });
+    await sheet.getByLabel('Area', { exact: true }).selectOption({ label: 'Mirpur 10' });
+    await sheet.getByRole('button', { name: 'Book with Pathao' }).click();
+    await expect
+      .poll(() => sent(log, 'POST', '/orders/o-47/book'))
+      .toEqual([
+        { courierKey: 'pathao', weightKg: 0.5, cityId: '1', zoneId: '52', areaCode: '1101' },
+      ]);
+  });
+
+  test("the same customer's last Pathao area starts the pickers; an order with a thana asks none", async ({
+    page,
+  }) => {
+    const log = await open(page, '/orders/o-47', {
+      couriers: couriers((fixture) => {
+        fixture.lastPlace = {
+          pathao: { areaCode: '3070', name: null, zillaId: null, cityId: '1', zoneId: '298' },
+        };
+      }),
+      orders: dayWith((order) => {
+        order.area = null;
+      }),
+    });
+    await main(page).getByRole('button', { name: 'Book courier' }).click();
+    const sheet = dialog(page, 'Book courier');
+    await sheet.getByRole('radio', { name: 'Pathao' }).click();
+    await expect(sheet.getByLabel('City')).toHaveValue('1');
+    await expect(sheet.getByLabel('Zone')).toHaveValue('298');
+    await expect(sheet.getByLabel('Area', { exact: true })).toHaveValue('3070');
+    await sheet.getByRole('button', { name: 'Book with Pathao' }).click();
+    await expect
+      .poll(() => sent(log, 'POST', '/orders/o-47/book').at(-1))
+      .toMatchObject({ cityId: '1', zoneId: '298', areaCode: '3070' });
+  });
+
+  test('an order with a thana keeps booking Pathao from the address, nothing to pick', async ({
+    page,
+  }) => {
+    await open(page, '/orders/o-47', {
+      couriers: couriers(),
+      orders: dayWith(() => undefined),
+    });
+    await main(page).getByRole('button', { name: 'Book courier' }).click();
+    const sheet = dialog(page, 'Book courier');
+    await sheet.getByRole('radio', { name: 'Pathao' }).click();
+    await expect(sheet.getByText('The customer wrote')).toHaveCount(0);
+    await expect(sheet.getByLabel('City')).toHaveCount(0);
+  });
+
+  test("an order with only a written address: RedX's district then its area, the customer's last one first", async ({
+    page,
+  }) => {
+    const log = await open(page, '/orders/o-47', {
+      couriers: couriers((fixture) => {
+        fixture.connections = [{ courierKey: 'redx', isDefault: true, messages: 'arriving' }];
+      }),
+      orders: dayWith((order) => {
+        order.area = null;
+      }),
+    });
+    await main(page).getByRole('button', { name: 'Book courier' }).click();
+    const sheet = dialog(page, 'Book courier');
+    await expect(sheet.getByText('House 5, Road 10, Mirpur 11')).toBeVisible();
+    await expect(
+      sheet.getByText(
+        'Read the address and pick RedX’s district and area. The customer only writes the address.',
+      ),
+    ).toBeVisible();
+    await sheet.getByRole('button', { name: 'Book with RedX' }).click();
+    await expect(sheet.getByText('Pick the district first.')).toBeVisible();
+    await sheet.getByLabel('District').selectOption({ label: 'Dhaka' });
+    await sheet.getByRole('searchbox').fill('Kazi');
+    await sheet.getByRole('radio', { name: 'Kazipara', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Book with RedX' }).click();
+    await expect
+      .poll(() => sent(log, 'POST', '/orders/o-47/book').at(-1))
+      .toMatchObject({ courierKey: 'redx', areaCode: '201' });
+    expect(
+      log.calls.some(
+        (call) => call.path === '/couriers/redx/areas' && call.query.includes('zillaId=1'),
+      ),
+    ).toBe(true);
+  });
+
+  test('the Bangla words of the address-only booking, on the sketch', async ({ page }) => {
+    await mockApi(page, {
+      couriers: couriers(),
+      orders: dayWith((order) => {
+        order.area = null;
+      }),
+    });
+    await page.goto(`/${SLUG}/orders/o-47`);
+    await main(page).getByRole('button', { name: 'কুরিয়ার বুক করুন' }).click();
+    const sheet = dialog(page, 'কুরিয়ার বুক করুন');
+    await sheet.getByRole('radio', { name: 'Pathao' }).click();
+    await expect(sheet.getByText('কাস্টমারের ঠিকানা')).toBeVisible();
+    await expect(
+      sheet.getByText(
+        'ঠিকানা দেখে Pathao-র শহর, জোন আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।',
+      ),
+    ).toBeVisible();
+    for (const label of ['শহর', 'জোন', 'এরিয়া']) {
+      await expect(sheet.getByLabel(label, { exact: true })).toBeVisible();
+    }
+    await expect(sheet.getByLabel('শহর', { exact: true })).toContainText('সিলেক্ট করুন');
+    // The new address box and pickers pass axe; the courier chips' own radio role is older and checked elsewhere.
+    const result = await new AxeBuilder({ page })
+      .include('dialog[open]')
+      .exclude('[role="radio"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(result.violations.map((each) => each.id)).toEqual([]);
+  });
+
   for (const [answer, words] of [
     [
       'refused',

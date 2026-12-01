@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker, useNavigate } from '@tanstack/react-router';
+import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
 import {
@@ -8,6 +8,7 @@ import {
   Permission,
   ProductKind,
   SerialFormat,
+  StockEditReason,
   StockTracking,
   TutorialScreen,
   type ProductFormField,
@@ -28,6 +29,7 @@ import {
   useCreateProduct,
   useDuplicateProduct,
   useProduct,
+  useProductCombos,
   useRemoveProduct,
   useSaveProduct,
 } from '@/api/products';
@@ -35,13 +37,14 @@ import { useAddStocks } from '@/api/stock';
 import { quickAdditions, quickTotal } from '@/lib/quick-stock';
 import { BalanceNote } from '@/components/balance-note';
 import { ErrorBanner } from '@/components/error-banner';
-import { InstallRow } from '@/components/install-row';
+import { OwnShopLinkCard } from '@/components/own-shop-link';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useErrorText } from '@/hooks/use-error-text';
@@ -65,8 +68,19 @@ import {
   type TypeSetting,
 } from '@/lib/product-settings';
 import { requestIdOf } from '@/lib/help-line';
+import { extraOptionTypes } from '@/lib/short-edit';
 import { overLimit, reconcile, type SplitAttribute } from '@/lib/variant-matrix';
-import { quickBody, quickStockMode, quickStockProblems, sizePreset } from '@/lib/quick-add';
+import {
+  countsStock,
+  madeToOrderBefore,
+  quickBody,
+  quickStockMode,
+  quickStockProblems,
+  rowFor,
+  sameForAll,
+  sizePreset,
+  withRowStock,
+} from '@/lib/quick-add';
 import { formatTakaExact } from '@lytronix/ui';
 import type { ProductDefaults } from '@/types/attribute';
 import { useBalanceGate } from '@/hooks/use-balance-gate';
@@ -78,6 +92,8 @@ import { ProductLimitBanner } from '@/views/products/product-limit-banner';
 import { StockTag } from '@/views/products/product-row';
 import { StatusTag } from '@/components/ui/status-tag';
 import { ComboDeliveryCard, ComboOutBanners, ComboPartsCard, KindCard } from './combo-card';
+import { EditLead, SavedStock } from './edit-more';
+import { CombosSheet } from './combos-sheet';
 import { InCombosDialog } from './in-combos-dialog';
 import { combosIn } from './in-combos';
 import { ArchivedProduct } from './archived-product';
@@ -87,6 +103,7 @@ import {
   AddSizesButton,
   ComboLink,
   Description,
+  MadeToOrderLine,
   NamePrice,
   PhotoMenuSheet,
   QuickCard,
@@ -95,7 +112,6 @@ import {
   QuickMore,
   QuickPhotos,
   QuickStock,
-  QuickWelcome,
   SizeSheet,
   SplitChips,
 } from './quick-add';
@@ -115,6 +131,7 @@ import { useTrackingChoice } from './made-to-order';
 import { RemoveDialog } from './remove-dialog';
 import { SizeChartSheet } from './size-chart-sheet';
 import { StockCard, StockSheets, type StockSheet } from './stock-card';
+import { StockChangeSheets } from './stock-change';
 import { StockDeliveryCard } from './stock-delivery-card';
 import { isMeasured, useFieldNames } from './stock-words';
 import { DefaultsLine, TypeBanner, UpfrontCard, WhyCard } from './type-cards';
@@ -124,14 +141,18 @@ import { VariantsCard, type StockKind } from './variants-card';
  * The product editor (TENANT-DASHBOARD-DESIGN §7.4, the prototype's `product` and Parts 13 and 14's states): Basics,
  * More settings with Duplicate, Archive and Delete, the product link, one Save, and the question before leaving with
  * something unsaved (Slice 11.7a); options and variants (Slice 11.7b). An archived product opens its own page with
- * Restore. `first` is the shop's first landing after it was made (`pq-first`): quick add says welcome, once.
+ * Restore. `first` is the shop's first landing after it was made (`oe-first`): the shop's link in bold heads it, once.
+ * Onboarding ease (§7.50a, the owner 2026-11-30): add AND edit open the short form; `full` (or পুরো এডিটর) opens today's
+ * long editor.
  */
 export function ProductEditor({
   productId,
   first = false,
+  full = false,
 }: {
   productId: string | null;
   first?: boolean;
+  full?: boolean;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
   const product = useProduct(productId);
@@ -180,6 +201,7 @@ export function ProductEditor({
       key={product.data?.id ?? `new-${String(round)}`}
       product={product.data ?? null}
       welcome={welcome && round === 0 && productId === null}
+      full={full}
       onAnother={() => {
         setRound((current) => current + 1);
       }}
@@ -198,17 +220,19 @@ type Stop =
 function ProductPage({
   product,
   welcome,
+  full,
   onAnother,
 }: {
   product: ProductDetail | null;
   welcome: boolean;
+  full: boolean;
   onAnother: () => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('shop');
   const fieldNames = useFieldNames();
   const errorText = useErrorText();
   const navigate = useNavigate();
-  const { slug, tenant, viewer, showToast } = useShell();
+  const { slug, viewer, showToast } = useShell();
   const mayManage = allows(viewer, [Permission.ProductsManage]);
   const { t: shell } = useTranslation('shell');
   // The owner, 2026-11-19 (`bg-products`): a new product, or a copy, costs pay-as-you-go's fee; a balance that can't
@@ -257,6 +281,18 @@ function ProductPage({
   // CMB-01 (Slice 4.8c): a combo's form. Whoever may edit products sees what its parts come to as they stand here, and
   // the exact counts (agreed 2026-11-02); whoever may read stock, what the saved combo can make.
   const isCombo = form.kind === ProductKind.Combo;
+  // Quick add (TENANT-DASHBOARD-DESIGN §7.4b, the owner 2026-11-25) and onboarding ease (§7.50a, the owner 2026-11-30:
+  // "every time product edit or create screen is the shorter one we pick"): add AND edit are one card, with what it
+  // can't hold in আরও সেটিংস, each part in its own sheet. One state, two layouts: পুরো এডিটর (or `?full=1`) opens
+  // today's long editor with everything typed. A new combo, from the card's link, keeps the combo editor.
+  const [fullOpen, setFullOpen] = useState(full);
+  // Decision C: a product made to order by the old switch, its line's বন্ধ করুন pressed.
+  const [countOn, setCountOn] = useState(false);
+  const quickAdd = !fullOpen && !(product === null && isCombo);
+  // A saved product that counts no stock yet takes its first count in the same boxes, one per variant (§7.50a).
+  const savedCounted = saved.settings.stockTracking === StockTracking.Tracked;
+  const firstCount =
+    quickAdd && product !== null && !isCombo && !savedCounted && mayReadStock && mayManageStock;
   const typedPrice = useDebouncedValue(form.price, PRICE_REST_MS);
   const quoted = useComboQuote(
     isCombo && mayManage && form.parts.length > 0 ? comboQuoteBody(form.parts, typedPrice) : null,
@@ -282,11 +318,18 @@ function ProductPage({
     mayManageStock &&
     countedPlainly(saved.settings, saved.sharedStock) &&
     countedPlainly(form.settings, form.sharedStock);
-  const savedIds = new Set(form.variants.flatMap((row) => (row.id === null ? [] : [row.id])));
+  const savedIds = new Set([
+    ...form.variants.flatMap((row) => (row.id === null ? [] : [row.id])),
+    ...(form.splits.length === 0 ? (product?.variants ?? []).map((variant) => variant.id) : []),
+  ]);
+  const quickOn = offersQuick || firstCount;
   const quickRead = quickAdditions(
-    offersQuick ? Object.fromEntries(Object.entries(quick).filter(([id]) => savedIds.has(id))) : {},
-    saved.settings.stockUnit,
+    quickOn ? Object.fromEntries(Object.entries(quick).filter(([id]) => savedIds.has(id))) : {},
+    firstCount ? form.settings.stockUnit : saved.settings.stockUnit,
   );
+  // The first count, or বন্ধ করুন on the made-to-order line: the product counts its stock from this save (decision C:
+  // "none if the count is left empty").
+  const turnOn = firstCount && (countOn || quickRead.additions.length > 0);
   const duplicate = useDuplicateProduct(product?.id ?? '');
   const remove = useRemoveProduct(product?.id ?? '');
   // Set once the page itself leaves (after a save, a copy or a removal), so nothing asks first.
@@ -430,7 +473,17 @@ function ProductPage({
   /** A setting typed: one the type sets is the seller's from now on (PST-06). */
   function updateSettings(patch: Partial<ProductSettings>): void {
     for (const key of TYPE_SETTINGS) if (key in patch) touched.current.add(key);
-    setForm((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
+    // INV-02: batches or serials are counted stock, so turning either on counts it (the short form has no switch).
+    const counting = patch.batchTracked === true || patch.serialTracked === true;
+    if (counting && firstCount) setCountOn(true);
+    setForm((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        ...patch,
+        ...(counting ? { stockTracking: StockTracking.Tracked } : {}),
+      },
+    }));
     setServerProblems({});
     setMatrixProblems({});
   }
@@ -449,31 +502,28 @@ function ProductPage({
     },
   });
 
-  // Quick add (TENANT-DASHBOARD-DESIGN §7.4b, the owner 2026-11-25): a new product, not a combo and not counted in
-  // batches or by serial, is one card; everything else keeps the full editor. One state, two layouts: turning batches
-  // or serials on in আরও সেটিংস opens the full form with everything typed.
-  // The options, the variant table and the add-ons (আরও সেটিংস → দাম আর অপশন) open the full form too.
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const quickAdd =
-    product === null &&
-    !isCombo &&
-    !optionsOpen &&
-    !form.settings.batchTracked &&
-    !form.settings.serialTracked;
   const [quickSplit, setQuickSplit] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [zeroOk, setZeroOk] = useState(false);
   const [sizesOpen, setSizesOpen] = useState(false);
   const [menuPhoto, setMenuPhoto] = useState<string | null>(null);
-  // The owner, 2026-11-25: after a new product's first save, its landing link to share (`pq-saved`).
+  // The owner, 2026-11-25: after a new product's first save, its landing link to share (`pq-saved`); after the shop's
+  // first product, the app's install pushed in it (`oe-saved`).
   const [justSaved, setJustSaved] = useState<ProductDetail | null>(null);
+  const [firstSaved, setFirstSaved] = useState(false);
   const [quickZones, setQuickZones] = useState(false);
+  // §7.50a: what the card can't hold, each in its own sheet from আরও সেটিংস.
+  const [editSheet, setEditSheet] = useState<
+    'options' | 'offers' | 'addOns' | 'parts' | 'combos' | null
+  >(null);
+  // CMB-08 (§7.50a): the combos a saved product is a part of, for the কম্বো group's যে কম্বোতে আছে.
+  const holding = useProductCombos(product && !isCombo ? product.id : null);
+  const holdingCombos = holding.data?.combos ?? [];
+  const [stockChange, setStockChange] = useState<{ reason: StockEditReason | null } | null>(null);
   const addOptions = useAddOptions();
   const delivery = useDeliverySettings();
-  const quickMode = quickStockMode(form, quickSplit, designAttributeId);
-  const stockChecks = quickAdd
-    ? quickStockProblems(form, quickMode, zeroOk)
-    : { empty: false, cells: [] };
+  const quickMode = quickStockMode(form, product === null ? quickSplit : true, designAttributeId);
+  const stockChecks =
+    quickAdd && product === null ? quickStockProblems(form, quickMode) : { cells: [] };
   const preset = sizePreset(defaults.data?.presetKey);
   const sizeAttribute = attributes.data?.find(
     (each) => each.name === 'Size' && each.scope === 'platform' && !each.retired,
@@ -653,11 +703,8 @@ function ProductPage({
         : undefined,
     rows: Object.keys(tableProblems).length > 0 ? 'rows' : undefined,
     quick: Object.keys(quickProblems).length > 0 ? 'quick' : undefined,
-    // Quick add (§7.4b): the one box left empty, or split boxes left empty, once Save is tried.
-    stock:
-      tried && quickAdd && (stockChecks.empty || stockChecks.cells.length > 0)
-        ? 'stock'
-        : undefined,
+    // Quick add (§7.4b, §7.50): split boxes left empty beside ones with a number, once Save is tried.
+    stock: tried && quickAdd && stockChecks.cells.length > 0 ? 'stock' : undefined,
     // CMB-01: Save tried with nothing inside, or a part the server refused.
     parts:
       (tried && own.parts) || Object.keys(serverProblems).some((key) => key.startsWith('parts'))
@@ -702,8 +749,10 @@ function ProductPage({
     if (own.name || own.price || own.parts || overLimit(form.splits) || measuredSerials) return;
     if (form.splits.some((each) => each.options.length === 0)) return;
     if (Object.keys(quickRead.problems).length > 0 || Object.keys(openingRead).length > 0) return;
-    if (quickAdd && (stockChecks.empty || stockChecks.cells.length > 0)) return;
+    if (quickAdd && stockChecks.cells.length > 0) return;
     if (product === null) {
+      // The shop's first product: its saved sheet pushes the app (`oe-saved`).
+      const first = room.data?.used === 0;
       create.mutate(createBody(quickAdd ? quickBody(form, quickMode) : form, designs.labels), {
         onSuccess: (made) => {
           forget([...made.images.map((image) => image.id), made.video?.id ?? null], []);
@@ -714,6 +763,7 @@ function ProductPage({
           if (isCombo) leaveTo('/$shop/products/$productId', made.id);
           else {
             leaving.current = true;
+            setFirstSaved(first);
             setJustSaved(made);
           }
         },
@@ -731,7 +781,12 @@ function ProductPage({
       });
       return;
     }
-    const parts = changedParts(saved, form, designs.labels);
+    // §7.50a: a first count, or বন্ধ করুন, makes the product count its stock with this save; the count itself is added
+    // after it, as the quick Add stock boxes are.
+    const sending: ProductForm = turnOn
+      ? { ...form, settings: { ...form.settings, stockTracking: StockTracking.Tracked } }
+      : form;
+    const parts = changedParts(saved, sending, designs.labels);
     if (parts.length === 0) {
       addQuickStock();
       return;
@@ -744,7 +799,7 @@ function ProductPage({
         // PD-16: the designs the photos save made are named by their ids from now on.
         const next = withSaved(
           saved,
-          withDesignIds(form, outcome.designIds, outcome.product),
+          withDesignIds(sending, outcome.designIds, outcome.product),
           parts.map((each) => each.part).filter((part) => !refused.has(part)),
           outcome.product,
         );
@@ -752,7 +807,11 @@ function ProductPage({
         // The variants this save made are saved ones now.
         setForm((current) => {
           const named = withDesignIds(current, outcome.designIds, outcome.product);
-          return { ...named, variants: withIds(named.variants, outcome.product) };
+          return {
+            ...named,
+            settings: { ...named.settings, stockTracking: next.settings.stockTracking },
+            variants: withIds(named.variants, outcome.product),
+          };
         });
         forget(
           [...next.imageIds, next.videoId, ...form.imageIds, form.videoId],
@@ -858,37 +917,139 @@ function ProductPage({
   }
 
   const busy = create.isPending || save.isPending || addStocks.isPending;
-  const title = product ? (
-    isCombo ? (
-      <>
-        {product.name} <StatusTag tone="neutral">{t('comboTag')}</StatusTag>
-      </>
+  // §7.50a: the short form's edit is titled as one; the long editor keeps the product's name.
+  const title =
+    quickAdd && product ? (
+      t('oeEditTitle')
+    ) : product ? (
+      isCombo ? (
+        <>
+          {product.name} <StatusTag tone="neutral">{t('comboTag')}</StatusTag>
+        </>
+      ) : (
+        product.name
+      )
+    ) : isCombo ? (
+      t('newCombo')
     ) : (
-      product.name
-    )
-  ) : isCombo ? (
-    t('newCombo')
-  ) : (
-    t('newProduct')
-  );
+      t('newProduct')
+    );
   const inCombos = combosIn(remove.error);
   // Slice 8.8's `p88-err-save`: a part the server failed on is its sentence and error ID, above the page; a part refused
   // names itself under the title, as before.
   const failedParts = stop?.kind === 'parts' ? stop.parts : [];
   const faults = failedParts.filter((each) => requestIdOf(each.error) !== null);
   const refusals = failedParts.filter((each) => requestIdOf(each.error) === null);
+  // Decision B (the owner, 2026-11-30): on edit the card shows sizes as chips only where size is the first option; any
+  // other option type stays in আরও সেটিংস › আরও অপশন.
+  const nonDesign = form.splits.filter((split) => split.attributeId !== designAttributeId);
+  const sizeFirst = sizeSplit !== null && nonDesign[0]?.attributeId === sizeSplit.attributeId;
+  const sizesOnCard = product === null || nonDesign.length === 0 || sizeFirst;
+  const cardSplits = product === null ? otherSplits : [];
+  const extraTypes =
+    product === null
+      ? 0
+      : extraOptionTypes(form, [
+          designAttributeId ?? '',
+          ...(sizeFirst ? [sizeSplit.attributeId] : []),
+        ]);
+  // Decision C: a product made to order by the old switch says so, with বন্ধ করুন, until it is pressed.
+  const madeLine = firstCount && madeToOrderBefore(product) && !countOn;
+  const onlyVariant = product !== null && form.splits.length === 0 ? product.variants[0]?.id : null;
+  const closeSheet = (): void => {
+    setEditSheet(null);
+  };
+  const stockPart =
+    product === null ? (
+      form.settings.serialTracked ? (
+        <p className="text-[14px] text-fg-muted">{t('oeSerialAfter')}</p>
+      ) : (
+        <QuickStock
+          form={form}
+          mode={quickMode}
+          designAttributeId={designAttributeId}
+          covers={(key) => media.items.get(photosOf(form, key)[0] ?? '')?.thumbnail}
+          readOnly={!mayManage}
+          emptyCells={tried ? stockChecks.cells : []}
+          box={form.sharedOpeningStock}
+          cell={(optionIds) => rowFor(form.variants, optionIds)?.openingStock ?? ''}
+          onBox={(sharedOpeningStock) => {
+            update({ sharedOpeningStock });
+          }}
+          onCell={(optionIds, value) => {
+            update({ variants: withRowStock(form.variants, optionIds, value) });
+          }}
+          onSame={(value) => {
+            update({ variants: sameForAll(form.variants, value) });
+          }}
+          onSplit={setQuickSplit}
+        />
+      )
+    ) : madeLine ? (
+      <MadeToOrderLine
+        readOnly={!mayManage}
+        onOff={() => {
+          setCountOn(true);
+        }}
+      />
+    ) : firstCount ? (
+      <QuickStock
+        form={form}
+        mode={quickMode}
+        designAttributeId={designAttributeId}
+        covers={(key) => media.items.get(photosOf(form, key)[0] ?? '')?.thumbnail}
+        readOnly={!mayManage}
+        emptyCells={[]}
+        box={onlyVariant ? (quick[onlyVariant] ?? '') : ''}
+        cell={(optionIds) => quick[rowFor(form.variants, optionIds)?.id ?? ''] ?? ''}
+        onBox={(value) => {
+          if (onlyVariant) setQuick((current) => ({ ...current, [onlyVariant]: value }));
+          setQuickRefused({});
+          addStocks.reset();
+        }}
+        onCell={(optionIds, value) => {
+          const id = rowFor(form.variants, optionIds)?.id;
+          if (id) setQuick((current) => ({ ...current, [id]: value }));
+          setQuickRefused({});
+          addStocks.reset();
+        }}
+        onSame={null}
+        onSplit={null}
+      />
+    ) : savedCounted && mayReadStock ? (
+      <SavedStock
+        product={product}
+        stock={stock.data}
+        kind={kind}
+        splits={form.splits}
+        mayManage={mayManageStock}
+        onSheet={setStockSheet}
+        onChange={() => {
+          setStockChange({ reason: null });
+        }}
+        onWriteOff={() => {
+          setStockChange({ reason: StockEditReason.DamagedOrLost });
+        }}
+      />
+    ) : null;
   return (
     <ShellPage
       title={title}
-      actions={product ? <StockTag state={product.stockState} /> : undefined}
-      // §7.49: quick add's row for part 3 under the title; on the first landing it comes after the welcome instead.
-      tutorials={quickAdd && !welcome ? TutorialScreen.QuickAdd : undefined}
+      actions={product && !quickAdd ? <StockTag state={product.stockState} /> : undefined}
+      // §7.49: quick add's row for part 3 under the title; on the first landing it comes after the link card instead.
+      tutorials={quickAdd && product === null && !welcome ? TutorialScreen.QuickAdd : undefined}
       banner={
         faults.length > 0
           ? faults.map((each) => <ErrorBanner key={each.part} error={each.error} />)
           : undefined
       }
     >
+      {/* A brand-new shop's first landing (`oe-first`; ONBOARDING-FLOW-DESIGN §7.2): the shop's link in bold, কপি,
+          শপটা দেখুন and the app's install row inside it, right after the title; then the row for part 3 (§7.49a). */}
+      {product === null && welcome ? <OwnShopLinkCard /> : null}
+      {product === null && welcome && quickAdd ? (
+        <ScreenTutorials screen={TutorialScreen.QuickAdd} />
+      ) : null}
       {product === null && !quickAdd ? (
         <KindCard
           value={form.kind}
@@ -940,23 +1101,9 @@ function ProductPage({
       {addStocks.isError && Object.keys(quickRefused).length === 0 ? (
         <ErrorBanner error={addStocks.error} />
       ) : null}
-      {product ? <OfferCards product={product} /> : null}
-      {/* A brand-new shop's first landing (`pq-first`): on quick add, or on the full form where the shop type keeps
-          batches or serials (a pharmacy's, a grocery's, an electronics shop's). */}
-      {/* §7.1a: the app, offered the moment the shop is made, above the welcome. */}
-      {product === null && welcome ? <InstallRow shopName={tenant.shopName} slug={slug} /> : null}
-      {product === null && welcome ? (
-        <QuickWelcome
-          onLater={() => {
-            void navigate({ to: '/$shop', params: { shop: slug } });
-          }}
-        />
-      ) : null}
-      {/* §7.49a (`tv-first-landing`): the install row, the welcome, then the row for part 3. */}
-      {product === null && welcome && quickAdd ? (
-        <ScreenTutorials screen={TutorialScreen.QuickAdd} />
-      ) : null}
-      {quickAdd && fee ? (
+      {/* On the short form the offers are a row of আরও সেটিংস (§7.50a). */}
+      {product && !quickAdd ? <OfferCards product={product} /> : null}
+      {quickAdd && fee && product === null ? (
         <QuickFee
           need={formatTakaExact(fee.need.toFixed(2))}
           have={formatTakaExact(fee.have.toFixed(2))}
@@ -985,9 +1132,7 @@ function ProductPage({
                 uploads={media.uploads}
                 storage={media.storage}
                 labels={designs.labels}
-                mode={quickMode}
                 readOnly={!mayManage}
-                emptyCells={tried ? stockChecks.cells : []}
                 onOpen={() => {
                   setMediaOpen(true);
                 }}
@@ -995,35 +1140,17 @@ function ProductPage({
                 onAddPhotos={media.addPhotos}
                 onAddVideo={media.addVideo}
                 onDismiss={media.dismiss}
-                onRows={(variants) => {
-                  update({ variants });
-                }}
               />
-              <NamePrice form={form} problems={problems} readOnly={!mayManage} onChange={update} />
-              <QuickStock
+              <NamePrice
                 form={form}
-                mode={quickMode}
-                designAttributeId={designAttributeId}
-                covers={(key) => media.items.get(photosOf(form, key)[0] ?? '')?.thumbnail}
+                problems={problems}
                 readOnly={!mayManage}
-                empty={tried && stockChecks.empty}
-                emptyCells={tried ? stockChecks.cells : []}
-                onBox={(sharedOpeningStock) => {
-                  setZeroOk(false);
-                  update({ sharedOpeningStock });
-                }}
-                onRows={(variants) => {
-                  update({ variants });
-                }}
-                onSplit={setQuickSplit}
-                onMade={() => {
-                  tracking.choose(StockTracking.NotTracked);
-                }}
-                onZero={() => {
-                  setZeroOk(true);
-                }}
+                priceLocked={(product?.offers ?? []).some(
+                  (offer) => offer.state === OfferState.Running && offer.designIds === null,
+                )}
+                onChange={update}
               />
-              {preset && sizeAttribute ? (
+              {preset && sizeAttribute && !isCombo && sizesOnCard ? (
                 sizeSplit ? (
                   <SplitChips
                     label={t('qaSize')}
@@ -1044,7 +1171,7 @@ function ProductPage({
                   />
                 ) : null
               ) : null}
-              {otherSplits.map((split) => (
+              {cardSplits.map((split) => (
                 <SplitChips
                   key={split.attributeId}
                   label={split.name}
@@ -1079,6 +1206,7 @@ function ProductPage({
               form={form}
               open={moreOpen}
               clothing={preset !== null}
+              combo={isCombo}
               deliversTo={deliversTo}
               chartText={chartText}
               shopDefault={defaults.data?.shopPaymentPolicy ?? null}
@@ -1097,16 +1225,47 @@ function ProductPage({
               }
               readOnly={!mayManage}
               errors={problems}
+              lead={
+                product ? (
+                  <EditLead
+                    form={form}
+                    product={product}
+                    extraTypes={extraTypes}
+                    onOptions={() => {
+                      setEditSheet('options');
+                    }}
+                    onOffers={() => {
+                      setEditSheet('offers');
+                    }}
+                    onAddOns={() => {
+                      setEditSheet('addOns');
+                    }}
+                    onParts={() => {
+                      setEditSheet('parts');
+                    }}
+                    combos={
+                      holdingCombos.length > 0
+                        ? {
+                            count: holdingCombos.length,
+                            onOpen: () => {
+                              setEditSheet('combos');
+                            },
+                          }
+                        : null
+                    }
+                  />
+                ) : null
+              }
+              stock={stockPart}
+              stockOptional={product === null || (firstCount && !madeLine)}
               colourLink={
-                photos.length <= 1
+                product === null && photos.length <= 1
                   ? () => {
-                      update(quickBody(form, quickMode));
-                      setOptionsOpen(true);
+                      setEditSheet('options');
                     }
                   : null
               }
               onOpen={setMoreOpen}
-              onTracking={tracking.choose}
               onSettings={updateSettings}
               onChange={update}
               onCategory={() => {
@@ -1118,16 +1277,29 @@ function ProductPage({
               onChart={() => {
                 setChartOpen(true);
               }}
-              onOptions={() => {
-                update(quickBody(form, quickMode));
-                setOptionsOpen(true);
-              }}
-              onAddOns={() => {
-                update(quickBody(form, quickMode));
-                setOptionsOpen(true);
+              onOptions={
+                product === null
+                  ? () => {
+                      setEditSheet('options');
+                    }
+                  : null
+              }
+              onAddOns={
+                product === null
+                  ? () => {
+                      setEditSheet('addOns');
+                    }
+                  : null
+              }
+              onFull={() => {
+                // Decision D: today's long editor, with everything typed so far; a count typed comes along, none
+                // leaves the type's own stock settings for the long form to ask.
+                if (product === null && countsStock(form, quickMode))
+                  update(quickBody(form, quickMode));
+                setFullOpen(true);
               }}
             />
-            {mayManage ? (
+            {mayManage && product === null ? (
               <ComboLink
                 onOpen={() => {
                   update({ kind: ProductKind.Combo });
@@ -1135,6 +1307,120 @@ function ProductPage({
               />
             ) : null}
           </div>
+          {/* §7.50a: what the card can't hold, each part in the sheet the long editor showed it in. */}
+          <Sheet
+            open={editSheet === 'options'}
+            title={t('qaPricesOptions')}
+            onClose={closeSheet}
+            footer={
+              <Button wide onClick={closeSheet}>
+                {t('qaOk')}
+              </Button>
+            }
+          >
+            <VariantsCard
+              form={form}
+              saved={saved}
+              product={product}
+              kind={kind}
+              suggestedIds={defaults.data?.suggestedAttributeIds ?? []}
+              stock={stock.data}
+              readOnly={!mayManage}
+              problems={tableProblems}
+              onChange={update}
+              designs={
+                designAttributeId === null
+                  ? null
+                  : {
+                      attributeId: designAttributeId,
+                      coverOf: (key) => media.items.get(photosOf(form, key)[0] ?? '')?.thumbnail,
+                      onPhotos: () => {
+                        setMediaOpen(true);
+                      },
+                    }
+              }
+              onHeldSerials={
+                mayReadStock
+                  ? (variantId) => {
+                      setStockSheet({ kind: 'serials', variantId });
+                    }
+                  : null
+              }
+              quick={null}
+            />
+          </Sheet>
+          <Sheet
+            open={editSheet === 'addOns'}
+            title={t('oeAddOns')}
+            onClose={closeSheet}
+            footer={
+              <Button wide onClick={closeSheet}>
+                {t('qaOk')}
+              </Button>
+            }
+          >
+            <AddOnsCard
+              groups={form.addOns}
+              readOnly={!mayManage}
+              onChange={(addOns) => {
+                update({ addOns });
+              }}
+            />
+          </Sheet>
+          {product ? (
+            <Sheet open={editSheet === 'offers'} title={t('oeOffers')} onClose={closeSheet}>
+              <div className="flex flex-col gap-3">
+                {(product.offers ?? []).length > 0 ? (
+                  <OfferCards product={product} />
+                ) : (
+                  <p className="text-[15px] text-fg-muted">{t('oeNoOffers')}</p>
+                )}
+                {mayManage ? (
+                  <Link
+                    to="/$shop/offers/new"
+                    params={{ shop: slug }}
+                    className="self-start font-semibold text-primary"
+                  >
+                    {t('of.newOffer')}
+                  </Link>
+                ) : null}
+              </div>
+            </Sheet>
+          ) : null}
+          {isCombo ? (
+            <Sheet
+              open={editSheet === 'parts'}
+              title={t('oeComboParts')}
+              onClose={closeSheet}
+              footer={
+                <Button wide onClick={closeSheet}>
+                  {t('qaOk')}
+                </Button>
+              }
+            >
+              <ComboPartsCard
+                parts={form.parts}
+                quote={quote}
+                canMake={canMake}
+                readOnly={!mayManage}
+                needsPart={tried && own.parts !== undefined}
+                refused={refusedParts}
+                onChange={(parts) => {
+                  update({ parts });
+                }}
+              />
+            </Sheet>
+          ) : null}
+          {product ? (
+            <StockChangeSheets
+              product={product}
+              stock={stock.data}
+              change={stockChange}
+              onClose={() => {
+                setStockChange(null);
+              }}
+            />
+          ) : null}
           <CategoryPicker
             open={picking}
             chosen={{ categoryIds: form.categoryIds, primaryCategoryId: form.primaryCategoryId }}
@@ -1434,8 +1720,16 @@ function ProductPage({
           onSheet={setStockSheet}
         />
       ) : null}
+      <CombosSheet
+        open={editSheet === 'combos'}
+        combos={holdingCombos}
+        onClose={() => {
+          setEditSheet(null);
+        }}
+      />
       <SavedSheet
         product={justSaved}
+        first={firstSaved}
         onAnother={onAnother}
         onProduct={() => {
           if (justSaved) leaveTo('/$shop/products/$productId', justSaved.id);

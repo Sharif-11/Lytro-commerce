@@ -1,8 +1,8 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
-import { areaCookieValue } from '@/lib/area';
+import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
+import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
 import {
   checkCart,
   type CheckedLine,
@@ -17,16 +17,18 @@ import {
   lineKey,
   orderItemOf,
 } from '@/lib/cart/cart-store';
-import type { ShopperAddress, ShopperPaymentMethod, ShopperView } from '@/lib/api/storefront-api';
+import type { DeliveryZoneView, ShopperPaymentMethod, ShopperView } from '@/lib/api/storefront-api';
 import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
 import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
+import type { CheckoutAddress } from '@/lib/order/saved-address';
 import { useCart } from '../cart/use-cart';
 import { Icon } from '../icon';
 import { OrdersPausedBanner } from '../shell';
 import { rangeText } from '../product/buy-parts';
-import { AreaFields, DeliveryBanner, zillaOf } from '../product/sheets';
-import { useLocations, useSettledEstimate } from '../product/use-delivery';
+import { DeliveryBanner } from '../product/sheets';
+import { useSettledEstimate } from '../product/use-delivery';
 import { ChoiceText } from './choice-text';
+import { DeliveryWhere } from './delivery-where';
 import { LineExtras, NoticeBanner, OffLine, SummaryLine, TaxRows } from './order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from './pay-chooser';
 import { useOrderPlacing } from './use-order-placing';
@@ -34,10 +36,13 @@ import { useOrderPlacing } from './use-order-placing';
 export interface CheckoutViewProps {
   language: Language;
   shopPhone: string | null;
-  areaId: number | null;
-  /** CUS-03, CUS-06: who is signed in, and what they saved; a guest has neither. */
+  /** ONBOARDING-FLOW-DESIGN §7.2: the shop's zones, whose inside and outside the shopper chooses between. */
+  zones: DeliveryZoneView[];
+  /** The inside or outside this device chose last; outside when none. */
+  delivery: DeliveryChoice | null;
+  /** CUS-03, CUS-06: who is signed in, and what they saved, each as one line; a guest has neither. */
   shopper: ShopperView | null;
-  addresses: ShopperAddress[];
+  addresses: CheckoutAddress[];
   /** WAL-06, SFT-10: how this shop can be paid first. */
   methods: ShopperPaymentMethod[];
   /** D9-14 (Slice 9.9): the server said orders can't be saved for now when the page was made. */
@@ -79,16 +84,16 @@ function advanceNote(line: CheckedLine, words: Words): string {
 export function CheckoutView(props: CheckoutViewProps) {
   const words = useMemo(() => new Words(props.language), [props.language]);
   const lines = useCart();
-  // Signed in, their name and phone, and their default address unless they already picked an area.
+  // ONBOARDING-FLOW-DESIGN §7.2: inside or outside, the one this device chose last, else outside.
+  const options = useMemo(() => deliveryOptions(props.zones), [props.zones]);
+  // Signed in, their name and phone, and their default address as one line.
   const opening = props.addresses.find((row) => row.isDefault) ?? props.addresses[0] ?? null;
   const form = useOrderPlacing({
-    initialThana: props.areaId,
+    initialDelivery: openingChoice(options, props.delivery),
     source: 'storefront',
     initial: {
       ...(props.shopper ? { customerName: props.shopper.name, phone: props.shopper.phone } : {}),
-      ...(opening?.location
-        ? { thanaId: opening.location.id, deliveryAddress: opening.deliveryAddress }
-        : {}),
+      ...(opening ? { deliveryAddress: opening.line } : {}),
     },
   });
   const { fields, problems, notice, placing, setNotice } = form;
@@ -107,8 +112,6 @@ export function CheckoutView(props: CheckoutViewProps) {
       window.clearTimeout(timer);
     };
   }, [paused, setNotice]);
-  const locations = useLocations(true);
-  const [zillaId, setZillaId] = useState<number | null>(null);
   // The lines the shop refused as sold out, and those found to need paying first, by their keys.
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [held, setHeld] = useState<ReadonlyMap<string, CheckedLine>>(new Map());
@@ -118,7 +121,7 @@ export function CheckoutView(props: CheckoutViewProps) {
   const all = lines ?? [];
   const priced = all.filter((line) => !refused.has(lineKey(line)) && !held.has(lineKey(line)));
   const items = priced.length > 0 ? priced.map(estimateItemOf) : null;
-  const answer = useSettledEstimate(null, items, fields.thanaId);
+  const answer = useSettledEstimate(null, items, fields.delivery);
   const estimate = items === null ? null : answer.estimate;
   const cart = checkCart(priced, estimate);
   const refusedLines = checkCart(
@@ -145,14 +148,14 @@ export function CheckoutView(props: CheckoutViewProps) {
   );
   const paying = canPayFirst && counted.some(paysFirst);
   const subtotal = counted.reduce((sum, line) => sum + (line.total ?? 0), 0);
-  const thana = fields.thanaId;
-  const zone = thana !== null ? (estimate?.zone ?? null) : null;
+  const delivery = fields.delivery;
+  const zone = delivery !== null ? (estimate?.zone ?? null) : null;
   const exact =
-    thana !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
+    delivery !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
       ? Number(estimate.deliveryCharge)
       : null;
-  const range = thana === null ? (estimate?.range ?? null) : null;
-  const undeliverable = thana !== null && estimate !== null && !estimate.deliverable;
+  const range = delivery === null ? (estimate?.range ?? null) : null;
+  const undeliverable = delivery !== null && estimate !== null && !estimate.deliverable;
   const total = totalWith(subtotal, exact, range);
   const advance = paying && estimate?.advance ? Number(estimate.advance) : null;
   const canPlace =
@@ -163,7 +166,7 @@ export function CheckoutView(props: CheckoutViewProps) {
     !undeliverable &&
     !placing &&
     !paused &&
-    (thana === null || answer.settled);
+    (delivery === null || answer.settled);
 
   const remove = (key: string) => {
     browserCart().remove(key);
@@ -183,11 +186,6 @@ export function CheckoutView(props: CheckoutViewProps) {
       window.location.assign(placed.payment?.paymentUrl ?? `/order/${placed.trackingId}`);
     }
   };
-
-  // SFT-20: the thana picked here is the one the cart and every product page price delivery to next.
-  useEffect(() => {
-    if (thana !== null) document.cookie = areaCookieValue(thana);
-  }, [thana]);
 
   // The shop refused an item as sold out: it is the line it names, or the banner says only that one is.
   useEffect(() => {
@@ -318,8 +316,6 @@ export function CheckoutView(props: CheckoutViewProps) {
     );
   }
 
-  const zoneLine = zone && exact !== null ? `${words.pick(zone.name)} · ${money(exact)}` : null;
-
   return (
     <>
       {title}
@@ -379,20 +375,15 @@ export function CheckoutView(props: CheckoutViewProps) {
             {props.addresses.length > 0 ? (
               <div className="chips" style={{ margin: 0 }} role="group">
                 {props.addresses.map((saved) => {
-                  const on =
-                    saved.location?.id === thana &&
-                    saved.deliveryAddress === fields.deliveryAddress;
+                  const on = saved.line === fields.deliveryAddress;
                   return (
                     <button
                       key={saved.id}
                       type="button"
                       className={on ? 'chip on' : 'chip'}
                       aria-pressed={on}
-                      disabled={saved.location === null}
                       onClick={() => {
-                        setZillaId(saved.location?.zillaId ?? null);
-                        form.setThana(saved.location?.id ?? null);
-                        form.setField('deliveryAddress', saved.deliveryAddress);
+                        form.setField('deliveryAddress', saved.line);
                       }}
                     >
                       {on ? <Icon name="pin" /> : null}
@@ -402,18 +393,16 @@ export function CheckoutView(props: CheckoutViewProps) {
                 })}
               </div>
             ) : null}
-            <AreaFields
-              locations={locations}
-              zillaId={zillaId ?? zillaOf(locations, thana)}
-              thanaId={thana}
+            <DeliveryWhere
+              options={options}
+              chosen={delivery}
               words={words}
-              onZilla={(id) => {
-                setZillaId(id);
-                form.setThana(null);
+              error={problems.includes('deliveryChoice') ? words.t('dw_err') : null}
+              onChoose={(next) => {
+                form.setDelivery(next);
+                // SFT-20: the choice the cart and every product page price delivery by next.
+                document.cookie = deliveryCookieValue(next);
               }}
-              onThana={form.setThana}
-              thanaHelp={zoneLine}
-              thanaError={problems.includes('locationId') ? words.t('err_thana') : null}
             />
             {undeliverable ? (
               <DeliveryBanner estimate={estimate} words={words} shopPhone={props.shopPhone} />
@@ -425,6 +414,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                 className={problems.includes('deliveryAddress') ? 'textarea bad' : 'textarea'}
                 autoComplete="street-address"
                 maxLength={ADDRESS_MAX}
+                placeholder={words.t('dw_address_ph')}
                 value={fields.deliveryAddress}
                 onChange={(event) => {
                   form.setField('deliveryAddress', event.target.value);

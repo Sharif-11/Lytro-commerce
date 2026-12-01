@@ -170,6 +170,7 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /products':
     "creates in the session shop only; another shop's category, attribute or option ids are not_found",
   'GET /products/:id': "another shop's product answers 404",
+  'GET /products/:id/combos': "another shop's product answers 404",
   'PATCH /products/:id': "another shop's product answers 404",
   'DELETE /products/:id': "another shop's product answers 404, archived or hard",
   'PUT /products/:id/variants': "another shop's product answers 404",
@@ -294,6 +295,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'PATCH /addons/auto-buy': "sets only the session shop's own auto-buy switches",
   // The public API (API-10, TEN-02): the shop comes from the key alone, whatever the request names.
   'GET /public/shop': "answers the key's own shop only; a shop id sent with the request is ignored",
+  // OPERATOR-CREATED-SHOPS-PLAN CS-11, checked in test/created-shops.e2e.spec.ts: counts an opening of the key's own
+  // shop only, and nothing for a shop Lytro did not create.
+  'POST /public/shop/opened': "counts an opening of the key's own shop only",
   // Phase 3 Slice 9a, checked in test/public-catalogue.e2e.spec.ts: the catalogue of the key's shop only.
   'GET /public/catalogue/version': "the key's own shop's version only",
   'GET /public/catalogue/products': "lists and searches only the key's own shop's active products",
@@ -406,6 +410,8 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'DELETE /couriers/connections/:key': "removes only the session shop's own connection",
   'PUT /couriers/connections/:key/default': "changes only the session shop's own default",
   'GET /couriers/:key/areas': "offers areas only for the session shop's own order",
+  'GET /couriers/:key/last-place': "another shop's order answers 404",
+  'GET /couriers/:key/places': "another shop's order answers 404",
   'GET /couriers/connections/:key/stores': "lists the stores of the session shop's own connection",
   'GET /couriers/connections/:key/store-places':
     "lists the courier's places through the session shop's own connection",

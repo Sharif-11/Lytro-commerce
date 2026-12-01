@@ -60,6 +60,9 @@ export interface OrderSummary {
   /** PYG-22: how much of a pay-as-you-go order from Lytro the shop has opened; open for every other. */
   access: OrderAccess;
   area: OrderArea | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: the zone a delivery with no thana was priced for (the shopper chose inside or
+   * outside); null otherwise, and absent from an older server. */
+  zone?: Bilingual | null;
   /** ORD-51: the calls that went unanswered. */
   unansweredCalls: number;
   /** Slice 6.7: where its live parcel stands, for the row's courier line. */

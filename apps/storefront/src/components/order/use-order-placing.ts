@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { DeliveryChoice } from '@lytronix/validators/enums';
 import type { OrderInput, OrderItemInput, PlacedOrder } from '@/lib/api/storefront-api';
 import {
   NO_FIELDS,
@@ -45,14 +46,15 @@ function remember(order: PlacedOrder, phone: string): void {
     through every retry, so tapping twice or trying again after a timeout makes one order; a reload starts a new one.
     Only one try runs at a time. */
 export function useOrderPlacing(options: {
-  initialThana: number | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside, as the form opens; outside unless it is off. */
+  initialDelivery: DeliveryChoice | null;
   source: 'storefront' | 'landing_page';
   /** What a signed-in shopper's account fills in at the start. */
   initial?: Partial<OrderFields>;
 }) {
   const [fields, setFields] = useState<OrderFields>({
     ...NO_FIELDS,
-    thanaId: options.initialThana,
+    delivery: options.initialDelivery,
     ...options.initial,
   });
   const [problems, setProblems] = useState<OrderFieldName[]>([]);
@@ -74,9 +76,9 @@ export function useOrderPlacing(options: {
     },
     [],
   );
-  const setThana = useCallback((thanaId: number | null) => {
-    setFields((held) => ({ ...held, thanaId }));
-    setProblems((held) => held.filter((field) => field !== 'locationId'));
+  const setDelivery = useCallback((delivery: DeliveryChoice | null) => {
+    setFields((held) => ({ ...held, delivery }));
+    setProblems((held) => held.filter((field) => field !== 'deliveryChoice'));
   }, []);
 
   /** Sends the order when its fields are right; the placed order, or null with the problem shown. */
@@ -118,5 +120,5 @@ export function useOrderPlacing(options: {
     [fields, options.source],
   );
 
-  return { fields, setField, setThana, problems, notice, setNotice, placing, place };
+  return { fields, setField, setDelivery, problems, notice, setNotice, placing, place };
 }

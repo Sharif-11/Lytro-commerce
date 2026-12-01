@@ -28,10 +28,13 @@ import { RoleService } from '../../staff/services/role.service';
 import type { RoleRecord, RoleSummary } from '../../staff/types/role';
 import { CreateRoleDto, UpdateRoleDto } from '../dto/role.dto';
 import { RoleDto, RoleSummaryListDto } from '../dto/role-response.dto';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // STF-07 to STF-09 over HTTP. Each route declares the permission it needs (STF-11).
 @ApiTags('Roles')
 @Controller('roles')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class RolesController {

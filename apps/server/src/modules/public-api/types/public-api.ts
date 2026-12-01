@@ -67,6 +67,10 @@ export interface PublicShopView {
   name: string;
   /** PYG-25 (PF-13, PF-35): a pay-as-you-go shop's storefront, paused until it activates. */
   paused: boolean;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-10, CS-9, CS-11: a shop Lytro created, before its seller first signs in. */
+  ordersPaused: boolean;
+  hiddenFromSearch: boolean;
+  countsOpens: boolean;
   slug: string;
   /** LND-15: the Meta Pixel its pages load; null when none is connected. */
   metaPixelId: string | null;

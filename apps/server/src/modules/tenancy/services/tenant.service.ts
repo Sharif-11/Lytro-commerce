@@ -81,6 +81,39 @@ export class TenantService {
   }
 
   /**
+   * OPERATOR-CREATED-SHOPS-PLAN CS-1, CS-2: a shop Lytro makes for a seller, in the caller's transaction: the Trial
+   * plan's snapshot until the caller puts it on its own plan, the owner row, and no message to anyone (Lytro pitches it
+   * itself; the shop-ready SMS is sign-up's).
+   */
+  async createShopForSeller(
+    tx: Transaction,
+    request: Omit<TrialShopRequest, 'dashboardUrl'>,
+  ): Promise<string> {
+    const plan = await this.store.findTrialPlan(tx);
+    if (!plan) throw new Error('the Trial plan is not seeded');
+    const now = this.clock();
+    const tenantId = await this.store.insertTenant(tx, {
+      ownerIdentityId: request.identityId,
+      subscriberId: request.subscriberId,
+      shopName: request.shopName,
+      slug: request.slug,
+      planId: plan.id,
+      planSnapshot: plan.limits,
+      planVersionSnapshot: plan.version,
+      featureSnapshot: plan.features,
+      periodStart: now,
+      periodEnd: now,
+    });
+    await this.staff.createOwner(tx, {
+      tenantId,
+      phone: request.ownerPhone,
+      email: request.ownerEmail,
+      name: request.ownerName,
+    });
+    return tenantId;
+  }
+
+  /**
    * Locks a tenant's balance row for the rest of the transaction (BAL-11) — every concurrent charge against the
    * same tenant serializes here, so no two charges can read the same stale balance.
    */

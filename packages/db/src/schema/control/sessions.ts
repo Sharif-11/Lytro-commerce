@@ -2,6 +2,7 @@ import { SignInMethod } from '@lytronix/validators';
 import { boolean, index, inet, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { control, createdAt } from '../shared';
 import { subscribers } from './identity';
+import { operatorAccounts } from './operator';
 import { tenants } from './tenancy';
 
 // Decision D1: server-side sessions in Postgres. Lives in `control` because a session is looked up before
@@ -29,6 +30,9 @@ export const sessions = control.table(
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     userAgent: text('user_agent'),
     ip: inet('ip'),
+    // OPERATOR-CREATED-SHOPS-PLAN CS-3: set on a Lytro setup session, the operator working in a shop Lytro created
+    // before its seller first signs in; null on every person's own session.
+    setupOperatorId: uuid('setup_operator_id').references(() => operatorAccounts.id),
   },
   (t) => [
     index('sessions_subscriber_idx').on(t.subscriberId),

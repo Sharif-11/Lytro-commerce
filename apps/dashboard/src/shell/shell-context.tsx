@@ -22,6 +22,8 @@ export interface ShellState {
   savingPaused: boolean;
   /** DAT-38 (Slice 9.9): Lytro's limited mode is on -- exports, reports and reading orders wait (the banner, no email). */
   limitedMode: boolean;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-4: a Lytro setup session -- who, and when it ends; absent for a person's own. */
+  setup?: { operator: string | null; endsAt: string } | null;
   /** Whether the page carries the shell's banners (ShellBanner); a page without the shell (Renew) doesn't. */
   showsBanners: boolean;
   /** The phone a staff sign-in was made with, for its Account; null for the person's own sign-in. */

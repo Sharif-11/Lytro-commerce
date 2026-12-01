@@ -92,5 +92,16 @@ export function pdSharePairs(): PdSharePair[] {
     bn('pd-archived', '/products/p-7'),
     bn('pd-share', '/products/p-1', { then: tap(/^শেয়ার$/) }),
     bn('pd-wide', '/products/p-burka', { device: 'desktop' }),
+    // §7.50b (the owner, 2026-11-30): the page laid out mobile-first, on a phone and on a computer.
+    bn('oe-pd', '/products/p-burka', {
+      state: { ...shop('bn'), orders: productOrders('p-burka') },
+    }),
+    {
+      ...bn('oe-pd', '/products/p-burka', {
+        device: 'desktop',
+        state: { ...shop('bn'), orders: productOrders('p-burka') },
+      }),
+      name: 'oe-pd-wide',
+    },
   ];
 }

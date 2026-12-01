@@ -14,6 +14,7 @@ import type {
   CourierConnection,
   CourierPayoutDetail,
   CourierPayoutPage,
+  LastCourierPlace,
   MessageAddress,
   NewPickupStore,
   PickupStore,
@@ -187,19 +188,69 @@ export function useSetDefaultCourier() {
   });
 }
 
-/** GET /couriers/:key/areas (CUS-12): the order's thana's areas first, then the district's matching a search. */
+/**
+ * GET /couriers/:key/areas (CUS-12): the order's thana's areas first, then the district's matching a search. An order with no
+ * thana (ONBOARDING-FLOW-DESIGN §7.2) is searched in the district staff picked from its written address.
+ */
 export function useCourierAreas(
   key: CourierKey,
   orderId: string,
   q: string,
+  options: { enabled?: boolean; zillaId?: number | null } = {},
+) {
+  const zillaId = options.zillaId ?? null;
+  return useQuery({
+    queryKey: [...COURIERS_QUERY_KEY, key, 'areas', orderId, q, zillaId],
+    queryFn: () =>
+      tenantSession.client.get<{ thana: CourierAreaChoice[]; zilla: CourierAreaChoice[] }>(
+        `/couriers/${key}/areas?${new URLSearchParams({
+          orderId,
+          ...(q ? { q } : {}),
+          ...(zillaId !== null ? { zillaId: String(zillaId) } : {}),
+        }).toString()}`,
+      ),
+    enabled: options.enabled ?? true,
+  });
+}
+
+/**
+ * GET /couriers/:key/places (ONBOARDING-FLOW-DESIGN §7.2): for Pathao, its cities; a city's zones; a zone's areas it delivers
+ * to, for an order that carries only a written address. Each list is read once it can be.
+ */
+export function useCourierPlaces(
+  key: CourierKey,
+  orderId: string,
+  which: { cityId?: string | null; zoneId?: string | null; enabled?: boolean },
+) {
+  const level = which.zoneId ? 'area' : which.cityId ? 'zone' : 'city';
+  const query = new URLSearchParams({ orderId });
+  if (which.zoneId) query.set('zoneId', which.zoneId);
+  else if (which.cityId) query.set('cityId', which.cityId);
+  return useQuery({
+    queryKey: [...COURIERS_QUERY_KEY, key, 'places', level, which.zoneId ?? which.cityId ?? ''],
+    queryFn: () =>
+      tenantSession.client.get<{ places: StorePlace[] }>(
+        `/couriers/${key}/places?${query.toString()}`,
+      ),
+    select: (found) => found.places,
+    enabled: which.enabled ?? true,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** GET /couriers/:key/last-place (ONBOARDING-FLOW-DESIGN §7.2): where this courier last took the customer's parcel. */
+export function useLastCourierPlace(
+  key: CourierKey,
+  orderId: string,
   options: { enabled?: boolean } = {},
 ) {
   return useQuery({
-    queryKey: [...COURIERS_QUERY_KEY, key, 'areas', orderId, q],
+    queryKey: [...COURIERS_QUERY_KEY, key, 'last-place', orderId],
     queryFn: () =>
-      tenantSession.client.get<{ thana: CourierAreaChoice[]; zilla: CourierAreaChoice[] }>(
-        `/couriers/${key}/areas?${new URLSearchParams({ orderId, ...(q ? { q } : {}) }).toString()}`,
+      tenantSession.client.get<{ place: LastCourierPlace | null }>(
+        `/couriers/${key}/last-place?${new URLSearchParams({ orderId }).toString()}`,
       ),
+    select: (found) => found.place,
     enabled: options.enabled ?? true,
   });
 }

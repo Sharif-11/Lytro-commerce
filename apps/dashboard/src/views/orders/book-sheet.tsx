@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,14 @@ import {
   TenantState,
 } from '@lytronix/validators';
 import { useBalance } from '@/api/balance';
-import { useBookOrder, useCancelBooking, useCourierAreas, useSettleParcel } from '@/api/couriers';
+import {
+  useBookOrder,
+  useCancelBooking,
+  useCourierAreas,
+  useCourierPlaces,
+  useLastCourierPlace,
+  useSettleParcel,
+} from '@/api/couriers';
 import { useLocations } from '@/api/delivery';
 import { ORDERS_QUERY_KEY, useOrderSerials } from '@/api/orders';
 import { ErrorBanner } from '@/components/error-banner';
@@ -24,7 +31,7 @@ import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
 import { Chip } from '@/components/ui/chips';
 import { Dialog } from '@/components/ui/dialog';
-import { AreaField, Field } from '@/components/ui/field';
+import { AreaField, Field, SelectField } from '@/components/ui/field';
 import { Kv, RadioMark } from '@/components/ui/kv';
 import { RowList } from '@/components/ui/list-row';
 import { SearchField } from '@/components/ui/search-field';
@@ -165,32 +172,41 @@ function onlyAreaOf(thana: CourierAreaChoice[]): CourierAreaChoice | null {
 
 /**
  * CUS-12 (Part 36's `sh-c36-book-redx*`): the courier's area for this order. The thana's areas first, a likely one marked; the
- * thana's one area named after it is chosen by the server itself; a search of the district for the rest.
+ * thana's one area named after it is chosen by the server itself; a search of the district for the rest. An order with no thana
+ * (ONBOARDING-FLOW-DESIGN §7.2) searches the district staff picked from its written address, starting from `startWith`.
  */
 function AreaPicker({
   courier,
   order,
   chosen,
   missing,
+  zillaId = null,
+  startWith = '',
   onChoose,
 }: {
   courier: CourierKey;
   order: Order;
   chosen: string | null;
   missing: boolean;
+  zillaId?: number | null;
+  startWith?: string;
   onChoose: (areaCode: string | null) => void;
 }): React.JSX.Element {
   const { t } = useTranslation('orders');
   const words = useOrderWords();
   const locations = useLocations();
   const [searching, setSearching] = useState(false);
-  const [typed, setTyped] = useState('');
+  const [typed, setTyped] = useState(startWith);
   const q = useDebouncedValue(typed.trim(), 300);
-  const areas = useCourierAreas(courier, order.id, searching ? q : '');
+  const areas = useCourierAreas(courier, order.id, searching || !order.location ? q : '', {
+    zillaId,
+  });
   const thana = areas.data?.thana ?? [];
   const only = searching ? null : onlyAreaOf(thana);
   const zillaName = (() => {
-    const zilla = locations.data?.zillas.find((each) => each.id === order.location?.zillaId);
+    const zilla = locations.data?.zillas.find(
+      (each) => each.id === (order.location?.zillaId ?? zillaId),
+    );
     return zilla ? words.named(zilla) : '';
   })();
   const label = t('crArea');
@@ -232,7 +248,7 @@ function AreaPicker({
           <SearchField
             value={typed}
             onChange={setTyped}
-            autoFocus
+            autoFocus={order.location !== null}
             placeholder={t('crAreaSearch', { z: zillaName })}
             label={t('crAreaSearch', { z: zillaName })}
           />
@@ -261,12 +277,193 @@ function AreaPicker({
   );
 }
 
+/** ONBOARDING-FLOW-DESIGN §7.2 (the sketch's `oe-book`): what the customer wrote, for picking the courier's area from it. */
+function WrittenAddress({ address }: { address: string }): React.JSX.Element {
+  const { t } = useTranslation('orders');
+  return (
+    <div className="rounded-control border border-line bg-neutral-50 px-3 py-2.5 text-[14px]">
+      <span className="mb-0.5 block text-[12px] text-fg-muted">{t('crAddrWrote')}</span>
+      <span className="whitespace-pre-line">{address}</span>
+    </div>
+  );
+}
+
+/** Pathao's city, zone and area for an order with only a written address; empty until picked. */
+interface CourierPlacePick {
+  cityId: string;
+  zoneId: string;
+  areaId: string;
+}
+
+const NO_PLACE: CourierPlacePick = { cityId: '', zoneId: '', areaId: '' };
+
+/**
+ * ONBOARDING-FLOW-DESIGN §7.2 (the sketch's `oe-book`, PNG 17): an order that carries only a written address, booked with a
+ * courier that has its own cities and zones (Pathao). The address, a line saying what to do, then the courier's city, zone and
+ * area, each list read once the one before is picked. The same customer's last pick with this courier starts it.
+ */
+function PlacePicker({
+  courier,
+  order,
+  value,
+  missing,
+  onChange,
+}: {
+  courier: CourierKey;
+  order: Order;
+  value: CourierPlacePick;
+  missing: boolean;
+  onChange: (place: CourierPlacePick) => void;
+}): React.JSX.Element {
+  const { t } = useTranslation('orders');
+  const name = courierName(courier);
+  const last = useLastCourierPlace(courier, order.id);
+  const cities = useCourierPlaces(courier, order.id, {});
+  const zones = useCourierPlaces(courier, order.id, {
+    cityId: value.cityId,
+    enabled: value.cityId !== '',
+  });
+  const areas = useCourierPlaces(courier, order.id, {
+    zoneId: value.zoneId,
+    enabled: value.zoneId !== '',
+  });
+  // The remembered pick fills the three once, unless staff already started picking.
+  const started = useRef(false);
+  useEffect(() => {
+    const place = last.data;
+    if (started.current || !place?.cityId || !place.zoneId) return;
+    started.current = true;
+    onChange({ cityId: place.cityId, zoneId: place.zoneId, areaId: place.areaCode });
+  }, [last.data, onChange]);
+  const options = (list: { id: string; name: string }[] | undefined) => [
+    { value: '', label: t('crPick') },
+    ...(list ?? []).map((place) => ({ value: place.id, label: place.name })),
+  ];
+  const pick = (place: CourierPlacePick): void => {
+    started.current = true;
+    onChange(place);
+  };
+  const need = t('crPlaceNeed', { c: name });
+  return (
+    <div className="flex flex-col gap-3">
+      {order.deliveryAddress ? <WrittenAddress address={order.deliveryAddress} /> : null}
+      <p className="text-[14px] text-fg-muted">{t('crPlaceHint', { c: name })}</p>
+      {cities.isError ? <ErrorBanner error={cities.error} /> : null}
+      <SelectField
+        label={t('crCity')}
+        value={value.cityId}
+        options={options(cities.data)}
+        error={missing && value.cityId === '' ? need : undefined}
+        onChange={(event) => {
+          pick({ cityId: event.target.value, zoneId: '', areaId: '' });
+        }}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SelectField
+          label={t('crZone')}
+          value={value.zoneId}
+          disabled={value.cityId === ''}
+          options={options(zones.data)}
+          error={missing && value.cityId !== '' && value.zoneId === '' ? need : undefined}
+          onChange={(event) => {
+            pick({ ...value, zoneId: event.target.value, areaId: '' });
+          }}
+        />
+        <SelectField
+          label={t('crPlaceArea')}
+          value={value.areaId}
+          disabled={value.zoneId === ''}
+          options={options(areas.data)}
+          error={missing && value.zoneId !== '' && value.areaId === '' ? need : undefined}
+          onChange={(event) => {
+            pick({ ...value, areaId: event.target.value });
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * ONBOARDING-FLOW-DESIGN §7.2: an order that carries only a written address, booked with RedX, whose areas sit in districts. The
+ * address, a line saying what to do, the district, then RedX's areas in it to search. The same customer's last area with RedX
+ * starts it.
+ */
+function ZillaAreaPicker({
+  courier,
+  order,
+  chosen,
+  missing,
+  onChoose,
+}: {
+  courier: CourierKey;
+  order: Order;
+  chosen: string | null;
+  missing: boolean;
+  onChoose: (areaCode: string | null) => void;
+}): React.JSX.Element {
+  const { t } = useTranslation('orders');
+  const words = useOrderWords();
+  const name = courierName(courier);
+  const locations = useLocations();
+  const last = useLastCourierPlace(courier, order.id);
+  const [zillaId, setZillaId] = useState<number | null>(null);
+  const [startWith, setStartWith] = useState('');
+  // The remembered area starts it once: its district picked, its name searched, and it chosen.
+  const started = useRef(false);
+  useEffect(() => {
+    const place = last.data;
+    if (started.current || place?.zillaId == null) return;
+    started.current = true;
+    setZillaId(place.zillaId);
+    setStartWith(place.name ?? '');
+    onChoose(place.areaCode);
+  }, [last.data, onChoose]);
+  const zillas = [...(locations.data?.zillas ?? [])].sort((a, b) =>
+    words.named(a).localeCompare(words.named(b)),
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {order.deliveryAddress ? <WrittenAddress address={order.deliveryAddress} /> : null}
+      <p className="text-[14px] text-fg-muted">{t('crZillaHint', { c: name })}</p>
+      <SelectField
+        label={t('crZilla')}
+        value={zillaId === null ? '' : String(zillaId)}
+        options={[
+          { value: '', label: t('crPick') },
+          ...zillas.map((zilla) => ({ value: String(zilla.id), label: words.named(zilla) })),
+        ]}
+        error={missing && zillaId === null ? t('crZillaNeed') : undefined}
+        onChange={(event) => {
+          started.current = true;
+          setZillaId(event.target.value === '' ? null : Number(event.target.value));
+          setStartWith('');
+          onChoose(null);
+        }}
+      />
+      {zillaId !== null ? (
+        <AreaPicker
+          key={`${String(zillaId)}-${startWith}`}
+          courier={courier}
+          order={order}
+          chosen={chosen}
+          missing={missing}
+          zillaId={zillaId}
+          startWith={startWith}
+          onChoose={onChoose}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Book courier (Part 36's `sh-c36-book`, CRR-05 to CRR-10): only what its courier needs. The connected couriers as chips with the
  * default chosen; the cash to collect, locked, being what the order has due (CRR-06), with Pathao's whole taka; a weight where
  * the courier takes one, from the items, or 0.5 kg where some have none; RedX's area; the store a Pathao parcel leaves from; the
  * serials, as Ship asks them; a note. Booking takes the stock out and counts as this month's order. Sent once per key, so a
- * second tap never books twice.
+ * second tap never books twice. An order with only a written address (ONBOARDING-FLOW-DESIGN §7.2, the sketch's `oe-book`) shows
+ * the address right after the courier, and Pathao's city, zone and area, or RedX's district and area, are picked from it.
  */
 export function BookSheet({
   order,
@@ -291,6 +488,8 @@ export function BookSheet({
   const [weight, setWeight] = useState(kgText(weighed.kg ?? 0.5));
   const [area, setArea] = useState<string | null>(null);
   const [areaMissing, setAreaMissing] = useState(false);
+  const [place, setPlace] = useState<CourierPlacePick>(NO_PLACE);
+  const [placeMissing, setPlaceMissing] = useState(false);
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<Map<string, string[]>>(new Map());
   const items = serials.data ?? [];
@@ -302,6 +501,9 @@ export function BookSheet({
     enabled: courier !== undefined && adapter?.needsArea === true,
   });
   const areaAsked = adapter?.needsArea === true && onlyAreaOf(areas.data?.thana ?? []) === null;
+  // ONBOARDING-FLOW-DESIGN §7.2: an order with only a written address. Pathao's city, zone and area are picked for it.
+  const addressOnly = order.location === null;
+  const placeAsked = addressOnly && adapter?.hasPlaces === true;
   const name = courier ? courierName(courier) : '';
   const due = Number(order.due);
   const failure = failureOf(book.error);
@@ -321,6 +523,10 @@ export function BookSheet({
       setAreaMissing(true);
       return;
     }
+    if (placeAsked && (place.cityId === '' || place.zoneId === '' || place.areaId === '')) {
+      setPlaceMissing(true);
+      return;
+    }
     book.mutate(
       {
         key,
@@ -328,6 +534,9 @@ export function BookSheet({
           courierKey: courier,
           ...(adapter?.takesWeight ? { weightKg: kg } : {}),
           ...(areaAsked && area !== null ? { areaCode: area } : {}),
+          ...(placeAsked
+            ? { cityId: place.cityId, zoneId: place.zoneId, areaCode: place.areaId }
+            : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(items.length > 0 ? { serials: sentOf(order, items, picked) } : {}),
         },
@@ -406,6 +615,8 @@ export function BookSheet({
                 setCourier(each.courierKey);
                 setArea(null);
                 setAreaMissing(false);
+                setPlace(NO_PLACE);
+                setPlaceMissing(false);
                 book.reset();
               }}
             >
@@ -414,6 +625,32 @@ export function BookSheet({
           ))}
         </div>
       </div>
+      {placeAsked && courier ? (
+        <PlacePicker
+          key={courier}
+          courier={courier}
+          order={order}
+          value={place}
+          missing={placeMissing}
+          onChange={(next) => {
+            setPlace(next);
+            setPlaceMissing(false);
+          }}
+        />
+      ) : null}
+      {addressOnly && adapter?.needsArea && courier ? (
+        <ZillaAreaPicker
+          key={courier}
+          courier={courier}
+          order={order}
+          chosen={area}
+          missing={areaMissing}
+          onChoose={(code) => {
+            setArea(code);
+            setAreaMissing(false);
+          }}
+        />
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <span className="text-[14px] font-medium text-fg-muted">{t('crCod')}</span>
         <div className="flex h-12 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-[16px]">
@@ -443,7 +680,7 @@ export function BookSheet({
           }}
         />
       ) : null}
-      {adapter?.needsArea && courier ? (
+      {adapter?.needsArea && courier && !addressOnly ? (
         <AreaPicker
           key={courier}
           courier={courier}

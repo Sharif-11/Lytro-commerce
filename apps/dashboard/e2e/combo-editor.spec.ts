@@ -167,14 +167,36 @@ test('a new combo saves its fields and parts, nothing of a product’s stock, an
   for (const field of ['stockTracking', 'stockUnit', 'batchTracked', 'serialTracked', 'variants']) {
     expect(body).not.toHaveProperty(field);
   }
-  await expect(main(page).getByRole('heading', { name: 'Product link' })).toBeVisible();
+  await expect(main(page).getByTestId('pd-link')).toContainText('/l/p-new-');
   await expect(main(page).getByRole('link', { name: 'Edit' }).first()).toBeAttached();
+});
+
+test('oe-edit: a saved combo is the short card too, its parts the first group of More settings in their own sheet', async ({
+  page,
+}) => {
+  await open(page, '/products/p-eid/edit');
+  await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible();
+  await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Eid combo');
+  // No stock, options or add-ons of its own (CMB-01), and no combo link on an edit.
+  await expect(main(page).getByRole('button', { name: 'Making a combo pack?' })).toHaveCount(0);
+  await main(page)
+    .getByRole('button', { name: /^More settings/ })
+    .click();
+  await expect(main(page).getByRole('heading', { name: 'What is in the combo' })).toBeVisible();
+  await expect(main(page).getByText('How many you have')).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /^More options/ })).toHaveCount(0);
+  await main(page)
+    .getByRole('button', { name: /^Cotton panjabi/ })
+    .click();
+  const parts = page.getByRole('dialog', { name: 'What is in the combo' });
+  await expect(parts).toContainText('Customer picks: S, M, L');
+  await expectAccessible(page);
 });
 
 test('a saved combo opens as one; a part changes or goes; only the parts are sent, and nothing is left unsaved', async ({
   page,
 }) => {
-  const log = await open(page, '/products/p-eid/edit');
+  const log = await open(page, '/products/p-eid/edit?full=1');
   await expect(main(page)).toContainText('Customer picks: S, M, L');
   await expect(main(page).getByRole('radio', { name: 'Combo pack' })).toHaveCount(0);
   await expect(main(page).getByText('Add-ons', { exact: true })).toHaveCount(0);
@@ -280,7 +302,7 @@ for (const [reason, words] of [
     lungi.gone = reason;
     const combo = products.products.find((each) => each.id === 'p-eid');
     if (combo) combo.stockState = 'out';
-    await open(page, '/products/p-eid/edit', { products });
+    await open(page, '/products/p-eid/edit?full=1', { products });
     await expect(page.getByRole('alert').filter({ hasText: words })).toBeVisible();
     await expect(main(page)).toContainText('Can make now');
     await expectAccessible(page);
@@ -291,7 +313,7 @@ test('no choice left names the part and its fix', async ({ page }) => {
   const products = withEidCombo(drawnProducts());
   const panjabi = products.picker?.find((each) => each.id === 'p-panjabi');
   for (const variant of panjabi?.variants ?? []) variant.gone = 'part_off_sale';
-  await open(page, '/products/p-eid/edit', { products });
+  await open(page, '/products/p-eid/edit?full=1', { products });
   await expect(
     page.getByRole('alert').filter({ hasText: 'No size of Cotton panjabi is on sale' }),
   ).toBeVisible();
@@ -304,7 +326,7 @@ test('a part whose variant has gone is named when the parts are saved again', as
     ?.variants.find((each) => each.id === 'v-pan-s');
   if (!small) throw new Error('v-pan-s');
   small.gone = 'part_retired';
-  await open(page, '/products/p-eid/edit', { products });
+  await open(page, '/products/p-eid/edit?full=1', { products });
   await main(page).getByRole('button', { name: 'Change Check lungi' }).click();
   const sheet = page.getByRole('dialog', { name: 'Check lungi · which can go in?' });
   await sheet.getByRole('button', { name: 'How many in each combo +' }).click();
@@ -317,7 +339,7 @@ test('a part whose variant has gone is named when the parts are saved again', as
 test('someone who may only look: no changes and no quote; stock’s reader sees what it can make', async ({
   page,
 }) => {
-  const log = await open(page, '/products/p-eid/edit', {
+  const log = await open(page, '/products/p-eid/edit?full=1', {
     isOwner: false,
     permissions: ['products:read'],
   });
@@ -336,7 +358,7 @@ test('someone who may only look: no changes and no quote; stock’s reader sees 
       issues: [],
     };
   }
-  await open(page, '/products/p-eid/edit', {
+  await open(page, '/products/p-eid/edit?full=1', {
     isOwner: false,
     permissions: ['products:read', 'inventory:read'],
     products,
@@ -351,7 +373,7 @@ test('a product in a combo can’t be deleted for good: the dialog names it, wit
 }) => {
   const products = withEidCombo(drawnProducts());
   products.inCombos = { 'p-1': [{ id: 'p-eid', name: 'Eid combo' }] };
-  await open(page, '/products/p-1/edit', { products });
+  await open(page, '/products/p-1/edit?full=1', { products });
   await main(page).getByText('More settings').click();
   await main(page).getByRole('button', { name: 'Delete for good' }).click();
   await page
@@ -376,7 +398,7 @@ test('in several combos it names them all, with a way into each; OK stays on the
       { id: 'p-winter', name: 'Winter combo' },
     ],
   };
-  await open(page, '/products/p-1/edit', { products });
+  await open(page, '/products/p-1/edit?full=1', { products });
   await main(page).getByText('More settings').click();
   await main(page).getByRole('button', { name: 'Delete for good' }).click();
   await page
@@ -397,7 +419,7 @@ test('an archived product in a combo is refused the same way', async ({ page }) 
   const first = products.products.find((each) => each.id === 'p-1');
   if (first) first.archived = true;
   products.inCombos = { 'p-1': [{ id: 'p-eid', name: 'Eid combo' }] };
-  await open(page, '/products/p-1/edit', { products });
+  await open(page, '/products/p-1/edit?full=1', { products });
   await main(page).getByRole('button', { name: 'Delete for good' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete for good' }).click();
   await expect(page.getByRole('dialog', { name: "Cotton T-shirt can't be deleted" })).toBeVisible();

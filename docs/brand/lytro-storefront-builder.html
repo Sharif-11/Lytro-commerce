@@ -2348,6 +2348,125 @@ Object.assign(EDITOR, {
   },
 });
 /* ---------- end of the design editor's notes (proposal) ---------- */
+/* ---------- Shops Lytro creates for a seller (sketch, 2026-11-30; docs/OPERATOR-CREATED-SHOPS-PLAN.md) ----------
+   CS-10 (decided): until the seller's first sign-in the shop's order form and checkout say "শিগগিরই অর্ডার নেওয়া শুরু
+   হবে"; browsing, the landing link and sharing work, and the page is hidden from search (CS-9). */
+function csPaused() {
+  const h = ppPage();
+  const a = h.indexOf('<div class="pp-form">');
+  const b = h.indexOf('<div class="pp-trust">');
+  if (a < 0 || b < 0) throw new Error('Created shops: the order form was not found');
+  const box = `<div class="cs-soon"><div class="cs-sic">${ic('cart')}</div><h2>${L('শিগগিরই অর্ডার নেওয়া শুরু হবে', 'Orders open soon')}</h2><p>${L('এই শপ এখনো অর্ডার নিচ্ছে না। প্রোডাক্টগুলো দেখুন, পছন্দ হলে লিংকটা রেখে দিন।', 'This shop is not taking orders yet. Have a look around, and keep the link if you like something.')}</p><a class="cs-sh">${ic('share')} ${L('লিংক শেয়ার করুন', 'Share the link')}</a></div>`;
+  let out = h.slice(0, a) + box + h.slice(b);
+  out = out.replace(/<div class="pp-bar">[\s\S]*?<\/div>(?=<\/div>$|$)/, '');
+  // Nothing can be ordered, so the cart is empty: no count on its icon.
+  out = out.replace('<sup>2</sup>', '');
+  return out;
+}
+Object.assign(EDITOR, {
+  'cs-paused': { label: ['Lytro-র তৈরি শপ: অর্ডার বন্ধ', 'Shop Lytro created: orders paused'], note: ['বিক্রেতা প্রথমবার না ঢোকা পর্যন্ত (CS-10, সিদ্ধান্ত): অর্ডার ফর্ম আর চেকআউটের জায়গায় “শিগগিরই অর্ডার নেওয়া শুরু হবে”; দেখা, ল্যান্ডিং লিংক আর শেয়ার চলে; সার্চে দেখায় না (CS-9)। প্রথম সাইন-ইনে নিজে থেকে চালু।', 'Until the seller first signs in (CS-10, decided): in place of the order form and checkout, “Orders open soon”; browsing, the landing link and sharing work; hidden from search (CS-9). Opens by itself at the first sign-in.'], render: () => csPaused() },
+});
+document.head.insertAdjacentHTML('beforeend', `<style>
+.shop .cs-soon{margin:16px;border:1px solid var(--line, #e5e5e5);border-radius:var(--r-card, 14px);padding:22px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;background:var(--surface, #fff)}
+.shop .cs-soon h2{margin:0;font-size:20px}
+.shop .cs-soon p{margin:0;font-size:15px;color:var(--muted, #444);line-height:1.55;max-width:36ch}
+.shop .cs-sic{width:48px;height:48px;border-radius:50%;background:var(--soft, #f2f2f2);display:flex;align-items:center;justify-content:center}
+.shop .cs-sic .ico{width:24px;height:24px}
+.shop .cs-sh{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--accent, #0e6b66);margin-top:4px}
+.shop .cs-sh .ico{width:18px;height:18px}
+</style>`);
+/* ---------- end of shops Lytro creates (sketch) ---------- */
+
+// ---------- Onboarding ease (sketch, 2026-11-30): the sample products a NEW shop is shown in ----------
+// Only the seller sees these (শপটা দেখুন on the product form and Home); a shopper who opens the link meanwhile sees the
+// empty shop. Every shop type has its own set, in the theme that type starts on (STARTING_THEME): clothing in Studio,
+// cosmetics in Soft; a skipped or "other" type gets a mixed set. No tag and no banner: the preview looks like the real
+// shop. The shop's own name, no logo yet (its first letter), no reviews (a new shop has none). Photos borrowed from
+// bonikai.shop (sample-photos/onboarding-samples/SOURCES.md); names and prices are ours.
+const OE = (p) => `../onboarding-samples/${p}`;
+const OE_SAMPLES = {
+  clothing: {
+    ...SHOPS.studio, name: ['মেঘ ফ্যাশন', 'Megh Fashion'], mark: 'মে', logo: false, quotes: [],
+    cats: [['পাঞ্জাবি', 'Panjabi', OE('clothing/02')], ['আবায়া ও বোরকা', 'Abaya and borka', OE('clothing/01')], ['হিজাব', 'Hijab', OE('clothing/04')], ['থ্রি-পিস', 'Three-piece', OE('clothing/05')], ['বাচ্চাদের', 'Kids', OE('clothing/06')]],
+    products: [
+      { n: ['এমব্রয়ডারি পাঞ্জাবি', 'Embroidered panjabi'], i: OE('clothing/02'), price: 1650, was: 1950 },
+      { n: ['জর্জেট আবায়া', 'Georgette abaya'], i: OE('clothing/01'), price: 1850, isNew: true },
+      { n: ['সাদা কটন পাঞ্জাবি', 'White cotton panjabi'], i: OE('clothing/03'), price: 1450 },
+      { n: ['জর্জেট খিমার', 'Georgette khimar'], i: OE('clothing/04'), price: 650, isNew: true },
+      { n: ['আনস্টিচড থ্রি-পিস', 'Unstitched three-piece'], i: OE('clothing/05'), price: 1350, was: 1600 },
+      { n: ['বাচ্চাদের হুডি', 'Kids hoodie'], i: OE('clothing/06'), price: 890, isNew: true },
+    ],
+    hero: { ...SHOPS.studio.hero, i: OE('clothing/02'), k: ['নতুন কালেকশন', 'New collection'], h: ['উৎসবের নতুন পোশাক', 'New clothes for the festival'], p: ['পাঞ্জাবি, আবায়া আর থ্রি-পিস, সারাদেশে ক্যাশ অন ডেলিভারি', 'Panjabis, abayas and three-pieces, cash on delivery nationwide'] },
+    banners: [{ ...SHOPS.studio.banners[0], i: OE('clothing/03') }, { ...SHOPS.studio.banners[1], i: OE('clothing/01'), b: ['আবায়া', 'Abayas'], s: ['নতুন ডিজাইন', 'New designs'] }],
+    layout: ['announce', 'header', 'hero', 'cats', ['latest', 'grid'], 'banners', ['sale', 'rail'], 'trust', 'footer'],
+  },
+  cosmetics: {
+    ...SHOPS.soft, name: ['গ্লো বিউটি', 'Glow Beauty'], mark: 'গ্লো', logo: false, quotes: [],
+    cats: [['স্কিন কেয়ার', 'Skin care', OE('cosmetics/01'), 0], ['বডি কেয়ার', 'Body care', OE('cosmetics/02'), 0], ['ফেস মিস্ট', 'Face mist', OE('cosmetics/03'), 0], ['পারফিউম', 'Perfume', OE('cosmetics/04'), 0], ['জুয়েলারি', 'Jewellery', OE('cosmetics/05'), 0]],
+    products: [
+      { n: ['নাইট ক্রিম', 'Night cream'], i: OE('cosmetics/01'), price: 450, was: 550 },
+      { n: ['পারফিউম, ৩০ মিলি', 'Perfume, 30 ml'], i: OE('cosmetics/04'), price: 1200, was: 1500 },
+      { n: ['টারমারিক বডি অয়েল', 'Turmeric body oil'], i: OE('cosmetics/02'), price: 380, isNew: true },
+      { n: ['স্লিপিং ফেস মিস্ট', 'Sleeping face mist'], i: OE('cosmetics/03'), price: 550 },
+      { n: ['গোল্ডেন ব্রেসলেট', 'Golden bracelet'], i: OE('cosmetics/05'), price: 350, isNew: true },
+      { n: ['স্টোন ব্রেসলেট', 'Stone bracelet'], i: OE('cosmetics/06'), price: 420 },
+    ],
+    hero: { ...SHOPS.soft.hero, i: OE('cosmetics/04'), k: ['নতুন কালেকশন', 'New collection'], p: ['স্কিন কেয়ার, পারফিউম আর জুয়েলারি, সারাদেশে ক্যাশ অন ডেলিভারি', 'Skin care, perfume and jewellery, cash on delivery nationwide'] },
+    banners: [{ ...SHOPS.soft.banners[0], i: OE('cosmetics/01') }, { ...SHOPS.soft.banners[1], i: OE('cosmetics/05') }],
+    layout: ['announce', 'header', 'hero', 'cats', ['latest', 'rail'], 'banners', ['sale', 'grid'], 'trust', 'footer'],
+  },
+};
+Object.assign(EDITOR, {
+  'oe-clothing': {
+    label: ['স্যাম্পল প্রিভিউ: পোশাক', 'Sample preview: clothing'],
+    note: ['নতুন পোশাকের শপ, শুধু মালিক দেখেন (শপটা দেখুন): স্টুডিও থিম, শপের নিজের নাম, লোগো এখনো নেই, স্যাম্পল প্রোডাক্ট। কোনো ট্যাগ বা ব্যানার নেই।', 'A new clothing shop as only its owner sees it (See your shop): Studio, the shop’s own name, no logo yet, sample products. No tag or banner.'],
+    render: () => renderShop('studio', STATE.outlined, null, OE_SAMPLES.clothing),
+  },
+  'oe-cosmetics': {
+    label: ['স্যাম্পল প্রিভিউ: কসমেটিক্স', 'Sample preview: cosmetics'],
+    note: ['নতুন কসমেটিক্সের শপ: সফট থিম, কসমেটিক্সের স্যাম্পল সেট। ধরন বদলালে প্রিভিউও বদলায়, স্যাম্পল সরানো না পর্যন্ত।', 'A new cosmetics shop: Soft, the cosmetics sample set. Changing the shop type swaps the set, until the samples are removed.'],
+    render: () => renderShop('soft', STATE.outlined, null, OE_SAMPLES.cosmetics),
+  },
+});
+
+// ---------- Onboarding ease: the product page as built (one page for /p/ and /l/ since 2026-11-24) with the new form ----------
+// জেলা and থানা go; ডেলিভারি কোথায় offers the shop's two zones, outside chosen by default, and the summary's delivery line,
+// the total and the button's "pay on arrival" amount follow the choice; one ডেলিভারি ঠিকানা box. The header's search box
+// says প্রোডাক্ট খুঁজুন. o.zone: 'in' or 'out'.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-zz{display:flex;flex-direction:column;gap:8px}
+.oe-zz .lb{font-size:14px;font-weight:600;color:var(--text)}
+.oe-zo{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:var(--r-btn,8px);padding:12px 14px;font-size:15px;color:var(--text);background:#fff}
+.oe-zo i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong,#9aa);flex:none;position:relative}
+.oe-zo.on{border-color:var(--main)}
+.oe-zo.on i{border-color:var(--main)}
+.oe-zo.on i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--main)}
+.oe-zo span{flex:1}.oe-zo b{font-weight:700}
+.oe-refuse{border:1.5px solid var(--main);border-radius:var(--r-card,10px);padding:12px 14px;font-size:15px;line-height:1.5;color:var(--text);background:#fff}
+`);
+const OE_ZONE = { in: [['ঢাকা শহর', 'Dhaka city'], 70], out: [['ঢাকার বাইরে', 'Outside Dhaka'], 130] };
+function oePpPage(o) {
+  o = o || {};
+  const theme = o.theme || 'studio';
+  const p = PP[theme];
+  const zone = o.zone || 'out';
+  const charge = OE_ZONE[zone][1];
+  const items = p.price;
+  let html = ppPage(o);
+  const zones = `<div class="oe-zz"><span class="lb">${L('ডেলিভারি কোথায়', 'Delivery to')}</span>${['in', 'out'].map((k) => `<span class="oe-zo ${k === zone ? 'on' : ''}"><i></i><span>${T(OE_ZONE[k][0])}</span><b>${money(OE_ZONE[k][1])}</b></span>`).join('')}</div>`;
+  html = html.replace(/<div class="pp-two2">[\s\S]*?<\/div>/, zones);
+  html = html.replace(`<label class="pp-f">${pw('address')}<span class="pp-in ta `, `<label class="pp-f">${L('ডেলিভারি ঠিকানা', 'Delivery address')}<span class="pp-in ta `);
+  html = html.replace(`>${pw('address_ph')}</span>`, `>${L('বাসা/রোড, এলাকা, থানা, জেলা', 'House/road, area, thana, district')}</span>`);
+  html = html.replace(`<div class="r"><span>${pw('delivery')}</span><span>${money(130)}</span></div><div class="hint">${pw('exact')}</div>`, `<div class="r"><span>${pw('delivery')} · ${T(OE_ZONE[zone][0])}</span><span>${money(charge)}</span></div>`);
+  html = html.split(money(items + 130)).join(money(items + charge));
+  html = html.split(L('পণ্য খুঁজুন...', 'Search products...')).join(L('প্রোডাক্ট খুঁজুন', 'Search products'));
+  return html;
+}
+Object.assign(EDITOR, {
+  'oe-pp': { label: ['প্রোডাক্ট পেজ: নতুন অর্ডার ফর্ম', 'Product page: the new order form'], note: ['/p/ লিংক, যেমন বানানো আছে: জেলা আর থানা নেই; ডেলিভারি কোথায় (বাইরে আগে থেকে সিলেক্ট), একটা ডেলিভারি ঠিকানা; মোট চার্জের সাথে বদলায়। সার্চ বক্সে প্রোডাক্ট খুঁজুন।', 'The /p/ link as built: no district or thana; Delivery to (outside picked), one delivery address; the total follows. Search box: Search products.'], render: () => oePpPage({}) },
+  'oe-pp-in': { label: ['প্রোডাক্ট পেজ: ভেতরে সিলেক্ট', 'Product page: inside picked'], note: ['ঢাকা শহর সিলেক্ট করলে ডেলিভারি ৳70, মোট আর বাটনের টাকা সাথে সাথে বদলায়।', 'Dhaka city picked: delivery ৳70, and the total and the button follow.'], render: () => oePpPage({ zone: 'in' }) },
+  'oe-pp-l': { label: ['ল্যান্ডিং পেজ /l/: নতুন অর্ডার ফর্ম', 'Landing page /l/: the new order form'], note: ['/l/ লিংক একই পেজ খোলে (২০২৬-১১-২৪ থেকে); এখানে অন্য থিমে (রাজকীয়, পারফিউম)।', 'The /l/ link opens the same page (since 2026-11-24); shown here in another theme (Royal, perfume).'], render: () => oePpPage({ theme: 'royal' }) },
+});
 
 function render() {
   const theme = THEMES[STATE.screen];

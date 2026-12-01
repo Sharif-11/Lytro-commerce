@@ -126,13 +126,14 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
           zones={page.info.deliveryZones}
           chat={shopChatOf(page.info.contact)}
           linkedVariantId={opening.linkedVariantId}
-          areaId={opening.areaId}
+          delivery={opening.delivery}
           initialEstimate={opening.estimate}
           openInBrowser={opening.openInBrowser}
           methods={methods}
           source="landing_page"
           storefrontOn={false}
           shareUrl={`${page.shop.publicOrigin}${landingPath(product.id)}`}
+          ordersPaused={page.info.ordersPaused === true}
         />
       </Shell>
       {pixelFor(page.info.metaPixelId, product, opening.linkedVariantId, opening.openInBrowser)}

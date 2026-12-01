@@ -302,13 +302,18 @@ async function variant(shop: ShopClient, price = 300): Promise<string> {
   return (made.body as { variants: { id: string }[] }).variants[0]?.id ?? '';
 }
 
-async function place(shop: ShopClient, locationId: number, variantId: string): Promise<Order> {
+async function place(
+  shop: ShopClient,
+  locationId: number,
+  variantId: string,
+  phone = `017${String(randomInt(10_000_000, 99_999_999))}`,
+): Promise<Order> {
   const made = await postJson(
     port,
     '/orders',
     {
       customerName: 'Rahima Akter',
-      phone: `017${String(randomInt(10_000_000, 99_999_999))}`,
+      phone,
       locationId,
       deliveryAddress: 'House 12, Road 3',
       items: [{ variantId, quantity: 1 }],
@@ -632,6 +637,91 @@ describeIfDatabase('booking with RedX (CUS-12, CRR-10, read agreed 2026-11-06)',
     expect(redx.bookings()[0]?.body).not.toHaveProperty('pickup_store_id');
   });
 });
+
+describeIfDatabase(
+  'RedX for an order with only a written address (ONBOARDING-FLOW-DESIGN §7.2)',
+  () => {
+    let dhaka: number | null = null;
+    async function dhakaId(shop: ShopClient): Promise<number> {
+      if (dhaka !== null) return dhaka;
+      const { zillas } = (await shop.get('/locations')).body as {
+        zillas: { id: number; nameEn: string }[];
+      };
+      const found = zillas.find((row) => row.nameEn === 'Dhaka');
+      if (!found) throw new Error('no zilla Dhaka');
+      dhaka = found.id;
+      return found.id;
+    }
+
+    it('remembers the area for the same customer’s next order, with its zilla, and only theirs', async () => {
+      const shop = await connectedShop();
+      const at = await thanas(shop);
+      const lamp = await variant(shop);
+      const phone = `017${String(randomInt(10_000_000, 99_999_999))}`;
+      await booked(shop, await place(shop, at['mirpur'] ?? 0, lamp, phone), { areaCode: '110' });
+      const next = await place(shop, at['mirpur'] ?? 0, lamp, phone);
+      const remembered = await shop.get(`/couriers/redx/last-place?orderId=${next.id}`);
+      expect(remembered.status, JSON.stringify(remembered.body)).toBe(200);
+      expect(remembered.body).toEqual({
+        place: {
+          areaCode: '110',
+          name: 'Mirpur 10',
+          zillaId: await dhakaId(shop),
+          cityId: null,
+          zoneId: null,
+        },
+      });
+      const stranger = await place(shop, at['mirpur'] ?? 0, lamp);
+      expect((await shop.get(`/couriers/redx/last-place?orderId=${stranger.id}`)).body).toEqual({
+        place: null,
+      });
+      // An area RedX no longer lists isn't offered again.
+      await admin.query(
+        "UPDATE control.courier_areas SET retired_at = now() WHERE area_code = '110'",
+      );
+      try {
+        expect((await shop.get(`/couriers/redx/last-place?orderId=${next.id}`)).body).toEqual({
+          place: null,
+        });
+      } finally {
+        await admin.query(
+          "UPDATE control.courier_areas SET retired_at = NULL WHERE area_code = '110'",
+        );
+      }
+    });
+
+    // Needs fork A's migration (an order delivered with only a written address has no thana).
+    it('lists the areas of the zilla staff picked, and books any live area they choose', async () => {
+      const shop = await connectedShop();
+      const at = await thanas(shop);
+      const order = await place(shop, at['mirpur'] ?? 0, await variant(shop));
+      await admin.query('UPDATE tenant.orders SET location_id = NULL WHERE id = $1', [order.id]);
+      expect((await shop.get(`/couriers/redx/areas?orderId=${order.id}`)).body).toEqual({
+        thana: [],
+        zilla: [],
+      });
+      const inDhaka = await shop.get(
+        `/couriers/redx/areas?orderId=${order.id}&zillaId=${String(await dhakaId(shop))}&q=Mirpur`,
+      );
+      expect(inDhaka.body).toEqual({
+        thana: [],
+        zilla: [
+          { areaCode: '101', name: 'Mirpur 1', suggested: false },
+          { areaCode: '110', name: 'Mirpur 10', suggested: false },
+        ],
+      });
+      const unchosen = await book(shop, order);
+      expect(unchosen.status).toBe(409);
+      expect(redx.bookings()).toHaveLength(0);
+      const done = await booked(shop, order, { areaCode: '140' });
+      expect(done.parcel).toMatchObject({ state: 'booked', areaCode: '140' });
+      expect(redx.bookings()[0]?.body).toMatchObject({
+        delivery_area_id: 140,
+        customer_address: 'House 12, Road 3',
+      });
+    });
+  },
+);
 
 describeIfDatabase('cancelling a RedX booking (D6-8, CRR-28, read agreed 2026-11-06)', () => {
   it('cancels at RedX on a clear yes', async () => {

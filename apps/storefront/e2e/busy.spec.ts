@@ -1,6 +1,6 @@
 import { expect, type Page, type Response, test } from '@playwright/test';
-import { rumana, THANA } from './support/fixtures';
-import { openShop, seedArea, signIn } from './support/shop';
+import { rumana } from './support/fixtures';
+import { openShop, seedDelivery, signIn } from './support/shop';
 
 // STOREFRONT-DESIGN §7h, Slice 9.10 (the prototype's Part 910): a page the server is too busy to give (429, RTE-06, or
 // 503) says so the way the offline page does and loads itself again after the server's wait; a delivery charge the
@@ -124,7 +124,7 @@ test.describe('a delivery charge the server is too busy to work out (p910-busy-d
     const shop = await openShop(page, () => ({
       refusals: [{ path: ESTIMATE, status: 429, retryAfter: 15 }],
     }));
-    await seedArea(page, shop, THANA.mirpur);
+    await seedDelivery(page, shop, 'inside');
     const refused = page.waitForResponse(isEstimate);
     await page.goto(shop.url('/p/panjabi'));
     const answer = await refused;
@@ -152,7 +152,7 @@ test.describe('a delivery charge the server is too busy to work out (p910-busy-d
       () => ({ refusals: [{ path: ESTIMATE, status: 503 }] }),
       'bn',
     );
-    await seedArea(page, shop, THANA.mirpur);
+    await seedDelivery(page, shop, 'inside');
     await page.goto(shop.url('/p/panjabi'));
     await expect(page.locator('.line', { hasText: /^ডেলিভারি চার্জ/ })).toHaveText(
       'ডেলিভারি চার্জ: এখন দেখা যাচ্ছে না · আবার চাপুন',
@@ -173,7 +173,7 @@ test.describe('a delivery charge the server is too busy to work out (p910-busy-d
     // Staging's live run (2026-11-19): a connection Caddy reused after the API had closed it came back 502, and the
     // delivery charge answered 500.
     const shop = await openShop(page, () => ({ refusals: [{ path: ESTIMATE, status: 502 }] }));
-    await seedArea(page, shop, THANA.mirpur);
+    await seedDelivery(page, shop, 'inside');
     const refused = page.waitForResponse(isEstimate);
     await page.goto(shop.url('/p/panjabi'));
     const answer = await refused;

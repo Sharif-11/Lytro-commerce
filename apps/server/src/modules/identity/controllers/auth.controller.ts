@@ -33,6 +33,7 @@ import { AdVisitReader } from '../../platform-ads/services/ad-visit-reader';
 import type { NextStep } from '../types/signed-in';
 import { SessionService } from '../services/session.service';
 import type { CodeIssued } from '../types/code-issued';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 interface SignedInBody {
   next: NextStep;
@@ -249,6 +250,8 @@ export class AuthController {
   }
 
   // The account's own password; a staff member's is POST auth/staff/password (TEN-31).
+  // OPERATOR-CREATED-SHOPS-PLAN CS-5: never in a Lytro setup session.
+  @SetupRefused()
   @Post('password')
   @HttpCode(200)
   @AllowPendingPassword()

@@ -115,13 +115,14 @@ export function OnePageInShop({
         chat={shopChatOf(page.info.contact)}
         linkedVariantId={opening.linkedVariantId}
         linkedDesignId={linkedDesignId}
-        areaId={opening.areaId}
+        delivery={opening.delivery}
         initialEstimate={opening.estimate}
         openInBrowser={opening.openInBrowser}
         methods={data.methods}
         source={source}
         storefrontOn
         shareUrl={`${page.shop.publicOrigin}${productPath(product.id)}`}
+        ordersPaused={page.info.ordersPaused === true}
       />
       {more.length > 0 ? (
         <section className="sec pp-sec">

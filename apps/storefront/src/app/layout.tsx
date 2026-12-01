@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import { OpenedBeacon } from '@/components/opened-beacon';
 import { ServiceWorker } from '@/components/service-worker';
 import { VisitorCookie } from '@/components/visitor-cookie';
 import { iconPath, themeColor } from '@/lib/app/app-manifest';
@@ -25,6 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     // PYG-23: a paused storefront's page says noindex itself, with no index tag of the frame's beside it.
     ...(page.info.paused === true ? { robots: null } : {}),
+    // OPERATOR-CREATED-SHOPS-PLAN CS-9: a shop Lytro created stays out of search until its seller first signs in.
+    ...(page.info.paused !== true && page.info.hiddenFromSearch === true
+      ? { robots: { index: false, follow: false } }
+      : {}),
     icons: {
       icon: [{ url: iconPath(page.info, 'store-192.png'), sizes: '192x192', type: 'image/png' }],
       apple: [{ url: iconPath(page.info, 'store-apple-180.png'), sizes: '180x180' }],
@@ -50,6 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {children}
         {page?.state === 'open' && page.shop.storefrontEnabled ? <ServiceWorker /> : null}
         {page?.state === 'open' ? <VisitorCookie /> : null}
+        {page?.state === 'open' && page.info.countsOpens === true ? <OpenedBeacon /> : null}
       </body>
     </html>
   );

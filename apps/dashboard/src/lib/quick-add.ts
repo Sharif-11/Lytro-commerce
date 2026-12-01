@@ -2,27 +2,28 @@ import { StockTracking } from '@lytronix/validators';
 import type { ProductForm } from './product-form';
 import { combinations, keyOf, type SplitAttribute, type VariantRow } from './variant-matrix';
 
-// Quick add (TENANT-DASHBOARD-DESIGN §7.4b, the owner 2026-11-25): a new product's stock is one box, labelled স্টক and
-// shared by every design and size by default (INV-24); the split, a box per design or a design × size grid, is one tap
-// away. The box keeps what is typed in `sharedOpeningStock`; `quickBody` turns the form into what the server takes.
+// Quick add (TENANT-DASHBOARD-DESIGN §7.4b, the owner 2026-11-25): a new product's stock is one box, shared by every
+// design and size by default (INV-24); the split, a box per design or a design × size grid, is one tap away. The box
+// keeps what is typed in `sharedOpeningStock`; `quickBody` turns the form into what the server takes. Onboarding ease
+// (§7.50, the owner 2026-11-30): the box lives in আরও সেটিংস › স্টক and is optional -- left empty, the product counts no
+// stock (StockTracking.NotTracked: never out of stock, never short); a number starts the count.
 
-/** How the stock is asked for: none (made to order), one box, or split by design or by design × size. */
-export type QuickStockMode = 'made' | 'one' | 'designs' | 'grid';
+/** How the stock is asked for: one box, or split by design or by design × size. */
+export type QuickStockMode = 'one' | 'designs' | 'grid';
 
 /** How many variants the designs and sizes make; a product with no splits is one. */
 export const variantsOf = (form: Pick<ProductForm, 'splits'>): number =>
   form.splits.length === 0 ? 1 : combinations(form.splits).length;
 
 /**
- * The stock box's mode: made to order has none; one variant, or the shared default, has one box; split, a box under
- * each design when only designs split it, else the grid.
+ * The stock box's mode: one variant, or the shared default, has one box; split, a row per design when only designs split
+ * it, else the grid.
  */
 export function quickStockMode(
-  form: Pick<ProductForm, 'splits' | 'settings'>,
+  form: Pick<ProductForm, 'splits'>,
   split: boolean,
   designAttributeId: string | null,
 ): QuickStockMode {
-  if (form.settings.stockTracking !== StockTracking.Tracked) return 'made';
   if (!split || variantsOf(form) <= 1) return 'one';
   const onlyDesigns = form.splits.length === 1 && form.splits[0]?.attributeId === designAttributeId;
   return onlyDesigns ? 'designs' : 'grid';
@@ -86,21 +87,31 @@ export function gridOf(
 export const cellOptions = (rowId: string | null, columnId: string | null): string[] =>
   [rowId, columnId].filter((id): id is string => id !== null);
 
-/**
- * What Save finds wrong with the stock before sending: the one box left empty (`pq-nostock`, which "০ রেখেই সেভ করুন"
- * lets through), or split boxes left empty, by the rows' keys.
- */
-export function quickStockProblems(
-  form: ProductForm,
+/** Whether any stock was typed: the one box, or any split box. */
+export function stockTyped(
+  form: Pick<ProductForm, 'sharedOpeningStock' | 'variants'>,
   mode: QuickStockMode,
-  zeroOk: boolean,
-): { empty: boolean; cells: string[] } {
-  if (mode === 'made') return { empty: false, cells: [] };
-  if (mode === 'one') {
-    return { empty: !zeroOk && form.sharedOpeningStock.trim() === '', cells: [] };
-  }
+): boolean {
+  return mode === 'one'
+    ? form.sharedOpeningStock.trim() !== ''
+    : form.variants.some((row) => row.openingStock.trim() !== '');
+}
+
+/**
+ * Whether the product counts its stock once saved (§7.50): batches and serials always do; otherwise only when a count was
+ * typed. Empty is no count (the owner, 2026-11-30: "No stock entered = unlimited").
+ */
+export function countsStock(form: ProductForm, mode: QuickStockMode): boolean {
+  return form.settings.batchTracked || form.settings.serialTracked || stockTyped(form, mode);
+}
+
+/**
+ * What Save finds wrong with the stock before sending: split boxes left empty while others have a number, by the rows'
+ * keys. Every box empty is no count, never a problem.
+ */
+export function quickStockProblems(form: ProductForm, mode: QuickStockMode): { cells: string[] } {
+  if (mode === 'one' || !stockTyped(form, mode)) return { cells: [] };
   return {
-    empty: false,
     cells: form.variants
       .filter((row) => row.openingStock.trim() === '')
       .map((row) => keyOf(row.optionIds)),
@@ -108,13 +119,32 @@ export function quickStockProblems(
 }
 
 /**
- * The form as the server takes it (createBody's input): one variant keeps the box as its own stock; several share it
- * (INV-24, a pack of one each); split, each row keeps its own. Made to order shares nothing.
+ * The form as the server takes it (createBody's input): no count typed is a product that counts none (NotTracked, so no
+ * batches or serials either); one variant keeps the box as its own stock; several share it (INV-24, a pack of one each);
+ * split, each row keeps its own.
  */
 export function quickBody(form: ProductForm, mode: QuickStockMode): ProductForm {
-  if (mode === 'made') {
-    return { ...form, sharedStock: false, sharedOpeningStock: '', openingStock: '' };
+  if (!countsStock(form, mode)) {
+    return {
+      ...form,
+      settings: {
+        ...form.settings,
+        stockTracking: StockTracking.NotTracked,
+        batchTracked: false,
+        serialTracked: false,
+      },
+      sharedStock: false,
+      sharedOpeningStock: '',
+      openingStock: '',
+      variants: form.variants.map((row) => ({ ...row, openingStock: '' })),
+    };
   }
+  const counted = { ...form, settings: { ...form.settings, stockTracking: StockTracking.Tracked } };
+  return countedBody(counted, mode);
+}
+
+/** A counted product's stock as the server takes it (see quickBody). */
+function countedBody(form: ProductForm, mode: QuickStockMode): ProductForm {
   const box = form.sharedOpeningStock.trim();
   if (mode === 'one' && variantsOf(form) <= 1) {
     return {
@@ -158,3 +188,22 @@ export const LETTER_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 export const CLOTHING_NUMBERS = [28, 30, 32, 34, 36, 38, 40, 42, 44].map(String);
 /** Shoes: 36 to 45 (the owner approved question 6). */
 export const SHOE_NUMBERS = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45].map(String);
+
+/**
+ * The day অর্ডার পেলে বানাই left the product form (§7.50, the owner 2026-11-30; it ships with this build). A product
+ * saved made to order before it had the switch on; one saved without a count since has no count, which is no setting of
+ * its own -- the data is the same (StockTracking.NotTracked), so the day tells them apart (decision C: only the first
+ * kind gets the line with বন্ধ করুন).
+ */
+export const MADE_TO_ORDER_SWITCH_LEFT = '2026-12-01T00:00:00+06:00';
+
+/** Whether a saved product was made to order by the old switch (see MADE_TO_ORDER_SWITCH_LEFT). */
+export function madeToOrderBefore(product: {
+  stockTracking: StockTracking;
+  createdAt: string;
+}): boolean {
+  return (
+    product.stockTracking === StockTracking.NotTracked &&
+    new Date(product.createdAt).getTime() < new Date(MADE_TO_ORDER_SWITCH_LEFT).getTime()
+  );
+}

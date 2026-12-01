@@ -42,6 +42,7 @@ const BOOKING = {
   areaCode: null,
   quantity: '1.000',
   areaName: null,
+  place: null,
   goodsValue: '370.00',
 };
 

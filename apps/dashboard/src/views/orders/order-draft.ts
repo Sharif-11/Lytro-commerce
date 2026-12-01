@@ -1,4 +1,5 @@
 import {
+  type DeliveryChoice,
   FulfilmentType,
   OrderStatus,
   PaymentMethod,
@@ -157,13 +158,23 @@ function reachOf(draft: OrderDraft) {
   };
 }
 
-/** D4-9: what the totals are priced from -- the items and how it reaches them, never who it is for. */
-export function quoteOf(draft: OrderDraft): OrderBody | null {
+/**
+ * D4-9: what the totals are priced from -- the items and how it reaches them, never who it is for. An order a shopper
+ * placed by inside or outside has no thana (ONBOARDING-FLOW-DESIGN §7.2): until one is picked, it is priced at the
+ * zone they chose, `zoneChoice`.
+ */
+export function quoteOf(
+  draft: OrderDraft,
+  zoneChoice: DeliveryChoice | null = null,
+): OrderBody | null {
   if (draft.lines.length === 0) return null;
   const discount = amountOf(draft.discount);
+  const chosen =
+    draft.type === FulfilmentType.Delivery && draft.locationId === null && zoneChoice !== null;
   return {
     fulfilmentType: draft.type,
     ...reachOf(draft),
+    ...(chosen ? { deliveryChoice: zoneChoice } : {}),
     ...(discount !== null ? { discount } : {}),
     items: draft.lines.map((line) => itemOf(line, true)),
   };

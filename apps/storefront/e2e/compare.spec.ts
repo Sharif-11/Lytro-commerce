@@ -18,14 +18,13 @@ import {
   panjabi,
   rumana,
   RUMANA_PASSWORD,
-  THANA,
   type ShopFixture,
   threePiece,
   trackedOrder,
   VAT,
   WRAP,
 } from './support/fixtures';
-import { openShop, seedArea, seedCart, signIn } from './support/shop';
+import { openShop, seedCart, seedDelivery, signIn } from './support/shop';
 
 // STOREFRONT-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame sizes, saved
 // to test-results/compare for the pull request and CI's artifacts. No pixel baseline is committed: a font renders a little
@@ -49,7 +48,8 @@ interface Pair {
   path: string;
   shop?: (language: Language) => Partial<ShopFixture>;
   cart?: (language: Language) => CartLine[];
-  area?: number;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside, already chosen on this device. */
+  delivery?: 'inside' | 'outside';
   /** Signed in as the shop's first shopper before the page opens. */
   signedIn?: boolean;
   then?: (page: Page, language: Language) => Promise<void>;
@@ -143,31 +143,18 @@ function shopRest(language: Language) {
   return [hijab(language), eidCombo(language), jacket(language), threePiece(language)];
 }
 
-async function fillCheckout(
-  page: Page,
-  language: Language,
-  thana: number = THANA.mirpur,
-  district = 1,
-) {
+/** ONBOARDING-FLOW-DESIGN §7.2: the name, the phone and the address written whole; outside stays chosen. */
+async function fillCheckout(page: Page, language: Language) {
   await page.locator('#co-name').fill(pick(language, 'রুমানা আক্তার', 'Rumana Akter'));
   await page.locator('#co-phone').fill('01711 223344');
-  await page.locator('.grid2 select').first().selectOption(String(district));
-  await page.locator('.grid2 select').last().selectOption(String(thana));
   await page
     .locator('#co-address')
     .fill(pick(language, 'বাসা ১২/বি, রোড ৩, মিরপুর ১০', 'House 12/B, Road 3, Mirpur 10'));
 }
 
-async function fillLanding(
-  page: Page,
-  language: Language,
-  thana: number = THANA.mirpur,
-  district = 1,
-) {
+async function fillLanding(page: Page, language: Language) {
   await page.locator('#order-name').fill(pick(language, 'রুমানা আক্তার', 'Rumana Akter'));
   await page.locator('#order-phone').fill('01711 223344');
-  await page.locator('.grid2 select').first().selectOption(String(district));
-  await page.locator('.grid2 select').last().selectOption(String(thana));
 }
 
 const placeButton = (page: Page) => page.locator('.side .btn.primary.lg');
@@ -316,18 +303,19 @@ const PAIRS: Pair[] = [
     cart: lines,
     then: async (page) => {
       await page.locator('#co-phone').fill('0171');
-      await page.locator('.grid2 select').first().selectOption('1');
       await placeButton(page).click();
     },
   },
+  // ONBOARDING-FLOW-DESIGN §7.2: the checkout with inside or outside and one address box (`oe-checkout`); a thana
+  // the shop doesn't deliver to can't be picked any more, so checkout-nodelivery has no page to pair with.
   {
-    name: 'checkout-nodelivery',
-    screen: 'checkout-nodelivery',
+    name: 'oe-checkout',
+    screen: 'oe-checkout',
     path: '/checkout',
     shop: wrapped,
     cart: lines,
     then: async (page, language) => {
-      await fillCheckout(page, language, THANA.ruma, 7);
+      await fillCheckout(page, language);
     },
   },
   {
@@ -665,7 +653,7 @@ const PAIRS: Pair[] = [
           ]
         : [];
     },
-    area: THANA.mirpur,
+    delivery: 'inside',
     then: async (page) => {
       await page.locator('.hdr button.ib').last().click();
     },
@@ -688,7 +676,7 @@ const PAIRS: Pair[] = [
           ]
         : [];
     },
-    area: THANA.mirpur,
+    delivery: 'inside',
     then: async (page) => {
       await page.locator('.hdr button.ib').last().click();
     },
@@ -741,16 +729,23 @@ const PAIRS: Pair[] = [
     path: '/l/cotton-panjabi',
     then: async (page) => {
       await page.locator('#order-phone').fill('0171');
-      await page.locator('.grid2 select').first().selectOption('1');
       await placeButton(page).click();
     },
   },
+  // ONBOARDING-FLOW-DESIGN §7.2: the landing link's form, outside chosen and then inside (`oe-landing`).
   {
-    name: 'landing-nodelivery',
-    screen: 'e48-landing-nodelivery',
+    name: 'oe-landing',
+    screen: 'oe-landing',
+    path: '/l/cotton-panjabi',
+    then: fillLanding,
+  },
+  {
+    name: 'oe-landing-inside',
+    screen: 'oe-landing-inside',
     path: '/l/cotton-panjabi',
     then: async (page, language) => {
-      await fillLanding(page, language, THANA.ruma, 7);
+      await fillLanding(page, language);
+      await page.locator('.dw-zone').first().click();
     },
   },
   {
@@ -1238,7 +1233,7 @@ const PAIRS: Pair[] = [
     screen: 'p910-busy-delivery',
     path: '/p/cotton-panjabi',
     shop: () => ({ refusals: [{ path: '/v1/delivery-estimate', status: 429 }] }),
-    area: THANA.mirpur,
+    delivery: 'inside',
   },
 ];
 
@@ -1280,7 +1275,7 @@ test.describe('the built storefront beside the prototype', () => {
           }
           const shop = await openShop(app, pair.shop ?? (() => ({})), language);
           if (pair.cart) await seedCart(app, pair.cart(language));
-          if (pair.area) await seedArea(app, shop, pair.area);
+          if (pair.delivery) await seedDelivery(app, shop, pair.delivery);
           if (pair.signedIn) await signIn(app, shop);
           await app.goto(shop.url(pair.path));
           await app.waitForLoadState('networkidle');

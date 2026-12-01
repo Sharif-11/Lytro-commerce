@@ -48,6 +48,7 @@ import {
 } from '../dto/catalogue.dto';
 import {
   ComboQuoteViewDto,
+  ProductCombosDto,
   ProductDetailDto,
   ProductPageDto,
   SizeChartRowsDto,
@@ -276,6 +277,23 @@ export class ProductsController {
       this.catalogue.tenantIdOf(request),
       this.catalogue.idOf(id, 'ProductNotFound'),
     );
+  }
+
+  @Get(':id/combos')
+  @RequirePermission(Permission.ProductsRead)
+  @ResponseMessage('ProductCombosListed')
+  @ApiOperation({ summary: 'The combos the product is a part of (CMB-08)' })
+  @ZodResponse({ type: ProductCombosDto })
+  async combos(
+    @Param('id') id: string,
+    @Req() request: DashboardRequest,
+  ): Promise<{ combos: { id: string; name: string }[] }> {
+    return {
+      combos: await this.products.combosHolding(
+        this.catalogue.tenantIdOf(request),
+        this.catalogue.idOf(id, 'ProductNotFound'),
+      ),
+    };
   }
 
   @Patch(':id')

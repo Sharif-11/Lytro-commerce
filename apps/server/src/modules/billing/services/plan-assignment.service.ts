@@ -51,51 +51,55 @@ export class PlanAssignmentService {
 
     // ADM-08: the assignment, the shop's new plan, and both audit entries commit together or not at all -- never an
     // assignment recorded but not applied, nor one applied with no record of who did it.
-    const assignment = await this.tenants.runStandalone(async (tx: Transaction) => {
-      const plan = await this.plans.findById(tx, input.planId);
-      if (!plan) throw new ApiError('not_found', 'PlanNotFound', {});
-      const assignment = await this.assignments.insert(tx, {
-        tenantId: input.tenantId,
-        planId: input.planId,
-        expiry: input.expiry,
-        reason: input.reason,
-        assignedBy: input.operatorId,
-      });
-      await this.tenants.applyPlanAssignment(tx, input.tenantId, {
-        planId: input.planId,
-        planSnapshot: plan.limits,
-        planVersionSnapshot: plan.version,
-        featureSnapshot: plan.features,
-        periodStart: new Date(),
-        periodEnd: input.expiry,
-        state: TenantState.Active,
-      });
-      // PF-33: a plan the operator gives opens the shop's locked orders too; it pays nothing, so it activates nothing.
-      await this.planStarted.within(tx, input.tenantId, false, new Date());
-      await this.audit.record(tx, {
-        tenantId: input.tenantId,
-        actorType: ActorType.PlatformSupport,
-        actorId: null,
-        action: AuditAction.PlanAssigned,
-        ip: input.ip ?? null,
-        targetType: 'plan',
-        targetId: input.planId,
-        result: AuditResult.Success,
-        summary: { reason: input.reason, expiry: input.expiry },
-      });
-      await this.platformAudit.recordWithin(tx, {
-        actorType: PlatformActorType.Operator,
-        actorId: input.operatorId,
-        action: PlatformAuditAction.PlanAssigned,
-        targetType: 'tenant',
-        targetId: input.tenantId,
-        result: AuditResult.Success,
-        ip: input.ip ?? null,
-        summary: { planId: input.planId, reason: input.reason, expiry: input.expiry },
-      });
-      return assignment;
-    });
+    return this.tenants.runStandalone((tx: Transaction) => this.assignWithin(tx, input));
+  }
 
+  /**
+   * The same, in the caller's transaction (OPERATOR-CREATED-SHOPS-PLAN CS-2: a shop Lytro creates starts on its plan in
+   * the transaction that makes it). `periodEnd` null leaves the period open until something sets it (CS-12).
+   */
+  async assignWithin(tx: Transaction, input: AssignPlanInput): Promise<PlanAssignmentRecord> {
+    const plan = await this.plans.findById(tx, input.planId);
+    if (!plan) throw new ApiError('not_found', 'PlanNotFound', {});
+    const assignment = await this.assignments.insert(tx, {
+      tenantId: input.tenantId,
+      planId: input.planId,
+      expiry: input.expiry,
+      reason: input.reason,
+      assignedBy: input.operatorId,
+    });
+    await this.tenants.applyPlanAssignment(tx, input.tenantId, {
+      planId: input.planId,
+      planSnapshot: plan.limits,
+      planVersionSnapshot: plan.version,
+      featureSnapshot: plan.features,
+      periodStart: new Date(),
+      periodEnd: input.expiry,
+      state: TenantState.Active,
+    });
+    // PF-33: a plan the operator gives opens the shop's locked orders too; it pays nothing, so it activates nothing.
+    await this.planStarted.within(tx, input.tenantId, false, new Date());
+    await this.audit.record(tx, {
+      tenantId: input.tenantId,
+      actorType: ActorType.PlatformSupport,
+      actorId: null,
+      action: AuditAction.PlanAssigned,
+      ip: input.ip ?? null,
+      targetType: 'plan',
+      targetId: input.planId,
+      result: AuditResult.Success,
+      summary: { reason: input.reason, expiry: input.expiry },
+    });
+    await this.platformAudit.recordWithin(tx, {
+      actorType: PlatformActorType.Operator,
+      actorId: input.operatorId,
+      action: PlatformAuditAction.PlanAssigned,
+      targetType: 'tenant',
+      targetId: input.tenantId,
+      result: AuditResult.Success,
+      ip: input.ip ?? null,
+      summary: { planId: input.planId, reason: input.reason, expiry: input.expiry },
+    });
     return assignment;
   }
 }

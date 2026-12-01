@@ -8,6 +8,7 @@ import { P88_MONEY_PAIRS } from './compare-p88-money';
 import { P88_RECORDS_PAIRS } from './compare-p88-records';
 import { P88_SHOPS_PAIRS } from './compare-p88-shops';
 import { LIVE_CHAT_PAIRS } from './compare-live-chat';
+import { CREATED_SHOP_PAIRS } from './compare-created-shops';
 import { TUTORIAL_PAIRS } from './compare-tutorials';
 import { retiringCouriers } from './support/courier-mock';
 import { phase7Changes, phase7RateHistory, phase7Rates } from './support/notice-mock';
@@ -936,6 +937,7 @@ const PAIRS: Pair[] = [
   // LIVE-CHAT-PLAN (PR 1): the inbox, one chat, quick replies, my notifications, the chat settings and the switches.
   ...LIVE_CHAT_PAIRS,
   ...TUTORIAL_PAIRS,
+  ...CREATED_SHOP_PAIRS,
 ];
 
 const DEVICES: Device[] = ['phone', 'desktop', 'tablet'];
