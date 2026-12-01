@@ -1,4 +1,5 @@
 import { addonPayment, NOW, type ShopFixture } from './console-data';
+import { visitsFilter, visitsOf } from './visits-mock';
 
 // OPERATOR-CONSOLE-DESIGN v7 (Phase 8 Slice 8.8): the shop list's filters and the owner's phone, the shop page's figures
 // and the lists behind them, and extending, resetting the owner's sign-in and deleting a shop's data, answered as the
@@ -48,6 +49,8 @@ export function shopListAnswer(url: URL, shops: ShopFixture[]): Answer {
   const sort = url.searchParams.get('sort') ?? 'newest';
   const limit = Number(url.searchParams.get('limit') ?? 20);
   const start = Number(url.searchParams.get('cursor') ?? 0);
+  const visits = url.searchParams.get('visits');
+  const now = Date.now();
   const matching = shops.filter(
     (each) =>
       (word === '' ||
@@ -55,7 +58,8 @@ export function shopListAnswer(url: URL, shops: ShopFixture[]): Answer {
         each.slug.includes(word) ||
         phoneMatch(word, OWNER_PHONES[each.id] ?? '')) &&
       (!state || each.state === state) &&
-      (!planId || each.planId === planId),
+      (!planId || each.planId === planId) &&
+      visitsFilter(each.id, visits),
   );
   const sorted =
     sort === 'name'
@@ -78,6 +82,7 @@ export function shopListAnswer(url: URL, shops: ShopFixture[]): Answer {
         overrideCount: each.overrides.length,
         periodEnd: each.periodEnd,
         ownerPhone: OWNER_PHONES[each.id] ?? null,
+        visits: visitsOf(each.id, now),
       })),
       nextCursor: end < sorted.length ? String(end) : null,
     },

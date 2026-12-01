@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icon';
+import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopSite } from '@/hooks/use-shop-site';
 import { useShell } from '@/shell/shell-context';
 
@@ -17,7 +18,8 @@ export function ShopSiteLink({
 }): React.JSX.Element {
   const { t } = useTranslation('shell');
   const { tenant } = useShell();
-  const url = useShopSite();
+  // VISIT-COUNTER-PLAN §4: the seller opening their own shop carries the marker, so it isn't counted.
+  const url = useOwnVisitLink(useShopSite());
   if (url === null) return <span className={className}>{children}</span>;
   return (
     <a

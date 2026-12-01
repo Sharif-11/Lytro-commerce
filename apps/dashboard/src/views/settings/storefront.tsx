@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { withShareTag } from '@lytronix/validators';
 import { useDomain } from '@/api/domain';
 import { useShopSettings, useUpdateShopSettings } from '@/api/shop-settings';
 import { ErrorBanner } from '@/components/error-banner';
@@ -13,6 +14,7 @@ import { RowChevron, RowLead, RowList, rowClass, RowText } from '@/components/ui
 import { StatusTag } from '@/components/ui/status-tag';
 import { Switch } from '@/components/ui/switch';
 import { Toast } from '@/components/ui/toast';
+import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { useToast } from '@/hooks/use-toast';
 import { useShell } from '@/shell/shell-context';
@@ -37,6 +39,8 @@ export function StorefrontView(): React.JSX.Element {
   const toast = useToast();
   const [asking, setAsking] = useState(false);
   const { host, url } = useShopAddress();
+  // VISIT-COUNTER-PLAN §4, §5: Open carries the seller's marker; copy and share, Lytro's copy tag.
+  const openUrl = useOwnVisitLink(url) ?? url;
   const line = domain.data ? domainLine(domain.data) : null;
   const canShare = typeof navigator.share === 'function';
   const on = settings.data?.storefrontEnabled ?? true;
@@ -71,7 +75,7 @@ export function StorefrontView(): React.JSX.Element {
               tone="outline"
               size="sm"
               onClick={() => {
-                void navigator.clipboard.writeText(url).then(() => {
+                void navigator.clipboard.writeText(withShareTag(url, 'copy')).then(() => {
                   toast.show(t('sfCopied'));
                 });
               }}
@@ -84,14 +88,19 @@ export function StorefrontView(): React.JSX.Element {
                 tone="outline"
                 size="sm"
                 onClick={() => {
-                  void navigator.share({ url }).catch(() => undefined);
+                  void navigator.share({ url: withShareTag(url, 'copy') }).catch(() => undefined);
                 }}
               >
                 <Icon name="share" />
                 {t('sfShare')}
               </Button>
             ) : null}
-            <a className={buttonClass('outline', 'sm')} href={url} target="_blank" rel="noopener">
+            <a
+              className={buttonClass('outline', 'sm')}
+              href={openUrl}
+              target="_blank"
+              rel="noopener"
+            >
               <Icon name="external" />
               {t('sfOpen')}
             </a>

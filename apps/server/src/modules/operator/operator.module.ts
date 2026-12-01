@@ -5,6 +5,7 @@ import { DrizzleOperatorGateway } from '../../database/adapters/operator.adapter
 import { ClientIp } from '../../common/client-ip';
 import { AuditModule } from '../audit/audit.module';
 import { TenancyModule } from '../tenancy/tenancy.module';
+import { VisitsModule } from '../visits/visits.module';
 import { PasswordHasher } from '../identity/services/password-hasher';
 import { OperatorAuthController } from './controllers/operator-auth.controller';
 import { OperatorSessionGuard } from './guards/operator-session.guard';
@@ -23,7 +24,8 @@ import type { OperatorSessionSettings } from './types/session';
 // re-importing it here links to that same instance, and OperatorAuthController's own `@SkipTenant()` exempts
 // its routes from it regardless).
 @Module({
-  imports: [TenancyModule, AuditModule],
+  // VISIT-COUNTER-PLAN §4: the console's account sets the browser's team marker.
+  imports: [TenancyModule, AuditModule, VisitsModule],
   controllers: [OperatorAuthController],
   providers: [
     { provide: OPERATOR_GATEWAY, useClass: DrizzleOperatorGateway },

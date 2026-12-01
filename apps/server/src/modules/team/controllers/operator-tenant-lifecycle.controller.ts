@@ -28,7 +28,15 @@ import { TenantSummaries } from '../../tenancy/services/tenant-summaries.service
 import type { TenantSearchCursor } from '../../tenancy/ports/tenant-summary-store';
 import { SearchTenantsDto, SuspendTenantDto, UndoReasonDto } from '../dto/balance.dto';
 import { TenantSummaryPageDto } from '../dto/balance-response.dto';
-import { OperatorShopAddonsDto, OperatorShopDto } from '../dto/operator-console.dto';
+import {
+  OpenMarkerDto,
+  OperatorShopAddonsDto,
+  OperatorShopDto,
+  OperatorShopVisitsDto,
+} from '../dto/operator-console.dto';
+import { VisitMarkers } from '../../visits/services/visit-markers';
+import { VisitReads } from '../../visits/services/visit-reads';
+import { OperatorShopVisits, type OperatorShopVisitsView } from '../services/operator-shop-visits';
 import { OperatorShops } from '../services/operator-shops';
 import type { OperatorShop, OperatorShopAddons } from '../types/operator-shop';
 
@@ -46,6 +54,9 @@ export class OperatorTenantLifecycleController {
     @Inject(TenantSummaries) private readonly tenants: TenantSummaries,
     @Inject(OperatorShops) private readonly shops: OperatorShops,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
+    @Inject(VisitReads) private readonly visits: VisitReads,
+    @Inject(OperatorShopVisits) private readonly shopVisits: OperatorShopVisits,
+    @Inject(VisitMarkers) private readonly markers: VisitMarkers,
   ) {}
 
   @Get()
@@ -58,25 +69,42 @@ export class OperatorTenantLifecycleController {
   @ApiQuery({ name: 'state', required: false, type: String })
   @ApiQuery({ name: 'planId', required: false, type: String })
   @ApiQuery({ name: 'sort', required: false, enum: TenantSort })
+  @ApiQuery({ name: 'visits', required: false, enum: ['some', 'none'] })
   @ApiQuery({ name: 'cursor', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ZodResponse({ type: TenantSummaryPageDto })
   async list(@Query(new ZodValidationPipe(SearchTenantsDto.schema)) query: SearchTenantsDto) {
     const cursor = query.cursor ? this.decodeCursor(query.cursor, query.sort) : null;
     const text = query.query ?? null;
+    const now = new Date();
     const page = await this.tenants.search(
       {
         query: text,
         phone: text === null ? null : phoneSearchOf(text),
         state: query.state ?? null,
         planId: query.planId ?? null,
+        // VC-10: the database's last 7 days, and the shops whose views the hourly flush hasn't written yet.
+        visits: query.visits
+          ? {
+              filter: query.visits,
+              from: this.visits.listDays(now)[0] ?? '',
+              live: await this.visits.liveShops(now),
+            }
+          : null,
       },
       query.sort,
       cursor,
       query.limit,
     );
+    const visits = await this.visits.summaries(
+      page.entries.map((entry) => entry.id),
+      now,
+    );
     return {
-      entries: page.entries,
+      entries: page.entries.map((entry) => ({
+        ...entry,
+        visits: visits.get(entry.id) ?? { views: 0, people: 0, previews: 0, lastVisitAt: null },
+      })),
       nextCursor: page.nextCursor ? this.encodeCursor(page.nextCursor) : null,
     };
   }
@@ -90,6 +118,29 @@ export class OperatorTenantLifecycleController {
   @ZodResponse({ type: OperatorShopDto })
   find(@Param('id') id: string): Promise<OperatorShop> {
     return this.shops.find(id);
+  }
+
+  @Get(':id/visits')
+  @ResponseMessage('OperatorShopRetrieved')
+  @ApiOperation({
+    summary:
+      "A shop's storefront visits over the last 14 days, today's live: page views, different people, orders beside them, where from, which pages, the most viewed products and Facebook's previews (VISIT-COUNTER-PLAN VC-10)",
+  })
+  @ZodResponse({ type: OperatorShopVisitsDto })
+  visitsOf(@Param('id') id: string): Promise<OperatorShopVisitsView> {
+    return this.shopVisits.figures(id, new Date());
+  }
+
+  @Get(':id/open-marker')
+  @ResponseMessage('OperatorShopRetrieved')
+  @ApiOperation({
+    summary:
+      "A one-time marker for the console's link that opens the shop, so the operator's visit isn't counted on a shop's own domain (VISIT-COUNTER-PLAN §4)",
+  })
+  @ZodResponse({ type: OpenMarkerDto })
+  async openMarker(@Param('id') id: string): Promise<{ marker: string }> {
+    const shop = await this.shops.find(id);
+    return { marker: this.markers.openMarker('team', shop.id, new Date()) };
   }
 
   @Get(':id/addons')

@@ -46,8 +46,11 @@ export class PageKeepPolicy {
   }
 }
 
-// Words ad networks add to a shared link; no page reads them.
+// Words ad networks add to a shared link; no page reads them. VISIT-COUNTER-PLAN §5: Lytro's own share tag (`s`) and
+// the console's and dashboard's one-time link marker (`lt`) too -- the visit beacon reads them in the browser.
 const TRACKING = new Set([
+  's',
+  'lt',
   'fbclid',
   'gclid',
   'gbraid',

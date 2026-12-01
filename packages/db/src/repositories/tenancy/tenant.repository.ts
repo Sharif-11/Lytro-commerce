@@ -30,8 +30,10 @@ import {
   shopLimitsOf,
   type PhoneSearch,
   type PlanLimits,
+  type VisitFilter,
 } from '@lytronix/validators';
 import { addonUnitList, addonUnitsOf } from '../billing/addon-purchase.repository';
+import { shopsWithViewsSince } from '../platform/shop-visits.repository';
 
 // LIF-21: "the old subdomain shall stay reserved for 30 days" after deletion.
 const SLUG_RESERVATION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -129,6 +131,11 @@ export interface TenantSearchFilters {
   phone: PhoneSearch | null;
   state: TenantState | null;
   planId: string | null;
+  /**
+   * VISIT-COUNTER-PLAN VC-10: shops with a view from the day on, or without; `live` names those whose views the hourly
+   * flush hasn't written yet. Null leaves visits out of it.
+   */
+  visits?: { filter: VisitFilter; from: string; live: readonly string[] } | null;
 }
 
 export type TenantSearchRow = TenantSummaryRow & {
@@ -274,6 +281,7 @@ export class TenantRepository {
     }
     if (filters.state) conditions.push(eq(tenants.state, filters.state));
     if (filters.planId) conditions.push(eq(tenants.planId, filters.planId));
+    if (filters.visits) conditions.push(this.byVisits(filters.visits));
     if (cursor) conditions.push(this.afterCursor(cursor, sortName));
     const order =
       sort === TenantSort.Name
@@ -316,6 +324,13 @@ export class TenantRepository {
       .orderBy(...order)
       .limit(limit);
     return rows.map(summaryOf);
+  }
+
+  /** VC-10: the shops with a view since the day, in the database or still in the counter, or the others. */
+  private byVisits(visits: { filter: VisitFilter; from: string; live: readonly string[] }): SQL {
+    const live = visits.live.length > 0 ? inArray(tenants.id, [...visits.live]) : sql`false`;
+    const seen = sql`(${tenants.id} IN ${shopsWithViewsSince(visits.from)} OR ${live})`;
+    return visits.filter === 'some' ? seen : sql`NOT ${seen}`;
   }
 
   /** The shops after the cursor's, in its own sort's order. */
