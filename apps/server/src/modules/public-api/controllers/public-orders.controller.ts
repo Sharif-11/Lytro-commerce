@@ -32,6 +32,8 @@ import { PublicOrderService } from '../services/public-order.service';
 import { API_CLOCK } from '../tokens';
 import { openedPaymentSchema, taxLineSchema } from '../../team/dto/orders.dto';
 import { PublicApi } from './public-shop.controller';
+import type { CreatedShopPublicFlags } from '../ports/created-shop-flags';
+import { CREATED_SHOP_PUBLIC_FLAGS } from '../tokens';
 
 // ORD-02: the route a shopper's order is made at, as its idempotency key is scoped to it (D4-8).
 const PLACE_PATH = '/v1/orders';
@@ -139,6 +141,7 @@ export class PublicOrdersController {
     @Inject(PaymentSessions) private readonly sessions: PaymentSessions,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(TenantService) private readonly tenants: TenantService,
+    @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
   ) {}
 
   @TakesOrders()
@@ -162,8 +165,12 @@ export class PublicOrdersController {
     const idempotencyKey = headerValue(request.headers['idempotency-key']);
     if (!idempotencyKey)
       throw new ApiError('idempotency_key_required', 'IdempotencyKeyRequired', {});
-    await this.limits.admitOrder(shop, request, this.clock());
     const tenantId = shop.row.id;
+    // OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop Lytro created takes no order until its seller first signs in.
+    if ((await this.createdShops.flags(tenantId)).ordersPaused) {
+      throw new ApiError('tenant_offline', 'OrdersOpenSoon', { ordersPaused: true });
+    }
+    await this.limits.admitOrder(shop, request, this.clock());
     const placed = await this.orders.place(shop, body, key, this.clientIp.resolve(request), {
       scope: { tenantId, caller: apiKeyCaller(key.id) },
       key: idempotencyKey,

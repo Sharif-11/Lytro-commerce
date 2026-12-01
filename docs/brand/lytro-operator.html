@@ -4598,6 +4598,103 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tvo-pvb i{display:block;height:100%;background:#fff}
 </style>`);
 /* ---------- end of in-app tutorial videos (sketch) ---------- */
+/* ---------- Shops Lytro creates for a seller (sketch, 2026-11-30; docs/OPERATOR-CREATED-SHOPS-PLAN.md) ----------
+   The owner: "create shop for the facebook pages … to demonstrate the value", then "the shop is actual shops. i can
+   provide them credentials to login after they accept my pitch". A real shop, created from the console with a
+   setup session that opens the real dashboard (no seller password); the sign-in is made and handed over when the seller agrees (CS-1 to CS-12). */
+const CS_G = 'Shops Lytro creates (sketch 2026-11-30)';
+const CS_PASS = 'Nodi-4827-Bkm';
+const CS_SHOPS = [
+  { name: 'Nodi Fashion House', slug: 'nodi-fashion', phone: '017•••••482', plan: 'Pilot', days: 2, opens: 14, prods: 12, signed: false, paused: true },
+  { name: 'Ruposhi Borka', slug: 'ruposhi-borka', phone: '019•••••205', plan: 'Pilot', days: 0, opens: 0, prods: 3, signed: false, paused: true },
+  { name: 'Ayan Kids Wear', slug: 'ayan-kids', phone: '018•••••930', plan: 'Pilot', days: 6, opens: 31, prods: 15, signed: true, paused: false },
+];
+const csPassBox = (pw) => `<div class="cs-pass"><span class="mono">${pw}</span>${btn(`${I.copy}${oL('Copy', 'কপি')}`, 'ghost sm')}</div>`;
+const csList = () => `${p88Title(oL('Shops Lytro created', 'Lytro-র তৈরি শপ'), oL('Real shops made for a seller, set up by Lytro, handed over when the seller agrees.', 'বিক্রেতার জন্য বানানো আসল শপ, Lytro সাজায়, বিক্রেতা রাজি হলে হস্তান্তর।'), btn(`${I.plus}${oL('New shop', 'নতুন শপ তৈরি করুন')}`, 'primary', "go('cs-new')"))}
+  <div class="card flush"><div class="list">${CS_SHOPS.map((x) => `<div class="row wrap cs-row"><span class="body"><span class="l1"><b>${x.name}</b> <span class="mono cs-slug">${x.slug}.lytro.app</span></span>
+    <span class="l2">${x.phone} · ${x.plan} · ${oL(`${x.prods} products`, `${x.prods}টি প্রোডাক্ট`)} · ${oL(`${x.days} days ago`, `${x.days} দিন আগে`)} · ${oL(`link opened ${x.opens} times`, `লিংক খোলা ${x.opens} বার`)}</span>
+    <span class="cs-chips">${x.signed ? st('ok', oL('Seller signed in', 'বিক্রেতা ঢুকেছেন')) : st('mute', oL('Seller not signed in yet', 'বিক্রেতা এখনো ঢোকেননি'))}${x.paused ? st('warn', oL('Orders paused', 'অর্ডার বন্ধ')) : ''}</span></span>
+    <span class="cs-ra">${x.signed ? btn(oL('Shop page', 'শপের পেজ'), 'ghost sm', "go('tenant')") : `${btn(`${I.edit}${oL('Set up the shop', 'শপ সাজান')}`, 'primary sm', "go('cs-setup-link')")}${btn(oL('Hand over', 'হস্তান্তর'), 'ghost sm', "go('cs-handover')")}`}${btn(`${I.trash}${oL('Delete', 'মুছে ফেলুন')}`, 'quiet sm', '', 'style="color:var(--danger)"')}</span></div>`).join('')}</div></div>
+  <div class="hint">${oL('“Seller not signed in yet”: Lytro can still set the shop up. At the seller’s first sign-in Lytro’s access ends and the shop is theirs.', '“বিক্রেতা এখনো ঢোকেননি”: Lytro এখনো শপ সাজাতে পারে। বিক্রেতা প্রথমবার ঢুকলে Lytro-র অ্যাক্সেস শেষ, শপ তার।')}</div>`;
+const CS_LIST = { base: 'cs-list', nav: 'tenants', group: CS_G, bandTitle: 'tenants', url: 'admin.lytro.app/shops/created', render: csList };
+const csNewBody = () => `
+  ${field(oL('Shop name', 'শপের নাম'), input('Nodi Fashion House'))}
+  ${field(oL('Shop link', 'শপের লিংক'), `<span class="cs-link">${input('nodi-fashion', 'mono')}<span>.lytro.app</span></span>`)}
+  ${field(oL('Business type', 'ব্যবসার ধরন'), select([['clothing', oL('Clothing', 'পোশাক')], ['cosmetics', oL('Cosmetics', 'কসমেটিকস')], ['shoes', oL('Shoes and bags', 'জুতা ও ব্যাগ')]], 'clothing'))}
+  ${field(oL('Owner’s phone (the page’s number)', 'মালিকের ফোন (পেজের নম্বর)'), input('01712482482', 'mono'), oL('No SMS goes to it now. A phone that already has a Lytro account is refused.', 'এখন কোনো SMS যাবে না। আগে থেকে Lytro অ্যাকাউন্ট আছে এমন নম্বর নেওয়া হবে না।'))}
+  <div class="cs-two">${field(oL('Plan', 'প্ল্যান'), select([['pilot', 'Pilot']], 'pilot'))}${field(oL('For', 'মেয়াদ'), select([['2', oL('2 months', '২ মাস')], ['1', oL('1 month', '১ মাস')]], '2'), oL('Starts at the seller’s first sign-in.', 'বিক্রেতার প্রথম সাইন-ইন থেকে শুরু।'))}</div>
+  <div class="cs-safe"><h4>${I.shield}${oL('Until the seller first signs in', 'বিক্রেতা প্রথমবার না ঢোকা পর্যন্ত')}</h4>
+    <div class="cs-sw">${sw(true)}<span><b>${oL('Orders paused', 'অর্ডার বন্ধ থাকবে')}</b><span>${oL('Shoppers can browse; ordering says “Orders open soon”. Lifts by itself at the first sign-in.', 'ক্রেতা দেখতে পারবেন; অর্ডারে লেখা থাকবে “শিগগিরই অর্ডার নেওয়া শুরু হবে”। প্রথম সাইন-ইনে নিজে থেকে খুলবে।')}</span></span></div>
+    <div class="cs-sw">${sw(true)}<span><b>${oL('Hidden from search', 'সার্চে দেখাবে না')}</b><span>${oL('Google and others do not list it yet.', 'গুগল বা অন্য সার্চে এখনো আসবে না।')}</span></span></div></div>
+  <div class="hint">${oL('No password is made now. You set the shop up from the console; the seller’s sign-in is made at hand-over.', 'এখন কোনো পাসওয়ার্ড তৈরি হবে না। কনসোল থেকে শপ সাজাবেন; বিক্রেতার সাইন-ইন তৈরি হবে হস্তান্তরের সময়।')}</div>`;
+const csCreatedBody = () => `<div class="cs-done">${I.check}<b>${oL('Nodi Fashion House is ready to set up', 'Nodi Fashion House সাজানোর জন্য তৈরি')}</b></div>
+  <div class="cs-kv"><span>${oL('Shop link', 'শপের লিংক')}</span><span class="mono">nodi-fashion.lytro.app</span></div>
+  <div class="cs-kv"><span>${oL('Until the seller signs in', 'বিক্রেতা না ঢোকা পর্যন্ত')}</span><span>${oL('Orders paused · hidden from search', 'অর্ডার বন্ধ · সার্চে নেই')}</span></div>
+  <div class="hint">${oL('“Set up the shop” opens its real dashboard in Lytro setup mode. No seller password is made or used now.', '“শপ সাজান” শপের আসল ড্যাশবোর্ড Lytro সেটআপ মোডে খোলে। এখন বিক্রেতার কোনো পাসওয়ার্ড তৈরি বা ব্যবহার হয় না।')}</div>`;
+/* The console's shop page for a shop Lytro created (CS-3, CS-9): set it up, hand it over, its safeguards. */
+const csShopCard = (o = {}) => `<div class="card cs-card ${o.link ? 'cs-on' : ''}"><div class="cs-ch"><h3>${I.shield}${oL('Created by Lytro', 'Lytro-র তৈরি শপ')}</h3>${st('mute', oL('Seller not signed in yet', 'বিক্রেতা এখনো ঢোকেননি'))}</div>
+  <div class="cs-kv"><span>${oL('Created', 'তৈরি')}</span><span>${oL('2 days ago by Sharif', '২ দিন আগে, Sharif')}</span></div>
+  <div class="cs-kv"><span>${oL('Until the seller signs in', 'বিক্রেতা না ঢোকা পর্যন্ত')}</span><span>${oL('Orders paused · hidden from search', 'অর্ডার বন্ধ · সার্চে নেই')}</span></div>
+  <div class="cs-kv"><span>${oL('Link opened', 'লিংক খোলা')}</span><span>${oL('14 times', '১৪ বার')}</span></div>
+  ${o.link ? `<div class="cs-link1">${I.clock}<span>${oL('Opening the dashboard in setup mode… this one-time link works for 60 seconds.', 'সেটআপ মোডে ড্যাশবোর্ড খুলছে… এই এককালীন লিংক ৬০ সেকেন্ড কাজ করে।')}</span></div>` : ''}
+  <div class="cs-act">${btn(`${I.edit}${oL('Set up the shop', 'শপ সাজান')}`, 'primary sm', "go('cs-setup-link')")}${btn(oL('Hand over', 'হস্তান্তর'), 'ghost sm', "go('cs-handover')")}${btn(`${I.trash}${oL('Delete', 'মুছে ফেলুন')}`, 'quiet sm', '', 'style="color:var(--danger)"')}</div>
+  <div class="hint">${oL('Setup mode is open to Lytro only until the seller’s first sign-in.', 'বিক্রেতা প্রথমবার না ঢোকা পর্যন্তই Lytro সেটআপ মোড খুলতে পারে।')}</div></div>`;
+const csShop = (o) => {
+  const h = tenantPage({ ...T1, name: 'Nodi Fashion House', slug: 'nodi-fashion', state: 'trial', plan: 'Pilot' });
+  const at = h.indexOf('<div class="card');
+  if (at < 0) throw new Error('Created shops: the first card was not found');
+  return h.slice(0, at) + csShopCard(o) + h.slice(at);
+};
+const csHandBody = (again) => `<div class="hint">${oL('Made now, for the seller: the sign-in to send once they agree. Send it yourself on WhatsApp or Messenger; Lytro sends nothing.', 'এখন তৈরি, বিক্রেতার জন্য: রাজি হলে পাঠানোর সাইন-ইন। নিজে WhatsApp বা Messenger-এ পাঠান; Lytro কিছু পাঠায় না।')}</div>
+  <div class="cs-kv2"><span>${oL('Temporary password', 'অস্থায়ী পাসওয়ার্ড')}${again ? ` · ${oL('the old one no longer works', 'পুরোনোটা আর কাজ করে না')}` : ''}</span>${csPassBox(again ? 'Nodi-9136-Ptr' : CS_PASS)}</div>
+  <div class="cs-msg">আসসালামু আলাইকুম! আপনার পেজের জন্য Lytro-তে একটা অনলাইন শপ বানিয়ে রেখেছি: <b>nodi-fashion.lytro.app</b><br><br>সাইন ইন করুন: <b>app.lytro.app</b><br>ফোন: <b>01712482482</b><br>অস্থায়ী পাসওয়ার্ড: <b>${again ? 'Nodi-9136-Ptr' : CS_PASS}</b><br>(চাইলে পাসওয়ার্ড ছাড়া, এই ফোনে কোড নিয়েও ঢুকতে পারবেন।)<br><br>প্রথমবার ঢুকলে নিজের পাসওয়ার্ড দিয়ে নেবেন, তারপর অর্ডার নেওয়া শুরু হবে। কোনো প্রশ্ন থাকলে জানাবেন।</div>
+  <div class="hint">${oL('Shown only while the seller has not signed in. Their first sign-in ends the temporary password and Lytro’s setup mode.', 'বিক্রেতা না ঢোকা পর্যন্তই দেখায়। প্রথম সাইন-ইনে অস্থায়ী পাসওয়ার্ড আর Lytro-র সেটআপ মোড শেষ।')}</div>
+  <a class="cs-again" onclick="go('cs-handover-again')">${I.refresh}${oL('Make a new temporary password', 'নতুন অস্থায়ী পাসওয়ার্ড বানান')}</a>`;
+const CS_SHOPP = { base: 'cs-shop', nav: 'tenants', group: CS_G, bandTitle: 'tenants', back: 'cs-list', url: 'admin.lytro.app/shops/nodi-fashion' };
+def('cs-list', { ...CS_LIST, label: 'Shops Lytro created · seller signed in, days, link opens, actions' });
+def('cs-new', { ...CS_LIST, label: '· New shop (sheet): fields and the two safeguards', sheet: () => sheet(oL('New shop for a Facebook page', 'ফেসবুক পেজের জন্য নতুন শপ'), oL('A real shop. No code is sent and nobody is asked; you set it up from here, then hand it over.', 'আসল শপ। কোনো কোড যায় না, কারো অনুমতি লাগে না; এখান থেকে সাজাবেন, তারপর হস্তান্তর করবেন।'), csNewBody(), `${btn(oL('Cancel', 'বাতিল'), 'ghost', "go('cs-list')")}${btn(oL('Create the shop', 'শপ তৈরি করুন'), 'primary', "go('cs-created-one')")}`, { close: 'cs-list' }) });
+def('cs-created-one', { ...CS_LIST, label: '· created: set it up next', sheet: () => sheet(oL('Shop created', 'শপ তৈরি হয়েছে'), null, csCreatedBody(), `${btn(oL('Later', 'পরে'), 'ghost', "go('cs-list')")}${btn(`${I.edit}${oL('Set up the shop', 'শপ সাজান')}`, 'primary', "go('cs-setup-link')")}`, { close: 'cs-list' }) });
+def('cs-shop', { ...CS_SHOPP, label: 'Shop page · a shop Lytro created: Set up the shop, Hand over, Delete', render: () => csShop() });
+def('cs-setup-link', { ...CS_SHOPP, label: '· Set up the shop: the one-time link opening setup mode', render: () => csShop({ link: true }) });
+def('cs-handover', { ...CS_SHOPP, label: '· Hand over (sheet): the sign-in made now, and the ready Bangla message', render: () => csShop(), sheet: () => sheet(oL('Hand over Nodi Fashion House', 'Nodi Fashion House হস্তান্তর'), null, csHandBody(false), `${btn(`${I.copy}${oL('Copy the message', 'মেসেজ কপি')}`, 'primary')}`, { close: 'cs-shop' }) });
+def('cs-handover-again', { ...CS_SHOPP, label: '· a new temporary password, before the first sign-in only', render: () => csShop(), sheet: () => sheet(oL('Hand over Nodi Fashion House', 'Nodi Fashion House হস্তান্তর'), null, csHandBody(true), `${btn(`${I.copy}${oL('Copy the message', 'মেসেজ কপি')}`, 'primary')}`, { close: 'cs-shop' }) });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.cs-slug{font-size:12px;color:var(--n700)}
+.cs-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cs-ra{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cs-link{display:flex;align-items:center;gap:6px}
+.cs-link .input{flex:1}
+.cs-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frame.phone .cs-two{grid-template-columns:1fr}
+.cs-safe{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:4px 0 10px}
+.cs-safe h4{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}
+.cs-safe h4 svg.i{width:16px;height:16px;color:var(--primary)}
+.cs-sw{display:flex;gap:10px;align-items:flex-start}
+.cs-sw .switch{flex:none;margin-top:2px}
+.cs-sw b{display:block;font-size:14px}
+.cs-sw span span{font-size:13px;color:var(--n700)}
+.cs-done{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:12px}
+.cs-done svg.i{width:22px;height:22px;color:var(--success)}
+.cs-kv{display:flex;gap:12px;font-size:14px;margin-bottom:6px}
+.cs-kv>span:first-child{flex:0 0 140px;color:var(--n700)}
+.cs-kv2{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.cs-kv2>span{font-size:13px;color:var(--n700)}
+.cs-pass{display:flex;align-items:center;gap:10px;border:1px dashed var(--line-strong);border-radius:10px;padding:10px 12px;background:var(--n50)}
+.cs-pass .mono{font-size:20px;font-weight:700;letter-spacing:.5px;flex:1}
+.cs-card{display:flex;flex-direction:column;gap:8px}
+.cs-card.cs-on{border-color:var(--primary)}
+.cs-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cs-ch h3{display:flex;align-items:center;gap:8px;margin:0}
+.cs-ch h3 svg.i{width:18px;height:18px;color:var(--primary)}
+.cs-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cs-link1{display:flex;gap:8px;align-items:center;background:var(--info-soft);border-radius:8px;padding:8px 10px;font-size:13px}
+.cs-link1 svg.i{width:16px;height:16px;flex:none}
+.cs-again{display:inline-flex;align-items:center;gap:6px;color:var(--primary);font-weight:600;font-size:14px;cursor:pointer;margin-top:4px}
+.cs-again svg.i{width:16px;height:16px}
+.cs-msg{border:1px solid var(--line);border-radius:12px;border-top-left-radius:4px;padding:12px 14px;background:var(--n50);font-size:15px;line-height:1.6;margin:10px 0}
+</style>`);
+/* ---------- end of shops Lytro creates (sketch) ---------- */
+
 
 /* ---------- Onboarding ease (sketch, 2026-11-30): reaching a seller from the shop page ----------
    The owner: "in operator side i can reach their whatsapp by their phone and can browse their facebook page url if they

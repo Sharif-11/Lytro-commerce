@@ -1,4 +1,6 @@
 import { Global, Module } from '@nestjs/common';
+import { RequestContext } from '../common/request-id/request-context';
+import { SetupAwareActivityLog } from './setup-aware-activity-log';
 import {
   AccountRepository,
   DatabaseProbe,
@@ -26,6 +28,7 @@ import {
   RequestErrorRepository,
   ChatRepository,
   TutorialRepository,
+  CreatedShopRepository,
   ReportsRepository,
   ShopDayRepository,
   ManualEntryRepository,
@@ -143,6 +146,11 @@ import { PrimaryWatch } from './primary-watch';
     { provide: RequestErrorRepository, useFactory: () => new RequestErrorRepository() },
     { provide: ChatRepository, useFactory: () => new ChatRepository() },
     { provide: TutorialRepository, useFactory: () => new TutorialRepository() },
+    {
+      provide: CreatedShopRepository,
+      inject: [TransactionRunner],
+      useFactory: (transactions: TransactionRunner) => new CreatedShopRepository(transactions),
+    },
     { provide: ShopDayRepository, useFactory: () => new ShopDayRepository() },
     { provide: ReportsRepository, useFactory: () => new ReportsRepository() },
     { provide: ManualEntryRepository, useFactory: () => new ManualEntryRepository() },
@@ -162,8 +170,10 @@ import { PrimaryWatch } from './primary-watch';
     },
     {
       provide: ActivityLogRepository,
-      inject: [TransactionRunner],
-      useFactory: (transactions: TransactionRunner) => new ActivityLogRepository(transactions),
+      inject: [TransactionRunner, RequestContext],
+      // OPERATOR-CREATED-SHOPS-PLAN CS-4: a write in a Lytro setup session is Lytro's, whoever the session acts as.
+      useFactory: (transactions: TransactionRunner, context: RequestContext) =>
+        new SetupAwareActivityLog(transactions, context),
     },
     {
       provide: RoleRepository,
@@ -499,6 +509,7 @@ import { PrimaryWatch } from './primary-watch';
     SignupAttemptRepository,
     RequestErrorRepository,
     ChatRepository,
+    CreatedShopRepository,
     TutorialRepository,
     ShopDayRepository,
     ReportsRepository,

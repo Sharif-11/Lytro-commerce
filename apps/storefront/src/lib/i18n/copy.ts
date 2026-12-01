@@ -116,7 +116,13 @@ export const COPY = {
   line_was: ["দাম বদলেছে, আগে ছিল {p}", "Price changed, was {p}"],
   line_out: ["স্টক শেষ, মোট দামে ধরা হয়নি", "Sold out, not in the total"],
   line_gone: ["আর বিক্রি হচ্ছে না, মোট দামে ধরা হয়নি", "No longer sold, not in the total"],
-  ordering_soon: ["অনলাইনে অর্ডার শিগগিরই চালু হবে।", "Online ordering opens soon."],
+  // OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop Lytro created, until its seller first signs in.
+  ordering_soon: ["শিগগিরই অর্ডার নেওয়া শুরু হবে", "Orders open soon"],
+  ordering_soon_p: [
+    "এই শপ এখনো অর্ডার নিচ্ছে না। প্রোডাক্টগুলো দেখুন, পছন্দ হলে লিংকটা রেখে দিন।",
+    "This shop is not taking orders yet. Have a look around, and keep the link if you like something.",
+  ],
+  share_link: ["লিংক শেয়ার করুন", "Share the link"],
   no_delivery: ["{a}-এ আমরা ডেলিভারি দিই না", "We do not deliver to {a}"],
   no_delivery_hint: ["অন্য ঠিকানা দিন।", "Try another address."],
   limited_hint: ["{p} এই ঠিকানায় ডেলিভারি হয় না।", "{p} can't be delivered to this address."],

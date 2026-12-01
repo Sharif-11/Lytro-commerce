@@ -24,11 +24,14 @@ import { SessionGuard } from '../../identity/guards/session.guard';
 import { AddDomainDto, DomainViewDto } from '../dto/shop-domain.dto';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CatalogueRequest } from '../services/catalogue-request';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // TEN-09 to TEN-14 (Slice 13): the Domain page's routes, for whoever manages the shop's settings. Like the rest of
 // Settings, not reachable while lapsed or suspended.
 @ApiTags('Shop domain')
 @Controller('domain')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class ShopDomainController {

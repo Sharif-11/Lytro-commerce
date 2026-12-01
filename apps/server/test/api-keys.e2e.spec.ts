@@ -228,6 +228,10 @@ describeIfDatabase('public API keys in the dashboard (API-01, API-02, API-21)', 
       slug: owner.slug,
       // PAYG fair use (PF-13, PF-35): a pay-as-you-go shop not yet activated is paused; this one is on its trial.
       paused: false,
+      // OPERATOR-CREATED-SHOPS-PLAN CS-9 to CS-11: a shop its owner made, so none of a created shop's safeguards.
+      ordersPaused: false,
+      hiddenFromSearch: false,
+      countsOpens: false,
       metaPixelId: null,
       brand: null,
       // Slice 12: the logo, contact details and zones the storefront shows.
@@ -282,6 +286,10 @@ describeIfDatabase('the public API host (API-03 to API-05, API-08, API-14, API-2
       slug: shop.slug,
       // PAYG fair use (PF-13, PF-35): on its trial, so not paused.
       paused: false,
+      // OPERATOR-CREATED-SHOPS-PLAN CS-9 to CS-11: a shop its owner made, so none of a created shop's safeguards.
+      ordersPaused: false,
+      hiddenFromSearch: false,
+      countsOpens: false,
       metaPixelId: null,
       brand: null,
       // Slice 12: the logo, contact details and zones the storefront shows.

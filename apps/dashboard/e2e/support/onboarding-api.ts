@@ -43,6 +43,8 @@ export interface Journey {
   codeUnpaid?: boolean;
   /** The sign-in providers the server offers. */
   providers?: string[];
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-8: a shop Lytro set up, at its seller's first sign-in (GET /setup/welcome). */
+  handover?: Record<string, unknown>;
 }
 
 /** Types a code into the six boxes, from the first (each digit moves to the next box). */
@@ -179,6 +181,11 @@ export async function mockOnboarding(page: Page, journey: Journey = {}): Promise
       if (!hasShop) return ok(meWithoutShop(journey, !hasPhone));
       const answer = shopAnswer(path, url, shop) as Record<string, unknown>;
       return ok(journey.shops ? { ...answer, shops: journey.shops } : answer);
+    }
+    if (path === '/setup/welcome') {
+      return journey.handover
+        ? ok(journey.handover)
+        : no(404, 'not_found', 'Not a shop Lytro set up.');
     }
     if (path === '/auth/providers')
       return ok({ providers: journey.providers ?? ['google', 'facebook'] });

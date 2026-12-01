@@ -3,13 +3,15 @@ import { PASSWORD_MAX_LENGTH } from '@lytronix/validators';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RECOVERY_NOTE_KEY, useSetPassword } from '@/api/auth';
+import { useHandoverWelcome } from '@/api/setup';
 import { ErrorBanner } from '@/components/error-banner';
-import { OnboardingFrame } from '@/components/onboarding/frame';
+import { OnboardingFrame, Spinner } from '@/components/onboarding/frame';
 import { Notice } from '@/components/onboarding/notice';
 import { PasswordRules } from '@/components/onboarding/password-rules';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { checkPassword, passesEveryRule } from '@/lib/password-rules';
+import { HandoverFirst } from './handover-first';
 
 function readRecoveryNote(): boolean {
   try {
@@ -28,8 +30,24 @@ function readRecoveryNote(): boolean {
  */
 export function SetPassword(): React.JSX.Element {
   const { t } = useTranslation('onboarding');
-  const navigate = useNavigate();
   const search = useSearch({ from: '/set-password' });
+  // OPERATOR-CREATED-SHOPS-PLAN CS-8: the first sign-in to a shop Lytro set up welcomes its seller and takes the terms.
+  const welcome = useHandoverWelcome(search.required);
+  if (search.required && welcome.isPending) {
+    return (
+      <OnboardingFrame title={t('pwTitleReq')}>
+        <Spinner />
+      </OnboardingFrame>
+    );
+  }
+  if (welcome.data?.termsOwed === true) return <HandoverFirst welcome={welcome.data} />;
+  return <OwnPassword required={search.required} />;
+}
+
+function OwnPassword({ required }: { required: boolean }): React.JSX.Element {
+  const { t } = useTranslation('onboarding');
+  const navigate = useNavigate();
+  const search = { required };
   const [password, setPassword] = useState('');
   const [rulesError, setRulesError] = useState<string | null>(null);
   const facebookOnly = readRecoveryNote();

@@ -18,5 +18,8 @@ export const newPasswordField = z
 export const setPasswordSchema = z.object({
   newPassword: newPasswordField,
   currentPassword: z.string().max(PASSWORD_MAX_LENGTH).optional(),
+  // OPERATOR-CREATED-SHOPS-PLAN CS-8: a shop Lytro set up asks its seller to accept the terms with their first password,
+  // since they never saw sign-up; every other password change leaves it out.
+  acceptTerms: z.literal(true).optional(),
 });
 export type SetPasswordInput = z.infer<typeof setPasswordSchema>;

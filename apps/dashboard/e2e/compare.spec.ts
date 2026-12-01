@@ -77,6 +77,7 @@ import { meghOrders, type OrderFixture, type OrdersFixture } from './support/ord
 import { drawnCouriers, type CouriersFixture, type ParcelFixture } from './support/couriers';
 import { P88_CAT_PAIRS } from './compare-p88-cat';
 import { p40Pairs } from './compare-p40-designs';
+import { createdShopPairs } from './compare-created-shops';
 import { pdSharePairs } from './compare-pd-share';
 import { p88HelpPairs } from './compare-p88-help';
 import { P88_MONEY } from './compare-p88-money';
@@ -5970,6 +5971,7 @@ function tutorialPairs(): Pair[] {
 }
 
 const TUTORIALS: Pair[] = tutorialPairs();
+const CREATED_SHOPS: Pair[] = createdShopPairs();
 
 /**
  * Onboarding ease (TENANT-DASHBOARD-DESIGN §7.50, §7.50a; the sketch's `oe-*`): the first landing's bold link card,
@@ -6058,6 +6060,7 @@ test.describe('the built shell beside the prototype', () => {
     ...LIVE_CHAT,
     ...TUTORIALS,
     ...OE_PRODUCT,
+    ...CREATED_SHOPS,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.

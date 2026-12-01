@@ -12,6 +12,8 @@ export interface RequestState extends OutsideTime {
   requestId: string;
   /** LOG-01 (Slice 9.6): the shop the request is for, once a guard has found it (ShopLogContext). */
   shopId?: string;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-4: the operator of the Lytro setup session the request came through. */
+  setupOperatorId?: string;
 }
 
 /**
@@ -40,6 +42,17 @@ export class RequestContext {
   setShop(shopId: string | null): void {
     const state = this.store.getStore();
     if (state && shopId !== null) state.shopId = shopId;
+  }
+
+  /** CS-4: the request came through a Lytro setup session, so what it writes is Lytro's (SessionGuard). */
+  setSetupOperator(operatorId: string): void {
+    const state = this.store.getStore();
+    if (state) state.setupOperatorId = operatorId;
+  }
+
+  /** CS-4: the operator of the current request's setup session, or undefined for anyone else's request. */
+  setupOperatorId(): string | undefined {
+    return this.store.getStore()?.setupOperatorId;
   }
 
   /** The current request's shop, or undefined outside a request or before a guard found one. */

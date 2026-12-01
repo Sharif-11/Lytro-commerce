@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type SignInMethod, TenantState } from '@lytronix/validators';
 import type { Transaction } from '@lytronix/db';
 import { StaffService } from '../../staff/services/staff.service';
+import { HandoverSteps } from './handover-steps';
 import { SessionService } from './session.service';
 import type { SessionContext } from '../types/session';
 import type { NextStep, SignedIn } from '../types/signed-in';
@@ -15,6 +16,7 @@ export class SignedInSession {
     @Inject(SIGNUP_GATEWAY) private readonly gateway: SignupGateway,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(StaffService) private readonly staff: StaffService,
+    @Inject(HandoverSteps) private readonly handover: HandoverSteps,
   ) {}
 
   async open(
@@ -33,15 +35,20 @@ export class SignedInSession {
     const staffTenantId = staffShop?.active === true ? staffShop.tenantId : null;
     const tenantId = owned?.id ?? staffTenantId;
     const hasPhone = (await this.gateway.findPhoneIdentityOf(tx, values.subscriberId)) !== null;
+    // OPERATOR-CREATED-SHOPS-PLAN CS-6, CS-8: a shop Lytro created becomes the seller's at their first sign-in, and every
+    // sign-in leads through the welcome, the terms and their own password until the terms are taken.
+    const handoverOwed =
+      owned !== null ? await this.handover.atSignIn(tx, values.subscriberId, owned.id) : false;
+    const mustSetPassword = values.mustSetPassword || handoverOwed;
     const opened = await this.sessions.open(tx, {
       subscriberId: values.subscriberId,
       tenantId,
-      mustSetPassword: values.mustSetPassword,
+      mustSetPassword,
       signInMethod: values.signInMethod,
       context: values.context,
     });
     return {
-      next: this.nextStep(values.mustSetPassword, owned, staffTenantId !== null, hasPhone),
+      next: this.nextStep(mustSetPassword, owned, staffTenantId !== null, hasPhone),
       tenantId,
       cookie: opened.cookie,
       csrfToken: opened.csrfToken,

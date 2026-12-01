@@ -5,6 +5,7 @@ import { daysUntil } from '@lytronix/ui';
 import { Banner } from '@/components/ui/banner';
 import { daysSince } from '@/lib/dates';
 import { allows } from './hubs';
+import { SetupBar } from './setup-bar';
 import { useShell } from './shell-context';
 
 // TRL-08: inside its last days, the trial's banner turns from information to a warning.
@@ -22,9 +23,18 @@ export function ShellBanner(): React.JSX.Element | null {
   const { t } = useTranslation('shell');
   const { savingPaused, limitedMode } = useShell();
   const shop = <ShopBanner />;
-  if (!savingPaused && !limitedMode) return shop;
+  // OPERATOR-CREATED-SHOPS-PLAN CS-4: the setup bar comes before every other banner.
+  if (!savingPaused && !limitedMode) {
+    return (
+      <>
+        <SetupBar />
+        {shop}
+      </>
+    );
+  }
   return (
     <>
+      <SetupBar />
       {savingPaused ? <Banner tone="warn">{t('p99.cantSave')}</Banner> : null}
       {limitedMode ? (
         <Banner tone="info">

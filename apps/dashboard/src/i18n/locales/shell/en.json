@@ -215,5 +215,10 @@
   "chatPhotoRemove": "Remove the photo",
   "chatPhotoRefused": "Only a JPG, PNG or WebP photo up to 5 MB can be sent.",
   "chatPhotosMax": "At most {{count}} photos in a message.",
-  "chatEmpty": "A problem or a question? Write to Lytro."
+  "chatEmpty": "A problem or a question? Write to Lytro.",
+  "csSetup": "Lytro setup mode",
+  "csSetupWho": "Lytro setup mode · {{name}}",
+  "csSetupLeft": "Ends when the seller first signs in · {{hours}} h {{minutes}} min left",
+  "csSetupLeave": "Leave",
+  "csLockedTitle": "Only the shop’s owner can add this"
 }

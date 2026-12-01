@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
 import { Button } from '@lytronix/ui';
@@ -21,6 +21,7 @@ import { AddonsCards } from './addons-card';
 import { OverridesCard } from './overrides-card';
 import { ChatCard } from './chat-card';
 import { ContactCard } from './contact-card';
+import { CreatedCard } from './created-card';
 import { CouriersCard } from './couriers-card';
 import { CourierPanel, ErrorsPanel, SalesPanel, SmsPanel, WaitingPanel } from './figure-panels';
 import { ShopFiguresSection, type FigureList } from './figures';
@@ -47,9 +48,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export function Shop(): React.JSX.Element {
   const { t } = useTranslation();
   const { id } = useParams({ from: '/_console/shops/$id/' });
+  const search = useSearch({ from: '/_console/shops/$id/' });
   const shop = useShop(id);
   const figures = useShopFigures(id);
-  const [panel, setPanel] = useState<HeaderPanel | null>(null);
+  const [panel, setPanel] = useState<HeaderPanel | null>(search.open ?? null);
   const [list, setList] = useState<FigureList | null>(null);
   const [overridePanelOpen, setOverridePanelOpen] = useState(false);
 
@@ -211,6 +213,13 @@ export function Shop(): React.JSX.Element {
             </Button>
           </>
         }
+      />
+      {/* OPERATOR-CREATED-SHOPS-PLAN CS-3, CS-6 (the sketch's `cs-shop`): a shop Lytro created, set up and handed over. */}
+      <CreatedCard
+        shopId={data.id}
+        onDelete={() => {
+          setPanel('delete');
+        }}
       />
       {data.suspension ? (
         <Banner tone="bad" icon="pause">

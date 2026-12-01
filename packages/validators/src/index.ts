@@ -71,6 +71,7 @@ export * from './api/billing/addons';
 export * from './api/platform/settings-update';
 export * from './api/platform/tenant-search';
 export * from './api/platform/operator-shop';
+export * from './api/platform/created-shops';
 export * from './api/platform/tenant-suspend';
 export * from './api/platform/reports';
 export * from './api/platform/manual-entries';

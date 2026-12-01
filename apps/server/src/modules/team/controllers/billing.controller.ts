@@ -88,6 +88,7 @@ import {
   UpgradeQuoteDto,
   ScheduledPlanChangeDto,
 } from '../dto/billing-response.dto';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 /** An invoice as the billing screen lists it: this shop's own, or one from the owner's earlier shop. */
 type ListedInvoice = InvoiceRecord & { earlierShop: boolean };
@@ -104,6 +105,8 @@ type ListedPayment = TenantPaymentRecord & { addons: PaymentAddon[]; earlierShop
 // to still reach -- the invoice routes deliberately do not, since reading/exporting past invoices is not.
 @ApiTags('Billing')
 @Controller('billing')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class BillingController {

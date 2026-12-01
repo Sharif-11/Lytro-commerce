@@ -122,6 +122,7 @@ export function OnePageInShop({
         source={source}
         storefrontOn
         shareUrl={`${page.shop.publicOrigin}${productPath(product.id)}`}
+        ordersPaused={page.info.ordersPaused === true}
       />
       {more.length > 0 ? (
         <section className="sec pp-sec">

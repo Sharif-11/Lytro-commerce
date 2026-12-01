@@ -237,6 +237,8 @@ export interface ShopState {
   listenerApp?: ListenerAppRead;
   /** Slice 8.8: requests the server answers with a fault and its error ID, or a refusal (`p88-err-*`). */
   faults?: Fault[];
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-4: a Lytro setup session -- who, and when it ends; null for a person's own. */
+  setup?: { operator: string | null; endsAt: string } | null;
   /** PAYG-FAIR-USE-PLAN: null with fair use off, as today. */
   fairUse?: FairUseFixture | null;
 }
@@ -327,6 +329,7 @@ export function me(state: Required<ShopState>): unknown {
     // I18N-01, NTF-06 (Slice 7.7): the person's language as kept, and whether the owner's email bounces.
     language: state.phase7.language ?? null,
     emailBounced: state.isOwner && (state.phase7.bounced ?? false),
+    setup: state.setup,
   };
 }
 
@@ -455,6 +458,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     helpLine: DRAWN_HELP_LINE,
     listenerApp: DRAWN_LISTENER_APP,
     faults: [],
+    setup: null,
     fairUse: null,
     ...given,
     money: { ...given.money },
@@ -502,6 +506,8 @@ function payment(
 export function shopAnswer(path: string, url: URL, state: Required<ShopState>): unknown {
   const money = state.money;
   if (path === '/me') return me(state);
+  // CS-3: leaving setup mode.
+  if (path === '/setup/leave') return { ok: true };
   if (path === '/home') return home(state);
   if (path === '/sales' || path === '/sales/best-sellers') {
     return salesAnswer(

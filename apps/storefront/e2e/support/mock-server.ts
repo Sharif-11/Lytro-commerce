@@ -57,6 +57,8 @@ interface ShopState {
   wrongTries: Map<string, number>;
   /** How many code and sign-in requests arrived. */
   shopperRequests: number;
+  /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the shop's counted openings. */
+  opens?: number;
 }
 
 const shops = new Map<string, ShopState>();
@@ -769,6 +771,12 @@ async function publicApi(
     send(response, 200, fixture.info);
     return;
   }
+  // CS-11: an opening of a shop Lytro created, counted as the server does (only while it counts them).
+  if (path === '/v1/shop/opened' && request.method === 'POST') {
+    if (fixture.info.countsOpens === true) state.opens = (state.opens ?? 0) + 1;
+    send(response, 200, { ok: true });
+    return;
+  }
   if (path === '/v1/catalogue/categories') {
     send(response, 200, { categories: fixture.categories });
     return;
@@ -905,6 +913,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       requests: state?.orderRequests ?? 0,
       shopperRequests: state?.shopperRequests ?? 0,
       shoppers: state?.fixture.shoppers ?? [],
+      opens: state?.opens ?? 0,
     });
     return;
   }

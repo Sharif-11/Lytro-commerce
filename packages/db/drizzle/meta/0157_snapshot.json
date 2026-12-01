@@ -1,5 +1,5 @@
 {
-  "id": "03c2468c-f63c-48de-9047-f78e2652293b",
+  "id": "4bb88d3f-a8ee-4a8c-987c-b007dc4fa103",
   "prevId": "21a10f10-e724-4131-b053-28d8a1764ce1",
   "version": "7",
   "dialect": "postgresql",
@@ -1528,6 +1528,12 @@
           "type": "inet",
           "primaryKey": false,
           "notNull": false
+        },
+        "setup_operator_id": {
+          "name": "setup_operator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1597,12 +1603,230 @@
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "sessions_setup_operator_id_operator_accounts_id_fk": {
+          "name": "sessions_setup_operator_id_operator_accounts_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "operator_accounts",
+          "schemaTo": "control",
+          "columnsFrom": ["setup_operator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "sessions_token_hash_unique": {
           "name": "sessions_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": ["token_hash"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "control.operator_created_shops": {
+      "name": "operator_created_shops",
+      "schema": "control",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_days": {
+          "name": "plan_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orders_paused": {
+          "name": "orders_paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "hidden_from_search": {
+          "name": "hidden_from_search",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "seller_signed_in_at": {
+          "name": "seller_signed_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handed_over_at": {
+          "name": "handed_over_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_opens": {
+          "name": "link_opens",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "operator_created_shops_created_idx": {
+          "name": "operator_created_shops_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "operator_created_shops_tenant_id_tenants_id_fk": {
+          "name": "operator_created_shops_tenant_id_tenants_id_fk",
+          "tableFrom": "operator_created_shops",
+          "tableTo": "tenants",
+          "schemaTo": "control",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "operator_created_shops_created_by_operator_accounts_id_fk": {
+          "name": "operator_created_shops_created_by_operator_accounts_id_fk",
+          "tableFrom": "operator_created_shops",
+          "tableTo": "operator_accounts",
+          "schemaTo": "control",
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "operator_created_shops_plan_id_plans_id_fk": {
+          "name": "operator_created_shops_plan_id_plans_id_fk",
+          "tableFrom": "operator_created_shops",
+          "tableTo": "plans",
+          "schemaTo": "control",
+          "columnsFrom": ["plan_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "control.setup_links": {
+      "name": "setup_links",
+      "schema": "control",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operator_id": {
+          "name": "operator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "setup_links_tenant_id_tenants_id_fk": {
+          "name": "setup_links_tenant_id_tenants_id_fk",
+          "tableFrom": "setup_links",
+          "tableTo": "tenants",
+          "schemaTo": "control",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "setup_links_operator_id_operator_accounts_id_fk": {
+          "name": "setup_links_operator_id_operator_accounts_id_fk",
+          "tableFrom": "setup_links",
+          "tableTo": "operator_accounts",
+          "schemaTo": "control",
+          "columnsFrom": ["operator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "setup_links_token_hash_unique": {
+          "name": "setup_links_token_hash_unique",
           "nullsNotDistinct": false,
           "columns": ["token_hash"]
         }
@@ -11982,7 +12206,7 @@
       "checkConstraints": {
         "orders_fulfilment_check": {
           "name": "orders_fulfilment_check",
-          "value": "CASE \"tenant\".\"orders\".\"fulfilment_type\"\n        WHEN 'delivery' THEN (\"tenant\".\"orders\".\"customer_erased_at\" IS NOT NULL OR (\"tenant\".\"orders\".\"customer_name\" IS NOT NULL\n          AND \"tenant\".\"orders\".\"customer_phone\" IS NOT NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NOT NULL))\n          AND (\"tenant\".\"orders\".\"location_id\" IS NOT NULL OR \"tenant\".\"orders\".\"delivery_zone_id\" IS NOT NULL) AND \"tenant\".\"orders\".\"table_ref\" IS NULL\n        WHEN 'takeaway' THEN (\"tenant\".\"orders\".\"customer_erased_at\" IS NOT NULL OR (\"tenant\".\"orders\".\"customer_name\" IS NOT NULL\n          AND \"tenant\".\"orders\".\"customer_phone\" IS NOT NULL))\n          AND \"tenant\".\"orders\".\"location_id\" IS NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NULL AND \"tenant\".\"orders\".\"table_ref\" IS NULL\n        ELSE \"tenant\".\"orders\".\"table_ref\" IS NOT NULL AND \"tenant\".\"orders\".\"location_id\" IS NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NULL\n      END"
+          "value": "CASE \"tenant\".\"orders\".\"fulfilment_type\"\n        WHEN 'delivery' THEN (\"tenant\".\"orders\".\"customer_erased_at\" IS NOT NULL OR (\"tenant\".\"orders\".\"customer_name\" IS NOT NULL\n          AND \"tenant\".\"orders\".\"customer_phone\" IS NOT NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NOT NULL))\n          AND \"tenant\".\"orders\".\"location_id\" IS NOT NULL AND \"tenant\".\"orders\".\"table_ref\" IS NULL\n        WHEN 'takeaway' THEN (\"tenant\".\"orders\".\"customer_erased_at\" IS NOT NULL OR (\"tenant\".\"orders\".\"customer_name\" IS NOT NULL\n          AND \"tenant\".\"orders\".\"customer_phone\" IS NOT NULL))\n          AND \"tenant\".\"orders\".\"location_id\" IS NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NULL AND \"tenant\".\"orders\".\"table_ref\" IS NULL\n        ELSE \"tenant\".\"orders\".\"table_ref\" IS NOT NULL AND \"tenant\".\"orders\".\"location_id\" IS NULL AND \"tenant\".\"orders\".\"delivery_address\" IS NULL\n      END"
         },
         "orders_erased_check": {
           "name": "orders_erased_check",
