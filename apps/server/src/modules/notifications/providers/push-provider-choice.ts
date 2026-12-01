@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { CircuitBreaker } from '../../../common/circuit-breaker';
 import type { Env } from '../../../config/env';
+import type { PhonePushProvider } from '../ports/phone-push-provider';
 import type {
   PushMessage,
   PushOptions,
@@ -8,6 +9,7 @@ import type {
   PushProvider,
   PushTarget,
 } from '../ports/push-provider';
+import { FcmPushProvider, FirebaseKeyReader } from './fcm-push.provider';
 import { WebPushProvider, type PushFetch } from './web-push.provider';
 
 export type PushMode = 'record' | 'log' | 'send';
@@ -67,4 +69,55 @@ export function pushProviderFor(
     fetchPush,
     breaker,
   );
+}
+
+/** SA-8: the phones' stand-in -- says what it would push, in development; silent in tests, where a spec replaces it. */
+export class ConsolePhonePushProvider implements PhonePushProvider {
+  readonly enabled = true;
+  private readonly logger = new Logger('PhonePushStub');
+
+  constructor(private readonly quiet: boolean) {}
+
+  send(_token: string, message: PushMessage, options: PushOptions): Promise<PushOutcome> {
+    if (!this.quiet) {
+      this.logger.log(`to a phone: ${message.title} (${options.urgency}, ${message.url})`);
+    }
+    return Promise.resolve('sent');
+  }
+}
+
+/** SA-8: no Firebase key yet, so nothing goes to phones; their tokens are kept for when it comes. */
+export class OffPhonePushProvider implements PhonePushProvider {
+  readonly enabled = false;
+
+  send(): Promise<PushOutcome> {
+    return Promise.reject(new Error('phone push is off: Lytro has no Firebase key'));
+  }
+}
+
+/**
+ * SA-8: the phones' provider for the server's mode, as the browsers' follows it (D7-22): recorded in tests, logged in
+ * development unless forced; sending for real needs Lytro's Firebase key, and without one -- or with one that can't be
+ * read -- phone push is off and says so once, by a code, while the browsers' push goes on.
+ */
+export function phonePushProviderFor(
+  env: Pick<Env, 'NODE_ENV' | 'PUSH_FORCE_REAL' | 'FIREBASE_SERVICE_ACCOUNT_BASE64'>,
+  fetchPush: PushFetch,
+  breaker?: CircuitBreaker,
+  keys: FirebaseKeyReader = new FirebaseKeyReader(),
+): PhonePushProvider {
+  const mode = pushModeOf(env);
+  if (mode !== 'send') return new ConsolePhonePushProvider(mode === 'record');
+  const logger = new Logger('PhonePush');
+  const key = env.FIREBASE_SERVICE_ACCOUNT_BASE64?.trim() ?? '';
+  if (key === '') {
+    logger.warn('phone push is off: no Firebase key (fcm_key_missing)');
+    return new OffPhonePushProvider();
+  }
+  const account = keys.read(key);
+  if (typeof account === 'string') {
+    logger.error(`phone push is off: the Firebase key can't be used (${account})`);
+    return new OffPhonePushProvider();
+  }
+  return new FcmPushProvider(account, fetchPush, breaker);
 }

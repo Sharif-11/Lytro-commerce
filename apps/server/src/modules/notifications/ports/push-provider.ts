@@ -1,3 +1,5 @@
+import type { NotificationKind } from '@lytronix/validators';
+
 /** A browser's subscription, as its push service gave it. */
 export interface PushTarget {
   endpoint: string;
@@ -15,6 +17,10 @@ export interface PushMessage {
   tag: string;
   /** The notification's ID, for marking it read; null for a test. */
   id: string | null;
+  /** SA-31: a photo shown beside the words (a new order's: what was ordered first), as a public https address. */
+  image?: string | null;
+  /** SA-8: the notification's kind, which the seller app files its alert under; null for Lytro's own (a test, a chat). */
+  kind?: NotificationKind | null;
 }
 
 export interface PushOptions {

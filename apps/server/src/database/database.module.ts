@@ -91,6 +91,7 @@ import {
   SmsLogRepository,
   NotificationRepository,
   PushSubscriptionRepository,
+  PhonePushTokenRepository,
   SmsSettingsRepository,
   OrderExtractionRepository,
   FraudCheckRepository,
@@ -384,6 +385,7 @@ import { PrimaryWatch } from './primary-watch';
       inject: [TransactionRunner],
       useFactory: (transactions: TransactionRunner) => new PushSubscriptionRepository(transactions),
     },
+    { provide: PhonePushTokenRepository, useFactory: () => new PhonePushTokenRepository() },
     {
       provide: SmsSettingsRepository,
       inject: [TransactionRunner],
@@ -590,6 +592,7 @@ import { PrimaryWatch } from './primary-watch';
     NotificationRepository,
     NoticeRepository,
     PushSubscriptionRepository,
+    PhonePushTokenRepository,
     SmsSettingsRepository,
     OrderExtractionRepository,
     FraudCheckRepository,

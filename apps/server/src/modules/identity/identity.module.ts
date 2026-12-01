@@ -3,6 +3,7 @@ import { VisitsModule } from '../visits/visits.module';
 import { DrizzleCreatedShopGate } from '../../database/adapters/created-shops.adapter';
 import { SetupController } from './controllers/setup.controller';
 import { HandoverSteps } from './services/handover-steps';
+import { SellerAppVersion } from './services/seller-app-version';
 import { Module } from '@nestjs/common';
 import { ENV } from '../../config/tokens';
 import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
@@ -137,6 +138,8 @@ import {
     { provide: SESSION_STORE, useClass: DrizzleSessionStore },
     { provide: CREATED_SHOP_GATE, useClass: DrizzleCreatedShopGate },
     HandoverSteps,
+    // SA-16: /me names the oldest seller app version served.
+    SellerAppVersion,
     {
       provide: GOOGLE_PROVIDER,
       inject: [ENV, OutsideCalls],

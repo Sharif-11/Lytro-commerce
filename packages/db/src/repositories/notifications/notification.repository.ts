@@ -15,6 +15,8 @@ export interface NewNotification {
   kind: NotificationKind;
   words: NotificationWords;
   link: string | null;
+  /** SA-31: the photo its push shows; omitted or null for none. */
+  imageUrl?: string | null;
 }
 
 /** A person a notification goes to, and the language their push is written in (null until they choose, then Bangla). */
