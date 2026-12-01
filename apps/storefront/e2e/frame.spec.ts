@@ -131,9 +131,7 @@ test.describe('header and footer (SFT-13, SFT-21, TEN-18)', () => {
     );
     const shop = await openShop(page);
     await page.goto(shop.url('/'));
-    const box = page
-      .locator('.dsearch')
-      .getByRole('textbox', { name: 'What are you looking for? e.g. panjabi, saree' });
+    const box = page.locator('.dsearch').getByRole('textbox', { name: 'Search products' });
     await box.click();
     await expect(page.locator('.sover')).toBeVisible();
     await page.keyboard.type('panjabi');

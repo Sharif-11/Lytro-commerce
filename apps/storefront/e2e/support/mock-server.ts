@@ -10,6 +10,7 @@ import {
 } from '@lytronix/validators/enums';
 import type {
   DeliveryEstimate,
+  DeliveryZoneView,
   EstimateLine,
   ModifierChoice,
   OrderItemInput,
@@ -179,6 +180,7 @@ function estimate(
   body: {
     items: { variantId: string; quantity: number; modifiers?: ModifierChoice[] }[];
     locationId?: number;
+    deliveryChoice?: 'inside' | 'outside';
   },
 ): DeliveryEstimate {
   const counted: { tax: ProductFixture['tax']; total: number; row: ProductFixture }[] = [];
@@ -235,9 +237,9 @@ function estimate(
         row.product.deliveryZoneIds.length > 0 && !row.product.deliveryZoneIds.includes(zoneId),
     );
   const taxes = taxesOf(counted);
-  if (body.locationId !== undefined) {
-    const zone = zones.find((row) => row.id === fixture.thanaZones[body.locationId ?? 0]);
-    if (!zone) throw new Error(`no zone for thana ${String(body.locationId)}`);
+  if (body.locationId !== undefined || body.deliveryChoice !== undefined) {
+    const zone = zoneOf(fixture, body);
+    if (!zone) throw new Error(`no zone for ${JSON.stringify(body)}`);
     const away = reaches(zone.id).map(({ row }) => row.product.name);
     return {
       lines,
@@ -274,6 +276,7 @@ interface OrderBody {
   customerName?: string;
   phone?: string;
   locationId?: number;
+  deliveryChoice?: 'inside' | 'outside';
   deliveryAddress?: string;
   items: OrderItemInput[];
   payment?: { method?: string; returnUrl?: string };
@@ -322,9 +325,7 @@ function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
     ];
   });
   const subtotal = items.reduce((sum, item) => sum + Number(item.itemTotal), 0);
-  const zone = fixture.info.deliveryZones.find(
-    (row) => row.id === fixture.thanaZones[body.locationId ?? 0],
-  );
+  const zone = zoneOf(fixture, body);
   const delivery = Number(zone?.charge ?? 0);
   const grandTotal = money(subtotal + delivery);
   const taxed = body.items.flatMap((item, index) => {
@@ -349,6 +350,19 @@ function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
     courierMessage: null,
     courierReturning: false,
   };
+}
+
+/** Where an order or estimate goes: its thana's zone, or (ONBOARDING-FLOW-DESIGN §7.2) the home or fallback zone. */
+function zoneOf(
+  fixture: ShopFixture,
+  body: { locationId?: number; deliveryChoice?: 'inside' | 'outside' },
+): DeliveryZoneView | undefined {
+  const zones = fixture.info.deliveryZones;
+  if (body.deliveryChoice !== undefined) {
+    const kind = body.deliveryChoice === 'inside' ? 'home' : 'fallback';
+    return zones.find((row) => row.kind === kind);
+  }
+  return zones.find((row) => row.id === fixture.thanaZones[body.locationId ?? 0]);
 }
 
 function place(
@@ -384,6 +398,10 @@ function place(
   if (!body.customerName) problems.push({ field: 'customerName', problem: 'required' });
   if (!/^(\+?88)?01[3-9]\d{8}$/.test((body.phone ?? '').replace(/[\s-]/g, ''))) {
     problems.push({ field: 'phone', problem: 'invalid_format' });
+  }
+  // ONBOARDING-FLOW-DESIGN §7.2: a thana or inside or outside, one of the two.
+  if (body.locationId === undefined && body.deliveryChoice === undefined) {
+    problems.push({ field: 'deliveryChoice', problem: 'required' });
   }
   if (!body.deliveryAddress) problems.push({ field: 'deliveryAddress', problem: 'required' });
   if (problems.length > 0) {

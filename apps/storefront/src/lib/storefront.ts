@@ -1,9 +1,10 @@
 import { cookies, headers } from 'next/headers';
 import { permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
+import type { DeliveryChoice } from '@lytronix/validators/enums';
 import { SHOPPER_COOKIE } from './account/shopper-cookie';
 import { newVisitorId, parseVisitor, VISITOR_COOKIE } from './account/visitor-cookie';
-import { AREA_COOKIE, parseArea } from './area';
+import { DELIVERY_COOKIE, parseDeliveryChoice } from './delivery-choice';
 import { ServerApi } from './api/server-api';
 import {
   type PublicCategory,
@@ -226,10 +227,10 @@ export async function loadOrders(
 }
 
 /** What every storefront page's frame shows besides the shop: its categories (kept a minute per shop, Slice 12b) and
-    the shopper's remembered area for the cart (SFT-20). */
+    the shopper's remembered inside or outside for the cart (SFT-20, ONBOARDING-FLOW-DESIGN §7.2). */
 export interface PageFrame {
   categories: PublicCategory[];
-  areaId: number | null;
+  delivery: DeliveryChoice | null;
 }
 
 export async function loadFrame(page: OpenShopPage): Promise<PageFrame> {
@@ -237,5 +238,5 @@ export async function loadFrame(page: OpenShopPage): Promise<PageFrame> {
     storefrontApi.categories(page.shop, page.shopper),
     cookies(),
   ]);
-  return { categories, areaId: parseArea(jar.get(AREA_COOKIE)?.value) };
+  return { categories, delivery: parseDeliveryChoice(jar.get(DELIVERY_COOKIE)?.value) };
 }

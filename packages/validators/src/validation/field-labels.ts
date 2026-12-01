@@ -179,6 +179,7 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   defaultStockUnit: { en: 'Default stock unit', bn: 'ডিফল্ট স্টক ইউনিট' },
   deliveryAddress: { en: 'Delivery address', bn: 'ডেলিভারি অ্যাড্রেস' },
   deliveryCharge: { en: 'Delivery charge', bn: 'ডেলিভারি চার্জ' },
+  deliveryChoice: { en: 'Delivery to', bn: 'ডেলিভারি কোথায়' },
   deliveryMode: { en: 'Delivery charge mode', bn: 'ডেলিভারি চার্জ মোড' },
   deliveryZoneIds: { en: 'Delivers to', bn: 'যেখানে ডেলিভারি হবে' },
   description: { en: 'Description', bn: 'ডিসক্রিপশন' },

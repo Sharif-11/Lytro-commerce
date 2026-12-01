@@ -171,14 +171,27 @@ export function meghLocations(): Locations {
 }
 
 export const ZONES: DeliveryZoneView[] = [
-  { id: 'inside', name: { bn: 'ঢাকা শহর', en: 'Dhaka city' }, charge: '70.00', noDelivery: false },
+  {
+    id: 'inside',
+    name: { bn: 'ঢাকা শহর', en: 'Dhaka city' },
+    charge: '70.00',
+    noDelivery: false,
+    kind: 'home',
+  },
   {
     id: 'outside',
     name: { bn: 'ঢাকার বাইরে', en: 'Outside Dhaka' },
     charge: '130.00',
     noDelivery: false,
+    kind: 'fallback',
   },
-  { id: 'none', name: { bn: 'বান্দরবান', en: 'Bandarban' }, charge: '0.00', noDelivery: true },
+  {
+    id: 'none',
+    name: { bn: 'বান্দরবান', en: 'Bandarban' },
+    charge: '0.00',
+    noDelivery: true,
+    kind: 'other',
+  },
 ];
 
 function zoneOfThana(): Record<number, string> {

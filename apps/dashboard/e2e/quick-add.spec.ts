@@ -8,12 +8,13 @@ const LINK_SHOWN = /^megh\.lytro\.app\/l\/p-new-\d+$/;
 const LINK = /^https:\/\/megh\.lytro\.app\/l\/p-new-\d+$/;
 const ENCODED_LINK = 'https%3A%2F%2Fmegh\\.lytro\\.app%2Fl%2Fp-new-\\d+';
 
-// TENANT-DASHBOARD-DESIGN §7.4b (the sketch's `pq-*`, approved by the owner 2026-11-25): a new product's quick add --
-// photos as designs with each photo's menu, name and price, one stock box shared by default with the split a tap away,
-// no silent 0, sizes from a sheet, the category in the card after the sizes (the owner, 2026-11-27), আরও সেটিংস under
-// the card, the fee on top, the combo one link away, and after the
-// first save the landing link to copy, share or open, with the shop's own under it (`pq-saved`). A brand-new shop lands
-// here from onboarding with a welcome line (`pq-first`). Each test runs on a phone and on a desktop.
+// TENANT-DASHBOARD-DESIGN §7.4b (the sketch's `pq-*`, approved by the owner 2026-11-25) and §7.50 (`oe-*`, the owner
+// 2026-11-30): a new product's quick add -- photos as designs with each photo's menu, name and price, sizes from a
+// sheet, the category in the card after the sizes (the owner, 2026-11-27), আরও সেটিংস under the card with the stock
+// count in it, optional (empty counts no stock), one box shared by default with the split a tap away, the fee on top,
+// the combo one link away, and after the first save the landing link to copy, share or open, with the shop's own under
+// it (`pq-saved`). A brand-new shop lands here from onboarding with its link in bold (`oe-first`). Each test runs on a
+// phone and on a desktop.
 
 /** Browser features the page may lack: the clipboard as the page gets it, and the phone's share sheet or none. */
 async function open(
@@ -56,7 +57,12 @@ const save = (page: Page) =>
   main(page)
     .getByRole('button', { name: /^(Save|Fix \d+ things? to save)$/ })
     .first();
-const stockBox = (page: Page) => main(page).getByLabel('Stock', { exact: true });
+const stockBox = (page: Page) => main(page).getByLabel('How many you have', { exact: true });
+/** The count, in আরও সেটিংস › স্টক (§7.50), opened first if it is folded. */
+async function fillStock(page: Page, value: string): Promise<void> {
+  if ((await stockBox(page).count()) === 0) await openQuickMore(page);
+  await stockBox(page).fill(value);
+}
 const savedSheet = (page: Page) => page.getByRole('dialog', { name: /Product saved/ });
 const payg = (balance: string, extra: ShopState = {}): ShopState => ({
   state: 'pay_as_you_go',
@@ -123,7 +129,7 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(scroll).toBeLessThanOrEqual(client);
 }
 
-test('pq-empty: photos, name, price, one stock box and sizes on one card; more settings closed; the combo a link', async ({
+test('pq-empty: photos, name, price and sizes on one card, the stock in more settings, closed; the combo a link', async ({
   page,
 }) => {
   await open(page);
@@ -131,7 +137,8 @@ test('pq-empty: photos, name, price, one stock box and sizes on one card; more s
   await expect(main(page).getByRole('button', { name: 'Add photo' })).toBeVisible();
   await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
   await expect(main(page).getByLabel('Price', { exact: true })).toBeVisible();
-  await expect(stockBox(page)).toBeVisible();
+  // §7.50: the count left the card for আরও সেটিংস › স্টক.
+  await expect(stockBox(page)).toHaveCount(0);
   await expect(main(page).getByRole('button', { name: 'Add sizes' })).toBeVisible();
   await expect(main(page).getByLabel('Description (optional)')).toBeVisible();
   // Gone from a new product's first screen: the kind question, the shop type's table and the old price.
@@ -147,45 +154,37 @@ test('pq-empty: photos, name, price, one stock box and sizes on one card; more s
   await expectNoSidewaysScroll(page);
 });
 
-test('no silent 0: an empty box is asked for; Save with 0 saves, and the saved sheet follows', async ({
+test('oe-more: the stock is optional; left empty, the product is saved counting no stock, with no warning', async ({
   page,
 }) => {
   const log = await open(page);
   await named(page);
-  await save(page).click();
-  await expect(save(page)).toHaveText('Fix 1 thing to save');
-  await expect(main(page)).toContainText(
-    'Write the stock. At 0 the shop shows “Out of stock” and nobody can order.',
-  );
-  expect(created(log)).toHaveLength(0);
-  await expectAccessible(page);
-
-  await main(page).getByRole('button', { name: 'Save with 0' }).click();
-  await save(page).click();
-  await expect(savedSheet(page)).toBeVisible();
-  expect(created(log)).toHaveLength(1);
-  expect(created(log)[0]).toMatchObject({ name: 'Panjabi', stockTracking: 'tracked' });
-});
-
-test('made to order from the warning: the box leaves the card and nothing of stock is sent', async ({
-  page,
-}) => {
-  const log = await open(page);
-  await named(page);
-  await save(page).click();
-  await main(page).getByRole('button', { name: 'Turn on made to order' }).click();
-  await expect(main(page)).toContainText(
-    'Made to order (more settings), so there is no stock to count.',
-  );
-  await expect(stockBox(page)).toHaveCount(0);
   await openQuickMore(page);
-  await expect(main(page).getByRole('switch', { name: /Made to order/ })).toBeChecked();
+  await expect(main(page).getByRole('heading', { name: 'Stock (optional)' })).toBeVisible();
+  await expect(stockBox(page)).toHaveAttribute('placeholder', 'Empty: no limit');
+  await expect(main(page)).toContainText(
+    'Left empty, the product never shows out of stock and takes every order. A number starts the count.',
+  );
+  // অর্ডার পেলে বানাই left the form (the owner, 2026-11-30: the UI only).
+  await expect(main(page).getByRole('switch', { name: /Made to order/ })).toHaveCount(0);
+  await expectAccessible(page);
   await save(page).click();
   await expect(savedSheet(page)).toBeVisible();
   const [body] = created(log);
-  expect(body).toMatchObject({ stockTracking: 'not_tracked' });
+  expect(body).toMatchObject({ name: 'Panjabi', stockTracking: 'not_tracked' });
   expect(body).not.toHaveProperty('sharedOpeningStock');
   expect(body).not.toHaveProperty('openingStock');
+});
+
+test('oe-more: a number starts the count, from that number', async ({ page }) => {
+  const log = await open(page);
+  await named(page);
+  await fillStock(page, '8');
+  await save(page).click();
+  await expect(savedSheet(page)).toBeVisible();
+  const [body] = created(log);
+  expect(body).toMatchObject({ stockTracking: 'tracked' });
+  expect((body?.variants as Record<string, unknown>[])[0]).toMatchObject({ openingStock: 8 });
 });
 
 test('sizes from the sheet share one stock box, a pack of one each (INV-24)', async ({ page }) => {
@@ -195,6 +194,7 @@ test('sizes from the sheet share one stock box, a pack of one each (INV-24)', as
   for (const size of ['S', 'M', 'L', '3XL']) {
     await expect(main(page).getByRole('button', { name: `Remove ${size}` })).toBeVisible();
   }
+  await openQuickMore(page);
   await expect(main(page)).toContainText('All sizes together');
   await expect(main(page).getByRole('button', { name: 'Add sizes' })).toHaveCount(0);
   await expectAccessible(page);
@@ -207,7 +207,7 @@ test('sizes from the sheet share one stock box, a pack of one each (INV-24)', as
   expect(batch).toHaveLength(1);
 
   await main(page).getByRole('button', { name: 'Remove 3XL' }).click();
-  await stockBox(page).fill('30');
+  await fillStock(page, '30');
   await save(page).click();
   await expect(savedSheet(page)).toBeVisible();
   const [body] = created(log);
@@ -224,6 +224,7 @@ test('the split by size and design: a grid, Same for all, the empty rows named, 
   await addPhotos(page, 2);
   await named(page, 'Three-piece', '2400');
   await pickSizes(page, ['M', 'L']);
+  await openQuickMore(page);
   await expect(main(page)).toContainText('All designs and sizes together');
   await main(page).getByRole('button', { name: 'Give each design and size its own stock' }).click();
   const grid = main(page).getByRole('table');
@@ -249,17 +250,19 @@ test('the split by size and design: a grid, Same for all, the empty rows named, 
   expect(variants.map((row) => Number(row.openingStock))).toEqual([3, 3, 3, 3]);
 });
 
-test('photos as designs: a box under each photo once split, and the menu makes one another photo of a design', async ({
+test('photos as designs: a row for each in the stock once split, and the menu makes one another photo of a design', async ({
   page,
 }) => {
   await open(page);
   await addPhotos(page, 3);
   await expect(main(page)).toContainText('3 designs');
+  await openQuickMore(page);
   await expect(main(page)).toContainText('All designs together');
   await main(page).getByRole('button', { name: 'Give each design its own stock' }).click();
-  await expect(main(page)).toContainText('Write each design’s stock under its photo.');
-  await expect(main(page).getByLabel('Stock of Design 1')).toBeVisible();
-  await expect(main(page).getByLabel('Stock of Design 3')).toBeVisible();
+  const grid = main(page).getByRole('table');
+  await expect(grid.getByLabel('Design 1', { exact: true })).toBeVisible();
+  await expect(grid.getByLabel('Design 3', { exact: true })).toBeVisible();
+  await expect(main(page)).toContainText('Leave every box empty and the stock is not counted.');
 
   await main(page).getByRole('button', { name: 'Photo 2: what it is' }).click();
   const menu = page.getByRole('dialog', { name: 'This photo' });
@@ -274,7 +277,7 @@ test('photos as designs: a box under each photo once split, and the menu makes o
   await expect(menu).toBeHidden();
   await expect(main(page)).toContainText('Photo of Design 1');
   await expect(main(page)).toContainText('2 designs');
-  await expect(main(page).getByLabel(/^Stock of /)).toHaveCount(2);
+  await expect(grid.getByRole('textbox')).toHaveCount(2);
 
   await main(page).getByRole('button', { name: 'Back to one stock' }).click();
   await expect(stockBox(page)).toBeVisible();
@@ -301,15 +304,15 @@ test('the card: the category after the sizes and before the description, picked 
   await expectAccessible(page);
 });
 
-test('more settings: the groups, the colour link with one photo only, and options open the full form', async ({
+test('more settings: the groups, the colour link with one photo only, options in their own sheet, Full editor', async ({
   page,
 }) => {
   await open(page);
   await openQuickMore(page);
-  for (const group of ['Delivery', 'Payment', 'Prices and options', 'Other']) {
-    await expect(main(page).getByText(group, { exact: true }).first()).toBeVisible();
+  for (const group of ['Stock (optional)', 'Delivery', 'Payment', 'Prices and options', 'Other']) {
+    await expect(main(page).getByRole('heading', { name: group, exact: true })).toBeVisible();
   }
-  await expect(main(page).getByRole('switch', { name: /Made to order/ })).not.toBeChecked();
+  await expect(main(page).getByRole('switch', { name: /Made to order/ })).toHaveCount(0);
   // The category left আরও সেটিংস for the card (the owner, 2026-11-27): no group of its own here, one picker on the page.
   await expect(main(page).getByText('Category', { exact: true })).toHaveCount(0);
   await expect(main(page).getByRole('button', { name: /^Category \(optional\)/ })).toHaveCount(1);
@@ -340,7 +343,14 @@ test('more settings: the groups, the colour link with one photo only, and option
   await main(page)
     .getByRole('button', { name: 'A different price or SKU per design or size' })
     .click();
-  // Today's full form, with what was typed.
+  // The variant table in its own sheet (§7.50a), the short form still under it.
+  const prices = page.getByRole('dialog', { name: 'Prices and options' });
+  await expect(prices).toBeVisible();
+  await prices.getByRole('button', { name: 'OK' }).click();
+  await expect(prices).toBeHidden();
+  await expect(main(page).getByRole('radio', { name: 'Combo pack' })).toHaveCount(0);
+  // Decision D: the quiet Full editor at the foot opens today's long form, with what was typed.
+  await main(page).getByRole('button', { name: 'Full editor' }).click();
   await expect(main(page).getByRole('radio', { name: 'Combo pack' })).toBeVisible();
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Panjabi');
 });
@@ -366,7 +376,6 @@ test('pq-saved: the first save shows the landing link to copy and open, the shar
 }) => {
   await open(page);
   await named(page);
-  await stockBox(page).fill('8');
   await save(page).click();
   const saved = savedSheet(page);
   await expect(saved).toBeVisible();
@@ -403,6 +412,7 @@ test('pq-saved: the first save shows the landing link to copy and open, the shar
   await expect(saved).toBeHidden();
   await expect(page).toHaveURL(`/${SLUG}/products/new`);
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('');
+  await openQuickMore(page);
   await expect(stockBox(page)).toHaveValue('');
 });
 
@@ -411,7 +421,6 @@ test('pq-saved: the phone share sheet when there is one, and Go to the product',
 }) => {
   await open(page, '/products/new', {}, 'native');
   await named(page);
-  await stockBox(page).fill('8');
   await save(page).click();
   const saved = savedSheet(page);
   await saved.getByRole('button', { name: 'Share' }).click();
@@ -430,7 +439,6 @@ test('pq-saved-paused: a storefront waiting for its top-up still gets the link, 
 }) => {
   await open(page, '/products/new', payg('500.00', { fairUse: { paused: true } }));
   await named(page);
-  await stockBox(page).fill('8');
   await save(page).click();
   const saved = savedSheet(page);
   await expect(saved.getByText(LINK_SHOWN)).toBeVisible();
@@ -452,27 +460,45 @@ test('editing a saved product shows no share sheet', async ({ page }) => {
   await expect(savedSheet(page)).toHaveCount(0);
 });
 
-test('pq-first: a brand-new shop lands here with a welcome, once; Later goes Home and its checklist', async ({
+test('oe-first: a brand-new shop lands here with its link in bold, Copy and See your shop, once', async ({
   page,
 }) => {
-  await open(page, '/products/new?first=1', DAY_ONE);
-  const welcome = main(page).getByText(
-    'Your shop is ready! Add your first product, then share its link.',
+  const log = await open(page, '/products/new?first=1', DAY_ONE);
+  const card = main(page).getByText('Your shop', { exact: true });
+  await expect(card).toBeVisible();
+  await expect(main(page).getByText('megh.lytro.app', { exact: true })).toBeVisible();
+  await expect(main(page).getByRole('link', { name: 'See your shop' })).toHaveAttribute(
+    'href',
+    'https://megh.lytro.app',
   );
-  await expect(welcome).toBeVisible();
+  // Right after the title, above the card's photos.
+  const cardTop = (await card.boundingBox())?.y ?? Infinity;
+  const photosTop = (await main(page).getByText('Photos · Video').boundingBox())?.y ?? -Infinity;
+  expect(cardTop).toBeLessThan(photosTop);
+  // No welcome line any more, and no Later.
+  await expect(main(page).getByText('Your shop is ready!', { exact: false })).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: 'Later' })).toHaveCount(0);
   // The address drops ?first=1, so Back or a reload doesn't bring it again.
   await expect(page).toHaveURL(`/${SLUG}/products/new`);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
-  await main(page).getByRole('button', { name: 'Later' }).click();
-  await expect(page).toHaveURL(`/${SLUG}`);
-  await expect(main(page).getByText('Add your first product').first()).toBeVisible();
-  await expect(main(page).getByText('Share your shop link').first()).toBeVisible();
+  await main(page).getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
+    'https://megh.lytro.app',
+  ]);
+  await expect
+    .poll(
+      () =>
+        log.calls.filter((call) => call.method === 'POST' && call.path === '/home/link-shared')
+          .length,
+    )
+    .toBe(1);
 
   await page.goto(`/${SLUG}/products/new`);
-  await expect(stockBox(page)).toBeVisible();
-  await expect(welcome).toHaveCount(0);
+  await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
+  await expect(card).toHaveCount(0);
 });
 
 test("pq-saved: the shop's link under the product's, each copied or shared ticking the checklist's link step", async ({
@@ -482,7 +508,6 @@ test("pq-saved: the shop's link under the product's, each copied or shared ticki
   const marked = () =>
     log.calls.filter((call) => call.method === 'POST' && call.path === '/home/link-shared').length;
   await named(page);
-  await stockBox(page).fill('8');
   await save(page).click();
   const saved = savedSheet(page);
   await expect(saved.getByText(LINK_SHOWN)).toBeVisible();

@@ -143,14 +143,15 @@ test('1.5: /sign-in opens on the code; the dashboard opened signed out asks for 
   await expect(page.getByLabel('পাসওয়ার্ড')).toBeVisible();
 });
 
-test('1.5: a new owner sets a password with no Skip', async ({ page }) => {
+// The onboarding ease (the owner, 2026-11-30) brought the password's পরে করব back: 1.5's "no Skip" is replaced.
+test('1.5: a new owner may set a password now, or leave it for later', async ({ page }) => {
   await mockOnboarding(page, { signedIn: true, hasShop: true });
   await page.goto('/set-password?required=false');
   await expect(
-    page.getByText('এরপর থেকে এই পাসওয়ার্ড দিয়েই লগইন করবেন, SMS কোড লাগবে না।'),
+    page.getByText('পাসওয়ার্ড দিলে পরের বার কোড ছাড়াই লগইন করতে পারবেন।'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'পাসওয়ার্ড সেভ করুন' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'এখন বাদ দিন' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'পরে করব' })).toBeVisible();
 });
 
 test('1.6: set-up asks only the shop type, and saves only that', async ({ page }) => {

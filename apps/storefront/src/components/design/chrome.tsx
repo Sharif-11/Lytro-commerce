@@ -116,7 +116,8 @@ export async function DesignedHeader({
           <CartButton
             language={language}
             shopPhone={nav.shopPhone}
-            areaId={nav.areaId}
+            zones={nav.zones}
+            delivery={nav.delivery}
             startOpen={nav.startCartOpen}
           />
         </div>

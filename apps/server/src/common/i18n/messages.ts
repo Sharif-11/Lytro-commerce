@@ -1466,6 +1466,10 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Product retrieved.',
     bn: 'প্রোডাক্ট পাওয়া গেছে।',
   },
+  ProductCombosListed: {
+    en: 'The combos this product is in.',
+    bn: 'এই প্রোডাক্ট যে কম্বোগুলোতে আছে।',
+  },
   ProductCreated: {
     en: 'Product added.',
     bn: 'প্রোডাক্ট যোগ হয়েছে।',
@@ -2529,7 +2533,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   },
   CourierAreaNeeded: {
     en: (p) => `Choose the ${String(p['courier'])} area for this address before booking.`,
-    bn: (p) => `বুক করার আগে এই ঠিকানার জন্য ${String(p['courier'])}-এর এরিয়া বেছে নিন।`,
+    bn: (p) => `বুক করার আগে এই ঠিকানার জন্য ${String(p['courier'])}-এর এরিয়া সিলেক্ট করুন।`,
   },
   CourierWeightNeeded: {
     en: (p) =>

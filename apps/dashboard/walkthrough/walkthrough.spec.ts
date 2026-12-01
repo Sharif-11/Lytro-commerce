@@ -138,6 +138,8 @@ async function signUp(page: Page, preset: Preset): Promise<void> {
   await page.getByLabel('আপনার নাম').fill('রুমানা আক্তার');
   await page.getByRole('button', { name: 'শপ তৈরি করুন' }).click();
   await expect(page).toHaveURL(/\/set-password/);
+  // The password can wait now (ONBOARDING-FLOW-DESIGN §7.2); this seller sets one.
+  await expect(page.getByRole('button', { name: 'পরে করব' })).toBeVisible();
   await page.getByLabel('নতুন পাসওয়ার্ড').fill('megh2026');
   await page.getByRole('button', { name: 'পাসওয়ার্ড সেভ করুন' }).click();
   await expect(page).toHaveURL('/set-up');
@@ -146,19 +148,24 @@ async function signUp(page: Page, preset: Preset): Promise<void> {
   await page.getByRole('button', { name: preset.type, exact: true }).click();
   await expect(page.getByRole('button', { name: 'সিটি বা জেলা সার্চ করুন' })).toHaveCount(0);
   await page.getByRole('button', { name: 'সেভ করে ড্যাশবোর্ডে যান' }).click();
-  // The owner, 2026-11-25 (§7.4b `pq-first`): a brand-new shop lands on its first product, welcomed, not on Home.
+  // A brand-new shop lands on its first product, not on Home (§7.4b), headed by its link in bold with কপি and শপটা
+  // দেখুন (ONBOARDING-FLOW-DESIGN §7.2, `oe-first`), where the welcome line was.
   await expect(page).toHaveURL(`/${preset.slug}/products/new`);
-  await expect(
-    main(page).getByText('শপ তৈরি হয়েছে! প্রথম প্রোডাক্ট যোগ করুন, তারপর লিংক শেয়ার করুন।'),
-  ).toBeVisible();
-  await expect(main(page).getByRole('button', { name: 'পরে করব' })).toBeVisible();
+  await expect(main(page).getByText('আপনার শপ', { exact: true })).toBeVisible();
+  await expect(main(page).getByText(new RegExp(`^${preset.slug}\\.`))).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'কপি', exact: true })).toBeVisible();
+  await expect(main(page).getByRole('link', { name: 'শপটা দেখুন' })).toHaveAttribute(
+    'href',
+    new RegExp(`^https://${preset.slug}\\.`),
+  );
   await expectPlainWords(page);
 }
 
 /**
- * The first product, from where onboarding lands. A clothing shop's is quick add (§7.4b): name, price, the sizes from
- * the size sheet, and each size's own stock in the grid, so the stock steps after it work on one size as before. A shop
- * that keeps batches gets today's full form, its variants from the suggested attribute.
+ * The first product, from where onboarding lands: the short form for every shop (§7.50a). A clothing shop's is name,
+ * price and the sizes from the size sheet, with each size's own stock in the grid under আরও সেটিংস › স্টক, so the
+ * stock steps after it work on one size as before. A shop that keeps batches, whose product splits by an option that
+ * is not size, goes on to today's long editor (the quiet পুরো এডিটর at the foot of আরও সেটিংস) for its variants.
  */
 async function makeProduct(page: Page, preset: Preset): Promise<void> {
   if (preset.batches) await makeInFullForm(page, preset);
@@ -175,7 +182,9 @@ async function makeProduct(page: Page, preset: Preset): Promise<void> {
 }
 
 async function makeInQuickAdd(page: Page, preset: Preset): Promise<void> {
-  await expect(main(page).getByLabel('স্টক', { exact: true })).toBeVisible();
+  // The stock count left the card for আরও সেটিংস (§7.50).
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await expect(main(page).getByLabel('কত পিস আছে', { exact: true })).toHaveCount(0);
   await expectPlainWords(page);
   await main(page).getByLabel('নাম', { exact: true }).fill(preset.product);
   await main(page).getByLabel('দাম', { exact: true }).fill(preset.price);
@@ -189,6 +198,9 @@ async function makeInQuickAdd(page: Page, preset: Preset): Promise<void> {
     .getByRole('button', { name: `${String(preset.options.length)}টি সাইজ যোগ করুন` })
     .click();
   await expect(sizes).toBeHidden();
+  await main(page)
+    .getByRole('button', { name: /^আরও সেটিংস/ })
+    .click();
   await expect(main(page).getByText('সব সাইজ মিলিয়ে')).toBeVisible();
   await main(page).getByRole('button', { name: 'সাইজ অনুযায়ী আলাদা স্টক দিন' }).click();
   for (const value of preset.options) {
@@ -199,6 +211,12 @@ async function makeInQuickAdd(page: Page, preset: Preset): Promise<void> {
 }
 
 async function makeInFullForm(page: Page, preset: Preset): Promise<void> {
+  await main(page)
+    .getByRole('button', { name: /^আরও সেটিংস/ })
+    .click();
+  await expectPlainWords(page);
+  // পুরো এডিটর opens the long editor in place, with what was typed (decision D); the address stays.
+  await main(page).getByRole('button', { name: 'পুরো এডিটর' }).click();
   await expect(main(page).getByText(`ডিফল্ট: ${preset.type}`)).toBeVisible();
   await expectPlainWords(page);
   await main(page).getByLabel('নাম', { exact: true }).fill(preset.product);

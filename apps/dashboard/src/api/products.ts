@@ -21,6 +21,21 @@ export function useProduct(id: string | null) {
   });
 }
 
+/**
+ * GET /products/:id/combos (CMB-08; TENANT-DASHBOARD-DESIGN §7.50a, §7.50b): the combos the product is a part of, for its
+ * page's কম্বোতে আছে row and its edit's যে কম্বোতে আছে. Under the products key, so a save or delete asks again.
+ */
+export function useProductCombos(id: string | null) {
+  return useQuery({
+    queryKey: [...productKey(id ?? ''), 'combos'] as const,
+    queryFn: () =>
+      tenantSession.client.get<{ combos: { id: string; name: string }[] }>(
+        `/products/${id ?? ''}/combos`,
+      ),
+    enabled: id !== null,
+  });
+}
+
 /** POST /products/combo-quote (Slice 4.8c): what a combo's parts come to as the editor has them, saved or not. */
 export function useComboQuote(body: ReturnType<typeof comboQuoteBody> | null) {
   return useQuery({

@@ -49,10 +49,13 @@ const fits = (reason: StockEditReason, change: number): boolean =>
 export function EditStockSheet({
   product,
   line,
+  reason,
   onClose,
 }: {
   product: StockPageProduct | null;
   line: StockLine | null;
+  /** The reason it opens on (the product form's নষ্ট বা হারানো বাদ দিন, §7.50a); none chosen otherwise. */
+  reason?: StockEditReason;
   onClose: () => void;
 }): React.JSX.Element | null {
   if (!product || !line) return null;
@@ -62,6 +65,7 @@ export function EditStockSheet({
       key={`${product.productId}:${line.variantId}`}
       product={product}
       line={line}
+      initialReason={reason ?? null}
       onClose={onClose}
     />
   );
@@ -70,10 +74,12 @@ export function EditStockSheet({
 function EditStock({
   product,
   line,
+  initialReason,
   onClose,
 }: {
   product: StockPageProduct;
   line: StockLine;
+  initialReason: StockEditReason | null;
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
@@ -82,7 +88,7 @@ function EditStock({
   const save = useSetStock(product.productId);
   const held = Number(line.onHand);
   const [typed, setTyped] = useState(String(held));
-  const [reason, setReason] = useState<StockEditReason | null>(null);
+  const [reason, setReason] = useState<StockEditReason | null>(initialReason);
   const [note, setNote] = useState('');
   const [fromId, setFromId] = useState<string | null>(null);
   const [into, setInto] = useState(NEW_BATCH);

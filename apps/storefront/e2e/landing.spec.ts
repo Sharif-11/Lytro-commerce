@@ -3,11 +3,12 @@ import {
   EMBROIDER,
   GIFT_WRAP,
   idOf,
+  meghShop,
   PACKING,
   panjabi,
-  THANA,
   threePiece,
   WRAP,
+  ZONES,
 } from './support/fixtures';
 import { alertOn, fillOrderForm, openShop } from './support/shop';
 
@@ -86,7 +87,7 @@ test.describe('the order', () => {
     expect(orders[0]?.body).toEqual({
       customerName: 'Rumana Akter',
       phone: '01711223344',
-      locationId: THANA.mirpur,
+      deliveryChoice: 'inside',
       deliveryAddress: 'House 12/B, Road 3, Mirpur 10',
       shopperNote: 'Call first',
       source: 'landing_page',
@@ -217,19 +218,50 @@ test.describe('what the form refuses', () => {
     await page.getByLabel('Mobile number').fill('0171');
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
-    await expect(alertOn(page)).toHaveText('Fix 4 things');
-    await expect(page.getByText('Pick a thana')).toBeVisible();
+    await expect(alertOn(page)).toHaveText('Fix 3 things');
     await expect(page.getByText('Address is needed')).toBeVisible();
     expect((await shop.sent()).requests).toBe(0);
   });
 
-  test('no delivery to the thana holds the button (DLV-06)', async ({ page }) => {
+  test('a shop that delivers inside only shows outside off and takes inside (DLV-06)', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, (language) => ({
+      info: {
+        ...meghShop(language).info,
+        deliveryZones: ZONES.map((zone) =>
+          zone.kind === 'fallback' ? { ...zone, noDelivery: true } : zone,
+        ),
+      },
+    }));
+    await page.goto(shop.url('/l/cotton-panjabi'));
+    await expect(page.locator('.dw-zone').nth(1)).toHaveClass(/\boff\b/);
+    await expect(page.locator('.dw-zone').first()).toHaveClass(/\bon\b/);
+    await expect(page.locator('.sum .r', { hasText: 'Delivery · Dhaka city' })).toContainText(
+      '৳70',
+    );
+    await expect(confirm(page)).toBeEnabled();
+  });
+
+  test('the total and the button follow inside and outside, outside from the start (ONBOARDING §7.2)', async ({
+    page,
+  }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
-    await page.getByLabel('District').selectOption({ label: 'Bandarban' });
-    await page.getByLabel('Thana').selectOption({ label: 'Ruma' });
-    await expect(page.getByText('We do not deliver to Bandarban')).toBeVisible();
-    await expect(confirm(page)).toBeDisabled();
+    const total = page.locator('.side .sum .r.total .price');
+    await expect(page.locator('.dw-zone').nth(1)).toHaveClass(/\bon\b/);
+    await expect(total).toHaveText('৳1,380');
+    await expect(confirm(page)).toContainText('Pay ৳1,380 when it arrives');
+    await page.locator('.dw-zone').first().click();
+    await expect(total).toHaveText('৳1,320');
+    await expect(confirm(page)).toContainText('Pay ৳1,320 when it arrives');
+    await fillOrderForm(page, { where: 'outside', address: 'Agrabad, Chattogram' });
+    await confirm(page).click();
+    await expect(page.getByText('Thank you! Your order is placed')).toBeVisible();
+    expect((await shop.sent()).orders[0]?.body).toMatchObject({
+      deliveryChoice: 'outside',
+      deliveryAddress: 'Agrabad, Chattogram',
+    });
   });
 
   test('with no way to pay, a product needing an advance waits, with Call the shop (D4-2)', async ({
@@ -330,6 +362,7 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
           name: { bn: 'ঢাকা শহর', en: 'Dhaka city' },
           charge: '70.00',
           noDelivery: false,
+          kind: 'home' as const,
         },
       ],
       brand: null,

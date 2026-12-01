@@ -1608,6 +1608,14 @@ export enum FulfilmentType {
   DineIn = 'dine_in',
 }
 
+// ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): where a shopper's order goes, as they choose it in place
+// of a district and thana -- the shop's home zone (inside) or its fallback zone (outside). Never stored: the order
+// keeps the zone it was priced with.
+export enum DeliveryChoice {
+  Inside = 'inside',
+  Outside = 'outside',
+}
+
 // ORD-01, ORD-02: where an order came from.
 export enum OrderSource {
   Dashboard = 'dashboard',

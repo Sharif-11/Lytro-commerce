@@ -28,7 +28,9 @@ const customerPageSchema = z.object({
 export class CustomerPageDto extends createZodDto(customerPageSchema) {}
 
 const customerViewSchema = customerItemSchema.extend({
-  lastAddress: z.object({ locationId: z.number(), deliveryAddress: z.string() }).nullable(),
+  lastAddress: z
+    .object({ locationId: z.number().nullable(), deliveryAddress: z.string() })
+    .nullable(),
   account: z.object({ createdAt: coercedDateField() }).nullable(),
 });
 export class CustomerViewDto extends createZodDto(customerViewSchema) {}

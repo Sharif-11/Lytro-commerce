@@ -3,6 +3,7 @@ import type { Transaction } from '@lytronix/db';
 import {
   DeliveryMode,
   FieldProblemCode,
+  type DeliveryChoice,
   FulfilmentType,
   PaymentPolicy,
   ProductKind,
@@ -24,7 +25,7 @@ import { ProductService } from '../../catalogue/services/product.service';
 import { comboFigures } from '../../inventory/services/combo-figures';
 import { DeliveryZoneService } from '../../delivery/services/delivery-zone.service';
 import { LocationService } from '../../delivery/services/location.service';
-import type { ResolvedZoneView } from '../../delivery/types/delivery';
+import type { DeliveryPlace, ResolvedZoneView } from '../../delivery/types/delivery';
 import type { OrderStore } from '../ports/order-store';
 import { ORDER_STORE } from '../tokens';
 import type { LineModifierSnapshot, OrderTaxLine } from '../types/orders';
@@ -310,6 +311,22 @@ export class OrderPricing {
     return location;
   }
 
+  /**
+   * Where a shopper's order or estimate goes: the thana it names (read before the order's transaction opens, refused
+   * by `locationId` when unknown), or its inside or outside (ONBOARDING-FLOW-DESIGN §7.2); null when it names neither.
+   */
+  async placeOf(input: {
+    locationId?: number | null;
+    deliveryChoice?: DeliveryChoice;
+  }): Promise<DeliveryPlace | null> {
+    if (input.locationId != null) {
+      return { kind: 'thana', location: await this.thanaOf(input.locationId) };
+    }
+    return input.deliveryChoice !== undefined
+      ? { kind: 'choice', choice: input.deliveryChoice }
+      : null;
+  }
+
   /** ORD-46: the shop's live, orderable variants among these, by id; a stock holder or a retired one is left out. */
   async variantsWithin(
     tx: Transaction,
@@ -344,14 +361,14 @@ export class OrderPricing {
     return new Map(found.map((variant) => [variant.variantId, variant]));
   }
 
-  /** DLV-02: the zone the thana falls in, and the shop's rate per kg, as they stand now. */
+  /** DLV-02: the zone the place falls in (a thana's, or the one a shopper chose), and the shop's rate per kg, now. */
   async deliveryWithin(
     tx: Transaction,
     tenantId: string,
-    location: ResolvedZoneView['location'],
+    place: DeliveryPlace,
   ): Promise<{ zone: ResolvedZoneView['zone']; extraChargePerKg: string }> {
-    const resolved = await this.zones.resolveWithin(tx, tenantId, location);
-    return { zone: resolved.zone, extraChargePerKg: await this.rates.within(tx, tenantId) };
+    const zone = await this.zones.placeWithin(tx, tenantId, place);
+    return { zone, extraChargePerKg: await this.rates.within(tx, tenantId) };
   }
 
   price(input: PricingInput): OrderPrice {
@@ -361,7 +378,8 @@ export class OrderPricing {
   /**
    * SFT-20, LND-08, CUS-08 (D4-9), pulled forward for the storefront: each item as it stands now -- its price, its
    * stock, whether it is still sold (Slice 12b: a cart checks its lines here) -- then what delivering the ones that can
-   * be ordered to a thana would cost, and whether they can go there (DLV-06, DLV-07); before a thana is chosen, the
+   * be ordered to a thana (or, ONBOARDING-FLOW-DESIGN §7.2, to the zone a shopper chose: inside or outside) would cost,
+   * and whether they can go there (DLV-06, DLV-07); before either is chosen, the
    * least and most any zone that delivers would charge. Only what is on sale and not sold out is priced (PRD-06,
    * ATR-07); with none, nothing is. Slice 4.8e: a line's add-ons are priced in, as its order will price them, and the
    * tax its total includes is said, so a cart and a checkout show what the order will. Add-ons that no longer fit --
@@ -369,7 +387,7 @@ export class OrderPricing {
    * the line says so (`choicesFit`), and its order would be refused.
    */
   async estimate(tenantId: string, input: DeliveryEstimateInput): Promise<DeliveryEstimate> {
-    const location = input.locationId !== undefined ? await this.thanaOf(input.locationId) : null;
+    const place = await this.placeOf(input);
     return this.orders.run(tenantId, async (tx) => {
       const variants = await this.variantsWithin(
         tx,
@@ -487,8 +505,8 @@ export class OrderPricing {
             .map((row) => row.productName),
         ),
       ];
-      if (location !== null) {
-        const { zone, extraChargePerKg } = await this.deliveryWithin(tx, tenantId, location);
+      if (place !== null) {
+        const { zone, extraChargePerKg } = await this.deliveryWithin(tx, tenantId, place);
         const notDeliveredHere = limitedAway(zone.id);
         const delivered = priceOrder({
           fulfilmentType: FulfilmentType.Delivery,

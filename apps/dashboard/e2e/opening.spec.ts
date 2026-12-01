@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import { drawnProducts, type ProductsFixture } from './support/products';
-import { closeSaved, toFullForm } from './support/quick-add';
+import { closeSaved } from './support/quick-add';
 
 // TENANT-DASHBOARD-DESIGN §7.4, Slice 11.7c step 2 (Part 15's `pf-sh-batch`, `pf-sh-serials`; Part 16): a new product's
 // stock on the shelf as an opening batch with its unit cost, and its units' serials by Scan, Paste a list or Type --
@@ -12,7 +12,8 @@ import { closeSaved, toFullForm } from './support/quick-add';
 
 async function open(page: Page, state: ShopState = {}): Promise<ApiLog> {
   const log = await mockApi(page, { language: 'en', ...state });
-  await page.goto(`/${SLUG}/products/new`);
+  // §7.50a: the long editor, where a new product's opening batches and serials are typed.
+  await page.goto(`/${SLUG}/products/new?full=1`);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeAttached();
   return log;
 }
@@ -350,7 +351,7 @@ test('with no camera Scan says so; a camera the browser blocks says how to allow
     });
   });
   await mockApi(other, { language: 'en', ...typed(PHONES) });
-  await other.goto(`/${SLUG}/products/new`);
+  await other.goto(`/${SLUG}/products/new?full=1`);
   await stock(other).getByLabel('Opening stock').fill('1');
   await stock(other).getByRole('button', { name: 'Opening serials' }).click();
   const blocked = sheet(other, 'Opening serials');
@@ -367,8 +368,6 @@ test('a new product by size: each size its price, its stock in pcs and its SKU, 
     typed({ presetKey: 'fashion', stockUnit: 'piece', suggestedAttributeIds: [] }),
   );
   await named(page, 'Cotton polo', '650');
-  // Quick add (§7.4b): the variant table is the full form's, from আরও সেটিংস.
-  await toFullForm(page);
   await sizes(page, ['S', 'M']);
   const table = main(page).getByRole('region', { name: 'Options and variants' }).getByRole('table');
   // The fixes PR (2026-11-14): stock with its unit and the SKU per variant; Fill all stays on Price and Stock.

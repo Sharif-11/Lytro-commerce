@@ -5,7 +5,6 @@ import {
   Permission,
   ProductKind,
   SalesBucket,
-  StockState,
   StockTracking,
   withShareTag,
 } from '@lytronix/validators';
@@ -13,7 +12,12 @@ import { formatTakaExact } from '@lytronix/ui';
 import { ApiClientError } from '@lytronix/api-client';
 import { useProductStock } from '@/api/attributes';
 import { useProductOrders } from '@/api/orders';
-import { useDuplicateProduct, useProduct, useRemoveProduct } from '@/api/products';
+import {
+  useDuplicateProduct,
+  useProduct,
+  useProductCombos,
+  useRemoveProduct,
+} from '@/api/products';
 import { useSales } from '@/api/sales';
 import { Icon } from '@/components/icon';
 import { ProductShareSheet } from '@/components/product-share/product-share';
@@ -30,25 +34,23 @@ import { useOwnVisitLink } from '@/hooks/use-own-visit-link';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { todayInputValue } from '@/lib/dates';
 import { linkOf } from '@/lib/product-link';
+import { stockTotalsOf } from '@/lib/stock-totals';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
-import type { ProductStock, VariantStock } from '@/types/attribute';
+import { ShellPage } from '@/shell/shell-page';
 import type { ProductDetail } from '@/types/product';
 import { OrderRow } from '@/views/orders/order-list';
 import { useCategoryName } from '@/views/products/product-words';
 import { ArchivedProduct } from '@/views/product/archived-product';
+import { CombosSheet } from '@/views/product/combos-sheet';
 import { InCombosDialog } from '@/views/product/in-combos-dialog';
 import { combosIn } from '@/views/product/in-combos';
 import { RemoveDialog } from '@/views/product/remove-dialog';
-import { StockCard, StockSheets, type StockSheet } from '@/views/product/stock-card';
+import { StockSheets, type StockSheet } from '@/views/product/stock-card';
 import { useAmountText } from '@/views/product/stock-holders';
 import type { StockKind } from '@/views/product/variants-card';
-
-/** A video's length as the sketch writes it: "0:24". */
-function lengthOf(durationMs: number): string {
-  const seconds = Math.round(durationMs / 1000);
-  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
-}
+import { ProductHero } from './hero';
+import { BatchRows, ComboParts, Fact, PageRows, StockFact, StockRows } from './stock-parts';
 
 /** The 30 days to today (Asia/Dhaka) the page's sales figures cover. */
 function lastThirtyDays(): { from: string; to: string } {
@@ -59,22 +61,28 @@ function lastThirtyDays(): { from: string; to: string } {
 }
 
 /**
- * The seller's product page (TENANT-DASHBOARD-DESIGN §7.4c, the sketch's `pd-*`; the owner, 2026-11-25: "the correct flow
- * is product detail page for seller with button for editing, deleting etc, sharing etc"): a read view of one product --
- * its photos and video, name, status and price; its stock (the built Stock card, or each design's count by size); its
- * newest orders; its link; its last 30 days; and Edit, Share and more (see in the shop, duplicate, archive, delete). An
- * archived product shows its archived page as built.
+ * The seller's product page (TENANT-DASHBOARD-DESIGN §7.4c, the owner, 2026-11-25), laid out mobile-first (§7.50b, the
+ * sketch's `oe-pd`; the owner, 2026-11-30): one column on a phone -- the photo, the name and price, the key facts
+ * (stock, and the link with Copy, Share and See), the stock by design and size as stacked rows, the last 30 days, the
+ * recent orders, the rows -- with Edit, Share and more pinned at the foot. On a computer the same parts sit in two
+ * columns, the actions at the top. An archived product shows its archived page as built.
  */
 export function ProductPage({ productId }: { productId: string }): React.JSX.Element {
   const { t } = useTranslation('shop');
   const { t: shell } = useTranslation('shell');
   const product = useProduct(productId);
-  if (product.isError) {
-    return <p className="text-[15px] text-fg-muted">{t('notFound')}</p>;
-  }
-  if (!product.data) return <p className="text-[15px] text-fg-muted">{shell('loading')}</p>;
-  if (product.data.archived) return <ArchivedProduct product={product.data} />;
-  return <ProductView product={product.data} />;
+  if (product.data?.archived) return <ArchivedProduct product={product.data} />;
+  return (
+    <ShellPage title={null}>
+      {product.isError ? (
+        <p className="text-[15px] text-fg-muted">{t('notFound')}</p>
+      ) : product.data ? (
+        <ProductView product={product.data} />
+      ) : (
+        <p className="text-[15px] text-fg-muted">{shell('loading')}</p>
+      )}
+    </ShellPage>
+  );
 }
 
 function ProductView({ product }: { product: ProductDetail }): React.JSX.Element {
@@ -84,7 +92,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
   const amount = useAmountText();
   const navigate = useNavigate();
   const errorText = useErrorText();
-  const { slug, viewer, showToast } = useShell();
+  const { slug, tenant, viewer, showToast } = useShell();
   const { host } = useShopAddress();
   const mayManage = allows(viewer, [Permission.ProductsManage]);
   const mayReadStock = allows(viewer, [Permission.InventoryRead]);
@@ -104,6 +112,10 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
   const [stockSheet, setStockSheet] = useState<StockSheet | null>(null);
   const { copied, copy } = useCopyToClipboard(1600);
   const inCombos = combosIn(remove.error);
+  // CMB-08 (§7.50b): the combos this product is a part of, for the কম্বোতে আছে row.
+  const holding = useProductCombos(product.kind === ProductKind.Combo ? null : product.id);
+  const [combosOpen, setCombosOpen] = useState(false);
+  const holdingCombos = holding.data?.combos ?? [];
   const combo = product.kind === ProductKind.Combo;
   const kind: StockKind = {
     tracked: product.stockTracking === StockTracking.Tracked,
@@ -120,11 +132,11 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
     setMenu(false);
     setSharing(true);
   };
-  const edit = (
+  const editLink = (wide: boolean): React.JSX.Element => (
     <Link
       to="/$shop/products/$productId/edit"
       params={{ shop: slug, productId: product.id }}
-      className={`${buttonClass('primary', 'md')} flex-1 justify-center no-underline`}
+      className={`${buttonClass('primary', 'md')} ${wide ? '!flex-[1.6]' : ''} justify-center no-underline`}
     >
       <Icon name="pencil" />
       {t('ppEdit')}
@@ -136,9 +148,11 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
       {t('ppShare')}
     </Button>
   );
-  const moreButton = (
+  // In the phone's bar Edit takes the most room and More its icon's (the sketch's `pd-edit`, `pd-more`).
+  const moreButton = (inBar: boolean): React.JSX.Element => (
     <Button
       tone="outline"
+      className={inBar ? '!w-12 !flex-none !px-0' : undefined}
       aria-label={t('ppMore')}
       onClick={() => {
         setMenu(true);
@@ -148,144 +162,63 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
     </Button>
   );
 
-  const photos = product.images;
-  // A design by the seller's name for it, else its number (as the share sheet names it).
-  const designOf = (imageId: string): string | null => {
-    const design = product.designs.find((each) => each.photoIds.includes(imageId));
-    return design ? design.name || t('psDesignN', { n: design.number }) : null;
-  };
-  const tracked = !combo && kind.tracked && mayReadStock;
-  // pd-detail-designs: each design's count by size in place of the Stock card, when the designs hold their own stock.
-  const grid =
-    tracked && product.designs.length > 1 && stock.data !== undefined && stock.data.shared === null;
+  // The stock, counted: a product that counts it, for someone who may see it.
+  const tracked = !combo && kind.tracked;
+  const totals = tracked && stock.data ? stockTotalsOf(stock.data) : null;
   const category = categoryName(product.primaryCategoryId);
   const sold = sales.data?.totals.units[0];
+  const paused = tenant.fairUse?.on === true && tenant.fairUse.paused;
+  const openHistory =
+    tracked && mayReadStock
+      ? () => {
+          setStockSheet({ kind: 'history', variantId: null });
+        }
+      : null;
+  const openSerials =
+    tracked && mayReadStock && kind.serial
+      ? () => {
+          setStockSheet({ kind: 'serials', variantId: null });
+        }
+      : null;
 
+  // On a phone one column in the sketch's order; from 1024 px two columns. The columns are `contents` on a phone, so
+  // their parts take their places in the one column by `order`.
   return (
-    <div className="flex flex-col gap-section pb-2">
+    <div className="group/pd flex flex-col gap-section">
       {mayManage ? (
         <div className="hidden justify-end gap-2 lg:flex">
-          <a
-            href={openUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${buttonClass('outline', 'md')} no-underline`}
-          >
-            <Icon name="external" />
-            {t('ppSeeInShop')}
-          </a>
           {shareButton}
-          {moreButton}
-          <Link
-            to="/$shop/products/$productId/edit"
-            params={{ shop: slug, productId: product.id }}
-            className={`${buttonClass('primary', 'md')} no-underline`}
-          >
-            <Icon name="pencil" />
-            {t('ppEdit')}
-          </Link>
+          {editLink(false)}
+          {moreButton(false)}
         </div>
       ) : null}
-      <div className="grid gap-section lg:grid-cols-[1fr_340px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-section">
-          {photos.length > 0 || product.video ? (
-            <div
-              // A strip that scrolls sideways is reached by keyboard too (axe: scrollable-region-focusable).
-              tabIndex={0}
-              role="group"
-              aria-label={t('mmTitle')}
-              className="-mx-4 flex gap-2.5 overflow-x-auto px-4 lg:mx-0 lg:px-0"
-              data-testid="pd-photos"
-            >
-              {photos.map((image, at) => {
-                const design = designOf(image.id);
-                return (
-                  <span key={image.id} className="flex w-24 flex-none flex-col gap-1.5">
-                    <img
-                      src={image.urls.thumbnail}
-                      alt=""
-                      className="h-30 w-24 rounded-[10px] bg-neutral-100 object-cover"
-                    />
-                    <span className="text-[13px] text-fg-muted">
-                      {design !== null
-                        ? design
-                        : at === 0
-                          ? t('ppFirstPhoto')
-                          : t('ppPhotoN', { n: at + 1 })}
-                    </span>
-                  </span>
-                );
-              })}
-              {product.video ? (
-                <span className="relative flex w-24 flex-none flex-col gap-1.5">
-                  <img
-                    src={product.video.urls.poster}
-                    alt=""
-                    className="h-30 w-24 rounded-[10px] bg-neutral-100 object-cover brightness-80"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-[46px] left-[34px] grid size-7 place-items-center rounded-full bg-black/55 text-white"
-                  >
-                    <Icon name="play" size={14} />
-                  </span>
-                  <span className="text-[13px] text-fg-muted">
-                    {product.video.durationMs === null
-                      ? t('ppVideo')
-                      : t('ppVideoLength', { length: lengthOf(product.video.durationMs) })}
-                  </span>
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-1">
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-[22px] font-semibold">{product.name}</h1>
-              <StatusTag tone={product.active ? 'ok' : 'neutral'}>
-                {product.active ? t('active') : t('inactive')}
-              </StatusTag>
-            </div>
-            <p className="flex items-baseline gap-2.5">
-              <b className="num text-[22px] font-bold">{formatTakaExact(product.basePrice)}</b>
-              <span className="text-[14px] text-fg-muted">
-                {[category, kind.tracked || combo ? null : t('ppMadeToOrder')]
-                  .filter((each) => each !== null)
-                  .join(' · ')}
-              </span>
-            </p>
+      <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-columns">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-section">
+          <div className="order-1 lg:order-none">
+            <ProductHero product={product} mayEdit={mayManage} />
           </div>
-          {!combo && !kind.tracked ? (
-            <Card>
-              <h2 className="text-[17px] font-semibold">{t('stockCardTitle')}</h2>
-              <p className="mt-1 flex items-start gap-2 text-[15px] text-fg-muted">
-                <Icon name="box" size={18} />
-                {t('ppMadeNote')}
-              </p>
-            </Card>
+          {tracked && mayReadStock && stock.data && !kind.batch ? (
+            <div className="order-4 empty:hidden lg:order-none">
+              <StockRows product={product} stock={stock.data} />
+            </div>
           ) : null}
-          {grid ? (
-            <DesignGrid
-              product={product}
-              stock={stock.data}
-              onAdd={
-                mayManageStock
-                  ? () => {
-                      setStockSheet({ kind: 'add', variantId: null });
-                    }
-                  : null
-              }
-            />
-          ) : tracked ? (
-            <StockCard
-              product={product}
-              stock={stock.data}
-              kind={kind}
-              mayManage={mayManageStock}
-              onOpen={setStockSheet}
-            />
+          {tracked && mayReadStock && kind.batch ? (
+            <div className="order-4 empty:hidden lg:order-none">
+              <BatchRows
+                product={product}
+                onOpen={() => {
+                  setStockSheet({ kind: 'batches', variantId: null });
+                }}
+              />
+            </div>
+          ) : null}
+          {combo ? (
+            <div className="order-4 empty:hidden lg:order-none">
+              <ComboParts product={product} />
+            </div>
           ) : null}
           {mayReadOrders ? (
-            <Card flush>
+            <Card flush className="order-6 lg:order-none">
               <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-1">
                 <h2 className="text-[17px] font-semibold">{t('ppRecent')}</h2>
                 <Link
@@ -320,18 +253,88 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
             </Card>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-section">
-          <Card>
-            <h2 className="text-[17px] font-semibold">{t('productLink')}</h2>
-            <div className="mt-2 flex h-12 items-center rounded-control border border-line-strong bg-surface px-3 text-[16px]">
-              <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                {shown}
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-section">
+          <div className="order-2 flex flex-col gap-1 lg:order-none">
+            <div className="flex items-start justify-between gap-2.5">
+              <h1 className="min-w-0 text-[22px] leading-[1.3] font-semibold break-words">
+                {product.name}
+              </h1>
+              <span className="mt-1 flex-none">
+                <StatusTag tone={product.active ? 'ok' : 'neutral'}>
+                  {product.active ? t('active') : t('inactive')}
+                </StatusTag>
               </span>
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <p className="flex flex-wrap items-baseline gap-x-2.5">
+              <b className="num text-[26px] font-bold">{formatTakaExact(product.basePrice)}</b>
+              {category ? <span className="text-[15px] text-fg-muted">{category}</span> : null}
+            </p>
+          </div>
+          <Card flush className="order-3 lg:order-none" data-testid="pd-facts">
+            {mayReadStock ? (
+              <StockFact
+                product={product}
+                stock={stock.data}
+                combo={combo}
+                tracked={tracked}
+                totals={totals}
+                onAdd={
+                  tracked && mayManageStock
+                    ? () => {
+                        setStockSheet({ kind: 'add', variantId: null });
+                      }
+                    : null
+                }
+                missing={
+                  kind.serial && totals && totals.missing > 0 ? (
+                    <span className="text-[14px] text-warning">
+                      {t('serialsHeld', {
+                        held: totals.onHand - totals.missing,
+                        missing: totals.missing,
+                      })}
+                      {mayManageStock ? (
+                        <>
+                          {' · '}
+                          <button
+                            type="button"
+                            className="font-semibold text-primary"
+                            onClick={() => {
+                              setStockSheet({ kind: 'missing', variantId: null });
+                            }}
+                          >
+                            {t('addMissing')}
+                          </button>
+                        </>
+                      ) : null}
+                    </span>
+                  ) : null
+                }
+              />
+            ) : null}
+            <Fact icon="share" label={t('productLink')}>
+              <span className="text-[15px] font-semibold break-all" data-testid="pd-link">
+                {shown}
+              </span>
+              {paused ? (
+                <span className="text-[14px] text-fg-muted">
+                  {t('qsPaused', { amount: tenant.fairUse?.activationTopUp ?? 10 })}{' '}
+                  <Link
+                    to="/$shop/balance"
+                    params={{ shop: slug }}
+                    search={{ topup: 1, amount: tenant.fairUse?.activationTopUp ?? 10 }}
+                    className="font-semibold whitespace-nowrap text-primary"
+                  >
+                    {t('qsActivate')}
+                  </Link>
+                </span>
+              ) : !product.active ? (
+                <span className="text-[14px] text-fg-muted">{t('psInactive')}</span>
+              ) : null}
+            </Fact>
+            <div className="grid grid-cols-3 gap-2 px-4 pb-3.5">
               <Button
                 tone="outline"
-                size="sm"
+                className="min-h-12 px-2"
                 onClick={() => {
                   void copy(withShareTag(url, 'copy')).then((ok) => {
                     if (ok) showToast(t('qsCopiedToast'));
@@ -341,7 +344,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
                 <Icon name={copied ? 'check' : 'copy'} />
                 {copied ? t('qsCopied') : t('ppCopy')}
               </Button>
-              <Button tone="outline" size="sm" onClick={share}>
+              <Button tone="outline" className="min-h-12 px-2" onClick={share}>
                 <Icon name="share" />
                 {t('ppShare')}
               </Button>
@@ -349,7 +352,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
                 href={openUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${buttonClass('outline', 'sm')} no-underline`}
+                className={`${buttonClass('outline', 'md')} min-h-12 !px-2 no-underline`}
               >
                 <Icon name="external" />
                 {t('ppSee')}
@@ -357,7 +360,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
             </div>
           </Card>
           {mayReadOrders ? (
-            <Card>
+            <Card className="order-5 lg:order-none">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-[17px] font-semibold">{t('ppLast30')}</h2>
                 <Link
@@ -383,36 +386,30 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
               </div>
             </Card>
           ) : null}
-          {tracked ? (
-            <Card flush>
-              <RowList>
-                <button
-                  type="button"
-                  className={rowClass}
-                  onClick={() => {
-                    setStockSheet({ kind: kind.batch ? 'batches' : 'history', variantId: null });
-                  }}
-                >
-                  <Icon name="list" />
-                  <span className="flex min-w-0 flex-1 flex-col text-left">
-                    <span className="text-[16px] font-medium">
-                      {kind.batch ? t('batchesTitle') : t('historyBtn')}
-                    </span>
-                    <span className="text-[14px] text-fg-muted">{t('ppHistoryNote')}</span>
-                  </span>
-                  <Icon name="right" />
-                </button>
-              </RowList>
-            </Card>
-          ) : null}
+          <div className="order-7 empty:hidden lg:order-none">
+            <PageRows
+              history={openHistory}
+              serials={openSerials}
+              combos={
+                holdingCombos.length > 0
+                  ? {
+                      names: holdingCombos.map((each) => each.name),
+                      onOpen: () => {
+                        setCombosOpen(true);
+                      },
+                    }
+                  : null
+              }
+            />
+          </div>
         </div>
       </div>
       {mayManage ? (
-        <div className="lg:hidden">
+        <div className="contents lg:hidden">
           <ActionBar>
-            {edit}
+            {editLink(true)}
             {shareButton}
-            {moreButton}
+            {moreButton(true)}
           </ActionBar>
         </div>
       ) : null}
@@ -531,6 +528,13 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
         mayManage={mayManageStock}
         onSheet={setStockSheet}
       />
+      <CombosSheet
+        open={combosOpen}
+        combos={holdingCombos}
+        onClose={() => {
+          setCombosOpen(false);
+        }}
+      />
     </div>
   );
 }
@@ -541,112 +545,5 @@ function Figure({ value, label }: { value: string; label: string }): React.JSX.E
       <b className="num text-[18px] font-bold">{value}</b>
       <span className="text-[13px] text-fg-muted">{label}</span>
     </div>
-  );
-}
-
-/** Each design's count by size (the sketch's `pd-detail-designs`): sold-out cells red, low ones amber. */
-function DesignGrid({
-  product,
-  stock,
-  onAdd,
-}: {
-  product: ProductDetail;
-  stock: ProductStock;
-  onAdd: (() => void) | null;
-}): React.JSX.Element {
-  const { t } = useTranslation('shop');
-  const { t: orders } = useTranslation('orders');
-  const designIds = new Set(product.designs.map((each) => each.id));
-  const sizes = product.variantAttributes.find(
-    (attribute) => !attribute.options.some((option) => designIds.has(option.id)),
-  );
-  const keyOf = (optionIds: readonly string[]): string => optionIds.slice().sort().join(' ');
-  const cells = new Map(
-    stock.variants
-      .filter((each) => !each.retired)
-      .map((each) => [keyOf(each.optionIds), each] as const),
-  );
-  const cellOf = (designId: string, sizeId: string | null): VariantStock | null =>
-    cells.get(keyOf(sizeId ? [designId, sizeId] : [designId])) ?? null;
-  const columns = sizes ? sizes.options : [null];
-  return (
-    <Card>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] font-semibold">{t('stockCardTitle')}</h2>
-        {onAdd ? (
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center gap-1 text-[14px] font-medium text-primary"
-            onClick={onAdd}
-          >
-            <Icon name="plus" size={16} />
-            {t('addStockBtn')}
-          </button>
-        ) : null}
-      </div>
-      <div className="mt-2 overflow-x-auto">
-        <table className="border-separate border-spacing-1.5" data-testid="pd-grid">
-          <thead>
-            <tr>
-              <th />
-              {columns.map((size) => (
-                <th
-                  key={size?.id ?? 'one'}
-                  className="text-center text-[13px] font-semibold text-fg-muted"
-                >
-                  {size?.value ?? ''}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {product.designs.map((design) => {
-              const cover = product.images.find((image) => image.id === design.photoIds[0])?.urls
-                .thumbnail;
-              return (
-                <tr key={design.id}>
-                  <th>
-                    {cover ? (
-                      <img
-                        src={cover}
-                        alt={design.name || t('psDesignN', { n: design.number })}
-                        className="size-10 rounded-[8px] object-cover"
-                      />
-                    ) : (
-                      design.name || t('psDesignN', { n: design.number })
-                    )}
-                  </th>
-                  {columns.map((size) => {
-                    const cell = cellOf(design.id, size?.id ?? null);
-                    // OB-10: ordered beyond its stock, waiting for more (the sketch's "1টা কম").
-                    const short = Number(cell?.reservedExpired ?? 0);
-                    const tone =
-                      cell?.state === StockState.Out
-                        ? 'bg-danger-soft text-danger'
-                        : cell?.state === StockState.Low
-                          ? 'bg-warning-soft text-warning'
-                          : 'bg-surface';
-                    return (
-                      <td
-                        key={size?.id ?? 'one'}
-                        className={`num min-h-11 min-w-16 rounded-[10px] py-1 border border-line text-center text-[16px] font-semibold ${tone}`}
-                      >
-                        {cell ? Number(cell.available) : '–'}
-                        {short > 0 ? (
-                          <span className="block text-[12px] leading-tight font-medium text-danger">
-                            {orders('obs.short', { count: short })}
-                          </span>
-                        ) : null}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-[14px] text-fg-muted">{t('ppGridNote')}</p>
-    </Card>
   );
 }

@@ -21,7 +21,7 @@ export interface CustomerStore {
     tx: Transaction,
     tenantId: string,
     customerId: string,
-  ): Promise<{ locationId: number; deliveryAddress: string } | null>;
+  ): Promise<{ locationId: number | null; deliveryAddress: string } | null>;
   /** CUS-14 (Slice 4.4b): the shopper's account of this phone, and since when. */
   accountOf(tx: Transaction, tenantId: string, phone: string): Promise<{ createdAt: Date } | null>;
   /** CUS-02 (Slice 4.8b): which of these phones have a shopper's account. */

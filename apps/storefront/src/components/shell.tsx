@@ -1,6 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { phoneShown } from '@lytronix/validators';
-import type { PublicBrand, PublicCategory, PublicShop } from '@/lib/api/storefront-api';
+import type { DeliveryChoice } from '@lytronix/validators/enums';
+import type {
+  DeliveryZoneView,
+  PublicBrand,
+  PublicCategory,
+  PublicShop,
+} from '@/lib/api/storefront-api';
 import { storefrontTheme } from '@/lib/brand/brand-theme';
 import { type Language, Words } from '@/lib/i18n/words';
 import { shopChatOf } from '@/lib/shop/shop-chat';
@@ -103,12 +109,13 @@ export function Shell({
 }
 
 /** What a storefront page's header reaches: the categories (the first six as links on a wide screen, all of them as
-    search suggestions), the one it is in, and the cart with the shopper's area. */
+    search suggestions), the one it is in, and the cart with the shop's zones and the shopper's inside or outside. */
 export interface HeaderNav {
   categories: PublicCategory[];
   current?: string;
   shopPhone: string | null;
-  areaId: number | null;
+  zones: DeliveryZoneView[];
+  delivery: DeliveryChoice | null;
   startCartOpen?: boolean;
 }
 
@@ -181,7 +188,8 @@ export function Header({
         <CartButton
           language={language}
           shopPhone={nav.shopPhone}
-          areaId={nav.areaId}
+          zones={nav.zones}
+          delivery={nav.delivery}
           startOpen={nav.startCartOpen}
         />
       </>

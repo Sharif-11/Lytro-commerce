@@ -55,6 +55,8 @@ export class OperatorShops {
         set: facts.newShopCap,
         holds: newShopCapHolds(facts.newShopCap, shop.state),
       },
+      ownerPhone: facts.ownerPhone,
+      facebookPage: facts.facebookPage,
     };
   }
 

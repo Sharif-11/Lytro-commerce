@@ -995,6 +995,24 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
             body: refusal('not_found', 'This product was not found.'),
           });
     }
+    // CMB-08 (§7.50a, §7.50b): the combos whose parts name one of the product's variants.
+    const holding = /^\/products\/([^/]+)\/combos$/.exec(path);
+    if (method === 'GET' && holding) {
+      const product = products.products.find((each) => each.id === holding[1]);
+      const detail = product
+        ? (productDetail(product, state.language, products) as { variants?: { id: string }[] })
+        : null;
+      const ids = new Set((detail?.variants ?? []).map((variant) => variant.id));
+      return ok({
+        combos: products.products
+          .filter(
+            (each) =>
+              each.kind === 'combo' &&
+              (each.parts ?? []).some((part) => part.variantIds.some((id) => ids.has(id))),
+          )
+          .map((each) => ({ id: each.id, name: each.name[state.language === 'bn' ? 0 : 1] })),
+      });
+    }
     if (method === 'GET' && path === '/media/usage') return ok(storageAnswer(products));
     // Slice 5.8's part 1: the payment methods.
     const paying =

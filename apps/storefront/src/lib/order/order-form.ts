@@ -4,7 +4,7 @@ import {
   ORDER_ADDRESS_MAX_LENGTH,
   SHOPPER_NOTE_MAX_LENGTH,
 } from '@lytronix/validators/common';
-import { StockUnit } from '@lytronix/validators/enums';
+import { type DeliveryChoice, StockUnit } from '@lytronix/validators/enums';
 import type { OrderInput, OrderItemInput, PlacedOrder } from '../api/storefront-api';
 import type { Words } from '../i18n/words';
 
@@ -18,17 +18,18 @@ export const NOTE_MAX = SHOPPER_NOTE_MAX_LENGTH;
 export interface OrderFields {
   customerName: string;
   phone: string;
-  thanaId: number | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: inside or outside, in place of a district and thana; null when neither is open. */
+  delivery: DeliveryChoice | null;
   deliveryAddress: string;
   shopperNote: string;
 }
 
-export type OrderFieldName = 'customerName' | 'phone' | 'locationId' | 'deliveryAddress';
+export type OrderFieldName = 'customerName' | 'phone' | 'deliveryChoice' | 'deliveryAddress';
 
 export const NO_FIELDS: OrderFields = {
   customerName: '',
   phone: '',
-  thanaId: null,
+  delivery: null,
   deliveryAddress: '',
   shopperNote: '',
 };
@@ -38,7 +39,7 @@ export function orderFieldProblems(fields: OrderFields): OrderFieldName[] {
   const problems: OrderFieldName[] = [];
   if (fields.customerName.trim() === '') problems.push('customerName');
   if (bdMobileNumber(fields.phone) === null) problems.push('phone');
-  if (fields.thanaId === null) problems.push('locationId');
+  if (fields.delivery === null) problems.push('deliveryChoice');
   if (fields.deliveryAddress.trim() === '') problems.push('deliveryAddress');
   return problems;
 }
@@ -54,7 +55,7 @@ export function orderBody(
   return {
     customerName: fields.customerName.trim(),
     phone: fields.phone.trim(),
-    locationId: fields.thanaId ?? 0,
+    ...(fields.delivery === null ? {} : { deliveryChoice: fields.delivery }),
     deliveryAddress: fields.deliveryAddress.trim(),
     ...(note === '' ? {} : { shopperNote: note }),
     source,
@@ -72,7 +73,7 @@ export type OrderOutcome =
   | { kind: 'recheck' }
   /** An item is sold out or no longer sold (PRD-06, PRD-07, ATR-07); nothing was placed. */
   | { kind: 'sold_out'; variantId: string | null }
-  /** The shop or a product does not deliver to the thana (DLV-06, DLV-07). */
+  /** The shop or a product does not deliver there (DLV-06, DLV-07). */
   | { kind: 'no_delivery' }
   /** The way of paying chosen isn't offered any more (WAL-06). */
   | { kind: 'advance' }
@@ -96,7 +97,12 @@ export interface OrderAnswer {
   details?: Record<string, unknown>;
 }
 
-const OUR_FIELDS: readonly string[] = ['customerName', 'phone', 'locationId', 'deliveryAddress'];
+const OUR_FIELDS: readonly string[] = [
+  'customerName',
+  'phone',
+  'deliveryChoice',
+  'deliveryAddress',
+];
 
 function refusedFields(details: Record<string, unknown>): { field: string }[] {
   const fields = details['fields'];

@@ -1,3 +1,4 @@
+import { DeliveryChoice } from '@lytronix/validators/enums';
 import { describe, expect, it } from 'vitest';
 import { browserOpening } from '../src/components/product/use-browser-opening';
 import {
@@ -80,7 +81,7 @@ describe('which requests the edge may keep', () => {
     expect(policy.lifetimeOf(request({ cookies: { 'lytro-lang': 'bn' } }))).toEqual(
       EDGE_LIFETIMES.page,
     );
-    expect(policy.lifetimeOf(request({ cookies: { 'lytro-area': '42' } }))).toEqual(
+    expect(policy.lifetimeOf(request({ cookies: { 'lytro-delivery': 'inside' } }))).toEqual(
       EDGE_LIFETIMES.page,
     );
     expect(policy.lifetimeOf(request({ headers: { [EDGE_RENDER_HEADER]: '1' } }))).toBeNull();
@@ -249,21 +250,26 @@ describe("one product's charge, in the form the edge keeps", () => {
   const productId = '0b5e7f5e-1c1d-4c6a-9a8e-3f2d1c0b9a87';
   const variantId = '7d2c1b0a-9e8f-4a6b-8c5d-1e2f3a4b5c6d';
 
-  it('goes to an address and back, with or without an area', () => {
-    const withArea = estimateQueryString({ productId, variantId, quantity: 2, areaId: 42 });
-    expect(withArea).toBe(`p=${productId}&v=${variantId}&q=2&a=42`);
-    expect(readEstimateQuery(new URLSearchParams(withArea))).toEqual({
+  it('goes to an address and back, inside, outside or neither (ONBOARDING-FLOW-DESIGN §7.2)', () => {
+    const inside = estimateQueryString({
       productId,
       variantId,
       quantity: 2,
-      areaId: 42,
+      delivery: DeliveryChoice.Inside,
     });
-    const weighed = estimateQueryString({ productId, variantId, quantity: 0.5, areaId: null });
+    expect(inside).toBe(`p=${productId}&v=${variantId}&q=2&d=inside`);
+    expect(readEstimateQuery(new URLSearchParams(inside))).toEqual({
+      productId,
+      variantId,
+      quantity: 2,
+      delivery: 'inside',
+    });
+    const weighed = estimateQueryString({ productId, variantId, quantity: 0.5, delivery: null });
     expect(readEstimateQuery(new URLSearchParams(weighed))).toEqual({
       productId,
       variantId,
       quantity: 0.5,
-      areaId: null,
+      delivery: null,
     });
   });
 
@@ -274,29 +280,31 @@ describe("one product's charge, in the form the edge keeps", () => {
       `p=${productId}&v=${variantId}&q=0`,
       `p=${productId}&v=${variantId}&q=-1`,
       `p=${productId}&v=${variantId}`,
-      `p=${productId}&v=${variantId}&q=1&a=0`,
-      `p=${productId}&v=${variantId}&q=1&a=abc`,
+      `p=${productId}&v=${variantId}&q=1&d=42`,
+      `p=${productId}&v=${variantId}&q=1&d=somewhere`,
     ]) {
       expect(readEstimateQuery(new URLSearchParams(query))).toBeNull();
     }
   });
 });
 
-describe("the shopper's own link and area, read in the browser", () => {
-  it("takes the `?v=` link, a design card's `?d=` and the remembered area, and nothing else", () => {
-    expect(browserOpening('?v=abc&fbclid=x', 'lytro-lang=bn; lytro-area=42')).toEqual({
+describe("the shopper's own link and inside or outside, read in the browser", () => {
+  it("takes the `?v=` link, a design card's `?d=` and the remembered choice, and nothing else", () => {
+    expect(browserOpening('?v=abc&fbclid=x', 'lytro-lang=bn; lytro-delivery=inside')).toEqual({
       linkedVariantId: 'abc',
       linkedDesignId: null,
-      areaId: 42,
+      delivery: 'inside',
     });
     // STOREFRONT-BUILDER-PLAN DC-3: a design card's link names its design.
     expect(browserOpening('?d=d2', '')).toEqual({
       linkedVariantId: null,
       linkedDesignId: 'd2',
-      areaId: null,
+      delivery: null,
     });
-    const none = { linkedVariantId: null, linkedDesignId: null, areaId: null };
-    expect(browserOpening('', 'lytro-area=bad')).toEqual(none);
+    const none = { linkedVariantId: null, linkedDesignId: null, delivery: null };
+    expect(browserOpening('', 'lytro-delivery=bad')).toEqual(none);
+    // A thana remembered before the change is no choice: the page opens outside.
+    expect(browserOpening('', 'lytro-area=42')).toEqual(none);
     expect(browserOpening('?v=&d=', '')).toEqual(none);
   });
 });

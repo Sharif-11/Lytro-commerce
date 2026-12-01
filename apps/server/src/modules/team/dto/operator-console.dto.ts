@@ -21,6 +21,9 @@ export const operatorShopSchema = z.object({
     .nullable(),
   paymentPageSuspension: z.object({ at: dateField(), reason: z.string().nullable() }).nullable(),
   newShopCap: z.object({ set: z.boolean().nullable(), holds: z.boolean() }),
+  // OPERATOR-CONSOLE-DESIGN §10i: the owner's sign-in phone and the shop's Facebook page, to reach the seller.
+  ownerPhone: z.string().nullable(),
+  facebookPage: z.string().nullable(),
 });
 export class OperatorShopDto extends createZodDto(operatorShopSchema) {}
 

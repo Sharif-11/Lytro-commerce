@@ -1,4 +1,5 @@
 export * from './limits';
+export * from './shop-address';
 export * from './courier-limits';
 export * from './money';
 export * from './dates';

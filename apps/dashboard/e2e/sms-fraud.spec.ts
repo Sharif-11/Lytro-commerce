@@ -411,7 +411,8 @@ test.describe('Balance and sign-in, as the server has them', () => {
   }) => {
     await mockOnboarding(page, { language: 'en', codeUnpaid: true });
     await page.goto('/sign-in');
-    await expect(page.getByText(/then ৳0.55 from its balance/)).toBeVisible();
+    // The onboarding ease (the owner, 2026-11-30): the code screen no longer says what a code costs; the charge stays.
+    await expect(page.getByText(/then ৳0.55 from its balance/)).toHaveCount(0);
     await page.getByLabel('Phone number').fill('1711 234 567');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(

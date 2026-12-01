@@ -23,6 +23,7 @@ const BOOKING = {
   weightKg: '1.250',
   areaCode: '1',
   areaName: 'Mirpur 10',
+  place: null,
   quantity: '1.000',
   goodsValue: '310.50',
 };

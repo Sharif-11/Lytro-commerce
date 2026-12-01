@@ -192,13 +192,18 @@ async function product(
   return { id: body.id, variantId: body.variants[0]?.id ?? '' };
 }
 
-async function place(shop: ShopClient, variantId: string, quantity = 1): Promise<Order> {
+async function place(
+  shop: ShopClient,
+  variantId: string,
+  quantity = 1,
+  phone = freshMobile(),
+): Promise<Order> {
   const made = await postJson(
     port,
     '/orders',
     {
       customerName: 'Rahima Akter',
-      phone: freshMobile(),
+      phone,
       locationId: await mirpur(shop),
       deliveryAddress: 'House 12, Road 3',
       items: [{ variantId, quantity }],
@@ -335,6 +340,8 @@ describeIfDatabase('connecting Pathao (Slice 6.3, read agreed 2026-11-05)', () =
       hasStores: true,
       // The owner, 2026-11-19: a store can be made in it from Lytro.
       addsStores: true,
+      // ONBOARDING-FLOW-DESIGN §7.2: its city, zone and area are picked for an order with only a written address.
+      hasPlaces: true,
       takesWeight: true,
       canCancel: false,
       retiring: false,
@@ -784,6 +791,140 @@ describeIfDatabase('booking with Pathao (D6-5, D6-14, read agreed 2026-11-05)', 
     });
     expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
     expect(pathao.calls).toHaveLength(0);
+  });
+});
+
+describeIfDatabase('picking Pathao’s city, zone and area (ONBOARDING-FLOW-DESIGN §7.2)', () => {
+  /** An order of this shop, as an order placed with only a written address would be (fork A's migration allows it). */
+  async function addressOnly(shop: ShopClient, variantId: string, phone?: string): Promise<Order> {
+    const order = await place(shop, variantId, 1, phone);
+    await admin.query('UPDATE tenant.orders SET location_id = NULL WHERE id = $1', [order.id]);
+    return order;
+  }
+
+  function places(shop: ShopClient, orderId: string, query = ''): Promise<HttpResult> {
+    return shop.get(`/couriers/pathao/places?orderId=${orderId}${query}`);
+  }
+
+  it('lists its cities, a city’s zones and the areas of a zone it delivers to, for one of the shop’s orders', async () => {
+    const to = await connectedShop();
+    const { variantId } = await product(to.shop);
+    const order = await place(to.shop, variantId);
+    expect((await places(to.shop, order.id)).body).toEqual({
+      places: [
+        { id: '1', name: 'Dhaka' },
+        { id: '2', name: 'Chittagong' },
+      ],
+    });
+    expect((await places(to.shop, order.id, '&cityId=1')).body).toEqual({
+      places: [
+        { id: '298', name: 'Dhanmondi' },
+        { id: '52', name: 'Mirpur' },
+      ],
+    });
+    // An area it collects nothing from is still one it delivers to; one it doesn't deliver to isn't offered.
+    expect((await places(to.shop, order.id, '&zoneId=298')).body).toEqual({
+      places: [
+        { id: '3069', name: 'Dhanmondi 27' },
+        { id: '3070', name: 'Lake Circus' },
+      ],
+    });
+    expect((await to.shop.get(`/couriers/pathao/places?orderId=${randomUUID()}`)).status).toBe(404);
+    expect((await to.shop.get(`/couriers/steadfast/places?orderId=${order.id}`)).status).toBe(404);
+  });
+
+  it('sends the picked city, zone and area with the address, and keeps them on the parcel', async () => {
+    const to = await connectedShop();
+    const { variantId } = await product(to.shop);
+    const placed = await place(to.shop, variantId);
+    const answered = await to.shop.post(`/orders/${placed.id}/book`, {
+      weightKg: 1,
+      cityId: '1',
+      zoneId: '298',
+      areaCode: '3070',
+    });
+    expect(answered.status, JSON.stringify(answered.body)).toBe(200);
+    expect(pathao.bookings().at(-1)?.body).toMatchObject({
+      recipient_address: 'House 12, Road 3, Mirpur, Dhaka',
+      recipient_city: 1,
+      recipient_zone: 298,
+      recipient_area: 3070,
+    });
+    expect((await read(to.shop, placed.id)).parcel).toMatchObject({
+      state: 'booked',
+      areaCode: '1/298/3070',
+    });
+  });
+
+  it('refuses an area the zone doesn’t list, or a city without its zone, sending nothing', async () => {
+    const to = await connectedShop();
+    const { variantId } = await product(to.shop);
+    const order = await place(to.shop, variantId);
+    const notThere = await to.shop.post(`/orders/${order.id}/book`, {
+      weightKg: 1,
+      cityId: '1',
+      zoneId: '298',
+      areaCode: '3071',
+    });
+    expect(notThere.status).toBe(409);
+    expect(errorOf(notThere).details).toMatchObject({ courierKey: 'pathao' });
+    const half = await to.shop.post(`/orders/${order.id}/book`, {
+      weightKg: 1,
+      cityId: '1',
+      areaCode: '3069',
+    });
+    expect(half.status).toBe(400);
+    expect(fieldsOf(half)).toHaveProperty('zoneId');
+    expect(pathao.bookings()).toHaveLength(0);
+    expect((await read(to.shop, order.id)).parcel).toBeNull();
+  });
+
+  it('remembers the pick for the same customer’s next order, and only theirs', async () => {
+    const to = await connectedShop();
+    const { variantId } = await product(to.shop);
+    const phone = freshMobile();
+    const first = await place(to.shop, variantId, 1, phone);
+    const answered = await to.shop.post(`/orders/${first.id}/book`, {
+      weightKg: 1,
+      cityId: '1',
+      zoneId: '298',
+      areaCode: '3069',
+    });
+    expect(answered.status, JSON.stringify(answered.body)).toBe(200);
+    const next = await place(to.shop, variantId, 1, phone);
+    const remembered = await to.shop.get(`/couriers/pathao/last-place?orderId=${next.id}`);
+    expect(remembered.status, JSON.stringify(remembered.body)).toBe(200);
+    expect(remembered.body).toEqual({
+      place: { areaCode: '3069', name: null, zillaId: null, cityId: '1', zoneId: '298' },
+    });
+    const stranger = await place(to.shop, variantId);
+    expect((await to.shop.get(`/couriers/pathao/last-place?orderId=${stranger.id}`)).body).toEqual({
+      place: null,
+    });
+  });
+
+  // Needs fork A's migration (an order delivered with only a written address has no thana).
+  it('asks for the pick on an order with only a written address, then books it there', async () => {
+    const to = await connectedShop();
+    const { variantId } = await product(to.shop);
+    const order = await addressOnly(to.shop, variantId);
+    const refused = await bookIt(to.shop, order);
+    expect(refused.status).toBe(409);
+    expect(errorOf(refused).message).toContain('এরিয়া সিলেক্ট করুন');
+    expect(pathao.bookings()).toHaveLength(0);
+    const answered = await to.shop.post(`/orders/${order.id}/book`, {
+      weightKg: 1,
+      cityId: '1',
+      zoneId: '298',
+      areaCode: '3069',
+    });
+    expect(answered.status, JSON.stringify(answered.body)).toBe(200);
+    expect(pathao.bookings().at(-1)?.body).toMatchObject({
+      recipient_address: 'House 12, Road 3',
+      recipient_city: 1,
+      recipient_zone: 298,
+      recipient_area: 3069,
+    });
   });
 });
 

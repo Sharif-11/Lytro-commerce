@@ -19,7 +19,7 @@ export interface CustomerListItem {
 
 /** CUS-01, CUS-02: one customer, with where its latest delivery went (the known-phone fill on New order). */
 export interface CustomerView extends CustomerListItem {
-  lastAddress: { locationId: number; deliveryAddress: string } | null;
+  lastAddress: { locationId: number | null; deliveryAddress: string } | null;
   /** CUS-14 (Slice 4.4b): their shopper account with the shop, so staff can set a forgotten password; null with none. */
   account: { createdAt: Date } | null;
 }

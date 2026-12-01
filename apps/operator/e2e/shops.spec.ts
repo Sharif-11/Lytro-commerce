@@ -124,6 +124,35 @@ test.describe("a shop's page", () => {
     await expect(main.getByText('View as this shop')).toBeVisible();
   });
 
+  // OPERATOR-CONSOLE-DESIGN §10i (the owner, 2026-11-30): the owner's WhatsApp and the shop's Facebook page.
+  test("reaches the seller: the owner's WhatsApp, and the Facebook page when given", async ({
+    page,
+  }) => {
+    await openShop(page);
+    const reach = card(page, 'Reach the seller');
+    await expect(reach.getByText('01711223344', { exact: true })).toBeVisible();
+    await expect(reach.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+      'href',
+      'https://wa.me/8801711223344',
+    );
+    await expect(reach.getByText('wa.me/8801711223344')).toBeVisible();
+    await expect(reach.getByRole('link', { name: 'facebook.com/rahim.fashion' })).toHaveAttribute(
+      'href',
+      'https://www.facebook.com/rahim.fashion',
+    );
+    const open = reach.getByRole('link', { name: 'Open' });
+    await expect(open).toHaveAttribute('target', '_blank');
+    await expect(open).toHaveAttribute('rel', /noopener/);
+
+    await openShop(page, GADGET);
+    await expect(card(page, 'Reach the seller').getByText('Not given yet')).toBeVisible();
+
+    await openShop(page, MEHEDI);
+    const none = card(page, 'Reach the seller');
+    await expect(none.getByText('No phone')).toBeVisible();
+    await expect(none.getByRole('link', { name: 'WhatsApp' })).toHaveCount(0);
+  });
+
   test('suspending needs a reason, then says who, when and why', async ({ page }) => {
     const log = await openShop(page);
     await page.getByRole('button', { name: 'Suspend for cause' }).click();

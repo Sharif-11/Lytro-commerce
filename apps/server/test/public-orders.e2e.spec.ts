@@ -635,6 +635,203 @@ describeIfDatabase(
 );
 
 describeIfDatabase(
+  'a shopper chooses inside or outside, no thana (ONBOARDING-FLOW-DESIGN §7.2)',
+  () => {
+    /** The shopper's form as the storefront now sends it: the address written whole, and inside or outside. */
+    function addressOnly(choice: 'inside' | 'outside') {
+      return {
+        customerName: 'Rahima Akter',
+        phone: freshMobile(),
+        deliveryChoice: choice,
+        deliveryAddress: 'House 12/B, Road 3, Mirpur 10, Dhaka',
+      };
+    }
+
+    it('prices an outside order at the fallback zone and an inside one at the home zone, and keeps no thana', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const shirt = await product(shop, 'Shirt', 500, 10);
+      const sf = await storefrontKey(shop);
+      const items = [{ variantId: shirt.variantId, quantity: 1 }];
+      const outside = await placed(sf, { ...addressOnly('outside'), items });
+      expect(outside).toMatchObject({ deliveryCharge: '130.00', grandTotal: '630.00' });
+      const inside = await placed(sf, { ...addressOnly('inside'), items });
+      expect(inside).toMatchObject({ deliveryCharge: '70.00', grandTotal: '570.00' });
+      const id = await orderIdOf(outside.trackingId);
+      const staffView = (await shop.get(`/orders/${id}`)).body as Record<string, unknown>;
+      expect(staffView).toMatchObject({
+        location: null,
+        deliveryAddress: 'House 12/B, Road 3, Mirpur 10, Dhaka',
+        deliveryZone: { charge: '130.00' },
+        deliveryCharge: '130.00',
+      });
+      const { rows } = await admin.query<{ location_id: number | null; zone: string | null }>(
+        'SELECT location_id, delivery_zone_id::text AS zone FROM tenant.orders WHERE id = $1',
+        [id],
+      );
+      expect(rows[0]?.location_id).toBeNull();
+      expect(rows[0]?.zone).not.toBeNull();
+      // The list names the zone where an order with a thana names its area.
+      const list = (await shop.get('/orders')).body as {
+        orders: { id: string; area: unknown; zone: { en: string } | null }[];
+      };
+      const row = list.orders.find((each) => each.id === id);
+      expect(row?.area).toBeNull();
+      expect(row?.zone?.en).toMatch(/^Outside /);
+    });
+
+    it('estimates by the choice as an order prices it, and the range with neither', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const lamp = await product(shop, 'Lamp', 300, 5);
+      const sf = await storefrontKey(shop);
+      const items = [{ variantId: lamp.variantId, quantity: 1 }];
+      const inside = await call(sf, 'POST', '/v1/delivery-estimate', {
+        deliveryChoice: 'inside',
+        items,
+      });
+      expect(inside.status).toBe(200);
+      expect(inside.body).toMatchObject({
+        deliveryCharge: '70.00',
+        deliverable: true,
+        range: null,
+      });
+      const outside = await call(sf, 'POST', '/v1/delivery-estimate', {
+        deliveryChoice: 'outside',
+        items,
+      });
+      expect(outside.body).toMatchObject({ deliveryCharge: '130.00', deliverable: true });
+      const neither = await call(sf, 'POST', '/v1/delivery-estimate', { items });
+      expect(neither.body).toMatchObject({
+        deliveryCharge: null,
+        range: { from: '70.00', to: '130.00' },
+      });
+      const both = await call(sf, 'POST', '/v1/delivery-estimate', {
+        locationId: await thanaId(shop, 'Dhaka', 'Mirpur'),
+        deliveryChoice: 'inside',
+        items,
+      });
+      expect(both.status).toBe(400);
+    });
+
+    it('refuses an order with neither a thana nor a choice, or with both, by the choice; nothing is made', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const lamp = await product(shop, 'Lamp', 300, 5);
+      const sf = await storefrontKey(shop);
+      const items = [{ variantId: lamp.variantId, quantity: 1 }];
+      const noWhere: Record<string, unknown> = { ...addressOnly('outside') };
+      delete noWhere['deliveryChoice'];
+      const neither = await order(sf, { ...noWhere, items });
+      expect(neither.status).toBe(400);
+      expect(fieldsOf(neither)).toEqual({ deliveryChoice: 'required' });
+      const both = await order(sf, {
+        ...addressOnly('inside'),
+        locationId: await thanaId(shop, 'Dhaka', 'Mirpur'),
+        items,
+      });
+      expect(both.status).toBe(400);
+      expect(fieldsOf(both)).toEqual({ deliveryChoice: 'not_allowed' });
+      expect(await ordersOf(shop)).toBe(0);
+    });
+
+    it('refuses outside for a product that goes inside only, takes it inside, and says so in the estimate (DLV-07)', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const zones = (await shop.get('/delivery-zones')).body as {
+        zones: { id: string; isHome: boolean }[];
+      };
+      const home = zones.zones.find((zone) => zone.isHome)?.id ?? '';
+      const fish = await product(shop, 'Frozen fish', 700, 5, { deliveryZoneIds: [home] });
+      const sf = await storefrontKey(shop);
+      const items = [{ variantId: fish.variantId, quantity: 1 }];
+      const seen = await call(sf, 'POST', '/v1/delivery-estimate', {
+        deliveryChoice: 'outside',
+        items,
+      });
+      expect(seen.body).toMatchObject({ deliverable: false, notDeliveredHere: ['Frozen fish'] });
+      const refused = await order(sf, { ...addressOnly('outside'), items });
+      expect(refused.status).toBe(409);
+      expect(errorOf(refused)).toMatchObject({ details: { reason: 'product_not_delivered_here' } });
+      expect((await placed(sf, { ...addressOnly('inside'), items })).deliveryCharge).toBe('70.00');
+    });
+
+    it('prices outside at the fallback zone however many zones the shop has', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const made = await shop.post('/delivery-zones', {
+        name: 'Dhaka district',
+        charge: 100,
+        areas: {
+          zillaIds: [],
+          cityCodes: [],
+          locationIds: [await thanaId(shop, 'Dhaka', 'Savar')],
+        },
+      });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const lamp = await product(shop, 'Lamp', 300, 5);
+      const sf = await storefrontKey(shop);
+      const placedOutside = await placed(sf, {
+        ...addressOnly('outside'),
+        items: [{ variantId: lamp.variantId, quantity: 1 }],
+      });
+      expect(placedOutside.deliveryCharge).toBe('130.00');
+    });
+
+    it('lets staff edit it with no thana, keeping its zone, or give it one; its customer keeps the address', async () => {
+      const shop = await openShop(port, texts, 'po');
+      const shirt = await product(shop, 'Shirt', 500, 10);
+      const sf = await storefrontKey(shop);
+      const who = addressOnly('outside');
+      const made = await placed(sf, {
+        ...who,
+        items: [{ variantId: shirt.variantId, quantity: 1 }],
+      });
+      const id = await orderIdOf(made.trackingId);
+      const view = (await shop.get(`/orders/${id}`)).body as { items: { id: string }[] };
+      const lineId = view.items[0]?.id ?? '';
+      const edited = await shop.patch(`/orders/${id}`, {
+        notes: 'Call first',
+        items: [{ lineId, variantId: shirt.variantId, quantity: 2 }],
+      });
+      expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+      expect(edited.body).toMatchObject({
+        location: null,
+        deliveryCharge: '130.00',
+        subtotal: '1000.00',
+        grandTotal: '1130.00',
+        notes: 'Call first',
+      });
+      // A thana given now takes its own zone, as for any order.
+      const moved = await shop.patch(`/orders/${id}`, {
+        locationId: await thanaId(shop, 'Dhaka', 'Mirpur'),
+      });
+      expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+      expect(moved.body).toMatchObject({ deliveryCharge: '70.00', location: { nameEn: 'Mirpur' } });
+      // The quote a zone-only order's edit previews with prices at the zone chosen.
+      const quoted = await shop.post('/orders/quote', {
+        deliveryChoice: 'outside',
+        items: [{ variantId: shirt.variantId, quantity: 1 }],
+      });
+      expect(quoted.status, JSON.stringify(quoted.body)).toBe(200);
+      expect(quoted.body).toMatchObject({ deliveryCharge: '130.00' });
+      // CUS-01: the customer's last address is the one written, with no thana.
+      const second = await placed(sf, {
+        ...who,
+        items: [{ variantId: shirt.variantId, quantity: 1 }],
+      });
+      expect(second.status).toBe('pending');
+      const { rows } = await admin.query<{ id: string }>(
+        'SELECT id FROM tenant.customers WHERE tenant_id = $1 AND phone = $2',
+        [shop.tenantId, who.phone],
+      );
+      const customer = (await shop.get(`/customers/${rows[0]?.id ?? ''}`)).body as {
+        lastAddress: unknown;
+      };
+      expect(customer.lastAddress).toEqual({
+        locationId: null,
+        deliveryAddress: 'House 12/B, Road 3, Mirpur 10, Dhaka',
+      });
+    });
+  },
+);
+
+describeIfDatabase(
   'once per Idempotency-Key; staff told once; audited by the key (ORD-21, ORD-20, API-21)',
   () => {
     it('needs the key, replays the same order for it, and refuses it with other data', async () => {

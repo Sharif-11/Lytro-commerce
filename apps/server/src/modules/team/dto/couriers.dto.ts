@@ -16,6 +16,8 @@ import {
   confirmCourierAreasSchema,
   courierAreasForOrderSchema,
   courierAreasQuerySchema,
+  courierPlacesQuerySchema,
+  lastCourierPlaceQuerySchema,
   CourierAreaMatch,
   RetireState,
   CourierBlockReason,
@@ -36,6 +38,8 @@ export class AssignCourierAreaDto extends createZodDto(assignCourierAreaSchema) 
 export class ConfirmCourierAreasDto extends createZodDto(confirmCourierAreasSchema) {}
 export class RefreshCourierAreasDto extends createZodDto(refreshCourierAreasSchema) {}
 export class CourierAreasForOrderDto extends createZodDto(courierAreasForOrderSchema) {}
+export class CourierPlacesQueryDto extends createZodDto(courierPlacesQuerySchema) {}
+export class LastCourierPlaceQueryDto extends createZodDto(lastCourierPlaceQuerySchema) {}
 export class CourierPayoutsQueryDto extends createZodDto(courierPayoutsQuerySchema) {}
 export class RetireCourierDto extends createZodDto(retireCourierSchema) {}
 export class CourierReasonDto extends createZodDto(courierReasonSchema) {}
@@ -155,6 +159,7 @@ export class CourierAdapterListDto extends createZodDto(
         needsThana: z.boolean(),
         hasStores: z.boolean(),
         addsStores: z.boolean(),
+        hasPlaces: z.boolean(),
         takesWeight: z.boolean(),
         canCancel: z.boolean(),
         retiring: z.boolean(),
@@ -225,9 +230,25 @@ export class CourierStoreAddedDto extends createZodDto(
   }),
 ) {}
 
-// The owner, 2026-11-19: the courier's cities, a city's zones, or a zone's areas, for a new pickup store.
+// The owner, 2026-11-19: the courier's cities, a city's zones, or a zone's areas, for a new pickup store; and
+// (ONBOARDING-FLOW-DESIGN §7.2) the ones it delivers to, for an order carrying only a written address.
 export class CourierStorePlacesDto extends createZodDto(
   z.object({ places: z.array(z.object({ id: z.string(), name: z.string() })) }),
+) {}
+
+// ONBOARDING-FLOW-DESIGN §7.2: where the courier last took this customer's parcel, or null.
+export class LastCourierPlaceDto extends createZodDto(
+  z.object({
+    place: z
+      .object({
+        areaCode: z.string(),
+        name: z.string().nullable(),
+        zillaId: z.number().nullable(),
+        cityId: z.string().nullable(),
+        zoneId: z.string().nullable(),
+      })
+      .nullable(),
+  }),
 ) {}
 
 // SEC-11: a shop's log of its courier credentials' uses, for the operator.

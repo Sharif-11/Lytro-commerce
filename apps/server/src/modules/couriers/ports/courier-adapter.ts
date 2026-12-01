@@ -41,6 +41,11 @@ export interface ParcelBooking {
   quantity: string;
   /** CUS-12: the area's name as the courier lists it, beside its code; null for a courier with no areas. */
   areaName: string | null;
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: for a courier with its own cities and zones (Pathao), the one of each staff picked for an order
+   * that carries only a written address; null when nothing was picked and the courier reads the area from the address.
+   */
+  place: CourierPlace | null;
   /** Read agreed 2026-11-06: what the goods are worth on the order, before the delivery charge, for a courier that asks. */
   goodsValue: string;
 }
@@ -132,6 +137,13 @@ export interface PickupStore {
 
 export type StoresAnswer =
   { outcome: 'found'; stores: PickupStore[] } | { outcome: 'refused'; refusal: CourierRefusal };
+
+/** ONBOARDING-FLOW-DESIGN §7.2: a parcel's destination as a courier with its own cities and zones takes it (Pathao). */
+export interface CourierPlace {
+  cityId: string;
+  zoneId: string;
+  areaId: string;
+}
 
 /** The owner, 2026-11-19: a city, a zone in it, or an area in that, as the courier's own lists name them. */
 export interface StorePlace {
@@ -286,6 +298,11 @@ export interface CourierAdapter {
   pickupStores?(account: CourierAccount): Promise<StoresAnswer>;
   /** The owner, 2026-11-19: for a courier whose API makes stores, its cities, zones and areas a new one names. */
   storePlaces?(account: CourierAccount, which: StorePlaceLevel): Promise<StorePlacesAnswer>;
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: for a courier whose bookings can name its own city, zone and area, the cities, a city's zones
+   * and a zone's areas it delivers to, for an order that carries only a written address.
+   */
+  deliveryPlaces?(account: CourierAccount, which: StorePlaceLevel): Promise<StorePlacesAnswer>;
   /** The owner, 2026-11-19: makes a pickup store in the courier's own account; changing or removing one stays in its panel. */
   addPickupStore?(account: CourierAccount, store: NewPickupStore): Promise<StoreAddedAnswer>;
   /** Read agreed 2026-11-06: a courier that takes a store but goes without one, using its own default, so booking never waits. */

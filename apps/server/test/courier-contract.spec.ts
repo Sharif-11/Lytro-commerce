@@ -33,6 +33,7 @@ courierContract('Steadfast', () => ({
     areaCode: null,
     quantity: '1.000',
     areaName: null,
+    place: null,
     goodsValue: '370.00',
   },
   secrets: [RIGHT_API_KEY, RIGHT_SECRET_KEY, 'bad-key', 'bad-secret'],
@@ -95,6 +96,7 @@ describe('Steadfast, as its guide says (Appendix A)', () => {
       areaCode: null,
       quantity: '1.000',
       areaName: null,
+      place: null,
       goodsValue: '370.00',
     });
     expect(steadfast.bookings()[0]).toEqual({
@@ -127,6 +129,7 @@ describe('Steadfast, as its guide says (Appendix A)', () => {
       areaCode: null,
       quantity: '1.000',
       areaName: null,
+      place: null,
       goodsValue: '370.00',
     });
     expect(steadfast.bookings()[0]?.body).not.toHaveProperty('note');
@@ -146,6 +149,7 @@ describe('Steadfast, as its guide says (Appendix A)', () => {
       areaCode: null,
       quantity: '1.000',
       areaName: null,
+      place: null,
       goodsValue: '370.00',
     };
     await adapter.book(ACCOUNT, booking);

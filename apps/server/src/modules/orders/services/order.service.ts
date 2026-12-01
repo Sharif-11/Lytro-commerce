@@ -51,7 +51,7 @@ import { CatalogueActivity, type ResolvedActor } from '../../catalogue/services/
 import type { CatalogueActor, OrderableVariant } from '../../catalogue/types/catalogue';
 import { CustomerService } from '../../customers/services/customer.service';
 import { LocationService } from '../../delivery/services/location.service';
-import type { ResolvedZoneView } from '../../delivery/types/delivery';
+import type { DeliveryPlace, ResolvedZoneView } from '../../delivery/types/delivery';
 import { ReservationService } from '../../inventory/services/reservation.service';
 import { OrderCombos } from './order-combos';
 import { OrderAccessSteps } from './order-access-steps';
@@ -135,7 +135,8 @@ export interface NewOrderSpec {
   type: FulfilmentType;
   customerName: string | null;
   phone: string | null;
-  location: ResolvedZoneView['location'] | null;
+  /** A delivery's thana, or (ONBOARDING-FLOW-DESIGN §7.2) the inside or outside a shopper chose; null for the rest. */
+  place: DeliveryPlace | null;
   deliveryAddress: string | null;
   tableRef: string | null;
   items: CreateOrderInput['items'];
@@ -349,10 +350,7 @@ export class OrderService {
     claim: IdempotencyClaim,
   ): Promise<OrderCreated> {
     const type = input.fulfilmentType ?? FulfilmentType.Delivery;
-    const location =
-      type === FulfilmentType.Delivery && input.locationId != null
-        ? await this.pricing.thanaOf(input.locationId)
-        : null;
+    const place = type === FulfilmentType.Delivery ? await this.pricing.placeOf(input) : null;
     const who = await this.activity.resolve(tenantId, actor);
     const byHand = type === FulfilmentType.Delivery && input.deliveryCharge != null;
     return this.store.run(tenantId, async (tx) => {
@@ -361,7 +359,7 @@ export class OrderService {
         type,
         customerName: input.customerName ?? null,
         phone: input.phone ?? null,
-        location,
+        place,
         deliveryAddress: input.deliveryAddress ?? null,
         tableRef: input.tableRef ?? null,
         items: input.items,
@@ -425,7 +423,7 @@ export class OrderService {
       tenantId,
       spec.items.map((item) => item.variantId),
     );
-    const destination = await this.destinationWithin(tx, tenantId, spec.type, spec.location);
+    const destination = await this.destinationWithin(tx, tenantId, spec.type, spec.place);
     const entries = spec.items.map((item) => ({ item, kept: null }));
     const planned = this.plan(entries, variants);
     // CMB-03: each combo item's components, checked before anything is written.
@@ -554,17 +552,14 @@ export class OrderService {
   /** D4-9: what an order would come to, priced as creation prices it, without making it or holding stock. */
   async quote(tenantId: string, input: CreateOrderInput): Promise<OrderQuote> {
     const type = input.fulfilmentType ?? FulfilmentType.Delivery;
-    const location =
-      type === FulfilmentType.Delivery && input.locationId != null
-        ? await this.pricing.thanaOf(input.locationId)
-        : null;
+    const place = type === FulfilmentType.Delivery ? await this.pricing.placeOf(input) : null;
     return this.store.run(tenantId, async (tx) => {
       const variants = await this.pricing.variantsWithin(
         tx,
         tenantId,
         input.items.map((item) => item.variantId),
       );
-      const destination = await this.destinationWithin(tx, tenantId, type, location);
+      const destination = await this.destinationWithin(tx, tenantId, type, place);
       const planned = this.plan(
         input.items.map((item) => ({ item, kept: null })),
         variants,
@@ -729,6 +724,10 @@ export class OrderService {
             createdAt: row.createdAt,
             access: row.access,
             area: row.locationId !== null ? (areas.get(row.locationId) ?? null) : null,
+            zone:
+              row.fulfilmentType === FulfilmentType.Delivery && row.locationId === null
+                ? row.deliveryZoneName
+                : null,
             unansweredCalls: row.unansweredCalls,
             parcel: row.parcel,
             attention: row.attention,
@@ -785,7 +784,12 @@ export class OrderService {
               ? Number(order.deliveryCharge)
               : null,
       };
-      const problems = fulfilmentProblems(merged);
+      const problems = fulfilmentProblems({
+        ...merged,
+        // ONBOARDING-FLOW-DESIGN §7.2: a delivery priced by a shopper's inside or outside keeps that zone, no thana.
+        deliveryZoneId:
+          order.fulfilmentType === FulfilmentType.Delivery ? order.deliveryZoneId : null,
+      });
       if (problems.length > 0) {
         throw new FieldsError(problems.map(({ field, problem }) => ({ field, problem })));
       }
@@ -794,12 +798,10 @@ export class OrderService {
       // A thana chosen again takes its zone as it stands now; otherwise the order keeps the zone it was priced with.
       const moved = delivering && (location !== null || order.fulfilmentType !== type);
       const destination: Destination = moved
-        ? await this.destinationWithin(
-            tx,
-            tenantId,
-            type,
-            location ?? (await this.pricing.thanaOf(merged.locationId ?? 0)),
-          )
+        ? await this.destinationWithin(tx, tenantId, type, {
+            kind: 'thana',
+            location: location ?? (await this.pricing.thanaOf(merged.locationId ?? 0)),
+          })
         : delivering
           ? {
               location: null,
@@ -1446,19 +1448,22 @@ export class OrderService {
     throw new Error('no free tracking ID after several draws');
   }
 
-  /** DLV-02, MNU-04: a delivery's thana, zone and rate per kg, read now; nothing for a takeaway or dine-in. */
+  /**
+   * DLV-02, MNU-04: a delivery's thana, zone and rate per kg, read now; nothing for a takeaway or dine-in. A shopper's
+   * inside or outside (ONBOARDING-FLOW-DESIGN §7.2) has its zone and no thana.
+   */
   private async destinationWithin(
     tx: Transaction,
     tenantId: string,
     type: FulfilmentType,
-    location: ResolvedZoneView['location'] | null,
+    place: DeliveryPlace | null,
   ): Promise<Destination> {
-    if (type !== FulfilmentType.Delivery || location === null) {
+    if (type !== FulfilmentType.Delivery || place === null) {
       return { location: null, zone: null, extraChargePerKg: '0.00' };
     }
-    const { zone, extraChargePerKg } = await this.pricing.deliveryWithin(tx, tenantId, location);
+    const { zone, extraChargePerKg } = await this.pricing.deliveryWithin(tx, tenantId, place);
     return {
-      location,
+      location: place.kind === 'thana' ? place.location : null,
       zone: { id: zone.id, name: zone.label, charge: zone.charge, noDelivery: zone.noDelivery },
       extraChargePerKg,
     };

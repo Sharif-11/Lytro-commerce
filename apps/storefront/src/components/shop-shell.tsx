@@ -47,7 +47,8 @@ export function ShopShell({
     categories: offered,
     current,
     shopPhone: page.info.contact.phone,
-    areaId: frame.areaId,
+    zones: page.info.deliveryZones,
+    delivery: frame.delivery,
     startCartOpen,
   };
   const theme = pageTheme(page.info);

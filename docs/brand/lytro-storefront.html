@@ -1942,6 +1942,58 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 /* ---------- end of Part 910 (Slice 9.10 sketch) ---------- */
 
+/* ---------- Onboarding ease (sketch, 2026-11-30): the order form, the sample order, the search box ----------
+   The owner: a shopper should not pick জেলা and থানা; they write their address, and pick inside or outside the city for
+   the delivery charge, outside by default. On the product page's form (landing page) and on checkout alike. A sample
+   product (the seller's own preview) can be ordered all the way to the last tap, which says it is a sample. The search
+   box's placeholder becomes "প্রোডাক্ট খুঁজুন". */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oe-zones{display:flex;flex-direction:column;gap:8px}
+.oe-zone{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line, #d5dfde);border-radius:10px;padding:12px 14px;font-size:15px;cursor:pointer;background:#fff}
+.oe-zone i{width:20px;height:20px;border-radius:50%;border:2px solid #7e8f8e;flex:none;position:relative}
+.oe-zone.on{border-color:var(--primary, #0e6b66);background:var(--primary-soft, #effaf8)}
+.oe-zone.on i{border-color:var(--primary, #0e6b66)}
+.oe-zone.on i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary, #0e6b66)}
+.oe-zone span{flex:1}.oe-zone b{font-weight:700}
+</style>`);
+const OE_ZONES = () => [['in', L(ZONE.inside.bn, ZONE.inside.en), ZONE.inside.charge], ['out', L(ZONE.outside.bn, ZONE.outside.en), ZONE.outside.charge]];
+const oeWhere = (o) => `<div class="field"><label>${L('ডেলিভারি কোথায়', 'Delivery to')}</label><div class="oe-zones">${OE_ZONES().map(([k, l, c]) => `<label class="oe-zone ${((o && o.zone) || 'out') === k ? 'on' : ''}"><i></i><span>${l}</span><b>${money(c)}</b></label>`).join('')}</div></div>`;
+const oeAddress = (v) => field(L('পুরো ঠিকানা', 'Full address'), textarea(v || '', L('বাসা/রোড, এলাকা, থানা, জেলা', 'House/road, area, thana, district')));
+function oeOrderForm(o) {
+  o = o || {};
+  return `<div class="card2"><h3>${t('your_details')}</h3>${field(t('name'), input(o.name || '', L('যেমন: রুমানা আক্তার', 'e.g. Rumana Akter')))}${field(t('phone_'), input(o.phone || '', '01XXXXXXXXX', 'inputmode=tel'))}${oeWhere(o)}${oeAddress(o.address)}${field(t('comments'), textarea('', ''))}</div>`;
+}
+/* The landing page with the new form: the summary's delivery follows the choice, no "pick a thana" line. */
+function oeLanding(o) {
+  o = o || {};
+  const keep = orderForm;
+  orderForm = oeOrderForm;
+  try {
+    const zone = OE_ZONES().find((z) => z[0] === (o.zone || 'out'));
+    let html = landingPage({ ...o, thana: o.zone === 'in' ? 'mirpur' : '' });
+    html = html.replace(`<div class="r" style="font-size:13px;color:var(--muted)"><span>${t('deliv_exact_thana')}</span></div>`, '');
+    html = html.replace(`${t('delivery')}</span>`, `${t('delivery')} · ${zone[1]}</span>`).replace(`${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)} · ${zone[1]}</span>`, `${t('delivery')} · ${zone[1]}</span>`);
+    return html;
+  } finally { orderForm = keep; }
+}
+/* Checkout: the address card becomes the choice and one address box. */
+function oeCheckout() {
+  let html = e48Checkout({});
+  const head = `<h2>${t('co_address')}</h2></div>`;
+  const note = field(t('e48Note'), input('', t('e48NotePh')));
+  const a = html.indexOf(head); const b = html.indexOf(note, a);
+  if (a >= 0 && b > a) html = html.slice(0, a + head.length) + oeWhere({}) + oeAddress(L('বাসা ১২/বি, রোড ৩, মিরপুর ১০, ঢাকা', 'House 12/B, Road 3, Mirpur 10, Dhaka')) + html.slice(b);
+  return html;
+}
+const OE_G = 'Onboarding ease (sketch 2026-11-30)';
+const oeScroll = "var s=document.querySelector('#frame .scroll'),f=document.querySelector('#frame .ofrm');if(s&&f)s.scrollTop=f.offsetTop-60;";
+def('oe-landing', { group: OE_G, label: 'Product page form · address only, inside or outside (outside by default)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({}), landingBar(P[0])) });
+def('oe-landing-inside', { group: OE_G, label: '· inside picked: the charge follows', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({ zone: 'in' }), landingBar(P[0])) });
+def('oe-checkout', { group: OE_G, label: 'Checkout · the same choice and one address box', url: 'megh.lytro.app/checkout', render: () => shell(coHdr48(), oeCheckout()) });
+def('oe-placed', { ...SCREENS['confirm-cod'], group: OE_G, label: 'Sample product ordered (seller’s preview) · the normal order-placed screen, nothing saved' });
+def('oe-search', { group: OE_G, label: 'Search · the box says প্রোডাক্ট খুঁজুন', url: 'megh.lytro.app/search', render: () => { const keep = S.search_ph; S.search_ph = ['প্রোডাক্ট খুঁজুন', 'Search products']; try { return shell({}, homePage(), searchOverlay()); } finally { S.search_ph = keep; } } });
+/* ---------- end of Onboarding ease (sketch) ---------- */
+
 /* ---------- toolbar ---------- */
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};

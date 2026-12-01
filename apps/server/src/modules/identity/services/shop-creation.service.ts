@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CreateShopInput } from '@lytronix/validators';
-import { FieldProblemCode, ServerFieldProblemCode } from '@lytronix/validators';
+import { ServerFieldProblemCode } from '@lytronix/validators';
 import { ApiError, FieldsError } from '../../../common/api-error';
 import { UniqueViolation } from '../../../common/errors/unique-violation';
 import { BalanceService } from '../../balance/services/balance.service';
@@ -17,6 +17,9 @@ import type { SignupSettings } from '../ports/signup-settings';
 import type { ShopCreated } from '../types/shop-created';
 import { PlatformAdEvents } from '../../platform-ads/services/platform-ad-events';
 import type { AdVisit } from '../../platform-ads/types/platform-ad';
+
+// AUTH-11 (onboarding ease): how often a link lost to another sign-up between its check and the insert is chosen again.
+const ADDRESS_TRIES = 3;
 
 /**
  * The create-shop step (AUTH-10, AUTH-11, AUTH-28, D13). It needs the owner's verified phone, whatever they signed up
@@ -46,71 +49,83 @@ export class ShopCreationService {
   ): Promise<ShopCreated> {
     const shopName = input.shopName.trim();
     const ownerName = input.ownerName.trim();
-    const address = await this.chooseAddress(shopName, input.address);
-
-    try {
-      const { tenantId, messages } = await this.gateway.run(async (tx) => {
-        const existing = await this.gateway.findOwnedTenant(tx, session.subscriberId);
-        if (existing !== null) {
-          throw new ApiError('conflict', 'ShopAlreadyExists', {});
+    for (let attempt = 1; ; attempt += 1) {
+      const address = await this.chooseAddress(shopName, input.address);
+      try {
+        return await this.createAt(session, address, { shopName, ownerName }, ip, visit);
+      } catch (error) {
+        // ONBOARDING-FLOW-DESIGN §7.2: a link taken between the check and the insert gives way to the next free one.
+        if (
+          error instanceof UniqueViolation &&
+          error.target !== 'phone' &&
+          attempt < ADDRESS_TRIES
+        ) {
+          continue;
         }
-        const phone = await this.gateway.findPhoneIdentityOf(tx, session.subscriberId);
-        // AUTH-28 (amended 2026-10-31): someone verified by Google, Facebook or email gives a phone first.
-        if (phone === null) {
-          throw new ApiError('forbidden', 'VerifyPhoneToContinue', { next: 'verify-phone' });
-        }
-        const email = await this.gateway.findEmailIdentityOf(tx, session.subscriberId);
-        await this.trialLimiter.refuseIfTooMany(tx, phone.id, ip);
-        // LEG-01: staff an owner added first see the entry screen's line on their way to a shop of their own.
-        await this.gateway.recordAcceptance(tx, session.subscriberId, await this.acceptance.now());
-        const created = await this.tenants.createTrialShop(tx, {
-          identityId: phone.id,
-          subscriberId: session.subscriberId,
-          shopName,
-          slug: address,
-          ownerPhone: phone.phone,
-          ownerEmail: email?.email ?? null,
-          ownerName,
-          dashboardUrl: this.settings.dashboardUrl(address),
-        });
-        await this.sessions.attachTenant(tx, session.id, created.tenantId);
-        await this.trialLimiter.record(tx, phone.id, ip);
-        await this.balance.carryOverFromDeletedShops(tx, session.subscriberId, created.tenantId);
-        // MKT-02: the shop made is Lytro's registration (Meta's CompleteRegistration).
-        await this.ads.shopCreatedWithin(tx, {
-          tenantId: created.tenantId,
-          subscriberId: session.subscriberId,
-          phone: phone.phone,
-          visit,
-        });
-        return { tenantId: created.tenantId, messages: created.messages };
-      });
-
-      await this.messaging.dispatch(messages);
-      return { tenantId, address, shopUrl: this.settings.shopUrl(address), next: 'set-password' };
-    } catch (error) {
-      if (error instanceof UniqueViolation) throw await this.conflictFor(error, shopName);
-      throw error;
+        if (error instanceof UniqueViolation) throw await this.conflictFor(error, shopName);
+        throw error;
+      }
     }
   }
 
-  /** Uses the typed address, or the suggestion from the shop name (AUTH-11). */
-  private async chooseAddress(shopName: string, typed: string | undefined): Promise<string> {
-    if (typed !== undefined && typed.trim() !== '') {
-      const check = await this.slugs.checkAddress(typed.trim());
-      if (check.ok) return check.address;
-      if (check.reason === 'format') {
-        throw new FieldsError([{ field: 'address', problem: FieldProblemCode.InvalidFormat }]);
+  /** The shop made at this address, in one unit of work (AUTH-10, D13). */
+  private async createAt(
+    session: SessionRecord,
+    address: string,
+    names: { shopName: string; ownerName: string },
+    ip: string | null,
+    visit: AdVisit | null,
+  ): Promise<ShopCreated> {
+    const { shopName, ownerName } = names;
+    const { tenantId, messages } = await this.gateway.run(async (tx) => {
+      const existing = await this.gateway.findOwnedTenant(tx, session.subscriberId);
+      if (existing !== null) {
+        throw new ApiError('conflict', 'ShopAlreadyExists', {});
       }
-      throw this.addressTaken(check.suggestion);
-    }
-    const suggestion = await this.slugs.suggest(shopName);
-    if (!suggestion) {
-      throw new FieldsError([
-        { field: 'address', problem: FieldProblemCode.Required, messageKey: 'AddressRequired' },
-      ]);
-    }
-    return suggestion;
+      const phone = await this.gateway.findPhoneIdentityOf(tx, session.subscriberId);
+      // AUTH-28 (amended 2026-10-31): someone verified by Google, Facebook or email gives a phone first.
+      if (phone === null) {
+        throw new ApiError('forbidden', 'VerifyPhoneToContinue', { next: 'verify-phone' });
+      }
+      const email = await this.gateway.findEmailIdentityOf(tx, session.subscriberId);
+      await this.trialLimiter.refuseIfTooMany(tx, phone.id, ip);
+      // LEG-01: staff an owner added first see the entry screen's line on their way to a shop of their own.
+      await this.gateway.recordAcceptance(tx, session.subscriberId, await this.acceptance.now());
+      const created = await this.tenants.createTrialShop(tx, {
+        identityId: phone.id,
+        subscriberId: session.subscriberId,
+        shopName,
+        slug: address,
+        ownerPhone: phone.phone,
+        ownerEmail: email?.email ?? null,
+        ownerName,
+        dashboardUrl: this.settings.dashboardUrl(address),
+      });
+      await this.sessions.attachTenant(tx, session.id, created.tenantId);
+      await this.trialLimiter.record(tx, phone.id, ip);
+      await this.balance.carryOverFromDeletedShops(tx, session.subscriberId, created.tenantId);
+      // MKT-02: the shop made is Lytro's registration (Meta's CompleteRegistration).
+      await this.ads.shopCreatedWithin(tx, {
+        tenantId: created.tenantId,
+        subscriberId: session.subscriberId,
+        phone: phone.phone,
+        visit,
+      });
+      return { tenantId: created.tenantId, messages: created.messages };
+    });
+
+    await this.messaging.dispatch(messages);
+    return { tenantId, address, shopUrl: this.settings.shopUrl(address), next: 'set-password' };
+  }
+
+  /**
+   * AUTH-11 as amended by the onboarding ease (ONBOARDING-FLOW-DESIGN §7.2, the owner 2026-11-30): the link the
+   * dashboard showed, made from the shop's name, or the next free one; a refusal only when no link at all is free.
+   */
+  private async chooseAddress(shopName: string, wished: string | undefined): Promise<string> {
+    const address = await this.slugs.claimable(wished ?? '', shopName);
+    if (address === null) throw this.addressTaken(null);
+    return address;
   }
 
   /** Turns a race that lost on the address constraint into an answer. */

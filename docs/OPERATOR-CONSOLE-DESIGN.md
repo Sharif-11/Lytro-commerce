@@ -667,6 +667,18 @@ tutorials (sketch 2026-11-27)": `tv-tutorials`, `tv-upload`, `tv-upload-bad`, `t
   retired 7 days before. The console reads a chosen file's size, length and codecs from its own MP4 boxes before
   sending it.
 
+## 10i. Reaching a seller from the shop page (sketch 2026-11-30)
+
+The owner: "in operator side i can reach their whatsapp by their phone and can browse their facebook page url if they
+provide". On the shop page, a card under the title (`lytro-operator.html` group "Onboarding ease", `oe-shop-contact`,
+`oe-shop-contact-nofb`):
+- The owner's **sign-in phone**, digits together, with **WhatsApp** (opens `https://wa.me/880…` in WhatsApp or WhatsApp
+  Web; the console sends nothing itself). Not the shop's contact WhatsApp, which the seller may not have set. An account
+  with no phone (Facebook only) shows "ফোন নেই" and no button.
+- The shop's **Facebook page** link when the seller gave one (Home's own-shop card), opening in a new tab
+  (`rel="noopener"`); otherwise "এখনো দেননি".
+- Staff phones are not shown here. Opening WhatsApp is not recorded (it is the operator's own app).
+
 ## 11. Catalogue
 
 **Shop types** (`/catalogue/shop-types`, PST-02 to PST-05): one row per preset: labels in both languages
