@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type pg from 'pg';
-import { ChallengeChannel, ChallengeKind, IdentityKind } from '@lytronix/validators';
+import {
+  ChallengeChannel,
+  ChallengeKind,
+  IdentityKind,
+  SampleProductsState,
+} from '@lytronix/validators';
 import {
   AccountRepository,
   ChallengeRepository,
@@ -163,6 +168,7 @@ describe('unique constraints surface as recognisable errors (AUTH-08, AUTH-11)',
       featureSnapshot: plan?.features ?? {},
       periodStart: new Date(),
       periodEnd: new Date(),
+      sampleProducts: SampleProductsState.Shown,
     };
     await new TenantRepository().insert(handle.db, values);
 
@@ -229,6 +235,7 @@ describe('one unit of work (AUTH-10)', () => {
         featureSnapshot: plan?.features ?? {},
         periodStart: new Date(),
         periodEnd: new Date(),
+        sampleProducts: SampleProductsState.Shown,
       });
       await new UserRepository(new TransactionRunner()).insertOwner(tx, {
         tenantId: id,
