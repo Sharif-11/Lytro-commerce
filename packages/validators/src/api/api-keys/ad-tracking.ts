@@ -31,7 +31,7 @@ const META_CONTENTS_MAX = 50;
 // by the variant IDs the catalog feed lists; the value is in taka.
 export const metaBrowserEventSchema = z.object({
   event: z.enum(META_BROWSER_COPY_EVENTS),
-  eventId: z.string().regex(META_EVENT_ID),
+  eventId: z.string().max(64).regex(META_EVENT_ID),
   contents: z
     .array(
       z.object({
