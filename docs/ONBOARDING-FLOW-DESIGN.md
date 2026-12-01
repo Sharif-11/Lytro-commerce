@@ -347,6 +347,27 @@ Also from the review: the install row goes right after শপটা দেখু
 the confirm sheet's "won't come back" line is dropped; a sample ordered in the preview says nothing about being a
 sample: the normal order-placed screen, nothing saved.
 
+### 7.3a The samples as built (PR B, 2026-12-01)
+
+- **Data:** one platform catalogue, `packages/validators/src/common/sample-products.ts`: a clothing set, a cosmetics set
+  and a mixed set (the sketch's six products each). A type with no set of its own yet (shoes and bags, electronics,
+  mobiles, grocery, food, books, pharmacy, home décor), a skipped type and "other" show the mixed set until the owner
+  adds photos for theirs (KNOWN-GAPS §154). Photos are served from the storefront's own files
+  (`apps/storefront/public/samples/`), so a release carries them with no upload step.
+- **Who gets them:** `control.tenants.sample_products` (migration 0159): `shown` for every shop made from this release
+  on (sign-up and the console's created shops), `removed` after স্যাম্পল প্রোডাক্ট সরান, null for every older shop.
+- **The preview:** শপটা দেখুন asks the server for a link good for 10 minutes, tied to the dashboard session; the shop's
+  own host trades it for an http-only cookie (`preview-lytro-shopper`, a day), and the server checks on every request
+  that the token is that shop's, its session still signed in and its person still one of the shop's. Preview answers
+  are `Cache-Control: private, no-store` and noindex, skip the storefront's page cache and Cloudflare's edge (the
+  cookie rides the edge's `lytro-shopper=` rule), are never kept by the service worker, and load no Meta Pixel.
+- **The seller's own products come first**, then the samples; a sample category with the same name as one of theirs is
+  hidden, and its samples stay in the general lists. Search in the preview finds samples too. A sample's link outside
+  the preview is a missing product.
+- **Ordering:** the server prices samples by the order's own rules; an order of samples alone answers like a real one
+  and saves nothing, and the browser keeps it an hour (an http-only cookie) for its order-placed and tracking pages.
+  The same per-minute order limits apply first.
+
 ### 7.4 Product edit and the product page (owner, 2026-11-30)
 
 Add and edit both open the short form; edit is the same card filled, with what the card cannot hold in আরও সেটিংস

@@ -2750,3 +2750,19 @@ The tutorial videos were built in one PR on the owner's approval ("all point agr
    to its name any more, so no one is served it.
 5. **Watched marks and hidden screens are not in the shop's data export**: they are each person's own viewing marks,
    not the shop's records.
+
+## 154. `ONBOARDING-FLOW-DESIGN §7.2`: what the seller-only sample products leave open — found 2026-12-01, open
+
+The sample products were built as one platform catalogue drawn into the seller's preview (PR B, §7.3a). What they
+leave:
+
+1. **Only clothing and cosmetics have sets of their own.** Shoes and bags, electronics, mobiles and gadgets, grocery,
+   food and bakery, books and stationery, pharmacy and home décor show the mixed set (clothing and cosmetics together)
+   until the owner collects photos for them (§7.3, answer 6). Adding a set is a data-only change.
+2. **The photos are borrowed from bonikai.shop** by the owner's choice; `docs/brand/sample-photos/onboarding-samples/
+   SOURCES.md` names each one's page so any can be swapped.
+3. **The preview's hero and banners** are the shop's own starting design filled by the samples (an on-sale sample's
+   name and price, the theme's offer lines), not the sketch's invented lines ("উৎসবের নতুন পোশাক").
+4. **A sample order's pages last an hour** in the browser that placed it; after that its tracking link says the order
+   is not found, as nothing was ever saved.
+5. **The preview ends when its dashboard session does** (sign-out, expiry) or after a day; শপটা দেখুন starts a new one.
