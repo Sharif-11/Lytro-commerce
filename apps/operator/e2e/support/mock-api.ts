@@ -1,4 +1,9 @@
 import type { Page, Route } from '@playwright/test';
+import {
+  createdShopsAnswer,
+  drawnCreatedShops,
+  type CreatedShopsMockState,
+} from './created-shops-mock';
 import { ChatFeatureMode } from '@lytronix/validators';
 import { chatAnswer, type ChatMockState } from './chat-mock';
 import {
@@ -95,6 +100,8 @@ export interface ConsoleState
   chats?: ChatMockState;
   /** §10h: the tutorial videos, as the sketch draws them unless a test gives others. */
   tutorials?: TutorialsMockState;
+  /** OPERATOR-CREATED-SHOPS-PLAN: the shops Lytro created, as the sketch draws them unless a test gives others. */
+  createdShops?: CreatedShopsMockState;
   /** Whether the browser starts signed in. */
   signedIn?: boolean;
   /** Whether the account has confirmed its authenticator; otherwise a first sign-in enrols. */
@@ -552,6 +559,7 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
   const state: Required<ConsoleState> = {
     language: 'en',
     tutorials: drawnConsoleTutorials(),
+    createdShops: drawnCreatedShops(),
     chats: given.chats ?? {
       inbox: [],
       messages: [],
@@ -620,6 +628,7 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
   state.manualEntries = structuredClone(state.manualEntries);
   state.walletTypes = structuredClone(state.walletTypes);
   state.tutorials = structuredClone(state.tutorials);
+  state.createdShops = structuredClone(state.createdShops);
   state.differences = structuredClone(state.differences);
   state.settings = structuredClone(state.settings);
   state.payments = withShots(state.payments);
@@ -681,6 +690,10 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
     // §10h: the tutorial videos.
     const tutorialSaid = tutorialsAnswer(state.tutorials, method, path, body);
     if (tutorialSaid !== undefined) return ok(tutorialSaid);
+    // OPERATOR-CREATED-SHOPS-PLAN: the shops Lytro created; any other shop is not one.
+    const created = createdShopsAnswer(state.createdShops, method, path, body);
+    if (created && 'refused' in created) return refused(...created.refused);
+    if (created) return ok(created.data);
     if (path === '/auth/operator/me') {
       await state.holdMe;
       if (state.meFails !== null) return refused(state.meFails, 'service_unavailable', '');

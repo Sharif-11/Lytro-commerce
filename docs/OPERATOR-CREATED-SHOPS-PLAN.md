@@ -1,6 +1,6 @@
 # Shops Lytro creates for a seller: the plan
 
-Status: **plan and sketch.** The scope (CS-5) and the safeguards (CS-9, CS-10) are decided; the sketch awaits the owner's approval. No code yet.
+Status: **built** (branch `feat/operator-created-shops`, one PR with this plan and the sketch). Every decision below is the owner's; §10 says how it was built and what differs.
 Sketch screens: `cs-*` in `docs/brand/lytro-operator.html` (the console), `docs/brand/lytro-dashboard.html` (setup mode
 and the seller's first sign-in) and `docs/brand/lytro-storefront-builder.html` (orders paused). Pictures:
 `Desktop/Lytro screenshots/operator-created-shops/`.
@@ -18,7 +18,7 @@ seller the finished shop, and, once they agree, hands them the sign-in.
 
 ## 2. Decisions
 
-The owner's words are quoted; anything else is **recommended, awaiting the owner** (§9).
+The owner's words are quoted. The six recommendations left open in §9 were all accepted (the owner, 2026-11-30: "all suggestion are ok").
 
 | ID | Decision |
 |---|---|
@@ -29,11 +29,11 @@ The owner's words are quoted; anything else is **recommended, awaiting the owner
 | CS-5 | **What setup mode may do. Decided** (the owner, 2026-11-30: "your recommendation about my scope is right"): everything the dashboard offers **except** these, which the server refuses: the balance, top-up, billing and buying a plan; the team and staff, the password and the phone; API keys and the domain; and **wallet and account numbers and courier keys**. The seller enters their own money destinations and keys: a wrong number typed by Lytro could send a seller's money elsewhere. A refused control says "এটা শপের মালিক নিজে দেবেন". |
 | CS-6 | **Setup mode ends at the seller's first sign-in.** From then the shop is theirs and Lytro's access ends at once, including any setup session open at that moment. Later help would be the seller-approved support view (ADM-05), which is not in this slice. |
 | CS-7 | **Hand-over.** The shop page's "হস্তান্তর" sheet **makes the seller's temporary password at that moment** (shown only there, with Copy) together with a ready Bangla message holding the dashboard address, the phone and the password, to send on WhatsApp or Messenger. Lytro sends nothing itself. The seller can also sign in by a code sent to the page's phone instead. A new temporary password can be made from the same sheet, and only until the seller's first sign-in. |
-| CS-8 | **The seller's first sign-in.** *Recommended:* (1) "Lytro আপনার জন্য এই শপ সাজিয়েছে": what is ready, and what only the owner can add; (2) **accept the terms and the privacy policy**, recorded on the account exactly as sign-up records them (version and time), since this person never saw sign-up; (3) **set their own password** through the existing `must_set_password` (the temporary password stops working). A first sign-in by code also verifies the phone. |
+| CS-8 | **The seller's first sign-in. Decided** (the owner, 2026-11-30: "all suggestion are ok"): (1) "Lytro আপনার জন্য এই শপ সাজিয়েছে": what is ready, and what only the owner can add; (2) **accept the terms and the privacy policy**, recorded on the account exactly as sign-up records them (version and time), since this person never saw sign-up; (3) **set their own password** through the existing `must_set_password` (the temporary password stops working). A first sign-in by code also verifies the phone. |
 | CS-9 | **Safeguard: hidden from search** (noindex) until the seller's first sign-in. **Decided** (the owner, 2026-11-30: "yes"): on by default, a switch on the create form the operator can turn off for one shop. |
 | CS-10 | **Safeguard: orders paused** until the seller's first sign-in, so no real order arrives that nobody answers. The order form and the cart's checkout say "শিগগিরই অর্ডার নেওয়া শুরু হবে" (the storefront's unused `ordering_soon` line); browsing, the landing link and sharing all work. Nothing like this exists today: the only switch is the whole storefront on or off, and with it off the landing link still takes orders. The server's public order route refuses too. **Decided** (the owner, 2026-11-30: "yes"): on by default, a switch on the create form the operator can turn off for one shop; lifts by itself at the first sign-in. |
-| CS-11 | **The list.** The console's "Lytro-র তৈরি শপ" shows each shop's seller-signed-in (yes or no), days since creation, link opens, orders paused, and "শপ সাজান", "হস্তান্তর", "মুছে ফেলুন". *Recommended:* no automatic deletion; delete by hand. |
-| CS-12 | **The plan's period** starts at the seller's first sign-in, not at creation, so the seller gets the whole Pilot period. *Recommended.* |
+| CS-11 | **The list.** The console's "Lytro-র তৈরি শপ" shows each shop's seller-signed-in (yes or no), days since creation, link opens, orders paused, and "শপ সাজান", "হস্তান্তর", "মুছে ফেলুন". **Decided** (the owner, 2026-11-30: "all suggestion are ok"): no automatic deletion; delete by hand. |
+| CS-12 | **The plan's period** starts at the seller's first sign-in, not at creation, so the seller gets the whole Pilot period. **Decided** (the owner, 2026-11-30: "all suggestion are ok"). |
 
 ## 3. How it fits what exists
 
@@ -71,7 +71,7 @@ The owner's words are quoted; anything else is **recommended, awaiting the owner
 | SMS at creation | None. The new-order SMS and every other owner SMS reach the page's phone only from the first sign-in; orders are paused until then anyway (CS-10). |
 | Plan limits | Products Lytro adds count toward the plan's limits like any owner's. |
 | Media | Photos count toward the shop's storage like any upload. |
-| Pay-as-you-go fees | Fair use is off today. If on, products added before the first sign-in are not charged (*recommended*). |
+| Pay-as-you-go fees | **Decided** (the owner, 2026-11-30: "all suggestion are ok"): none for products Lytro adds before hand-over. As built this holds by construction: a created shop is always on a plan (Pilot by default), never pay-as-you-go, so no per-product fee applies. |
 | The temporary password is forgotten or leaks | A new one from the hand-over sheet; the old one stops at once. Only before the first sign-in. |
 | A shopper finds the link before hand-over | Browsing works; ordering says "শিগগিরই অর্ডার নেওয়া শুরু হবে"; search engines don't index it (CS-9, CS-10). |
 | The seller signs in on two phones on day one | The first to finish the steps sets the password; the other is asked to sign in again. |
@@ -81,7 +81,7 @@ The owner's words are quoted; anything else is **recommended, awaiting the owner
 
 - **A third session type** for setup mode: its own cookie, never the seller's and never the console's; bound to one
   shop and one operator; created only by the one-time link (60 seconds, burned on first use) from a console session
-  with two-factor sign-in (ADM-01) and the support permission; it ends at its time limit (*recommended: 8 hours*), at
+  with two-factor sign-in (ADM-01) and the support permission; it ends at its time limit (**8 hours, decided** (the owner, 2026-11-30: "all suggestion are ok")), at
   the seller's first sign-in, or when the operator leaves.
 - **Scope on the server:** CS-5's refusals are an allow-list check on every route, not only hidden buttons.
 - **CSRF** with the session's own token, so it never overwrites a seller's token on a shared browser.
@@ -132,11 +132,49 @@ public contact number, and deletes it if the business does not want it.
 
 ## 9. Open questions for the owner
 
-Answered: the scope (CS-5, "your recommendation about my scope is right") and the safeguards (CS-9, CS-10, "yes"). Still open:
+All answered. The scope (CS-5, "your recommendation about my scope is right"), the safeguards (CS-9, CS-10, "yes"),
+and the six below (the owner, 2026-11-30: "all suggestion are ok"):
 
-1. **Deleting** by hand only (CS-11), no automatic deletion? *Recommended: yes.*
-2. **The first sign-in's steps** (CS-8): welcome, then terms, then their own password? *Recommended: yes.*
-3. **The plan's period** starting at the first sign-in (CS-12)? *Recommended: yes.*
-4. **Pay-as-you-go fees** for products added before hand-over: none? *Recommended: none.*
-5. **A setup session's length** (§5): 8 hours, then "শপ সাজান" again? *Recommended: yes.*
-6. **Phase 2 bulk photo import:** build it right after? *Recommended: yes, if setting up the first shops is slow.*
+1. **Deleting** by hand only (CS-11), no automatic deletion. **Decided: yes.**
+2. **The first sign-in's steps** (CS-8): welcome, then terms, then their own password. **Decided: yes.**
+3. **The plan's period** starts at the first sign-in (CS-12). **Decided: yes.**
+4. **Pay-as-you-go fees** for products added before hand-over: none. **Decided: none.**
+5. **A setup session's length** (§5): 8 hours, then "শপ সাজান" again. **Decided: yes.**
+6. **Phase 2 bulk photo import:** later, its own PR; not in this one. **Decided: later** (`cs-bulk-later` stays marked later).
+
+## 10. As built
+
+- **Data (migration 0157, expand-only):** `control.operator_created_shops` (one row per created shop: who made it, the
+  plan and its length, the two safeguards, `seller_signed_in_at`, `handed_over_at`, `link_opens`),
+  `control.setup_links` (one-time, 60 seconds, hashed) and a nullable `control.sessions.setup_operator_id`. No enum the
+  live release reads gains a value; the new audit actions are text columns.
+- **Setup session:** a session row with `setup_operator_id`, on its own cookie (`lytronix_setup`) and its own CSRF token
+  in the dashboard, so a person's own sign-in on the same browser is untouched. It acts as the owner. Every activity
+  entry it writes is recorded as `platform_support` with the operator's id; opening it is in both audit logs.
+- **Refusals (CS-5):** `@SetupRefused()` on the balance, billing, add-ons, plans, API keys, domain, staff, roles, payment
+  methods, couriers, sign-in methods and the password routes. Reads stay open; a write is refused with 403 `forbidden`
+  and `details.setup: true` ("এটা শপের মালিক নিজে দেবেন।"). The dashboard shows the locked state on the wallet/bank
+  account sheets and the courier keys sheet.
+- **The link:** the console's "শপ সাজান" opens `app.lytro.app/auth/setup?code=…` in a new tab (under the reserved `auth`
+  path, so no new reserved slug); it lands on Products.
+- **First sign-in (CS-6 to CS-8, CS-12):** in the one place every sign-in passes (`SignedInSession.open`), for the owner
+  of a created shop whose seller has not signed in: the safeguards lift, every setup session ends, the temporary
+  password is wiped, the plan's period starts (its length from creation), the shop's pages are purged from the edge
+  cache, and the session must set a password with the terms. This holds for a password sign-in and a code sign-in
+  alike, so it works with today's flow and with the optional-password onboarding work.
+- **Safeguards (CS-9, CS-10):** `GET /v1/shop` says `ordersPaused`, `hiddenFromSearch` and `countsOpens`; the public
+  order route refuses with `tenant_offline` and `details.ordersPaused` meanwhile. The storefront shows "শিগগিরই অর্ডার
+  নেওয়া শুরু হবে" in place of the order form (product page, landing link) and the checkout, with no order bar, and the
+  pages say noindex. The storefront keeps the shop's details up to a minute, so orders may read as paused for up to a
+  minute after the first sign-in; the server already takes them.
+- **Link opens (CS-11):** a visit counts once per browser session through `POST /v1/shop/opened`, only while the shop
+  waits for its seller.
+- **Delete:** the existing ADM-13 deletion on the shop page; the list's Delete opens it there.
+
+**Differs from the plan, or not built in this PR:**
+- §4's dedicated words for an expired setup session and for a seller who signed in mid-setup: the session simply ends
+  (401), and the setup tab goes to sign-in.
+- §5's "ফোন এখনো যাচাই হয়নি" label in the console, and route-specific rate limits on creation, links and hand-over.
+- The welcome (CS-8) shows the shop's newest five product photos and its counts, not a per-product summary.
+- The first sign-in's password step shows the three password rules as they are typed (as every password screen does);
+  the sketch leaves them out.
