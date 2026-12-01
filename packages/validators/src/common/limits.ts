@@ -287,6 +287,8 @@ export const PAYMENT_STAFF_TOLD_MINUTES = 5;
 // call, when the operator has set no figures of their own.
 export const LISTENER_OFFLINE_MINUTES = 30;
 export const LISTENER_MIN_APP_VERSION = '1.0.0';
+// SELLER-APP-PLAN SA-16: the oldest seller app version served when the operator has set none.
+export const SELLER_APP_MIN_VERSION = '1.0.0';
 // TVR-04 (Slice 5.3, agreed 2026-10-31): a new shop's verified online payments a day, and for how many days it is new,
 // when the operator has set no figures of their own.
 export const NEW_SHOP_PAYMENT_CAP_AMOUNT = 20_000;

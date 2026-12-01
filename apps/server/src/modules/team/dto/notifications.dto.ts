@@ -5,6 +5,8 @@ import {
   notificationPreferencesSchema,
   notificationsQuerySchema,
   notificationsReadSchema,
+  phonePushSubscriptionSchema,
+  phonePushTargetSchema,
   pushSubscriptionSchema,
   pushUnsubscribeSchema,
   dateField,
@@ -16,6 +18,9 @@ export class NotificationsReadDto extends createZodDto(notificationsReadSchema) 
 export class NotificationPreferencesDto extends createZodDto(notificationPreferencesSchema) {}
 export class PushSubscriptionDto extends createZodDto(pushSubscriptionSchema) {}
 export class PushUnsubscribeDto extends createZodDto(pushUnsubscribeSchema) {}
+// SELLER-APP-PLAN SA-8: the seller app's own kind, through the same routes.
+export class PhonePushSubscriptionDto extends createZodDto(phonePushSubscriptionSchema) {}
+export class PhonePushTargetDto extends createZodDto(phonePushTargetSchema) {}
 
 const notificationViewSchema = z.object({
   id: z.string(),

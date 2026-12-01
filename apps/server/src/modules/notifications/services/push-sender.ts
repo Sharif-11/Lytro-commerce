@@ -2,7 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { NotificationKind, type Language } from '@lytronix/validators';
 import { inLanguage } from '../../../common/i18n/bilingual';
 import { PUSH_TEST_TEXT } from '../notification-words';
+import type { Transaction } from '@lytronix/db';
 import type { NotificationStore } from '../ports/notification-store';
+import type { PhonePushProvider } from '../ports/phone-push-provider';
 import type {
   PushMessage,
   PushOptions,
@@ -10,7 +12,12 @@ import type {
   PushProvider,
   PushTarget,
 } from '../ports/push-provider';
-import { NOTIFICATION_STORE, NOTIFICATIONS_CLOCK, PUSH_PROVIDER } from '../tokens';
+import {
+  NOTIFICATION_STORE,
+  NOTIFICATIONS_CLOCK,
+  PHONE_PUSH_PROVIDER,
+  PUSH_PROVIDER,
+} from '../tokens';
 import type { NotificationPushJob } from './notifications';
 
 /** A subscription that failed this many pushes in a row is given up on and deleted. */
@@ -30,11 +37,21 @@ export interface PushResult {
   failed: number;
 }
 
+/** One place a push goes -- a browser or a phone -- and what is written down after each answer. */
+interface PushPlace {
+  failures: number;
+  send(): Promise<PushOutcome>;
+  pushed(tx: Transaction, at: Date): Promise<void>;
+  failed(tx: Transaction): Promise<void>;
+  remove(tx: Transaction): Promise<void>;
+}
+
 /**
  * NTF-02 (Phase 7 Slice 7.3): pushes one notification to every browser its person subscribed, in the language they chose
  * (Bangla until they choose). A browser the push service says is gone is deleted. A push that fails is counted against
  * its browser and not tried again: the bell already has the notice, and trying again could push it twice to the
- * browsers that took it.
+ * browsers that took it. SELLER-APP-PLAN SA-8 (Slice SA.1): and to every phone the person's seller app is signed in on,
+ * through Firebase, by the same rules -- while Lytro has a Firebase key.
  */
 @Injectable()
 export class PushSender {
@@ -43,6 +60,7 @@ export class PushSender {
   constructor(
     @Inject(NOTIFICATION_STORE) private readonly store: NotificationStore,
     @Inject(PUSH_PROVIDER) private readonly provider: PushProvider,
+    @Inject(PHONE_PUSH_PROVIDER) private readonly phones: PhonePushProvider,
     @Inject(NOTIFICATIONS_CLOCK) private readonly clock: () => Date,
   ) {}
 
@@ -68,6 +86,9 @@ export class PushSender {
         // NTF-02: its own, so a second new order doesn't silently replace the first on the phone.
         tag: notification.id,
         id: notification.id,
+        // SA-31: what was ordered, beside the words; SA-8: the kind the seller app files it under.
+        image: notification.imageUrl,
+        kind: notification.kind,
       },
       options: {
         urgency: URGENT.has(notification.kind) ? 'high' : 'normal',
@@ -109,42 +130,64 @@ export class PushSender {
     userId: string,
     push: { message: PushMessage; options: PushOptions },
   ): Promise<PushResult> {
+    const result: PushResult = { sent: 0, gone: 0, failed: 0 };
     const subscriptions = await this.store.run(tenantId, (tx) =>
       this.store.subscriptionsOf(tx, tenantId, userId),
     );
-    const result: PushResult = { sent: 0, gone: 0, failed: 0 };
     for (const subscription of subscriptions) {
       const target: PushTarget = {
         endpoint: subscription.endpoint,
         p256dh: subscription.p256dh,
         auth: subscription.auth,
       };
-      let answer: PushOutcome | null;
-      try {
-        answer = await this.provider.send(target, push.message, push.options);
-      } catch (error) {
-        this.logger.warn(`a push could not be sent: ${(error as Error).message}`);
-        answer = null;
-      }
-      // The push service having a bad moment says nothing about this browser, so it counts for nothing against it.
-      if (answer !== null) {
-        const heard = answer;
-        await this.store.run(tenantId, async (tx) => {
-          if (heard === 'sent') {
-            await this.store.markPushed(tx, tenantId, subscription.id, this.clock());
-          } else if (
-            heard === 'gone' ||
-            subscription.failures + 1 >= PUSH_FAILURES_BEFORE_REMOVAL
-          ) {
-            await this.store.removeSubscriptionById(tx, tenantId, subscription.id);
-          } else {
-            await this.store.markPushFailure(tx, tenantId, subscription.id);
-          }
-        });
-      }
-      result[answer === 'sent' || answer === 'gone' ? answer : 'failed'] += 1;
+      await this.deliver(tenantId, result, {
+        failures: subscription.failures,
+        send: () => this.provider.send(target, push.message, push.options),
+        pushed: (tx, at) => this.store.markPushed(tx, tenantId, subscription.id, at),
+        failed: (tx) => this.store.markPushFailure(tx, tenantId, subscription.id),
+        remove: (tx) => this.store.removeSubscriptionById(tx, tenantId, subscription.id),
+      });
+    }
+    // SA-8: no Firebase key yet, so the phones' tokens wait.
+    if (!this.phones.enabled) return result;
+    const phones = await this.store.run(tenantId, (tx) =>
+      this.store.phonesOf(tx, tenantId, userId),
+    );
+    for (const phone of phones) {
+      await this.deliver(tenantId, result, {
+        failures: phone.failures,
+        send: () => this.phones.send(phone.token, push.message, push.options),
+        pushed: (tx, at) => this.store.markPhonePushed(tx, phone.id, at),
+        failed: (tx) => this.store.markPhoneFailure(tx, phone.id),
+        remove: (tx) => this.store.removePhoneById(tx, phone.id),
+      });
     }
     return result;
+  }
+
+  /** One push to one browser or phone, and what its answer says of it. */
+  private async deliver(tenantId: string, result: PushResult, place: PushPlace): Promise<void> {
+    let answer: PushOutcome | null;
+    try {
+      answer = await place.send();
+    } catch (error) {
+      this.logger.warn(`a push could not be sent: ${(error as Error).message}`);
+      answer = null;
+    }
+    // The push service having a bad moment says nothing about this browser, so it counts for nothing against it.
+    if (answer !== null) {
+      const heard = answer;
+      await this.store.run(tenantId, async (tx) => {
+        if (heard === 'sent') {
+          await place.pushed(tx, this.clock());
+        } else if (heard === 'gone' || place.failures + 1 >= PUSH_FAILURES_BEFORE_REMOVAL) {
+          await place.remove(tx);
+        } else {
+          await place.failed(tx);
+        }
+      });
+    }
+    result[answer === 'sent' || answer === 'gone' ? answer : 'failed'] += 1;
   }
 
   /** The dashboard's path for the notice, inside the shop: `/<slug>/orders/<id>`, or the shop's home. */

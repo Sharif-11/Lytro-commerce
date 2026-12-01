@@ -1,11 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   NotificationRepository,
+  PhonePushTokenRepository,
   PushSubscriptionRepository,
   TenantRepository,
   TransactionRunner,
   type NewNotification,
+  type NewPhonePushToken,
   type NewPushSubscription,
+  type PhonePushTarget,
   type NotificationRecipient,
   type SelectNotification,
   type SelectPushSubscription,
@@ -23,6 +26,7 @@ export class DrizzleNotificationStore implements NotificationStore {
     @Inject(TransactionRunner) private readonly transactions: TransactionRunner,
     @Inject(NotificationRepository) private readonly notifications: NotificationRepository,
     @Inject(PushSubscriptionRepository) private readonly subscriptions: PushSubscriptionRepository,
+    @Inject(PhonePushTokenRepository) private readonly phones: PhonePushTokenRepository,
     @Inject(TenantRepository) private readonly tenants: TenantRepository,
   ) {}
 
@@ -153,5 +157,33 @@ export class DrizzleNotificationStore implements NotificationStore {
 
   markPushFailure(tx: Transaction, tenantId: string, id: string): Promise<void> {
     return this.subscriptions.markFailure(tx, tenantId, id);
+  }
+
+  upsertPhone(tx: Transaction, row: NewPhonePushToken): Promise<void> {
+    return this.phones.upsert(tx, row);
+  }
+
+  holdsPhone(tx: Transaction, token: string, subscriberId: string): Promise<boolean> {
+    return this.phones.holds(tx, token, subscriberId);
+  }
+
+  removePhone(tx: Transaction, token: string, subscriberId: string): Promise<boolean> {
+    return this.phones.remove(tx, token, subscriberId);
+  }
+
+  phonesOf(tx: Transaction, tenantId: string, userId: string): Promise<PhonePushTarget[]> {
+    return this.phones.listForUser(tx, tenantId, userId);
+  }
+
+  removePhoneById(tx: Transaction, id: string): Promise<void> {
+    return this.phones.removeById(tx, id);
+  }
+
+  markPhonePushed(tx: Transaction, id: string, at: Date): Promise<void> {
+    return this.phones.markPushed(tx, id, at);
+  }
+
+  markPhoneFailure(tx: Transaction, id: string): Promise<void> {
+    return this.phones.markFailure(tx, id);
   }
 }

@@ -96,6 +96,11 @@ const envSchema = z.object({
     .string()
     .regex(/^(mailto:|https:\/\/)/)
     .default('mailto:no-reply@mail.lytro.app'),
+  // SELLER-APP-PLAN SA-8 (Slice SA.1): the seller app's push, through Firebase Cloud Messaging, signed with Lytro's
+  // Firebase service account -- its JSON key file, base64 on one line, which deploy/scripts/firebase-key.sh writes into
+  // firebase.env. Never logged, and only a code is said when it can't be used. Optional everywhere: without it the
+  // phones' push is off and the browsers' goes on as before. Pushes follow PUSH_FORCE_REAL and the mode as web push does.
+  FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().max(20_000).optional(),
   PUSH_FORCE_REAL: z
     .enum(['true', 'false'])
     .default('false')

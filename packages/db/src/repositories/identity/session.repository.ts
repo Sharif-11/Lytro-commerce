@@ -2,6 +2,7 @@ import { and, eq, gt, isNotNull, isNull, max, ne } from 'drizzle-orm';
 import type { Executor } from '../../transactions';
 import { SignInMethod } from '@lytronix/validators';
 import { sessions } from '../../schema';
+import { PhonePushTokenRepository } from '../notifications/phone-push-token.repository';
 
 // D1, SEC-07: server-side session rows. Only hashes are stored. Each method takes an executor, so it runs on the
 // pool or inside a transaction.
@@ -31,6 +32,9 @@ export interface LastSignInRow {
 }
 
 export class SessionRepository {
+  // SELLER-APP-PLAN SA-8: a session that ends takes the seller app's push token on its phone with it.
+  private readonly phones = new PhonePushTokenRepository();
+
   /**
    * ADM-03, D8-27: each account's latest session in the shop. Sessions are revoked, never deleted, so this reaches back
    * to the shop's first. By account, since a staff member's code sign-in opens a session with no staff user on it.
@@ -92,18 +96,28 @@ export class SessionRepository {
   }
 
   async revoke(db: Executor, sessionId: string, at: Date): Promise<void> {
-    await db
+    const rows = await db
       .update(sessions)
       .set({ revokedAt: at })
-      .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+      .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    await this.phones.removeForSessions(
+      db,
+      rows.map((row) => row.id),
+    );
   }
 
   /** ADM-04, D8-5: ends every live session of an account, wherever it signed in. */
   async revokeAllForSubscriber(db: Executor, subscriberId: string, at: Date): Promise<void> {
-    await db
+    const rows = await db
       .update(sessions)
       .set({ revokedAt: at })
-      .where(and(eq(sessions.subscriberId, subscriberId), isNull(sessions.revokedAt)));
+      .where(and(eq(sessions.subscriberId, subscriberId), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    await this.phones.removeForSessions(
+      db,
+      rows.map((row) => row.id),
+    );
   }
 
   /** CS-6: ends every live Lytro setup session in a shop, at the seller's first sign-in. */
@@ -122,10 +136,15 @@ export class SessionRepository {
 
   /** Ends every live session of a staff user at once (STF-05). */
   async revokeAllForUser(db: Executor, userId: string, at: Date): Promise<void> {
-    await db
+    const rows = await db
       .update(sessions)
       .set({ revokedAt: at })
-      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    await this.phones.removeForSessions(
+      db,
+      rows.map((row) => row.id),
+    );
   }
 
   /** Ends every other live session of a subscriber (password change, forgot-password). */
@@ -147,6 +166,10 @@ export class SessionRepository {
         ),
       )
       .returning({ id: sessions.id });
+    await this.phones.removeForSessions(
+      db,
+      rows.map((row) => row.id),
+    );
     return rows.length;
   }
 }

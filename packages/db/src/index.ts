@@ -97,6 +97,11 @@ export {
   type NewPushSubscription,
 } from './repositories/notifications/push-subscription.repository';
 export {
+  PhonePushTokenRepository,
+  type NewPhonePushToken,
+  type PhonePushTarget,
+} from './repositories/notifications/phone-push-token.repository';
+export {
   EssentialSmsUsageRepository,
   type NewEssentialSmsUsage,
 } from './repositories/messaging/essential-sms-usage.repository';

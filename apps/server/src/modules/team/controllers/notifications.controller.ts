@@ -13,12 +13,21 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import { Permission, type Language } from '@lytronix/validators';
+import {
+  isPhonePushBody,
+  Permission,
+  type Language,
+  type PhonePushSubscriptionInput,
+  type PhonePushTargetInput,
+  type PushSubscriptionInput,
+  type PushUnsubscribeInput,
+} from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { Dashboard } from '../../../common/decorators/dashboard';
 import { ResponseMessage } from '../../../common/decorators/response-message';
 import { headerValue } from '../../../common/http';
 import { resolveLanguage } from '../../../common/i18n/accept-language';
+import { ShapeChoicePipe } from '../../../common/pipes/shape-choice.pipe';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { DashboardGuard, type DashboardRequest } from '../../identity/guards/dashboard.guard';
 import { SessionGuard } from '../../identity/guards/session.guard';
@@ -38,6 +47,8 @@ import {
   NotificationsQueryDto,
   NotificationsReadDto,
   NotificationSwitchesDto,
+  PhonePushSubscriptionDto,
+  PhonePushTargetDto,
   PushKeyDto,
   PushSubscribedDto,
   PushSubscriptionDto,
@@ -191,15 +202,28 @@ export class PushController {
   @ResponseMessage('PushSubscribed')
   @ApiOperation({
     summary:
-      "Subscribe this browser to the person's push, as PushSubscription.toJSON() gives it (NTF-02)",
+      "Subscribe this browser to the person's push, as PushSubscription.toJSON() gives it (NTF-02); or the seller app's " +
+      'phone, as { kind: "fcm", token, appVersion } (SA-8)',
   })
   @ApiBody({ type: PushSubscriptionDto })
   @ZodResponse({ type: PushSubscribedDto })
   async subscribe(
-    @Body(new ZodValidationPipe(PushSubscriptionDto.schema)) body: PushSubscriptionDto,
+    @Body(
+      new ShapeChoicePipe(
+        isPhonePushBody,
+        PhonePushSubscriptionDto.schema,
+        PushSubscriptionDto.schema,
+      ),
+    )
+    body: PushSubscriptionInput | PhonePushSubscriptionInput,
     @Req() request: DashboardRequest,
   ): Promise<{ subscribed: boolean }> {
     const { tenantId, viewer } = await this.reader.viewer(request);
+    if ('token' in body) {
+      const session = this.phoneSessionOf(request);
+      await this.subscriptions.subscribePhone(tenantId, session, body);
+      return { subscribed: true };
+    }
     await this.subscriptions.subscribe(
       tenantId,
       viewer.userId,
@@ -213,15 +237,26 @@ export class PushController {
   @HttpCode(200)
   @ResponseMessage('Success')
   @ApiOperation({
-    summary: 'Whether this browser is subscribed for the signed-in person in this shop (NTF-02)',
+    summary:
+      'Whether this browser is subscribed for the signed-in person in this shop (NTF-02), or this phone, by its token, ' +
+      'for the signed-in person (SA-8)',
   })
   @ApiBody({ type: PushUnsubscribeDto })
   @ZodResponse({ type: PushSubscribedDto })
   async check(
-    @Body(new ZodValidationPipe(PushUnsubscribeDto.schema)) body: PushUnsubscribeDto,
+    @Body(
+      new ShapeChoicePipe(isPhonePushBody, PhonePushTargetDto.schema, PushUnsubscribeDto.schema),
+    )
+    body: PushUnsubscribeInput | PhonePushTargetInput,
     @Req() request: DashboardRequest,
   ): Promise<{ subscribed: boolean }> {
     const { tenantId, viewer } = await this.reader.viewer(request);
+    if ('token' in body) {
+      const subscriberId = this.phoneSessionOf(request).subscriberId;
+      return {
+        subscribed: await this.subscriptions.holdsPhone(tenantId, subscriberId, body.token),
+      };
+    }
     return {
       subscribed: await this.subscriptions.holds(tenantId, viewer.userId, body.endpoint),
     };
@@ -229,14 +264,24 @@ export class PushController {
 
   @Delete('subscriptions')
   @ResponseMessage('PushUnsubscribed')
-  @ApiOperation({ summary: 'Stop pushing to this browser (NTF-02)' })
+  @ApiOperation({
+    summary: 'Stop pushing to this browser (NTF-02), or to this phone by its token (SA-8)',
+  })
   @ApiBody({ type: PushUnsubscribeDto })
   @ZodResponse({ type: PushSubscribedDto })
   async unsubscribe(
-    @Body(new ZodValidationPipe(PushUnsubscribeDto.schema)) body: PushUnsubscribeDto,
+    @Body(
+      new ShapeChoicePipe(isPhonePushBody, PhonePushTargetDto.schema, PushUnsubscribeDto.schema),
+    )
+    body: PushUnsubscribeInput | PhonePushTargetInput,
     @Req() request: DashboardRequest,
   ): Promise<{ subscribed: boolean }> {
     const { tenantId, viewer } = await this.reader.viewer(request);
+    if ('token' in body) {
+      const subscriberId = this.phoneSessionOf(request).subscriberId;
+      await this.subscriptions.unsubscribePhone(tenantId, subscriberId, body.token);
+      return { subscribed: false };
+    }
     await this.subscriptions.unsubscribe(tenantId, viewer.userId, body.endpoint);
     return { subscribed: false };
   }
@@ -252,5 +297,18 @@ export class PushController {
     const { tenantId, viewer } = await this.reader.viewer(request);
     // In the language the person is reading in: they are looking at the screen that sends it.
     return this.push.test(tenantId, viewer.userId, this.reader.language(request));
+  }
+
+  /**
+   * SA-8: the session a phone's token belongs to. A Lytro setup session (CS-4) is the operator's, never the seller's
+   * phone, so it may not take one.
+   */
+  private phoneSessionOf(request: DashboardRequest): { id: string; subscriberId: string } {
+    const session = request.signedIn ?? request.session;
+    if (!session) throw new ApiError('unauthenticated', 'SignInToContinue', {});
+    if (session.setupOperatorId !== null) {
+      throw new ApiError('forbidden', 'OwnerOnlyInSetupMode', { setup: true });
+    }
+    return { id: session.id, subscriberId: session.subscriberId };
   }
 }
