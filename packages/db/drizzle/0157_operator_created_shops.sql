@@ -29,7 +29,7 @@ ALTER TABLE "control"."operator_created_shops" ADD CONSTRAINT "operator_created_
 ALTER TABLE "control"."setup_links" ADD CONSTRAINT "setup_links_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "control"."tenants"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "control"."setup_links" ADD CONSTRAINT "setup_links_operator_id_operator_accounts_id_fk" FOREIGN KEY ("operator_id") REFERENCES "control"."operator_accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "operator_created_shops_created_idx" ON "control"."operator_created_shops" USING btree ("created_at");--> statement-breakpoint
-ALTER TABLE "control"."sessions" ADD CONSTRAINT "sessions_setup_operator_id_operator_accounts_id_fk" FOREIGN KEY ("setup_operator_id") REFERENCES "control"."operator_accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "control"."sessions" ADD CONSTRAINT "sessions_setup_operator_id_operator_accounts_id_fk" FOREIGN KEY ("setup_operator_id") REFERENCES "control"."operator_accounts"("id") ON DELETE no action ON UPDATE no action NOT VALID;--> statement-breakpoint
 -- OPERATOR-CREATED-SHOPS-PLAN: the app role reads and writes the created shops and spends setup links; nothing deletes
 -- a row (a deleted shop keeps its record, a spent link stays spent).
 DO $$
