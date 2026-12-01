@@ -6,6 +6,7 @@ import { isImageFile, isVideoFile, MediaUpload, refusalOf } from '@/lib/media-up
 import { tenantSession } from '@/session/tenant-session';
 import type { MediaView } from '@/types/media';
 import type { ProductDetail } from '@/types/product';
+import { PickOrder, type Released } from './pick-order';
 
 /** A photo or the video as the editor shows it: its picture, what it stores, and a video's length. */
 export interface MediaItem {
@@ -76,11 +77,21 @@ export function useProductMedia(product: ProductDetail | null, onReady: (item: M
   const [storageFull, setStorageFull] = useState(false);
   // Every item this visit made, whether or not it was ever saved.
   const madeHere = useRef(new Set<string>());
+  // Photos picked together join in the order they were picked, not the order they finish (the owner, 2026-11-30).
+  const order = useRef(new PickOrder<MediaItem>());
 
   const change = (key: string, patch: Partial<Uploading>): void => {
     setUploads((current) =>
       current.map((each) => (each.key === key ? { ...each, ...patch } : each)),
     );
+  };
+
+  // A finished photo's tile stays until its turn, then the photo takes its place.
+  const join = (released: readonly Released<MediaItem>[]): void => {
+    for (const { key, value } of released) {
+      setUploads((current) => current.filter((each) => each.key !== key));
+      onReady(value);
+    }
   };
 
   function start(file: File, kind: MediaKind): void {
@@ -99,6 +110,7 @@ export function useProductMedia(product: ProductDetail | null, onReady: (item: M
       change(key, { stage: 'refused', reason: 'not_supported' });
       return;
     }
+    if (kind === MediaKind.Image) order.current.hold(key);
     const purpose =
       kind === MediaKind.Video ? MediaPurpose.ProductVideo : MediaPurpose.ProductImage;
     upload
@@ -116,18 +128,25 @@ export function useProductMedia(product: ProductDetail | null, onReady: (item: M
       .then((media) => {
         const item = itemOf(media);
         setItems((current) => new Map(current).set(item.id, item));
-        setUploads((current) => current.filter((each) => each.key !== key));
         void storage.refetch();
+        if (kind === MediaKind.Image) {
+          join(order.current.ready(key, item));
+          return;
+        }
+        setUploads((current) => current.filter((each) => each.key !== key));
         onReady(item);
       })
       .catch((error: unknown) => {
+        const freed = kind === MediaKind.Image ? order.current.drop(key) : [];
         if (error instanceof ApiClientError && error.code === 'plan_limit_reached') {
           // STO-03: storage is full -- the banner says so, with the ways out; the tile goes.
           setStorageFull(true);
           setUploads((current) => current.filter((each) => each.key !== key));
-          return;
+        } else {
+          change(key, { stage: 'refused', reason: refusalOf(error) });
         }
-        change(key, { stage: 'refused', reason: refusalOf(error) });
+        // A refused photo leaves no gap: those picked after it, already finished, join now.
+        join(freed);
       });
   }
 
@@ -145,6 +164,7 @@ export function useProductMedia(product: ProductDetail | null, onReady: (item: M
     },
     dismiss: (key: string) => {
       setUploads((current) => current.filter((each) => each.key !== key));
+      join(order.current.drop(key));
     },
   };
 }
