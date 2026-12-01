@@ -1,6 +1,8 @@
 import type {
   NewNotification,
+  NewPhonePushToken,
   NewPushSubscription,
+  PhonePushTarget,
   NotificationRecipient,
   SelectNotification,
   SelectPushSubscription,
@@ -82,4 +84,15 @@ export interface NotificationStore {
   removeSubscriptionById(tx: Transaction, tenantId: string, id: string): Promise<void>;
   markPushed(tx: Transaction, tenantId: string, id: string, at: Date): Promise<void>;
   markPushFailure(tx: Transaction, tenantId: string, id: string): Promise<void>;
+  /** SA-8: keeps a phone's push token for the session that sent it, moving it from whoever had it. */
+  upsertPhone(tx: Transaction, row: NewPhonePushToken): Promise<void>;
+  /** SA-8: whether a live session of this account holds the phone's token. */
+  holdsPhone(tx: Transaction, token: string, subscriberId: string): Promise<boolean>;
+  /** SA-8: forgets the phone's token, when this account's session holds it; whether it did. */
+  removePhone(tx: Transaction, token: string, subscriberId: string): Promise<boolean>;
+  /** SA-8: the phones this person in this shop is signed in on, through live sessions. */
+  phonesOf(tx: Transaction, tenantId: string, userId: string): Promise<PhonePushTarget[]>;
+  removePhoneById(tx: Transaction, id: string): Promise<void>;
+  markPhonePushed(tx: Transaction, id: string, at: Date): Promise<void>;
+  markPhoneFailure(tx: Transaction, id: string): Promise<void>;
 }

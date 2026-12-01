@@ -95,6 +95,8 @@ export class BellOrderNotifier implements OrderNotifier {
       kind: NotificationKind.OrderPlaced,
       text: orderPlacedText(notice),
       link: NOTIFICATION_LINKS.order(notice.orderId),
+      // SA-31: the photo its first item was ordered with, beside the words on the phone.
+      image: notice.photo ?? null,
     });
   }
 }

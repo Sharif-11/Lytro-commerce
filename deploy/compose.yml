@@ -23,7 +23,12 @@ x-server: &server
   image: ${REGISTRY:?}/lytro-server:${RELEASE:?}
   init: true
   restart: unless-stopped
-  env_file: ${LYTRO_HOME:-/opt/lytro}/env/server.env
+  # SA-8 (Slice SA.1): firebase.env holds Lytro's Firebase key once firebase-key.sh wrote it; until then the seller app's
+  # push is off and nothing else changes.
+  env_file:
+    - ${LYTRO_HOME:-/opt/lytro}/env/server.env
+    - path: ${LYTRO_HOME:-/opt/lytro}/env/firebase.env
+      required: false
   # SEC-10, D9-8 (Slice 9.7): the sealing key, from a file only root reads; the image's entrypoint reads it as root and
   # runs the server as `node`.
   secrets: [data_encryption_key]
@@ -45,6 +50,8 @@ x-api: &api
   env_file:
     - ${LYTRO_HOME:-/opt/lytro}/env/server.env
     - ${LYTRO_HOME:-/opt/lytro}/env/server-api.env
+    - path: ${LYTRO_HOME:-/opt/lytro}/env/firebase.env
+      required: false
   depends_on:
     postgres:
       condition: service_healthy

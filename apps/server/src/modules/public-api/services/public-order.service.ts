@@ -23,7 +23,12 @@ import { OrderPricing } from '../../orders/services/order-pricing';
 import { placedViewOf } from '../../orders/services/order-tracking';
 import { OrderService } from '../../orders/services/order.service';
 import { ORDER_NOTIFIER } from '../../orders/tokens';
-import type { OrderPaymentLink, OrderRecord, PlacedOrderView } from '../../orders/types/orders';
+import type {
+  OrderLineRecord,
+  OrderPaymentLink,
+  OrderRecord,
+  PlacedOrderView,
+} from '../../orders/types/orders';
 import { PaymentMethods } from '../../payment-methods/services/payment-methods';
 import { PaymentSessions } from '../../payment-sessions/services/payment-sessions';
 import type { JobQueue } from '../../shared/queue/ports/job-queue';
@@ -147,10 +152,16 @@ export class PublicOrderService {
       }
       await this.idempotency.completeWithin(tx, claim, 201, view);
       const short = await this.orders.shortWithin(tx, tenantId, made.order.id);
-      return { replayed: false as const, view, order: made.order, short };
+      return {
+        replayed: false as const,
+        view,
+        order: made.order,
+        short,
+        photo: photoOf(made.lines),
+      };
     });
     if (placed.replayed) return placed;
-    await this.tell(tenantId, placed.order, placed.short);
+    await this.tell(tenantId, placed.order, placed.short, placed.photo);
     return { replayed: false, order: placed.view };
   }
 
@@ -179,7 +190,12 @@ export class PublicOrderService {
   }
 
   /** ORD-20: tells the shop's staff, after the order has committed; a notice that fails never undoes the order. */
-  private async tell(tenantId: string, order: OrderRecord, short: boolean): Promise<void> {
+  private async tell(
+    tenantId: string,
+    order: OrderRecord,
+    short: boolean,
+    photo: string | null,
+  ): Promise<void> {
     try {
       // ORD-20 as amended (PF-28): a locked order's notice names no one -- its amount, district and source.
       const locked = order.access === OrderAccess.Locked;
@@ -192,9 +208,18 @@ export class PublicOrderService {
         grandTotal: order.grandTotal,
         locked: locked ? await this.lockedNotice(order) : null,
         short,
+        photo,
       });
     } catch (error) {
       this.logger.error(`could not tell ${tenantId} of order ${order.orderNumber}`, error as Error);
     }
   }
+}
+
+/** SA-31: the photo the order's first item with one was ordered with, in line order, as the order list shows first. */
+function photoOf(lines: readonly OrderLineRecord[]): string | null {
+  const first = [...lines]
+    .sort((a, b) => a.position - b.position)
+    .find((line) => line.thumbnailUrl !== null);
+  return first?.thumbnailUrl ?? null;
 }

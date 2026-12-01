@@ -83,3 +83,4 @@ export * from './control/limits';
 export * from './control/monitoring';
 export * from './control/tutorials';
 export * from './tenant/tutorials';
+export * from './control/phone-push';

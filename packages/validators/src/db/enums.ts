@@ -1053,6 +1053,9 @@ export enum PlatformSettingKey {
   // OPERATOR-CONSOLE-DESIGN §10h: the optional YouTube playlist Menu › Tutorials ends with; empty, the line is not shown.
   // Set on the console's Tutorials page, not among the other settings.
   TutorialsPlaylistUrl = 'tutorials_playlist_url',
+  // SELLER-APP-PLAN SA-16: the oldest seller app version the server still serves, as 1.2.3; an older app shows only its
+  // Update screen. GET /me carries it; with no value set, SELLER_APP_MIN_VERSION.
+  SellerAppMinVersion = 'seller_app_min_version',
 }
 
 // PYG-30: pay-as-you-go fair use, off or on.
