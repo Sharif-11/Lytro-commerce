@@ -1,4 +1,4 @@
-# আরও অর্ডার: help sellers get more orders (sketch, awaiting the owner)
+# আরও অর্ডার: help sellers get more orders (cut by the owner, built)
 
 **Purpose.** The owner, 2026-12-01:
 - "here i want to help seller brings more order anyway thats my selling point";
@@ -19,6 +19,51 @@ A seller stays with Lytro when Lytro visibly brings them orders. This plan is ON
 - MO-4 and MO-5 are the owner's own asks of the same day. Their details below are my recommendations, awaiting the owner.
 - **Dropped the same day:** the order "from an ad" chip, filter and Home card ("i think it is not a value added by lytro for seller"). No order columns are added for it.
 
+### THE CUT THAT WAS BUILT (the owner, 2026-12-01)
+
+The owner: "i need add to cart, real buyer signals, we need the order sms arrival switch on for now. other sms remain off.
+we will build app, so there is notification already", then three answers and "yes" to the event list below.
+
+**Built in this PR:**
+1. **The shop's Meta Pixel on every page of the shop** (the frame loads it, after the page is idle; never in the design
+   preview; nothing loads for a shop with no Pixel ID). Standard events, every item by the variant ID the catalog feed
+   lists, every amount in taka:
+
+   | Event | When | Also from the server (same event ID) |
+   |---|---|---|
+   | PageView | every page, and each page opened within the shop | |
+   | ViewContent | a product's page in the shop, or its landing link | |
+   | Search | a search, with the products it found (`content_type: product_group`) | |
+   | AddToCart | "কার্টে যোগ" (`contents` with each quantity) | yes |
+   | CustomizeProduct | a design, colour or size picked, once a page | |
+   | InitiateCheckout | the checkout opened, or a product's order form started (`num_items`) | yes |
+   | AddPaymentInfo | an order with an advance, on its way to the payment page | |
+   | Purchase | an order placed (an advance-paid one once its payment is verified, as before) | yes (already) |
+   | Contact | a tap on the shop's phone, WhatsApp or Messenger link | |
+   | CompleteRegistration | a shopper's account made | |
+
+   Not sent, nothing in a shop triggers them: AddToWishlist, Lead, Donate, FindLocation, Schedule, SubmitApplication,
+   StartTrial, Subscribe.
+2. **MO-2 real-buyer signals, with NO switch** (the owner's answer): `OrderConfirmed`, `OrderDelivered` (a whole delivery;
+   never for a return or a partial one), `OrderCancelled`, server only, `event_id` `<news>-<trackingId>`, at most once per
+   order and news, whenever the shop has a Conversions API token. Only an order a shopper placed while the shop sent
+   server events tells of its news; a seller's own order tells nothing. An event held in the queue past Meta's 7 days is
+   let go with the reason logged. `action_source: website`.
+3. **Matching on every shop server event:** Meta's `_fbp`/`_fbc` cookies, the shopper's address and browser, the page
+   (without its query), the shopper's own mark (`lytro-visitor`) hashed as `external_id` (the browser Pixel is given the
+   same hash), the country `bd` hashed; plus the hashed phone and district on an order's events. What an order's buyer is
+   matched by is kept with the order (`control.meta_order_matches`), 45 days.
+4. **Lytro's own events** (the owner's "yes"): a new custom event `ShopReady` -- a shop's first product a shopper can
+   order (active, a photo, a price) -- once per shop, never for a shop Lytro made for its seller; and the hashed country
+   `bd` on all of Lytro's server events.
+5. **MO-5, cut:** the "নতুন অর্ডার" SMS is **on by default** (`SMS_EVENTS`); every other SMS stays off. Shops that never
+   touched the setting get it; a shop that switched it off keeps it off. **Paid from the shop's balance, as every SMS**
+   (the owner chose this over Lytro paying on Trial/Pilot): a shop at ৳0 gets it blocked, as today, until it tops up.
+   "For now": the owner may turn the default back off once the seller app sends notifications.
+
+**Later (kept in this plan and its sketch, not built):** MO-3 the "অ্যাড রেডি?" checklist; MO-4 incomplete orders; MO-5's
+push prompt (the seller app brings notifications); orders the seller types in the dashboard sending signals.
+
 **Boundaries "by any means" keeps** (the owner's earlier rule, real signals only):
 - no fake reviews, sold counts, stock or urgency;
 - no messages to shoppers who didn't agree. The only contact is the seller's own phone call, which the checkout tells the shopper about.
@@ -28,7 +73,7 @@ A seller stays with Lytro when Lytro visibly brings them orders. This plan is ON
 - `docs/brand/lytro-storefront-builder.html`: `#mo-pp-phone`;
 - PNGs in `Desktop/Lytro screenshots/ads-ready/`.
 
-The build follows only after the owner approves the screens.
+The build followed the owner's cut above; it needs no new screens, so no sketch round.
 
 ## What exists today (read from the code, origin/main 82201b5a)
 

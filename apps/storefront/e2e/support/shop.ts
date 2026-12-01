@@ -30,6 +30,8 @@ export interface OpenShop {
     listRequests: string[];
     /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the openings counted. */
     opens: number;
+    /** MO-1: the browser events passed on for the server to copy. */
+    metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
   }>;
   /** Slice 9.10: what the server refuses from now on; none lifts every refusal. */
   refuse: (refusals: Refusal[]) => Promise<void>;
@@ -68,6 +70,7 @@ export async function openShop(
           shoppers: ShopperFixture[];
           listRequests: string[];
           opens: number;
+          metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
         };
       };
       return body.data;

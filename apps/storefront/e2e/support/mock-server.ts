@@ -59,6 +59,8 @@ interface ShopState {
   shopperRequests: number;
   /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the shop's counted openings. */
   opens?: number;
+  /** MO-1: each browser event the storefront passed on for the server to copy, with the shopper's browser headers. */
+  metaEvents?: { body: unknown; userAgent: string | null; page: string | null }[];
 }
 
 const shops = new Map<string, ShopState>();
@@ -771,6 +773,20 @@ async function publicApi(
     send(response, 200, fixture.info);
     return;
   }
+  // MO-1: a shopper's browser event for the server to copy to the shop's pixel, kept for a test to read.
+  if (path === '/v1/shop/meta-events' && request.method === 'POST') {
+    const header = (name: string): string | null => {
+      const value = request.headers[name];
+      return typeof value === 'string' ? value : null;
+    };
+    (state.metaEvents ??= []).push({
+      body: await readBody(request),
+      userAgent: header('x-lytro-shopper-ua'),
+      page: header('x-lytro-page'),
+    });
+    send(response, 200, { ok: true });
+    return;
+  }
   // CS-11: an opening of a shop Lytro created, counted as the server does (only while it counts them).
   if (path === '/v1/shop/opened' && request.method === 'POST') {
     if (fixture.info.countsOpens === true) state.opens = (state.opens ?? 0) + 1;
@@ -914,6 +930,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       shopperRequests: state?.shopperRequests ?? 0,
       shoppers: state?.fixture.shoppers ?? [],
       opens: state?.opens ?? 0,
+      metaEvents: state?.metaEvents ?? [],
     });
     return;
   }

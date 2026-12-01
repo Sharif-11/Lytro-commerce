@@ -183,6 +183,8 @@ describe('an event as Meta takes it (MKT-02, MKT-03)', () => {
         client_user_agent: 'Mozilla/5.0',
         fbp: 'fb.1.1700000000000.1234567890',
         fbc: 'fb.1.1700000000000.IwAR2abc',
+        // MO-1 (the owner, 2026-12-01): every event names the country.
+        country: [sha('bd')],
       },
     });
   });
@@ -205,7 +207,7 @@ describe('an event as Meta takes it (MKT-02, MKT-03)', () => {
       event_time: 1795400000,
       event_id: 'subscribe-shop-1',
       action_source: 'system_generated',
-      user_data: { ph: [sha('8801811111111')] },
+      user_data: { ph: [sha('8801811111111')], country: [sha('bd')] },
       custom_data: { currency: 'BDT', value: 349 },
     });
   });
@@ -258,7 +260,7 @@ describe("sending to Lytro's pixel (MKT-02, MKT-05)", () => {
         events: [
           expect.objectContaining({
             event_name: 'ShopActivated',
-            user_data: { ph: [sha('8801811111111')] },
+            user_data: { ph: [sha('8801811111111')], country: [sha('bd')] },
           }),
         ],
         options: { testEventCode: 'TEST123' },

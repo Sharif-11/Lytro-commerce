@@ -1,5 +1,6 @@
 import { ShopBusy } from '@/lib/api/storefront-api';
 import { loadShopPage, storefrontApi } from '@/lib/storefront';
+import { shopperAdHeaders } from '@/lib/meta/shopper-ad-headers';
 
 // SFT-06, LND-09, SFT-11: a shopper's order, sent by their browser to the storefront's own server, which holds the shop's
 // key and passes the shopper's address on. The server checks everything (ORD-02) and its answer comes back as it is, so
@@ -39,7 +40,14 @@ export async function POST(request: Request): Promise<Response> {
     ? { ...body, payment: { ...payment, returnUrl: `${page.shop.origin}/order/return` } }
     : body;
   try {
-    const answer = await storefrontApi.placeOrder(page.shop, page.shopper, sent, key);
+    // MO-1: what the shop's own Meta pixel matches the buyer by, kept with the order.
+    const answer = await storefrontApi.placeOrder(
+      page.shop,
+      page.shopper,
+      sent,
+      key,
+      shopperAdHeaders(request),
+    );
     return Response.json(
       { data: answer.data, code: answer.code, details: answer.details },
       { status: answer.status, headers: noStore },
