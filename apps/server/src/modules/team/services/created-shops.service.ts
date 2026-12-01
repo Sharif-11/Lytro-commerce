@@ -28,8 +28,14 @@ import { TenantService } from '../../tenancy/services/tenant.service';
 import type { CreatedShopsStore } from '../ports/created-shops-store';
 import { CREATED_SHOPS_STORE } from '../tokens';
 
-/** CS-11: one shop Lytro created, as the console lists it. */
-export interface CreatedShopView extends CreatedShopRow {
+/** CS-11: one shop Lytro created, as the console lists it; its moments as ISO strings, as every response sends them. */
+export interface CreatedShopView extends Omit<
+  CreatedShopRow,
+  'createdAt' | 'sellerSignedInAt' | 'handedOverAt'
+> {
+  createdAt: string;
+  sellerSignedInAt: string | null;
+  handedOverAt: string | null;
   productCount: number;
   shopUrl: string;
 }
@@ -246,6 +252,9 @@ export class CreatedShopsService {
   private async viewOf(tx: Transaction, row: CreatedShopRow): Promise<CreatedShopView> {
     return {
       ...row,
+      createdAt: row.createdAt.toISOString(),
+      sellerSignedInAt: row.sellerSignedInAt?.toISOString() ?? null,
+      handedOverAt: row.handedOverAt?.toISOString() ?? null,
       productCount: await this.store.productCount(tx, row.tenantId),
       shopUrl: shopOrigin(this.env, row.slug),
     };

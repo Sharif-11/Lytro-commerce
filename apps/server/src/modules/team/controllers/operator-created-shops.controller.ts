@@ -41,19 +41,13 @@ const createdShopSchema = z.object({
   planName: z.string(),
   planDays: z.number(),
   productCount: z.number(),
-  createdAt: z.date().transform((d) => d.toISOString()),
+  createdAt: z.string(),
   createdBy: z.string(),
   createdByEmail: z.string().nullable(),
   ordersPaused: z.boolean(),
   hiddenFromSearch: z.boolean(),
-  sellerSignedInAt: z
-    .date()
-    .nullable()
-    .transform((d) => d?.toISOString() ?? null),
-  handedOverAt: z
-    .date()
-    .nullable()
-    .transform((d) => d?.toISOString() ?? null),
+  sellerSignedInAt: z.string().nullable(),
+  handedOverAt: z.string().nullable(),
   linkOpens: z.number(),
 });
 class CreatedShopDto extends createZodDto(createdShopSchema) {}
