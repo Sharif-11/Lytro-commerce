@@ -120,6 +120,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   titleEn: { en: 'Title (English)', bn: 'শিরোনাম (ইংরেজি)' },
   username: { en: 'Username', bn: 'ইউজারনেম' },
   use: { en: 'Bookings leave from it', bn: 'এই স্টোর থেকেই বুকিং' },
+  // ONBOARDING-FLOW-DESIGN §7.2: the sample set a seller's preview shows, never a field anyone fills.
+  samples: { en: 'Sample products', bn: 'স্যাম্পল প্রোডাক্ট' },
   sandbox: { en: 'Test environment', bn: 'টেস্ট এনভায়রনমেন্ট' },
   variables: { en: 'Template details', bn: 'টেমপ্লেটের তথ্য' },
   way: { en: 'How you take it', bn: 'টাকা নেওয়ার উপায়' },
