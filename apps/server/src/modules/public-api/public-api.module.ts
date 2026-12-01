@@ -28,12 +28,14 @@ import { CatalogueModule } from '../catalogue/catalogue.module';
 import { FairUseModule } from '../fair-use/fair-use.module';
 import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
 import { ShoppersModule } from '../shoppers/shoppers.module';
+import { SamplesModule } from '../samples/samples.module';
 import { TenancyModule } from '../tenancy/tenancy.module';
 import { UsageWarningsModule } from '../usage-warnings/usage-warnings.module';
 import { PublicCatalogueController } from './controllers/public-catalogue.controller';
 import { PublicFeedController } from './controllers/public-feed.controller';
 import { PublicShopController } from './controllers/public-shop.controller';
 import { StorefrontCatalogueController } from './controllers/storefront-catalogue.controller';
+import { StorefrontPreviewController } from './controllers/storefront-preview.controller';
 import { CatalogFeedGuard } from './guards/catalog-feed.guard';
 import { PublicKeyGuard } from './guards/public-key.guard';
 import { AdTrackingService } from './services/ad-tracking.service';
@@ -117,11 +119,14 @@ import {
     DomainsModule,
     // Slice 4.4b: shoppers' accounts, sign-in and saved addresses.
     ShoppersModule,
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview with its sample products, priced and ordered in it.
+    SamplesModule,
   ],
   controllers: [
     PublicShopController,
     PublicCatalogueController,
     StorefrontCatalogueController,
+    StorefrontPreviewController,
     PublicFeedController,
     StorefrontContextController,
     PublicDeliveryController,

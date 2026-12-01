@@ -157,6 +157,10 @@ export class DrizzleTenantStore implements TenantStore {
     return this.tenants.setBalanceFrozen(tx, tenantId, frozen);
   }
 
+  removeSampleProducts(tx: Transaction, tenantId: string): Promise<boolean> {
+    return this.tenants.removeSampleProducts(tx, tenantId);
+  }
+
   markStorefrontActivated(tx: Transaction, tenantId: string, at: Date): Promise<boolean> {
     return this.tenants.markStorefrontActivated(tx, tenantId, at);
   }

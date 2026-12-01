@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TenantRepository, TransactionRunner, type Transaction } from '@lytronix/db';
+import { SampleProductsState } from '@lytronix/validators';
 import { UniqueViolation } from '../src/common/errors/unique-violation';
 import { DrizzleTenantStore } from '../src/database/adapters/tenancy.adapter';
 import type { DatabaseService } from '../src/database/database.service';
@@ -21,6 +22,7 @@ const SHOP = {
   featureSnapshot: {},
   periodStart: new Date('2026-10-04T00:00:00Z'),
   periodEnd: new Date('2026-11-03T00:00:00Z'),
+  sampleProducts: SampleProductsState.Shown,
 };
 
 function uniqueViolation(constraint: string): Error {

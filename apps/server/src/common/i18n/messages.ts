@@ -1839,6 +1839,17 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'This preview link has ended. Open the preview again from the editor.',
     bn: 'এই প্রিভিউ লিংকের মেয়াদ শেষ। এডিটর থেকে আবার প্রিভিউ খুলুন।',
   },
+  SamplePreviewLinkMade: { en: 'Preview ready.', bn: 'প্রিভিউ তৈরি।' },
+  SamplePreviewOpened: { en: 'Preview opened.', bn: 'প্রিভিউ খুলেছে।' },
+  SamplePreviewRead: { en: 'Preview read.', bn: 'প্রিভিউ পাওয়া গেছে।' },
+  SamplePreviewEnded: {
+    en: 'This preview has ended. Open your shop again from the dashboard.',
+    bn: 'এই প্রিভিউর মেয়াদ শেষ। ড্যাশবোর্ড থেকে আবার শপটা দেখুন।',
+  },
+  SampleProductsRemoved: {
+    en: 'The sample products are removed.',
+    bn: 'স্যাম্পল প্রোডাক্ট সরানো হয়েছে।',
+  },
   StorefrontPhotoTooNarrow: {
     en: (p) => `Choose a photo at least ${String(p.min)} px wide, so it stays sharp on a computer.`,
     bn: (p) => `অন্তত ${String(p.min)} px চওড়া ছবি দিন, যাতে কম্পিউটারেও ঝাপসা না দেখায়।`,

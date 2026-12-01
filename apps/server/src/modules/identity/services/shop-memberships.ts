@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { StaffShop } from '../../staff/ports/staff-store';
 import { StaffService } from '../../staff/services/staff.service';
 import { TenantSummaries } from '../../tenancy/services/tenant-summaries.service';
 import type { TenantSummary } from '../../tenancy/types/tenant-summary';
@@ -12,6 +13,36 @@ export interface ShopMembership {
   tenant: TenantSummary;
   /** Null when the person acts as the shop's owner; otherwise their staff row in that shop. */
   userId: string | null;
+}
+
+/**
+ * TEN-31: whether a session belongs to a shop, and as whom -- the one rule the dashboard's guard and the seller's shop
+ * preview (ONBOARDING-FLOW-DESIGN §7.2) both apply. `staffShop` is the person's staff row, read only when the
+ * session is their own sign-in to a shop they don't own.
+ */
+/** Whether working out a session's place in a shop needs the person's staff row: their own sign-in, not the owner's. */
+export function needsStaffRow(
+  session: Pick<SessionRecord, 'userId' | 'subscriberId'>,
+  tenant: Pick<TenantSummary, 'ownerSubscriberId'>,
+): boolean {
+  return !isStaffSignIn(session) && tenant.ownerSubscriberId !== session.subscriberId;
+}
+
+export function membershipIn(
+  session: Pick<SessionRecord, 'userId' | 'tenantId' | 'subscriberId'>,
+  tenant: TenantSummary,
+  staffShop: StaffShop | null,
+): ShopMembership | null {
+  if (isStaffSignIn(session)) {
+    return tenant.id === session.tenantId ? { tenant, userId: session.userId } : null;
+  }
+  // A deleted shop is still its owner's: its invoices and frozen balance stay readable (BIL-13, BAL-18), and the
+  // dashboard guard keeps it to those lapsed routes. The picker leaves it out, so the owner opens a new shop (LIF-21).
+  if (tenant.ownerSubscriberId === session.subscriberId) return { tenant, userId: null };
+  // An inactive staff row opens nothing (STF-05).
+  return staffShop?.active === true && staffShop.tenantId === tenant.id
+    ? { tenant, userId: staffShop.userId }
+    : null;
 }
 
 /** One entry of the shop picker (TEN-31). */
@@ -74,17 +105,10 @@ export class ShopMemberships {
     session: SessionRecord,
     tenant: TenantSummary,
   ): Promise<ShopMembership | null> {
-    if (isStaffSignIn(session)) {
-      return tenant.id === session.tenantId ? { tenant, userId: session.userId } : null;
-    }
-    // A deleted shop is still its owner's: its invoices and frozen balance stay readable (BIL-13, BAL-18), and the
-    // dashboard guard keeps it to those lapsed routes. The picker leaves it out, so the owner opens a new shop (LIF-21).
-    if (tenant.ownerSubscriberId === session.subscriberId) return { tenant, userId: null };
-    // An inactive staff row opens nothing (STF-05).
-    const staffShop = await this.staff.staffShopOf(session.subscriberId);
-    return staffShop?.active === true && staffShop.tenantId === tenant.id
-      ? { tenant, userId: staffShop.userId }
+    const staffShop = needsStaffRow(session, tenant)
+      ? await this.staff.staffShopOf(session.subscriberId)
       : null;
+    return membershipIn(session, tenant, staffShop);
   }
 
   private listing(tenant: TenantSummary, role: ShopListing['role']): ShopListing {

@@ -1,4 +1,4 @@
-import type { PlanLimits, TenantState } from '@lytronix/validators';
+import type { PlanLimits, SampleProductsState, TenantState } from '@lytronix/validators';
 
 /** A shop as the dashboard and the lifecycle gate see it (AUTH-22, AUTH-23). */
 export interface TenantSummary {
@@ -19,6 +19,8 @@ export interface TenantSummary {
   ownerSubscriberId: string;
   /** PST-01: the shop's main business type (a preset key), which sets new products' defaults; null until chosen. */
   businessType: string | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: its sample products in its seller's preview; null for a shop made before them. */
+  sampleProducts: SampleProductsState | null;
   /** BIL-17: whether the plan renews itself from the balance at the period's end. */
   autoRenewEnabled: boolean;
 }

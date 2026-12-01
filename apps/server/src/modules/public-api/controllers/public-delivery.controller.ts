@@ -4,17 +4,21 @@ import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
 import {
   PaymentPolicy,
+  SAMPLE_PREVIEW_HEADER,
   StockState,
   deliveryEstimateSchema,
   type DeliveryEstimateInput,
 } from '@lytronix/validators';
 import { TakesOrders } from '../../../common/decorators/public-api';
+import { headerValue } from '../../../common/http';
+import { resolveLanguage } from '../../../common/i18n/accept-language';
 import { ResponseMessage } from '../../../common/decorators/response-message';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { LocationService } from '../../delivery/services/location.service';
 import type { LocationsView } from '../../delivery/types/delivery';
 import { OrderPricing, type DeliveryEstimate } from '../../orders/services/order-pricing';
 import { taxLineSchema } from '../../team/dto/orders.dto';
+import { SamplePreviews } from '../../samples/services/sample-previews';
 import type { PublicApiRequest } from '../guards/public-key.guard';
 import { PublicApi } from './public-shop.controller';
 
@@ -72,6 +76,7 @@ export class PublicDeliveryController {
   constructor(
     @Inject(LocationService) private readonly locations: LocationService,
     @Inject(OrderPricing) private readonly pricing: OrderPricing,
+    @Inject(SamplePreviews) private readonly samples: SamplePreviews,
   ) {}
 
   @TakesOrders()
@@ -92,12 +97,23 @@ export class PublicDeliveryController {
       "These items as they stand now, and what their delivery would cost to a thana, or the range across the shop's zones before one is chosen (SFT-20, ORD-06a)",
   })
   @ZodResponse({ type: DeliveryEstimateDto })
-  estimate(
+  async estimate(
     @Body(new ZodValidationPipe(DeliveryEstimateBodyDto.schema)) body: DeliveryEstimateInput,
     @Req() request: PublicApiRequest,
   ): Promise<DeliveryEstimate> {
     const shop = request.apiShop;
     if (!shop) throw new Error('the public key guard names the shop');
-    return this.pricing.estimate(shop.row.id, body);
+    // ONBOARDING-FLOW-DESIGN §7.2: in the seller's preview its sample products are priced as any product is; anywhere
+    // else a sample's ID is a variant the shop doesn't have.
+    const set = await this.samples.samplesOf(
+      shop.row.id,
+      headerValue(request.headers[SAMPLE_PREVIEW_HEADER]) ?? null,
+    );
+    const language = resolveLanguage(headerValue(request.headers['accept-language']));
+    return this.pricing.estimate(
+      shop.row.id,
+      body,
+      set === null ? undefined : this.samples.orderable(set, body.items, language),
+    );
   }
 }

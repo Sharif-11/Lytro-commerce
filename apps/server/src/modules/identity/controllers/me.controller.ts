@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Inject, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import { LAPSED_TENANT_STATES, RateKey, TenantState } from '@lytronix/validators';
+import {
+  LAPSED_TENANT_STATES,
+  RateKey,
+  SampleProductsState,
+  TenantState,
+} from '@lytronix/validators';
 import { RateService } from '../../balance/services/rate.service';
 import { storefrontPaused } from '../../fair-use/services/fair-use-rules';
 import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
@@ -71,6 +76,8 @@ export interface MeResponse {
         brand: LiveBrand | null;
         /** Slice 13: the shop's own domain while it serves, its main address then; null for its Lytro address. */
         ownDomain: string | null;
+        /** ONBOARDING-FLOW-DESIGN §7.2: the shop still shows its seller the sample products. */
+        sampleProducts: boolean;
         /** PAYG-FAIR-USE-PLAN: fair use's switch, the shop's pause, and the prices the dashboard names. */
         fairUse: ShopFairUse;
       } & ShopStanding)
@@ -194,6 +201,8 @@ export class MeController {
               icon,
               brand,
               ownDomain: await this.domains.servingHost(tenant.id),
+              // ONBOARDING-FLOW-DESIGN §7.2: the samples card and শপটা দেখুন's preview, while the samples show.
+              sampleProducts: tenant.sampleProducts === SampleProductsState.Shown,
               fairUse: await this.fairUseOf(tenant),
               ...(await this.standingOf(tenant)),
             },
