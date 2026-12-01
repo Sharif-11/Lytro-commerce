@@ -1114,6 +1114,13 @@
       "when": 1796148194813,
       "tag": "0159_phone_push",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1796151621770,
+      "tag": "0160_sample_products",
+      "breakpoints": true
     }
   ]
 }
