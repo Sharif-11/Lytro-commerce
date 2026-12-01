@@ -428,6 +428,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
       <optgroup label="Orders beyond stock (proposal 2026-11-25)"><option value="obs-list">Orders · photo, name, phone, address, total, status; the স্টক কম chip; a courier's news and a call-back when they apply</option><option value="obs-list-short">· the স্টক কম chip on: only short orders</option><option value="obs-list-payg">· a pay-as-you-go shop: a locked order masked as today</option><option value="obs-order">Order · short: the banner, the short line, Book waits</option><option value="obs-book-blocked">· Book tapped while short (sheet)</option><option value="obs-add-stock">· Add stock from the order, where it goes (sheet)</option><option value="obs-filled">· stock added: covered, Book live (toast)</option><option value="obs-print">Orders · printing labels: a short order can not be picked</option><option value="obs-alert">The bell · a new order arrived short; stock given</option></optgroup>
       <optgroup label="Products · share link and product page (proposal 2026-11-25)"><option value="pl-share-row">Products list · a row opens the product page (pd-detail); its share icon opens the share sheet</option><option value="pl-share-sheet">· the share sheet: the landing link, Copy, Share, See the page; a design link; the shop link</option><option value="pl-share-design">· a design chosen: the link opens with it (?d=)</option><option value="pl-share-copied">· copied (toast)</option><option value="pl-share-paused">· the shop not open yet: the link still shows, with when it opens</option><option value="pl-share-wide">· on a computer</option><option value="pd-detail">Product page · one photo: stock, link, last 30 days, recent orders; Edit, Share, more</option><option value="pd-detail-designs">· several designs: the stock by design and size</option><option value="pd-made">· made to order: no stock counted</option><option value="pd-menu">· the more menu: see in the shop, duplicate, archive, delete</option><option value="pd-delete">· delete: the remove dialog as built</option><option value="pd-archived">· archived: restore or delete for good</option><option value="pd-share">· share from the product page</option><option value="pd-wide">· on a computer</option></optgroup>
       <optgroup label="The install box (proposal 2026-11-26)"><option value="app-first">First landing · Install the app (Chrome on Android)</option><option value="app-first-fb">· inside Facebook on Android: Open in Chrome</option><option value="app-first-ios">· an iPhone, in Safari: Apple's two taps</option><option value="app-first-ios-fb">· an iPhone, inside Facebook</option><option value="app-first-other">· Android before Chrome offers it, or another browser: the menu steps</option><option value="app-home">Home · the same row on top, until installed or closed</option><option value="app-home-fb">· inside Facebook</option></optgroup>
+      <optgroup label="Shops Lytro creates (sketch 2026-11-30)"><option value="cs-setup">Setup mode · Products, the bar on every screen</option><option value="cs-setup-refused">· a refused action: a bKash account number (sheet)</option><option value="cs-first">First sign-in · Lytro set this shop up for you</option><option value="cs-first-terms">· terms and your own password</option><option value="cs-first-home">· Home: the shop is yours, orders open</option><option value="cs-bulk-later">Later (phase 2) · many photos, one product card each</option></optgroup>
       <optgroup label="Live chat with Lytro (sketch 2026-11-27)"><option value="lc-home-peek">Home · the small chat button, first 5 seconds</option><option value="lc-home-gone">· after it slides away</option><option value="lc-menu">Menu · the button, always there</option><option value="lc-unread-any">Any screen (orders) · Lytro replied: the button with a count and a sound</option><option value="lc-chat">The chat · names in two colours, a photo, a deleted photo, 7 days</option><option value="lc-offhours">· outside hours: when we answer, and WhatsApp</option><option value="lc-busy">· 10 minutes unanswered: the busy line</option><option value="lc-ai">· an AI answer, labelled, and Talk to a person</option><option value="lc-chat-desktop">· on a computer: the side panel (switch to Computer)</option><option value="lc-sound">Notifications · chat sound beside the bell's</option></optgroup>
       <optgroup label="In-app tutorial videos (sketch 2026-11-27)"><option value="tv-products-empty">Products · no products yet: the row for part 3 (adding a product)</option><option value="tv-products">· with products</option><option value="tv-quick-add">Quick add · the row for part 3</option><option value="tv-categories">Categories · the row for part 2</option><option value="tv-shopdetails">Shop details · part 1 on top, part 4 in the shop link card</option><option value="tv-delivery">Delivery · the row for part 1</option><option value="tv-share-sheet">Share sheet · part 4 inside it</option><option value="tv-meta">Ads and feed · one card, parts 5 and 6a (6b hidden until set)</option><option value="tv-couriers">Couriers · the row for part 7</option><option value="tv-dismissed">· Don’t show again (toast)</option><option value="tv-player">The player · full screen, 9:16, inside the app</option><option value="tv-player-end">· at the end: watch again, next video</option><option value="tv-menu">Menu · the Tutorials row</option><option value="tv-list">Menu › Tutorials · the series in order</option></optgroup><optgroup label="Home · the first four videos for a new seller (sketch 2026-11-27)"><option value="tv-first-landing">First landing (quick add) · install row, welcome, the row for part 3</option><option value="tv-home-new">Home · first visit: the videos head the set-up card, nothing watched</option><option value="tv-home-half">· two of four watched</option><option value="tv-home-done">· all four watched: one line with All tutorials</option><option value="tv-home-dismissed">· Don’t show again (toast)</option></optgroup>
       <optgroup label="Later phases (design only)"><option value="storefront">Storefront settings · slides as a carousel (Slice 12)</option><option value="storefront-tiles">· one banner and two tiles (Slice 12)</option><option value="storefront-empty">· no slides yet (Slice 12)</option><option value="sh-slide">· slide editor with the focal point (Slice 12)</option><option value="sh-slide-new">· new slide (Slice 12)</option><option value="sh-slide-preview">· both crops (Slice 12)</option><option value="sh-slide-delete">· remove slide (Slice 12)</option><option value="storefront-saved">· slide saved (Slice 12)</option></optgroup>
@@ -11636,6 +11637,95 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .frame.desktop .tvh-list{justify-content:center}
 </style>`);
 /* ---------- end of Home: the first four videos (sketch) ---------- */
+/* ---------- Shops Lytro creates for a seller (sketch, 2026-11-30; docs/OPERATOR-CREATED-SHOPS-PLAN.md) ----------
+   Lytro creates a real shop for a Facebook page and sets it up from the console in setup mode: the real dashboard,
+   a bar on every screen, everything allowed but the balance and billing, the team, password and phone, API keys and
+   the domain, and wallet numbers and courier keys (CS-5, decided). Setup mode ends at the seller's first sign-in,
+   which welcomes them, takes the terms and their own password (CS-6 to CS-8). */
+const CS_IMG = (n) => `sample-photos/builder/${n}.jpg`;
+const csNote = (text) => `<div class="lc-skn"><b>${L('স্কেচ নোট', 'Sketch note')}:</b> ${text}</div>`;
+const csBar = () => `<div class="cs-bar">${ic('shield', 18)}<span class="cs-bt"><b>${L('Lytro সেটআপ মোড', 'Lytro setup mode')} · Sharif</b><span>${L('বিক্রেতা প্রথমবার ঢুকলে শেষ হবে · ৭ ঘণ্টা ৪০ মিনিট বাকি', 'Ends when the seller first signs in · 7 h 40 min left')}</span></span><a class="cs-out">${L('বের হন', 'Leave')}</a></div>`;
+const _bannersCs = banners;
+banners = function () {
+  const s = SCREENS[ST.screen] || {};
+  return `${s.csSetup ? csBar() : ''}${_bannersCs()}`;
+};
+SCREENS['cs-setup'] = { ...SCREENS.products, csSetup: true, render() { return csNote(L('Lytro-র তৈরি শপ, কনসোলের “শপ সাজান” দিয়ে খোলা: আসল ড্যাশবোর্ড, প্রতিটা স্ক্রিনে এই বার। যা বদলাবে সব Activity-তে “Lytro · Sharif” নামে থাকবে।', 'A shop Lytro created, opened from the console’s “Set up the shop”: the real dashboard, with this bar on every screen. Every change shows in Activity as “Lytro · Sharif”.')) + SCREENS.products.render(); } };
+const csRefused = () => `<div class="cs-refuse">${ic('lock', 18)}<div><b>${L('এটা শপের মালিক নিজে দেবেন', 'Only the shop’s owner can add this')}</b><span>${L('টাকা কোন নম্বরে যাবে তা শুধু মালিক ঠিক করেন। হস্তান্তরের পর মালিক এখানে নম্বর দেবেন।', 'Where the money goes is the owner’s choice alone. After hand-over the owner adds the number here.')}</span></div></div>`;
+SCREENS['cs-setup-refused'] = { ...SCREENS['sh-pm33-account'], csSetup: true, sheet: () => sheet(t('pm33AccAdd', { w: 'bKash' }), `${csRefused()}<div class="cs-dis">${pm33AccBody()}</div>`, btn('p', t('save'), 'disabled style="opacity:.45;pointer-events:none"')) };
+const csReady = () => `<ul class="cs-ul cs-yes">${[
+  L('১২টি প্রোডাক্ট, ছবি, দাম, সাইজ আর স্টকসহ', '12 products with photos, prices, sizes and stock'),
+  L('৩টি ক্যাটাগরি', '3 categories'),
+  L('শপের ডিজাইন আর লোগো', 'The shop’s design and logo'),
+  L('ডেলিভারি চার্জ', 'Delivery charges'),
+].map((x) => `<li>${ic('check', 16)}<span>${x}</span></li>`).join('')}</ul>`;
+const csYours = () => `<ul class="cs-ul cs-todo">${[
+  L('বিকাশ/নগদ নম্বর, যেখানে টাকা আসবে', 'Your bKash/Nagad number, where money arrives'),
+  L('কুরিয়ার সংযোগ', 'Your courier'),
+].map((x) => `<li>${ic('key', 16)}<span>${x}</span></li>`).join('')}</ul>`;
+const csThumbs = () => `<div class="cs-thumbs">${['fashion-1', 'fashion-2', 'fashion-3', 'fashion-4', 'fashion-5'].map((n) => `<img src="${CS_IMG(n)}" alt="">`).join('')}<span>+7</span></div>`;
+SCREENS['cs-first'] = { bare: true, path: '', render: () => obFrame({ title: L('Lytro আপনার জন্য এই শপ সাজিয়েছে', 'Lytro set this shop up for you'), lead: L('আপনার ফেসবুক পেজের প্রোডাক্ট দিয়ে। দেখে নিন, তারপর শপটা আপনার।', 'With the products from your Facebook page. Have a look, then it is yours.'),
+  body: `<div class="cs-shopc"><span class="cs-logo">N</span><span><b>Nodi Fashion House</b><span class="cs-url">nodi-fashion.lytro.app</span></span></div>${csThumbs()}
+    <div class="cs-h">${L('তৈরি আছে', 'Ready')}</div>${csReady()}
+    <div class="cs-h">${L('যা শুধু আপনি দেবেন', 'Only you add')}</div>${csYours()}
+    ${btn('p w', L('শুরু করুন', 'Get started'), "onclick=\"go('cs-first-terms')\"")}` }) };
+SCREENS['cs-first-terms'] = { bare: true, path: '', render: () => obFrame({ title: L('শপটা আপনার করে নিন', 'Make the shop yours'), lead: L('নিজের পাসওয়ার্ড দিন; Lytro-র দেওয়া অস্থায়ী পাসওয়ার্ড আর কাজ করবে না।', 'Set your own password; the temporary one Lytro gave you stops working.'),
+  body: `${field(L('নতুন পাসওয়ার্ড', 'New password'), '••••••••••', { trail: `<span class="pre">${ic('lock', 16)}</span>` })}
+    <label class="cs-terms"><span class="cs-box">${ic('check', 14)}</span><span>${L('আমি Lytro-র <a>শর্তাবলি</a> আর <a>প্রাইভেসি পলিসি</a> মেনে নিচ্ছি', 'I accept Lytro’s <a>terms</a> and <a>privacy policy</a>')}</span></label>
+    <p class="hint">${L('অ্যাকাউন্ট খোলার সময় যেভাবে নেওয়া হয়, এখানেও তাই রেকর্ড হবে।', 'Recorded exactly as at sign-up.')}</p>
+    ${btn('p w', L('শপ নিন, অর্ডার নেওয়া শুরু করুন', 'Take the shop and start taking orders'), "onclick=\"go('cs-first-home')\"")}` }) };
+const csWelcomeCard = () => `<div class="cs-welcome"><div class="cs-wh">${ic('check', 20)}<b>${L('শপ এখন আপনার · অর্ডার নেওয়া চালু', 'The shop is yours · orders are open')}</b></div>
+  <p>${L('Lytro যা বদলেছে সব Activity-তে আছে। Lytro-র সেটআপ মোড শেষ।', 'Everything Lytro changed is in Activity. Lytro’s setup mode has ended.')}</p>
+  <div class="cs-next">${btn('p sm', `${ic('banknote', 16)} ${L('বিকাশ/নগদ নম্বর দিন', 'Add your bKash/Nagad number')}`)}${btn('o sm', `${ic('truck', 16)} ${L('কুরিয়ার যুক্ত করুন', 'Connect a courier')}`)}${btn('o sm', `${ic('share', 16)} ${L('শপের লিংক শেয়ার করুন', 'Share your shop link')}`)}</div></div>`;
+SCREENS['cs-first-home'] = { ...SCREENS.home, render() { return csWelcomeCard() + SCREENS.home.render(); } };
+const CS_BULK = [['fashion-1', 'চিকনকারি কুর্তি', '1,250'], ['fashion-2', 'সুতি থ্রি-পিস', '1,450'], ['fashion-3', 'লিনেন শাড়ি', '2,200'], ['fashion-4', '', ''], ['fashion-5', '', ''], ['fashion-6', '', '']];
+SCREENS['cs-bulk-later'] = { ...SCREENS.products, render() { return csNote(L('পরে (ধাপ ২), এই PR-এ না: অনেক ছবি একসাথে; প্রতিটা ছবি একটা প্রোডাক্ট কার্ড, নাম আর দাম সেখানেই লিখুন, একই ডিজাইনের ছবি টেনে এক করুন। ছবি সবসময় হাতে যোগ হয়, ফেসবুক থেকে নিজে থেকে কখনো নয়।', 'Later (phase 2), not in this PR: many photos at once; each becomes a product card, with its name and price typed there; drag photos of one design together. Photos are always added by hand, never collected automatically from Facebook.'))
+  + `<div class="cs-drop">${ic('image', 22)}<b>${L('ছবিগুলো এখানে ছাড়ুন, বা বেছে নিন', 'Drop the photos here, or choose them')}</b><span>${L('একসাথে ৫০টি পর্যন্ত', 'Up to 50 at once')}</span></div>
+  <div class="cs-grid">${CS_BULK.map(([p, n, pr]) => `<div class="cs-cardb"><img src="${CS_IMG(p)}" alt=""><div class="cs-in ${n ? 'set' : ''}">${n || L('নাম', 'Name')}</div><div class="cs-in ${pr ? 'set' : ''}">৳ ${pr || L('দাম', 'Price')}</div></div>`).join('')}</div>
+  <div class="cs-bf">${btn('p', L('৬টি প্রোডাক্ট সেভ করুন', 'Save 6 products'))}</div>`; } };
+document.head.insertAdjacentHTML('beforeend', `<style>
+.cs-bar{display:flex;align-items:center;gap:10px;background:#7c2d12;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.cs-bar svg.i{flex:none}
+.cs-bt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.cs-bt b{font-size:15px}
+.cs-bt span{font-size:13px;opacity:.92}
+.cs-out{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex:none}
+.cs-refuse{display:flex;gap:10px;align-items:flex-start;background:var(--warning-soft, #fdf0d1);border:1px solid #e9c46a;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.cs-refuse b{display:block;font-size:15px}
+.cs-refuse span{font-size:13px;color:var(--n700)}
+.cs-dis{opacity:.45;pointer-events:none}
+.cs-shopc{display:flex;align-items:center;gap:12px}
+.cs-logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}
+.cs-shopc b{display:block;font-size:17px}
+.cs-url{font-size:13px;color:var(--n700)}
+.cs-thumbs{display:flex;gap:6px;align-items:center}
+.cs-thumbs img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.cs-thumbs span{width:52px;height:52px;border-radius:8px;background:var(--n100);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--n700)}
+.cs-h{font-weight:700;font-size:14px}
+.cs-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.cs-ul li{display:flex;gap:8px;align-items:flex-start}
+.cs-ul svg.i{flex:none;margin-top:2px}
+.cs-yes svg.i{color:var(--primary)}
+.cs-todo svg.i{color:#b45309}
+.cs-terms{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5}
+.cs-terms a{color:var(--primary);text-decoration:underline}
+.cs-box{width:20px;height:20px;border-radius:5px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.cs-welcome{border:1px solid var(--primary);background:var(--info-soft, #ddf5f2);border-radius:12px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.cs-wh{display:flex;align-items:center;gap:8px;font-size:16px}
+.cs-wh svg.i{color:var(--primary)}
+.cs-welcome p{margin:0;font-size:14px;color:var(--n700)}
+.cs-next{display:flex;gap:8px;flex-wrap:wrap}
+.cs-drop{border:2px dashed var(--line-strong, #a9b9b8);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;color:var(--n700)}
+.cs-drop b{color:var(--ink, #10201f)}
+.cs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@container (min-width: 1024px){.cs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cs-cardb{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--surface, #fff)}
+.cs-cardb img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.cs-in{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;color:var(--n500, #5b6e6d)}
+.cs-in.set{color:var(--ink, #10201f)}
+.cs-bf{display:flex;justify-content:flex-end;margin-top:12px}
+</style>`);
+/* ---------- end of shops Lytro creates (sketch) ---------- */
 </script>
 </body>
 </html>

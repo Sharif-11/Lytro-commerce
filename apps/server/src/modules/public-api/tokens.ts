@@ -12,3 +12,5 @@ export const CARD_FACTS_STORE = Symbol('CARD_FACTS_STORE');
 export const AD_TRACKING_STORE = Symbol('AD_TRACKING_STORE');
 export const CATALOG_FEED_STORE = Symbol('CATALOG_FEED_STORE');
 export const CATALOG_FEED_SETTINGS = Symbol('CATALOG_FEED_SETTINGS');
+// OPERATOR-CREATED-SHOPS-PLAN CS-9 to CS-11: a shop Lytro created, before its seller first signs in.
+export const CREATED_SHOP_PUBLIC_FLAGS = Symbol('CREATED_SHOP_PUBLIC_FLAGS');

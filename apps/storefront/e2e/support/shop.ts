@@ -28,6 +28,8 @@ export interface OpenShop {
     shoppers: ShopperFixture[];
     /** SB-9: each product list's query string, as the pages asked it. */
     listRequests: string[];
+    /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the openings counted. */
+    opens: number;
   }>;
   /** Slice 9.10: what the server refuses from now on; none lifts every refusal. */
   refuse: (refusals: Refusal[]) => Promise<void>;
@@ -65,6 +67,7 @@ export async function openShop(
           shopperRequests: number;
           shoppers: ShopperFixture[];
           listRequests: string[];
+          opens: number;
         };
       };
       return body.data;

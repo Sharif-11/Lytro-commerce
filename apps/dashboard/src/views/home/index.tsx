@@ -10,6 +10,7 @@ import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import { doneOf, FIRST_GROUP } from './checklist';
 import { FairUseCard } from './fair-use-card';
+import { HandoverWelcome } from './handover-welcome';
 import { JobQueue } from './job-queue';
 import { NowTiles, TilesSkeleton, TodayTiles } from './now-tiles';
 import { SetupChecklist, SetupDone } from './setup-checklist';
@@ -35,6 +36,8 @@ export function Home(): React.JSX.Element {
 
   return (
     <ShellPage title={null}>
+      {/* OPERATOR-CREATED-SHOPS-PLAN CS-8: once, right after the seller's first sign-in to a shop Lytro set up. */}
+      <HandoverWelcome slug={slug} shareTarget={LINK_CARD} />
       {/* PAYG-FAIR-USE-PLAN PF-13: the paused storefront's activation, and a trial's warnings on days 25 and 29. */}
       <FairUseCard />
       {data?.fastSpendAlertedAt ? (

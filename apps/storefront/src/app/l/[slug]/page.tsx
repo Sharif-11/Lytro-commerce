@@ -133,6 +133,7 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
           source="landing_page"
           storefrontOn={false}
           shareUrl={`${page.shop.publicOrigin}${landingPath(product.id)}`}
+          ordersPaused={page.info.ordersPaused === true}
         />
       </Shell>
       {pixelFor(page.info.metaPixelId, product, opening.linkedVariantId, opening.openInBrowser)}

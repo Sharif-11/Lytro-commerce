@@ -417,6 +417,66 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Those days still end in the past. Assign the shop a plan instead.',
     bn: 'এই কয়দিন যোগ করলেও মেয়াদ পেছনেই থেকে যায়। এর বদলে শপে একটা প্ল্যান অ্যাসাইন করুন।',
   },
+  CreatedShopMade: {
+    en: 'The shop is made. Set it up next.',
+    bn: 'শপ তৈরি হয়েছে। এবার সাজান।',
+  },
+  CreatedShopsRetrieved: {
+    en: 'Shops Lytro created.',
+    bn: 'Lytro-র তৈরি শপ।',
+  },
+  CreatedShopRetrieved: {
+    en: 'The shop Lytro created.',
+    bn: 'Lytro-র তৈরি শপ।',
+  },
+  SetupLinkMade: {
+    en: 'Opening the dashboard in setup mode.',
+    bn: 'সেটআপ মোডে ড্যাশবোর্ড খুলছে।',
+  },
+  HandoverMade: {
+    en: 'A temporary password is made for the seller.',
+    bn: 'বিক্রেতার জন্য অস্থায়ী পাসওয়ার্ড তৈরি হয়েছে।',
+  },
+  SetupModeStarted: {
+    en: 'Setup mode is open.',
+    bn: 'সেটআপ মোড খুলেছে।',
+  },
+  SetupModeEnded: {
+    en: 'You left setup mode.',
+    bn: 'সেটআপ মোড থেকে বের হয়েছেন।',
+  },
+  HandoverWelcomeRetrieved: {
+    en: 'Your shop.',
+    bn: 'আপনার শপ।',
+  },
+  PhoneHasLytroAccount: {
+    en: 'This number already has a Lytro account.',
+    bn: 'এই নম্বরে আগে থেকেই Lytro অ্যাকাউন্ট আছে।',
+  },
+  SellerAlreadySignedIn: {
+    en: 'The seller has signed in: the shop is theirs now.',
+    bn: 'বিক্রেতা ঢুকেছেন: শপ এখন তার।',
+  },
+  SetupLinkInvalid: {
+    en: 'This link has run out or was used. Press “Set up the shop” again in the console.',
+    bn: 'লিংকের মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। কনসোলে আবার “শপ সাজান” চাপুন।',
+  },
+  OwnerOnlyInSetupMode: {
+    en: 'Only the shop’s owner can add this.',
+    bn: 'এটা শপের মালিক নিজে দেবেন।',
+  },
+  OrdersOpenSoon: {
+    en: 'Orders open soon.',
+    bn: 'শিগগিরই অর্ডার নেওয়া শুরু হবে।',
+  },
+  NotCreatedByLytro: {
+    en: 'Lytro did not create this shop.',
+    bn: 'এই শপ Lytro তৈরি করেনি।',
+  },
+  AcceptTermsToContinue: {
+    en: 'Accept the terms to continue.',
+    bn: 'চালিয়ে যেতে শর্তাবলি মেনে নিন।',
+  },
   OwnerSignInReset: {
     en: 'The owner is signed out and a reset code is on its way.',
     bn: 'ওনারকে সব জায়গা থেকে সাইন আউট করা হয়েছে, রিসেট কোড পাঠানো হচ্ছে।',

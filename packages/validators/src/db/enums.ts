@@ -224,6 +224,11 @@ export enum AuditAction {
   OwnerSignInReset = 'owner_sign_in_reset',
   // ADM-13, D8-13 (Slice 8.3): the operator took the shop offline to delete its data on request.
   ShopDataDeletionRequested = 'shop_data_deletion_requested',
+  // OPERATOR-CREATED-SHOPS-PLAN CS-4, CS-7: Lytro made the shop for its seller from the console, opened setup mode in
+  // it, and made the seller's temporary password at hand-over (never the password itself).
+  ShopCreatedByLytro = 'shop_created_by_lytro',
+  SetupModeOpened = 'setup_mode_opened',
+  ShopHandedOver = 'shop_handed_over',
   // TRL-07: a system-caused lifecycle transition (the trial-end job, later the grace/read-only/locked
   // cascade too) -- D2-5 puts these on the tenant's own log only, so the owner sees why, with no platform
   // audit mirror (an operator can already see tenant state directly).
@@ -713,6 +718,10 @@ export enum PlatformAuditAction {
   PlanExtended = 'plan_extended',
   OwnerSignInReset = 'owner_sign_in_reset',
   ShopDataDeletionRequested = 'shop_data_deletion_requested',
+  // OPERATOR-CREATED-SHOPS-PLAN CS-4, CS-7: mirror the same actions above, with the operator who took them.
+  ShopCreatedByLytro = 'shop_created_by_lytro',
+  SetupModeOpened = 'setup_mode_opened',
+  ShopHandedOver = 'shop_handed_over',
   // PLN-11: a per-tenant limit override, set or removed.
   PlanLimitOverrideSet = 'plan_limit_override_set',
   PlanLimitOverrideRemoved = 'plan_limit_override_removed',

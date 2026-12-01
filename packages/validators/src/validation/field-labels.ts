@@ -9,6 +9,8 @@ import type { Translation } from './field-problem';
  */
 export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   accentColor: { en: 'Accent colour', bn: 'অ্যাকসেন্ট কালার' },
+  // OPERATOR-CREATED-SHOPS-PLAN CS-8: the first sign-in's terms box.
+  acceptTerms: { en: 'Terms', bn: 'শর্তাবলি' },
   accepted: { en: 'Accepted', bn: 'অ্যাকসেপ্টেড' },
   accountName: { en: 'Account name', bn: 'অ্যাকাউন্টের নাম' },
   accountNumber: { en: 'Account number', bn: 'অ্যাকাউন্ট নম্বর' },
@@ -309,6 +311,10 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   permissions: { en: 'Permissions', bn: 'পারমিশন' },
   phone: { en: 'Phone number', bn: 'ফোন নম্বর' },
   planId: { en: 'Plan', bn: 'প্ল্যান' },
+  // CS-2, CS-9, CS-10: the console's new-shop form.
+  planDays: { en: 'For', bn: 'মেয়াদ' },
+  ordersPaused: { en: 'Orders paused', bn: 'অর্ডার বন্ধ' },
+  hiddenFromSearch: { en: 'Hidden from search', bn: 'সার্চে দেখাবে না' },
   // NTC-02: a notice's audience, its plans or its shops' states (named by the Zod 4 walk, 2026-11-17).
   planIds: { en: 'Plans', bn: 'প্ল্যান' },
   postalAddress: { en: 'Address', bn: 'অ্যাড্রেস' },

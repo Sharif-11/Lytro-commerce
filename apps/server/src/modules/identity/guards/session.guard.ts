@@ -2,6 +2,8 @@ import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/commo
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../../../common/api-error';
 import { ALLOW_PENDING_PASSWORD } from '../../../common/decorators/allow-pending-password';
+import { SETUP_REFUSED } from '../../../common/decorators/setup-refused';
+import { RequestContext } from '../../../common/request-id/request-context';
 import { headerValue } from '../../../common/http';
 import type { SessionRecord } from '../ports/session-store';
 import { SessionService } from '../services/session.service';
@@ -22,6 +24,7 @@ export class SessionGuard implements CanActivate {
   constructor(
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(RequestContext) private readonly context: RequestContext,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -47,6 +50,18 @@ export class SessionGuard implements CanActivate {
     );
     if (session.mustSetPassword && !allowedWhilePending) {
       throw new ApiError('forbidden', 'SetPasswordToContinue', { next: 'set-password' });
+    }
+
+    // OPERATOR-CREATED-SHOPS-PLAN CS-4, CS-5: a Lytro setup session writes as Lytro, and never what only the owner may.
+    if (session.setupOperatorId !== null) {
+      const refused = this.reflector.getAllAndOverride<boolean | undefined>(SETUP_REFUSED, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (refused === true && MUTATING_METHODS.has(request.method)) {
+        throw new ApiError('forbidden', 'OwnerOnlyInSetupMode', { setup: true });
+      }
+      this.context.setSetupOperator(session.setupOperatorId);
     }
 
     request.session = session;

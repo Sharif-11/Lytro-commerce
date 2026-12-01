@@ -1,3 +1,7 @@
+import { OperatorCreatedShopsController } from './controllers/operator-created-shops.controller';
+import { CreatedShopsService } from './services/created-shops.service';
+import { CREATED_SHOPS_STORE } from './tokens';
+import { DrizzleCreatedShopsStore } from '../../database/adapters/created-shops.adapter';
 import { TutorialsModule } from '../tutorials/tutorials.module';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -225,6 +229,7 @@ import { NoticesModule } from '../notices/notices.module';
     OperatorBalanceController,
     OperatorTenantLifecycleController,
     OperatorShopReadsController,
+    OperatorCreatedShopsController,
     OperatorShopActionsController,
     OperatorRecentChangesController,
     OperatorMediaCostsController,
@@ -301,6 +306,8 @@ import { NoticesModule } from '../notices/notices.module';
     HomeController,
   ],
   providers: [
+    CreatedShopsService,
+    { provide: CREATED_SHOPS_STORE, useClass: DrizzleCreatedShopsStore },
     // SEC-11 (Slice 9.7): a shop's credential uses as a CSV.
     { provide: CREDENTIAL_USE_LOG, useClass: DrizzleCredentialUseLog },
     CredentialUseExport,

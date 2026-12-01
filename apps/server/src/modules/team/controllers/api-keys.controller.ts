@@ -34,10 +34,13 @@ import {
 } from '../dto/api-keys.dto';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CatalogueRequest } from '../services/catalogue-request';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // API-01 to API-03, API-21, API-24: the shop's public API keys, all behind keys:manage.
 @ApiTags('API keys')
 @Controller('api-keys')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class ApiKeysController {

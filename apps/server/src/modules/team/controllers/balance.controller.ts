@@ -56,6 +56,7 @@ import {
 } from '../dto/balance-response.dto';
 import { PlanPaymentDto } from '../dto/billing-response.dto';
 import { PausedWhileDegraded } from '../../degraded-mode/paused-while-degraded';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // BAL-14: the raw response object the CSV export route writes to directly -- same narrow local shape
 // `DataExportController`'s own download route already uses, not express's own type.
@@ -84,6 +85,8 @@ const LEDGER_TYPES_QUERY = {
 // transactions or platform rates is not.
 @ApiTags('Balance')
 @Controller('balance')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class BalanceController {

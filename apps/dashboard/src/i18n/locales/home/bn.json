@@ -78,5 +78,10 @@
   "irIphone": "Share → Add to Home Screen",
   "irIphoneInApp": "⋯ → Safari-তে খুলুন → Share → Add to Home Screen",
   "irMenu": "⋮ → Install app / Add to Home screen",
-  "irLater": "এখন না"
+  "irLater": "এখন না",
+  "csWelcomeTitle": "শপ এখন আপনার · অর্ডার নেওয়া চালু",
+  "csWelcomeBody": "Lytro যা বদলেছে সব Activity-তে আছে। Lytro-র সেটআপ মোড শেষ।",
+  "csWelcomeWallet": "বিকাশ/নগদ নম্বর দিন",
+  "csWelcomeCourier": "কুরিয়ার যুক্ত করুন",
+  "csWelcomeShare": "শপের লিংক শেয়ার করুন"
 }

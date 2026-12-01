@@ -23,7 +23,7 @@ import {
   DOC_PARTS,
   DOC_REQUEST_HEADERS,
   DOC_RESPONSE_HEADERS,
-  DOC_ROUTES,
+  SELLER_DOC_ROUTES,
   docCurl,
   docEnvelope,
   docFailed,
@@ -329,7 +329,7 @@ function Nav({ at, jump }: { at: string; jump: (id: string) => void }): React.JS
       {DOC_GROUPS.map((group) => (
         <Fragment key={group.id}>
           <div className="dv-ng">{pick(group.t)}</div>
-          {DOC_ROUTES.filter((r) => r.g === group.id).map((r) => (
+          {SELLER_DOC_ROUTES.filter((r) => r.g === group.id).map((r) => (
             <button
               key={r.id}
               type="button"
@@ -699,7 +699,7 @@ export function DevelopersView(): React.JSX.Element {
       {DOC_GROUP_INTROS[group.id] ? (
         <p className="dv-p1">{pick(DOC_GROUP_INTROS[group.id] ?? ['', ''])}</p>
       ) : null}
-      {DOC_ROUTES.filter((r) => r.g === group.id).map((r) => (
+      {SELLER_DOC_ROUTES.filter((r) => r.g === group.id).map((r) => (
         <RouteItem key={r.id} r={r} open={wide || at === r.id} shared={shared} />
       ))}
     </section>
@@ -774,7 +774,7 @@ export function DevelopersView(): React.JSX.Element {
             <summary>
               <Icon name="list" size={18} />
               <span>{w('onThisPage')}</span>
-              <small>{w('tocCount', { routes: DOC_ROUTES.length })}</small>
+              <small>{w('tocCount', { routes: SELLER_DOC_ROUTES.length })}</small>
               <Icon name="down" size={18} />
             </summary>
             <Nav at={at} jump={jump} />

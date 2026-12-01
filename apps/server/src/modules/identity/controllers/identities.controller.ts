@@ -29,11 +29,14 @@ import { HumanCheck } from '../services/human-check';
 import { IdentitiesService } from '../services/identities.service';
 import type { OauthAttached } from '../types/oauth';
 import type { IdentityKind } from '@lytronix/validators';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // The sign-in methods on the signed-in account (AUTH-26). Like the account summary, these work without a shop; never
 // from a staff sign-in, whose password the shop's owner knows (TEN-31).
 @ApiTags('Identities')
 @Controller('me/identities')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({ lapsed: true, withoutShop: true })
 @UseGuards(SessionGuard, OwnAccountGuard, DashboardGuard)
 export class IdentitiesController {

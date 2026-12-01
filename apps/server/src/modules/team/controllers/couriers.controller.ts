@@ -66,6 +66,7 @@ import {
 } from '../dto/couriers.dto';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CatalogueRequest } from '../services/catalogue-request';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 function courierKeyOf(key: string): CourierKey {
   const known = connectCourierSchema.shape.courierKey.safeParse(key);
@@ -77,6 +78,8 @@ function courierKeyOf(key: string): CourierKey {
 // Connecting is `couriers:manage`; whoever books can see which couriers are connected, never their credentials.
 @ApiTags('Couriers')
 @Controller('couriers')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class CouriersController {

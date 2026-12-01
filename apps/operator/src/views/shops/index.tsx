@@ -182,7 +182,25 @@ export function Shops(): React.JSX.Element {
 
   return (
     <ConsolePage>
-      <PageTitle title={t('nav.shops')} lead={t('shops.lead')} />
+      <PageTitle
+        title={t('nav.shops')}
+        lead={t('shops.lead')}
+        actions={
+          // OPERATOR-CREATED-SHOPS-PLAN: the shops Lytro created for a seller, and a new one.
+          <Button
+            type="button"
+            tone="outline"
+            small
+            fit
+            onClick={() => {
+              void navigate({ to: '/shops/created' });
+            }}
+          >
+            <ConsoleIcon name="shield" size={18} />
+            {t('cs.listTitle')}
+          </Button>
+        }
+      />
       <div className="flex h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-fg-subtle focus-within:border-line-active focus-within:ring-2 focus-within:ring-field-ring">
         <ConsoleIcon name="search" />
         <input

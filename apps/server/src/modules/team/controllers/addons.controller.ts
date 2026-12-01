@@ -53,6 +53,7 @@ import {
   SetAddonRenewalDto,
   SetPackAutoBuyDto,
 } from '../dto/billing.dto';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // PLN-13, PLN-14, BRN-05: a shop's add-ons -- what is for sale and at what price, buying one from the balance, and
 // what the shop has now. Paying by wallet follows in Slice 10a.2.
@@ -63,6 +64,8 @@ type ShopAddonsWithUses = ShopAddons & {
 
 @ApiTags('Add-ons')
 @Controller('addons')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class AddonsController {

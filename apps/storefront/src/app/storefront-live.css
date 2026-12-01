@@ -703,6 +703,61 @@ button.vb.pic img {
   height: 2.6em;
   background: linear-gradient(transparent, var(--bg));
 }
+/* OPERATOR-CREATED-SHOPS-PLAN CS-10 (the builder sketch's `cs-paused`): orders open soon, in place of the order form. */
+.cs-soon {
+  /* The page's column gives the side margins the sketch's frame draws with 16px. */
+  margin: 0;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--r-card, 14px);
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  background: var(--surface, #fff);
+}
+.cs-soon h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.cs-soon p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted, #444);
+  line-height: 1.55;
+  max-width: 36ch;
+}
+.cs-sic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--soft, #f2f2f2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-sic svg.i {
+  width: 24px;
+  height: 24px;
+}
+.cs-sh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent, #0e6b66);
+  margin-top: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.cs-sh svg.i {
+  width: 18px;
+  height: 18px;
+}
 .pp-share {
   display: flex;
   flex-wrap: wrap;

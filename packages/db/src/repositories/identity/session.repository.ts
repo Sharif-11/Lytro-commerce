@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, max, ne } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, max, ne } from 'drizzle-orm';
 import type { Executor } from '../../transactions';
 import { SignInMethod } from '@lytronix/validators';
 import { sessions } from '../../schema';
@@ -20,6 +20,8 @@ export interface NewSession {
   expiresAt: Date;
   userAgent: string | null;
   ip: string | null;
+  // OPERATOR-CREATED-SHOPS-PLAN CS-3: the operator of a Lytro setup session; left out on a person's own session.
+  setupOperatorId?: string | null;
 }
 
 /** ADM-03, D8-27: when an account last opened a session in a shop. */
@@ -37,7 +39,8 @@ export class SessionRepository {
     const rows = await db
       .select({ subscriberId: sessions.subscriberId, at: max(sessions.createdAt) })
       .from(sessions)
-      .where(eq(sessions.tenantId, tenantId))
+      // CS-3: Lytro's setup sessions are not the account's sign-ins.
+      .where(and(eq(sessions.tenantId, tenantId), isNull(sessions.setupOperatorId)))
       .groupBy(sessions.subscriberId);
     return rows.flatMap((row) =>
       row.at === null ? [] : [{ subscriberId: row.subscriberId, at: row.at }],
@@ -91,6 +94,20 @@ export class SessionRepository {
       .update(sessions)
       .set({ revokedAt: at })
       .where(and(eq(sessions.subscriberId, subscriberId), isNull(sessions.revokedAt)));
+  }
+
+  /** CS-6: ends every live Lytro setup session in a shop, at the seller's first sign-in. */
+  async revokeSetupSessionsOf(db: Executor, tenantId: string, at: Date): Promise<void> {
+    await db
+      .update(sessions)
+      .set({ revokedAt: at })
+      .where(
+        and(
+          eq(sessions.tenantId, tenantId),
+          isNotNull(sessions.setupOperatorId),
+          isNull(sessions.revokedAt),
+        ),
+      );
   }
 
   /** Ends every live session of a staff user at once (STF-05). */

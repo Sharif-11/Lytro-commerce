@@ -89,6 +89,7 @@ interface Shapes {
 
 const SHAPES: Readonly<Record<string, Shapes>> = {
   shop: { ok: 'ShopRetrieved', query: PublicShopQueryDto.schema, data: PublicShopViewDto.schema },
+  'shop-opened': { ok: 'Success', data: OkDto.schema },
   products: {
     ok: 'ProductsListed',
     query: PublicProductListQueryDto.schema,

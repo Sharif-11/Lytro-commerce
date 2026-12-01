@@ -189,10 +189,11 @@ export function useCreateShop() {
 /** AUTH-20: `currentPassword` is never sent here; every path to this screen is a fresh sign-up or a reset. */
 export function useSetPassword(onDone: () => void) {
   return useMutation({
-    mutationFn: (newPassword: string) =>
+    // OPERATOR-CREATED-SHOPS-PLAN CS-8: a shop Lytro set up takes the terms with its seller's first password.
+    mutationFn: (input: string | { newPassword: string; acceptTerms: true }) =>
       tenantSession.client.post<{ ok: true }>(
         '/auth/password',
-        setPasswordSchema.parse({ newPassword }),
+        setPasswordSchema.parse(typeof input === 'string' ? { newPassword: input } : input),
       ),
     onSuccess: onDone,
   });

@@ -43,12 +43,15 @@ import {
 } from '../dto/payment-methods.dto';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CatalogueRequest } from '../services/catalogue-request';
+import { SetupRefused } from '../../../common/decorators/setup-refused';
 
 // WAL-01 to WAL-07, WAL-14 to WAL-17 (Phase 5 Slice 5.1, read agreed 2026-10-31): the accounts shoppers pay the shop
 // into. Staff with wallets:read see them; only the owner changes them, wallets:manage being the owner's alone (WAL-07,
 // STF-07 amended), so no staff member can swap in their own number.
 @ApiTags('Payment methods')
 @Controller('payment-methods')
+// OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
+@SetupRefused()
 @Dashboard({})
 @UseGuards(SessionGuard, DashboardGuard, PermissionGuard)
 export class PaymentMethodsController {

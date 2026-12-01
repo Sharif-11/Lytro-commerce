@@ -215,5 +215,10 @@
   "chatPhotoRemove": "ছবিটা বাদ দিন",
   "chatPhotoRefused": "শুধু 5 MB পর্যন্ত JPG, PNG বা WebP ছবি পাঠানো যায়।",
   "chatPhotosMax": "একটা মেসেজে সর্বোচ্চ {{count}}টি ছবি।",
-  "chatEmpty": "কোনো সমস্যা বা প্রশ্ন? Lytro-কে লিখুন।"
+  "chatEmpty": "কোনো সমস্যা বা প্রশ্ন? Lytro-কে লিখুন।",
+  "csSetup": "Lytro সেটআপ মোড",
+  "csSetupWho": "Lytro সেটআপ মোড · {{name}}",
+  "csSetupLeft": "বিক্রেতা প্রথমবার ঢুকলে শেষ হবে · {{hours}} ঘণ্টা {{minutes}} মিনিট বাকি",
+  "csSetupLeave": "বের হন",
+  "csLockedTitle": "এটা শপের মালিক নিজে দেবেন"
 }
