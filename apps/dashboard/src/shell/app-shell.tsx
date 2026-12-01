@@ -245,6 +245,7 @@ function ShellFrame({ slug, me, tenant, children }: ShellFrameProps): React.JSX.
     signIn: me.signIn,
     staffPhone: me.phone,
     emailBounced: me.emailBounced ?? false,
+    setup: me.setup ?? null,
     savingPaused: refusedSaving || notices.data?.savingPaused === true,
     limitedMode: notices.data?.limitedMode === true,
     showsBanners: true,
