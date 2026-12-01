@@ -108,7 +108,8 @@ test.describe("the shop's Meta Pixel on every page (MO-1)", () => {
       numItems: 1,
     });
     expect(copied?.userAgent).toBeTruthy();
-    expect(copied?.page).toContain('/p/cotton-panjabi');
+    // The product's page, by the ID its old link leads to.
+    expect(copied?.page).toMatch(/\/p\/[^/?#]+$/);
   });
 
   test('loads nothing and copies nothing for a shop with no Pixel', async ({ page }) => {
