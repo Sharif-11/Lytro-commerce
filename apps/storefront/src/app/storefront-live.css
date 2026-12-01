@@ -705,7 +705,8 @@ button.vb.pic img {
 }
 /* OPERATOR-CREATED-SHOPS-PLAN CS-10 (the builder sketch's `cs-paused`): orders open soon, in place of the order form. */
 .cs-soon {
-  margin: 16px;
+  /* The page's column gives the side margins the sketch's frame draws with 16px. */
+  margin: 0;
   border: 1px solid var(--line, #e5e5e5);
   border-radius: var(--r-card, 14px);
   padding: 22px 18px;
