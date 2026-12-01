@@ -4748,8 +4748,8 @@ function vcShops(filter) {
   ${table(cols, rows, emptyBox(t('tn_empty'), t('tn_empty_hint'), 'store'))}
   <div class="vc-foot">${oL('Counted in the shopper’s browser, so cached pages count too. People: one person counts once across the 7 days, per browser. Left out: bots, the Lytro team, and the shop’s owner and staff. Shared: Facebook fetched a link’s preview at least that often.', 'ক্রেতার ব্রাউজারে গোনা হয়, তাই ক্যাশ করা পেজও গোনা হয়। মানুষ: একজন ৭ দিনে একবারই গোনা হন, ব্রাউজার প্রতি। বাদ: বট, লিট্রো টিম, আর শপের মালিক ও স্টাফ। শেয়ার: ফেসবুক অন্তত এতবার লিংকের প্রিভিউ নিয়েছে।')}</div>`;
 }
-const VC_DAYS = [12, 18, 9, 22, 31, 14, 8, 17, 26, 11, 19, 24, 15, 21];
-const VC_SRC = [['Facebook', 'ফেসবুক', 118], ['Messenger', 'মেসেঞ্জার', 41], ['Direct', 'সরাসরি', 31], ['WhatsApp', 'হোয়াটসঅ্যাপ', 8], ['Other', 'অন্যান্য', 8], ['Instagram', 'ইনস্টাগ্রাম', 5], ['Google', 'গুগল', 3]];
+const VC_DAYS = [8, 12, 9, 14, 18, 11, 9, 17, 26, 11, 19, 24, 15, 21];
+const VC_SRC = [['Facebook', 'ফেসবুক', 118], ['Messenger', 'মেসেঞ্জার', 41], ['Direct', 'সরাসরি', 24], ['WhatsApp', 'হোয়াটসঅ্যাপ', 8], ['Other', 'অন্যান্য', 8], ['Copied link', 'কপি করা লিংক', 7], ['Instagram', 'ইনস্টাগ্রাম', 5], ['Google', 'গুগল', 3]];
 const VC_KIND = [['Landing pages', 'ল্যান্ডিং পেজ', 121], ['Product pages', 'প্রোডাক্ট পেজ', 52], ['Home', 'হোম', 29], ['Categories', 'ক্যাটাগরি', 12]];
 const VC_TOP = [['চিকনকারি কুর্তি', 74], ['পাকিস্তানি থ্রি পিস', 51], ['প্রিন্টেড শার্ট', 23], ['জর্জেট ওড়না', 9]];
 const VC_MON = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
@@ -4762,8 +4762,7 @@ const vcBar = (label, n, max, cls) => `<div class="vc-bar ${cls || ''}"><span cl
 function vcCard(none) {
   const head = (chip) => `<div class="sechead vc-head"><h3>${oL('Visits · last 14 days', 'ভিজিট · শেষ ১৪ দিন')}</h3>${chip}</div>`;
   if (none) return `<div class="card vc-card">${head(st('mute plain', oL('Not shared on Facebook', 'ফেসবুকে শেয়ার হয়নি')))}
-    <div class="vc-none"><b>${oL('No visits in the last 14 days', 'শেষ ১৪ দিনে কোনো ভিজিট নেই')}</b><span>${oL('Nobody opened this shop’s pages, and Facebook never fetched a preview of its links. The seller has probably not shared a link yet.', 'কেউ এই শপের পেজ খোলেনি, আর ফেসবুকও কখনো এর লিংকের প্রিভিউ নেয়নি। বিক্রেতা সম্ভবত এখনো কোনো লিংক শেয়ার করেননি।')}</span></div>
-    <div class="vc-own">${oL('The seller opened their own shop <b>2 times</b> (not counted as visits). Last: 26 Nov.', 'বিক্রেতা নিজে শপ খুলেছেন <b>২ বার</b> (ভিজিটে গোনা হয়নি)। শেষ: ২৬ নভে।')}</div></div>`;
+    <div class="vc-none"><b>${oL('No visits in the last 14 days', 'শেষ ১৪ দিনে কোনো ভিজিট নেই')}</b><span>${oL('Nobody opened this shop’s pages, and Facebook never fetched a preview of its links. The seller has probably not shared a link yet.', 'কেউ এই শপের পেজ খোলেনি, আর ফেসবুকও কখনো এর লিংকের প্রিভিউ নেয়নি। বিক্রেতা সম্ভবত এখনো কোনো লিংক শেয়ার করেননি।')}</span></div></div>`;
   const max = Math.max(...VC_DAYS);
   const total = VC_DAYS.reduce((a, b) => a + b, 0);
   return `<div class="card vc-card">${head(st('ok', oL('Shared on Facebook · 11 times · last today 11:20', 'ফেসবুকে শেয়ার হয়েছে · ১১ বার · শেষ আজ ১১:২০')))}
@@ -4779,8 +4778,7 @@ function vcCard(none) {
         <div class="vc-h">${oL('Which pages', 'কোন পেজ')}</div>${VC_KIND.map(([en, bn, n]) => vcBar(oL(en, bn), n, 121)).join('')}
         <div class="vc-h">${oL('Most viewed products', 'সবচেয়ে বেশি দেখা প্রোডাক্ট')}</div>${VC_TOP.map(([n, c]) => vcBar(n, c, 74)).join('')}</div>
     </div>
-    <div class="vc-own">${oL('The seller opened their own shop <b>12 times</b> (not counted as visits). Last: today 10:02.', 'বিক্রেতা নিজে শপ খুলেছেন <b>১২ বার</b> (ভিজিটে গোনা হয়নি)। শেষ: আজ ১০:০২।')}</div>
-    <div class="vc-foot">${oL('People: one person counts once across the 14 days, per browser; the same person on another phone, or after clearing the browser, counts again. Facebook and Messenger show apart only when the link tells which.', 'মানুষ: একজন ১৪ দিনে একবারই গোনা হন, ব্রাউজার প্রতি; অন্য ফোনে বা ব্রাউজার মুছে ফেললে আবার গোনা হন। ফেসবুক আর মেসেঞ্জার আলাদা দেখায় শুধু যখন লিংক থেকে বোঝা যায়।')}</div></div>`;
+    <div class="vc-foot">${oL('People: one person counts once across the 14 days, per browser; the same person on another phone, or after clearing the browser, counts again. Not counted: bots, the Lytro team, and the shop’s owner and staff. Facebook and Messenger show apart only when the visit tells which.', 'মানুষ: একজন ১৪ দিনে একবারই গোনা হন, ব্রাউজার প্রতি; অন্য ফোনে বা ব্রাউজার মুছে ফেললে আবার গোনা হন। গোনা হয় না: বট, লিট্রো টিম, আর শপের মালিক ও স্টাফ। ফেসবুক আর মেসেঞ্জার আলাদা দেখায় শুধু যখন ভিজিট থেকে বোঝা যায়।')}</div></div>`;
 }
 const vcShop = (x, none) => {
   const h = tenantPage(x);
@@ -4814,7 +4812,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .vc-none{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:8px;background:var(--n50);border:1px solid var(--line);margin:8px 0 0}
 .vc-none b{font-size:15px}
 .vc-none span{font-size:14px;color:var(--n700)}
-.vc-own{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--info-soft);color:var(--info);font-size:13px}
 .vc-foot{margin-top:10px;font-size:13px;color:var(--n700)}
 @container (min-width: 640px){ .vc-grid{grid-template-columns:1fr 1fr;gap:24px} }
 </style>`);

@@ -5,7 +5,7 @@
 - "What if we run the flush every hours only";
 - "can it distinguish unique visit, i also visit my seller pages regularly".
 
-Status: **plan + sketch, awaiting the owner.** Nothing is built.
+Status: **decided 2026-12-01** (the owner: "point 4: drop. 1,2,3: ok, rolling window"); building as ONE PR on `feat/visit-counter`.
 
 ## 1. Why
 
@@ -15,22 +15,22 @@ Lytro can't tell today whether anyone opens a shop's pages:
 - The server's Cloudflare key may purge the cache but not read analytics.
 - Storefront HTML is cached at Cloudflare and in the page cache (`EDGE_LIFETIMES.page`), so counting at render would miss most visits.
 
-The owner needs, now, per shop: **does anybody visit, how many different people, from where, and did the seller share the link on Facebook?** And the owner's own visits, the Lytro team's, and the seller's must not be counted.
+The owner needs, now, per shop: **does anybody visit, how many different people, from where, and did the seller share the link on Facebook?** Visits by the Lytro team and by the shop's own owner and staff must not be counted.
 
-## 2. Decisions (recommended, awaiting the owner)
+## 2. Decisions
 
 | ID | Decision |
 | --- | --- |
 | VC-1 | **Counting happens in the shopper's browser.** A tiny beacon (`navigator.sendBeacon`, falling back to `fetch` with `keepalive`) fires once per page view after the page has run. Because it runs in the browser, it counts cached pages too. It goes to a same-origin, never-cached path on the shop's host (for example `/_v`), which Caddy sends to the API. Same origin means no new CSP host. |
 | VC-2 | **What it sends:** the page kind (home, product `/p/`, landing `/l/`, category, offers, search, other), the product ID when there is one, and the source. The shop comes from the host on the server; the browser never names it. |
-| VC-3 | **Source is judged in the browser** from the referrer host and the landing URL: **Facebook** (facebook.com, fb.me, or an `fbclid` with no Messenger referrer), **Messenger** (messenger.com, m.me), **Instagram**, **WhatsApp** (wa.me, whatsapp.com), **Google**, **direct** (no referrer), **other**. Facebook's in-app browser often hides the referrer and only adds `fbclid`, so Facebook and Messenger can't always be told apart. They show apart when known, and as "Facebook" otherwise. |
+| VC-3 | **Source**, one of: Facebook, Messenger, Instagram, WhatsApp, Google, copied link, direct, other. It's judged per visit by one ordered rule list, where the first match wins (§5). The order is Lytro's own share tag `?s=`, then `utm_source`, then the in-app browser's user-agent marker, then the referrer host, then a bare `fbclid`, and otherwise direct. |
 | VC-4 | **Unique visitors.** A first-party random visitor ID cookie (365 days, no personal data). The server adds a daily-salted hash of it to the shop's **HyperLogLog for that Dhaka day**. "People in the last 7 days" (and 14) is the `PFCOUNT` of those days' sketches merged, so **someone who comes back on three days counts once, not three times**. Summing daily counts would count them three times. **No IP address, user agent or visitor ID is stored in the database**; only counts are. |
-| VC-5 | **No database write per visit.** The beacon touches only Redis (already running). A worker job (pg-boss) **flushes every hour**, at 5 minutes past, into two new tables: daily rollups per shop (views by page kind and source, the day's uniques, the 7-day uniques ending that day, Facebook-crawler fetches, own visits, last visit time) and per-product views per day. Rows are kept for **90 days**. The migration only adds tables, and no enum gets a new value (old readers ignore it). Details in §3. |
+| VC-5 | **No database write per visit.** The beacon touches only Redis (already running). A worker job (pg-boss) **flushes every hour**, at 5 minutes past, into two new tables: daily rollups per shop (views by page kind and source, the day's uniques, the 7-day uniques ending that day, Facebook-crawler fetches, last visit time) and per-product views per day. Rows are kept for **90 days**. The migration only adds tables, and no enum gets a new value (old readers ignore it). Details in §3. |
 | VC-6 | **Bots:** the beacon route drops known bot user agents (checked, never stored), and a page that never ran JavaScript never calls it. |
 | VC-7 | **"Shared on Facebook" signal:** Facebook's link-preview crawler (`facebookexternalhit`, `facebookcatalog`) fetches a page when someone pastes its link into Facebook or Messenger. It runs no JavaScript, so the **storefront counts it at render** on HTML requests whose user agent is that crawler. **Limits, said plainly:** Cloudflare serves cached HTML to crawlers too, and Facebook keeps a link's preview for about 30 days, so a count means "shared at least this often", and a second share of the same link may not show. It's shown as **"ফেসবুকে শেয়ার হয়েছে"** when at least 1 fetch falls in the period. |
-| VC-8 | **The team's and the seller's own visits are not counted**, by a marker the browser carries (§4). The Lytro team's visits are dropped entirely. A shop member's (owner or staff) visits to that shop are kept out of views and uniques, and are counted only in a separate "নিজের ভিজিট" number (open question 4). |
+| VC-8 | **The team's and the seller's own visits are not counted at all**, by a marker the browser carries (§4). A visit by the Lytro team, or by the shop's owner or staff, is dropped: not counted and not shown anywhere (the owner, 2026-12-01: "point 4: drop"). |
 | VC-9 | **Rate limit:** at most 60 beacons a minute per visitor ID and per IP, counted in Redis under salted hashes that expire after 60 seconds, so both API containers share it; never in the database. Anything over is dropped silently. |
-| VC-10 | **Console first** (the owner's need now). The **Shops list** gains columns for visits in the last 7 days, people in the last 7 days, Facebook shared and last visit, plus the chips "সব / ভিজিট আছে / ভিজিট নেই". **Each shop's page** gains a "ভিজিট" card showing: <ul><li>the last 14 days by day;</li><li>totals;</li><li>the period's orders beside its visits;</li><li>top products, sources and page kinds;</li><li>the Facebook-shared signal with its last time;</li><li>the seller's own visits.</li></ul> **Today's numbers are live**, read from Redis, so the hourly flush never makes the console stale. |
+| VC-10 | **Console first** (the owner's need now). The **Shops list** gains columns for visits in the last 7 days, people in the last 7 days, Facebook shared and last visit, plus the chips "সব / ভিজিট আছে / ভিজিট নেই". **Each shop's page** gains a "ভিজিট" card showing: <ul><li>the last 14 days by day;</li><li>totals;</li><li>the period's orders beside its visits;</li><li>top products, sources and page kinds;</li><li>the Facebook-shared signal with its last time.</li></ul> **Today's numbers are live**, read from Redis, so the hourly flush never makes the console stale. |
 | VC-11 | **Seller Home card "এই সপ্তাহে আপনার শপ দেখেছে N জন": LATER.** It's sketched only (`vc-home`), and the owner decides whether and when. |
 | VC-12 | **Custom domains** count the same way: the beacon is same-origin on any host the shop answers on. Not counting your own visits works differently there (§4). |
 
@@ -39,7 +39,7 @@ The owner needs, now, per shop: **does anybody visit, how many different people,
 The owner asked, "do we do any db write" per visit. **No.** A visit costs a few Redis commands; Postgres only sees the hourly flush.
 
 **Per beacon, in one Redis pipeline:**
-- `HINCRBY` on the shop's live counter hash, one field each for the page kind, the source and the total, plus `HSET` of the last visit time. A shop member's visit increments only an `own` field.
+- `HINCRBY` on the shop's live counter hash, one field each for the page kind, the source and the total, plus `HSET` of the last visit time.
 - `HINCRBY` on the shop's live product hash, when the page is a product.
 - `PFADD` of the hashed visitor ID to the shop's HyperLogLog for the Dhaka day.
 - `SADD` of the shop to the day's index set. The production Redis has `KEYS` switched off, so the flush finds shops through this set and never scans.
@@ -86,7 +86,7 @@ The owner: "i also visit my seller pages regularly".
 
 **On `*.lytro.app` shops**, two non-secret marker cookies are set on the parent domain `.lytro.app`. They're `HttpOnly`, `Secure` and `SameSite=Lax`, and last 365 days. The beacon route (on the shop's host, under `.lytro.app`) receives them:
 - **`lytro_team=1`** is set when someone signs in to the **console** (admin.lytro.app). It's also refreshed whenever the console loads while signed in, so nobody has to sign in again after the release. With it, **the visit is not counted at all**.
-- **`lytro_member=<list>`** is set when a seller or staff member signs in to the **dashboard** (app.lytro.app), and refreshed on load. The list holds a keyed hash (HMAC with a server secret) of each shop ID they belong to, owner or staff. If this shop's hash is in it, **the visit goes to the "own" field only**, not to views or uniques.
+- **`lytro_member=<list>`** is set when a seller or staff member signs in to the **dashboard** (app.lytro.app), and refreshed on load. The list holds a keyed hash (HMAC with a server secret) of each shop ID they belong to, owner or staff. If this shop's hash is in it, **the visit is not counted at all**.
 - **The markers carry no sign-in power.** Sessions stay host-only (`__Host-`) as today. Forging a marker only hides the forger's own visits from a count. Signing out leaves the markers in place (the person is still the team or the seller). A removed staff member's list updates at their next sign-in.
 
 **Never counted at all:**
@@ -105,11 +105,85 @@ The owner: "i also visit my seller pages regularly".
 - A seller who opens their shop on a phone where they never signed in to the dashboard counts as a visitor.
 - On a custom domain, visiting it directly, without ever having opened it from the console or dashboard in that browser, counts. It counts only once a day as a unique visitor.
 
-## 5. Cases
+## 5. How Facebook, Messenger and the rest are told apart
+
+The owner asked, "how do you count facebook, messenger traffic".
+
+**Where it's judged.** On the first page of a visit, the browser collects the landing signals: the `s` tag, `utm_source`, the referrer's host only, and whether an `fbclid` is present. It keeps them in `sessionStorage` for the tab's visit and sends them with every beacon. Later pages in the same visit have the shop itself as referrer, so they carry the landing's source instead of turning into "direct".
+
+The server reads the user agent from the beacon's own request header and judges the source with **one pure function** (shared, unit-tested). **Nothing raw is stored:** no user agent, referrer or parameter, only the source's count.
+
+**The rules, first match wins:**
+
+1. **Lytro's own share tag `?s=`.** Every share button Lytro has adds a short tag: the product and shop link sheets, the quick-add save sheet, Home's shop link card, and the ad link when it's built. The tags are `fb` (Facebook), `ms` (Messenger), `wa` (WhatsApp), `ig` (Instagram) and `copy`.
+   - This is the most reliable signal, above all for **WhatsApp**, which otherwise arrives with no referrer and no marker and shows as "direct".
+   - `copy` says only that the seller copied the link, not where it went. So it **falls through** to rules 2–5, and if none of them matches, the visit counts as **"copied link"** (কপি করা লিংক), not direct.
+   - An unknown tag is ignored.
+   - After reading it, the page removes `s` from the address bar (`history.replaceState`, other parameters kept), so a shopper who copies the address and reposts it elsewhere doesn't carry the first channel along.
+   - **Caching:** `s` joins the tracking words the page cache ignores (`fbclid`, `utm_*`, …) in `page-keep.ts`, which is the one list. Cloudflare already ignores the query on `/p/` and `/l/`. On home and category pages a tagged link is its own edge copy, as an `fbclid` link already is.
+2. **`utm_source`**, mostly ads, mapped as follows:
+   - containing `messenger` → Messenger;
+   - `ig` or containing `insta` → Instagram;
+   - `fb`, `meta` or containing `facebook` → Facebook;
+   - `wa` or containing `whatsapp` → WhatsApp;
+   - containing `google` → Google.
+
+   Any other value falls through to rule 3.
+3. **The in-app browser's user-agent marker**, read on the fly from the request and never stored. Messenger is checked first, because its user agent also carries Facebook's `FBAV`:
+   - **Messenger:** `FB_IAB/Orca-Android`, `FB_IAB/MESSENGER`, `FBAN/MessengerForiOS` (also `MessengerLiteForiOS`);
+   - **Facebook:** `FB_IAB/FB4A`, `FBAN/FBIOS`, `FBAN/FB4A`, then any other `FBAV/` or `FBAN/`;
+   - **Instagram:** `Instagram ` followed by a version.
+4. **The referrer host:**
+   - `facebook.com` and its subdomains (`m.`, `l.`, `lm.`, `web.`, `mbasic.`) and `fb.me` → Facebook;
+   - `messenger.com` and `m.me` → Messenger;
+   - `instagram.com` and `l.instagram.com` → Instagram;
+   - `wa.me`, `whatsapp.com` and `web.whatsapp.com` → WhatsApp;
+   - `google.<any>` (for example `google.com.bd`) → Google;
+   - the shop's own host → the visit's landing source;
+   - any other host → other.
+5. **`fbclid` present and nothing above matched** → **Facebook**. Meta adds it to outbound links from Facebook, Messenger and Instagram alike, so this bucket covers all three when they can't be told apart (open question 3).
+6. **Otherwise** → **direct** (সরাসরি).
+
+**Limits, said plainly:**
+- **Messenger links opened in an outside browser** lose the in-app marker. This happens when the phone is set to open links in Chrome, and with Facebook Lite, which is common in Bangladesh and often hands links to the system browser. They then show as Facebook (from `l.facebook.com` or a bare `fbclid`) or as direct. Messenger is therefore counted **at least** this often, and the real number may be higher.
+- **WhatsApp, Telegram, SMS and imo without our tag** usually arrive with no referrer and show as direct. That's why Lytro's own WhatsApp button tags its links.
+- A link the seller **types or pastes by hand** has no tag; at most it's "copied link" via `copy`.
+- The exact user-agent strings change with app versions. The build captures real ones from a phone (Facebook, Facebook Lite, Messenger, Instagram, on Android and iPhone) and adds them to the test table below.
+
+**Unit test table** (the build's test file follows it; user agents shortened to the part that matters):
+
+| # | User agent | Referrer | Landing parameters | Expected |
+| --- | --- | --- | --- | --- |
+| 1 | `… Chrome/131 Mobile Safari/537.36` (Android Chrome) | none | `?s=wa` | WhatsApp |
+| 2 | `… [FB_IAB/FB4A;FBAV/489.0.0.62.109;]` (Facebook app) | none | `?s=ms&fbclid=IwAR0…` | Messenger (the tag wins) |
+| 3 | `… [FB_IAB/FB4A;FBAV/489.0.0.62.109;]` | none | `?s=copy&fbclid=IwAR0…` | Facebook (`copy` falls through to the marker) |
+| 4 | Android Chrome | none | `?s=copy` | copied link |
+| 5 | Android Chrome | none | `?s=xyz` | direct (unknown tag ignored) |
+| 6 | `… [FB_IAB/FB4A;FBAV/489.0.0.62.109;]` | none | `?utm_source=facebook&utm_medium=paid&fbclid=IwAR0…` | Facebook |
+| 7 | `… Instagram 356.0.0.41.109 Android (34/14; …)` | none | `?utm_source=ig&fbclid=PAZXh0…` | Instagram |
+| 8 | Android Chrome | none | `?utm_source=newsletter` | direct (unknown utm falls through) |
+| 9 | `… [FB_IAB/Orca-Android;FBAV/482.0.0.13.104;]` (Messenger, Android) | none | `?fbclid=IwAR0…` | Messenger |
+| 10 | `… Mobile/15E148 [FBAN/MessengerForiOS;FBAV/482.0.0.37.106;…]` | none | none | Messenger |
+| 11 | `… Mobile/15E148 [FBAN/FBIOS;FBAV/489.0.0.47.106;…]` (Facebook, iPhone) | none | `?fbclid=IwAR0…` | Facebook |
+| 12 | `… [FB_IAB/FB4A;FBAV/489.0.0.62.109;]` | `https://m.facebook.com/` | none | Facebook |
+| 13 | `… Instagram 356.0.0.41.109 Android …` | none | none | Instagram |
+| 14 | Android Chrome | `https://l.facebook.com/` | `?fbclid=IwAR0…` | Facebook |
+| 15 | Android Chrome | `https://lm.facebook.com/` | none | Facebook |
+| 16 | Android Chrome | `https://www.messenger.com/` | none | Messenger |
+| 17 | Android Chrome | `https://l.instagram.com/` | none | Instagram |
+| 18 | Android Chrome | `https://web.whatsapp.com/` | none | WhatsApp |
+| 19 | Android Chrome | `https://www.google.com.bd/` | none | Google |
+| 20 | Android Chrome | `https://example.com/blog` | none | other |
+| 21 | Android Chrome | none | `?fbclid=IwAR0…` | Facebook (bare `fbclid`) |
+| 22 | Android Chrome | none | none | direct |
+| 23 | Android Chrome | `https://rodh-fashion.lytro.app/` (second page) | none; the visit landed with `?s=wa` | WhatsApp (the visit's source) |
+| 24 | iPhone Safari | none | `?utm_source=Facebook&s=` (empty tag) | Facebook (an empty tag is ignored; matching ignores case) |
+
+## 6. Cases
 
 - **No visits at all:** the card says "শেষ ১৪ দিনে কোনো ভিজিট নেই" and "লিংক ফেসবুকে শেয়ার হয়নি" (`vc-shop-none`).
 - **Visits but no orders:** both numbers show side by side. This is the owner's question: the shop is probably used as a catalogue link while orders are taken in the inbox.
-- **Only the seller visits:** views and people read 0, and "নিজের ভিজিট" shows the seller's count.
+- **Only the seller visits:** views and people read 0.
 - **Orders paused** (operator-created shops): visits still count. The pitch link's opens show here too, unless the operator's own browser opened it.
 - **A shopper opening many pages:** each page is a view. They count once a day, and once across the 7 days, as a person.
 - **Cookies blocked:** the view counts; the unique count may run a little high.
@@ -117,7 +191,7 @@ The owner: "i also visit my seller pages regularly".
 - **Time zone:** days are Dhaka days; the 00:05 flush closes the previous day.
 - **Load:** one small POST per page view, which the API answers 204 with no database write (Redis only, §3). The hourly flush is about two statements per shop with visits.
 
-## 6. Build plan (after approval, ONE PR on `feat/visit-counter`)
+## 7. Build plan (ONE PR on `feat/visit-counter`)
 
 1. **Server:**
    - the beacon route (204, rate-limited, bot filter, markers, Redis);
@@ -129,20 +203,24 @@ The owner: "i also visit my seller pages regularly".
    - the `deploy/compose.yml` comment.
 2. **Storefront:**
    - the beacon on every page kind, skipped on preview and setup mode;
-   - the source judgement;
-   - the `lt` hand-off and URL clean-up;
+   - the landing signals kept per visit, plus the `s` and `lt` URL clean-up;
+   - `s` added to the page cache's tracking words;
    - the crawler count at render.
-3. **Dashboard and console:** "open shop" links carry the `lt` marker; the console list columns and the shop card, pixel-perfect to `vc-*`.
+3. **Dashboard and console:**
+   - every share button adds its `s` tag;
+   - "open shop" links carry the `lt` marker;
+   - the console list columns and the shop card, pixel-perfect to `vc-*`.
 4. **Tests:**
+   - the source function against §5's table (real user agents from the owner's phone are added when captured);
    - server e2e for the route, the rollups (hourly and across midnight), uniques across days, the markers, bots and the rate limit;
    - storefront e2e that the beacon fires once per page kind, also from a cached page, and never on preview;
    - console e2e plus compare pairs;
    - breaks, every package's checks, the boot.
 
-## 7. Open questions
+## 8. Decided (the owner, 2026-12-01: "point 4: drop. 1,2,3: ok, rolling window")
 
-1. Is the console only enough for now, with the seller Home card later? *Recommended: yes.*
-2. Keep 90 days? *Recommended: yes.*
-3. Show Facebook and Messenger as one source when they can't be told apart? *Recommended: yes, as "Facebook".*
-4. Count the seller's own visits separately as "নিজের ভিজিট" (never in views or people), or drop them like the team's? *Recommended: count separately. It costs one Redis field and shows whether the seller opens their own shop, which is half of "trace seller". The team's visits are always dropped.*
-5. Unique people over a **rolling 7 days** (merged daily sketches, as planned) or per **calendar week** (one weekly sketch)? *Recommended: rolling 7 days. It matches "last 7 days" in the list, and Monday morning doesn't show a near-empty week.*
+1. **Console only now.** The seller Home card stays sketched as later (`vc-home`).
+2. **Keep 90 days.**
+3. **One "Facebook"** when Facebook, Messenger and Instagram can't be told apart (only a bare `fbclid`, §5 rule 5). Messenger reads "at least".
+4. **The seller's own visits are dropped entirely:** not counted, not shown. `lytro_member` only excludes.
+5. **Rolling 7 days** for unique people (the daily sketches merged).
