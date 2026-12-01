@@ -27,6 +27,7 @@ import {
 } from '../dto/operator-auth-response.dto';
 import { OperatorSessionGuard } from '../guards/operator-session.guard';
 import { OperatorAuthService } from '../services/operator-auth.service';
+import { VisitMarkers } from '../../visits/services/visit-markers';
 import type { OperatorSessionRecord } from '../ports/operator-gateway';
 import type { OperatorMe, OperatorSigninResult } from '../types/session';
 
@@ -43,6 +44,7 @@ export class OperatorAuthController {
   constructor(
     @Inject(OperatorAuthService) private readonly operators: OperatorAuthService,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
+    @Inject(VisitMarkers) private readonly markers: VisitMarkers,
   ) {}
 
   @Post('signin')
@@ -69,7 +71,11 @@ export class OperatorAuthController {
   @ZodResponse({ type: OperatorMeDto })
   me(
     @Req() request: HttpRequest & { operatorSession: OperatorSessionRecord },
+    @Res({ passthrough: true }) response: HttpResponse,
   ): Promise<OperatorMe> {
+    // VISIT-COUNTER-PLAN §4: this browser is the Lytro team's, so its visits to shops aren't counted; set again each
+    // time the console loads, so no one has to sign in again for it.
+    response.setHeader('Set-Cookie', this.markers.teamCookie());
     return this.operators.me(request.operatorSession);
   }
 

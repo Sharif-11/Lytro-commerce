@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { OpenedBeacon } from '@/components/opened-beacon';
 import { ServiceWorker } from '@/components/service-worker';
 import { VisitorCookie } from '@/components/visitor-cookie';
+import { VisitBeacon } from '@/components/visit-beacon';
 import { iconPath, themeColor } from '@/lib/app/app-manifest';
 import { LANGUAGE_COOKIE, parseLanguage } from '@/lib/i18n/words';
 import { leadToMainAddress, loadShopPageUnlessBusy } from '@/lib/storefront';
@@ -57,6 +58,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {children}
         {page?.state === 'open' && page.shop.storefrontEnabled ? <ServiceWorker /> : null}
         {page?.state === 'open' ? <VisitorCookie /> : null}
+        {/* VISIT-COUNTER-PLAN VC-1: after the visitor's mark, so the first page is counted as theirs. */}
+        {page?.state === 'open' ? <VisitBeacon /> : null}
         {page?.state === 'open' && page.info.countsOpens === true ? <OpenedBeacon /> : null}
       </body>
     </html>

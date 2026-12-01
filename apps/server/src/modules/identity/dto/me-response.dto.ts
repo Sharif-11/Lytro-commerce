@@ -95,3 +95,6 @@ export const meLanguageResponseSchema = z.object({
   kept: z.boolean(),
 });
 export class MeLanguageResponseDto extends createZodDto(meLanguageResponseSchema) {}
+
+// VISIT-COUNTER-PLAN §4: the one-time marker the dashboard's "open the shop" links carry.
+export class OpenMarkerResponseDto extends createZodDto(z.object({ marker: z.string() })) {}

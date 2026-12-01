@@ -2,6 +2,7 @@ import { DrizzleCreatedShopPublicFlags } from '../../database/adapters/created-s
 import { CREATED_SHOP_PUBLIC_FLAGS } from './tokens';
 import { Module } from '@nestjs/common';
 import { ClientIp } from '../../common/client-ip';
+import { VisitsModule } from '../visits/visits.module';
 import { apiOrigin, mainOrigin } from '../../common/shop-address';
 import { StorefrontShopper } from '../../common/storefront-shopper';
 import type { Env } from '../../config/env';
@@ -121,6 +122,8 @@ import {
     ShoppersModule,
     // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview with its sample products, priced and ordered in it.
     SamplesModule,
+    // VISIT-COUNTER-PLAN: the storefront's page views, counted in Redis.
+    VisitsModule,
   ],
   controllers: [
     PublicShopController,

@@ -22,6 +22,7 @@ import {
   STOREFRONT_CATALOGUE_LISTS_MAX,
   sampleSetOf,
   type SampleSet,
+  type VisitBeaconInput,
 } from '@lytronix/validators';
 import { VISITOR_HEADER } from '../account/visitor-cookie';
 import {
@@ -961,6 +962,25 @@ export class StorefrontApi {
   /** OPERATOR-CREATED-SHOPS-PLAN CS-11: one opening of a shop Lytro created, counted until its seller first signs in. */
   async opened(shop: StorefrontShopContext, shopper: ShopperRequest): Promise<void> {
     await this.call<{ ok: true }>(shop, shopper, 'POST', '/v1/shop/opened', {});
+  }
+
+  /**
+   * VISIT-COUNTER-PLAN VC-1: one page view, or one Facebook preview, told to the server, which counts it in Redis.
+   * Whether a link marker said the browser is the shop's own team or seller's (`self`); a refusal is no count.
+   */
+  async visit(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    body: VisitBeaconInput,
+  ): Promise<{ counted: boolean; self: boolean }> {
+    const answer = await this.call<{ counted: boolean; self: boolean }>(
+      shop,
+      shopper,
+      'POST',
+      '/v1/shop/visits',
+      body,
+    );
+    return answer.data ?? { counted: false, self: false };
   }
 
   /** WAL-06, PAY-06: how a shopper may pay; none is what a checkout has when this can't be read, and the order says why. */

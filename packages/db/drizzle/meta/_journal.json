@@ -1118,8 +1118,15 @@
     {
       "idx": 160,
       "version": "7",
-      "when": 1796151621770,
-      "tag": "0160_sample_products",
+      "when": 1796150840102,
+      "tag": "0160_shop_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1796156328435,
+      "tag": "0161_sample_products",
       "breakpoints": true
     }
   ]

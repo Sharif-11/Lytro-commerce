@@ -154,9 +154,12 @@ function SignIns({ figures }: { figures: Figures }): React.JSX.Element {
 export function ShopFiguresSection({
   shopId,
   onOpen,
+  afterFigures,
 }: {
   shopId: string;
   onOpen: (list: FigureList) => void;
+  /** VISIT-COUNTER-PLAN VC-10: what sits right under the figures (the visits card), above the usage. */
+  afterFigures?: ReactNode;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const figures = useShopFigures(shopId);
@@ -266,6 +269,7 @@ export function ShopFiguresSection({
           }}
         />
       </div>
+      {afterFigures}
       {data ? (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

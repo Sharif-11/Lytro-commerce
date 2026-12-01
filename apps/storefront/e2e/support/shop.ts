@@ -34,6 +34,8 @@ export interface OpenShop {
     sampleOrders: number;
     /** §7.2: every server path called with the preview's token. */
     previewCalls: string[];
+    /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told the server of. */
+    visits: Record<string, unknown>[];
   }>;
   /** Slice 9.10: what the server refuses from now on; none lifts every refusal. */
   refuse: (refusals: Refusal[]) => Promise<void>;
@@ -74,6 +76,7 @@ export async function openShop(
           opens: number;
           sampleOrders: number;
           previewCalls: string[];
+          visits: Record<string, unknown>[];
         };
       };
       return body.data;

@@ -53,6 +53,31 @@ test("the shop's own domain, once it serves, is where the name leads", async ({ 
   );
 });
 
+// VISIT-COUNTER-PLAN §4: opening the shop from the dashboard carries the server's one-time marker, so the seller's own
+// visit isn't counted on a shop's own domain; until the server gives one, the link is plain.
+test("opening the shop carries the server's link marker, so the seller's visit isn't counted", async ({
+  page,
+}) => {
+  await mockApi(page, { domain: { allowed: true, domain: drawnDomain('active') } });
+  await page.route('**/api/v1/me/open-marker', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        statusCode: 200,
+        message: 'ok',
+        data: { marker: 'm.1' },
+      }),
+    }),
+  );
+  await page.goto(`/${SLUG}/menu`);
+  await expect(page.getByRole('main').getByRole('link', { name: VIEW_SHOP })).toHaveAttribute(
+    'href',
+    'https://megh.com/?lt=m.1',
+  );
+});
+
 test('with the storefront off, the name stays plain text', async ({ page }) => {
   await open(page, '/menu', {
     settings: { ...drawnSettings('bn'), storefrontEnabled: false },

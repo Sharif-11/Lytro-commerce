@@ -155,6 +155,8 @@ import { CatalogueRequest } from './services/catalogue-request';
 import { OperatorRecentChangesController } from './controllers/operator-recent-changes.controller';
 import { OperatorShops } from './services/operator-shops';
 import { OperatorShopReads } from './services/operator-shop-reads';
+import { OperatorShopVisits } from './services/operator-shop-visits';
+import { VisitsModule } from '../visits/visits.module';
 import { OperatorShopReadsController } from './controllers/operator-shop-reads.controller';
 import { OperatorShopActionsController } from './controllers/operator-shop-actions.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -222,6 +224,8 @@ import { NoticesModule } from '../notices/notices.module';
     LytroPaymentsModule,
     LytroReceiptsModule,
     DomainsModule,
+    // VISIT-COUNTER-PLAN VC-10: the console's visit columns and card.
+    VisitsModule,
   ],
   controllers: [
     StaffController,
@@ -319,6 +323,7 @@ import { NoticesModule } from '../notices/notices.module';
     DegradedSwitch,
     OperatorShops,
     OperatorShopReads,
+    OperatorShopVisits,
     StaffSigninService,
     ActivityListService,
     ClientIp,

@@ -11,7 +11,9 @@ import type {
   TenantSort,
   TenantState,
   UndoReasonInput,
+  VisitFilter,
 } from '@lytronix/validators';
+import { OPEN_MARKER_PARAM } from '@lytronix/validators';
 import { operatorSession } from '@/session/operator-session';
 import type {
   CredentialUsePage,
@@ -28,6 +30,7 @@ import type {
   ShopFailedSmsLists,
   ShopFigures,
   ShopSales,
+  ShopVisits,
 } from '@/types/shop-figures';
 import type { CourierKeyUsePage } from '@/types/couriers';
 import type { AuditPage } from '@/types/records';
@@ -43,6 +46,8 @@ export interface ShopFilters {
   state?: TenantState;
   planId?: string;
   sort?: TenantSort;
+  /** VISIT-COUNTER-PLAN VC-10: shops with visits in the last 7 days, or without. */
+  visits?: VisitFilter;
 }
 
 /** GET /operator/tenants is cursor-paginated (never OFFSET); each query or filter change starts a fresh list. */
@@ -55,6 +60,7 @@ export function useSearchShops(query: string, filters: ShopFilters = {}) {
       if (filters.state) params.set('state', filters.state);
       if (filters.planId) params.set('planId', filters.planId);
       if (filters.sort) params.set('sort', filters.sort);
+      if (filters.visits) params.set('visits', filters.visits);
       params.set('limit', String(PAGE_SIZE));
       if (pageParam) params.set('cursor', pageParam);
       return operatorSession.client.get<TenantSummaryPage>(
@@ -73,6 +79,37 @@ export function useShop(id: string, enabled = true) {
     queryFn: () => operatorSession.client.get<OperatorShop>(`/operator/tenants/${id}`),
     enabled: enabled && id !== '',
   });
+}
+
+/** VISIT-COUNTER-PLAN VC-10: its storefront's last 14 days of visits, today's live. */
+export function useShopVisits(id: string) {
+  return useQuery({
+    queryKey: [...shopKey(id), 'visits'],
+    queryFn: () => operatorSession.client.get<ShopVisits>(`/operator/tenants/${id}/visits`),
+  });
+}
+
+// The marker is good for 10 minutes; asked again every 5, so the link on screen always carries a live one.
+const MARKER_REFRESH_MS = 5 * 60_000;
+
+/**
+ * VISIT-COUNTER-PLAN §4: the link that opens the shop carries a one-time marker, so the operator's visit isn't counted
+ * on a shop's own domain, which the console's parent-domain marker doesn't reach. Plain until the marker is there.
+ */
+export function useShopOpenLink(id: string, url: string): string {
+  const marker = useQuery({
+    queryKey: [...shopKey(id), 'open-marker'],
+    queryFn: () =>
+      operatorSession.client.get<{ marker: string }>(`/operator/tenants/${id}/open-marker`),
+    staleTime: MARKER_REFRESH_MS,
+    refetchInterval: MARKER_REFRESH_MS,
+    retry: false,
+  });
+  const token = marker.data?.marker;
+  if (!token) return url;
+  const link = new URL(url);
+  link.searchParams.set(OPEN_MARKER_PARAM, token);
+  return link.toString();
 }
 
 /** Its running add-ons and packs, and each limit as its plan, override and add-ons make it. */

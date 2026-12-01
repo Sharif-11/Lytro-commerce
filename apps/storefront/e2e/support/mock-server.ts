@@ -74,7 +74,12 @@ interface ShopState {
   sampleOrders?: number;
   /** §7.2: every path called with a preview token, as the server would have been asked. */
   previewCalls?: string[];
+  /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told, as it told it. */
+  visits?: Record<string, unknown>[];
 }
+
+/** VISIT-COUNTER-PLAN §4: the one link marker this server takes as the shop's own. */
+export const GOOD_MARKER = 'good-marker';
 
 const shops = new Map<string, ShopState>();
 
@@ -875,6 +880,14 @@ async function publicApi(
     return;
   }
   // CS-11: an opening of a shop Lytro created, counted as the server does (only while it counts them).
+  // VISIT-COUNTER-PLAN VC-1: a page view, kept as told; a good link marker answers "self".
+  if (path === '/v1/shop/visits' && request.method === 'POST') {
+    const body = (await readBody(request)) as Record<string, unknown>;
+    state.visits = [...(state.visits ?? []), body];
+    const self = body['marker'] === GOOD_MARKER;
+    send(response, 200, { counted: !self, self });
+    return;
+  }
   if (path === '/v1/shop/opened' && request.method === 'POST') {
     if (fixture.info.countsOpens === true) state.opens = (state.opens ?? 0) + 1;
     send(response, 200, { ok: true });
@@ -1022,6 +1035,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       opens: state?.opens ?? 0,
       sampleOrders: state?.sampleOrders ?? 0,
       previewCalls: state?.previewCalls ?? [],
+      visits: state?.visits ?? [],
     });
     return;
   }
