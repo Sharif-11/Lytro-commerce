@@ -188,7 +188,8 @@ test('a product with designs shares the whole product or one design (pl-share-de
   );
   await expect(share.getByTestId('share-link')).toHaveText('megh.lytro.app/l/p-burka?d=d-2');
   await share.getByRole('button', { name: 'Copy link' }).click();
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-burka?d=d-2']);
+  // VISIT-COUNTER-PLAN §5: a copy carries Lytro's copy tag beside the design's word; the link shown stays as drawn.
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-burka?d=d-2&s=copy']);
   await expectAccessible(page);
 });
 
@@ -236,7 +237,7 @@ test('the product page: photos and video, price, stock, recent orders, link and 
   );
   await facts.getByRole('button', { name: 'Copy' }).click();
   await expect(toast(page)).toHaveText('Link copied');
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1']);
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1?s=copy']);
   // The three newest of its four orders, each opening the order.
   const recent = main(page).getByRole('link', { name: /৳/ });
   await expect(recent).toHaveCount(3);

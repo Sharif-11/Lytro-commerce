@@ -7,6 +7,10 @@ import { openQuickMore } from './support/quick-add';
 const LINK_SHOWN = /^megh\.lytro\.app\/l\/p-new-\d+$/;
 const LINK = /^https:\/\/megh\.lytro\.app\/l\/p-new-\d+$/;
 const ENCODED_LINK = 'https%3A%2F%2Fmegh\\.lytro\\.app%2Fl%2Fp-new-\\d+';
+// VISIT-COUNTER-PLAN §5: what a share button sends and a copy takes carry Lytro's tag; the link shown stays as drawn.
+const TAGGED_LINK = (tag: string): RegExp =>
+  new RegExp(`^https://megh\\.lytro\\.app/l/p-new-\\d+\\?s=${tag}$`);
+const ENCODED_TAGGED = (tag: string): string => `${ENCODED_LINK}%3Fs%3D${tag}`;
 
 // TENANT-DASHBOARD-DESIGN §7.4b (the sketch's `pq-*`, approved by the owner 2026-11-25) and §7.50 (`oe-*`, the owner
 // 2026-11-30): a new product's quick add -- photos as designs with each photo's menu, name and price, sizes from a
@@ -390,11 +394,11 @@ test('pq-saved: the first save shows the landing link to copy and open, the shar
   // No share sheet in this browser: WhatsApp, Facebook and Messenger instead (the first two before the shop link's).
   await expect(saved.getByRole('link', { name: 'WhatsApp' }).first()).toHaveAttribute(
     'href',
-    new RegExp(`^https://wa\\.me/\\?text=${ENCODED_LINK}$`),
+    new RegExp(`^https://wa\\.me/\\?text=${ENCODED_TAGGED('wa')}$`),
   );
   await expect(saved.getByRole('link', { name: 'Facebook' }).first()).toHaveAttribute(
     'href',
-    new RegExp(`^https://www\\.facebook\\.com/sharer/sharer\\.php\\?u=${ENCODED_LINK}$`),
+    new RegExp(`^https://www\\.facebook\\.com/sharer/sharer\\.php\\?u=${ENCODED_TAGGED('fb')}$`),
   );
   await expect(saved.getByRole('link', { name: 'Messenger' })).toBeVisible();
   await expectAccessible(page);
@@ -404,7 +408,7 @@ test('pq-saved: the first save shows the landing link to copy and open, the shar
   await expect(saved.getByRole('button', { name: 'Copied' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
-    expect.stringMatching(LINK),
+    expect.stringMatching(TAGGED_LINK('copy')),
   ]);
   await expect(saved.getByRole('button', { name: 'Copy link' })).toBeVisible({ timeout: 3000 });
 
@@ -425,7 +429,7 @@ test('pq-saved: the phone share sheet when there is one, and Go to the product',
   const saved = savedSheet(page);
   await saved.getByRole('button', { name: 'Share' }).click();
   expect(await page.evaluate(() => (window as unknown as { shared: unknown[] }).shared)).toEqual([
-    { title: 'Panjabi', url: expect.stringMatching(LINK) },
+    { title: 'Panjabi', url: expect.stringMatching(TAGGED_LINK('copy')) },
   ]);
   // The fallbacks are for a browser with no share sheet; the shop link keeps its own Facebook and WhatsApp.
   await expect(saved.getByRole('link', { name: 'Messenger' })).toHaveCount(0);
@@ -485,8 +489,9 @@ test('oe-first: a brand-new shop lands here with its link in bold, Copy and See 
 
   await main(page).getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  // VISIT-COUNTER-PLAN §5: the copy carries Lytro's copy tag; the address shown stays as drawn.
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
-    'https://megh.lytro.app',
+    'https://megh.lytro.app/?s=copy',
   ]);
   await expect
     .poll(
@@ -526,7 +531,7 @@ test("pq-saved: the shop's link under the product's, each copied or shared ticki
   await expect(shop.getByRole('button', { name: 'Copied' })).toBeVisible();
   await expect.poll(marked).toBe(2);
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
-    expect.stringMatching(LINK),
-    'https://megh.lytro.app',
+    expect.stringMatching(TAGGED_LINK('copy')),
+    'https://megh.lytro.app/?s=copy',
   ]);
 });
