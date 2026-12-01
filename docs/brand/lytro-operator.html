@@ -4715,7 +4715,10 @@ const VC_ROWS = {
   'ten-0023': { v: 0, u: 0, fb: 0, last: null },
   'ten-0044': { v: 0, u: 0, fb: 0, last: null },
 };
-const VC_ORDER = TENANTS.map((x) => x.id).filter((id) => VC_ROWS[id]);
+// Every shop, as the built list shows them; one with no row here has had no visit.
+const VC_NONE = { v: 0, u: 0, fb: 0, last: null };
+const vcOf = (id) => VC_ROWS[id] || VC_NONE;
+const VC_ORDER = TENANTS.map((x) => x.id);
 // Built on the shop list as it is (p88ShopsPage, OPERATOR-CONSOLE-DESIGN v7): its own columns and filters stay; the visits
 // take two narrow columns and one more filter, so the list still fits beside the menu.
 function vcShopRows(list) {
@@ -4730,7 +4733,7 @@ function vcShopRows(list) {
     { k: 'acts', label: '', w: '60px', cls: 'acts' },
   ];
   const rows = list.map((x) => {
-    const v = VC_ROWS[x.id];
+    const v = vcOf(x.id);
     const page = v.v ? 'vc-shop' : 'vc-shop-none';
     return { on: `go('${page}')`, cells: {
       shop: `<div>${x.name}</div><div style="font-size:12px;color:var(--muted);font-weight:400">${x.slug}.lytro.app</div>${x.suspendedAt ? `<div style="margin-top:4px">${st('bad', t('suspended'))}</div>` : x.overrides.length ? `<div style="margin-top:4px">${st('mute plain', `${x.overrides.length} ${t('t_overrides').toLowerCase()}`)}</div>` : ''}`,
@@ -4747,7 +4750,7 @@ function vcShopRows(list) {
 }
 function vcShops(filter) {
   const all = VC_ORDER.map((id) => TENANTS.find((x) => x.id === id));
-  const list = all.filter((x) => (filter === 'none' ? VC_ROWS[x.id].v === 0 : filter === 'some' ? VC_ROWS[x.id].v > 0 : true));
+  const list = all.filter((x) => (filter === 'none' ? vcOf(x.id).v === 0 : filter === 'some' ? vcOf(x.id).v > 0 : true));
   const states = [['', t('p88_all_states')], ...['trial', 'pay_as_you_go', 'active', 'grace', 'read_only', 'locked', 'archived', 'deleted'].map((x) => [x, t('s_' + x)])];
   const plans = [['', t('p88_all_plans')], ...PLANS.map((p) => [p.id, p.name])];
   const sorts = [['newest', t('p88_sort_newest')], ['name', t('p88_sort_name')], ['period_end', t('p88_sort_period')]];

@@ -490,7 +490,7 @@ test("pq-saved: the shop's link under the product's, each copied or shared ticki
   await expect(shop.getByText('megh.lytro.app', { exact: true })).toBeVisible();
   await expect(shop.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
-    'https://wa.me/?text=https%3A%2F%2Fmegh.lytro.app',
+    `https://wa.me/?text=${encodeURIComponent('https://megh.lytro.app/?s=wa')}`,
   );
   await expect(shop.getByRole('link', { name: 'Facebook' })).toBeVisible();
   expect(marked()).toBe(0);

@@ -119,7 +119,8 @@ test('Copy says Copied for a moment with a toast; with no phone share, WhatsApp,
   await share.getByRole('button', { name: 'Copy link' }).click();
   await expect(share.getByRole('button', { name: 'Copied' })).toBeVisible();
   await expect(toast(page)).toHaveText('Link copied');
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1']);
+  // VISIT-COUNTER-PLAN §5: a copy carries Lytro's copy tag, each network's button its own.
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1?s=copy']);
   // SUP-01: a copy ticks the checklist's "link shared".
   await expect
     .poll(() =>
@@ -132,7 +133,7 @@ test('Copy says Copied for a moment with a toast; with no phone share, WhatsApp,
   const fallback = share.getByTestId('share-fallback');
   await expect(fallback.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
-    `https://wa.me/?text=${encodeURIComponent('https://megh.lytro.app/l/p-1')}`,
+    `https://wa.me/?text=${encodeURIComponent('https://megh.lytro.app/l/p-1?s=wa')}`,
   );
   await expect(fallback.getByRole('link', { name: 'Facebook' })).toBeVisible();
   await expect(fallback.getByRole('link', { name: 'Messenger' })).toBeVisible();
@@ -145,7 +146,7 @@ test('the phone’s own share gets the link and the name', async ({ page }) => {
   await share.getByRole('button', { name: 'Share', exact: true }).click();
   await expect
     .poll(() => shared(page))
-    .toEqual([{ title: 'Cotton T-shirt', url: 'https://megh.lytro.app/l/p-1' }]);
+    .toEqual([{ title: 'Cotton T-shirt', url: 'https://megh.lytro.app/l/p-1?s=copy' }]);
   await expect(share.getByTestId('share-fallback')).toHaveCount(0);
 });
 

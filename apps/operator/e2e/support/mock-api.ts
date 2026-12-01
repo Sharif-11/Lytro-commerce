@@ -46,6 +46,7 @@ import {
 import { courierAnswer, courierDefaults, type CourierMockState } from './courier-mock';
 import { noticeAnswer, noticeDefaults, type NoticeMockState } from './notice-mock';
 import { shopAnswer, shopListAnswer } from './p88-shops-mock';
+import { shopVisitsAnswer } from './visits-mock';
 import {
   answerUploads,
   moneyAnswer,
@@ -458,6 +459,9 @@ function consoleAnswer(
   if (!shop) return { refused: [404, 'not_found', 'This shop was not found.'] };
   const rest = shopped[2];
   if (rest === undefined) return { data: shopDetail(shop) };
+  // VISIT-COUNTER-PLAN VC-10, §4: the visits card, and no link marker (the shop's link stays plain in these tests).
+  if (rest === 'visits') return { data: shopVisitsAnswer(shop.id, Date.now()) };
+  if (rest === 'open-marker') return { data: { marker: '' } };
   const p88 = shopAnswer(rest, url, body, shop, state.courierUses, state.now);
   if (p88) return p88;
   if (rest === 'addons') return { data: state.addons };

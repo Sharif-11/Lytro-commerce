@@ -97,16 +97,17 @@ test('records the link as shared when it is copied, and shares it to Facebook an
   await card.getByRole('button', { name: 'কপি' }).click();
   await shared;
   await expect(card.getByRole('button', { name: 'কপি হয়েছে' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^https:\/\/megh\./);
-
-  const address = encodeURIComponent(await page.evaluate(() => navigator.clipboard.readText()));
+  // VISIT-COUNTER-PLAN §5: each button tags the link with where it went.
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^https:\/\/megh\.[^?]+\?s=copy$/);
+  const address = copied.replace(/\?s=copy$/, '');
   await expect(card.getByRole('link', { name: 'Facebook' })).toHaveAttribute(
     'href',
-    `https://www.facebook.com/sharer/sharer.php?u=${address}`,
+    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${address}?s=fb`)}`,
   );
   await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
-    `https://wa.me/?text=${address}`,
+    `https://wa.me/?text=${encodeURIComponent(`${address}?s=wa`)}`,
   );
   await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('target', '_blank');
 });
