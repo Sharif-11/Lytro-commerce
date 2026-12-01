@@ -3,7 +3,7 @@ import { RequestMethod, type Type } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { shopperOrdersQuerySchema } from '@lytronix/validators';
+import { metaBrowserEventSchema, shopperOrdersQuerySchema } from '@lytronix/validators';
 import {
   DOC_COMMON_ERRORS,
   DOC_ERROR_CODES,
@@ -90,6 +90,7 @@ interface Shapes {
 const SHAPES: Readonly<Record<string, Shapes>> = {
   shop: { ok: 'ShopRetrieved', query: PublicShopQueryDto.schema, data: PublicShopViewDto.schema },
   'shop-opened': { ok: 'Success', data: OkDto.schema },
+  'shop-meta-events': { ok: 'Success', body: metaBrowserEventSchema, data: OkDto.schema },
   products: {
     ok: 'ProductsListed',
     query: PublicProductListQueryDto.schema,
