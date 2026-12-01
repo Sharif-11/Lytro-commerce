@@ -222,8 +222,9 @@ test('Storefront gives the shop’s link to copy and open, with the switch on', 
   await expectAccessible(page);
   await main(page).getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByRole('status')).toHaveText('Link copied');
+  // VISIT-COUNTER-PLAN §5: a copy carries Lytro's copy tag; the address shown and Open stay plain.
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `https://${SLUG}.lytro.app`,
+    `https://${SLUG}.lytro.app/?s=copy`,
   );
 });
 

@@ -39,6 +39,8 @@ import {
   PublicShopController,
   PublicShopQueryDto,
   PublicShopViewDto,
+  VisitAnswerDto,
+  VisitBeaconDto,
 } from '../src/modules/public-api/controllers/public-shop.controller';
 import {
   PublicShopperController,
@@ -90,6 +92,7 @@ interface Shapes {
 const SHAPES: Readonly<Record<string, Shapes>> = {
   shop: { ok: 'ShopRetrieved', query: PublicShopQueryDto.schema, data: PublicShopViewDto.schema },
   'shop-opened': { ok: 'Success', data: OkDto.schema },
+  'shop-visits': { ok: 'Success', body: VisitBeaconDto.schema, data: VisitAnswerDto.schema },
   products: {
     ok: 'ProductsListed',
     query: PublicProductListQueryDto.schema,

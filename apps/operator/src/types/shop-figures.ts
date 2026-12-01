@@ -1,3 +1,4 @@
+import type { VisitChannel, VisitPageKind } from '@lytronix/validators';
 import type {
   OrderStatus,
   SalesBucket,
@@ -114,4 +115,20 @@ export interface PlanExtension {
   periodEnd: string;
   state: TenantState;
   restored: boolean;
+}
+
+/** VISIT-COUNTER-PLAN VC-10: GET /operator/tenants/:id/visits, a shop's last 14 days of storefront visits, today live. */
+export interface ShopVisits {
+  from: string;
+  to: string;
+  days: { day: string; views: number; people: number }[];
+  views: number;
+  people: number;
+  orders: number;
+  lastVisitAt: string | null;
+  previews: number;
+  lastPreviewAt: string | null;
+  channels: Record<VisitChannel, number>;
+  kinds: Record<VisitPageKind, number>;
+  products: { productId: string; name: string | null; views: number }[];
 }

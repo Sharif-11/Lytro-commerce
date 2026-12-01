@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { LAPSED_TENANT_STATES, RateKey, TenantState } from '@lytronix/validators';
@@ -8,9 +8,15 @@ import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
 import { ApiError } from '../../../common/api-error';
 import { Dashboard } from '../../../common/decorators/dashboard';
 import { ResponseMessage } from '../../../common/decorators/response-message';
+import type { HttpResponse } from '../../../common/http';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
+import { VisitMarkers } from '../../visits/services/visit-markers';
 import { MeLanguageDto } from '../dto/identity.dto';
-import { MeLanguageResponseDto, MeResponseDto } from '../dto/me-response.dto';
+import {
+  MeLanguageResponseDto,
+  MeResponseDto,
+  OpenMarkerResponseDto,
+} from '../dto/me-response.dto';
 import { DashboardGuard, type DashboardRequest } from '../guards/dashboard.guard';
 import { SessionGuard } from '../guards/session.guard';
 import { BillingTermsService } from '../../billing/services/billing-terms.service';
@@ -146,6 +152,7 @@ export class MeController {
     @Inject(MailService) private readonly mail: MailService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(RateService) private readonly rates: RateService,
+    @Inject(VisitMarkers) private readonly markers: VisitMarkers,
     @Inject(SellerAppVersion) private readonly sellerApp: SellerAppVersion,
   ) {}
 
@@ -153,7 +160,10 @@ export class MeController {
   @ResponseMessage('ProfileRetrieved')
   @ApiOperation({ summary: 'Get the signed-in account and tenant summary' })
   @ZodResponse({ type: MeResponseDto })
-  async get(@Req() request: DashboardRequest): Promise<MeResponse> {
+  async get(
+    @Req() request: DashboardRequest,
+    @Res({ passthrough: true }) response: HttpResponse,
+  ): Promise<MeResponse> {
     const tenant = request.tenant ?? null;
     const userId = request.session?.userId ?? null;
     const isOwner = userId === null;
@@ -161,6 +171,13 @@ export class MeController {
       isOwner || tenant === null ? [] : ((await this.staff.permissionsOf(tenant, userId)) ?? []);
     const signedIn = request.signedIn ?? request.session;
     const shops = signedIn ? await this.memberships.list(signedIn) : [];
+    // VISIT-COUNTER-PLAN §4: the browser's markers, so the seller's own visits to their shops aren't counted, nor
+    // Lytro's while it sets a shop up; set again each time the dashboard loads.
+    if (signedIn) {
+      const marks = [this.markers.memberCookie(await this.memberships.tenantIdsOf(signedIn))];
+      if (signedIn.setupOperatorId != null) marks.push(this.markers.teamCookie());
+      response.setHeader('Set-Cookie', marks);
+    }
     const brand = tenant === null ? null : await this.brand.live(tenant.id);
     const logo = tenant === null ? null : await this.media.logoOf(tenant.id);
     const icon = tenant === null ? null : await this.media.iconOf(tenant.id);
@@ -218,6 +235,22 @@ export class MeController {
       emailBounced: tenant !== null && isOwner ? await this.ownerEmailStopped(tenant.id) : false,
       sellerApp: { minVersion: await this.sellerApp.lowest() },
     };
+  }
+
+  // VISIT-COUNTER-PLAN §4: the dashboard's links that open the shop carry this, so a shop's own domain -- which the
+  // parent-domain marker doesn't reach -- doesn't count the seller's visit. Good for 10 minutes; the links ask again.
+  @Get('open-marker')
+  @ResponseMessage('ProfileRetrieved')
+  @ApiOperation({
+    summary:
+      "A one-time marker for the dashboard's links that open the shop (VISIT-COUNTER-PLAN §4)",
+  })
+  @ZodResponse({ type: OpenMarkerResponseDto })
+  openMarker(@Req() request: DashboardRequest): { marker: string } {
+    const tenant = request.tenant ?? null;
+    if (tenant === null) throw new ApiError('not_found', 'ShopNotFound', {});
+    const setup = (request.signedIn ?? request.session)?.setupOperatorId != null;
+    return { marker: this.markers.openMarker(setup ? 'team' : 'member', tenant.id, new Date()) };
   }
 
   // I18N-01 (Slice 7.3's read, agreed 2026-11-07): the dashboard tells the server the language the person chose, so the

@@ -229,6 +229,8 @@ export interface OrderStore {
   ): Promise<OrderHomeCounts>;
   /** ADM-03: the shop's orders counted by their visible status; a status with none is left out. */
   countByStatus(tx: Transaction, tenantId: string): Promise<{ status: string; count: number }[]>;
+  /** VISIT-COUNTER-PLAN VC-10: the orders placed since the moment, from any source. */
+  countPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number>;
   listForExport(
     tx: Transaction,
     tenantId: string,

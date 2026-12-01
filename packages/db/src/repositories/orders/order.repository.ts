@@ -661,6 +661,16 @@ export class OrderRepository {
     );
   }
 
+  /** VISIT-COUNTER-PLAN VC-10: how many orders the shop has had placed since the moment, from any source. */
+  async countPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const [row] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(and(eq(orders.tenantId, tenantId), gte(orders.createdAt, since)));
+    return row?.count ?? 0;
+  }
+
   /** ORD-18 (Slice 4.4b): a page of the shop's orders carrying this phone, newest first, from any source. */
   async listForPhone(
     tx: Transaction,

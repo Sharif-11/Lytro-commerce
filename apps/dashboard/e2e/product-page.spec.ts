@@ -122,7 +122,8 @@ test('Copy says Copied for a moment with a toast; with no phone share, WhatsApp,
   await share.getByRole('button', { name: 'Copy link' }).click();
   await expect(share.getByRole('button', { name: 'Copied' })).toBeVisible();
   await expect(toast(page)).toHaveText('Link copied');
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1']);
+  // VISIT-COUNTER-PLAN §5: a copy carries Lytro's copy tag, each network's button its own.
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1?s=copy']);
   // SUP-01: a copy ticks the checklist's "link shared".
   await expect
     .poll(() =>
@@ -135,7 +136,7 @@ test('Copy says Copied for a moment with a toast; with no phone share, WhatsApp,
   const fallback = share.getByTestId('share-fallback');
   await expect(fallback.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
-    `https://wa.me/?text=${encodeURIComponent('https://megh.lytro.app/l/p-1')}`,
+    `https://wa.me/?text=${encodeURIComponent('https://megh.lytro.app/l/p-1?s=wa')}`,
   );
   await expect(fallback.getByRole('link', { name: 'Facebook' })).toBeVisible();
   await expect(fallback.getByRole('link', { name: 'Messenger' })).toBeVisible();
@@ -148,7 +149,7 @@ test('the phone’s own share gets the link and the name', async ({ page }) => {
   await share.getByRole('button', { name: 'Share', exact: true }).click();
   await expect
     .poll(() => shared(page))
-    .toEqual([{ title: 'Cotton T-shirt', url: 'https://megh.lytro.app/l/p-1' }]);
+    .toEqual([{ title: 'Cotton T-shirt', url: 'https://megh.lytro.app/l/p-1?s=copy' }]);
   await expect(share.getByTestId('share-fallback')).toHaveCount(0);
 });
 
@@ -187,7 +188,8 @@ test('a product with designs shares the whole product or one design (pl-share-de
   );
   await expect(share.getByTestId('share-link')).toHaveText('megh.lytro.app/l/p-burka?d=d-2');
   await share.getByRole('button', { name: 'Copy link' }).click();
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-burka?d=d-2']);
+  // VISIT-COUNTER-PLAN §5: a copy carries Lytro's copy tag beside the design's word; the link shown stays as drawn.
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-burka?d=d-2&s=copy']);
   await expectAccessible(page);
 });
 
@@ -235,7 +237,7 @@ test('the product page: photos and video, price, stock, recent orders, link and 
   );
   await facts.getByRole('button', { name: 'Copy' }).click();
   await expect(toast(page)).toHaveText('Link copied');
-  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1']);
+  expect(await copied(page)).toEqual(['https://megh.lytro.app/l/p-1?s=copy']);
   // The three newest of its four orders, each opening the order.
   const recent = main(page).getByRole('link', { name: /৳/ });
   await expect(recent).toHaveCount(3);

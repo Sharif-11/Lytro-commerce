@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@lytronix/ui';
-import { phoneSearchOf, phoneShown, TenantSort, TenantState } from '@lytronix/validators';
+import {
+  phoneSearchOf,
+  phoneShown,
+  TenantSort,
+  TenantState,
+  VISIT_FILTERS,
+  type VisitFilter,
+} from '@lytronix/validators';
 import { usePlans } from '@/api/plans';
 import { useSearchShops } from '@/api/shops';
 import { Banner } from '@/components/ui/banner';
@@ -10,10 +17,10 @@ import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsolePage, PageTitle } from '@/components/ui/console-page';
 import { DataTable, EmptyBox, type Column } from '@/components/ui/data-table';
 import { LoadFailed } from '@/components/ui/load-failed';
-import { CELL_NOTE, SMALL_BUTTON } from '@/components/ui/sizes';
+import { CELL_NOTE, NOTE, SMALL_BUTTON } from '@/components/ui/sizes';
 import { StatusChip } from '@/components/ui/status-chip';
 import { enumValue } from '@/lib/enum-value';
-import { daysFromNow, formatDay } from '@/lib/format';
+import { daysFromNow, formatDay, useAgo } from '@/lib/format';
 import type { TenantSummary } from '@/types/operator';
 import { FilterRow, FilterSelect } from './filter-select';
 import { ShopStateChip } from './shop-state-chip';
@@ -45,10 +52,11 @@ const SORTS: { value: TenantSort; labelKey: string }[] = [
 export function Shops(): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { q, state, planId, sort } = useSearch({ from: '/_console/shops/' });
+  const { q, state, planId, sort, visits } = useSearch({ from: '/_console/shops/' });
   const sent = q ?? '';
   const [typed, setTyped] = useState(sent);
-  const shops = useSearchShops(sent, { state, planId, sort });
+  const shops = useSearchShops(sent, { state, planId, sort, visits });
+  const ago = useAgo();
   const plans = usePlans();
   const byPhone = sent !== '' && phoneSearchOf(sent) !== null;
 
@@ -74,7 +82,12 @@ export function Shops(): React.JSX.Element {
 
   const rows = shops.data?.pages.flatMap((page) => page.entries) ?? [];
 
-  function filter(change: { state?: TenantState; planId?: string; sort?: TenantSort }): void {
+  function filter(change: {
+    state?: TenantState;
+    planId?: string;
+    sort?: TenantSort;
+    visits?: VisitFilter;
+  }): void {
     void navigate({ to: '/shops', search: (prior) => ({ ...prior, ...change }), replace: true });
   }
 
@@ -156,6 +169,44 @@ export function Shops(): React.JSX.Element {
           </>
         );
       },
+    },
+    // VISIT-COUNTER-PLAN VC-10 (the sketch's `vc-shops`): the last 7 days' views and people, with the last visit under
+    // them, and how often Facebook fetched a link's preview. Today's numbers are live.
+    {
+      key: 'visits',
+      label: t('visits.column'),
+      width: '128px',
+      cell: (shop) =>
+        shop.visits.views > 0 ? (
+          <>
+            <span className="tabular-nums">
+              <b>{shop.visits.views.toLocaleString('en-US')}</b>{' '}
+              <span className="font-normal text-neutral-700">
+                · {t('visits.people', { n: shop.visits.people.toLocaleString('en-US') })}
+              </span>
+            </span>
+            {shop.visits.lastVisitAt ? (
+              <div className={CELL_NOTE}>
+                {t('visits.lastAgo', { t: ago(shop.visits.lastVisitAt) })}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-neutral-700">{t('visits.none')}</span>
+        ),
+    },
+    {
+      key: 'facebook',
+      label: t('visits.shared'),
+      width: '104px',
+      cell: (shop) =>
+        shop.visits.previews > 0 ? (
+          <StatusChip tone="ok">
+            {t('visits.sharedTimes', { n: shop.visits.previews.toLocaleString('en-US') })}
+          </StatusChip>
+        ) : (
+          <span className="text-neutral-700">—</span>
+        ),
     },
     {
       key: 'actions',
@@ -249,6 +300,19 @@ export function Shops(): React.JSX.Element {
           ))}
         </FilterSelect>
         <FilterSelect
+          label={t('visits.filter')}
+          value={visits ?? ''}
+          onChange={(value) => {
+            filter({
+              visits: value === '' ? undefined : enumValue(VISIT_FILTERS, value, 'some'),
+            });
+          }}
+        >
+          <option value="">{t('visits.filterAll')}</option>
+          <option value="some">{t('visits.filterSome')}</option>
+          <option value="none">{t('visits.filterNone')}</option>
+        </FilterSelect>
+        <FilterSelect
           label={t('p88shops.filterSort')}
           value={sort ?? TenantSort.Newest}
           wide
@@ -287,6 +351,7 @@ export function Shops(): React.JSX.Element {
           empty={<EmptyBox icon="store" title={t('shops.empty')} hint={t('shops.emptyHint')} />}
         />
       )}
+      <div className={NOTE}>{t('visits.listNote')}</div>
       {shops.hasNextPage ? (
         <div className="text-center">
           <Button

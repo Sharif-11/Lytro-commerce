@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PAGE_CURSOR_MAX_LENGTH } from '../../common/limits';
 import { bdMobileNumber } from '../../common/phone';
 import { TenantState } from '../../db/enums';
+import { VISIT_FILTERS } from '../visits/visits';
 
 /** ADM-02, D8-7: the shop list's orders. Each pages on its own keyset (never OFFSET). */
 export enum TenantSort {
@@ -38,6 +39,8 @@ export const searchTenantsSchema = z.object({
   state: z.enum(TenantState).optional(),
   planId: z.guid().optional(),
   sort: z.enum(TenantSort).default(TenantSort.Newest),
+  // VISIT-COUNTER-PLAN VC-10: shops with visits in the last 7 days, or without.
+  visits: z.enum(VISIT_FILTERS).optional(),
   cursor: z.string().min(1).max(PAGE_CURSOR_MAX_LENGTH).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
