@@ -354,7 +354,7 @@ sample: the normal order-placed screen, nothing saved.
   mobiles, grocery, food, books, pharmacy, home décor), a skipped type and "other" show the mixed set until the owner
   adds photos for theirs (KNOWN-GAPS §154). Photos are served from the storefront's own files
   (`apps/storefront/public/samples/`), so a release carries them with no upload step.
-- **Who gets them:** `control.tenants.sample_products` (migration 0159): `shown` for every shop made from this release
+- **Who gets them:** `control.tenants.sample_products` (migration 0160): `shown` for every shop made from this release
   on (sign-up and the console's created shops), `removed` after স্যাম্পল প্রোডাক্ট সরান, null for every older shop.
 - **The preview:** শপটা দেখুন asks the server for a link good for 10 minutes, tied to the dashboard session; the shop's
   own host trades it for an http-only cookie (`preview-lytro-shopper`, a day), and the server checks on every request

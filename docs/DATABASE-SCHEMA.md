@@ -1588,6 +1588,8 @@ CREATE TABLE control.business_type_presets (        -- PST-01, PST-04
 -- The operator edits rows through PATCH operator/presets/:key (PST-04; the application role holds UPDATE on this
 -- table from 0052). The key never changes: shops and categories hold it by value.
 -- control.tenants gains business_type text REFERENCES control.business_type_presets(key), nullable.
+-- ONBOARDING-FLOW-DESIGN §7.2 (migration 0160): control.tenants gains sample_products text, nullable, CHECK in
+-- ('shown','removed'): shown from a new shop's creation until its seller removes the samples; null for older shops.
 ```
 
 ### 3.3 Orders
