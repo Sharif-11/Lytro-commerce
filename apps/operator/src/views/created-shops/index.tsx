@@ -8,6 +8,7 @@ import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsoleCard, ConsolePage, PageTitle } from '@/components/ui/console-page';
 import { EmptyBox } from '@/components/ui/data-table';
 import { LoadFailed } from '@/components/ui/load-failed';
+import { SMALL_BUTTON } from '@/components/ui/sizes';
 import { StatusChip } from '@/components/ui/status-chip';
 import { daysFromNow } from '@/lib/format';
 import { phoneMasked } from '@/lib/handover-message';
@@ -62,16 +63,23 @@ function Row({
       </span>
       <span className="flex flex-wrap items-center gap-2">
         {signed ? (
-          <Button type="button" tone="ghost" small fit onClick={toShop}>
+          <Button type="button" tone="outline" small fit className={SMALL_BUTTON} onClick={toShop}>
             {t('cs.shopPage')}
           </Button>
         ) : (
           <>
-            <Button type="button" small fit onClick={onSetUp}>
+            <Button type="button" small fit className={SMALL_BUTTON} onClick={onSetUp}>
               <ConsoleIcon name="edit" size={18} />
               {t('cs.setUp')}
             </Button>
-            <Button type="button" tone="ghost" small fit onClick={onHandover}>
+            <Button
+              type="button"
+              tone="outline"
+              small
+              fit
+              className={SMALL_BUTTON}
+              onClick={onHandover}
+            >
               {t('cs.handOver')}
             </Button>
           </>
@@ -81,7 +89,7 @@ function Row({
           tone="ghost"
           small
           fit
-          className="text-danger!"
+          className={`${SMALL_BUTTON} text-danger!`}
           onClick={() => {
             // Delete by hand only (decided): the shop page's own ADM-13 deletion, with its reason and confirmation.
             void navigate({
@@ -92,7 +100,7 @@ function Row({
           }}
         >
           <ConsoleIcon name="trash" size={18} />
-          {t('common.delete')}
+          {t('cs.delete')}
         </Button>
       </span>
     </div>

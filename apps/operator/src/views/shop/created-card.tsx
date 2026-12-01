@@ -5,6 +5,7 @@ import { Button, ErrorBanner } from '@lytronix/ui';
 import { useCreatedShop } from '@/api/created-shops';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsoleCard } from '@/components/ui/console-page';
+import { SMALL_BUTTON } from '@/components/ui/sizes';
 import { StatusChip } from '@/components/ui/status-chip';
 import { daysFromNow, formatDay } from '@/lib/format';
 import { KeyValue, SafeguardsText } from '@/views/created-shops/created-words';
@@ -40,7 +41,7 @@ export function CreatedCard({
   return (
     <ConsoleCard className={`flex flex-col gap-2 ${linking ? 'border-primary!' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 flex items-center gap-2">
+        <h3 className="m-0 flex items-center gap-2 text-[16px] font-bold">
           <span className="text-primary">
             <ConsoleIcon name="shield" size={18} />
           </span>
@@ -80,6 +81,7 @@ export function CreatedCard({
               type="button"
               small
               fit
+              className={SMALL_BUTTON}
               onClick={() => {
                 setup.open(shop.tenantId);
               }}
@@ -89,9 +91,10 @@ export function CreatedCard({
             </Button>
             <Button
               type="button"
-              tone="ghost"
+              tone="outline"
               small
               fit
+              className={SMALL_BUTTON}
               onClick={() => {
                 setHanding(true);
               }}
@@ -103,11 +106,11 @@ export function CreatedCard({
               tone="ghost"
               small
               fit
-              className="text-danger!"
+              className={`${SMALL_BUTTON} text-danger!`}
               onClick={onDelete}
             >
               <ConsoleIcon name="trash" size={18} />
-              {t('common.delete')}
+              {t('cs.delete')}
             </Button>
           </div>
           <p className="m-0 text-[13px] text-fg-muted">{t('cs.setupOnlyUntil')}</p>

@@ -2402,6 +2402,7 @@
     "oldStops": "the old one no longer works",
     "handOnlyUntil": "Shown only while the seller has not signed in. Their first sign-in ends the temporary password and Lytro’s setup mode.",
     "again": "Make a new temporary password",
-    "copyMessage": "Copy the message"
+    "copyMessage": "Copy the message",
+    "delete": "Delete"
   }
 }
