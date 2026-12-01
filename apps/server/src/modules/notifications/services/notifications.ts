@@ -25,6 +25,8 @@ export interface NotificationNotice {
   link: string | null;
   /** The owner alone, whatever the kind's audience: a shop its staff can't open (NTC-07). */
   ownerOnly?: boolean;
+  /** SA-31: the photo its push shows beside the words, as a public address; omitted for none. */
+  image?: string | null;
 }
 
 /** NTF-02: one notification's push, queued with its row. */
@@ -108,6 +110,7 @@ export class Notifications {
         kind: notice.kind,
         words: notice.text,
         link: notice.link,
+        imageUrl: notice.image ?? null,
       })),
     );
     for (const row of rows) {

@@ -2696,6 +2696,7 @@ CREATE TABLE tenant.notifications (
     kind        text NOT NULL,                     -- NotificationKind
     words       jsonb NOT NULL,                    -- {"bn": {"title", "body"}, "en": {"title", "body"}}
     link        text,                              -- a dashboard path within the shop, such as /orders/<id>
+    image_url   text,                              -- SA-31 (Slice SA.1): the photo its push shows; null for none
     read_at     timestamptz,
     created_at  timestamptz NOT NULL DEFAULT now(),
     FOREIGN KEY (tenant_id, user_id) REFERENCES tenant.users(tenant_id, id) ON DELETE CASCADE
@@ -2730,6 +2731,25 @@ CREATE TABLE tenant.push_subscriptions (
     FOREIGN KEY (tenant_id, user_id) REFERENCES tenant.users(tenant_id, id) ON DELETE CASCADE
 );
 -- All three: row-level security to the shop's own rows, as every tenant table.
+
+-- SELLER-APP-PLAN SA-8 (Slice SA.1): the seller app's push token on each phone, which Firebase Cloud Messaging gave it.
+-- Lytro's own row, not a shop's: the token rides on the session that signed the app in, so the phone hears every shop
+-- that person belongs to (the owner's row for the shop's owner, the staff member's own account for theirs), each under
+-- that shop's switches, and only while the session is live. Every way a session ends (sign-out, signed out everywhere,
+-- a password change, a staff member removed) deletes its tokens; a revoked session is never pushed to meanwhile.
+-- Sending the same token from another session moves it there. Deleted when Firebase says it is gone, or after 10
+-- failed pushes in a row, as a browser is.
+CREATE TABLE control.phone_push_tokens (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    token           text NOT NULL UNIQUE,
+    session_id      uuid NOT NULL REFERENCES control.sessions(id) ON DELETE CASCADE,
+    platform        text NOT NULL DEFAULT 'android' CHECK (platform IN ('android')),
+    app_version     text,                          -- as 1.2.3, when the app said
+    failures        integer NOT NULL DEFAULT 0,
+    last_pushed_at  timestamptz,
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+-- Indexed by session_id.
 
 -- SMS-02, SMS-10, SMS-13, SMS-16, SMS-19 (built in Phase 7 Slice 7.2): a row once the owner changes anything. Only
 -- what the owner changed is kept: every other switch and template follows the platform's default (SMS-03), so "reset"

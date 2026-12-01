@@ -33,6 +33,9 @@ export const notifications = tenant.table(
     words: jsonb('words').$type<NotificationWords>().notNull(),
     // A dashboard path, such as /orders/<id>; null for a notice with nowhere to go.
     link: text('link'),
+    // SELLER-APP-PLAN SA-31: the photo its push shows beside the words (a new order's: what was ordered first), as the
+    // public address of its thumbnail; null for a notice with none.
+    imageUrl: text('image_url'),
     readAt: timestamp('read_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
