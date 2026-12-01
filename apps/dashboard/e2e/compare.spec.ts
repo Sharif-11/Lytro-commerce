@@ -3964,7 +3964,7 @@ function openingPairs(): Pair[] {
     more: Partial<Pair> = {},
     device: Device = 'phone',
     language: Language = 'bn',
-  ): Pair => ({ name, screen: name, device, language, path: '/products/new', ...more });
+  ): Pair => ({ name, screen: name, device, language, path: '/products/new?full=1', ...more });
   const main = (page: Page) => page.getByRole('main');
   const sheet = (page: Page) => page.getByRole('dialog').last();
   const shop = (defaults: Record<string, unknown>, taken: string[] = []): ShopState => ({
