@@ -64,6 +64,8 @@ export interface DocRoute {
   auth?: boolean;
   /** No API key: the Meta feed. */
   nokey?: boolean;
+  /** Lytro's own storefront calls it; a seller's site never does, so the docs page leaves it out. */
+  internal?: boolean;
   /** Answers CSV, of which csvHead is the first line. */
   csv?: boolean;
   csvHead?: string;
@@ -294,6 +296,21 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       'brand আর design হলো Lytro স্টোরফ্রন্টের ডিজাইন; নিজের সাইটে এগুলো বাদ দিতে পারেন।',
       "brand and design are the Lytro storefront's own look; your own site can ignore them.",
     ],
+  },
+  {
+    // OPERATOR-CREATED-SHOPS-PLAN CS-11: the storefront's own count of a created shop's link opens.
+    id: 'shop-opened',
+    g: 'shop',
+    m: 'POST',
+    p: '/shop/opened',
+    internal: true,
+    what: [
+      'Lytro যে শপ বানিয়ে রেখেছে, বিক্রেতা প্রথমবার ঢোকার আগ পর্যন্ত তার লিংক কতবার খোলা হলো তা গোনে। অন্য সব শপে কিছুই করে না; আপনার সাইটে এটা লাগবে না।',
+      'Counts one opening of a shop Lytro set up, until its seller first signs in. It does nothing for any other shop; your site never needs it.',
+    ],
+    params: [],
+    ok: ['সফল হয়েছে', 'Success'],
+    data: { ok: true },
   },
   {
     id: 'products',
@@ -1389,5 +1406,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
     data: { version: '184.7' },
   },
 ];
+
+/** The routes a seller's own site may call: every one but those Lytro's storefront alone calls. */
+export const SELLER_DOC_ROUTES: readonly DocRoute[] = DOC_ROUTES.filter((r) => r.internal !== true);
 
 /* Every route with a key meets these, in this order (public-key.guard.ts); then the route's own. */
