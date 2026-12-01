@@ -624,8 +624,8 @@ export interface ShopFixture {
   newShopCap: { set: boolean | null; holds: boolean };
   overrides: Record<string, unknown>[];
   /** §10i: the owner's sign-in phone, as the server keeps it (01…), and the shop's Facebook page. */
-  ownerPhone: string | null;
-  facebookPage: string | null;
+  ownerPhone?: string | null;
+  facebookPage?: string | null;
 }
 
 function shop(
@@ -821,8 +821,8 @@ export function shopDetail(each: ShopFixture): Record<string, unknown> {
     suspension: each.suspension,
     paymentPageSuspension: each.paymentPageSuspension,
     newShopCap: each.newShopCap,
-    ownerPhone: each.ownerPhone,
-    facebookPage: each.facebookPage,
+    ownerPhone: each.ownerPhone ?? null,
+    facebookPage: each.facebookPage ?? null,
   };
 }
 
