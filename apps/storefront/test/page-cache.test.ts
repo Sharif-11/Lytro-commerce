@@ -70,6 +70,9 @@ describe('which pages the page cache keeps', () => {
   it("keeps nothing for one shopper, the storefront's own render, a navigation, or a page that changes things", () => {
     for (const each of [
       request({ cookies: { 'lytro-shopper': 'token' } }),
+      // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview, with its sample products, is drawn for them alone.
+      request({ cookies: { 'preview-lytro-shopper': 'token' } }),
+      request({ path: '/', cookies: { 'preview-lytro-shopper': 'token', 'lytro-lang': 'en' } }),
       request({ headers: { [EDGE_RENDER_HEADER]: '1' } }),
       request({ headers: { rsc: '1' } }),
       request({ headers: { 'next-router-prefetch': '1' } }),

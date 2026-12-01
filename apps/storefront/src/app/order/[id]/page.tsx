@@ -8,7 +8,7 @@ import { Header, Shell } from '@/components/shell';
 import { frameBrand } from '@/lib/design/design-look';
 import { ShopBusy } from '@/lib/api/storefront-api';
 import { paymentStandingOf } from '@/lib/order/payment-return';
-import { loadShopPage, shopperToken, storefrontApi } from '@/lib/storefront';
+import { loadShopPage, loadTracked, shopperToken } from '@/lib/storefront';
 
 // ORD-02, SFT-06 (`confirm-cod`): the confirmation a checkout leads to, in the minimal frame it is drawn in. The landing
 // page shows the same confirmation in place (LND-10).
@@ -35,7 +35,8 @@ export default withBusyPage(async function OrderPlacedPage({ params, searchParam
   const page = await loadShopPage();
   if (page.state === 'closed') return <OfflinePage words={page.words} />;
   if (page.state === 'missing') notFound();
-  const read = await storefrontApi.track(page.shop, page.shopper, decodeURIComponent(id));
+  // ONBOARDING-FLOW-DESIGN §7.2: in a seller's preview, an order of samples alone (never saved) opens as a real one.
+  const read = await loadTracked(page, decodeURIComponent(id));
   // Too many looks just now is a wait, not an order that is gone (Slice 9.10): the busy page, not not-found.
   if (read.kind === 'busy') throw new ShopBusy(429, read.retryAfter, 'the order');
   if (read.kind !== 'found') notFound();

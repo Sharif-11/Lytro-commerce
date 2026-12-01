@@ -17,8 +17,19 @@ import type {
   StorefrontThemeKey,
   UnitKind,
 } from '@lytronix/validators';
-import { STOREFRONT_CATALOGUE_LISTS_MAX } from '@lytronix/validators';
+import {
+  SAMPLE_PREVIEW_HEADER,
+  STOREFRONT_CATALOGUE_LISTS_MAX,
+  sampleSetOf,
+  type SampleSet,
+} from '@lytronix/validators';
 import { VISITOR_HEADER } from '../account/visitor-cookie';
+import {
+  sampleListPlan,
+  sampleProduct,
+  withSampleCategories,
+  withSampleFacts,
+} from '../samples/sample-catalogue';
 import type { StorefrontEnvironment } from '../env';
 import type { ServerAnswer, ServerApi } from './server-api';
 
@@ -551,6 +562,30 @@ export interface ShopperRequest {
       frame it takes is at most a few seconds old, so a purge never hands the edge the minute-old frame this storefront
       holds. */
   forEdge?: boolean;
+  /** ONBOARDING-FLOW-DESIGN §7.2: the seller's preview of their own shop this browser is, as the server checked it for
+      this request -- its token, which goes with every call made for it, and the sample set it shows (none once the
+      samples are removed). Absent for every shopper. */
+  preview?: ShopperPreview;
+}
+
+/** §7.2: a seller's preview, as the server said for this request. */
+export interface ShopperPreview {
+  token: string;
+  samples: SampleSet | null;
+}
+
+/** §7.2: the browser's preview token the dashboard's link is traded for, and when it ends. */
+export interface PreviewToken {
+  token: string;
+  expiresAt: string;
+}
+
+/** The request without its preview: a read every shopper of the shop shares never carries one (§7.2). */
+export function sharedRequest(shopper: ShopperRequest): ShopperRequest {
+  if (shopper.preview === undefined) return shopper;
+  const shared = { ...shopper };
+  delete shared.preview;
+  return shared;
 }
 
 /**
@@ -663,7 +698,8 @@ export class StorefrontApi {
     return answer.data;
   }
 
-  shop(shop: StorefrontShopContext, shopper: ShopperRequest): Promise<PublicShop> {
+  shop(shop: StorefrontShopContext, asking: ShopperRequest): Promise<PublicShop> {
+    const shopper = sharedRequest(asking);
     return this.kept(
       `${shop.slug} shop`,
       async () => {
@@ -695,7 +731,52 @@ export class StorefrontApi {
       `/v1/shop?preview=${encodeURIComponent(token)}`,
     );
     if (answer.status === 404) return null;
-    return StorefrontApi.required(answer, 'the shop');
+    const info = StorefrontApi.required(answer, 'the shop');
+    // ONBOARDING-FLOW-DESIGN §7.2: the design editor's preview, in a browser that is also the seller's shop preview,
+    // shows the draft with the samples, as the preview itself does.
+    return shopper.preview ? withSampleFacts(info, shopper.preview.samples) : info;
+  }
+
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: trades the dashboard's short link for this browser's preview token; null for a link
+   * that has ended, names another shop or was signed out of. Never kept.
+   */
+  async openPreview(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    link: string,
+  ): Promise<PreviewToken | null> {
+    const answer = await this.call<PreviewToken>(
+      shop,
+      sharedRequest(shopper),
+      'POST',
+      '/v1/shop/preview',
+      { link },
+    );
+    return answer.status === 200 && answer.data ? answer.data : null;
+  }
+
+  /**
+   * §7.2: what this browser's preview token opens in this shop, asked on each of its requests: the sample set it shows
+   * (none once removed), or null when the token is no longer good -- ended, signed out of, another shop's, or its
+   * person no longer one of the shop's. A busy server is a wait, as for any read.
+   */
+  async previewOf(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    token: string,
+  ): Promise<ShopperPreview | null> {
+    const answer = await this.call<{ samples: string | null }>(
+      shop,
+      sharedRequest(shopper),
+      'GET',
+      '/v1/shop/preview',
+      undefined,
+      { [SAMPLE_PREVIEW_HEADER]: token },
+    );
+    throwIfBusy(answer, 'the preview');
+    if (answer.status !== 200 || !answer.data) return null;
+    return { token, samples: sampleSetOf(answer.data.samples) };
   }
 
   /** The shop as it was last read, for a page drawn while the server is too busy to read it again; null before any. */
@@ -703,7 +784,17 @@ export class StorefrontApi {
     return this.lastShops.get(slug) ?? null;
   }
 
-  categories(shop: StorefrontShopContext, shopper: ShopperRequest): Promise<PublicCategory[]> {
+  /** The shop's visible categories; in a seller's preview (§7.2), the sample set's after them. */
+  async categories(shop: StorefrontShopContext, asking: ShopperRequest): Promise<PublicCategory[]> {
+    const own = await this.ownCategories(shop, sharedRequest(asking));
+    const samples = asking.preview?.samples;
+    return samples ? withSampleCategories(own, samples, asking.language) : own;
+  }
+
+  private ownCategories(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+  ): Promise<PublicCategory[]> {
     return this.kept(
       `${shop.slug} categories`,
       async () =>
@@ -721,8 +812,22 @@ export class StorefrontApi {
   }
 
   /** A page of the shop's products (PRD-09): a category's, a search's, only what is in stock, from a cursor. Null for
-      a category the server no longer shows, as one hidden since the tree was read. */
+      a category the server no longer shows, as one hidden since the tree was read. In a seller's preview (§7.2), the
+      sample set's after the shop's own (sample-catalogue.ts, sampleListPlan). */
   async products(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    query: ProductQuery,
+  ): Promise<ProductPage | null> {
+    const samples = shopper.preview?.samples;
+    if (!samples) return this.ownProducts(shop, shopper, query);
+    const plan = sampleListPlan(samples, query, shopper.language, this.now());
+    const answered =
+      plan.server === null ? null : await this.ownProducts(shop, shopper, plan.server);
+    return plan.page(answered);
+  }
+
+  private async ownProducts(
     shop: StorefrontShopContext,
     shopper: ShopperRequest,
     query: ProductQuery,
@@ -742,6 +847,28 @@ export class StorefrontApi {
       order asked, each the page products() would answer, or null for a category the server no longer shows. Over
       STOREFRONT_CATALOGUE_LISTS_MAX they go in as few calls as that allows, side by side. */
   async productLists(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    queries: readonly ProductQuery[],
+  ): Promise<(ProductPage | null)[]> {
+    const samples = shopper.preview?.samples;
+    if (!samples) return this.ownLists(shop, shopper, queries);
+    // §7.2: each list as products() draws it in a preview, the ones the server answers still asked in one call.
+    const plans = queries.map((query) =>
+      sampleListPlan(samples, query, shopper.language, this.now()),
+    );
+    const asked = plans.flatMap((plan) => (plan.server === null ? [] : [plan.server]));
+    const answers = asked.length === 0 ? [] : await this.ownLists(shop, shopper, asked);
+    let next = 0;
+    return plans.map((plan) => {
+      if (plan.server === null) return plan.page(null);
+      const answered = answers[next] ?? null;
+      next += 1;
+      return plan.page(answered);
+    });
+  }
+
+  private async ownLists(
     shop: StorefrontShopContext,
     shopper: ShopperRequest,
     queries: readonly ProductQuery[],
@@ -781,12 +908,20 @@ export class StorefrontApi {
     return StorefrontApi.required(answer, 'the offer');
   }
 
-  /** A product by its link: its ID, or a slug (current or old) from a link made before. */
+  /** A product by its link: its ID, or a slug (current or old) from a link made before. In a seller's preview (§7.2) a
+      sample's ID is its page; anywhere else it is asked of the server, which knows no such product. */
   async product(
     shop: StorefrontShopContext,
     shopper: ShopperRequest,
     link: string,
   ): Promise<ProductRead> {
+    const samples = shopper.preview?.samples;
+    const sample = samples ? sampleProduct(samples, link, shopper.language) : null;
+    if (sample !== null) {
+      return sample.id === link
+        ? { kind: 'found', product: sample }
+        : { kind: 'moved', id: sample.id };
+    }
     const answer = await this.call<PublicProduct>(
       shop,
       shopper,
@@ -916,6 +1051,8 @@ export class StorefrontApi {
     extra: Record<string, string> = {},
   ): Promise<ServerAnswer<T>> {
     const headers: Record<string, string> = {
+      // ONBOARDING-FLOW-DESIGN §7.2: whose preview a call is for, so the server prices and orders its samples.
+      ...(shopper.preview ? { [SAMPLE_PREVIEW_HEADER]: shopper.preview.token } : {}),
       ...extra,
       ...this.edgeHeaders(shopper),
       authorization: `Bearer ${shop.key}`,

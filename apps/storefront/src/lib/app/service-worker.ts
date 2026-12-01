@@ -4,7 +4,10 @@
 // PAGES_KEPT pages viewed, and the photos and faces they showed. Never kept: the cart, search, the storefront's own
 // API (the delivery estimate, the lists' next pages, the locations) and Next's in-app navigation answers. A page never
 // saved, or one never kept (search, the cart) asked for offline, shows /offline, which is kept with the files it needs
-// when the worker installs. Plain JavaScript, as a browser runs it.
+// when the worker installs. ONBOARDING-FLOW-DESIGN §7.2: nothing a seller's preview answered (marked PREVIEW_MARK_HEADER
+// by the storefront) is ever kept, page or photo. Plain JavaScript, as a browser runs it.
+
+import { PREVIEW_MARK_HEADER } from '../samples/preview-cookie';
 
 /** How many pages and photos a phone keeps for when it is offline, the oldest let go first. */
 export const PAGES_KEPT = 20;
@@ -21,6 +24,12 @@ const PAGES_KEPT = ${String(PAGES_KEPT)};
 const PHOTOS_KEPT = ${String(PHOTOS_KEPT)};
 const OFFLINE = '/offline';
 const NEVER_KEPT = ['/api/', '/search', '/cart', '/sw.js', '/manifest.webmanifest', '/offline', '/preview'];
+const PREVIEW_MARK = ${JSON.stringify(PREVIEW_MARK_HEADER)};
+
+/** A seller's preview answer is theirs alone, for this moment: never kept. */
+function keepable(response) {
+  return !response.headers.has(PREVIEW_MARK);
+}
 
 /** The offline page, and the scripts and styles it names, so it can show without the network. */
 async function keepOffline() {
@@ -65,7 +74,7 @@ async function fromFrame(request) {
 async function page(request, keepIt) {
   try {
     const response = await fetch(request);
-    if (keepIt && response.ok && response.type === 'basic') await keep(PAGES, request, response.clone(), PAGES_KEPT);
+    if (keepIt && response.ok && response.type === 'basic' && keepable(response)) await keep(PAGES, request, response.clone(), PAGES_KEPT);
     return response;
   } catch (error) {
     const kept = keepIt ? await caches.match(request, { cacheName: PAGES }) : undefined;
@@ -77,7 +86,7 @@ async function photo(request) {
   const kept = await caches.match(request, { cacheName: PHOTOS });
   if (kept) return kept;
   const response = await fetch(request);
-  if (response.ok || response.type === 'opaque') await keep(PHOTOS, request, response.clone(), PHOTOS_KEPT);
+  if ((response.ok || response.type === 'opaque') && keepable(response)) await keep(PHOTOS, request, response.clone(), PHOTOS_KEPT);
   return response;
 }
 

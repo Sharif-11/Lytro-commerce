@@ -30,6 +30,10 @@ export interface OpenShop {
     listRequests: string[];
     /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the openings counted. */
     opens: number;
+    /** ONBOARDING-FLOW-DESIGN §7.2: the orders of samples alone a preview placed (never saved). */
+    sampleOrders: number;
+    /** §7.2: every server path called with the preview's token. */
+    previewCalls: string[];
   }>;
   /** Slice 9.10: what the server refuses from now on; none lifts every refusal. */
   refuse: (refusals: Refusal[]) => Promise<void>;
@@ -68,6 +72,8 @@ export async function openShop(
           shoppers: ShopperFixture[];
           listRequests: string[];
           opens: number;
+          sampleOrders: number;
+          previewCalls: string[];
         };
       };
       return body.data;

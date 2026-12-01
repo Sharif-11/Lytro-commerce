@@ -3,6 +3,7 @@ import { withBusyAnswer } from '@/lib/busy-route';
 import { EDGE_LIFETIMES, edgeHeaders } from '@/lib/edge/edge-cache';
 import { shopPageTags } from '@/lib/edge/edge-tags';
 import { readEstimateQuery } from '@/lib/product/estimate-query';
+import { PREVIEW_ANSWER_HEADERS } from '@/lib/samples/preview-cookie';
 import { loadShopPage, storefrontApi } from '@/lib/storefront';
 
 // SFT-20, LND-08: the page's delivery charge, asked by the shopper's browser of the storefront's own server, which
@@ -23,6 +24,10 @@ export const GET = withBusyAnswer(async (request: Request): Promise<Response> =>
   });
   if (!parsed.success) return Response.json(null, { status: 400 });
   const estimate = await storefrontApi.estimate(page.shop, page.shopper, parsed.data);
+  // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview prices its samples, so its answer is theirs alone, never the edge's.
+  if (page.shopper.preview !== undefined) {
+    return Response.json(estimate, { headers: PREVIEW_ANSWER_HEADERS });
+  }
   return Response.json(estimate, {
     headers: {
       'cache-control': 'no-store',
@@ -41,5 +46,8 @@ export const POST = withBusyAnswer(async (request: Request): Promise<Response> =
   const parsed = deliveryEstimateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json(null, { status: 400 });
   const estimate = await storefrontApi.estimate(page.shop, page.shopper, parsed.data);
-  return Response.json(estimate, { headers: { 'cache-control': 'no-store' } });
+  return Response.json(estimate, {
+    headers:
+      page.shopper.preview === undefined ? { 'cache-control': 'no-store' } : PREVIEW_ANSWER_HEADERS,
+  });
 });

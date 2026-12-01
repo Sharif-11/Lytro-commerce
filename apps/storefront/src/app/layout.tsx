@@ -26,8 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     // PYG-23: a paused storefront's page says noindex itself, with no index tag of the frame's beside it.
     ...(page.info.paused === true ? { robots: null } : {}),
-    // OPERATOR-CREATED-SHOPS-PLAN CS-9: a shop Lytro created stays out of search until its seller first signs in.
-    ...(page.info.paused !== true && page.info.hiddenFromSearch === true
+    // OPERATOR-CREATED-SHOPS-PLAN CS-9: a shop Lytro created stays out of search until its seller first signs in; and
+    // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview of their shop, with its samples, is never indexed.
+    ...(page.info.paused !== true &&
+    (page.info.hiddenFromSearch === true || page.shopper.preview !== undefined)
       ? { robots: { index: false, follow: false } }
       : {}),
     icons: {
