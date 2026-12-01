@@ -19,3 +19,29 @@ export const updateAdTrackingSchema = z.object({
     .optional(),
 });
 export type UpdateAdTrackingInput = z.infer<typeof updateAdTrackingSchema>;
+
+// MORE-ORDERS-PLAN MO-1 (the owner, 2026-12-01): the browser events whose server copy a shop's storefront asks for, so
+// Meta still hears them when the Pixel is blocked; the rest go from the browser alone.
+export const META_BROWSER_COPY_EVENTS = ['AddToCart', 'InitiateCheckout'] as const;
+// An event's ID as the browser made it (a UUID, or the order's own), shared with the Pixel so Meta counts it once.
+const META_EVENT_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const META_CONTENTS_MAX = 50;
+
+// POST shop/meta-events (MO-1): one shopper's AddToCart or InitiateCheckout, copied from the browser. The items are named
+// by the variant IDs the catalog feed lists; the value is in taka.
+export const metaBrowserEventSchema = z.object({
+  event: z.enum(META_BROWSER_COPY_EVENTS),
+  eventId: z.string().regex(META_EVENT_ID),
+  contents: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        quantity: z.number().positive().max(100_000),
+      }),
+    )
+    .min(1)
+    .max(META_CONTENTS_MAX),
+  value: z.number().nonnegative().max(100_000_000).nullable(),
+  numItems: z.number().int().positive().max(100_000).nullable(),
+});
+export type MetaBrowserEventInput = z.infer<typeof metaBrowserEventSchema>;

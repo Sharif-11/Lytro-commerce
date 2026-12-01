@@ -5,11 +5,25 @@
 export interface MetaUserData {
   ph?: string[];
   ct?: string[];
+  /** MO-1 (the owner, 2026-12-01): the hashed two-letter country, `bd`, on every event. */
+  country?: string[];
   external_id?: string[];
   client_ip_address?: string;
   client_user_agent?: string;
   fbp?: string;
   fbc?: string;
+}
+
+/**
+ * MKT-03, MO-1: what Meta matches a browser's event by, read from the request it happened in: the client's address
+ * and browser, Meta's own `_fbp`/`_fbc` cookies and the page it came from, without its query.
+ */
+export interface MetaVisit {
+  ip: string | null;
+  userAgent: string | null;
+  fbp: string | null;
+  fbc: string | null;
+  pageUrl: string | null;
 }
 
 /**

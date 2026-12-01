@@ -56,6 +56,7 @@ function eventsWith(settings: PlatformAdSettings, claimed: boolean[] = []) {
       claims.push(`${event}:${tenantId}`);
       return Promise.resolve(claimed.shift() ?? true);
     },
+    readyWithin: () => Promise.resolve(true),
     ownerPhoneOf: () => Promise.resolve(null),
   };
   return { events: new PlatformAdEvents(settings, jobs, store), queued, claims };
@@ -110,7 +111,11 @@ describe("queuing Lytro's own events (MKT-02, MKT-04, MKT-06)", () => {
     const failing = new PlatformAdEvents(
       ON,
       { enqueue: () => Promise.reject(new Error('the queue is away')) },
-      { claim: () => Promise.resolve(true), ownerPhoneOf: () => Promise.resolve(null) },
+      {
+        claim: () => Promise.resolve(true),
+        readyWithin: () => Promise.resolve(true),
+        ownerPhoneOf: () => Promise.resolve(null),
+      },
     );
     await expect(failing.orderMadeWithin(tx, 'shop-1')).resolves.toBeUndefined();
     await expect(
@@ -210,6 +215,7 @@ describe("sending to Lytro's pixel (MKT-02, MKT-05)", () => {
   function senderWith(settings: PlatformAdSettings, meta: MetaConversions) {
     const store: PlatformAdStore = {
       claim: () => Promise.resolve(true),
+      readyWithin: () => Promise.resolve(true),
       ownerPhoneOf: () => Promise.resolve('01811111111'),
     };
     return new PlatformAdSender(settings, store, meta);

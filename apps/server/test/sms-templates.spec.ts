@@ -37,8 +37,11 @@ describe('SMS templates', () => {
       );
       expect(units).toEqual([1, 1, 2, 1, 1, 1, 1]);
     }
-    // The owner, 2026-11-19: every SMS starts off, so no balance is spent before the shop chooses.
-    expect(Object.values(SmsEvent).filter((event) => SMS_EVENTS[event].on)).toEqual([]);
+    // The owner, 2026-11-19: every SMS to a customer starts off, so no balance is spent before the shop chooses; the
+    // owner, 2026-12-01 (MORE-ORDERS-PLAN MO-5): the seller's own new-order alert starts on.
+    expect(Object.values(SmsEvent).filter((event) => SMS_EVENTS[event].on)).toEqual([
+      SmsEvent.NewOrderAlert,
+    ]);
   });
 
   it('fills what it knows, leaves no gap or hanging colon for an empty one, and keeps an unknown name', () => {

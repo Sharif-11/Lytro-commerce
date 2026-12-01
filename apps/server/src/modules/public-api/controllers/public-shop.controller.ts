@@ -1,5 +1,6 @@
 import {
   applyDecorators,
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -10,10 +11,14 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
-import { publicShopQuerySchema } from '@lytronix/validators';
+import {
+  type MetaBrowserEventInput,
+  metaBrowserEventSchema,
+  publicShopQuerySchema,
+} from '@lytronix/validators';
 import { liveBrandSchema } from '../../../common/dto/brand.dto';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 import { publicStorefrontSchema } from '../../../common/dto/storefront.dto';
@@ -33,7 +38,11 @@ import { OkDto } from '../../../common/dto/ok.dto';
 import type { CreatedShopPublicFlags } from '../ports/created-shop-flags';
 import { CREATED_SHOP_PUBLIC_FLAGS } from '../tokens';
 import { AdTrackingService } from '../services/ad-tracking.service';
+import { MetaShopEvents } from '../services/meta-shop-events';
 import type { PublicShopView } from '../types/public-api';
+
+/** MO-1: a shopper's browser event, copied to the shop's Meta pixel. */
+class MetaBrowserEventDto extends createZodDto(metaBrowserEventSchema) {}
 
 /** API-05, API-14: a public API route: on the API host at /v1/..., behind a public key and its limits. */
 export const PublicApi = (): ClassDecorator & MethodDecorator =>
@@ -105,6 +114,7 @@ export class PublicShopController {
     @Inject(StorefrontDesignService) private readonly designs: StorefrontDesignService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
+    @Inject(MetaShopEvents) private readonly metaEvents: MetaShopEvents,
   ) {}
 
   @Get()
@@ -169,6 +179,28 @@ export class PublicShopController {
       })),
       extraDeliveryChargePerKg: delivery.extraDeliveryChargePerKg,
     };
+  }
+
+  @Post('meta-events')
+  @HttpCode(200)
+  @ResponseMessage('Success')
+  @ApiOperation({
+    summary:
+      "A shopper's AddToCart or InitiateCheckout, copied to the shop's own Meta pixel through its Conversions API under the browser's event ID, so Meta counts it once and still hears it when the Pixel is blocked; nothing for a shop that doesn't send server events, or one whose orders are paused (MO-1)",
+  })
+  @ApiBody({ type: MetaBrowserEventDto })
+  @ZodResponse({ type: OkDto })
+  async metaEvent(
+    @Body(new ZodValidationPipe(MetaBrowserEventDto.schema)) body: MetaBrowserEventInput,
+    @Req() request: PublicApiRequest,
+  ): Promise<{ ok: true }> {
+    const shop = request.apiShop;
+    if (!shop) throw new Error('the public key guard names the shop');
+    // OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop that takes no order has no cart to tell of.
+    if (!(await this.createdShops.flags(shop.row.id)).ordersPaused) {
+      await this.metaEvents.copy(shop.row.id, body, this.metaEvents.shopperOf(request));
+    }
+    return { ok: true };
   }
 
   @Post('opened')

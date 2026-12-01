@@ -1,3 +1,4 @@
+import { MetaOrderNews } from '../../meta-signals/services/meta-order-news';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   InsertOrder,
@@ -308,6 +309,7 @@ function statusOf(order: OrderRecord): OrderStatus {
 @Injectable()
 export class OrderService {
   constructor(
+    @Inject(MetaOrderNews) private readonly metaNews: MetaOrderNews,
     @Inject(ORDER_STORE) private readonly store: OrderStore,
     @Inject(OrderPricing) private readonly pricing: OrderPricing,
     @Inject(ReservationService) private readonly reservations: ReservationService,
@@ -1056,6 +1058,8 @@ export class OrderService {
       }
       let updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
       await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
       if (input.outcome === CallOutcome.Cancelled && input.reason !== undefined) {
         updated = await this.cancelWithin(
           tx,
@@ -1417,6 +1421,8 @@ export class OrderService {
       orderId: order.id,
       events: [SmsEvent.OrderCancelled],
     });
+    // MO-2: a shopper's order tells its shop's Meta pixel it was cancelled, once.
+    await this.metaNews.newsWithin(tx, tenantId, order.id, 'cancelled', now);
     await this.store.insertHistory(tx, tenantId, [
       {
         orderId: order.id,

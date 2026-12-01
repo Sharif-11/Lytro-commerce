@@ -1,3 +1,4 @@
+import { MetaOrderNews } from '../../meta-signals/services/meta-order-news';
 import { Inject, Injectable } from '@nestjs/common';
 import type { NewOrderHistory, Transaction } from '@lytronix/db';
 import {
@@ -29,6 +30,7 @@ import { PaymentRecorder, paymentEntryOf, paymentWords } from './payment-recorde
 @Injectable()
 export class OrderPayments {
   constructor(
+    @Inject(MetaOrderNews) private readonly metaNews: MetaOrderNews,
     @Inject(ORDER_STORE) private readonly store: OrderStore,
     @Inject(OrderService) private readonly orders: OrderService,
     @Inject(PaymentRecorder) private readonly recorder: PaymentRecorder,
@@ -98,6 +100,8 @@ export class OrderPayments {
       );
       const updated = await this.store.updateOrder(tx, tenantId, order.id, standing);
       await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
       await this.activity.record(
         tx,
         tenantId,
@@ -148,6 +152,8 @@ export class OrderPayments {
       );
       const updated = await this.store.updateOrder(tx, tenantId, order.id, standing);
       await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
       await this.activity.record(
         tx,
         tenantId,

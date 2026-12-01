@@ -28,6 +28,7 @@ import { ProductDesigns } from './services/product-designs';
 import { CatalogueEraser } from './services/catalogue-eraser';
 import { CatalogueImages } from './services/catalogue-images';
 import { CatalogueVersion } from './services/catalogue-version';
+import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
 import { CATALOGUE_WRITE_DEFAULTS, CatalogueWrites } from './services/catalogue-writes';
 import { CategoryService } from './services/category.service';
 import { OptionSetService } from './services/option-set.service';
@@ -73,6 +74,8 @@ import {
     UsageWarningsModule,
     // D9-32: a catalogue change drops the shop pages Cloudflare keeps.
     EdgeCacheModule,
+    // MORE-ORDERS-PLAN: a shop's first orderable product is Lytro's own `ShopReady` ad event.
+    PlatformAdEventsModule,
   ],
   providers: [
     { provide: CATALOGUE_TRANSACTIONS, useClass: DrizzleCatalogueTransactions },

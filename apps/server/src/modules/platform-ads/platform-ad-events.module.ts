@@ -6,6 +6,7 @@ import { QueueModule } from '../shared/queue/queue.module';
 import { AdVisitReader } from './services/ad-visit-reader';
 import { PlatformAdEvents } from './services/platform-ad-events';
 import { PlatformAdSettings } from './services/platform-ad-settings';
+import { ShopReadyCheck } from './services/shop-ready-check';
 import { PLATFORM_AD_SETTINGS, PLATFORM_AD_STORE } from './tokens';
 
 // MKT-02 to MKT-05: the queue side of Lytro's own ad events alone, so sign-up, orders and billing can queue one without
@@ -20,8 +21,15 @@ import { PLATFORM_AD_SETTINGS, PLATFORM_AD_STORE } from './tokens';
     },
     { provide: PLATFORM_AD_STORE, useClass: DrizzlePlatformAdStore },
     PlatformAdEvents,
+    ShopReadyCheck,
     AdVisitReader,
   ],
-  exports: [PlatformAdEvents, AdVisitReader, PLATFORM_AD_SETTINGS, PLATFORM_AD_STORE],
+  exports: [
+    PlatformAdEvents,
+    ShopReadyCheck,
+    AdVisitReader,
+    PLATFORM_AD_SETTINGS,
+    PLATFORM_AD_STORE,
+  ],
 })
 export class PlatformAdEventsModule {}

@@ -1,3 +1,5 @@
+import { MetaOrderNews } from '../../meta-signals/services/meta-order-news';
+import type { ShopperMatch } from '../../meta-signals/types/meta-signals';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ActorType,
@@ -64,6 +66,7 @@ export class PublicOrderService {
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(LocationService) private readonly locations: LocationService,
     @Inject(RateService) private readonly rates: RateService,
+    @Inject(MetaOrderNews) private readonly metaNews: MetaOrderNews,
   ) {}
 
   async place(
@@ -72,6 +75,8 @@ export class PublicOrderService {
     key: AuthenticatedKey,
     ip: string | null,
     claim: IdempotencyClaim,
+    // MO-1: what Meta matches the buyer by, kept with an order its shop tells Meta of.
+    shopper: ShopperMatch | null = null,
   ): Promise<OrderPlaced> {
     const tenantId = shop.row.id;
     const source = this.sourceOf(input, key);
@@ -130,6 +135,10 @@ export class PublicOrderService {
       }
       const view: PlacedOrderView = { ...placedViewOf(made.order, made.lines), payment };
       // Agreed 2026-10-31 (Slice 5.3): an order paid in advance tells Meta of the purchase once its payment is verified.
+      // MO-1, MO-2: the buyer's visit, kept so the purchase and the order's later news name the same buyer.
+      if (toMeta && shopper !== null) {
+        await this.metaNews.keepWithin(tx, tenantId, made.order.id, shopper);
+      }
       if (toMeta && payment === null) {
         const payload: MetaPurchasePayload = { tenantId, orderId: made.order.id };
         await this.jobs.enqueue(tx, QueueName.MetaPurchase, payload, {
