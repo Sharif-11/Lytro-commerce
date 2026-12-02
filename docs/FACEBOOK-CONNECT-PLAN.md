@@ -2,7 +2,7 @@
 
 **Sketch:** `fc-*` screens in `docs/brand/lytro-dashboard.html` (seller) and `fcc-*` in `docs/brand/lytro-operator.html` (console). PNGs are in `Desktop/Lytro screenshots/facebook-connect/`.
 
-**Status:** sketch, awaiting the owner. There's no code yet.
+**Status:** sketch. The owner answered §10 on 2026-12-02, and the answers are applied below. The screens await the owner's look. There's no code yet.
 
 **Supersedes** the Facebook half of `docs/BULK-ADD-AND-FB-IMPORT-PLAN.md` (BA-10 to BA-14, branch `docs/bulk-add`). The gallery bulk add stays there, unchanged.
 
@@ -98,9 +98,9 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 | FC-6 | **A Pixel ID typed by hand before:** connecting asks first (`fc-replace-pixel`): "আগের পিক্সেল ১২৩৪…৩৪৫৬ বদলে নতুনটা বসবে". The manual token is deleted, because the business key replaces it. Keeping the old pixel is possible by choosing it inside Meta's window. | Default |
 | FC-7 | **Server events with a connection** go through the business's system-user token. One rule chooses the key: the connection's key if connected, else the manual token, else none. It lives in one place on the server. | Default |
 | FC-8 | **The connected card (`fc-meta-connected`)** shows the page name and picture, and a "ফেসবুকে দেখুন" link. Then:<br>• Pixel ✓ (ID)<br>• server events ✓ (last accepted time)<br>• catalogue ✓ (N products, Facebook's last read)<br>• buttons "পেজ থেকে প্রোডাক্ট আনুন" and "ডিসকানেক্ট". | Default |
-| FC-9 | **Permissions only partly granted** (the seller unticks something in Meta's window): the card shows what works and what doesn't (`fc-partial`), with "অনুমতি দিন" opening Meta's window again for the missing part. Without page reading the import is off; without the catalogue, only catalogue ads are off. **If MBE can't grant page reading in one window**, the first import opens the short second window from this same row. | Default |
+| FC-9 | **Permissions only partly granted** (the seller unticks something in Meta's window): the card shows what works and what doesn't (`fc-partial`), with "অনুমতি দিন" opening Meta's window again for the missing part. Without page reading the import is off; without the catalogue, only catalogue ads are off. **If MBE can't grant page reading in one window**, the first import opens the short second window from this same row. | Default; the fallback window: **owner, 2026-12-02 ("OK")** |
 | FC-10 | **Expired or revoked access** (password change, the app removed in Facebook, a business admin change): a daily check, plus any refusal from Meta, marks it ended. It then shows:<br>• a red banner on Settings › Facebook ও Meta and Home: "ফেসবুকের সংযোগ শেষ হয়েছে · আবার কানেক্ট করুন";<br>• a bell notice and an email (`fc-expired`).<br>Server events stop, while the browser Pixel keeps working, because it needs no key. | Default |
-| FC-11 | **Disconnect (`fc-disconnect`):**<br>• Lytro uninstalls itself from the seller's business (MBE uninstall) and deletes its keys.<br>• Server events stop. The browser Pixel ID stays, so page events still go; the seller can remove it under "নিজে দিন".<br>• Imported products stay; they're the seller's.<br>• **The seller's own Facebook page, Pixel and catalogue stay in their Meta account.** The catalogue keeps reading Lytro's feed link until the seller makes a new link.<br>Recorded in Activity. | Default |
+| FC-11 | **Disconnect (`fc-disconnect`):**<br>• Lytro uninstalls itself from the seller's business (MBE uninstall) and deletes its keys.<br>• Server events stop. The browser Pixel ID stays, so page events still go; the seller can remove it under "নিজে দিন".<br>• Imported products stay; they're the seller's.<br>• **The seller's own Facebook page, Pixel and catalogue stay in their Meta account.** The catalogue keeps reading Lytro's feed link until the seller makes a new link.<br>Recorded in Activity. | **Owner, 2026-12-02 ("YES")** |
 | FC-12 | **Who:** only people with `settings:manage` (the owner and permitted staff), as today. Others see no Facebook ও Meta row and no Home step. | As built |
 | FC-13 | **Plans:** ad tracking has no plan gate today (the controller checks only `settings:manage`), so every plan, including Trial and pay-as-you-go, may connect. The console's global switch (FC-40) controls who sees it while Meta's review is pending. | As built + FC-40 |
 | FC-14 | **Shop states:**<br>• A read-only, locked or archived shop can't connect or import; the card says the shop must be active first.<br>• A connected shop that lapses keeps its connection: server events follow today's rules for a lapsed shop, and importing waits.<br>• **Operator setup mode** (OPERATOR-CREATED-SHOPS-PLAN) refuses it, because it's the seller's own Facebook (`fc-setup-mode`). | Default |
@@ -118,8 +118,8 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 | FC-25 | **Everything else is a hidden draft** that shoppers never see: no price, two prices, no usable name, or the product or fee limit reached. The summary leads with "দাম দিন". | Owner |
 | FC-26 | **The summary (`fc-import-summary`):** "৪২টা পোস্ট পড়া হয়েছে → ৩১টা প্রোডাক্ট। ২৪টা চালু ✓ · ৭টায় দাম দরকার · ১১টা বাদ". The live ones show as thumbnails. "দাম দিন (৭)" starts the price flow. A "বাদ" link lists the skipped posts with reasons. "এই ইমপোর্ট বাতিল করুন" is the undo. | Owner |
 | FC-27 | **The price flow (`fc-price`, `fc-price-two`):** one draft at a time, showing:<br>• the post's photo and its own words, quoted;<br>• the price field, or **the post's prices as chips to tap** when there are two ("৳১২৫০ · ৳৯৯০, কোনটা?"), never guessed;<br>• name and sizes to check;<br>• "সেভ করে পরেরটা" and "এখন না".<br>Progress reads "৭টার মধ্যে ৩". | Owner |
-| FC-28 | **Undo (`fc-undo`):** "এই ইমপোর্ট বাতিল করুন", for 7 days after an import. It **archives** every product that import made; nothing is deleted, and Archive restores them. Products with orders stay archived with their orders intact. The posts go back to "new", so they can be imported again. | Default |
-| FC-29 | **An album** becomes one product with its photos as the gallery. When the text names designs or colours ("৪ কালার", "৩টা ডিজাইন", "4 colors"), the photos become **designs** instead (PHOTO-DESIGNS). A **video** becomes the product's video, and its poster is the cover when there's no photo (STO-09). | Default |
+| FC-28 | **Undo deletes (`fc-undo`, `fc-undone`).** "এই ইমপোর্ট বাতিল করুন" **deletes** the products that import made, **with their photos and videos**, so the storage comes back. The posts go back to "new", so they can be imported again. Deleting can't be undone, and the confirm sheet says so.<br>• **A product that already has an order is not deleted.** It's kept, and the result names it: "২টা প্রোডাক্টে অর্ডার আছে, সেগুলো রাখা হলো".<br>• **Products the seller edited after the import are still deleted.** The confirm sheet warns first: "৩টা আপনি পরে বদলেছেন — সেগুলোও মুছে যাবে".<br>• **Any time:** undo stays on that import's summary for as long as any of its products remain, and acts on the ones still there. | **Owner, 2026-12-02 ("undo deletes")** + defaults (the cases) |
+| FC-29 | **Every photo is a design** (PHOTO-DESIGNS: photo × size = variant). A post with N photos becomes **one** product with N designs. With sizes M–XL and 4 photos, that's 4 designs × 3 sizes = 12 variants.<br>• Designs are named "ডিজাইন ১…N". **Colour words in the text are never matched to photos** (no guessing): they stay in the description, and the seller can rename the designs.<br>• **One photo** makes a plain product, with no designs.<br>• **A video** goes to the product's video slot, never a design. Its poster is the cover when there's no photo (STO-09).<br>• **Every design has the same price.**<br>• **Angles of the same item still become separate designs.** The seller fixes that on the product with the built photo choices, "একই ডিজাইনের আরেকটি ছবি" or "এটি ডিজাইন নয়" (PD-3). The summary and the price flow say so. | **Owner, 2026-12-02 ("every photo is a design")** + defaults (the cases) |
 | FC-30 | **Stock is left empty** (not counted), and orders come in anyway (#448). There's **no category**: the home page shows every product. | Default |
 | FC-31 | **Media** is downloaded at import, the largest photo size Facebook offers. Videos go through the 720p step and show "ভিডিও আসছে…" until ready (`fc-products`). It all counts against storage. | Owner |
 | FC-32 | **Storage full mid-import (`fc-storage-full`):** the import stops. The products made so far stay, and the remaining posts stay "new". "আবার শুরু" continues after space is freed or the plan is raised. | Default |
@@ -132,7 +132,7 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 
 | ID | Decision | Who |
 |---|---|---|
-| FC-40 | **Settings › Meta অ্যাপ (`fcc-settings`):**<br>• the App ID and the Business Login configuration ID; MBE's setup values (business type e-commerce, currency BDT, time zone Asia/Dhaka);<br>• the app secret in `server.env` (`META_APP_SECRET`), never in the database;<br>• **"Facebook কানেক্ট দেখান": Off / শুধু এই শপগুলো (a list of shops) / সব শপ.** It starts on "শুধু এই শপগুলো", because only app-role people can connect until Meta's review;<br>• a "যাচাই করুন" check that prints a result code, never the secret. | Default |
+| FC-40 | **Settings › Meta অ্যাপ (`fcc-settings`):**<br>• the App ID and the Business Login configuration ID; MBE's setup values (business type e-commerce, currency BDT, time zone Asia/Dhaka);<br>• the app secret in `server.env` (`META_APP_SECRET`), never in the database;<br>• **"Facebook কানেক্ট দেখান": Off / শুধু এই শপগুলো (a list of shops) / সব শপ.** It starts on "শুধু এই শপগুলো", because only app-role people can connect until Meta's review;<br>• a "যাচাই করুন" check that prints a result code, never the secret. | **Owner, 2026-12-02 ("YES")** (the starting value) + default |
 | FC-41 | **The shop page's Facebook card (`fcc-shop`):** the page (a link), who connected it and when, Pixel ID, catalogue ID, the key's status and last check, and the last import ("৩১ প্রোডাক্ট · ৭ খসড়া · ১১ বাদ"). It's read-only. Support explains; it never acts in the seller's Facebook. | Default |
 
 ## 5. Import rules (no AI)
@@ -165,7 +165,14 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 - numbers 28–46 within a সাইজ or size phrase;
 - ranges filled in steps: "M-XL" gives M, L, XL; "৩৮-৪৪" gives 38, 40, 42, 44.
 
-No sizes found means a single variant.
+No sizes found means one variant per design (or a single variant for a one-photo post).
+
+**Photos.** Every photo of the post is a design (FC-29):
+- N photos make N designs, named ডিজাইন ১…N;
+- one photo makes no designs;
+- a video goes to the video slot.
+
+Variants are designs × sizes, all at the post's one price. Colour words are never matched to photos.
 
 **Name:**
 1. Take the post's first line that is not a generic opener (নতুন কালেকশন, নতুন এসেছে, অফার, হট ডিল, আলহামদুলিল্লাহ, ঈদ কালেকশন; one list, the owner adds more) and not a price, size, colour, delivery or contact line.
@@ -214,7 +221,13 @@ No sizes found means a single variant.
 | Storage full | FC-32. |
 | Plan or fee limit | FC-33. |
 | A post deleted on Facebook mid-import | It's marked failed, "পোস্টটি আর নেই", and the others continue. |
-| A product edited after import, then undo | Still archived; the undo sheet says how many were edited. |
+| A product edited after import, then undo | Still deleted. The confirm sheet says how many were edited before anything goes (FC-28). |
+| A product with an order, then undo | Kept, and named in the result: "২টা প্রোডাক্টে অর্ডার আছে, সেগুলো রাখা হলো" (`fc-undone`). |
+| Undo after the seller already deleted some by hand | It deletes the ones still there; the storage of those already gone came back when they were deleted. |
+| A post with 4 photos and sizes M–XL | One product: 4 designs × 3 sizes = 12 variants, one price (FC-29). |
+| A post saying "লাল, নীল, কালো" with 3 photos | Designs ডিজাইন ১–৩. The colour words stay in the description and are never matched to photos. |
+| Front, back and close-up photos of one kurti | 3 designs. The summary tells the seller how to make them one design (FC-29). |
+| One photo and a video | A plain product with the video in its video slot. |
 | Running a second import | It starts with the posts that are still new. Imported, duplicate and skipped posts aren't offered again, except a skipped one the seller taps "এটা প্রোডাক্ট" on. |
 | Pay-as-you-go, fair use on | The start screen states the most it can cost; the shop is charged only for products that go live. Drafts cost nothing until they go live. |
 | A shopper's link to a removed product | The existing removed-product page (SB-33). |
@@ -232,7 +245,7 @@ No sizes found means a single variant.
 - The queue is `facebook_import`, a few jobs at a time per shop.
 - The sealed token uses `DATA_ENCRYPTION_KEY`, as courier keys do.
 
-## 8. Privacy policy addition (needs the owner's approval; a new policy version)
+## 8. Privacy policy addition (**approved by the owner, 2026-12-02, as written**; a new policy version at build)
 
 **বাংলা**
 
@@ -250,19 +263,20 @@ No sizes found means a single variant.
    - Add **Facebook Login for Business** and **Meta Business Extension**.
    - Add the owner and 2–3 pilot sellers as **testers**.
 3. **Build in Development mode** (only testers connect):
+   - Two PRs (**the owner, 2026-12-02: "YES"**):
    - **PR 1, Connect:** MBE, the four steps, the card, disconnect, data deletion, the console settings and card.
    - **PR 2, Import:** reading, rules, summary, price flow, undo.
    - Each PR comes after its screens are approved, in the serial queue.
 4. **Record the screencasts** from the working build for App Review + MBE Integration Review. Then Tech Provider / access verification.
 5. **After approval:** turn the console switch to "সব শপ".
 
-## 10. Open questions for the owner (with my recommendation)
+## 10. Questions for the owner: answered 2026-12-02
 
-1. **Two PRs** (connect first, then import) instead of one big one? **Recommended: yes.** Connect alone already fixes the Pixel/CAPI/catalogue setup, and one Meta review covers both.
-2. **Disconnect leaves the browser Pixel and the catalogue feed in place** (FC-11)? **Recommended: yes.** They're the seller's Meta assets and keep ads working.
-3. **The album default:** one product with a gallery, and designs only when the text says colours or designs (FC-29)? **Recommended: yes.**
-4. **Undo:** archive, not delete, for 7 days (FC-28)? **Recommended: yes.**
-5. **The console switch starts on "শুধু এই শপগুলো"** for testing (FC-40)? **Recommended: yes.**
-6. **The fallback second window** for page reading, if Meta's one window can't grant it (FC-9)? **Recommended: accept it.**
-7. **The privacy text** in §8: approve, or change it.
-8. **Which Meta app and portfolio** (§9.2)?
+1. **Two PRs** (connect first, then import)? **Owner: "YES."** Connect (+ the automatic Pixel, Conversions API and catalogue) comes first, import second (§9).
+2. **Disconnect keeps the browser Pixel and the catalogue feed** (FC-11)? **Owner: "YES."**
+3. **Albums** (FC-29)? **Owner: CHANGED: "every photo is a design".** A post with N photos is one product with N designs. The cases are in FC-29 and §6.
+4. **Undo** (FC-28)? **Owner: CHANGED: undo deletes** (no archive). It deletes the products and their media, so the storage comes back. The cases are in FC-28 and §6.
+5. **The console switch starts on "শুধু এই শপগুলো"** (FC-40)? **Owner: "YES."**
+6. **A second Facebook window** for reading posts, if Meta's one window can't grant it (FC-9)? **Owner: "OK."**
+7. **The privacy text** (§8)? **Owner: APPROVED as written** (with লিট্রো and ইমপোর্ট). It becomes a new policy version at build.
+8. **Which Meta app and portfolio** (§9.2)? Still open.
