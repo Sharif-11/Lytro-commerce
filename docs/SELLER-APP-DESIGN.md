@@ -6,7 +6,11 @@
 - **Onboarding is drawn first** (O-01…O-27, §3), from the owner-approved web onboarding, with the owner's same-day
   decisions on Google, Facebook and email sign-up.
 - **The icon's count and the order sound** are drawn too (S-06, S-07, §4).
-- **The first daily-work batch** (C-01…C-31) is drawn but held until the owner has looked at onboarding.
+- **The owner liked the onboarding and the first daily-work batch** ("the sketch is very nice, i like it"); the style
+  is locked.
+- **Wave 1 is finished in this style** (C-32…C-102, §7a): every order state and action, the courier pickers and
+  errors, printing, payments in full, pay-as-you-go fair use, the Home variants, the banners and the app's states.
+  Waves 2 to 4 come next.
 - **Sketch:** `docs/brand/lytro-seller-app-v2.html`.
 - **Pictures, at 2x:** `Desktop/Lytro screenshots/seller-app-v2/`.
 
@@ -436,7 +440,7 @@ The code wins over any sketch: screens take the built content and wording. This 
 - **S-06** the icon's count;
 - **S-07** notification settings.
 
-**C: the first daily-work batch (held until the owner has looked at onboarding):**
+**C: the first daily-work batch (liked by the owner, 2026-12-03):**
 - **Sign-in screens:** C-01…C-10, including the password sign-in, forgot password, the shop picker and the
   operator-created shop's first sign-in.
 - **Home:** C-11.
@@ -450,7 +454,46 @@ The code wins over any sketch: screens take the built content and wording. This 
   - C-04 (code) by O-02;
   - C-07 (the notification question) by O-11…O-15.
 
-  They are redrawn or dropped when the C batch is reviewed.
+  They stay in the sketch for the record; the build follows the O screens.
+
+## 7a. Wave 1, finished (C-32…C-102)
+
+Drawn from the current code (`origin/main` f9ea0d50), with the old sketch's Wave 1 list (`sa-*` in
+`lytro-seller-app.html`) as the checklist. Every line is the built Bangla unless marked "app words".
+
+| Group | Screens | What they show |
+|---|---|---|
+| Calls and hold | C-32…C-34 | কল কেমন গেল? (কনফার্মড, কল ধরেনি, পরে কল, ক্যানসেল); পরে কল: 1 ঘণ্টা পর, আজ সন্ধ্যা 6টা, কাল সকাল 10টা, সময় সিলেক্ট করুন; an order on hold with its call-back line |
+| Edit and items | C-35…C-40 | অর্ডার এডিট (until it ships); আইটেম যোগ করুন (search by name or SKU); কোনটা দেবেন? (variants with stock, out of stock greyed); a combo's sizes (লাগবেই) and add-ons (2টি পর্যন্ত); a line's details; প্রতিটার দাম (আগে ছিল ৳1,250) |
+| Courier booking | C-41…C-45 | RedX's area for the thana, "সম্ভবত" first, পুরো ঢাকা-এ খুঁজুন; Pathao's শহর, জোন, এরিয়া with the customer's address shown and the whole-taka note; a refusal in the courier's own words ("RedX বুক নেয়নি: “…” অর্ডারে কিছুই বদলায়নি।"); Pathao's login ended; the fee the balance can't pay (the step greyed, the reason above it, টপ-আপ করুন) |
+| A booked order | C-46…C-50 | its ⋮ (বুকিং ক্যানসেল করুন, এডিট only the customer's details, লেবেল প্রিন্ট; hold and cancel greyed until the booking goes); edit locked to name, phone, address and note; Steadfast's cancel (in its panel first, then confirm here; RedX takes a request instead); no answer from the courier (Lytro checks every 15 minutes) and ঠিক করুন with a consignment ID |
+| Ship | C-51, C-52 | হাতে শিপ করুন (courier, tracking code or link); the IMEIs for phones, scanned or typed |
+| Printing | C-53…C-57 | select orders to print (3টি লেবেল প্রিন্ট); find a printer (paired first, nearby next; phones and earbuds left out; Android's "Nearby devices" asked once); the paper, not the printer language (stickers 2 × 3 or 3 × 3, rolls 58 or 80 mm; each phone remembers); the test label (ঠিক আছে / লেখা ভাঙা বা কাটা, which returns to the paper); the 58 mm roll label, QR above the facts. App words: the printer screens have no web twin. |
+| Deliver, hand over, return | C-58…C-60 | ডেলিভারড মার্ক (the COD recorded as a payment); হ্যান্ড ওভার at the counter (cash taken, delivered and paid); রিটার্ন নিন (বিক্রিযোগ্য back to stock, নষ্ট recorded as loss) |
+| Money on an order | C-61…C-66 | পেমেন্ট রেকর্ড করুন (method chips, amount, sender, TrxID, never more than due); পেমেন্ট লিংক পাঠান (অ্যাডভান্স or পুরো ডিউ) and the ready link (24 hours, WhatsApp message); ভয়েড with a reason; রিফান্ডেড (a record only, Lytro sends no money); অর্ডার ডিলিট (mistakes only; the number is never reused) |
+| Looking | C-67, C-68 | an item's picture large (1 / 3, the item's chips); অর্ডারের তারিখ (থেকে, পর্যন্ত) |
+| Payments | C-69…C-79 | ভেরিফাইড with the period's total; ফিল্টার (কীভাবে এসেছে, dates); পেমেন্টের বিস্তারিত; রিজেক্ট ("অন্য কারণ" needs a note the customer reads; a checkout payment's order is cancelled); ফোনের রিসিট and one receipt (অর্ডার মেলেনি waits for the TrxID); কুরিয়ার পেআউট and one payout; a new shop's empty page (অ্যাকাউন্ট যোগ); the listener phone gone quiet (app words: "লিসেনার ফোন অফলাইন · 3 ঘণ্টা আগে দেখা গেছে…"); no listener phone (হাতে চেক) |
+| Pay-as-you-go fair use | C-80…C-83 | the list with locked orders (3টি অর্ডার লক করা, ৳7 + ৳3, the balance); a locked order (ধাপ 1 নম্বর দেখুন ৳7, ধাপ 2 কনফার্ম ৳3 · ঠিকানা, তারপর কুরিয়ার · আর ফি নেই; cancel is free); the number shown (৳7 taken, confirm ৳3); locked with no balance (টপ-আপ করুন) |
+| Home variants | C-84…C-87 | activation: a new shop's শপ প্রস্তুত করুন (3/9 হয়েছে, the trial's days left); trial day 25 (ট্রায়ালের আর 5 দিন বাকি, ৳10 টপ-আপ or a plan); day 29 (কাল ট্রায়াল শেষ); after the trial (আপনার স্টোরফ্রন্ট এখন বন্ধ: one ৳10 top-up, not monthly) |
+| Banners and a locked shop | C-88…C-92 | every banner in the order it wins (Lytro's save pause, limited mode and maintenance first, then the email bounce, then the trial, grace and read-only, and the support session); read-only Orders with every change greyed; a suspended shop (never why: Lytro সাপোর্ট, ব্যালেন্স দেখুন, লগআউট); an important notice at the next sign-in (1/2, পড়ুন / পরে); an update already downloaded (app words: "লিট্রোর নতুন আপডেট রেডি") |
+| The app's states | C-93…C-102 | loading in the page's own shape; ইন্টারনেট নেই (what's loaded stays readable); আবার অনলাইন; a page never loaded offline; Save waits offline (what's typed stays); a one-tap action offline (a snackbar); a page that didn't load, with its এরর আইডি, কপি and WhatsApp-এ পাঠান; a save that failed inside a sheet; a toast; Lytro সাপোর্ট (hours, open now, WhatsApp with the shop's link, call) |
+
+**Every case, and my reading:**
+- **Banners:** one at a time under the app bar, the winner by the order above. A banner never covers the bottom bar
+  or the FAB.
+- **Read-only:** the list still opens and calls still work; confirm, swipe, new order and every sheet's save are
+  greyed. The FAB stays visible but greyed, so the seller sees why nothing moves.
+- **A suspended shop:** the owner sees it is closed, never why, as the web. Staff are refused at sign-in (no screen).
+- **The fair-use fees** are production's: ৳7 to show the number, ৳3 at confirm, ৳10 an order. Cancel before the
+  number is free; after it, the ৳7 isn't returned (the built line on the cancel sheet).
+- **The update banner** is an over-the-air update already downloaded (EAS Update). "আপডেট" restarts into it; the
+  banner says nothing typed is lost, and on a form the restart keeps what's typed. A version the server refuses is the Wave 0 force-update screen.
+- **The printer** is remembered per phone, not per shop. A seller with two printers picks on the print screen
+  (বদলান).
+- **The listener phone line** follows the web's rule (VER-07) for when a paired phone counts as quiet; "no phone
+  paired" shows until one is.
+- **Courier errors** always quote the courier's own sentence, in its language, and always say nothing changed on the
+  order. "আবার চেষ্টা করুন" never re-books a parcel that may exist: a lost answer goes to C-49 instead.
 
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
@@ -493,9 +536,9 @@ The code wins over any sketch: screens take the built content and wording. This 
 
 ## 9. For the owner
 
-1. **Look at onboarding** (O-01…O-27). The C batch follows after.
-2. **The door's order:** Google first, then the phone, then Facebook (§3.3). Keep it, or keep the web's phone-first
-   order?
-3. **The refused-account words:** keep the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…", or say the account is on
-   Lytro (§3.5)?
-4. **The forgotten Google account:** the server follow-up in §3.2, yes or no?
+**Defaults in place until the owner says otherwise:**
+1. **The door's order:** Google first, then the phone, then Facebook (§3.3).
+2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
+3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
+
+**Next:** Waves 2 to 4 in this style (products and stock, then sales and billing, then settings), from the code.

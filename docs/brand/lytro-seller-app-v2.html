@@ -175,6 +175,21 @@ body{font-family:var(--font);background:#e6e9e8;color:#161d1c}
 <script>
 // ---------- icons (Material, 24dp) ----------
 const P = {
+  edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+  del: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  cal: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z',
+  scan: 'M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z',
+  bt: 'M17.71 7.71 12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z',
+  cloudoff: 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11v.5H19a2.996 2.996 0 0 1 1.13 5.78l1.45 1.45A4.98 4.98 0 0 0 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+  receipt: 'M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z',
+  cash: 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z',
+  ret: 'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+  warn: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+  copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
+  clock: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  ext: 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  download: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z',
+  logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
   home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   search:'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
@@ -1433,6 +1448,631 @@ function S07() {
  </div>${gbar()}`;
 }
 
+// ================= C (Wave 1, part 2): every order state and action, from the built code (2026-12-03) =================
+const sheetOn = (base, body, pb = 28) => `${base}<div class="scrim" style="z-index:55"></div><div class="sheet" style="z-index:60;padding-bottom:${pb}px;display:flow-root"><div class="handle"></div>${body}</div>${gbar()}`;
+const shT = (t, s = '') => `<div style="padding:6px 20px ${s ? 4 : 12}px;font-size:20px;font-weight:700;line-height:1.3">${t}</div>${s ? `<div style="padding:0 20px 12px;font-size:13.5px;color:var(--on-surface-var);line-height:1.5">${s}</div>` : ''}`;
+const dlgOn = (base, t, body, btns) => `${base}<div class="scrim" style="z-index:55"></div><div style="position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:#f4fbf9;border-radius:28px;padding:24px 22px 14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.3)"><div style="font-size:20px;font-weight:700;line-height:1.35">${t}</div><div style="font-size:14.5px;color:#3a4644;margin-top:10px;line-height:1.55">${body}</div><div style="display:flex;flex-direction:column;gap:4px;margin-top:18px">${btns}</div></div>`;
+const tB = (l, col = '#006b63') => `<span class="btn" style="width:100%;color:${col}">${l}</span>`;
+const fB = (l) => `<span class="btn f" style="width:100%">${l}</span>`;
+const redB = (l) => `<span class="btn" style="width:100%;background:#ba1a1a;color:#fff">${l}</span>`;
+const nt = (t, k = 'info', icn = 'info') => { const c = { info: ['#fff8e6', '#4a3200'], ok: ['#eef8f1', '#14521a'], err: ['#ffdad6', '#410002'], calm: ['var(--surface-low)', 'var(--on-surface)'], blue: ['#e8f0ff', '#0b2a63'] }[k]; return `<div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:${c[0]};color:${c[1]};font-size:13.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start">${ic(icn, 's', 'flex:none;margin-top:1px')}<div style="flex:1">${t}</div></div>`; };
+const tfw = (label, val, focus = false, bg = 'var(--surface-lowest)', extra = '') => `<div class="tf ${focus ? 'focus' : ''}" style="${extra}"><label style="background:${bg}">${label}</label>${val}</div>`;
+const rad = (on) => `<i style="width:22px;height:22px;border-radius:50%;flex:none;${on ? 'border:6px solid #006b63;background:#fff' : 'border:2px solid #6a7875'}"></i>`;
+const cbx = (on) => `<i style="width:20px;height:20px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;${on ? 'background:#006b63;color:#fff' : 'border:2px solid #6a7875'}">${on ? ic('check', 'xs') : ''}</i>`;
+const stp = (n) => `<div style="display:flex;align-items:center;border:1px solid var(--outline-var);border-radius:20px;height:36px;background:#fff">${ic('minus', 's', 'margin:0 8px;color:var(--on-surface-var)')}<span class="num" style="min-width:18px;text-align:center;font-weight:600">${n}</span>${ic('add', 's', 'margin:0 8px;color:var(--primary)')}</div>`;
+const opt = (on, t, s = '', right = '') => `<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;margin:0 16px 8px;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-low)'}">${rad(on)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${t}</div>${s ? `<div style="font-size:12.5px;color:var(--on-surface-var);line-height:1.4">${s}</div>` : ''}</div>${right}</div>`;
+const snack = (t, act = '', b = 110) => `<div style="position:absolute;left:12px;right:12px;bottom:${b}px;background:#2b3231;color:#eef3f2;border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:12px;font-size:14px;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.25)"><span style="flex:1;line-height:1.4">${t}</span>${act ? `<b style="color:#a6f2e6;font-size:14px;white-space:nowrap">${act}</b>` : ''}</div>`;
+const menuRow = (icn, l, s = '', dim = false, red = false) => `<div class="li" style="min-height:56px;${dim ? 'opacity:.42' : ''}">${ic(icn, '', `color:${red ? '#ba1a1a' : 'var(--on-surface-var)'}`)}<div class="tx" style="margin-left:6px"><div class="h" style="font-size:15.5px;${red ? 'color:#ba1a1a' : ''}">${l}</div>${s ? `<div style="font-size:12.5px;color:var(--on-surface-var)">${s}</div>` : ''}</div></div>`;
+const ordHead = (n = 'রুমানা আক্তার', sub = '<span class="num">#261203-0007 · ৳1,970</span>', ph = 'fashion-5.jpg') => `<div style="display:flex;gap:12px;align-items:center;padding:6px 20px 10px">${img(ph, 44, 44, 12)}<div><div style="font-size:16px;font-weight:700">${n}</div><div style="font-size:13px;color:var(--on-surface-var)">${sub}</div></div></div><div class="divider" style="margin:0"></div>`;
+const pageBar = (t, acts = []) => `${sbar()}<div class="scroll">${bar(t, { acts })}`;
+const footBar = (inner) => `<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);display:flex;gap:10px;z-index:30">${inner}</div>`;
+const lineRow = (ph, n, s, price, right = '') => `<div style="display:flex;gap:12px;align-items:center;padding:10px 16px">${img(ph, 56, 56, 12)}<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">${n}</div><div style="font-size:12.5px;color:var(--on-surface-var)">${s}</div><div class="num" style="font-weight:600;font-size:14px">${price}</div></div>${right}</div>`;
+
+// C-32 · after a call: how did it go
+function W32() {
+  const o = (icn, bg, fg, t, s) => `<div style="display:flex;gap:12px;align-items:center;padding:11px 16px"><div class="lead" style="background:${bg};color:${fg}">${ic(icn, 's')}</div><div style="flex:1"><div style="font-size:15.5px;font-weight:600">${t}</div><div style="font-size:12.5px;color:var(--on-surface-var)">${s}</div></div></div>`;
+  return sheetOn(C13(), `${shT('কল কেমন গেল?', 'রুমানা আক্তার-কে কল করেছেন · <span class="num">01711234567</span>')}
+   ${o('check', '#d3f2ee', '#043b36', 'কনফার্মড', 'অর্ডার কনফার্ম করেছেন')}${o('call', '#e8efed', '#3a4644', 'কল ধরেনি', 'অর্ডার যেমন আছে থাকবে')}${o('clock', '#ffefcc', '#5a3c00', 'পরে কল', 'সময় সিলেক্ট করুন; ততক্ষণ হোল্ডে থাকবে')}${o('close', '#ffdad6', '#7a1a12', 'ক্যানসেল', 'কারণ সিলেক্ট করুন')}
+   ${tfw('নোট (অপশনাল)', '<span class="muted">যেমন: সন্ধ্যায় আবার ফোন দিতে বলেছেন</span>', false, '#fff', 'margin-top:8px')}`);
+}
+
+// C-33 · call later: when
+function W33() {
+  const c = (l, on) => `<span class="chip ${on ? 'on' : ''}" style="height:40px;padding:0 14px;font-size:14px">${on ? ic('check', 'xs') : ''}${l}</span>`;
+  return sheetOn(C13(), `${shT('কখন আবার কল করবেন?', 'ততক্ষণ অর্ডার হোল্ডে থাকবে। সময় হলে নোটিফিকেশন আসবে।')}
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px">${c('<span class="num">1</span> ঘণ্টা পর')}${c('আজ সন্ধ্যা <span class="num">6</span>টা', true)}${c('কাল সকাল <span class="num">10</span>টা')}${c(ic('cal', 'xs') + 'সময় সিলেক্ট করুন')}</div>
+   ${tfw('নোট (অপশনাল)', 'অফিস থেকে ফিরে ফোন দিতে বলেছেন', false, '#fff')}
+   <div style="padding:0 16px">${amberBtn('কল সেভ করুন')}</div>`);
+}
+
+// C-34 · an order on hold
+function W34() {
+  return `${detHdr('হোল্ড', 'background:#efe3ff;color:#3a1f66', 'আজ সন্ধ্যা <span class="num">6</span>টায় কল')}${sbar(true)}
+ <div class="scroll" style="top:196px">${nt('আজ সন্ধ্যা <span class="num">6</span>টা কল করার কথা। কল লগ করলে হোল্ড উঠে যাবে।', 'calm', 'clock')}${custCard(false)}${itemsCard(false)}</div>
+ ${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn o" style="flex:1">হোল্ড তুলে দিন</span><span class="btn am" style="flex:1.2">${ic('call', 's')}কল করুন</span>`)}${gbar()}`;
+}
+
+// C-35 · edit an order (until it ships)
+function W35() {
+  return `${pageBar('অর্ডার এডিট', [ic('close')])}
+  ${tfw('ফোন নম্বর', '<span class="num">01711234567</span>', false, 'var(--surface)')}
+  ${tfw('নাম', 'রুমানা আক্তার', false, 'var(--surface)')}
+  ${tfw('ঠিকানা', 'বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা', true, 'var(--surface)', 'min-height:76px')}
+  <div style="padding:2px 16px 6px;font-size:14px;font-weight:700">আইটেম</div>
+  <div class="card tonal" style="margin:0 16px;padding:4px 0">${lineRow('fashion-5.jpg', 'চিকনকারি কুর্তি', 'সাইজ M · সাদা', '৳1,250', stp(1))}<div class="divider"></div>${lineRow('fashion-1.jpg', 'পোলো শার্ট', 'সাইজ L · লাল', '৳650', stp(1))}
+   <div style="padding:8px 16px 10px"><span class="btn sm o">${ic('add', 'xs')}আইটেম যোগ করুন</span></div></div>
+  <div style="display:flex;justify-content:space-between;padding:12px 20px 0;font-size:14px"><span class="muted">ডেলিভারি · ঢাকা</span><span class="num">৳70</span></div>
+ </div>${footBar(`<div style="flex:1"><div class="muted" style="font-size:12.5px">মোট</div><div class="num" style="font-size:20px;font-weight:700">৳1,970</div></div><span class="btn am" style="padding:0 22px">পরিবর্তন সেভ করুন</span>`)}${gbar()}`;
+}
+
+// C-36 · add an item: the product picker
+function W36() {
+  const p = (ph, n, price, s) => `<div style="display:flex;gap:12px;align-items:center;padding:9px 16px">${img(ph, 52, 52, 12)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${n}</div><div style="font-size:12.5px;color:var(--on-surface-var)">${s}</div></div><span class="num" style="font-weight:700">${price}</span></div>`;
+  return sheetOn(W35(), `${shT('আইটেম যোগ করুন')}
+   <div style="margin:0 16px 8px;height:46px;border-radius:23px;background:var(--surface-c);display:flex;align-items:center;gap:8px;padding:0 14px;color:#3a4644;font-size:14px">${ic('search', 's')}প্রোডাক্টের নাম বা SKU</div>
+   ${p('fashion-6.jpg', 'সুতি শাড়ি', '৳2,450', '<span class="num">3</span>টি ভ্যারিয়েন্ট')}${p('fashion-4.jpg', 'পাঞ্জাবি', '৳1,850', '<span class="num">8</span>টি ভ্যারিয়েন্ট')}${p('fashion-2.jpg', 'ঈদ কম্বো: কুর্তি + ওড়না', '৳1,990', 'কম্বো')}${p('fashion-7.jpg', 'পাম প্রিন্ট শার্ট', '৳980', '<span class="num">12</span>টি আছে')}`, 30);
+}
+
+// C-37 · which variant
+function W37() {
+  const v = (ph, d, s, left, on, out) => `<div style="border-radius:14px;padding:6px;background:#fff;${on ? 'box-shadow:0 0 0 2.5px #006b63' : 'box-shadow:0 1px 3px rgba(0,0,0,.1)'};${out ? 'opacity:.5' : ''}">${img(ph, 92, 92, 10)}<div style="font-size:13px;font-weight:600;margin-top:4px">${d} · ${s}</div><div style="font-size:12px;color:${out ? '#7a1a12' : 'var(--on-surface-var)'}">${out ? 'স্টক নেই' : `<span class="num">${left}</span>টি আছে`}</div></div>`;
+  return sheetOn(W35(), `${shT('কোনটা দেবেন?', 'পাঞ্জাবি · <span class="num">৳1,850</span>')}
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px">${v('fashion-4.jpg', 'অফ-হোয়াইট', 'M', 4)}${v('fashion-4.jpg', 'অফ-হোয়াইট', 'L', 2, true)}${v('fashion-4.jpg', 'অফ-হোয়াইট', 'XL', 0, false, true)}${v('fashion-3.jpg', 'মেরুন', 'M', 5)}${v('fashion-3.jpg', 'মেরুন', 'L', 3)}${v('fashion-3.jpg', 'মেরুন', 'XL', 1)}</div>
+   <div style="display:flex;justify-content:space-between;align-items:center;padding:0 16px 12px"><span style="font-size:14px;font-weight:600">কয়টা</span>${stp(1)}</div>
+   <div style="padding:0 16px">${amberBtn('অর্ডারে যোগ করুন')}</div>`);
+}
+
+// C-38 · a combo's sizes and add-ons
+function W38() {
+  const sz = (l, on) => `<span class="chip ${on ? 'on' : ''}" style="height:34px">${l}</span>`;
+  return sheetOn(W35(), `${shT('ঈদ কম্বো: কুর্তি + ওড়না', 'সাথে আছে: ওড়না · <span class="num">৳1,990</span>')}
+   <div style="padding:0 20px 6px;font-size:14px;font-weight:700">প্রতিটা কুর্তি-এর সাইজ সিলেক্ট করুন <span style="font-size:12px;font-weight:700;background:#ffdad6;color:#7a1a12;border-radius:8px;padding:1px 7px">লাগবেই</span></div>
+   <div style="display:flex;gap:8px;padding:0 16px 14px">${sz('S')}${sz('M', true)}${sz('L')}${sz('XL')}</div>
+   <div style="padding:0 20px 6px;font-size:14px;font-weight:700">অ্যাড-অন <span class="muted" style="font-weight:500;font-size:12.5px">· <span class="num">2</span>টি পর্যন্ত</span></div>
+   <div style="display:flex;gap:12px;align-items:center;padding:8px 20px">${cbx(true)}<span style="flex:1;font-size:15px">গিফট র‍্যাপ</span><span class="num">+৳50</span></div>
+   <div style="display:flex;gap:12px;align-items:center;padding:8px 20px 14px">${cbx(false)}<span style="flex:1;font-size:15px">হাতে লেখা কার্ড</span><span class="num">+৳30</span></div>
+   <div style="padding:0 16px">${amberBtn('অর্ডারে যোগ করুন · <span class="num">৳2,040</span>')}</div>`);
+}
+
+// C-39 · a line's details
+function W39() {
+  return sheetOn(W35(), `<div style="display:flex;gap:14px;padding:6px 20px 12px">${img('fashion-5.jpg', 84, 84, 14)}<div style="flex:1"><div style="font-size:18px;font-weight:700">চিকনকারি কুর্তি</div><div style="display:flex;gap:6px;margin-top:6px"><span class="chip" style="height:28px">সাদা</span><span class="chip" style="height:28px">সাইজ M</span></div><div class="num" style="font-size:16px;font-weight:700;margin-top:6px">৳1,250</div></div></div>
+   <div class="li" style="padding:6px 20px"><div class="tx"><div class="h">কয়টা</div><div class="s"><span class="num">7</span>টি আছে</div></div>${stp(1)}</div>
+   <div class="li" style="padding:6px 20px"><div class="tx"><div class="h">দাম বদলান</div><div class="s">শুধু এই অর্ডারে</div></div>${ic('chev', 's', 'color:#3a4644')}</div>
+   <div class="li" style="padding:6px 20px"><div class="tx"><div class="h">সাইজ বা ডিজাইন বদলান</div></div>${ic('chev', 's', 'color:#3a4644')}</div>
+   <div class="divider"></div>${menuRow('del', 'আইটেম সরান', '', false, true)}`);
+}
+
+// C-40 · a line's price by hand
+function W40() {
+  return sheetOn(W35(), `${shT('প্রতিটার দাম', 'চিকনকারি কুর্তি · সাদা · M')}
+   ${tfw('প্রতিটার দাম', '<span class="num" style="font-size:22px;font-weight:600">৳1,150</span>', true, '#fff')}
+   <div style="padding:0 20px 14px;font-size:13px" class="muted">আগে ছিল <span class="num">৳1,250</span>। টাইমলাইনে "দাম বদলেছে" থাকবে।</div>
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn o" style="flex:1">বাতিল</span><span class="btn am" style="flex:1.5">সেভ করুন</span></div>`, 290) + kbd().replace('class="kbd"', 'class="kbd" style="z-index:61"');
+}
+
+// C-41 · book with RedX: its own area for the thana
+function W41() {
+  const a = (l, on, tag = '') => `<div style="display:flex;gap:12px;align-items:center;padding:10px 20px">${rad(on)}<span style="flex:1;font-size:15px">${l}</span>${tag}</div>`;
+  return sheetOn(C14(), `${shT('RedX-এ বুক করুন', 'কাস্টমারের ঠিকানা: বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা')}
+   <div style="display:flex;gap:10px;padding:0 16px 10px"><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">কালেক্ট করবে (COD)</div><div class="num" style="font-weight:700">৳1,970</div></div><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">ওজন</div><div class="num" style="font-weight:700">0.6 kg</div></div></div>
+   <div style="padding:2px 20px 4px;font-size:14px;font-weight:700">RedX এরিয়া · মিরপুর-এর এরিয়া</div>
+   ${a('মিরপুর ১০', true, '<span style="font-size:11.5px;font-weight:700;background:#cde8e3;color:#06201c;border-radius:8px;padding:1px 8px">সম্ভবত</span>')}${a('মিরপুর ১১')}${a('মিরপুর ২')}${a('পল্লবী')}
+   <div style="padding:2px 20px 10px"><span class="tbtn">${ic('search', 'xs')} পুরো ঢাকা-এ খুঁজুন</span></div>
+   <div style="padding:0 16px">${amberBtn('RedX-এ বুক করুন', 'truck')}</div>`);
+}
+
+// C-42 · book with Pathao: city, zone, area
+function W42() {
+  const pk = (l, v, on) => `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 16px 8px;padding:10px 14px;border-radius:12px;${on ? 'box-shadow:0 0 0 2px #006b63 inset;background:#fff' : 'background:var(--surface-low)'}"><div><div class="muted" style="font-size:12px">${l}</div><div style="font-size:15px;font-weight:600">${v}</div></div>${ic('expand', 's', 'color:#3a4644')}</div>`;
+  return sheetOn(C14(), `${shT('Pathao-এ বুক করুন')}
+   ${nt('ঠিকানা দেখে Pathao-র শহর, জোন আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।<div style="margin-top:4px;font-weight:600">কাস্টমারের ঠিকানা: বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা</div>', 'calm', 'pin')}
+   ${pk('শহর', 'Dhaka')}${pk('জোন', 'Mirpur')}${pk('এরিয়া', 'সিলেক্ট করুন', true)}
+   ${nt('Pathao শুধু পূর্ণ টাকা নেয়, তাই <span class="num">৳1,970</span> চাওয়া হবে। অর্ডারে আগের টাকাই থাকবে।', 'calm')}
+   <div style="padding:0 16px">${amberBtn('Pathao-এ বুক করুন', 'truck', 'opacity:.45')}</div>`);
+}
+
+// C-43 · the courier refused: its own words
+function W43() {
+  return sheetOn(C14(), `${shT('RedX-এ বুক করুন')}
+   ${nt('RedX বুক নেয়নি: “<span style="font-family:Roboto">Customer phone number is invalid</span>” অর্ডারে কিছুই বদলায়নি।', 'err', 'warn')}
+   <div style="padding:0 20px 12px;font-size:13.5px;line-height:1.5">নম্বরটা ঠিক করে আবার বুক করুন, অথবা অন্য কুরিয়ার বাছুন।</div>
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn o" style="flex:1">${ic('edit', 's')}অর্ডার এডিট</span><span class="btn am" style="flex:1.3">আবার চেষ্টা করুন</span></div>`);
+}
+
+// C-44 · Pathao's login ended
+function W44() {
+  return sheetOn(C14(), `${shT('Pathao-এ বুক করুন')}
+   ${nt('Pathao-র লগইন শেষ। সেটিংস › কুরিয়ার থেকে আবার লগইন করুন, তারপর বুক করুন।', 'info', 'lock')}
+   <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('আবার লগইন করুন')}${tB('অন্য কুরিয়ার বাছুন')}</div>`);
+}
+
+// C-45 · the balance can't pay the order fee: the step greyed, the reason above it
+function W45() {
+  return `${detHdr('কনফার্মড', 'background:#cde8e3;color:#06201c', 'আজ <span class="num">10:52</span> কনফার্ম')}${sbar(true)}
+ <div class="scroll" style="top:196px">${custCard(true)}${itemsCard(false)}</div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30">
+  <div style="padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5;margin-bottom:10px"><b>ব্যালেন্স পর্যাপ্ত নেই।</b> অর্ডার শিপ করতে <span class="num">৳10</span> লাগে, ব্যালেন্সে আছে <span class="num">৳4</span>।<div style="margin-top:8px"><span class="btn sm am">${ic('wallet', 'xs')}টপ-আপ করুন</span></div></div>
+  <span class="btn am" style="width:100%;opacity:.4">${ic('truck', 's')}কুরিয়ার বুক করুন</span></div>${gbar()}`;
+}
+
+// C-46 · the ⋮ menu on a booked order
+function W46() {
+  return sheetOn(C15(), `${ordHead()}
+   ${menuRow('close', 'বুকিং ক্যানসেল করুন', 'অর্ডার থাকবে, আবার বুক বা হাতে শিপ করা যাবে')}
+   ${menuRow('edit', 'অর্ডার এডিট', 'কাস্টমারের নাম, ফোন, ঠিকানা আর নোট')}
+   ${menuRow('print', 'লেবেল প্রিন্ট')}
+   <div class="divider"></div>
+   ${menuRow('lock', 'হোল্ডে রাখুন', 'আগে বুকিং ক্যানসেল করুন', true)}${menuRow('close', 'অর্ডার ক্যানসেল', 'আগে বুকিং ক্যানসেল করুন', true)}`);
+}
+
+// C-47 · editing a booked order: only the customer's details
+function W47() {
+  return `${pageBar('অর্ডার এডিট', [ic('close')])}
+  ${nt('Steadfast-এ বুক করা, তাই প্রোডাক্ট, টোটাল আর ডেলিভারির জায়গা বদলানো যাবে না। বদলাতে হলে অর্ডারটি ক্যানসেল করে নতুন অর্ডার দিন।', 'blue', 'truck')}
+  ${tfw('ফোন নম্বর', '<span class="num">01711234567</span>', false, 'var(--surface)')}
+  ${tfw('নাম', 'রুমানা আক্তার', false, 'var(--surface)')}
+  ${tfw('ঠিকানা', 'বাসা ১২, রোড ৪ (গলির শেষ মাথা), মিরপুর ১০, ঢাকা', true, 'var(--surface)', 'min-height:76px')}
+  ${tfw('নোট', 'শুধু স্টাফ দেখবেন', false, 'var(--surface)')}
+  <div class="card tonal" style="margin:0 16px;padding:4px 0;opacity:.55">${lineRow('fashion-5.jpg', 'চিকনকারি কুর্তি', 'সাইজ M · সাদা · × <span class="num">1</span>', '৳1,250', ic('lock', 's', 'color:#3a4644'))}</div>
+ </div>${footBar(`<span class="btn am" style="flex:1">পরিবর্তন সেভ করুন</span>`)}${gbar()}`;
+}
+
+// C-48 · cancel a Steadfast booking (Steadfast takes no cancel from Lytro)
+function W48() {
+  return dlgOn(C15(), 'Steadfast-এ বুকিং ক্যানসেল করুন', 'Steadfast Lytro থেকে ক্যানসেল নেয় না। আগে Steadfast-এর প্যানেলে ক্যানসেল করুন, তারপর এখানে কনফার্ম করুন। ফি ফেরত হবে না, অর্ডারটা এই মাসের গোনাতেও থাকবে।', `${fB('Steadfast-এর প্যানেলে ক্যানসেল করেছি')}${tB('রাখুন')}`);
+}
+
+// C-49 · a lost booking: no answer from the courier
+function W49() {
+  return `${detHdr('কনফার্মড', 'background:#cde8e3;color:#06201c', 'বুকিং জানা নেই')}${sbar(true)}
+ <div class="scroll" style="top:196px">${nt('<b>Steadfast থেকে উত্তর আসেনি,</b> তাই পার্সেল তৈরি হয়েছে কিনা জানা নেই। Lytro প্রতি <span class="num">15</span> মিনিটে Steadfast-এর কাছে খোঁজ নিচ্ছে। Steadfast-এর প্যানেলে পার্সেলটা দেখলে এখনই এখানে জানিয়ে দিন।<div style="margin-top:8px"><span class="btn sm am">ঠিক করুন</span></div>', 'info', 'warn')}${custCard(true)}${itemsCard(false)}</div>
+ ${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn" style="flex:1;background:#e8efed;color:#6a7875">${ic('truck', 's')}কুরিয়ার বুক করুন</span>`)}${gbar()}`;
+}
+
+// C-50 · settle it
+function W50() {
+  return sheetOn(W49(), `${shT('Steadfast-এ পার্সেলটি কি তৈরি হয়েছে?')}
+   ${opt(true, 'হ্যাঁ, বুক হয়েছে', 'প্যানেল থেকে কনসাইনমেন্ট ID দিন। অর্ডার বুকড হবে, স্টক বের হবে।')}
+   ${tfw('কনসাইনমেন্ট ID', '<span class="num">SF-81427316</span>', true, '#fff', 'margin-top:6px')}
+   ${opt(false, 'না, তৈরি হয়নি', 'অর্ডার আগের মতো থাকবে, আবার বুক করা যাবে।')}
+   <div style="padding:4px 16px 0">${amberBtn('সেভ করুন')}</div>`);
+}
+
+// C-51 · ship by hand (another courier or yourself)
+function W51() {
+  return sheetOn(C14(), `${shT('হাতে শিপ করুন', 'অন্য কুরিয়ারে বা নিজে পাঠালে')}
+   ${tfw('কুরিয়ার', 'Sundarban', false, '#fff')}
+   ${tfw('ট্র্যাকিং কোড', '<span class="num">SC-55120934</span>', true, '#fff')}
+   ${tfw('অথবা ট্র্যাকিং লিংক', '<span class="muted">https://…</span>', false, '#fff')}
+   <div style="padding:0 20px 8px;font-size:12.5px" class="muted">কোড বা লিংক, যেকোনো একটা লাগবে। কাস্টমার ট্র্যাকিং পেজে দেখবেন।</div>
+   ${nt('শিপ করলে স্টক কমবে, আর এটা এই মাসের অর্ডার হিসেবে গোনা হবে।', 'calm')}
+   <div style="padding:0 16px">${amberBtn('শিপড মার্ক করুন')}</div>`);
+}
+
+// C-52 · shipping phones: pick the IMEIs
+function W52() {
+  const s = (n, on) => `<div style="display:flex;gap:12px;align-items:center;padding:9px 20px">${cbx(on)}<span class="num" style="flex:1;font-size:15px">${n}</span></div>`;
+  return sheetOn(C14(), `${shT('যে IMEI পাঠাচ্ছেন', 'Redmi Note 13 · প্রতিটা ইউনিটের জন্য একটা')}
+   <div style="display:flex;gap:8px;padding:0 16px 8px"><div style="flex:1;height:46px;border-radius:12px;border:1px solid var(--outline);display:flex;align-items:center;padding:0 12px;font-size:14px;color:#3a4644">স্ক্যান, পেস্ট বা টাইপ করুন</div><span class="btn t" style="height:46px;border-radius:12px;padding:0 14px">${ic('scan', 's')}স্ক্যান</span></div>
+   ${s('356938035643809', true)}${s('356938035643817', false)}${s('356938035643825', false)}
+   <div style="padding:4px 20px 12px;font-size:13px;font-weight:600;color:#006b63"><span class="num">2</span>টির মধ্যে <span class="num">1</span>টি বাছা হয়েছে</div>
+   <div style="padding:0 16px">${amberBtn('শিপড মার্ক করুন', '', 'opacity:.45')}</div>`);
+}
+
+// C-53 · select orders to print
+function W53() {
+  const r = (on, n, no, ph, amt) => `<div class="li" style="padding:10px 16px;${on ? 'background:#e6f4f1' : ''}">${cbx(on)}${img(ph, 48, 48, 12)}<div class="tx"><div class="h">${n}</div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num">#${no}</span> · Steadfast</div></div><span class="num" style="font-weight:700">৳${amt}</span></div>`;
+  return `${sbar()}<div class="scroll"><div class="tab" style="padding-left:4px;background:#e6f4f1"><span class="ibtn" style="color:var(--on-surface)">${ic('close')}</span><div class="t" style="font-size:19px"><span class="num">3</span>টি সিলেক্টেড</div><span class="tbtn" style="margin-right:12px">সব</span></div>
+  ${ordTabs([0, 4, 5])}
+  ${r(true, 'রুমানা আক্তার', '261203-0007', 'fashion-5.jpg', '1,970')}${r(true, 'মারিয়া আহমেদ', '261203-0003', 'fashion-4.jpg', '1,850')}${r(false, 'আরিফ রহমান', '261202-0018', 'fashion-1.jpg', '720')}${r(true, 'সাদিয়া ইসলাম', '261202-0016', 'fashion-6.jpg', '2,520')}
+ </div>${footBar(`<span class="btn am" style="flex:1">${ic('print', 's')}<span class="num">3</span>টি লেবেল প্রিন্ট</span>`)}${gbar()}`;
+}
+
+// C-54 · find a printer (first time)
+function W54() {
+  const p = (n, s, on) => `<div class="li" style="padding:10px 16px">${'<div class="lead" style="background:' + (on ? '#d3f2ee' : 'var(--surface-low)') + ';color:#043b36">' + ic('print', 's') + '</div>'}<div class="tx"><div class="h" style="font-family:Roboto">${n}</div><div class="s">${s}</div></div>${on ? '<span class="btn sm f">কানেক্ট</span>' : ''}</div>`;
+  return `${pageBar('প্রিন্টার')}
+  <div style="display:flex;flex-direction:column;align-items:center;padding:8px 24px 14px;text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:#d3f2ee;color:#006b63;display:flex;align-items:center;justify-content:center">${ic('bt', 'l')}</div><div style="font-size:18px;font-weight:700;margin-top:10px">প্রিন্টার খুঁজছি…</div><div class="muted" style="font-size:13.5px;margin-top:4px">প্রিন্টার চালু করে ফোনের কাছে রাখুন</div></div>
+  <div style="padding:4px 20px 4px;font-size:13px;font-weight:700" class="muted">ফোনে আগে পেয়ার করা</div>${p('Xprinter XP-P323B', 'স্টিকার প্রিন্টার', true)}
+  <div style="padding:10px 20px 4px;font-size:13px;font-weight:700" class="muted">কাছাকাছি</div>${p('MPT-II', 'রোল প্রিন্টার')}${p('Printer_5C2A', 'নাম জানা নেই')}
+  ${nt('ফোন, ইয়ারফোন বা ঘড়ি এখানে দেখাবে না। প্রথমবার ফোন "Nearby devices"-এর অনুমতি চাইবে।', 'calm')}
+ </div>${gbar()}`;
+}
+
+// C-55 · the paper, not the printer language
+function W55() {
+  return `${pageBar('কোন কাগজে প্রিন্ট করবেন?')}
+  <div style="padding:0 20px 12px;font-size:13.5px" class="muted">Xprinter XP-P323B · এই ফোন মনে রাখবে</div>
+  ${opt(false, 'স্টিকার <span class="num">2 × 3</span> ইঞ্চি', 'ছোট পার্সেল')}${opt(true, 'স্টিকার <span class="num">3 × 3</span> ইঞ্চি', 'বেশিরভাগ কুরিয়ারের লেবেল')}${opt(false, 'রোল <span class="num">58</span> mm', 'রসিদের মতো লম্বা লেবেল')}${opt(false, 'রোল <span class="num">80</span> mm', 'চওড়া রোল')}
+ </div>${footBar(`<span class="btn am" style="flex:1">টেস্ট প্রিন্ট করুন</span>`)}${gbar()}`;
+}
+
+// C-56 · the test label
+function W56() {
+  return `${pageBar('টেস্ট প্রিন্ট')}
+  <div style="display:flex;justify-content:center;margin:6px 0 14px"><div style="width:190px;height:190px;background:#fff;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.16);padding:12px;font-size:12px;color:#111;display:flex;flex-direction:column;gap:6px"><b style="font-size:14px">লিট্রো টেস্ট লেবেল</b><div>মেঘ ফ্যাশন · <span class="num">3 × 3</span> ইঞ্চি</div><div style="flex:1;border:2px solid #111;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px">চারপাশের দাগ পুরো দেখা গেলে ঠিক আছে</div><div style="height:26px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 4px,#111 4px 5px,#fff 5px 8px)"></div></div></div>
+  <div style="text-align:center;font-size:18px;font-weight:700;padding:0 24px">লেবেলটা ঠিকমতো এসেছে?</div>
+  <div class="muted" style="text-align:center;font-size:13.5px;padding:6px 28px 0">বাংলা লেখা, চারপাশের দাগ আর বারকোড পুরো দেখা যাচ্ছে কিনা দেখুন।</div>
+ </div><div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px">${amberBtn('হ্যাঁ, ঠিক আছে')}<span class="btn o" style="width:100%">লেখা ভাঙা বা কাটা</span></div>${gbar()}`;
+}
+
+// C-57 · the same label on a 58 mm roll
+function W57() {
+  return `${pageBar('লেবেল প্রিন্ট', [ic('more')])}
+  <div class="card tonal" style="margin:0 16px;padding:10px 14px;display:flex;gap:12px;align-items:center"><div class="lead" style="background:#cde8e3;color:#06201c">${ic('print', 's')}</div><div style="flex:1"><div style="font-size:14.5px;font-weight:600;font-family:Roboto">MPT-II</div><div style="font-size:12.5px;color:#14521a">রোল <span class="num">58</span> mm · কানেক্টেড</div></div><span class="tbtn">বদলান</span></div>
+  <div style="display:flex;justify-content:center;margin:14px 0"><div style="width:170px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.16);padding:12px 10px;font-size:11.5px;color:#111;line-height:1.45">
+   <div style="width:84px;height:84px;margin:0 auto 6px;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/14px 14px;border:4px solid #111"></div>
+   <div class="num" style="text-align:center;font-size:10.5px">SF-81427316</div>
+   <div style="border-top:1.5px dashed #999;margin:6px 0;padding-top:6px"><b>মেঘ ফ্যাশন</b> · <span class="num">Steadfast</span></div>
+   <b style="font-size:13px">রুমানা আক্তার</b><div class="num">01711234567</div><div>বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা</div>
+   <div style="border-top:1.5px dashed #999;margin-top:6px;padding-top:6px;display:flex;justify-content:space-between"><span>ক্যাশ অন ডেলিভারি</span><b class="num">৳1,970</b></div>
+   <div style="margin-top:4px"><span class="num">2</span>টি আইটেম: কুর্তি, পোলো শার্ট</div></div></div>
+ </div><div style="position:absolute;left:16px;right:16px;bottom:34px">${amberBtn('প্রিন্ট করুন', 'print')}</div>${gbar()}`;
+}
+
+// C-58 · delivered
+function W58() {
+  return dlgOn(C15(), 'ডেলিভারড মার্ক করবেন?', 'কুরিয়ার <span class="num">৳1,970</span> ক্যাশ অন ডেলিভারি নিয়েছেন, এটা পেমেন্ট হিসেবে রেকর্ড হবে', `${fB('ডেলিভারড')}${tB('ক্যানসেল')}`);
+}
+
+// C-59 · hand over at the counter
+function W59() {
+  return dlgOn(C14(), 'রুমানা আক্তার-কে দিয়ে দিচ্ছেন?', '<span class="num">৳1,970</span> ক্যাশ নিন। অর্ডার ডেলিভারড আর পেইড হবে।', `${fB('হ্যান্ড ওভার')}${tB('ক্যানসেল')}`);
+}
+
+// C-60 · take a return
+function W60() {
+  const r = (ph, n, sent) => `<div style="padding:8px 16px"><div style="display:flex;gap:12px;align-items:center">${img(ph, 48, 48, 10)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${n}</div><div style="font-size:12.5px" class="muted"><span class="num">${sent}</span>টি পাঠানো হয়েছিল</div></div></div>
+   <div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1;display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:12px;background:#eef8f1"><span style="font-size:12.5px;font-weight:600;color:#14521a">বিক্রিযোগ্য</span>${stp(1)}</div><div style="flex:1;display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:12px;background:#fff1ef"><span style="font-size:12.5px;font-weight:600;color:#7a1a12">নষ্ট</span>${stp(0)}</div></div></div>`;
+  return sheetOn(C15(), `${shT('রিটার্ন নিন', 'বিক্রিযোগ্য আইটেম স্টকে ফিরবে; নষ্টগুলো লস হিসেবে রেকর্ড হবে।')}
+   ${r('fashion-5.jpg', 'চিকনকারি কুর্তি · M', 1)}${r('fashion-1.jpg', 'পোলো শার্ট · L', 1)}
+   ${tfw('নোট', '<span class="muted">যেমন: সাইজ মেলেনি</span>', false, '#fff', 'margin-top:10px')}
+   <div style="padding:0 16px">${amberBtn('ফেরত নিন · <span class="num">2</span>টি ফেরত')}</div>`);
+}
+
+// C-61 · record a payment on the order
+function W61() {
+  const m = (l, on) => `<span class="chip ${on ? 'on' : ''}" style="height:36px">${on ? ic('check', 'xs') : ''}${l}</span>`;
+  return sheetOn(C13(), `${shT('পেমেন্ট রেকর্ড করুন')}
+   <div style="padding:0 20px 6px;font-size:13.5px;font-weight:600">কীভাবে পেলেন</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px">${m('ক্যাশ')}${m('bKash', true)}${m('Nagad')}${m('Rocket')}${m('Upay')}${m('ব্যাংক')}</div>
+   ${tfw('টাকা', '<span class="num">৳500</span>', true, '#fff')}
+   ${tfw('যে নম্বর থেকে পাঠিয়েছেন', '<span class="num">01711234567</span>', false, '#fff')}
+   ${tfw('TrxID', '<span class="num">BK7Q2LM1A9</span>', false, '#fff')}
+   <div style="padding:0 20px 12px;font-size:12.5px" class="muted">ডিউ <span class="num">৳1,970</span>। এর বেশি নেওয়া যাবে না।</div>
+   <div style="padding:0 16px">${amberBtn('সেভ করুন')}</div>`);
+}
+
+// C-62 · send a payment link
+function W62() {
+  return sheetOn(C13(), `${shT('পেমেন্ট লিংক পাঠান')}
+   <div style="display:flex;margin:0 16px 14px;border:1px solid var(--outline);border-radius:20px;overflow:hidden">${['অ্যাডভান্স', 'পুরো ডিউ'].map((l, i) => `<span style="flex:1;text-align:center;padding:9px 0;font-size:14px;font-weight:600;${i === 0 ? 'background:#cde8e3;color:#06201c' : ''}">${i === 0 ? '✓ ' : ''}${l}</span>`).join('')}</div>
+   ${tfw('টাকা', '<span class="num">৳200</span>', true, '#fff')}
+   <div style="padding:0 20px 12px;font-size:13px" class="muted">এই লিংকে কাস্টমার <span class="num">৳200</span> পে করতে পারবে।</div>
+   <div style="padding:0 16px">${amberBtn('লিংক তৈরি করুন', 'link')}</div>`);
+}
+
+// C-63 · the link is ready
+function W63() {
+  return sheetOn(C13(), `${shT('লিংক তৈরি হয়েছে')}
+   <div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--surface-low);display:flex;gap:8px;align-items:center"><span style="flex:1;font:14px Roboto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">megh-fashion.lytro.app/pay/7QK2M</span><span class="tbtn">কপি</span></div>
+   <div style="padding:0 20px 10px;font-size:13px" class="muted">লিংকটি <span class="num">24</span> ঘণ্টা খোলা থাকবে। নতুন লিংক বানালে এটি আর কাজ করবে না।</div>
+   <div style="margin:0 16px 12px;padding:10px 12px;border-radius:14px 14px 14px 4px;background:#dcf8c6;font-size:13.5px;line-height:1.5">আপনার অর্ডার #<span class="num">261203-0007</span>-এর <span class="num">৳200</span> পেমেন্ট করুন: <span style="font-family:Roboto">megh-fashion.lytro.app/pay/7QK2M</span></div>
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn" style="flex:1.3;background:#25D366;color:#fff">${wa(20, '#fff')}WhatsApp</span><span class="btn o" style="flex:1">${ic('share', 's')}শেয়ার</span></div>`);
+}
+
+// C-64 · void a payment recorded by mistake
+function W64() {
+  return dlgOn(C13(), 'এই পেমেন্ট ভয়েড করবেন?', `ভুল করে রেকর্ড হয়ে থাকলে ভয়েড করুন। অর্ডারে দাগ কেটে থেকে যাবে, আর হিসাবে গোনা হবে না।<div class="tf focus" style="margin:16px 0 0"><label style="background:#f4fbf9">কেন ভয়েড করছেন</label>ভুল অর্ডারে লেখা হয়েছিল</div>`, `${redB('ভয়েড')}${tB('রাখুন')}`);
+}
+
+// C-65 · mark a payment refunded
+function W65() {
+  return dlgOn(C13(), 'পেমেন্টটি রিফান্ডেড হিসেবে রাখবেন?', `এটি শুধু রেকর্ড থাকে, Lytro কোনো টাকা পাঠায় না। টাকা আপনাকেই ফেরত দিতে হবে। <span class="num">৳500</span> আবার অর্ডারের ডিউতে যোগ হবে।<div class="tf focus" style="margin:16px 0 0"><label style="background:#f4fbf9">নোট</label>bKash-এ ফেরত দেওয়া হয়েছে</div>`, `${fB('রিফান্ডেড মার্ক করুন')}${tB('রাখুন')}`);
+}
+
+// C-66 · delete an order made by mistake
+function W66() {
+  return dlgOn(C13(), 'অর্ডার #<span class="num">261203-0007</span> ডিলিট করবেন?', 'শুধু ভুল করে তৈরি অর্ডারের জন্য: অর্ডারটি একেবারে মুছে যাবে, আর রাখা স্টক ছেড়ে দেওয়া হবে। নম্বরটা আর কখনো ব্যবহার হবে না।', `${redB('অর্ডার ডিলিট করুন')}${tB('ক্যানসেল')}`);
+}
+
+// C-67 · an item's picture, large
+function W67() {
+  return `<div style="position:absolute;inset:0;background:#000"></div>${sbar(true)}
+ <div style="position:absolute;top:32px;left:0;right:0;display:flex;align-items:center;color:#fff;padding:4px"><span class="ibtn" style="color:#fff">${ic('close')}</span><div style="flex:1;text-align:center" class="num"><span class="num">1 / 3</span></div><span class="ibtn" style="color:#fff">${ic('share')}</span></div>
+ <div style="position:absolute;top:120px;left:0;right:0;height:470px;background:url('sample-photos/builder/fashion-5.jpg') center/cover"></div>
+ <span class="ibtn" style="position:absolute;top:330px;left:8px;background:rgba(0,0,0,.4);color:#fff;transform:rotate(180deg)">${ic('chev')}</span><span class="ibtn" style="position:absolute;top:330px;right:8px;background:rgba(0,0,0,.4);color:#fff">${ic('chev')}</span>
+ <div style="position:absolute;left:16px;right:16px;bottom:44px;color:#fff"><div style="font-size:17px;font-weight:700">চিকনকারি কুর্তি</div><div style="display:flex;gap:6px;margin-top:8px"><span class="chip" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">ডিজাইন সাদা</span><span class="chip" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">সাইজ M</span><span class="chip" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">× <span class="num">1</span></span></div></div>${gbar(true)}`;
+}
+
+// C-68 · orders by date
+function W68() {
+  const d = (n, cls = '') => `<span class="num" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px;${cls}">${n}</span>`;
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const grid = [' ', ' '].concat(days).map(x => x === ' ' ? d('') : x === 1 ? d(1, 'background:#006b63;color:#fff;border-radius:50%') : x === 3 ? d(3, 'background:#006b63;color:#fff;border-radius:50%') : x === 2 ? d(2, 'background:#cde8e3') : d(x)).join('');
+  return sheetOn(C11(), `${shT('অর্ডারের তারিখ')}
+   <div style="display:flex;gap:10px;padding:0 16px 10px"><div style="flex:1;padding:8px 12px;border-radius:12px;box-shadow:0 0 0 2px #006b63 inset"><div class="muted" style="font-size:12px">থেকে</div><div style="font-weight:600"><span class="num">1</span> ডিসেম্বর</div></div><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">পর্যন্ত</div><div style="font-weight:600"><span class="num">3</span> ডিসেম্বর</div></div></div>
+   <div style="padding:0 20px 4px;font-weight:700">ডিসেম্বর <span class="num">2026</span></div>
+   <div style="display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;padding:0 12px 8px;font-size:12px;color:#3a4644">${['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'].map(x => `<span style="height:24px">${x}</span>`).join('')}${grid}</div>
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn o" style="flex:1">ক্লিয়ার</span><span class="btn am" style="flex:1.5">অর্ডার দেখুন</span></div>`, 24);
+}
+
+// ================= C (Wave 1, part 3): payments, fair use, Home variants, banners and the app's states =================
+const wl = (m) => { const c = { bKash: ['#fde3ee', '#8a1d4a'], Nagad: ['#ffe8d6', '#8a3d00'], Rocket: ['#efe3ff', '#3a1f66'], ব্যাংক: ['#dde8ff', '#0b3a7a'] }[m] || ['#e8efed', '#3a4644']; return `<div style="width:40px;height:40px;border-radius:12px;background:${c[0]};color:${c[1]};display:flex;align-items:center;justify-content:center;font:700 11px Roboto;flex:none">${m}</div>`; };
+const payRow = (m, amt, who, ord, st, stCls) => `<div class="li" style="padding:10px 16px">${wl(m)}<div class="tx"><div style="display:flex;gap:8px;align-items:center"><span class="num" style="font-size:16.5px;font-weight:700">৳${amt}</span><span class="st ${stCls}">${st}</span></div><div style="font-size:12.5px;color:var(--on-surface-var)">${who} · <span class="num">#${ord}</span></div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+const payChips = (on, n = 4) => { const L = ['ভেরিফাই বাকি', 'ভেরিফাইড', 'রিজেক্টেড', 'রিফান্ডেড', 'ভয়েড', 'ফোনের রিসিট']; const shift = L.indexOf(on) >= 3 ? 'margin-left:-196px;' : ''; return `<div class="chips" style="margin-bottom:10px">${L.map((l, i) => `<span class="chip ${l === on ? 'on' : ''}" style="${i === 0 ? shift : ''}">${l === on ? ic('check', 'xs') : ''}${l}${l === 'ভেরিফাই বাকি' && n ? ` <span class="n">${n}</span>` : ''}</span>`).join('')}</div>`; };
+const payPage = (on, body, n = 4) => `${sbar()}<div class="scroll">${bar('পেমেন্ট', { acts: [ic('search'), ic('tune')] })}${payChips(on, n)}${body}</div>${nav(3, n ? { 3: `<span class="bdg">${n}</span>` } : {})}${gbar()}`;
+const kv = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--outline-var);font-size:14.5px"><span class="muted">${k}</span><span style="font-weight:600;text-align:right">${v}</span></div>`;
+
+// C-69 · payments: the verified tab, with its total
+function W69() {
+  return payPage('ভেরিফাইড', `<div style="padding:0 20px 6px;font-size:13.5px" class="muted"><span class="num">12</span>টি পেমেন্ট · মোট <b class="num" style="color:var(--on-surface)">৳18,450</b></div>
+  <div style="padding:6px 20px 2px;font-size:13px;font-weight:700" class="muted">আজ</div>
+  ${payRow('bKash', '500', 'মারিয়া আহমেদ', '261203-0003', 'ভেরিফাইড', 'st-d')}${payRow('Nagad', '1,000', 'আরিফ রহমান', '261203-0001', 'ভেরিফাইড', 'st-d')}
+  <div style="padding:8px 20px 2px;font-size:13px;font-weight:700" class="muted">গতকাল</div>
+  ${payRow('bKash', '300', 'তানিয়া', '261202-0016', 'ভেরিফাইড', 'st-d')}${payRow('ব্যাংক', '2,520', 'সাদিয়া ইসলাম', '261202-0012', 'ভেরিফাইড', 'st-d')}${payRow('Rocket', '850', 'নাবিলা', '261202-0009', 'ভেরিফাইড', 'st-d')}`);
+}
+
+// C-70 · filter
+function W70() {
+  const m = (l, on) => `<span class="chip ${on ? 'on' : ''}" style="height:36px">${on ? ic('check', 'xs') : ''}${l}</span>`;
+  return sheetOn(W69(), `${shT('ফিল্টার')}
+   <div style="padding:0 20px 6px;font-size:13.5px;font-weight:600">কীভাবে এসেছে</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px">${m('bKash', true)}${m('Nagad', true)}${m('Rocket')}${m('Upay')}${m('ব্যাংক')}${m('ক্যাশ')}</div>
+   <div style="display:flex;gap:10px;padding:0 16px 14px"><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">থেকে</div><div style="font-weight:600"><span class="num">1</span> ডিসেম্বর</div></div><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">পর্যন্ত</div><div style="font-weight:600">আজ</div></div></div>
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn o" style="flex:1">মুছে দিন</span><span class="btn am" style="flex:1.5">দেখুন</span></div>`);
+}
+
+// C-71 · a payment's detail
+function W71() {
+  return `${pageBar('পেমেন্টের বিস্তারিত')}
+  <div style="display:flex;gap:12px;align-items:center;padding:0 20px 10px">${wl('bKash')}<div><div class="num" style="font-size:26px;font-weight:700">৳500</div><span class="st st-d">ভেরিফাইড</span></div></div>
+  <div style="padding:0 20px">${kv('ওয়ালেট', 'bKash')}${kv('যে নম্বর থেকে', '<span class="num">01712345678</span>')}${kv('TrxID', '<span class="num">9F7KQ2LM1A</span>')}${kv('অর্ডার', '<span class="num">#261203-0003</span> · মারিয়া আহমেদ')}${kv('কোথা থেকে', 'চেকআউট')}${kv('কীভাবে ভেরিফাই হয়েছে', 'লিসেনার ফোন')}${kv('কে করেছে', 'Lytro নিজে থেকে')}${kv('কখন', 'আজ <span class="num">10:31</span>')}</div>
+ </div>${footBar(`<span class="btn o" style="flex:1">রিফান্ড</span><span class="btn am" style="flex:1.4">অর্ডার খুলুন</span>`)}${gbar()}`;
+}
+
+// C-72 · reject, "অন্য কারণ" needs a note the customer reads
+function W72() {
+  return sheetOn(C22(), `${shT('পেমেন্ট রিজেক্ট করবেন?', 'bKash · <span class="num">৳500</span> · TrxID <span class="num">9F7KQ2LM1A</span>')}
+   ${opt(false, 'এই TrxID-তে কোনো টাকা আসেনি')}${opt(false, 'এই TrxID আগে ব্যবহার হয়েছে')}${opt(true, 'অন্য কারণ')}
+   ${tfw('নোট', '<span class="num">৳300</span> এসেছে, <span class="num">৳500</span> নয়। বাকিটা পাঠান।', true, '#fff', 'margin-top:6px')}
+   <div style="padding:0 20px 10px;font-size:12.5px" class="muted">কারণটি লিখুন, কাস্টমার এটি দেখতে পাবে।</div>
+   ${nt('অর্ডার <span class="num">#261203-0003</span> ক্যানসেল হবে, স্টক ফিরে যাবে। কাস্টমার এই কারণটি দেখতে পাবে।', 'info', 'warn')}
+   <div style="display:flex;gap:10px;padding:0 16px"><span class="btn o" style="flex:1">রাখুন</span><span class="btn" style="flex:1.3;background:#ba1a1a;color:#fff">রিজেক্ট</span></div>`);
+}
+
+// C-73 · the listener phone's receipts
+function W73() {
+  const r = (m, amt, from, trx, ok) => `<div class="li" style="padding:10px 16px">${wl(m)}<div class="tx"><div style="display:flex;gap:8px;align-items:center"><span class="num" style="font-size:16px;font-weight:700">৳${amt}</span><span class="st ${ok ? 'st-d' : 'st-p'}">${ok ? 'মিলেছে' : 'অর্ডার মেলেনি'}</span></div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num">${from} · ${trx}</span></div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+  return payPage('ফোনের রিসিট', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">লিসেনার ফোনে আসা সব পেমেন্ট SMS, অর্ডারে না মেলাগুলোও।</div>
+  ${r('bKash', '500', '01712345678', '9F7KQ2LM1A', true)}${r('bKash', '1,200', '01819876543', '8D2WQ4NM7C', false)}${r('Nagad', '1,000', '01912345678', '7H3P9XW2', true)}${r('bKash', '150', '01555123456', '6B9LK2QP3E', false)}`);
+}
+
+// C-74 · one receipt
+function W74() {
+  return `${pageBar('ফোনের রিসিট')}
+  <div style="display:flex;gap:12px;align-items:center;padding:0 20px 10px">${wl('bKash')}<div><div class="num" style="font-size:26px;font-weight:700">৳1,200</div><span class="st st-p">অর্ডার মেলেনি</span></div></div>
+  <div style="padding:0 20px 12px">${kv('যে নম্বর থেকে', '<span class="num">01819876543</span>')}${kv('TrxID', '<span class="num">8D2WQ4NM7C</span>')}${kv('কখন এসেছে', 'আজ <span class="num">9:12</span>')}${kv('কোন ফোন', 'Redmi Note 11 · লিসেনার')}</div>
+  ${nt('কোনো অর্ডারে এই TrxID নেই। কাস্টমার পেমেন্ট পেজে এই TrxID দিলে নিজে থেকে মিলে যাবে।', 'calm')}
+  <div style="padding:0 20px;font-size:12.5px" class="muted"><span class="num">90</span> দিন পর SMS-এর লেখা মুছে ফেলা হয়, TrxID আর টাকা থেকে যায়।</div>
+ </div>${gbar()}`;
+}
+
+// C-75 · courier payouts
+function W75() {
+  const r = (d, m, p, o, amt, c) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#dde8ff;color:#0b3a7a">${ic('truck', 's')}</div><div class="tx"><div class="h">${c} · <span class="num">৳${amt}</span></div><div class="s">${d} · ${m} · <span class="num">${p}</span>টি পার্সেল, <span class="num">${o}</span>টি Lytro-র অর্ডার</div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+  return `${pageBar('কুরিয়ার পেআউট')}
+  <div style="padding:0 20px 10px;font-size:13.5px;line-height:1.5" class="muted">কুরিয়ার আপনাকে যে টাকা পাঠিয়েছে, তাদের নিজের হিসাবে। Lytro এগুলো অর্ডারের সাথে মেলায় না।</div>
+  ${r('<span class="num">2</span> ডিসেম্বর', 'bKash', 14, 12, '18,240', 'Steadfast')}${r('<span class="num">30</span> নভেম্বর', 'ব্যাংক', 9, 9, '11,605', 'Pathao')}${r('<span class="num">28</span> নভেম্বর', 'bKash', 11, 10, '14,900', 'Steadfast')}
+ </div>${gbar()}`;
+}
+
+// C-76 · one payout
+function W76() {
+  const o = (n, no, amt) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--outline-var);font-size:14px"><span>${n} · <span class="num">#${no}</span></span><span class="num">৳${amt}</span></div>`;
+  return `${pageBar('পেআউট <span class="num">SF-PO-88213</span>')}
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 16px 10px">${[['টাকা', '৳19,180'], ['চার্জ', '৳940'], ['মোট', '৳18,240']].map(([k, v]) => `<div style="padding:8px 10px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">${k}</div><div class="num" style="font-weight:700">${v}</div></div>`).join('')}</div>
+  <div style="padding:0 20px">${kv('কীভাবে', 'bKash')}${kv('পেইড', '<span class="num">2</span> ডিসেম্বর')}${kv('তৈরি', '<span class="num">1</span> ডিসেম্বর')}</div>
+  <div style="padding:14px 20px 4px;font-size:14px;font-weight:700">এই পেআউটে আপনার অর্ডার</div>
+  <div style="padding:0 20px">${o('রুমানা আক্তার', '261201-0004', '1,970')}${o('আরিফ রহমান', '261201-0002', '720')}${o('সাদিয়া ইসলাম', '261130-0011', '2,520')}</div>
+  <div style="padding:10px 20px 0;font-size:13px;line-height:1.5" class="muted">আরও <span class="num">2</span>টি পার্সেল Lytro থেকে বুক করা নয়। Steadfast যেভাবে পাঠিয়েছে সেভাবেই। পার্সেল প্রতি টাকা Steadfast জানায় না।</div>
+ </div>${gbar()}`;
+}
+
+// C-77 · a new shop's payments
+function W77() {
+  return payPage('ভেরিফাই বাকি', `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 32px 0"><div style="width:110px;height:110px;border-radius:50%;background:#cde8e3;color:#006b63;display:flex;align-items:center;justify-content:center">${ic('pay', 'l', 'width:52px;height:52px')}</div><div style="font-size:18px;font-weight:700;margin-top:16px">এখনো কোনো পেমেন্ট নেই</div><div class="muted" style="font-size:14.5px;margin-top:6px">পেমেন্ট এলে এখানে দেখাবে। আগে একটা ওয়ালেট নম্বর দিন।</div><div style="width:100%;margin-top:18px">${amberBtn('অ্যাকাউন্ট যোগ', 'add')}</div></div>`, 0);
+}
+
+// C-78 · the listener phone has gone quiet
+function W78() {
+  return payPage('ভেরিফাই বাকি', `${nt('<b>লিসেনার ফোন অফলাইন</b> · <span class="num">3</span> ঘণ্টা আগে দেখা গেছে। ফোন ফিরে না আসা পর্যন্ত পেমেন্ট হাতে চেক করুন।<div style="margin-top:8px"><span class="btn sm o">ফোন দেখুন</span></div>', 'info', 'warn')}
+  ${payRow('bKash', '500', 'মারিয়া আহমেদ', '261203-0003', 'ভেরিফাই বাকি', 'st-p')}${payRow('Nagad', '1,000', 'আরিফ রহমান', '261202-0018', 'ভেরিফাই বাকি', 'st-p')}`);
+}
+
+// C-79 · no listener phone paired
+function W79() {
+  return payPage('ভেরিফাই বাকি', `${nt('এখনো কোনো ফোন পেয়ার করা নেই, তাই আপাতত স্টাফ হাতে চেক করবে।<div style="margin-top:8px"><span class="btn sm am">ফোন পেয়ার করুন</span></div>', 'calm', 'sms')}
+  ${payRow('bKash', '500', 'মারিয়া আহমেদ', '261203-0003', 'ভেরিফাই বাকি', 'st-p')}${payRow('Nagad', '1,000', 'আরিফ রহমান', '261202-0018', 'ভেরিফাই বাকি', 'st-p')}`);
+}
+
+// ---- PAYG fair use (pay-as-you-go after the trial): locked orders ----
+const fairSteps = (done) => `<div class="card" style="margin:0 16px 12px;padding:12px 10px;display:flex;gap:6px;box-shadow:0 2px 10px rgba(16,32,31,.08)">${[['ধাপ 1', 'নম্বর দেখুন', '৳7'], ['ধাপ 2', 'কনফার্ম', '৳3 · ঠিকানা'], ['তারপর', 'কুরিয়ার', 'আর ফি নেই']].map(([a, b, c], i) => `<div style="flex:1;text-align:center;padding:6px 4px;border-radius:12px;${i < done ? 'background:#eef8f1' : i === done ? 'background:#fff8e6' : 'background:var(--surface-low)'}"><div style="font-size:11.5px;font-weight:700;color:${i < done ? '#14521a' : '#3a4644'}">${i < done ? 'হয়েছে' : a}</div><div style="font-size:13.5px;font-weight:700">${b}</div><div style="font-size:12px" class="muted">${c}</div></div>`).join('')}</div>`;
+
+// C-80 · the order list with locked orders
+function W80() {
+  const r = (ph, item, dist, amt) => `<div class="li" style="padding:12px 16px;align-items:flex-start">${img(ph, 60, 60, 14)}<div class="tx"><div style="display:flex;justify-content:space-between"><span class="h">${item}</span><span class="h num">৳${amt}</span></div><div style="font-size:13px;color:var(--on-surface-var)">জেলা: ${dist}</div><div style="display:flex;gap:8px;margin-top:5px"><span class="st" style="background:#e8efed;color:#3a4644">${ic('lock', 'xs')}লক করা</span><span style="font-size:12.5px;color:var(--on-surface-var)"><span class="num">10</span> মিনিট</span></div></div></div>`;
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${ordTabs([3, 2, 5])}
+  <div style="margin:12px 16px;padding:12px 14px;border-radius:16px;background:#fff8e6;color:#4a3200"><div style="font-size:15px;font-weight:700"><span class="num">3</span>টি অর্ডার লক করা।</div><div style="font-size:13.5px;line-height:1.5;margin-top:2px">নম্বর দেখতে অর্ডার প্রতি <span class="num">৳7</span>, কনফার্মে আরও <span class="num">৳3</span>। ব্যালেন্সে আছে <span class="num">৳45</span>।</div><div style="margin-top:8px"><span class="btn sm am">টপ-আপ</span></div></div>
+  ${r('fashion-5.jpg', 'চিকনকারি কুর্তি · M', 'ঢাকা', '1,320')}${r('fashion-4.jpg', 'পাঞ্জাবি · XL', 'চট্টগ্রাম', '1,980')}${r('fashion-6.jpg', 'সুতি শাড়ি', 'সিলেট', '2,580')}
+ </div>${efab('নতুন অর্ডার', 112)}${nav(1, { 1: '<span class="bdg">3</span>' })}${gbar()}`;
+}
+
+// C-81 · a locked order
+function W81() {
+  return `${detHdr('লক করা', 'background:#e8efed;color:#3a4644', 'আজ <span class="num">10:40</span> · স্টোরফ্রন্ট')}${sbar(true)}
+ <div class="scroll" style="top:196px">${fairSteps(0)}
+  ${nt('<b>অর্ডারটি লক করা।</b> প্রোডাক্ট, দাম আর জেলা দেখা যাচ্ছে। কাস্টমারের নম্বর দেখতে <span class="num">৳7</span>; কল করে কনফার্ম করলে আরও <span class="num">৳3</span>, তখন ঠিকানা দেখা যাবে। অর্ডার প্রতি মোট <span class="num">৳10</span>।', 'calm', 'lock')}
+  <div class="card" style="margin:0 16px 12px;padding:14px"><div style="font-size:16px;font-weight:700">জেলা: ঢাকা</div><div style="font-size:13px;color:var(--on-surface-var);margin-top:4px">পুরো ঠিকানা আর কাস্টমারের নোট নম্বর দেখার পর দেখা যাবে।</div></div>
+  ${itemsCard(false)}
+  <div style="padding:0 20px;font-size:12.5px" class="muted">ফেক মনে হলে নম্বর না দেখেই ক্যানসেল করুন, কোনো খরচ নেই।</div>
+ </div>${bottomBar(`<span class="btn o" style="flex:1">ক্যানসেল</span><span class="btn am" style="flex:1.6">${ic('call', 's')}নম্বর দেখুন · <span class="num">৳7</span></span>`)}${gbar()}`;
+}
+
+// C-82 · the number shown, confirm next
+function W82() {
+  return `${detHdr('কনফার্ম বাকি', 'background:#ffefcc;color:#4a3200', 'নম্বর খোলা')}${sbar(true)}
+ <div class="scroll" style="top:196px">${fairSteps(1)}
+  ${nt('<b>নম্বর দেখা হয়েছে, <span class="num">৳7</span> কাটা হয়েছে।</b> কাস্টমারকে কল করে কনফার্ম করুন। কনফার্মে <span class="num">৳3</span>, তখন পুরো ঠিকানা দেখা যাবে।', 'ok', 'check')}
+  <div class="card" style="margin:0 16px 12px;padding:14px;box-shadow:0 2px 10px rgba(16,32,31,.08)"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:16px;font-weight:700">রুমানা আক্তার</div><div class="num" style="font-size:14.5px">01711234567</div></div><span class="ibtn" style="background:#006b63;color:#fff;width:44px;height:44px">${ic('call', 's')}</span></div><div style="font-size:13px;color:var(--on-surface-var);margin-top:8px">জেলা: ঢাকা · পুরো ঠিকানা কনফার্ম করলে দেখা যাবে।</div></div>
+  ${itemsCard(false)}
+ </div>${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn am" style="flex:1">${ic('check', 's')}কনফার্ম করুন · <span class="num">৳3</span></span>`)}${gbar()}`;
+}
+
+// C-83 · locked, and the balance is empty
+function W83() {
+  return `${detHdr('লক করা', 'background:#e8efed;color:#3a4644', 'আজ <span class="num">10:40</span> · স্টোরফ্রন্ট')}${sbar(true)}
+ <div class="scroll" style="top:196px">${fairSteps(0)}
+  ${nt('<b>ব্যালেন্স <span class="num">৳4</span>, তাই নম্বর দেখা যাচ্ছে না।</b> অর্ডারটি হারাবে না, লক করা অবস্থায় থাকবে। টপ-আপ করলেই খুলতে পারবেন।', 'info', 'wallet')}
+  ${itemsCard(false)}
+ </div>${bottomBar(`<span class="btn o" style="flex:1">ক্যানসেল</span><span class="btn am" style="flex:1.6">${ic('wallet', 's')}টপ-আপ করুন</span>`)}${gbar()}`;
+}
+
+// ---- Home variants ----
+const homeV = (money, moneyLabel, card, tiles = true) => `${hdr(250, `${shopRow()}
+  <div style="position:absolute;top:100px;left:20px;right:20px"><div style="font-size:14px;opacity:.92">${moneyLabel}</div><div class="num" style="font-size:36px;font-weight:700;line-height:1.2">${money}</div><div style="font-size:12.5px;opacity:.88">ডেলিভারড অর্ডার থেকে</div></div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:196px">
+  <div class="card" style="margin:0 16px;padding:12px 8px;display:flex;justify-content:space-around;box-shadow:0 2px 12px rgba(16,32,31,.1)">${[['আজকের অর্ডার', '3'], ['শিপ করতে', '2'], ['ট্রায়ালের দিন বাকি', card.days]].map(([l, n]) => `<div style="text-align:center;flex:1"><div class="num" style="font-size:22px;font-weight:700">${n}</div><div style="font-size:12px;color:var(--on-surface-var)">${l}</div></div>`).join('')}</div>
+  ${card.html}
+ </div>${nav(0)}${gbar()}`;
+
+// C-84 · activation: a new shop before its first order
+function W84() {
+  const s = (t, sub, done) => `<div style="display:flex;gap:12px;padding:10px 14px;align-items:center"><i style="width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;${done ? 'background:#006b63;color:#fff' : 'border:2px solid #6a7875'}">${done ? ic('check', 'xs') : ''}</i><div style="flex:1"><div style="font-size:14.5px;font-weight:600;${done ? 'color:#3a4644;text-decoration:line-through' : ''}">${t}</div>${sub ? `<div style="font-size:12.5px;color:var(--on-surface-var)">${sub}</div>` : ''}</div>${done ? '' : ic('chev', 's', 'color:#3a4644')}</div>`;
+  return homeV('৳0', 'এই মাসের বিক্রি', { days: '27', html: `<div class="sec" style="padding-top:14px"><h3 style="font-weight:700">শপ প্রস্তুত করুন</h3><span class="muted num" style="font-size:13px">3/9 হয়েছে</span></div>
+   <div class="card" style="margin:0 16px;padding:4px 0">${s('শপ তৈরি', '', true)}${s('প্রথম প্রোডাক্ট যোগ করুন', '', true)}${s('ডেলিভারি চার্জ', 'ঢাকার ভেতরে <span class="num">৳70</span> · বাইরে <span class="num">৳130</span>', true)}${s('পেমেন্টের জন্য ওয়ালেট নম্বর দিন')}${s('কুরিয়ার কানেক্ট করুন', 'Steadfast, Pathao বা RedX')}${s('শপের লিংক শেয়ার করুন')}</div>
+   <div style="padding:10px 20px;font-size:13px" class="muted">পরে, দরকার হলে: লোগো, SMS ইভেন্ট, লিসেনার ফোন</div>` });
+}
+
+const fairCard = (t, b, btn, tone = 'info') => `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:${tone === 'warn' ? '#ffdad6' : '#fff8e6'};color:${tone === 'warn' ? '#410002' : '#4a3200'}"><div style="font-size:16px;font-weight:700">${t}</div><div style="font-size:13.5px;line-height:1.5;margin-top:4px">${b}</div><div style="display:flex;gap:8px;margin-top:10px">${btn}</div></div>`;
+
+// C-85 · trial day 25
+function W85() {
+  return homeV('৳12,450', 'এই মাসের বিক্রি', { days: '5', html: fairCard('ট্রায়ালের আর <span class="num">5</span> দিন বাকি।', '<span class="num">8</span> ডিসেম্বর-এর পর স্টোরফ্রন্ট চালু রাখতে একবার <span class="num">৳10</span> টপ-আপ লাগবে, অথবা একটা প্ল্যান নিন। টাকাটা ব্যালেন্সে থাকবে।', `<span class="btn sm am"><span class="num">৳10</span> টপ-আপ করুন</span><span class="btn sm o">প্ল্যান দেখুন</span>`) + `<div class="sec"><h3 style="font-weight:700">আজকের কাজ</h3></div><div class="card" style="margin:0 16px;padding:12px 14px;display:flex;gap:12px;align-items:center">${img('fashion-4.jpg', 46, 46, 12)}<div style="flex:1"><div style="font-size:14.5px;font-weight:700"><span class="num">2</span>টি অর্ডার কনফার্ম বাকি</div><div style="font-size:12.5px" class="muted">মারিয়া আহমেদ, আরিফ রহমান</div></div>${ic('chev', 's', 'color:#3a4644')}</div>` });
+}
+
+// C-86 · trial day 29
+function W86() {
+  return homeV('৳14,980', 'এই মাসের বিক্রি', { days: '1', html: fairCard('কাল ট্রায়াল শেষ', 'আজ <span class="num">৳10</span> টপ-আপ না করলে কাল থেকে স্টোরফ্রন্ট আর ল্যান্ডিং পেজ বন্ধ থাকবে। টাকাটা ব্যালেন্সেই থাকবে, প্রথম অর্ডার খুলতে খরচ হবে।', `<span class="btn sm am"><span class="num">৳10</span> টপ-আপ করুন</span><span class="btn sm o">প্ল্যান দেখুন</span>`, 'warn') });
+}
+
+// C-87 · after the trial: the storefront paused
+function W87() {
+  return homeV('৳14,980', 'এই মাসের বিক্রি', { days: '0', html: fairCard('আপনার স্টোরফ্রন্ট এখন বন্ধ', 'ট্রায়াল শেষ, আপনি এখন পে-অ্যাজ-ইউ-গো-তে। স্টোরফ্রন্ট আর ল্যান্ডিং পেজ চালু করতে একবার <span class="num">৳10</span> টপ-আপ করুন। টাকাটা ব্যালেন্সেই থাকবে, প্রথম অর্ডার খুলতে খরচ হবে।<div style="margin-top:6px;opacity:.9">ড্যাশবোর্ড, প্রোডাক্ট আর হাতে লেখা অর্ডার আগের মতোই চালু। একবার টপ-আপ করলেই হবে, প্রতি মাসে না।</div>', `<span class="btn sm am">টপ-আপ</span><span class="btn sm o">প্ল্যান দেখুন</span>`, 'warn') });
+}
+
+// ---- banners, locked shop, prompts ----
+const bnr = (bg, fg, icn, t, act) => `<div style="padding:7px 14px;background:${bg};color:${fg};display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4">${ic(icn, 's', 'flex:none;margin-top:1px')}<div style="flex:1">${t}</div>${act ? `<b style="white-space:nowrap;text-decoration:underline">${act}</b>` : ''}</div>`;
+const BN = {
+  trial: bnr('#fff8e6', '#4a3200', 'clock', 'ট্রায়ালের <span class="num">3</span> দিন বাকি। <span class="num">30</span> দিনে পে-অ্যাজ-ইউ-গোতে যাবেন, কিছু হারাবে না।', 'প্ল্যান দেখুন'),
+  grace: bnr('#ffe2cc', '#5a2a00', 'warn', 'প্ল্যান <span class="num">2</span> দিন আগে শেষ হয়েছে। বিক্রি চালু রাখতে রিনিউ করুন।', 'রিনিউ করুন'),
+  ro: bnr('#ffdad6', '#410002', 'lock', 'রিনিউ না করা পর্যন্ত শুধু দেখা যাবে। শপ অফলাইন।', 'রিনিউ করুন'),
+  save: bnr('#2b3231', '#eef3f2', 'warn', '<b>সেভ এখন বন্ধ।</b> একটা সমস্যার কারণে কয়েক মিনিট কোনো পরিবর্তন সেভ হবে না। সবকিছু দেখতে পারবেন, একটু পরে আবার চেষ্টা করুন।', ''),
+  limited: bnr('#e8f0ff', '#0b2a63', 'info', 'কিছুক্ষণ এক্সপোর্ট, রিপোর্ট আর মেসেজ থেকে অর্ডার পড়া বন্ধ থাকবে। অর্ডার আর পেমেন্ট ঠিকমতো চলছে।', ''),
+  maint: bnr('#e8f0ff', '#0b2a63', 'clock', 'মেইনটেন্যান্স চলছে, রাত <span class="num">2</span>টা পর্যন্ত। কিছু কাজ হয়তো হবে না; সেভ করা কিছু হারাবে না।', 'বিস্তারিত'),
+  email: bnr('#ffdad6', '#410002', 'sms', 'আপনার ইমেইলে মেইল পৌঁছাচ্ছে না, তাই Lytro এখন আর ইমেইল পাঠাচ্ছে না।', 'ইমেইল ঠিক করুন'),
+  support: bnr('#efe3ff', '#3a1f66', 'person', 'Lytro সাপোর্ট এই শপ দেখছে · <span class="num">25</span> মিনিট বাকি', ''),
+};
+
+// C-88 · every banner, in the order they win
+function W88() {
+  const lab = (t) => `<div style="padding:7px 20px 3px;font-size:12px;font-weight:700;color:#3a4644">${t}</div>`;
+  return `${pageBar('ব্যানার')}
+  <div style="padding:0 20px 4px;font-size:13px;line-height:1.5" class="muted">অ্যাপ বারের নিচে, একবারে একটা। আগে Lytro-র নিজের, তারপর ইমেইল, তারপর শপের প্ল্যান।</div>
+  ${lab('Lytro: সেভ বন্ধ')}${BN.save}${lab('Lytro: সীমিত মোড')}${BN.limited}${lab('Lytro: মেইনটেন্যান্স')}${BN.maint}${lab('ইমেইল পৌঁছাচ্ছে না')}${BN.email}${lab('ট্রায়ালের শেষ দিনগুলো')}${BN.trial}${lab('গ্রেস')}${BN.grace}${lab('শুধু দেখা')}${BN.ro}${lab('সাপোর্ট সেশন')}${BN.support}
+ </div>${gbar()}`;
+}
+
+// C-89 · read-only: every change greyed
+function W89() {
+  const r = (ph, n, amt, item) => `<div class="li" style="padding:12px 16px">${img(ph, 56, 56, 14)}<div class="tx"><div style="display:flex;justify-content:space-between"><span class="h">${n}</span><span class="h num">৳${amt}</span></div><div style="font-size:13px;color:var(--on-surface-var)">${item}</div><div style="margin-top:4px"><span class="st st-p">কনফার্ম বাকি</span></div></div></div>`;
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${BN.ro}${ordTabs()}
+  ${r('fashion-5.jpg', 'রুমানা আক্তার', '1,970', 'চিকনকারি কুর্তি')}${r('fashion-4.jpg', 'মারিয়া আহমেদ', '1,850', 'পাঞ্জাবি · XL')}
+  <div style="margin:10px 16px;padding:10px 14px;border-radius:12px;background:var(--surface-low);font-size:13px;color:var(--on-surface-var);display:flex;gap:8px;align-items:center">${ic('lock', 's')}রিনিউ না হওয়া পর্যন্ত কনফার্ম, সোয়াইপ আর নতুন অর্ডার বন্ধ</div>
+ </div><div class="efab" style="bottom:112px;opacity:.4">${ic('add')}নতুন অর্ডার</div>${nav(1)}${gbar()}`;
+}
+
+// C-90 · a suspended shop
+function W90() {
+  return `${sbar()}<div class="scroll"><div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:90px 28px 0">
+   <div style="width:110px;height:110px;border-radius:50%;background:#e8efed;color:#3a4644;display:flex;align-items:center;justify-content:center">${ic('lock', 'l', 'width:50px;height:50px')}</div>
+   <div style="font-size:21px;font-weight:700;margin-top:18px">মেঘ ফ্যাশন এখন বন্ধ আছে</div>
+   <div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">কী করতে হবে জানতে Lytro সাপোর্টে কথা বলুন।</div></div></div>
+ <div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px"><span class="btn" style="width:100%;background:#25D366;color:#fff">${wa(20, '#fff')}Lytro সাপোর্ট</span><span class="btn o" style="width:100%">ব্যালেন্স দেখুন</span><span class="btn" style="width:100%;color:#006b63">${ic('logout', 's')}লগআউট</span></div>${gbar()}`;
+}
+
+// C-91 · an important notice at the next sign-in
+function W91() {
+  return dlgOn(C09(), '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="display:flex;gap:6px"><span class="st" style="background:#ffdad6;color:#7a1a12">গুরুত্বপূর্ণ</span><span class="st st-s">রেট বদল</span></span><span class="num muted" style="font-size:13px;font-weight:500">1/2</span></div>SMS-এর রেট বদলাচ্ছে <span class="num">1</span> জানুয়ারি থেকে', 'প্রতি পার্ট <span class="num">৳0.55</span> থেকে <span class="num">৳0.50</span>। আগে কেনা ব্যালেন্স আগের মতোই চলবে।', `${fB('পড়ুন')}${tB('পরে')}`);
+}
+
+// C-92 · an update already downloaded
+function W92() {
+  return `${C11()}<div style="position:absolute;left:12px;right:12px;bottom:96px;background:#10201f;color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.25)">${ic('download', 's', 'color:#a6f2e6')}<div style="flex:1"><div style="font-size:14.5px;font-weight:700">লিট্রোর নতুন আপডেট রেডি</div><div style="font-size:12.5px;opacity:.85">এক সেকেন্ডে অ্যাপ আবার খুলবে, লেখা কিছু হারাবে না</div></div><span class="btn sm am">আপডেট</span></div>`;
+}
+
+// ---- loading, offline, errors, toast, help ----
+const sk = (w, h = 14, r = 7) => `<i style="display:block;width:${w};height:${h}px;border-radius:${r}px;background:linear-gradient(90deg,#e3ebe9,#eef3f2,#e3ebe9)"></i>`;
+// C-93 · loading: the page's own shape
+function W93() {
+  const row = () => `<div class="li" style="padding:12px 16px"><i style="width:60px;height:60px;border-radius:14px;background:#e3ebe9;flex:none"></i><div class="tx" style="display:flex;flex-direction:column;gap:8px">${sk('70%', 16)}${sk('45%')}${sk('30%', 20, 10)}</div></div>`;
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${ordTabs([0, 0, 0])}${row()}${row()}${row()}${row()}</div>${nav(1)}${gbar()}`;
+}
+const netBar = (bg, fg, icn, t, s, act) => `<div style="padding:10px 16px;background:${bg};color:${fg};display:flex;gap:10px;align-items:center">${ic(icn, 's')}<div style="flex:1"><div style="font-size:14px;font-weight:700">${t}</div><div style="font-size:12.5px;opacity:.9">${s}</div></div>${act ? `<span class="btn sm" style="background:rgba(255,255,255,.16);color:${fg}">${act}</span>` : ''}</div>`;
+const ordersWith = (top) => { const r = (ph, n, amt, item, st, cls) => `<div class="li" style="padding:12px 16px">${img(ph, 56, 56, 14)}<div class="tx"><div style="display:flex;justify-content:space-between"><span class="h">${n}</span><span class="h num">৳${amt}</span></div><div style="font-size:13px;color:var(--on-surface-var)">${item}</div><div style="margin-top:4px"><span class="st ${cls}">${st}</span></div></div></div>`; return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${top}${ordTabs()}${r('fashion-5.jpg', 'রুমানা আক্তার', '1,970', 'চিকনকারি কুর্তি', 'কনফার্ম বাকি', 'st-p')}${r('fashion-4.jpg', 'মারিয়া আহমেদ', '1,850', 'পাঞ্জাবি · XL', 'কনফার্ম বাকি', 'st-p')}${r('fashion-1.jpg', 'আরিফ রহমান', '720', 'পোলো শার্ট', 'কনফার্ম বাকি', 'st-p')}</div>${efab('নতুন অর্ডার', 112)}${nav(1, { 1: '<span class="bdg">2</span>' })}${gbar()}`; };
+// C-94 · no internet
+function W94() { return ordersWith(netBar('#2b3231', '#eef3f2', 'cloudoff', 'ইন্টারনেট নেই', 'আগে লোড হওয়া তথ্য দেখা যাচ্ছে', 'আবার চেষ্টা করুন')); }
+// C-95 · back online
+function W95() { return ordersWith(netBar('#2e8b57', '#ffffff', 'wifi', 'আবার অনলাইন', 'নতুন তথ্য আনা হচ্ছে', '')); }
+// C-96 · a page that never loaded
+function W96() {
+  return `${pageBar('কুরিয়ার পেআউট')}<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 32px 0"><div style="width:110px;height:110px;border-radius:50%;background:#e8efed;color:#3a4644;display:flex;align-items:center;justify-content:center">${ic('cloudoff', 'l', 'width:52px;height:52px')}</div><div style="font-size:19px;font-weight:700;margin-top:16px">ইন্টারনেট নেই</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">এই পেজটা এখনো লোড হয়নি। ইন্টারনেট ফিরলে নিজে থেকেই আসবে।</div><div style="margin-top:18px"><span class="btn o">${ic('refresh', 's')}আবার চেষ্টা করুন</span></div></div></div>${gbar()}`;
+}
+// C-97 · saving with no internet
+function W97() {
+  return sheetOn(C13(), `${shT('পেমেন্ট রেকর্ড করুন')}
+   ${tfw('টাকা', '<span class="num">৳500</span>', false, '#fff')}${tfw('TrxID', '<span class="num">BK7Q2LM1A9</span>', false, '#fff')}
+   ${nt('<b>ইন্টারনেট নেই।</b> যা লিখেছেন তা এই পেজে আছে। ইন্টারনেট ফিরলে সেভ করুন।', 'calm', 'cloudoff')}
+   <div style="padding:0 16px">${amberBtn('সেভ করুন', '', 'opacity:.4')}</div>`);
+}
+// C-98 · a tap that saves at once, with no internet
+function W98() { return `${C11()}${snack('ইন্টারনেট নেই, তাই হয়নি। ইন্টারনেট ফিরলে আবার চেষ্টা করুন।', 'বন্ধ করুন', 104)}`; }
+// C-99 · a page that didn't load: the server's sentence and an error ID
+function W99() {
+  return payPage('ভেরিফাই বাকি', `<div class="card" style="margin:6px 16px;padding:16px;text-align:center"><div style="color:#ba1a1a;display:flex;justify-content:center">${ic('warn', 'l')}</div><div style="font-size:17px;font-weight:700;margin-top:8px">পেমেন্ট লোড হয়নি</div><div class="muted" style="font-size:14px;margin-top:4px">একটা সমস্যা হয়েছে। একটু পরে আবার ট্রাই করুন।</div><div style="margin-top:12px"><span class="btn o">${ic('refresh', 's')}আবার ট্রাই করুন</span></div>
+   <div style="margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--surface-low);text-align:left"><div style="font-size:12.5px" class="muted">এরর আইডি</div><div style="display:flex;gap:8px;align-items:center"><span style="flex:1;font:600 14px Roboto">req_7f3a9c21</span><span class="tbtn">${ic('copy', 'xs')} কপি</span></div><div style="font-size:12.5px;line-height:1.45;margin-top:6px" class="muted">আবার হলে Lytro সাপোর্টকে এই এরর আইডি পাঠান, তাতে আমরা ঠিক কোথায় সমস্যা হয়েছে খুঁজে পাব।</div><div style="margin-top:8px"><span class="btn sm" style="background:#25D366;color:#fff">${wa(16, '#fff')}WhatsApp-এ পাঠান</span></div></div></div>`);
+}
+// C-100 · a save that failed inside a sheet
+function W100() {
+  return sheetOn(C13(), `${shT('পেমেন্ট রেকর্ড করুন')}
+   ${tfw('টাকা', '<span class="num">৳500</span>', false, '#fff')}${tfw('TrxID', '<span class="num">BK7Q2LM1A9</span>', false, '#fff')}
+   <div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#ffdad6;color:#410002;font-size:13.5px;line-height:1.5">সেভ হয়নি। একটা সমস্যা হয়েছে, একটু পরে আবার ট্রাই করুন।<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;font:600 13px Roboto">এরর আইডি req_7f3a9c21</span><b style="text-decoration:underline">কপি</b><b style="text-decoration:underline">WhatsApp</b></div></div>
+   <div style="padding:0 16px">${amberBtn('সেভ করুন')}</div>`);
+}
+// C-101 · a toast
+function W101() { return `${C09()}${snack('লিংক কপি হয়েছে', '', 104)}`; }
+// C-102 · help: Lytro support
+function W102() {
+  return sheetOn(C09(), `${shT('Lytro সাপোর্ট', 'সেটআপ, পেমেন্ট বা অর্ডারে আটকে গেলে একজন মানুষের সাথে কথা বলুন। বাংলা বা ইংরেজিতে।')}
+   <div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#eef8f1;color:#14521a;display:flex;gap:8px;align-items:center;font-size:13.5px">${ic('clock', 's')}<span>প্রতিদিন সকাল <span class="num">10</span>টা থেকে রাত <span class="num">10</span>টা · <b>এখন খোলা</b></span></div>
+   <div class="li" style="padding:10px 20px"><div class="lead" style="background:#dcf7e6">${wa(22)}</div><div class="tx"><div class="h">WhatsApp-এ মেসেজ দিন</div><div class="s">মেসেজে আপনার শপের লিংক আগে থেকেই লেখা থাকবে</div></div></div>
+   <div class="li" style="padding:10px 20px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('call', 's')}</div><div class="tx"><div class="h">কল করুন</div><div class="s num">01711223344</div></div></div>
+   <div style="padding:6px 22px 4px;font-size:12.5px" class="muted">WhatsApp-এ মেসেজ এভাবে শুরু হবে</div>
+   <div style="margin:0 20px;max-width:82%;background:#dcf8c6;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:14px">হ্যালো Lytro, আমার শপ <span style="font-family:Roboto">megh-fashion.lytro.app</span>।</div>`);
+}
+
 // ---------- registry ----------
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
@@ -1493,6 +2133,77 @@ const SCREENS = [
   ['C-29', 'h', 'payment-verify', CVS, 'C · পেমেন্ট ভেরিফাই শিট'],
   ['C-30', 'h', 'notifications', C23, 'C · নোটিফিকেশন'],
   ['C-31', 'h', 'lytro-chat', C24, 'C · লিট্রোর সাথে চ্যাট'],
+  ['C-32', 'h', 'call-outcome', W32, 'C · কল কেমন গেল?'],
+  ['C-33', 'h', 'call-later', W33, 'C · পরে কল: কখন'],
+  ['C-34', 'h', 'order-on-hold', W34, 'C · হোল্ডে থাকা অর্ডার'],
+  ['C-35', 'h', 'order-edit', W35, 'C · অর্ডার এডিট (শিপের আগ পর্যন্ত)'],
+  ['C-36', 'h', 'order-add-item', W36, 'C · আইটেম যোগ করুন'],
+  ['C-37', 'h', 'order-add-variant', W37, 'C · কোনটা দেবেন? ভ্যারিয়েন্ট, স্টকসহ'],
+  ['C-38', 'h', 'order-add-choices', W38, 'C · কম্বোর সাইজ আর অ্যাড-অন'],
+  ['C-39', 'h', 'order-line-details', W39, 'C · আইটেমের বিস্তারিত'],
+  ['C-40', 'h', 'order-line-price', W40, 'C · প্রতিটার দাম হাতে'],
+  ['C-41', 'h', 'book-redx-area', W41, 'C · RedX: থানার এরিয়া, সম্ভবত-টা আগে'],
+  ['C-42', 'h', 'book-pathao-area', W42, 'C · Pathao: শহর, জোন, এরিয়া'],
+  ['C-43', 'h', 'book-refused', W43, 'C · কুরিয়ার বুক নেয়নি, তার নিজের কথায়'],
+  ['C-44', 'h', 'book-login-ended', W44, 'C · Pathao-র লগইন শেষ'],
+  ['C-45', 'h', 'book-no-balance', W45, 'C · ফির ব্যালেন্স নেই: ধাপ ধূসর, কারণ উপরে'],
+  ['C-46', 'h', 'booked-menu', W46, 'C · বুক করা অর্ডারের ⋮'],
+  ['C-47', 'h', 'order-edit-booked', W47, 'C · বুক করা অর্ডার এডিট: শুধু কাস্টমারের তথ্য'],
+  ['C-48', 'h', 'cancel-booking', W48, 'C · Steadfast-এ বুকিং ক্যানসেল'],
+  ['C-49', 'h', 'booking-unknown', W49, 'C · কুরিয়ার উত্তর দেয়নি'],
+  ['C-50', 'h', 'booking-settle', W50, 'C · ঠিক করুন: পার্সেল তৈরি হয়েছে?'],
+  ['C-51', 'h', 'ship-by-hand', W51, 'C · হাতে শিপ করুন'],
+  ['C-52', 'h', 'ship-imei', W52, 'C · যে IMEI পাঠাচ্ছেন'],
+  ['C-53', 'h', 'orders-select-print', W53, 'C · সিলেক্ট করে লেবেল প্রিন্ট'],
+  ['C-54', 'h', 'printer-find', W54, 'C · প্রিন্টার খোঁজা'],
+  ['C-55', 'h', 'printer-paper', W55, 'C · কোন কাগজে প্রিন্ট'],
+  ['C-56', 'h', 'printer-test', W56, 'C · টেস্ট প্রিন্ট'],
+  ['C-57', 'h', 'print-roll-58', W57, 'C · 58 mm রোলে লেবেল'],
+  ['C-58', 'h', 'mark-delivered', W58, 'C · ডেলিভারড মার্ক'],
+  ['C-59', 'h', 'hand-over', W59, 'C · হ্যান্ড ওভার'],
+  ['C-60', 'h', 'take-return', W60, 'C · রিটার্ন নিন'],
+  ['C-61', 'h', 'record-payment', W61, 'C · পেমেন্ট রেকর্ড করুন'],
+  ['C-62', 'h', 'payment-link', W62, 'C · পেমেন্ট লিংক পাঠান'],
+  ['C-63', 'h', 'payment-link-ready', W63, 'C · লিংক তৈরি হয়েছে'],
+  ['C-64', 'h', 'payment-void', W64, 'C · পেমেন্ট ভয়েড'],
+  ['C-65', 'h', 'payment-refunded', W65, 'C · রিফান্ডেড মার্ক'],
+  ['C-66', 'h', 'order-delete', W66, 'C · অর্ডার ডিলিট'],
+  ['C-67', 'h', 'order-picture', W67, 'C · আইটেমের ছবি বড় করে'],
+  ['C-68', 'h', 'orders-dates', W68, 'C · অর্ডারের তারিখ'],
+  ['C-69', 'h', 'payments-verified', W69, 'C · পেমেন্ট: ভেরিফাইড, মোটসহ'],
+  ['C-70', 'h', 'payments-filter', W70, 'C · পেমেন্ট ফিল্টার'],
+  ['C-71', 'h', 'payment-detail', W71, 'C · পেমেন্টের বিস্তারিত'],
+  ['C-72', 'h', 'payment-reject', W72, 'C · রিজেক্ট: অন্য কারণে নোট লাগবেই'],
+  ['C-73', 'h', 'phone-receipts', W73, 'C · ফোনের রিসিট'],
+  ['C-74', 'h', 'phone-receipt', W74, 'C · একটা রিসিট'],
+  ['C-75', 'h', 'courier-payouts', W75, 'C · কুরিয়ার পেআউট'],
+  ['C-76', 'h', 'courier-payout', W76, 'C · একটা পেআউট'],
+  ['C-77', 'h', 'payments-new-shop', W77, 'C · নতুন শপের পেমেন্ট'],
+  ['C-78', 'h', 'payments-listener-off', W78, 'C · লিসেনার ফোন অফলাইন'],
+  ['C-79', 'h', 'payments-no-listener', W79, 'C · লিসেনার ফোন নেই'],
+  ['C-80', 'h', 'orders-locked', W80, 'C · পে-অ্যাজ-ইউ-গো: লক করা অর্ডার'],
+  ['C-81', 'h', 'order-locked', W81, 'C · লক করা অর্ডার: নম্বর দেখুন ৳7'],
+  ['C-82', 'h', 'order-number-shown', W82, 'C · নম্বর খোলা: কনফার্ম ৳3'],
+  ['C-83', 'h', 'order-locked-no-balance', W83, 'C · লক, ব্যালেন্স নেই'],
+  ['C-84', 'h', 'home-activation', W84, 'C · হোম: নতুন শপ, শপ প্রস্তুত করুন'],
+  ['C-85', 'h', 'home-trial-day-25', W85, 'C · হোম: ট্রায়ালের আর 5 দিন'],
+  ['C-86', 'h', 'home-trial-day-29', W86, 'C · হোম: কাল ট্রায়াল শেষ'],
+  ['C-87', 'h', 'home-storefront-paused', W87, 'C · হোম: স্টোরফ্রন্ট বন্ধ, টপ-আপ'],
+  ['C-88', 'h', 'banners', W88, 'C · সব ব্যানার, অগ্রাধিকার ক্রমে'],
+  ['C-89', 'h', 'read-only', W89, 'C · শুধু দেখা: সব কাজ ধূসর'],
+  ['C-90', 'h', 'shop-suspended', W90, 'C · শপ বন্ধ (সাসপেন্ড)'],
+  ['C-91', 'h', 'notice-prompt', W91, 'C · জরুরি নোটিশ, পরের লগইনে'],
+  ['C-92', 'h', 'update-ready', W92, 'C · নতুন আপডেট রেডি'],
+  ['C-93', 'h', 'loading', W93, 'C · লোড হচ্ছে: পাতার নিজের আকার'],
+  ['C-94', 'h', 'offline', W94, 'C · ইন্টারনেট নেই'],
+  ['C-95', 'h', 'online-again', W95, 'C · আবার অনলাইন'],
+  ['C-96', 'h', 'offline-page', W96, 'C · অফলাইনে পাতা লোড হয়নি'],
+  ['C-97', 'h', 'offline-save', W97, 'C · অফলাইনে সেভ'],
+  ['C-98', 'h', 'offline-tap', W98, 'C · অফলাইনে এক ট্যাপের কাজ'],
+  ['C-99', 'h', 'error-load', W99, 'C · লোড হয়নি: এরর আইডি'],
+  ['C-100', 'h', 'error-save', W100, 'C · সেভ হয়নি: শিটের ভেতরে'],
+  ['C-101', 'h', 'toast', W101, 'C · টোস্ট'],
+  ['C-102', 'h', 'help', W102, 'C · Lytro সাপোর্ট'],
   ['A-01', 'a', 'Home', A01, 'A · Home: আজকের কাজ, আজকের হিসাব, নতুন অর্ডার ব্যানার, এক্সটেন্ডেড FAB'],
   ['A-02', 'a', 'Orders', A02, 'A · অর্ডার: ফিল্টার চিপ, পুল-টু-রিফ্রেশ, ডানে সোয়াইপ = কনফার্ম, বামে = কল, আনডু স্ন্যাকবার'],
   ['A-03', 'a', 'Order detail', A03, 'A · অর্ডারের পাতা: কাস্টমার, ডেলিভারি রেকর্ড ট্যাপে, প্রোডাক্টের ছবি, COD, নিচে অ্যাকশন বার'],
