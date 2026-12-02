@@ -340,7 +340,7 @@ Variants are designs × sizes, all at the post's one price. Colour words are nev
 
 > **Facebook page connection.** When you choose "Connect Facebook", Lytro keeps the name and picture of the Facebook page you pick and the IDs of your business, Pixel and catalogue. It reads the words, photos and videos of that page's posts, only to make the products you choose to import and to keep your Pixel, server events and catalogue working. We never read your personal profile, friends, messages or anyone else's page. The connection key is kept sealed, and no one can see it. Disconnecting in Settings, or removing Lytro in Facebook's Business Integrations, deletes the key. Imported products are your shop's own and are deleted only when you delete them. To ask us to delete your Facebook data: lytro.app/facebook-data-deletion.
 
-**Needs the owner's word: one sentence for the AI.** The text above was approved before the import used AI. Post words and photos now go to Google's Gemini, so the policy should say so. Proposed, added after the sentence about what Lytro reads:
+**Approved by the owner 2026-12-02 ("approved"): one sentence for the AI.**
 
 > বাংলা: পোস্টের লেখা আর ছবি থেকে প্রোডাক্ট বানাতে লিট্রো Google-এর Gemini AI ব্যবহার করে; শুধু আপনি যেসব পোস্ট ইমপোর্ট করেন, সেগুলোই পাঠানো হয়।
 >
