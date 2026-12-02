@@ -56,6 +56,7 @@ interface CreatedShop {
   tenantId: string;
   slug: string;
   phone: string | null;
+  phoneVerified: boolean;
   ordersPaused: boolean;
   hiddenFromSearch: boolean;
   sellerSignedInAt: string | null;
@@ -175,6 +176,8 @@ describeIfDatabase('shops Lytro creates for a seller (OPERATOR-CREATED-SHOPS-PLA
     const { result, shop, phone } = await makeShop();
     expect(result.status, JSON.stringify(result.body)).toBe(201);
     expect(shop.phone).toBe(phone);
+    // Batch 4 (plan §5): no code has reached the page's phone yet.
+    expect(shop.phoneVerified).toBe(false);
     expect(shop.ordersPaused).toBe(true);
     expect(shop.hiddenFromSearch).toBe(true);
     expect(shop.sellerSignedInAt).toBeNull();

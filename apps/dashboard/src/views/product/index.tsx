@@ -959,6 +959,21 @@ function ProductPage({
   const closeSheet = (): void => {
     setEditSheet(null);
   };
+  // Batch 4 (the owner, 2026-12-02): a new product counts its stock only once the seller types a count; left empty, it
+  // saves untracked. Batches and serials keep their own switches.
+  const withCount = (patch: Partial<ProductForm>): Partial<ProductForm> => {
+    const next = { ...form, ...patch };
+    if (next.settings.batchTracked || next.settings.serialTracked) return patch;
+    const typed = [
+      next.openingStock,
+      next.sharedOpeningStock,
+      ...next.variants.map((row) => row.openingStock),
+    ].some((value) => value.trim() !== '');
+    const stockTracking = typed ? StockTracking.Tracked : StockTracking.NotTracked;
+    return stockTracking === next.settings.stockTracking
+      ? patch
+      : { ...patch, settings: { ...next.settings, stockTracking } };
+  };
   const stockPart =
     product === null ? (
       form.settings.serialTracked ? (
@@ -974,13 +989,13 @@ function ProductPage({
           box={form.sharedOpeningStock}
           cell={(optionIds) => rowFor(form.variants, optionIds)?.openingStock ?? ''}
           onBox={(sharedOpeningStock) => {
-            update({ sharedOpeningStock });
+            update(withCount({ sharedOpeningStock }));
           }}
           onCell={(optionIds, value) => {
-            update({ variants: withRowStock(form.variants, optionIds, value) });
+            update(withCount({ variants: withRowStock(form.variants, optionIds, value) }));
           }}
           onSame={(value) => {
-            update({ variants: sameForAll(form.variants, value) });
+            update(withCount({ variants: sameForAll(form.variants, value) }));
           }}
           onSplit={setQuickSplit}
         />

@@ -2365,6 +2365,8 @@
     "opened": "link opened {{n}} times",
     "signedIn": "Seller signed in",
     "notSignedIn": "Seller not signed in yet",
+    "phoneNotVerified": "Phone not verified",
+    "phoneHint": "“Phone not verified”: the seller signed in with the temporary password, so no code has reached that phone. It clears the first time they sign in with a code.",
     "pausedChip": "Orders paused",
     "shopPage": "Shop page",
     "setUp": "Set up the shop",

@@ -160,13 +160,18 @@ function verifierOver(dns: DnsTable): DomainVerifier {
 }
 
 describe('what points here for a shop (TEN-11, TEN-12)', () => {
-  it("accepts a CNAME to the shop's own address", async () => {
+  it("no longer accepts a CNAME to the shop's own address, which can't serve behind Cloudflare (batch 4)", async () => {
     const verifier = verifierOver(
-      new DnsTable({ 'www.megh.com': { cname: ['megh.lytro.app'], a: [OURS] } }),
+      new DnsTable({ 'www.megh.com': { cname: ['megh.lytro.app'], a: ['104.21.0.1'] } }),
     );
-    expect(await verifier.domain('www.megh.com', 'megh')).toBe('found');
-    // The same CNAME names another shop, never this one.
-    expect(await verifier.domain('www.megh.com', 'rahim')).toBe('missing');
+    expect(await verifier.domain('www.megh.com', 'megh')).toBe('missing');
+    const aRecord = verifierOver(
+      new DnsTable({
+        'www.megh.com': { a: [OURS] },
+        '_lytro.www.megh.com': { txt: ['lytro=megh'] },
+      }),
+    );
+    expect(await aRecord.domain('www.megh.com', 'megh')).toBe('found');
   });
 
   it("accepts A records all the platform's with the TXT naming the shop, and nothing less", async () => {
@@ -181,14 +186,10 @@ describe('what points here for a shop (TEN-11, TEN-12)', () => {
     expect(await root([], ['lytro=megh']).domain('megh.com', 'megh')).toBe('missing');
   });
 
-  it("leads the twin here by a CNAME to the shop or to the domain, or by the platform's addresses", async () => {
+  it("leads the twin here by the platform's addresses or a CNAME to the domain itself, never to the shop's address", async () => {
     const twin = (records: { cname?: string[]; a?: string[] }): Promise<string> =>
-      verifierOver(new DnsTable({ 'www.megh.com': records })).twin(
-        'www.megh.com',
-        'megh.com',
-        'megh',
-      );
-    expect(await twin({ cname: ['megh.lytro.app'] })).toBe('found');
+      verifierOver(new DnsTable({ 'www.megh.com': records })).twin('www.megh.com', 'megh.com');
+    expect(await twin({ cname: ['megh.lytro.app'] })).toBe('missing');
     expect(await twin({ cname: ['megh.com'] })).toBe('found');
     expect(await twin({ a: [OURS] })).toBe('found');
     expect(await twin({ cname: ['elsewhere.example'], a: ['198.51.100.7'] })).toBe('missing');
@@ -198,27 +199,26 @@ describe('what points here for a shop (TEN-11, TEN-12)', () => {
     const dns = new DnsTable({});
     dns.down = true;
     expect(await verifierOver(dns).domain('megh.com', 'megh')).toBe('unknown');
-    expect(await verifierOver(dns).twin('www.megh.com', 'megh.com', 'megh')).toBe('unknown');
+    expect(await verifierOver(dns).twin('www.megh.com', 'megh.com')).toBe('unknown');
   });
 });
 
 describe('the records a page asks for (Slice 13 point 1)', () => {
   const records = new DomainRecords(ENV);
 
-  it('asks a root domain for the A and TXT records, and its www twin for a CNAME', () => {
+  it('asks a root domain for the A and TXT records, and its www twin for an A record (batch 4)', () => {
     expect(records.forDomain('megh.com', 'megh')).toEqual([
       { type: 'A', name: '@', value: OURS },
       { type: 'TXT', name: '_lytro', value: 'lytro=megh' },
     ]);
-    expect(records.forTwin('www.megh.com', 'megh')).toEqual([
-      { type: 'CNAME', name: 'www', value: 'megh.lytro.app' },
-    ]);
+    expect(records.forTwin('www.megh.com')).toEqual([{ type: 'A', name: 'www', value: OURS }]);
   });
 
-  it('asks a www name for one CNAME, and its root twin for the A record', () => {
+  it('asks a www name for its A and TXT records, and its root twin for the A record (batch 4)', () => {
     expect(records.forDomain('www.megh.com.bd', 'megh')).toEqual([
-      { type: 'CNAME', name: 'www', value: 'megh.lytro.app' },
+      { type: 'A', name: 'www', value: OURS },
+      { type: 'TXT', name: '_lytro.www', value: 'lytro=megh' },
     ]);
-    expect(records.forTwin('megh.com.bd', 'megh')).toEqual([{ type: 'A', name: '@', value: OURS }]);
+    expect(records.forTwin('megh.com.bd')).toEqual([{ type: 'A', name: '@', value: OURS }]);
   });
 });

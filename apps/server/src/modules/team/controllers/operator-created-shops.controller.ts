@@ -38,6 +38,7 @@ const createdShopSchema = z.object({
   shopUrl: z.string(),
   state: z.string(),
   phone: z.string().nullable(),
+  phoneVerified: z.boolean(),
   planName: z.string(),
   planDays: z.number(),
   productCount: z.number(),

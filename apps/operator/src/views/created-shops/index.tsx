@@ -58,6 +58,10 @@ function Row({
           ) : (
             <StatusChip tone="mute">{t('cs.notSignedIn')}</StatusChip>
           )}
+          {/* Batch 4 (plan §5): shown once the seller is in, while no code has reached their phone. */}
+          {signed && !shop.phoneVerified ? (
+            <StatusChip tone="warn">{t('cs.phoneNotVerified')}</StatusChip>
+          ) : null}
           {shop.ordersPaused ? <StatusChip tone="warn">{t('cs.pausedChip')}</StatusChip> : null}
         </span>
       </span>
@@ -166,6 +170,7 @@ export function CreatedShops(): React.JSX.Element {
         </ConsoleCard>
       )}
       <p className="m-0 text-[13px] text-fg-muted">{t('cs.listHint')}</p>
+      <p className="m-0 text-[13px] text-fg-muted">{t('cs.phoneHint')}</p>
       {open?.kind === 'new' ? (
         <NewShopPanel
           onClose={close}

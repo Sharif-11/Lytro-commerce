@@ -58,9 +58,12 @@ test('adds the domain and shows its records; Check now keeps checking until they
   await expect(
     main(page).getByRole('heading', { name: 'Add these records where you bought the domain' }),
   ).toBeVisible();
-  for (const text of ['A', 'TXT', '@', '203.0.113.10', '_lytro', 'lytro=megh', 'CNAME']) {
+  for (const text of ['A', 'TXT', '@', 'www', '203.0.113.10', '_lytro', 'lytro=megh']) {
     await expect(main(page).getByText(text, { exact: true }).first()).toBeVisible();
   }
+  // Batch 4 (option B): never a CNAME record, and the page says to use an A record for www.
+  await expect(main(page).getByText('CNAME', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByText(/Use an A record for www too, not a CNAME/)).toBeVisible();
   await expect(main(page).getByRole('heading', { name: 'For www.megh.com too' })).toBeVisible();
   await expectAccessible(page);
 

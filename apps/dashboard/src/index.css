@@ -5,6 +5,12 @@
 /* Lytro's own fonts, served with the app (src/fonts). */
 @import './styles/fonts.css';
 
+/* Batch 4: a secret typed into a plain text box (the Conversions API token) shows as dots, so no browser offers to save
+   it as a password. */
+.masked input {
+  -webkit-text-security: disc;
+}
+
 /* Thermal labels (Slice 4.8a, ORD-19 amended): only the labels print, one a page, the page their size (set as they
    print, through the CSSOM). On screen they are not there. */
 .label-print {

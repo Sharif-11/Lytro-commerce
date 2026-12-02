@@ -17,12 +17,14 @@ export function useLimitLines(): (plan: Plan | undefined) => string[] {
   return (plan) => {
     if (!plan) return [];
     const lines: string[] = [];
-    const add = (key: 'lProducts' | 'lOrders' | 'lSeats' | 'lStorage', value: string | null) => {
+    const add = (key: 'lProducts' | 'lOrders' | 'lStorage', value: string | null) => {
       if (value !== null) lines.push(t(key, { n: value }));
     };
     add('lProducts', limitFigure('products', plan.limits.products));
     add('lOrders', limitFigure('orders_handled_monthly', plan.limits.orders_handled_monthly));
-    add('lSeats', limitFigure('staff', plan.limits.staff));
+    // Batch 4: "1 seat" -- the count picks the plural; no limit (∞) reads as many.
+    const seats = limitFigure('staff', plan.limits.staff);
+    if (seats !== null) lines.push(t('lSeats', { n: seats, count: plan.limits.staff ?? 2 }));
     add('lStorage', limitFigure('storage_mb', plan.limits.storage_mb));
     return lines;
   };

@@ -48,12 +48,6 @@ export function domainTwinOf(host: string): string {
   return host.startsWith('www.') ? host.slice(4) : `www.${host}`;
 }
 
-/** Whether the page shows the CNAME (a www name, never a root) or the A and TXT records, which suit any name. Either
-    way is accepted when the domain is checked. */
-export function domainUsesCname(host: string): boolean {
-  return host.startsWith('www.');
-}
-
 // The second-level names countries share out, under which a domain bought has three labels (megh.com.bd, megh.co.uk).
 const SHARED_SECOND_LEVELS = new Set(['ac', 'co', 'com', 'edu', 'gov', 'info', 'net', 'org']);
 

@@ -137,9 +137,13 @@ export function MetaView(): React.JSX.Element {
                 <Field
                   label={t('adCapi')}
                   name="conversionsApiToken"
-                  type="password"
-                  // SEC-08 (Slice 9.7): no browser fills or keeps the token.
-                  autoComplete="new-password"
+                  // SEC-08 (Slice 9.7): no browser fills or keeps the token. Batch 4: a text box masked by CSS, not a
+                  // password box, so Chrome stops offering to save the token as a password.
+                  type="text"
+                  className="masked"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   placeholder="EAAG…"
                   value={token}
                   error={problems['conversionsApiToken']}
