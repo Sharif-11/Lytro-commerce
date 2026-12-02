@@ -1951,12 +1951,17 @@ export class ProductService {
     input: CreateProductInput,
     defaults: ProductDefaults,
   ): ProductChange & Pick<ProductRecord, 'name' | 'basePrice'> {
-    // CMB-01: a combo counts no stock of its own; its parts are counted.
+    // CMB-01: a combo counts no stock of its own; its parts are counted. Small-fixes batch 4 (the owner, 2026-12-02):
+    // a product stays untracked unless the seller gives a count, so a request naming no tracking but carrying an
+    // opening stock is counted.
+    const givesCount =
+      input.sharedOpeningStock !== undefined ||
+      (input.variants ?? []).some((spec) => spec.openingStock !== undefined);
     const stockTracking =
       input.kind === ProductKind.Combo
         ? StockTracking.NotTracked
         : (input.stockTracking ??
-          (input.batchTracked || input.serialTracked
+          (input.batchTracked || input.serialTracked || givesCount
             ? StockTracking.Tracked
             : defaults.stockTracking));
     const untracked = stockTracking === StockTracking.NotTracked;
