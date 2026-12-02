@@ -48,16 +48,16 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
   }) => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/irani-burka'));
-    await expect(cards(page)).toHaveCount(6);
-    for (let at = 0; at < 6; at += 1) {
-      await expect(cards(page).nth(at)).toHaveAttribute('aria-label', `Photo ${String(at + 1)}`);
+    // Batch 4 (the owner: "no stock info"): the switched-off design (photo 5) isn't shown at all.
+    await expect(cards(page)).toHaveCount(5);
+    for (const [at, photo] of [1, 2, 3, 4, 6].entries()) {
+      await expect(cards(page).nth(at)).toHaveAttribute('aria-label', `Photo ${String(photo)}`);
     }
     await expect(cards(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
-    // No name, number or "Design" for the shopper; the sold-out design's card says only that.
+    // No name, number, "Design" or stock word for the shopper.
     await expect(page.locator('.buy')).not.toContainText('Design');
+    await expect(page.locator('.buy')).not.toContainText('Sold out');
     await expect(cards(page).nth(0)).toHaveText('');
-    await expect(cards(page).nth(4)).toHaveText('Sold out');
-    await expect(cards(page).nth(4)).toBeDisabled();
     await expect(page.locator('.buy .opt .lb').first()).toContainText('Size');
   });
 
@@ -259,6 +259,67 @@ test.describe('the landing page (PD-4, PD-6, PD-25)', () => {
     const items = orders[0]?.body['items'] as { variantId: string }[];
     expect(items.map((item) => item.variantId)).toEqual([designedVariant(3, 'S')]);
     await expect(page.locator('.placed .cl img')).toHaveAttribute('src', designPhoto(3));
+  });
+});
+
+test.describe('the order summary before a design or size is picked (batch 4)', () => {
+  // The owner, 2026-12-02 ("YES FIX IT"): never "Item total ৳0"; the page's own price × the quantity until a pick.
+  const summary = (page: Page) =>
+    page.locator('.side .card2 .sum').filter({ visible: true }).first();
+  const taka = (text: string) => Number(text.replace(/[^\d]/g, ''));
+  const priced =
+    (min: string, max: string, design1: string | null = null) =>
+    () => {
+      const fixture = designed('en');
+      return {
+        products: [
+          {
+            ...fixture,
+            product: {
+              ...fixture.product,
+              minPrice: min,
+              maxPrice: max,
+              variants: fixture.product.variants.map((variant) =>
+                design1 !== null && variant.optionIds.includes('designed-design-1')
+                  ? { ...variant, price: design1 }
+                  : variant,
+              ),
+            },
+          },
+          panjabi('en'),
+        ],
+      };
+    };
+
+  test('one price: that price, then × the quantity, with delivery in the total', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, priced('1250.00', '1250.00'));
+    await page.goto(shop.url('/p/irani-burka'));
+    const rows = summary(page).locator('.r');
+    await expect(rows.first()).toContainText('৳1,250');
+    await expect(rows.first()).not.toContainText('from');
+    const delivery = taka(await rows.nth(1).locator('span').last().innerText());
+    await expect(summary(page).locator('.r.total')).toContainText(
+      `৳${(1250 + delivery).toLocaleString('en-US')}`,
+    );
+    await page.locator('.buy .qty').first().getByRole('button', { name: '+' }).click();
+    await expect(rows.first()).toContainText('৳2,500');
+  });
+
+  test('prices that differ: the lowest, "from", until a pick names the real one', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, priced('1100.00', '1250.00', '1100.00'));
+    await page.goto(shop.url('/p/irani-burka'));
+    const rows = summary(page).locator('.r');
+    await expect(rows.first()).toContainText('from ৳1,100');
+    await expect(summary(page).locator('.r.total')).toContainText('from');
+    // The second design, size M: its own price, no "from".
+    await cards(page).nth(1).click();
+    await size(page, 'M').click();
+    await expect(rows.first()).toContainText('৳1,250');
+    await expect(rows.first()).not.toContainText('from');
   });
 });
 

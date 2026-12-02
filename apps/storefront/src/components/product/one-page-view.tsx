@@ -279,7 +279,18 @@ export function OnePageView(props: OnePageViewProps) {
   const total = totalWith(itemTotal, exact, range);
   // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
-  const shownTotal = itemTotal + (exact ?? highest ?? 0);
+  // Small-fixes batch 4 (the owner, 2026-12-02: "YES FIX IT"): before a design or size is picked, the summary never reads
+  // ৳0 -- it shows the price the page shows (the one price, or the lowest with "থেকে" when they differ) × the quantity.
+  // Once a variant is picked its own price takes over; what is ordered and told to Meta is always the picked one.
+  const previewing = lines.length === 0 && product.minPrice !== null;
+  const previewFrom =
+    previewing && product.maxPrice !== null && product.maxPrice !== product.minPrice;
+  const shownItems = previewing
+    ? (Number(product.minPrice) + picks.addOnsPrice) * quantity
+    : itemTotal;
+  const shownTotal = shownItems + (exact ?? highest ?? 0);
+  const shownMoney = (value: number) =>
+    previewFrom ? words.t('from', { p: money(value) }) : money(value);
   const paysFirst = product.paymentPolicy !== PaymentPolicy.None;
   const paying = paysFirst && props.methods.length > 0;
   const [method, setMethod] = useState<PaymentMethod | null>(props.methods[0]?.method ?? null);
@@ -736,7 +747,7 @@ export function OnePageView(props: OnePageViewProps) {
               <div className="sum">
                 <div className="r">
                   <span className="k">{words.t('item_total')}</span>
-                  <span>{money(itemTotal)}</span>
+                  <span>{shownMoney(shownItems)}</span>
                 </div>
                 <div className="r">
                   <span className="k">
@@ -749,7 +760,7 @@ export function OnePageView(props: OnePageViewProps) {
                 </div>
                 <div className="r total">
                   <span>{words.t('grand_total')}</span>
-                  <span className="price">{money(shownTotal)}</span>
+                  <span className="price">{shownMoney(shownTotal)}</span>
                 </div>
                 <TaxRows taxes={estimate?.taxes ?? []} words={words} />
                 {paying ? (
@@ -787,7 +798,7 @@ export function OnePageView(props: OnePageViewProps) {
                     ? words.t('pay58PlaceAny')
                     : words.t('place_adv', { n: plainNumber(advance) })}
                 {!paying && cod ? (
-                  <small>{words.t('pp_pay_arrive', { n: money(shownTotal) })}</small>
+                  <small>{words.t('pp_pay_arrive', { n: shownMoney(shownTotal) })}</small>
                 ) : null}
               </button>
               {paying ? <PayNextHint words={words} /> : null}
