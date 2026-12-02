@@ -564,6 +564,10 @@
     "metaLink": "Meta app"
   },
   "settingNames": {
+    "meta_app_id": "Meta app ID",
+    "meta_connect_shops": "Shops that see Facebook connect",
+    "meta_connect_visibility": "Who sees Facebook connect",
+    "meta_login_config_id": "Business Login configuration ID",
     "trial_days": "Trial length",
     "top_up_min_amount": "Top-up minimum",
     "top_up_max_amount": "Top-up maximum",

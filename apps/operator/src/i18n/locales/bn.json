@@ -564,6 +564,10 @@
     "metaLink": "Meta অ্যাপ"
   },
   "settingNames": {
+    "meta_app_id": "Meta অ্যাপ আইডি",
+    "meta_connect_shops": "যেসব শপ Facebook কানেক্ট দেখবে",
+    "meta_connect_visibility": "কারা Facebook কানেক্ট দেখবে",
+    "meta_login_config_id": "Business Login কনফিগারেশন আইডি",
     "trial_days": "ট্রায়ালের দৈর্ঘ্য",
     "top_up_min_amount": "টপ-আপ ন্যূনতম",
     "top_up_max_amount": "টপ-আপ সর্বোচ্চ",
