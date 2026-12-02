@@ -155,8 +155,8 @@ export class PublicShopController {
     const delivery = await this.zones.settings(tenantId);
     const fairUseOn = await this.fairUse.isOn();
     const figures = await this.designs.figures(tenantId);
-    // PYG-29 (PF-15, PF-40, PFQ-4): a pay-as-you-go storefront shows no direct contact -- its address and Facebook page
-    // stay -- so the shop can't be used as a catalogue only.
+    // PYG-29 (PF-15, PF-40, PFQ-4): a pay-as-you-go storefront shows no phone or email -- its address, Facebook page,
+    // WhatsApp and Messenger stay (amended 2026-12-02) -- so the shop can't be used as a catalogue only.
     const hidden = contactHidden(fairUseOn, shop.row.state);
     const created = await this.createdShops.flags(tenantId);
     return {
@@ -178,8 +178,10 @@ export class PublicShopController {
         phone: hidden ? null : (contact?.contactPhone ?? null),
         email: hidden ? null : (contact?.contactEmail ?? null),
         address: contact?.businessAddress ?? null,
-        whatsapp: hidden ? null : (contact?.whatsapp ?? null),
-        messenger: hidden ? null : (contact?.messenger ?? null),
+        // Small-fixes batch 4 (the owner, 2026-12-02: "no restriction, its free for everyone"): WhatsApp and Messenger
+        // always show, pay-as-you-go included; the phone and email keep PF-15.
+        whatsapp: contact?.whatsapp ?? null,
+        messenger: contact?.messenger ?? null,
         facebookPage: contact?.facebookPage ?? null,
       },
       deliveryZones: delivery.zones.map((zone) => ({
