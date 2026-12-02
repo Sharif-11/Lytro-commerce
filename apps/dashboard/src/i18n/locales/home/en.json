@@ -105,5 +105,7 @@
   "csWelcomeBody": "Everything Lytro changed is in Activity. Lytro’s setup mode has ended.",
   "csWelcomeWallet": "Add your bKash/Nagad number",
   "csWelcomeCourier": "Connect a courier",
-  "csWelcomeShare": "Share your shop link"
+  "csWelcomeShare": "Share your shop link",
+  "ckWhatsapp": "Add WhatsApp",
+  "ckWhatsappD": "Shoppers can message you straight from the shop."
 }

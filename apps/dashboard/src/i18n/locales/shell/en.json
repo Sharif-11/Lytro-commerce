@@ -226,5 +226,8 @@
   "csEndedConsole": "Go to the console",
   "csSellerInT": "The seller signed in: the shop is theirs now",
   "csSellerInB": "{{shop}}’s owner signed in for the first time, so setup mode has ended. Anything not saved can’t be saved now.",
-  "csLockedTitle": "Only the shop’s owner can add this"
+  "csLockedTitle": "Only the shop’s owner can add this",
+  "waAskQ": "Is this number on WhatsApp?",
+  "waAskYes": "Yes, this one",
+  "waAskOther": "Another number"
 }

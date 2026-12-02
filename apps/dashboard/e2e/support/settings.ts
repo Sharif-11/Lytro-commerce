@@ -23,6 +23,13 @@ export interface SettingsFixture {
   upload: 'ready' | { refused: string };
   /** TEN-30: the shop's Facebook page, as the server keeps it (Home's own-shop card writes it); none when left out. */
   facebookPage?: string | null;
+  /**
+   * Batch 4: the shop's WhatsApp and Messenger, and the owner's phone offered while WhatsApp is empty (`whatsappOffer`).
+   * Left out, the answer leaves them out, as the drawn shop details have none of them.
+   */
+  whatsapp?: string | null;
+  messenger?: string | null;
+  whatsappOffer?: string | null;
 }
 
 /** The prototype's `shopdetails`: Megh Fashion, a support phone, no email, its Mirpur address, selling clothing. */
@@ -58,6 +65,11 @@ function view(settings: SettingsFixture): unknown {
     logo: settings.logo,
     storefrontEnabled: settings.storefrontEnabled,
     facebookPage: settings.facebookPage ?? null,
+    ...(settings.whatsapp === undefined ? {} : { whatsapp: settings.whatsapp }),
+    ...(settings.messenger === undefined ? {} : { messenger: settings.messenger }),
+    ...(settings.whatsappOffer === undefined
+      ? {}
+      : { whatsappOffer: settings.whatsapp ? null : settings.whatsappOffer }),
   };
 }
 
@@ -105,6 +117,9 @@ export function settingsWrite(
     }
     if (typeof body?.storefrontEnabled === 'boolean')
       settings.storefrontEnabled = body.storefrontEnabled;
+    if (body && 'whatsapp' in body) {
+      settings.whatsapp = typeof body.whatsapp === 'string' ? body.whatsapp : null;
+    }
     if (body && 'facebookPage' in body) {
       settings.facebookPage =
         typeof body.facebookPage === 'string' ? facebookPageUrlOf(body.facebookPage) : null;

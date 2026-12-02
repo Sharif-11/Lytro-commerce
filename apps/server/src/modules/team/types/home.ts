@@ -25,6 +25,9 @@ export interface SetupChecklist {
   smsEvents: boolean;
   listenerPhone: boolean;
   apiKey: boolean;
+  /** Batch 4 (the owner, 2026-12-02): the shop has its WhatsApp, and while it has none, the owner's phone to offer. */
+  whatsapp: boolean;
+  whatsappOffer: string | null;
 }
 
 /**

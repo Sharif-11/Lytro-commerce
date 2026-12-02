@@ -17,6 +17,7 @@ import type { CatalogueActor } from '../../catalogue/types/catalogue';
 import { MediaService } from '../../media/services/media.service';
 import { StaffService } from '../../staff/services/staff.service';
 import { TenantService } from '../../tenancy/services/tenant.service';
+import { WhatsAppOffer } from './whatsapp-offer';
 
 /**
  * The shop's settings as shown, with its logo, or null for its monogram (TEN-16), and its icon, or null to make it from
@@ -38,6 +39,7 @@ export class ShopSettingsService {
     @Inject(MediaService) private readonly media: MediaService,
     @Inject(ShopStorefrontService) private readonly storefront: ShopStorefrontService,
     @Inject(EdgePurges) private readonly edge: EdgePurges,
+    @Inject(WhatsAppOffer) private readonly whatsappOffer: WhatsAppOffer,
   ) {}
 
   async get(tenantId: string): Promise<ShopSettingsView> {
@@ -58,6 +60,7 @@ export class ShopSettingsService {
     const extraDeliveryChargePerKg = await this.deliveryRate.get(tenantId);
     return {
       ...contact,
+      whatsappOffer: (await this.whatsappOffer.of(tenantId, contact.whatsapp)).offer,
       extraDeliveryChargePerKg,
       ...(await this.paymentPolicy.get(tenantId)),
       storefrontEnabled: await this.storefront.isOn(tenantId),

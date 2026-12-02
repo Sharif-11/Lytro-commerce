@@ -48,6 +48,9 @@ export interface HomeView {
     smsEvents: boolean;
     listenerPhone: boolean;
     apiKey: boolean;
+    /** Batch 4: the shop has its WhatsApp; while it has none, the owner's phone to offer with one tap. */
+    whatsapp: boolean;
+    whatsappOffer: string | null;
   } | null;
   /** §7.49a: the set-up card's videos for the owner -- the next one large, one line once the four are watched, or none. */
   tutorialsHead: TutorialsHead | null;
