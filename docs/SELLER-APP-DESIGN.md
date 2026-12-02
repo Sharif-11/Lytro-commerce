@@ -514,6 +514,22 @@ From the current code (`views/products`, `stock`, `offers`, `customers`, `search
 **My reading:** a plan's limits (products, seats, storage) refuse only the new thing and say which limit; nothing
 already made stops working. The Facebook import draws from the approved plan and is not built.
 
+## 7c. Wave 3: sales, billing, usage, notices, activity and purchasing (E-01…E-22)
+
+From the current code (`views/sales`, `billing`, `plan`, `usage`, `addons`, `notices`, `activity`, `purchases`,
+`stock/value`, `stock/expiring`), drawn 2026-12-03.
+
+| Group | Screens | What they show |
+|---|---|---|
+| Sales | E-01…E-03 | সেলস by week, month, quarter or year (only delivered orders, by the day they came); figures, a month-by-month bar, best sellers; the period sheet (এই মাস … তারিখ সিলেক্ট করুন, at most 5 years); one product month by month (profit only for those who may see costs) |
+| Billing | E-04…E-10 | the plan and its payments (ভেরিফাই হচ্ছে, পেইড, ক্যানসেলড); a pending payment (cancel it; the shop keeps running); renew from the balance or by bKash/Nagad (no refund for a started term); change the plan (the unused days' credit taken off); switch to pay-as-you-go at the term's end (limits drop, extra products keep selling); close the shop (pay-as-you-go has no term, so it archives now); a wallet payment submitted and being checked |
+| Usage and add-ons | E-11…E-13 | usage bars (orders, products, seats with the owner, storage, API requests; a full limit in red); add-ons (limits, packs, features; renew with the plan); buying one from the balance or a wallet |
+| Notices and activity | E-14…E-16 | Lytro's notices (kept 24 months, unread count, severity and category); one notice with বুঝেছি; the activity log by area |
+| Purchasing | E-17…E-22 | purchases (খোলা, ড্রাফট, সব; অর্ডার দেওয়া, আংশিক এসেছে, মাল এসেছে); a purchase order (items with unit cost, expected date, draft or order); receiving all or part (the rest stays open, or close short); suppliers; stock value and losses; expiring batches (write off the expired) |
+
+**My reading:** money screens never move money in the app without the seller's tap on the amount; a wallet payment
+always shows "ভেরিফাই হচ্ছে" until Lytro checks it, and nothing about the shop stops meanwhile.
+
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
 **Platform:**
@@ -560,4 +576,4 @@ already made stops working. The Facebook import draws from the approved plan and
 2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
 3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
 
-**Next:** Waves 3 and 4 in this style (sales and billing, then settings), from the code.
+**Next:** Wave 4 in this style (menu and settings), from the code.
