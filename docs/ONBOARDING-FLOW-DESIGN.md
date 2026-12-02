@@ -524,18 +524,21 @@ and in the sheet after the first product. On the first landing reached through t
 
 - **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-app-done` and `#oe-app-*`.
 - **PNGs:** 01 to 13 in Desktop/Lytro screenshots/welcome-app/, at 390×844 in Bangla. 13 is a computer at 1280×800.
+  §7.8 adds 14 to 17, and redrew 05, 06, 07 and 13 (their last button now leads to the support step).
 
 **The flow on a phone**
 
 1. **The shop with its logo** (§7.6 step 3, PNG 01). Only its bar changes, where the install step will show:
    - **The line:** **লোগোসহ আপনার শপ।** এবার শপের অ্যাপটা ফোনে নিন।
    - **The button:** **অ্যাপ ইনস্টল করুন →**
-   - **Where the step won't show,** the bar stays as built (**প্রোডাক্ট যোগ করুন →**, PNG 13): a computer, an iPhone
+   - **Where the step won't show,** the bar leads to the support step (§7.8): **লোগোসহ আপনার শপ।** আর একটা ছোট
+     ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (PNG 13). Without a support number it stays as built (**প্রোডাক্ট যোগ করুন →**).
+     That is: a computer, an iPhone
      inside Facebook's browser, or the app already open from its icon.
 2. **The install step** (`/<slug>/welcome/app`, PNGs 02–12). Full screen like the logo step: the shop's name, a title, one
    line, a picture, and the bar with the action and **পরে করব**. How it installs follows the browser (cases A–E).
 3. **Order notifications** (case K, PNGs 04–06), right after the app is on the phone.
-4. **The product form,** as built (`?first=1`).
+4. **Lytro's support number** (§7.8), then **the product form,** as built (`?first=1`).
 
 **Every case, and my reading**
 
@@ -552,9 +555,9 @@ and in the sheet after the first product. On the first landing reached through t
 | **I** | The shop preview fails or takes over 10 seconds (§7.6) | Goes to the install step where it shows, else the product form. | — |
 | **J** | The product form reached from the install step | Its install row is hidden on that landing, whatever was chosen. Home's row and the after-first-product sheet stay as built, until installed or closed. | — |
 | **K** | Right after the app is on the phone: A's Install, or B's or D's করেছি | **অ্যাপ ইনস্টল হয়েছে ✓** · **অর্ডার এলেই ফোনে জানুন** · "নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।" · a sample notification, worded as the server words it today (**নতুন অর্ডার 261203-0001** · রুমানা আক্তার · ৳1,850 · স্টোরফ্রন্ট) · "পরের ধাপে ফোন জানতে চাইবে, Allow চাপবেন।" · **চালু করুন** / **পরে করব**. চালু করুন asks the browser and subscribes this device (lib/push.ts, NTF-02). The answer leads to K-on or K-blocked. পরে করব → the product form. | 04 |
-| **K-on** | Allowed | **নোটিফিকেশন চালু হয়েছে ✓** · **অর্ডার এলেই ফোনে জানবেন** · "নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।" · the sample · bar: **সব রেডি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 05 |
-| **K-blocked** | Blocked or "Don't allow", now or before | **নোটিফিকেশন বন্ধ রইল** · **অর্ডার দেখতে অ্যাপ খুলবেন** · "নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।" · note: "পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন" (that page already explains the browser's own setting) · **প্রোডাক্ট যোগ করুন →** | 06 |
-| **K-none** | Notifications can't work there: the browser can't take them, or the server has no push key | No question. **ইনস্টল হয়েছে ✓** · **অ্যাপ আপনার ফোনে** · "এখন থেকে হোম স্ক্রিনের আইকন থেকে খুলবেন।" · the home screen with the icon ringed · bar: **অ্যাপ রেডি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 07 |
+| **K-on** | Allowed | **নোটিফিকেশন চালু হয়েছে ✓** · **অর্ডার এলেই ফোনে জানবেন** · "নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।" · the sample · bar: **সব রেডি।** আর একটা ছোট ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (to §7.8; without a support number: এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →**) | 05 |
+| **K-blocked** | Blocked or "Don't allow", now or before | **নোটিফিকেশন বন্ধ রইল** · **অর্ডার দেখতে অ্যাপ খুলবেন** · "নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।" · note: "পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন" (that page already explains the browser's own setting) · **এগিয়ে যান →** (without a support number: **প্রোডাক্ট যোগ করুন →**) | 06 |
+| **K-none** | Notifications can't work there: the browser can't take them, or the server has no push key | No question. **ইনস্টল হয়েছে ✓** · **অ্যাপ আপনার ফোনে** · "এখন থেকে হোম স্ক্রিনের আইকন থেকে খুলবেন।" · the home screen with the icon ringed · bar: **অ্যাপ রেডি।** আর একটা ছোট ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (without a support number: এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →**) | 07 |
 | **K on iPhone** | The home-screen app's first opening, after its one sign-in | iPhones show notifications only in a home-screen app. Once per device, a full-screen K with the line **হোম স্ক্রিনের অ্যাপ থেকে খুলেছেন ✓**. চালু করুন or পরে করব → the shop's Home. It is not shown again once answered. | 10 |
 | **Already on** | This device is already subscribed | K is skipped; the step goes on to the product form. | — |
 
@@ -621,3 +624,60 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
    skip.
 2. Order notifications: **yes**, right after the install (K), and on an iPhone in the home-screen app's first opening.
 3. A computer: **skip** (F). No QR card.
+
+### 7.8 Lytro's support number, then the product form (the owner, 2026-12-03; sketch, not built)
+
+The owner, 2026-12-03: "i want my seller save my whatsapp number to reach me". The seller saves Lytro's support
+WhatsApp, so they can reach Lytro and Lytro's WhatsApp messages reach them. It is a small step at the very end of the
+tour, after the install step (§7.7) and before the product form, on every path that ends at the product form.
+
+- **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-support`, `#oe-support-said` and
+  `#oe-support-fb`, on phone and desktop.
+- **PNGs:** 14 to 17 in Desktop/Lytro screenshots/welcome-app/. 17 is a computer at 1280×800.
+- **The number:** Lytro's help line WhatsApp, set in the console. It is the same number the Menu's Help and the error
+  ID's Send on WhatsApp use (`GET /help-line`, D8-67). The dashboard's `VITE_SUPPORT_WHATSAPP` is gone since Slice 8.8.
+  **No WhatsApp set** (or the help line can't be read): the step never shows, and every bar before it keeps its
+  approved words (**প্রোডাক্ট যোগ করুন →**). The sketch's 01711223344 stands in for it.
+
+**The screen** (PNG 14)
+
+- The shop's name, then the title **লিট্রো সাপোর্ট নম্বর সেভ করুন**.
+- The line: "কোনো সমস্যা হলে এই নম্বরে WhatsApp করবেন, আমরা সাহায্য করব।"
+- **The number card:** a green chat mark, "Lytro সাপোর্ট · WhatsApp", and the number in large type with its digits
+  together (01711223344). It is shown as a Bangladeshi number, as the help line keeps it.
+- **কন্টাক্ট সেভ করুন** (outline): a contact card (`.vcf`) made in the browser:
+  - `FN:Lytro সাপোর্ট`, `ORG:Lytro`, `TEL;TYPE=CELL:+8801711223344`, `URL:https://lytro.app`;
+  - the phone opens its own add-contact screen: Android through the downloaded card, iPhone at once.
+  - **The name:** "Lytro সাপোর্ট". It is found by typing "Lytro" in the phone's contacts, and reads as ours in Bangla. My
+    reading: keep it; "Lytro Support" would be no easier to find.
+- **What hello sends:** "হ্যালো বললে WhatsApp-এ এই লেখাটা যাবে:" over a bubble with the words. The words are "হ্যালো, আমি
+  <shop name> থেকে। আমার শপ: <shop address>", the address as the dashboard shows it (`megh.lytro.app`, or the shop's
+  own domain once it serves).
+- **The bar:** **WhatsApp-এ হ্যালো বলুন** (the main button, WhatsApp green) and **পরে করব**. The hello opens
+  `wa.me/8801711223344?text=…` in WhatsApp.
+- **After hello or the contact** (PNG 15): the one tapped shows ✓ (**WhatsApp-এ হ্যালো বলেছেন ✓** above the contact
+  button, or **কন্টাক্ট সেভ করুন ✓**), and the bar's one button is **প্রোডাক্ট যোগ করুন →**. The other stays usable.
+  We can't know whether WhatsApp sent the message or the contact was saved: the ✓ says the seller took the step.
+- **পরে করব** → the product form.
+
+**Every case, and my reading**
+
+| Case | What happens | PNG |
+|---|---|---|
+| A phone, any browser but Facebook's | As above. | 14, 15 |
+| Inside Facebook's, Messenger's or Instagram's browser | No কন্টাক্ট সেভ করুন: those browsers don't open downloaded files reliably. Hello stays; `wa.me` opens the WhatsApp app from there too. | 16 |
+| A computer | The number and the hello, which opens WhatsApp Web; no contact card. The bar: **যেকোনো দরকারে আমরা আছি।** হ্যালো বললে WhatsApp Web খুলবে। with **পরে করব** and **WhatsApp-এ হ্যালো বলুন**. After hello: **আমরা আছি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 17 |
+| Reached from the install step's last state | Installed, notifications on, blocked, ⋮ or iPhone **করেছি**, or **পরে করব**. Those bars now say **এগিয়ে যান →** (§7.7: PNGs 05, 06, 07 redrawn). | — |
+| A computer, the logo's পরে করব, a failed or slow preview | The support step, then the product form. A computer's bar on the shop with its logo is **এগিয়ে যান →** (PNG 13). | 13 |
+| No support WhatsApp set | The step never shows; the bars keep **প্রোডাক্ট যোগ করুন →**. | — |
+| Back | From the product form to this step, and from it to the step before. | — |
+| Shown | Once, as the rest of the tour. The Menu's Help keeps the same number for later. | — |
+
+**What the build needs, technically (after approval)**
+
+- **The route:** `/$shop/welcome/support`, full screen like the tour's other steps. It uses the help line query
+  (`useHelpLine`), the shop's address (`useShopAddress`) and `bangladeshiPhone` for the `wa.me` and `TEL` forms.
+- **The next step, worked out once:** every bar before the product form asks one rule, "support step if a WhatsApp is
+  set, else the product form".
+- **The contact card:** a `Blob` of `text/vcard;charset=utf-8`, opened as a download named `Lytro-support.vcf`.
+- **Tests:** `welcome.spec.ts` for each case above, and its compare pairs beside the sketch. No server change.

@@ -2710,11 +2710,13 @@ function oeOrderPush(off) {
 const OE_APP_TITLE = () => L('আপনার শপের অ্যাপ ইনস্টল করুন', "Install your shop's app");
 const OE_ADD = () => `<button class="go">${L('প্রোডাক্ট যোগ করুন →', 'Add a product →')}</button>`;
 const OE_LATER = () => `<button class="skip">${L('পরে করব', 'Later')}</button>`;
+// §7.8: a step's last button when the support step comes next (the product form after it).
+const OE_ON = () => `<button class="go">${L('এগিয়ে যান →', 'Continue →')}</button>`;
 
 /** One install screen: the shop's name, then the step's own lines, in the logo step's column. */
 function oeAppScreen(device, inner, dock, top) {
   if (device === 'desktop') {
-    return oeFirstFrame('desktop', `<div class="oeskip"><p>${L('কম্পিউটারে এই ধাপ আসে না: লোগোসহ শপের পরে সোজা প্রোডাক্ট ফর্ম (§7.7, কেস F)। এই স্ক্রিন শুধু ফোনের।', 'A computer never gets this step: after the shop with its logo, straight to the product form (§7.7, case F). This screen is a phone one.')}</p></div>`, OE_ADD());
+    return oeFirstFrame('desktop', `<div class="oeskip"><p>${L('কম্পিউটারে এই ধাপ আসে না: লোগোসহ শপের পরে সাপোর্ট নম্বরের ধাপ, তারপর প্রোডাক্ট ফর্ম (§7.7 কেস F, §7.8)। এই স্ক্রিন শুধু ফোনের।', 'A computer never gets this step: after the shop with its logo, the support number step, then the product form (§7.7 case F, §7.8). This screen is a phone one.')}</p></div>`, OE_ON());
   }
   return oeFirstFrame(device, `${top ?? ''}<div class="lgv"><div class="lgc oa"><span class="shopname">${L('মেঘ ফ্যাশন', 'Megh Fashion')}</span>${inner}</div></div>`, dock);
 }
@@ -2736,27 +2738,29 @@ function oeNotify(device, state) {
       : '';
   if (state === 'on') {
     return oeAppScreen(device, `<p class="okline">${L('নোটিফিকেশন চালু হয়েছে ✓', 'Notifications are on ✓')}</p><h1>${L('অর্ডার এলেই ফোনে জানবেন', 'Orders reach your phone')}</h1><p class="sub">${L('নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।', 'A new order shows like this, even with the app closed.')}</p>${oeOrderPush(false)}`,
-      `<p class="say">${L('<b>সব রেডি।</b> এবার আপনার নিজের প্রোডাক্ট দিন।', '<b>All set.</b> Now add your own products.')}</p>${OE_ADD()}`);
+      `<p class="say">${L('<b>সব রেডি।</b> আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।', '<b>All set.</b> One more small step, then products.')}</p>${OE_ON()}`);
   }
   if (state === 'off') {
     return oeAppScreen(device, `<p class="offline">${L('নোটিফিকেশন বন্ধ রইল', 'Notifications stay off')}</p><h1>${L('অর্ডার দেখতে অ্যাপ খুলবেন', 'Open the app to see orders')}</h1><p class="sub">${L('নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।', 'New orders cannot reach your phone; open the app to see them.')}</p><div class="onote">${L('পরে চালু করতে: <b>মেনু → সেটিংস → নোটিফিকেশন</b>', 'To turn them on later: <b>Menu → Settings → Notifications</b>')}</div>`,
-      OE_ADD());
+      OE_ON());
   }
   return oeAppScreen(device, `${top}<h1>${L('অর্ডার এলেই ফোনে জানুন', 'Hear about every order')}</h1><p class="sub">${L('নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।', 'A new order reaches your phone, even with the app closed.')}</p>${oeOrderPush(false)}<p class="hint">${L('পরের ধাপে ফোন জানতে চাইবে, <b>Allow</b> চাপবেন।', 'Your phone asks next: tap <b>Allow</b>.')}</p>`,
     `<button class="go">${L('চালু করুন', 'Turn on')}</button>${OE_LATER()}`);
 }
 
 const OE_DONE_BAR = () => `<p class="say">${L('<b>লোগোসহ আপনার শপ।</b> এবার শপের অ্যাপটা ফোনে নিন।', '<b>Your shop, with your logo.</b> Now put its app on your phone.')}</p><button class="go">${L('অ্যাপ ইনস্টল করুন →', 'Install the app →')}</button>`;
+// §7.8: on a computer (no install step) the support step still comes before the product form.
+const OE_DONE_BAR_DESK = () => `<p class="say">${L('<b>লোগোসহ আপনার শপ।</b> আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।', '<b>Your shop, with your logo.</b> One more small step, then products.')}</p>${OE_ON()}`;
 
 Object.assign(EDITOR, {
   'oe-app-done': {
     label: ['অ্যাপ ১: লোগোসহ শপ, নতুন বার', 'App 1: the shop with its logo, new bar'],
-    note: ['ফোনে লোগোসহ শপের বার এখন অ্যাপের ধাপে নেয়: অ্যাপ ইনস্টল করুন →। কম্পিউটারে আর যেখানে ধাপটা আসে না (iPhone-এর Facebook ব্রাউজার, আগেই ইনস্টল করা), বার আগের মতো: প্রোডাক্ট যোগ করুন →।', 'On a phone the bar now leads to the install step. On a computer, and wherever the step never shows, the bar stays: Add a product.'],
-    render: (device) => oeFirstShop(device, { theme: 'studio', shop: OE_SAMPLES.clothing, logo: true, ...(device === 'phone' ? { dock: OE_DONE_BAR() } : {}) }),
+    note: ['ফোনে লোগোসহ শপের বার এখন অ্যাপের ধাপে নেয়: অ্যাপ ইনস্টল করুন →। কম্পিউটারে আর যেখানে অ্যাপের ধাপ আসে না (iPhone-এর Facebook ব্রাউজার, আগেই ইনস্টল করা), বার নেয় সাপোর্ট নম্বরের ধাপে: এগিয়ে যান →।', 'On a phone the bar now leads to the install step. On a computer, and wherever that step never shows, it leads to the support number step: Continue.'],
+    render: (device) => oeFirstShop(device, { theme: 'studio', shop: OE_SAMPLES.clothing, logo: true, dock: device === 'phone' ? OE_DONE_BAR() : OE_DONE_BAR_DESK() }),
   },
   'oe-app-offer': {
     label: ['অ্যাপ ২: Chrome-এ ইনস্টল', 'App 2: install in Chrome'],
-    note: ['Android-এর Chrome অফার দিলে এক ট্যাপে ইনস্টল। আইকন শপের লোগো আর একটা গিয়ার; নাম "মেঘ Admin"। পরে করব: সোজা প্রোডাক্ট ফর্ম।', 'Chrome on Android offers it: one tap. The icon is the logo with a gear; the name "Megh Admin". Later: straight to the product form.'],
+    note: ['Android-এর Chrome অফার দিলে এক ট্যাপে ইনস্টল। আইকন শপের লোগো আর একটা গিয়ার; নাম "মেঘ Admin"। পরে করব: সাপোর্ট নম্বরের ধাপ।', 'Chrome on Android offers it: one tap. The icon is the logo with a gear; the name "Megh Admin". Later: the support number step.'],
     render: (device) => oeAppScreen(device, `<h1>${OE_APP_TITLE()}</h1><p class="sub">${L('ফোনের হোম স্ক্রিন থেকে এক ট্যাপে শপ খুলবেন, অর্ডার দেখবেন।', 'Open your shop and its orders in one tap from the home screen.')}</p>${oeHomeScreen(false)}<p class="hint">${L('Play Store লাগবে না, ফোনে জায়গাও প্রায় লাগে না।', 'No Play Store, and it takes almost no space.')}</p>`,
       `<button class="go">${L('ইনস্টল করুন', 'Install')}</button>${OE_LATER()}`),
   },
@@ -2770,28 +2774,28 @@ Object.assign(EDITOR, {
   },
   'oe-app-notify': {
     label: ['অ্যাপ ৩: নোটিফিকেশন চালু', 'App 3: turn on notifications'],
-    note: ['ইনস্টল হলেই: অর্ডারের নোটিফিকেশন চালু করুন। নমুনা নোটিফিকেশন আজকের সার্ভারের লেখায়। চালু করুন: ফোনের প্রশ্ন (Allow)। পরে করব: সোজা প্রোডাক্ট ফর্ম।', 'Once installed: turn on order notifications. The sample is worded as the server words it today. Turn on: the phone asks (Allow). Later: the product form.'],
+    note: ['ইনস্টল হলেই: অর্ডারের নোটিফিকেশন চালু করুন। নমুনা নোটিফিকেশন আজকের সার্ভারের লেখায়। চালু করুন: ফোনের প্রশ্ন (Allow)। পরে করব: সাপোর্ট নম্বরের ধাপ।', 'Once installed: turn on order notifications. The sample is worded as the server words it today. Turn on: the phone asks (Allow). Later: the support number step.'],
     render: (device) => oeNotify(device, 'ask'),
   },
   'oe-app-notify-on': {
     label: ['অ্যাপ ৩: নোটিফিকেশন চালু হয়েছে', 'App 3: notifications on'],
-    note: ['Allow দিলে: চালু হয়েছে ✓, একটা নমুনা, আর প্রোডাক্ট যোগ করুন →।', 'Allowed: on ✓, a sample, and Add a product.'],
+    note: ['Allow দিলে: চালু হয়েছে ✓, একটা নমুনা, আর এগিয়ে যান →।', 'Allowed: on ✓, a sample, and Continue.'],
     render: (device) => oeNotify(device, 'on'),
   },
   'oe-app-notify-off': {
     label: ['অ্যাপ ৩: নোটিফিকেশন বন্ধ', 'App 3: notifications blocked'],
-    note: ['Block / Don’t allow দিলে বা আগে থেকেই বন্ধ থাকলে: এক লাইনে পরে কোথায় চালু করবেন, তারপর প্রোডাক্ট যোগ করুন →।', 'Blocked, or blocked before: one line on where to turn them on later, then Add a product.'],
+    note: ['Block / Don’t allow দিলে বা আগে থেকেই বন্ধ থাকলে: এক লাইনে পরে কোথায় চালু করবেন, তারপর এগিয়ে যান →।', 'Blocked, or blocked before: one line on where to turn them on later, then Continue.'],
     render: (device) => oeNotify(device, 'off'),
   },
   'oe-app-installed': {
     label: ['অ্যাপ ৪: ইনস্টল হয়েছে (নোটিফিকেশন ছাড়া)', 'App 4: installed (no notifications)'],
-    note: ['যেখানে নোটিফিকেশন চালু করা যায় না (ফোন বা সার্ভার পারে না): শুধু ইনস্টল হয়েছে ✓ আর প্রোডাক্ট যোগ করুন →।', 'Where notifications cannot be turned on: installed ✓ and Add a product.'],
+    note: ['যেখানে নোটিফিকেশন চালু করা যায় না (ফোন বা সার্ভার পারে না): শুধু ইনস্টল হয়েছে ✓ আর এগিয়ে যান →।', 'Where notifications cannot be turned on: installed ✓ and Continue.'],
     render: (device) => oeAppScreen(device, `<p class="okline">${L('ইনস্টল হয়েছে ✓', 'Installed ✓')}</p><h1>${L('অ্যাপ আপনার ফোনে', 'The app is on your phone')}</h1><p class="sub">${L('এখন থেকে হোম স্ক্রিনের আইকন থেকে খুলবেন।', 'From now on, open it from the home screen icon.')}</p>${oeHomeScreen(true)}`,
-      `<p class="say">${L('<b>অ্যাপ রেডি।</b> এবার আপনার নিজের প্রোডাক্ট দিন।', '<b>The app is ready.</b> Now add your own products.')}</p>${OE_ADD()}`),
+      `<p class="say">${L('<b>অ্যাপ রেডি।</b> আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।', '<b>The app is ready.</b> One more small step, then products.')}</p>${OE_ON()}`),
   },
   'oe-app-menu': {
     label: ['অ্যাপ ৫: ⋮ মেনু দিয়ে', 'App 5: by the ⋮ menu'],
-    note: ['Android-এ Chrome এখনো অফার না দিলে (বা Cancel দিলে), বা অন্য ব্রাউজারে: ⋮ মেনুর দুই ধাপ ছবিতে। অফার এলে স্ক্রিন নিজেই অ্যাপ ২ হয়ে যায়। করেছি: ইনস্টল ধরা পড়লে নোটিফিকেশন, না পড়লে প্রোডাক্ট ফর্ম।', 'No Chrome offer yet (or Cancel), or another browser: the ⋮ menu in two pictured steps. An offer arriving turns it into App 2. Done: notifications when the install is seen, else the product form.'],
+    note: ['Android-এ Chrome এখনো অফার না দিলে (বা Cancel দিলে), বা অন্য ব্রাউজারে: ⋮ মেনুর দুই ধাপ ছবিতে। অফার এলে স্ক্রিন নিজেই অ্যাপ ২ হয়ে যায়। করেছি: ইনস্টল ধরা পড়লে নোটিফিকেশন, না পড়লে সাপোর্ট নম্বরের ধাপ।', 'No Chrome offer yet (or Cancel), or another browser: the ⋮ menu in two pictured steps. An offer arriving turns it into App 2. Done: notifications when the install is seen, else the support number step.'],
     render: (device) => oeAppScreen(device, `<h1>${OE_APP_TITLE()}</h1>${oeMenuSteps()}`,
       `<button class="go">${L('করেছি →', 'Done →')}</button>${OE_LATER()}`),
   },
@@ -2811,7 +2815,7 @@ Object.assign(EDITOR, {
   },
   'oe-app-fb': {
     label: ['অ্যাপ ৮: Facebook-এর ব্রাউজারে', 'App 8: inside the Facebook browser'],
-    note: ['Android-এ Facebook, Messenger বা Instagram-এর ভেতরের ব্রাউজারে অ্যাপ ইনস্টল হয় না: Chrome-এ খুলুন, সাইন ইন করা অবস্থাতেই (এক বারের, ২ মিনিটের লিংক)। পরে করব: এখানেই প্রোডাক্ট ফর্ম।', 'Inside the Facebook, Messenger or Instagram browser on Android nothing installs: Open in Chrome, still signed in (a one-time, 2-minute link). Later: the product form here.'],
+    note: ['Android-এ Facebook, Messenger বা Instagram-এর ভেতরের ব্রাউজারে অ্যাপ ইনস্টল হয় না: Chrome-এ খুলুন, সাইন ইন করা অবস্থাতেই (এক বারের, ২ মিনিটের লিংক)। পরে করব: এখানেই সাপোর্ট নম্বরের ধাপ।', 'Inside the Facebook, Messenger or Instagram browser on Android nothing installs: Open in Chrome, still signed in (a one-time, 2-minute link). Later: the support number step, here.'],
     render: (device) => oeAppScreen(device, `<h1>${L('অ্যাপ ইনস্টল করতে Chrome-এ খুলুন', 'Open in Chrome to install the app')}</h1><p class="sub">${L('Facebook-এর ভেতর থেকে অ্যাপ ইনস্টল হয় না।', 'Apps cannot be installed from inside Facebook.')}</p><div class="hand"><span class="oapp">Facebook<small>${L('এখন এখানে', 'You are here')}</small></span><span class="arr">→</span><span class="oapp to">Chrome<small>${L('এখানে ইনস্টল', 'Installs here')}</small></span></div><div class="onote">${L('Chrome-এ আপনি সাইন ইন করাই থাকবেন, নম্বর বা পাসওয়ার্ড আবার লাগবে না।', 'In Chrome you stay signed in: no number or password again.')}</div>`,
       `<button class="go">${L('Chrome-এ খুলুন', 'Open in Chrome')}</button>${OE_LATER()}`),
   },
@@ -2821,6 +2825,70 @@ Object.assign(EDITOR, {
     render: (device) => oeAppScreen(device, `<p class="okline">${L('Chrome-এ খুলেছে ✓ আপনি সাইন ইন করা আছেন', 'Opened in Chrome ✓ You are signed in')}</p><h1>${OE_APP_TITLE()}</h1>${oeMenuSteps()}`,
       `<button class="go">${L('করেছি →', 'Done →')}</button>${OE_LATER()}`,
       device === 'phone' ? '<div class="ctop"><span class="url">app.lytro.app/megh/welcome/app</span><span class="dots">⋮</span></div>' : ''),
+  },
+});
+
+// ---------- Lytro's support number (the owner, 2026-12-03; sketch, not built) ----------
+// ONBOARDING-FLOW-DESIGN §7.8: "i want my seller save my whatsapp number to reach me". The tour's last small step, right
+// before the product form on every path: Lytro's help line WhatsApp (the number the Menu's Help shows, set in the
+// console), a hello on WhatsApp that names the shop, and the number saved to the phone's contacts. The number drawn
+// here stands in for the console's.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.sf1 .supc{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #d5dedd;border-radius:16px;padding:14px 16px;margin-top:6px;text-align:left}
+.sf1 .supc .wa{flex:none;width:48px;height:48px;border-radius:50%;background:#e7f8ee;color:#128c4a;display:grid;place-items:center}
+.sf1 .supc .wa svg{width:26px;height:26px}
+.sf1 .supc .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sf1 .supc .who span{font-size:14px;color:#2c3f3e}
+.sf1 .supc .who b{font:700 24px/1.2 'Inter',sans-serif;color:#122b2a;letter-spacing:.3px}
+.sf1 .ghost{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;border:1.5px solid #b9c6c5;background:#fff;color:#122b2a;font-size:16px;font-weight:600}
+.sf1 .ghost svg{width:20px;height:20px}
+.sf1 .ghost.done{border-color:#15803d;color:#15803d}
+.sf1 .wago{background:#128c4a}
+.sf1 .wago svg{width:22px;height:22px}
+.sf1 .bub{width:100%;box-sizing:border-box;text-align:left}
+.sf1 .bub small{display:block;font-size:13.5px;color:#2c3f3e;margin-bottom:6px}
+.sf1 .bub p{margin:0;background:#dcf8c6;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14.5px;line-height:1.5;color:#122b2a;max-width:90%}
+</style>`);
+
+const OE_SUPPORT_NUMBER = '01711223344';
+const OE_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 10.5c.5 1.8 2 3.3 3.8 3.8l1.2-1.1 1.8.8"/></svg>';
+const OE_CARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/><path d="M19 4v4M17 6h4"/></svg>';
+
+/** The support step: `said` once the hello was sent, `inApp` in Facebook's browser (no contact card), a computer without. */
+function oeSupport(device, o) {
+  const desk = device === 'desktop';
+  const card = desk || o.inApp
+    ? ''
+    : `<button class="ghost${o.saved ? ' done' : ''}">${OE_CARD}${o.saved ? L('কন্টাক্ট সেভ করুন ✓', 'Save the contact ✓') : L('কন্টাক্ট সেভ করুন', 'Save the contact')}</button>`;
+  const said = o.said ? `<p class="okline">${L('WhatsApp-এ হ্যালো বলেছেন ✓', 'You said hello on WhatsApp ✓')}</p>` : '';
+  const inner = `<h1>${L('লিট্রো সাপোর্ট নম্বর সেভ করুন', "Save Lytro's support number")}</h1><p class="sub">${L('কোনো সমস্যা হলে এই নম্বরে WhatsApp করবেন, আমরা সাহায্য করব।', 'Whenever something goes wrong, WhatsApp this number and we will help.')}</p>
+    <div class="supc"><span class="wa">${OE_CHAT}</span><span class="who"><span>Lytro সাপোর্ট · WhatsApp</span><b>${OE_SUPPORT_NUMBER}</b></span></div>
+    ${said}${card}
+    <div class="bub"><small>${L('হ্যালো বললে WhatsApp-এ এই লেখাটা যাবে:', 'Saying hello sends this on WhatsApp:')}</small><p>${L('হ্যালো, আমি মেঘ ফ্যাশন থেকে। আমার শপ: megh.lytro.app', 'Hello, I am from Megh Fashion. My shop: megh.lytro.app')}</p></div>`;
+  const hello = `<button class="go wago">${OE_CHAT}${L('WhatsApp-এ হ্যালো বলুন', 'Say hello on WhatsApp')}</button>`;
+  const dock = o.said || o.saved ? OE_ADD() : `${hello}${OE_LATER()}`;
+  if (desk) {
+    return oeFirstFrame('desktop', `<div class="lgv"><div class="lgc oa"><span class="shopname">${L('মেঘ ফ্যাশন', 'Megh Fashion')}</span>${inner}</div></div>`,
+      o.said ? `<p class="say">${L('<b>আমরা আছি।</b> এবার আপনার নিজের প্রোডাক্ট দিন।', '<b>We are here.</b> Now add your own products.')}</p>${OE_ADD()}` : `<p class="say">${L('<b>যেকোনো দরকারে আমরা আছি।</b> হ্যালো বললে WhatsApp Web খুলবে।', '<b>We are here whenever you need us.</b> Hello opens WhatsApp Web.')}</p><span style="display:flex;gap:16px;align-items:center">${OE_LATER()}${hello}</span>`);
+  }
+  return oeFirstFrame(device, `${o.top ?? ''}<div class="lgv"><div class="lgc oa"><span class="shopname">${L('মেঘ ফ্যাশন', 'Megh Fashion')}</span>${inner}</div></div>`, dock);
+}
+
+Object.assign(EDITOR, {
+  'oe-support': {
+    label: ['সাপোর্ট ১: লিট্রো সাপোর্ট নম্বর', 'Support 1: Lytro support number'],
+    note: ['প্রোডাক্ট ফর্মের ঠিক আগে, সব পথে। নম্বর কনসোলের হেল্প লাইনের (মেনুর হেল্পের একই নম্বর); না থাকলে ধাপটা আসে না। WhatsApp-এ হ্যালো বলুন: শপের নাম আর ঠিকানাসহ লেখা। কন্টাক্ট সেভ করুন: ফোনের নিজের কন্টাক্ট যোগের স্ক্রিন। পরে করব: প্রোডাক্ট ফর্ম। কম্পিউটারে: নম্বর আর হ্যালো (WhatsApp Web), কন্টাক্ট নেই।', "Right before the product form, on every path. The number is the console's help line (the Menu's Help); without one the step never shows. Say hello: a message naming the shop and its address. Save the contact: the phone's own add-contact screen. Later: the product form. A computer: the number and hello (WhatsApp Web), no contact."],
+    render: (device) => oeSupport(device, {}),
+  },
+  'oe-support-said': {
+    label: ['সাপোর্ট ২: হ্যালো বলার পরে', 'Support 2: after hello'],
+    note: ['হ্যালো বা কন্টাক্ট চাপার পরে সেটায় ✓, আর নিচের বোতাম: প্রোডাক্ট যোগ করুন →।', 'After hello or the contact: a ✓ on it, and the button: Add a product.'],
+    render: (device) => oeSupport(device, { said: true }),
+  },
+  'oe-support-fb': {
+    label: ['সাপোর্ট ৩: Facebook-এর ব্রাউজারে', 'Support 3: inside the Facebook browser'],
+    note: ['Facebook, Messenger বা Instagram-এর ভেতরের ব্রাউজারে ফাইল ঠিকমতো খোলে না, তাই কন্টাক্ট সেভ করুন নেই; হ্যালো বলুন থাকে।', 'Inside the Facebook, Messenger or Instagram browser files do not open reliably: no Save the contact; Say hello stays.'],
+    render: (device) => oeSupport(device, { inApp: true }),
   },
 });
 
