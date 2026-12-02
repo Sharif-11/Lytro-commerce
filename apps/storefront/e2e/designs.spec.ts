@@ -1,6 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { CartLine } from '../src/lib/cart/cart-store';
-import { designed, designedVariant, designPhoto, eidCombo, panjabi } from './support/fixtures';
+import {
+  designed,
+  designedVariant,
+  designPhoto,
+  eidCombo,
+  hijab,
+  panjabi,
+} from './support/fixtures';
 import { fillOrderForm, hijabLine, openShop, panjabiLine, seedCart } from './support/shop';
 
 // PHOTO-DESIGNS-PLAN §2 on the storefront (STOREFRONT-DESIGN §7f): a product's photos are its designs, chosen by tapping a
@@ -115,10 +122,11 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
     await swipe(page, 100, 300);
     await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(5));
     await expect(cards(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
-    await cards(page).nth(5).click();
+    // Batch 4: the switched-off design's card isn't shown, so photo 6 is the fifth card.
+    await cards(page).nth(4).click();
     await swipe(page, 300, 100);
     await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(0));
-    await expect(cards(page).nth(5)).toHaveAttribute('aria-checked', 'true');
+    await expect(cards(page).nth(4)).toHaveAttribute('aria-checked', 'true');
   });
 
   test('a product with one design shows no cards, and that design is chosen (PD-12)', async ({
@@ -361,7 +369,10 @@ test.describe('the cart (PD-21, PD-25, PD-26)', () => {
   test('each line has its photo and a trash button beside its quantity; removing says so, with Undo', async ({
     page,
   }) => {
-    const shop = await openShop(page, withDesigns());
+    // The hijab is sold here too: a line for something no longer sold leaves the cart quietly (batch 4).
+    const shop = await openShop(page, () => ({
+      products: [designed('en'), panjabi('en'), hijab('en')],
+    }));
     await seedCart(page, held());
     await page.goto(shop.url('/cart'));
     const cart = page.getByRole('dialog');

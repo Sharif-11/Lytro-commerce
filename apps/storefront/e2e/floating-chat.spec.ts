@@ -43,7 +43,8 @@ test.describe('the floating WhatsApp and Messenger icons', () => {
 
     const neither = await openShop(page, chats(null, null));
     await page.goto(neither.url('/'));
-    await expect(page.getByRole('main')).toBeVisible();
+    await page.waitForLoadState('load');
+    await expect(page.locator('.fchat')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Message on/ })).toHaveCount(0);
   });
 });

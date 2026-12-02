@@ -220,7 +220,7 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 /* Batch 4 (the owner, 2026-12-02): the shop's WhatsApp and Messenger float bottom-right on every page, above the order bar where there is one, and step aside while a field is typed in or a sheet is open. */
 .fchat{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:7}
 .shell:has(.buybar) .fchat{bottom:calc(84px + env(safe-area-inset-bottom))}
-.shell:has(.scrim,.sover,input:focus,textarea:focus,select:focus) .fchat{display:none}
+.shell:has(.scrim,.sover,.pwa,input:focus,textarea:focus,select:focus) .fchat{display:none}
 .fchat a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-pop)}
 .fchat a .i{width:25px;height:25px}
 .fchat .wa{background:#25D366}

@@ -103,7 +103,10 @@ test.describe('a shop with no product yet (em-home-empty)', () => {
     const shop = await openShop(page, NO_PRODUCTS);
     await page.goto(shop.url('/new'));
     await expect(page.getByRole('heading', { name: 'New collection coming soon' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Message on WhatsApp' })).toBeVisible();
+    // The empty page's own button (the floating icon has the same name, outside the page's card).
+    await expect(
+      page.locator('.sb-em-card').getByRole('link', { name: 'Message on WhatsApp' }),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'In stock only' })).toHaveCount(0);
     await expect(page.getByText('Nothing found')).toHaveCount(0);
   });
@@ -127,7 +130,10 @@ test.describe('a shop with no product yet (em-home-empty)', () => {
 });
 
 test.describe('lists with nothing to show (SB-33)', () => {
-  test('"In stock only" that empties a list says so, and lifts the filter', async ({ page }) => {
+  // Batch 4 (the owner, 2026-12-02: "no stock info"): there is no in-stock filter; an old link's `?stock=in` is ignored.
+  test('an old "?stock=in" link lists everything, and says nothing about stock', async ({
+    page,
+  }) => {
     const shop = await openShop(
       page,
       designedMegh((base) => ({
@@ -138,8 +144,9 @@ test.describe('lists with nothing to show (SB-33)', () => {
       })),
     );
     await page.goto(shop.url('/new?stock=in'));
-    await expect(page.getByRole('heading', { name: 'Nothing in stock right now' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'See them all' })).toHaveAttribute('href', '/new');
+    await expect(page.locator('.card, .sb-card').first()).toBeVisible();
+    await expect(page.getByText('Nothing in stock right now')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'In stock only' })).toHaveCount(0);
   });
 
   test('an empty category leaves the chips and footer, and its page offers 4 more', async ({
