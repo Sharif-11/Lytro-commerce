@@ -191,6 +191,15 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 .buybar .tot .price{font-size:20px}
 .buybar .btn{flex:1;height:48px;font-size:15px}
 @container (min-width: 1024px){ .buybar{display:none} }
+/* Small-fixes batch 4 (the owner, 2026-12-02): the shop's WhatsApp and Messenger float bottom-right on every page (components/floating-chat.tsx), above the order bar where there is one; they step aside while a field is typed in, or a sheet, drawer, chat or toast is open. */
+.fchat{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:7}
+body:has(.buybar) .fchat{bottom:calc(84px + env(safe-area-inset-bottom))}
+body:has(.scrim,.sover,.sb-drawer-root,.chatbox,.toast,input:focus,textarea:focus,select:focus) .fchat{display:none}
+.fchat a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-pop, 0 6px 20px rgba(16,32,31,.18))}
+.fchat a .i{width:22px;height:22px}
+.fchat .wa{background:#25D366}
+.fchat .ms{background:#0084FF}
+@media (min-width: 1024px){ .fchat{right:24px;bottom:24px} body:has(.buybar) .fchat{bottom:24px} }
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--r-control);font-size:15px;font-weight:600;border:1.5px solid transparent;white-space:nowrap;cursor:pointer}

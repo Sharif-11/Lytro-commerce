@@ -84,6 +84,9 @@ export const COPY = {
   ask_shop: ["প্রশ্ন আছে? শপকে সরাসরি মেসেজ দিন", "A question? Message the shop directly"],
   shop_whatsapp: ["শপের WhatsApp", "The shop's WhatsApp"],
   shop_messenger: ["শপের Messenger", "The shop's Messenger"],
+  // Batch 4 (the owner, 2026-12-02): the floating WhatsApp and Messenger icons on every page.
+  fchat_wa: ["WhatsApp-এ মেসেজ দিন", "Message on WhatsApp"],
+  fchat_ms: ["Messenger-এ মেসেজ দিন", "Message on Messenger"],
   shop_facebook: ["শপের Facebook পেজ", "The shop's Facebook page"],
   facebook: ["Facebook", "Facebook"],
   sc_title: ["সাইজ চার্ট", "Size chart"],
