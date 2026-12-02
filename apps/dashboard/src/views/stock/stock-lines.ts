@@ -78,10 +78,17 @@ export const stockedOf = (product: StockPageProduct): StockedProduct => ({
   variantAttributes: product.splits,
 });
 
-/** How a page's product keeps its stock, as the Stock card's sheets take it. */
+/**
+ * Batch 4 (the owner, 2026-12-02: a stock number given means the stock is counted): a product stock can be given to --
+ * one counted, or one not counted yet, whose count the stock starts; never a combo, whose parts hold its stock.
+ */
+export const takesStock = (product: StockPageProduct): boolean =>
+  product.stockTracking === StockTracking.Tracked || !product.combo;
+
+/** How a page's product keeps its stock, as the Stock card's sheets take it; one not counted yet, as it will. */
 export const kindOf = (product: StockPageProduct): StockKind => ({
   tracked: product.stockTracking === StockTracking.Tracked,
-  batch: product.batchTracked,
+  batch: product.batchTracked || product.batchesOnCount,
   serial: product.serialTracked,
   format: product.serialFormat,
   unit: product.stockUnit,

@@ -420,21 +420,18 @@ describeIfDatabase('what a purchase may buy (PUR-02, UOM-03, INV-02, INV-24)', (
   it('refuses, item by item, what cannot be bought, and checks again when a draft is placed', async () => {
     const shop = await openShop(port, texts, 'items');
     const lamp = await product(shop, 'Lamp', 0);
-    const custom = await product(shop, 'Cake', null, { stockTracking: 'not_tracked' });
     const other = await openShop(port, texts, 'items-other');
     const theirs = await product(other, 'Theirs', 0);
     const refused = await shop.post('/purchase-orders', {
       items: [
         { variantId: lamp.variantId, quantity: 1.5 },
-        { variantId: custom.variantId, quantity: 1 },
         { variantId: theirs.variantId, quantity: 1 },
       ],
     });
     expect(refused.status).toBe(400);
     expect(fieldsOf(refused)).toEqual({
       'items.0.quantity': 'not_allowed',
-      'items.1.variantId': 'not_allowed',
-      'items.2.variantId': 'not_found',
+      'items.1.variantId': 'not_found',
     });
     const twice = await shop.post('/purchase-orders', {
       items: [
@@ -444,13 +441,34 @@ describeIfDatabase('what a purchase may buy (PUR-02, UOM-03, INV-02, INV-24)', (
     });
     expect(fieldsOf(twice)).toEqual({ 'items.1.variantId': 'not_allowed' });
     expect((await shop.get('/purchase-orders')).body).toMatchObject({ total: 0 });
+  });
 
-    // A draft whose product turned made to order since is refused when placed.
+  // Small-fixes batch 4 (the owner, 2026-12-02): a product not counted yet may be bought, and what arrives starts its
+  // count; one turned made to order after its purchase was drafted is counted again by the delivery.
+  it('buys a product not counted yet, and the delivery starts its count', async () => {
+    const shop = await openShop(port, texts, 'items-uncounted');
+    const cake = await product(shop, 'Cake', null, { stockTracking: 'not_tracked' });
+    const bought = await placed(shop, [{ variantId: cake.variantId, quantity: 3 }]);
+    expect((await shop.get(`/products/${cake.id}`)).body).toMatchObject({
+      stockTracking: 'not_tracked',
+    });
+    await receive(shop, bought.id, [{ itemId: bought.items[0]?.id ?? '', accepted: 3 }]);
+    expect((await shop.get(`/products/${cake.id}`)).body).toMatchObject({
+      stockTracking: 'tracked',
+      batchTracked: false,
+      serialTracked: false,
+    });
+    expect((await rowOf(shop, cake.id, cake.variantId)).onHand).toBe('3.000');
+
+    const lamp = await product(shop, 'Lamp', 0);
     const made = await draft(shop, { items: [{ variantId: lamp.variantId, quantity: 2 }] });
     await shop.patch(`/products/${lamp.id}`, { stockTracking: 'not_tracked' });
-    const placing = await shop.post(`/purchase-orders/${made.id}/place`, {});
-    expect(placing.status).toBe(409);
-    expect(fieldsOf(placing)).toEqual({ 'items.0.variantId': 'not_allowed' });
+    const placing = await place(shop, made.id);
+    await receive(shop, placing.id, [{ itemId: placing.items[0]?.id ?? '', accepted: 2 }]);
+    expect((await shop.get(`/products/${lamp.id}`)).body).toMatchObject({
+      stockTracking: 'tracked',
+    });
+    expect((await rowOf(shop, lamp.id, lamp.variantId)).onHand).toBe('2.000');
   });
 
   it('buys a shared stock by the stock itself, never by one of its sizes', async () => {
@@ -932,7 +950,8 @@ describeIfDatabase('receiving a delivery (PUR-04, PUR-05, INV-10)', () => {
     expect(serials.serials.map((row) => row.serial).sort()).toEqual([one, two].sort());
   });
 
-  it('refuses an item whose product has changed since, which can still be closed short', async () => {
+  // Small-fixes batch 4 (the owner, 2026-12-02): a product turned made to order since is counted again by what arrives.
+  it('counts again an item whose product turned made to order since, and closes short what is left', async () => {
     const shop = await openShop(port, texts, 'changed');
     const lamp = await product(shop, 'Lamp', 0);
     const fan = await product(shop, 'Fan', 0);
@@ -942,10 +961,11 @@ describeIfDatabase('receiving a delivery (PUR-04, PUR-05, INV-10)', () => {
     ]);
     await receive(shop, order.id, [{ itemId: order.items[0]?.id, accepted: 2 }]);
     await shop.patch(`/products/${fan.id}`, { stockTracking: 'not_tracked' });
-    const refused = await shop.post(`/purchase-orders/${order.id}/receipts`, {
-      items: [{ itemId: order.items[1]?.id, accepted: 2 }],
+    await receive(shop, order.id, [{ itemId: order.items[1]?.id, accepted: 1 }]);
+    expect((await shop.get(`/products/${fan.id}`)).body).toMatchObject({
+      stockTracking: 'tracked',
     });
-    expect(fieldsOf(refused)).toEqual({ 'items.0.itemId': 'not_allowed' });
+    expect((await rowOf(shop, fan.id, fan.variantId)).onHand).toBe('1.000');
     const closed = await shop.post(`/purchase-orders/${order.id}/close`, {
       reason: 'Fan no longer stocked',
     });

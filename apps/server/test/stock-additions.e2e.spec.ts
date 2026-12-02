@@ -92,6 +92,112 @@ function ids(product: Product): string[] {
   return product.variants.map((variant) => variant.id);
 }
 
+interface Tracking {
+  stockTracking: string;
+  batchTracked: boolean;
+  serialTracked: boolean;
+}
+
+interface StockPage {
+  products: { productId: string; stockTracking: string; batchesOnCount: boolean }[];
+}
+
+/** A product made with no count, which a new product is now (batch 4): not counted. */
+async function uncounted(shop: ShopClient, name: string): Promise<Product> {
+  const made = await shop.post('/products', {
+    name,
+    basePrice: 650,
+    variants: [{ optionIds: [] }],
+  });
+  expect(made.status, JSON.stringify(made.body)).toBe(201);
+  expect(made.body).toMatchObject({ stockTracking: 'not_tracked', batchTracked: false });
+  return made.body as Product;
+}
+
+async function trackingOf(shop: ShopClient, productId: string): Promise<Tracking> {
+  return (await shop.get(`/products/${productId}`)).body as Tracking;
+}
+
+// Small-fixes batch 4 (the owner, 2026-12-02): a product is counted only once a number is given, so stock added to,
+// counted for or received for a product not counted yet starts its count, in the same transaction -- in batches where
+// the shop's type keeps them, never by serial number (IMEI tracking is off by default).
+describeIfDatabase('stock given to a product not counted yet starts its count (batch 4)', () => {
+  it('adds stock: the count starts, in batches where the type keeps them, and the Stock page says so first', async () => {
+    const shop = await openShop(port, texts, 'start-count-add');
+    expect((await shop.put('/business-type', { businessType: 'cosmetics' })).status).toBe(200);
+    const lipstick = await uncounted(shop, 'Matte lipstick');
+    const page = (await shop.get('/inventory/stock')).body as StockPage;
+    expect(page.products.find((row) => row.productId === lipstick.id)).toMatchObject({
+      stockTracking: 'not_tracked',
+      batchesOnCount: true,
+    });
+
+    const added = await shop.post(
+      `/products/${lipstick.id}/variants/${ids(lipstick)[0] ?? ''}/stock-additions`,
+      { quantity: 10, batch: { batchCode: 'B-101' } },
+    );
+    expect(added.status, JSON.stringify(added.body)).toBe(200);
+    expect(await trackingOf(shop, lipstick.id)).toMatchObject({
+      stockTracking: 'tracked',
+      batchTracked: true,
+      serialTracked: false,
+    });
+    expect(await onHand(shop, lipstick.id)).toEqual(['10.000']);
+    const batches = (await shop.get(`/products/${lipstick.id}/batches`)).body as {
+      batches: { batchCode: string | null; quantity: string }[];
+    };
+    expect(batches.batches).toMatchObject([{ batchCode: 'B-101', quantity: '10.000' }]);
+    const after = (await shop.get('/inventory/stock')).body as StockPage;
+    expect(after.products.find((row) => row.productId === lipstick.id)).toMatchObject({
+      stockTracking: 'tracked',
+      batchesOnCount: false,
+    });
+
+    // A shop whose type keeps no batches counts it whole; a phone shop's type never turns IMEIs on.
+    const phones = await openShop(port, texts, 'start-count-phones');
+    expect((await phones.put('/business-type', { businessType: 'mobiles_gadgets' })).status).toBe(
+      200,
+    );
+    const phone = await uncounted(phones, 'Phone');
+    const page2 = (await phones.get('/inventory/stock')).body as StockPage;
+    expect(page2.products.find((row) => row.productId === phone.id)?.batchesOnCount).toBe(false);
+    const arrived = await phones.post(
+      `/products/${phone.id}/variants/${ids(phone)[0] ?? ''}/stock-additions`,
+      { quantity: 3 },
+    );
+    expect(arrived.status, JSON.stringify(arrived.body)).toBe(200);
+    expect(await trackingOf(phones, phone.id)).toMatchObject({
+      stockTracking: 'tracked',
+      batchTracked: false,
+      serialTracked: false,
+    });
+    expect(await onHand(phones, phone.id)).toEqual(['3.000']);
+  });
+
+  it('counts it in a stock check, or types what it holds: the count starts at the number given', async () => {
+    const shop = await openShop(port, texts, 'start-count-check');
+    const counted = await uncounted(shop, 'Notebook');
+    const check = await shop.post('/stock-checks', {
+      lines: [{ variantId: ids(counted)[0], counted: 4 }],
+    });
+    expect(check.status, JSON.stringify(check.body)).toBe(201);
+    expect(check.body).toMatchObject({ lines: [{ expected: '0.000', counted: '4.000' }] });
+    expect(await trackingOf(shop, counted.id)).toMatchObject({
+      stockTracking: 'tracked',
+      batchTracked: false,
+    });
+    expect(await onHand(shop, counted.id)).toEqual(['4.000']);
+
+    const typed = await uncounted(shop, 'Pen');
+    const set = await shop.put(`/products/${typed.id}/variants/${ids(typed)[0] ?? ''}/stock`, {
+      onHand: 6,
+    });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(await trackingOf(shop, typed.id)).toMatchObject({ stockTracking: 'tracked' });
+    expect(await onHand(shop, typed.id)).toEqual(['6.000']);
+  });
+});
+
 describeIfDatabase('quick stock boxes: stock added to several variants at once (INV-06)', () => {
   it('adds every row in one go, each recorded as stock received', async () => {
     const shop = await openShop(port, texts, 'quick-stock');
@@ -141,7 +247,7 @@ describeIfDatabase('quick stock boxes: stock added to several variants at once (
     expect(await onHand(shop, product.id)).toEqual(['2.000', '2.000', '2.000']);
   });
 
-  it('takes each variant once, and refuses a product made to order', async () => {
+  it('takes each variant once, and starts the count of a product not counted yet (batch 4)', async () => {
     const shop = await openShop(port, texts, 'quick-stock-rules');
     const product = await shirt(shop);
     const [small] = ids(product);
@@ -166,8 +272,9 @@ describeIfDatabase('quick stock boxes: stock added to several variants at once (
     const baked = await shop.post(`/products/${cake.id}/stock-additions`, {
       additions: [{ variantId: ids(cake)[0], quantity: 1 }],
     });
-    expect(baked.status, JSON.stringify(baked.body)).toBe(409);
-    expect(errorOf(baked).details).toMatchObject({ index: 0 });
+    expect(baked.status, JSON.stringify(baked.body)).toBe(200);
+    expect(baked.body).toMatchObject({ stockTracking: 'tracked' });
+    expect(await onHand(shop, cake.id)).toEqual(['1.000']);
   });
 
   it("never touches another shop's product, and needs inventory:manage", async () => {

@@ -23,6 +23,7 @@ import type {
   ProductStockHooks,
 } from '../../catalogue/ports/catalogue-stores';
 import { CatalogueActivity, type ResolvedActor } from '../../catalogue/services/catalogue-activity';
+import { PresetService } from '../../catalogue/services/preset.service';
 import { ProductService } from '../../catalogue/services/product.service';
 import { CatalogueImages } from '../../catalogue/services/catalogue-images';
 import { comboFigures, comboSaving, type ComboFigures } from './combo-figures';
@@ -147,6 +148,7 @@ export class StockService implements ProductStockHooks {
     @Inject(SerialEntryService) private readonly serialEntry: SerialEntryService,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
     @Inject(ProductService) private readonly catalogue: ProductService,
+    @Inject(PresetService) private readonly presets: PresetService,
     @Inject(CatalogueImages) private readonly images: CatalogueImages,
   ) {}
 
@@ -230,6 +232,7 @@ export class StockService implements ProductStockHooks {
 
   page(tenantId: string, query: StockPageQuery, canSeeCost: boolean): Promise<StockPageView> {
     return this.transactions.run(async (tx) => {
+      const counting = await this.presets.countingWithin(tx, tenantId);
       const { rows, total, counts } = await this.store.listProducts(tx, tenantId, {
         search: query.search,
         categoryId: query.categoryId,
@@ -270,6 +273,10 @@ export class StockService implements ProductStockHooks {
               name: product.name,
               active: product.active,
               batchTracked: product.batchTracked,
+              batchesOnCount:
+                product.stockTracking !== StockTracking.Tracked &&
+                product.kind !== ProductKind.Combo &&
+                counting.batchTracked,
               serialTracked: product.serialTracked,
               serialFormat: product.serialFormat,
               splits: own,
@@ -301,10 +308,10 @@ export class StockService implements ProductStockHooks {
   ): Promise<ProductStockView> {
     const who = await this.activity.resolve(tenantId, actor);
     return this.transactions.run(async (tx) => {
+      await this.holderOf(tx, tenantId, productId, variantId);
+      // Batch 4: a count typed for an untracked product starts its count.
+      await this.startCountingWithin(tx, tenantId, [productId], who);
       const variant = await this.holderOf(tx, tenantId, productId, variantId);
-      if (variant.product.stockTracking !== StockTracking.Tracked) {
-        throw new ApiError('conflict', 'MadeToOrderHasNoStock', {});
-      }
       if (
         !MEASURED_STOCK_UNITS.includes(variant.product.stockUnit) &&
         !Number.isInteger(input.onHand)
@@ -482,10 +489,10 @@ export class StockService implements ProductStockHooks {
     who: ResolvedActor,
     arrivals: StockArrivals,
   ): Promise<void> {
+    await this.variantOf(tx, tenantId, productId, variantId);
+    // Batch 4: stock added to an untracked product starts its count.
+    await this.startCountingWithin(tx, tenantId, [productId], who);
     const variant = await this.variantOf(tx, tenantId, productId, variantId);
-    if (variant.product.stockTracking !== StockTracking.Tracked) {
-      throw new ApiError('conflict', 'MadeToOrderHasNoStock', {});
-    }
     const packs = variant.product.sharedStock && !variant.isStockHolder;
     const whole = packs || !MEASURED_STOCK_UNITS.includes(variant.product.stockUnit);
     if (whole && !Number.isInteger(input.quantity)) {
@@ -534,6 +541,22 @@ export class StockService implements ProductStockHooks {
       },
       who,
     );
+  }
+
+  /**
+   * Small-fixes batch 4 (the owner, 2026-12-02): stock given to these products -- added, counted or received -- starts
+   * the count of any still untracked, in the caller's transaction, one product at a time in id order (as the ledger
+   * locks them); the catalogue says how (`ProductService.startCountingWithin`).
+   */
+  async startCountingWithin(
+    tx: Transaction,
+    tenantId: string,
+    productIds: readonly string[],
+    who: ResolvedActor,
+  ): Promise<void> {
+    for (const productId of [...new Set(productIds)].sort()) {
+      await this.catalogue.startCountingWithin(tx, tenantId, productId, who, this);
+    }
   }
 
   /** INV-09: a variant's movements, newest first, with the reference and person behind each. */

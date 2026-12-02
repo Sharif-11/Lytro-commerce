@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { StockTracking, type StockUnit } from '@lytronix/validators';
+import type { StockUnit } from '@lytronix/validators';
 import { formatDayMonth } from '@/lib/dates';
 import type { StockBatch, StockPageProduct } from '@/types/stock';
 import { signed } from '../product/movement-words';
-import { useStockLines } from '../stock/stock-lines';
+import { takesStock, useStockLines } from '../stock/stock-lines';
 
 /**
  * One line of a new check (INV-07, INV-12): a variant counted as a whole, or one batch of it -- a product kept in
@@ -28,7 +28,7 @@ export interface CountLine {
   missing: number;
 }
 
-/** The lines a product is counted in: each variant whole, or each of its batches; made to order, none. */
+/** The lines a product is counted in: each variant whole, or each of its batches; a combo, none (batch 4). */
 export function useCountLines(): (
   product: StockPageProduct,
   batches: readonly StockBatch[] | undefined,
@@ -36,7 +36,7 @@ export function useCountLines(): (
   const { t } = useTranslation('shop');
   const linesOf = useStockLines();
   return (product, batches) => {
-    if (product.stockTracking !== StockTracking.Tracked) return [];
+    if (!takesStock(product)) return [];
     return linesOf(product).flatMap((line) => {
       const variant = line.name === '—' ? null : line.name;
       const whole: CountLine = {

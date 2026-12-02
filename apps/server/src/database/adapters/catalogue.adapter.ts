@@ -11,6 +11,7 @@ import {
   ProductRepository,
   ShopSettingsRepository,
   SizeChartRepository,
+  StorefrontDesignRepository,
   TransactionRunner,
   VariantRepository,
   type PlatformOptionSetPatch,
@@ -731,6 +732,7 @@ export class DrizzlePresetStore implements PresetStore {
   constructor(
     @Inject(DatabaseService) private readonly database: Pick<DatabaseService, 'handle'>,
     @Inject(PresetRepository) private readonly presets: PresetRepository,
+    @Inject(StorefrontDesignRepository) private readonly designs: StorefrontDesignRepository,
   ) {}
 
   listPresets(): Promise<PresetRecord[]> {
@@ -743,6 +745,10 @@ export class DrizzlePresetStore implements PresetStore {
 
   updatePreset(tx: Transaction, key: string, patch: PresetPatch): Promise<PresetRecord | null> {
     return this.presets.updatePreset(tx, key, patch);
+  }
+
+  businessTypeOf(tx: Transaction, tenantId: string): Promise<string | null> {
+    return this.designs.businessType(tx, tenantId);
   }
 }
 

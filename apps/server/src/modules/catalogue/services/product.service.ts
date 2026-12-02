@@ -1467,6 +1467,45 @@ export class ProductService {
     });
   }
 
+  /**
+   * Small-fixes batch 4 (the owner, 2026-12-02: a stock number given means the stock is counted): an untracked product
+   * given stock -- added, counted or received -- starts counting it inside the caller's transaction, as turning the count
+   * on in its settings does. Orders it took while untracked stay as they are, so what it can sell may go short, as it
+   * may after that switch. It keeps batches where its shop's type does; serial numbers stay off (IMEI is off by
+   * default). A combo counts no stock of its own (CMB-01). True when the count was turned on here.
+   */
+  async startCountingWithin(
+    tx: Transaction,
+    tenantId: string,
+    productId: string,
+    who: ResolvedActor,
+    stock: Pick<ProductStockHooks, 'refreshStockState'>,
+  ): Promise<boolean> {
+    const current = await this.findLive(tx, tenantId, productId);
+    if (current.stockTracking === StockTracking.Tracked) return false;
+    if (current.kind === ProductKind.Combo) {
+      throw new ApiError('conflict', 'MadeToOrderHasNoStock', {});
+    }
+    const { batchTracked } = await this.presets.countingWithin(tx, tenantId);
+    const change: ProductChange = {
+      stockTracking: StockTracking.Tracked,
+      batchTracked,
+      serialTracked: false,
+      stockState: StockState.Out,
+    };
+    if (!(await this.products.updateProduct(tx, tenantId, productId, change))) {
+      throw new ApiError('not_found', 'ProductNotFound', {});
+    }
+    await stock.refreshStockState(tx, tenantId, productId);
+    await this.record(tx, tenantId, who, AuditAction.ProductUpdated, productId, {
+      fields: ['stockTracking'],
+      countStarted: true,
+    });
+    await this.products.bumpVersion(tx, tenantId);
+    await this.edge.products(tx, tenantId, [productId]);
+    return true;
+  }
+
   private refuseComboVariants(product: ProductRecord): void {
     if (product.kind === ProductKind.Combo) {
       throw new ApiError('validation_error', 'ComboHasOneVariant', {});

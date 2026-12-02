@@ -3901,7 +3901,7 @@ SCREENS['expiring-empty'] = { ...SCREENS.expiring, render: () => `${title('expTi
    is not listed. ---------- */
 Object.assign(S, {
   sk20AddPickHint: ['কোন প্রোডাক্টের মাল এসেছে?', 'Which product arrived?'],
-  sk20AddPickNote: ['অর্ডারে তৈরি প্রোডাক্টের স্টক গোনা হয় না, তাই এখানে নেই।', 'Made-to-order products count no stock, so they are not listed.'],
+  sk20AddPickNote: ['স্টক গোনা হয় না এমন প্রোডাক্টে স্টক দিলে তার স্টক গোনা শুরু হবে।', 'Give stock to a product whose stock is not counted, and its count starts.'],
 });
 SCREENS['stock-add-pick'] = { ...SCREENS.stock, base: 'stock', sheet: () => sheet(t('addStockTitle'), `<div class="hint">${t('sk20AddPickHint')}</div>${searchBox(L('প্রোডাক্টের নাম', 'Product name'))}<div class="card flush list">${[['ডেনিম জ্যাকেট', 'Denim jacket', 4, 29], ['কিডস ফ্রক', 'Kids frock', 2, 2], ['কটন টি-শার্ট', 'Cotton T-shirt', 10, 22], ['সিল্ক শাড়ি', 'Silk saree', 1, 7], ['স্কার্ফ', 'Scarf', 2, 23]].map(([bn, en, n, h]) => `<button class="row" style="min-height:56px" onclick="go('stock-add')"><span class="body"><span class="l1" style="font-size:15px">${L(bn, en)}</span><span class="l2 num">${n > 1 ? t('variantsN', { n }) + ' · ' : ''}${t('skOnHand', { n: h })}</span></span>${ic('right')}</button>`).join('')}</div><p class="hint">${t('sk20AddPickNote')}</p>`) };
 /* ---------- Part 20, v3.8 (2026-10-28): stock checks as Slice 11.9 builds them. Check stock on the Stock page opens Stock

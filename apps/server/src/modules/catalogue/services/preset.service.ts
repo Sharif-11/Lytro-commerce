@@ -157,6 +157,16 @@ export class PresetService {
     };
   }
 
+  /**
+   * Small-fixes batch 4 (the owner, 2026-12-02: a stock number given means the stock is counted): how an untracked
+   * product counts once stock is given to it -- in batches where the shop's type keeps them, never by serial number
+   * (IMEI tracking is off by default, the owner). Inside the shop's transaction.
+   */
+  async countingWithin(tx: Transaction, tenantId: string): Promise<{ batchTracked: boolean }> {
+    const preset = await this.presetOrFallback(await this.presets.businessTypeOf(tx, tenantId));
+    return { batchTracked: preset?.defaultBatch ?? false };
+  }
+
   /** PST-01: sets (or clears) the shop's business type. */
   async setBusinessType(
     tenantId: string,

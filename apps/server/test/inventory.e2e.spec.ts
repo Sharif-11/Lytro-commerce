@@ -420,8 +420,7 @@ describeIfDatabase('the made-to-order switch (INV-02)', () => {
       reason: 'manual_adjustment',
       note: 'Switched to made to order',
     });
-    expect((await setStock(shop, product.id, variantId, { onHand: 3 })).status).toBe(409);
-
+    // A number typed now would start the count again (small-fixes batch 4; stock-additions.e2e); the switch does too.
     await shop.patch(`/products/${product.id}`, { stockTracking: 'tracked' });
     const tracked = await stockOf(shop, product.id);
     expect(tracked.state).toBe('out');
@@ -789,18 +788,13 @@ describeIfDatabase('stock checks (INV-07, INV-20, INV-21)', () => {
     expect(listed.checks[0]?.totals.valueGained).toBe('3.71');
   });
 
-  it("refuses a made-to-order product, a fraction of a piece, a variant listed twice and another shop's variant, recording nothing", async () => {
+  // A product not counted yet is counted, and the count starts it (small-fixes batch 4; stock-additions.e2e).
+  it("refuses a fraction of a piece, a variant listed twice and another shop's variant, recording nothing", async () => {
     const shop = await openShop(port, texts, 'check-refused');
     const other = await openShop(port, texts, 'check-other');
-    const cake = await simple(shop, 'Cake', 0, { stockTracking: 'not_tracked' });
     const book = await simple(shop, 'Book', 4);
     const theirs = await simple(other, 'Theirs', 4);
 
-    const madeToOrder = await shop.post('/stock-checks', {
-      lines: [{ variantId: cake.variantId, counted: 1 }],
-    });
-    expect(madeToOrder.status).toBe(400);
-    expect(fieldsOf(madeToOrder)).toEqual({ 'lines.0.variantId': 'not_allowed' });
     const fraction = await shop.post('/stock-checks', {
       lines: [{ variantId: book.variantId, counted: 2.5 }],
     });
