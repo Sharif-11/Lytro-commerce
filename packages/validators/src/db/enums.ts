@@ -49,6 +49,8 @@ export enum SignInMethod {
   Password = 'password',
   Reset = 'reset',
   Oauth = 'oauth',
+  /** ONBOARDING-FLOW-DESIGN §7.7: Chrome signed in by a one-time hand-off from Facebook's own browser. */
+  HandOff = 'hand_off',
 }
 
 export enum OauthProvider {

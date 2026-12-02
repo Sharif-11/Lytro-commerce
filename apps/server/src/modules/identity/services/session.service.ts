@@ -7,7 +7,7 @@ import {
   type SetupSessionEnding,
 } from '@lytronix/validators';
 import type { Transaction } from '@lytronix/db';
-import { originAllowed, sessionCookieName } from '../../../common/cookies';
+import { originAllowed, originRequired, sessionCookieName } from '../../../common/cookies';
 import { DAY_MS } from '../../../common/time';
 import { SESSION_SETTINGS, SESSION_STORE, SIGNUP_SETTINGS } from '../tokens';
 import { SignInAudit } from './sign-in-audit';
@@ -100,6 +100,11 @@ export class SessionService {
   /** TEN-29: whether a state-changing request may come from this Origin. */
   originAllowed(origin: string | undefined): boolean {
     return originAllowed(origin, this.settings.origin);
+  }
+
+  /** ONBOARDING-FLOW-DESIGN §7.7: whether a request carries the dashboard's own Origin (a hand-off redeems only so). */
+  originIsDashboard(origin: string | undefined): boolean {
+    return originRequired(origin, this.settings.origin);
   }
 
   /** Creates a session in the caller's unit of work and returns the cookie value and CSRF token to send back. */

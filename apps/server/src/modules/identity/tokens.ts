@@ -21,3 +21,5 @@ export const OAUTH_STATE_STORE = Symbol('OAUTH_STATE_STORE');
 export const TURNSTILE_FETCH = Symbol('TURNSTILE_FETCH');
 // OPERATOR-CREATED-SHOPS-PLAN: a shop Lytro created, as sign-in and setup mode see it.
 export const CREATED_SHOP_GATE = Symbol('CREATED_SHOP_GATE');
+/** ONBOARDING-FLOW-DESIGN §7.7: the signed-in hand-off's one-time grants (Redis, or memory without it). */
+export const HAND_OFF_STORE = Symbol('HAND_OFF_STORE');
