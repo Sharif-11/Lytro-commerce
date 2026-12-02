@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent-text)}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.brand{stroke:none}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .price{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 
@@ -221,9 +222,9 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 .shell:has(.buybar) .fchat{bottom:calc(84px + env(safe-area-inset-bottom))}
 .shell:has(.scrim,.sover,input:focus,textarea:focus,select:focus) .fchat{display:none}
 .fchat a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-pop)}
-.fchat a .i{width:22px;height:22px}
+.fchat a .i{width:25px;height:25px}
 .fchat .wa{background:#25D366}
-.fchat .ms{background:#0084FF}
+.fchat .ms{background:#fff}
 @container (min-width: 1024px){ .fchat{right:24px;bottom:24px} .shell:has(.buybar) .fchat{bottom:24px} }
 .shell:has(.fchat) .page .foot{padding-bottom:140px}
 .shell:has(.fchat):has(.buybar) .page .foot{padding-bottom:200px}
@@ -477,6 +478,16 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 
 <script>
 /* ---------- icons ---------- */
+/* Batch 4 (the owner, 2026-12-02: "BOTH ICON MUST LOOK LIKE REAL ICON"): the official WhatsApp and Messenger marks
+   (Simple Icons, CC0), the one definition every screen uses. WhatsApp green, or white on a green button; Messenger in
+   its own radial gradient, under a fresh id each time so many on one page never clash. */
+const WA_D = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z';
+const MS_D = 'M.001 11.639C.001 4.949 5.241 0 12.001 0S24 4.95 24 11.639c0 6.689-5.24 11.638-12 11.638-1.21 0-2.38-.16-3.47-.46a.96.96 0 00-.64.05l-2.39 1.05a.96.96 0 01-1.35-.85l-.07-2.14a.97.97 0 00-.32-.68A11.39 11.389 0 01.002 11.64zm8.32-2.19l-3.52 5.6c-.35.53.32 1.139.82.75l3.79-2.87c.26-.2.6-.2.87 0l2.8 2.1c.84.63 2.04.4 2.6-.48l3.52-5.6c.35-.53-.32-1.13-.82-.75l-3.79 2.87c-.25.2-.6.2-.86 0l-2.8-2.1a1.8 1.8 0 00-2.61.48z';
+let brandSeq = 0;
+const BRAND = {
+  wa: (onBrand) => `<svg class="i brand" viewBox="0 0 24 24"><path fill="${onBrand ? '#fff' : '#25D366'}" d="${WA_D}"/></svg>`,
+  ms: () => { brandSeq += 1; const id = `msg${brandSeq}`; return `<svg class="i brand" viewBox="0 0 24 24"><defs><radialGradient id="${id}" cx="19%" cy="99%" r="109%"><stop offset="0" stop-color="#0099FF"/><stop offset=".61" stop-color="#A033FF"/><stop offset=".93" stop-color="#FF5280"/><stop offset="1" stop-color="#FF7061"/></radialGradient></defs><path fill="url(#${id})" d="${MS_D}"/></svg>`; },
+};
 const I = {
   search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   bag: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
@@ -510,7 +521,7 @@ const I = {
   globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
   logout: '<svg class="i" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',
   home: '<svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
-  wa: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-3.8A8 8 0 1 1 8.4 19z"/><path d="M9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 1a5 5 0 0 1-2.5-2.5l1-1-1-2z"/></svg>',
+  wa: BRAND.wa(false),
   fb: '<svg class="i" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
   filter: '<svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>',
   sort: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
@@ -921,7 +932,7 @@ function brandVars(b) {
   return { '--bg': b.bg, '--accent': b.main, '--accent-hover': mixC(b.main, 0, 0.2), '--on-accent': onColor(b.main), '--accent-soft': soft, '--accent-text': words, '--font-ui': face(b.body), '--font-display': face(b.head) };
 }
 // Batch 4 (the owner, 2026-12-02: "display whatsapp and messenger icon in customer storefront and in landing page of every product if seller provides. no restriction, its free for everyone").
-const fchat = () => `<div class="fchat"><a class="wa" href="#" onclick="return false" aria-label="${L('WhatsApp-এ মেসেজ দিন', 'Message on WhatsApp')}">${I.wa}</a><a class="ms" href="#" onclick="return false" aria-label="${L('Messenger-এ মেসেজ দিন', 'Message on Messenger')}"><svg class="i" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7 13.5 3.2-3.4 2.3 2.3 4-2.6-3.2 3.4-2.3-2.3z"/></svg></a></div>`;
+const fchat = () => `<div class="fchat"><a class="wa" href="#" onclick="return false" aria-label="${L('WhatsApp-এ মেসেজ দিন', 'Message on WhatsApp')}">${BRAND.wa(true)}</a><a class="ms" href="#" onclick="return false" aria-label="${L('Messenger-এ মেসেজ দিন', 'Message on Messenger')}">${BRAND.ms()}</a></div>`;
 function render() {
   const f = document.getElementById('frame'); const scr = SCREENS[ST.screen] || SCREENS.home;
   f.className = 'frame ' + ST.device; f.dataset.lang = ST.lang; f.dataset.brand = ST.brand;
@@ -1892,9 +1903,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    On the product page, a row under the buttons; in the footer, beside the phone, email and address the shop already
    shows. Each shows only when the shop has set it in shop details; none set, no row and no lines. ---------- */
 const GUX = 'Fixes · UI/UX batch 2 (sketch)';
-Object.assign(I, {
-  msgr: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7 13.5 3.2-3.4 2.3 2.3 4-2.6-3.2 3.4-2.3-2.3z"/></svg>',
-});
+Object.defineProperty(I, 'msgr', { get: () => BRAND.ms(), enumerable: true, configurable: true });
 Object.assign(S, {
   uxAskT: ['প্রশ্ন আছে? শপকে সরাসরি মেসেজ দিন', 'A question? Message the shop directly'],
   uxWa: ['WhatsApp', 'WhatsApp'],
