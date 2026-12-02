@@ -10,6 +10,7 @@ import { DesignIcon, type DesignIconName } from '../design/design-icon';
 import { SectionHead } from '../design/design-parts';
 import { ThemeCard } from '../design/theme-card';
 import { ProductCard } from '../product-card';
+import { BrandIcon } from '@/components/brand-icon';
 
 // STOREFRONT-BUILDER-PLAN SB-33 (the owner, 2026-11-26), as the builder sketch's em-* screens draw it: a page with no
 // products says so in one calm line, in the theme's colours, and leads on -- to more of the shop's products, or, in a
@@ -85,7 +86,7 @@ export function ShopContacts({ shop, words }: { shop: PublicShop; words: Words }
         target="_blank"
         rel="noopener noreferrer"
       >
-        <DesignIcon name="msg" />
+        <BrandIcon name="messenger" className="sb-i" />
         Messenger
       </a>
     ) : null,
@@ -133,7 +134,7 @@ export function ShopContacts({ shop, words }: { shop: PublicShop; words: Words }
           target="_blank"
           rel="noopener noreferrer"
         >
-          <DesignIcon name="wa" />
+          <BrandIcon name="whatsapp" onBrand className="sb-i" />
           {words.t('em_wa')}
         </a>
       ) : null}

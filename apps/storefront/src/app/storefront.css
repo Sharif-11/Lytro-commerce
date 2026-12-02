@@ -26,6 +26,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent-text)}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* A brand mark (WhatsApp, Messenger) is filled in its own colours, never stroked. */
+svg.i.brand{stroke:none}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .price{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 
@@ -196,9 +198,10 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 body:has(.buybar) .fchat{bottom:calc(84px + env(safe-area-inset-bottom))}
 body:has(.scrim,.sover,.sb-drawer-root,.chatbox,.toast,input:focus,textarea:focus,select:focus) .fchat{display:none}
 .fchat a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-pop, 0 6px 20px rgba(16,32,31,.18))}
-.fchat a .i{width:22px;height:22px}
+.fchat a .i{width:25px;height:25px}
 .fchat .wa{background:#25D366}
-.fchat .ms{background:#0084FF}
+/* Messenger: a white button, its mark in its own gradient (batch 4, the owner: "BOTH ICON MUST LOOK LIKE REAL ICON"). */
+.fchat .ms{background:#fff}
 @media (min-width: 1024px){ .fchat{right:24px;bottom:24px} body:has(.buybar) .fchat{bottom:24px} }
 /* The page's last lines (the footer's links, Powered by) scroll clear of the icons, never under them. */
 body:has(.fchat) .page .foot{padding-bottom:140px}

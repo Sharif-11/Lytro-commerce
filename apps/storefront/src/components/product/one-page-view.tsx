@@ -70,6 +70,7 @@ import { DeliveryBanner, ShareLinks, ShareSheet, SizeChartSheet } from './sheets
 import { type BrowserOpening, useBrowserOpening } from './use-browser-opening';
 import { useDesignChoice } from './use-design-choice';
 import { useSettledEstimate } from './use-delivery';
+import { BrandIcon } from '@/components/brand-icon';
 
 export interface OnePageViewProps {
   language: Language;
@@ -469,7 +470,7 @@ export function OnePageView(props: OnePageViewProps) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Icon name="wa" />
+        <BrandIcon name="whatsapp" />
         {words.t('whatsapp')}
       </a>
     ) : null,
@@ -481,7 +482,7 @@ export function OnePageView(props: OnePageViewProps) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Icon name="msgr" />
+        <BrandIcon name="messenger" />
         {words.t('messenger')}
       </a>
     ) : null,

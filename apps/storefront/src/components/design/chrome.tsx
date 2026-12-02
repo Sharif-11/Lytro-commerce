@@ -7,6 +7,7 @@ import { firstLetter } from '@/lib/design/marks';
 import { type Language, Words } from '@/lib/i18n/words';
 import { STOREFRONT_PATH_HEADER } from '@/lib/request-path';
 import { shopChatOf } from '@/lib/shop/shop-chat';
+import { BrandIcon } from '../brand-icon';
 import { CartButton } from '../cart/cart-button';
 import { Icon } from '../icon';
 import { LanguageSwitch } from '../language-switch';
@@ -232,7 +233,13 @@ export function DesignedFooter({
                     aria-label={link.label}
                   >
                     <span>
-                      <Icon name={link.icon} />
+                      {link.icon === 'wa' ? (
+                        <BrandIcon name="whatsapp" />
+                      ) : link.icon === 'msgr' ? (
+                        <BrandIcon name="messenger" />
+                      ) : (
+                        <Icon name={link.icon} />
+                      )}
                     </span>
                   </a>
                 ))}

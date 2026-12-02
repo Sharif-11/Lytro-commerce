@@ -1,6 +1,6 @@
-import { Icon } from './icon';
 import type { Words } from '@/lib/i18n/words';
 import type { ShopChat } from '@/lib/shop/shop-chat';
+import { BrandIcon } from '@/components/brand-icon';
 
 /**
  * Small-fixes batch 4 (the owner, 2026-12-02: "display whatsapp and messenger icon in customer storefront and in landing
@@ -21,7 +21,7 @@ export function FloatingChat({ chat, words }: { chat: ShopChat; words: Words }) 
           rel="noopener noreferrer"
           aria-label={words.t('fchat_wa')}
         >
-          <Icon name="wa" />
+          <BrandIcon name="whatsapp" onBrand />
         </a>
       ) : null}
       {chat.messenger ? (
@@ -32,7 +32,7 @@ export function FloatingChat({ chat, words }: { chat: ShopChat; words: Words }) 
           rel="noopener noreferrer"
           aria-label={words.t('fchat_ms')}
         >
-          <Icon name="msgr" />
+          <BrandIcon name="messenger" />
         </a>
       ) : null}
     </div>

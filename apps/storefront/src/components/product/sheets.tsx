@@ -14,6 +14,7 @@ import { plainNumber, type Words } from '@/lib/i18n/words';
 import { Icon } from '../icon';
 import { DeliveryWhere } from '../order/delivery-where';
 import { useDeliveryEstimate } from './use-delivery';
+import { BrandIcon } from '@/components/brand-icon';
 
 /** The prototype's sheet: from the bottom on a phone, a centred dialog on a wide screen; as a `drawer`, the cart's
     full-height panel. Escape or the scrim closes. */
@@ -156,7 +157,7 @@ export function ShareLinks({ url, words, small }: { url: string; words: Words; s
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Icon name="wa" />
+        <BrandIcon name="whatsapp" />
         {words.t('whatsapp')}
       </a>
       <a
