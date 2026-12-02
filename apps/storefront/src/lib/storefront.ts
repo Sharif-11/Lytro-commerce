@@ -128,7 +128,11 @@ const readShopPage = cache(async (): Promise<ShopPage> => {
   return {
     state: 'open',
     shop: context.shop,
-    info: preview === null ? info : withSampleFacts(info, preview.samples),
+    // §7.6: a preview reads the shop afresh, so what the seller just changed (their logo) shows at once.
+    info:
+      preview === null
+        ? info
+        : withSampleFacts(await storefrontApi.shopNow(context.shop, shopper), preview.samples),
     shopper: preview === null ? shopper : { ...shopper, preview },
     words,
     savingPaused: context.savingPaused === true,

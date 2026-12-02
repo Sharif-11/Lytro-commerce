@@ -716,6 +716,17 @@ export class StorefrontApi {
   }
 
   /**
+   * ONBOARDING-FLOW-DESIGN §7.6: the shop as it is this moment, for a seller's preview -- never the minute-old copy every
+   * shopper's page shares, so a logo just uploaded shows at once (the shop-first tour's third step), and never kept.
+   */
+  async shopNow(shop: StorefrontShopContext, asking: ShopperRequest): Promise<PublicShop> {
+    return StorefrontApi.required(
+      await this.call<PublicShop>(shop, sharedRequest(asking), 'GET', '/v1/shop'),
+      'the shop',
+    );
+  }
+
+  /**
    * SB-12: the shop with its draft design, through a preview link. Never kept and never remembered as the shop's last
    * read: a draft is for the one who opened the link, not for every shopper. Null when the link has ended or names
    * another shop.

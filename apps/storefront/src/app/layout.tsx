@@ -59,7 +59,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {page?.state === 'open' && page.shop.storefrontEnabled ? <ServiceWorker /> : null}
         {page?.state === 'open' ? <VisitorCookie /> : null}
         {/* VISIT-COUNTER-PLAN VC-1: after the visitor's mark, so the first page is counted as theirs. */}
-        {page?.state === 'open' ? <VisitBeacon /> : null}
+        {/* ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview, samples and all, is never a visit. */}
+        {page?.state === 'open' && page.shopper.preview === undefined ? <VisitBeacon /> : null}
         {page?.state === 'open' && page.info.countsOpens === true ? <OpenedBeacon /> : null}
       </body>
     </html>
