@@ -23,7 +23,7 @@ The owner's words are quoted. The six recommendations left open in §9 were all 
 | ID | Decision |
 |---|---|
 | CS-1 | **A real, normal shop** (the owner: "the shop is actual shops"). Created from the console's Shops page, "নতুন শপ তৈরি করুন", with no code sent and no approval from anyone. Not a demo state and not a claim flow. |
-| CS-2 | **The form:** shop name; link (slug); business type; the owner's phone (the page's number); plan (Pilot by default) and how long. No password is made at creation. |
+| CS-2 | **The form:** shop name; link (slug); business type; the owner's phone (the page's number), **optional since CS-13**; plan (Pilot by default) and how long. No password is made at creation. |
 | CS-3 | **Set up from the console** (the owner: "i can setup everything for the shop from my operator side"). The shop's console page has **"শপ সাজান"**. It opens the **real dashboard** (`app.lytro.app/<shop>`) in an **operator setup session**: a third kind of session, separate from operator and shop sessions, bound to that one shop and that operator, started by a one-time link from the console (60 seconds, burned on first use), with no seller approval because Lytro created the shop and no seller has signed in. The operator never uses a seller password. |
 | CS-4 | **Setup mode is visible and recorded.** A bar on every dashboard screen: "Lytro সেটআপ মোড · <operator>". Every write goes to the shop's Activity as "Lytro · <operator>" (the existing `platform_support` actor) and to the platform audit log. Creation itself is recorded as "Lytro তৈরি করেছে". |
 | CS-5 | **What setup mode may do. Decided** (the owner, 2026-11-30: "your recommendation about my scope is right"): everything the dashboard offers **except** these, which the server refuses: the balance, top-up, billing and buying a plan; the team and staff, the password and the phone; API keys and the domain; and **wallet and account numbers and courier keys**. The seller enters their own money destinations and keys: a wrong number typed by Lytro could send a seller's money elsewhere. A refused control says "এটা শপের মালিক নিজে দেবেন". |
@@ -34,6 +34,7 @@ The owner's words are quoted. The six recommendations left open in §9 were all 
 | CS-10 | **Safeguard: orders paused** until the seller's first sign-in, so no real order arrives that nobody answers. The order form and the cart's checkout say "শিগগিরই অর্ডার নেওয়া শুরু হবে" (the storefront's unused `ordering_soon` line); browsing, the landing link and sharing all work. Nothing like this exists today: the only switch is the whole storefront on or off, and with it off the landing link still takes orders. The server's public order route refuses too. **Decided** (the owner, 2026-11-30: "yes"): on by default, a switch on the create form the operator can turn off for one shop; lifts by itself at the first sign-in. |
 | CS-11 | **The list.** The console's "Lytro-র তৈরি শপ" shows each shop's seller-signed-in (yes or no), days since creation, link opens, orders paused, and "শপ সাজান", "হস্তান্তর", "মুছে ফেলুন". **Decided** (the owner, 2026-11-30: "all suggestion are ok"): no automatic deletion; delete by hand. |
 | CS-12 | **The plan's period** starts at the seller's first sign-in, not at creation, so the seller gets the whole Pilot period. **Decided** (the owner, 2026-11-30: "all suggestion are ok"). |
+| CS-13 | **The seller's phone may come later. Decided** (the owner, 2026-12-02: "i can create shop without seller's phone"). The create form's phone is optional, with the hint "সেলারের ফোন না জানলে খালি রাখুন। হস্তান্তরের আগে দিতে হবে।" A shop without one shows **"ফোন দেওয়া হয়নি"** in the list and on its page. The **hand-over sheet asks for it first** (step 1 of 2), with the same refusal for a number that already has a Lytro account, then makes the temporary password and the message (step 2), as CS-7. Before the first sign-in, the phone can be **changed** from the hand-over sheet ("বদলান"). Sketch: `np-*` in `lytro-operator.html`. |
 
 ## 3. How it fits what exists
 
@@ -67,7 +68,17 @@ The owner's words are quoted. The six recommendations left open in §9 were all 
 | The operator tries a refused action | The control says "এটা শপের মালিক নিজে দেবেন"; the server refuses any direct call with 403 `setup_scope`. |
 | The plan's period | Starts at the first sign-in (CS-12). If the pitch drags on, nothing runs out. |
 | The seller says no | "মুছে ফেলুন" deletes the shop, its products and photos (the normal deletion). |
-| The seller wants a different phone | Before the first sign-in: delete and create again with the right number (simplest). After it: the existing "reset owner sign-in" with a changed phone and a reason (ADM-04, D8-5). |
+| The seller wants a different phone | **Before the first sign-in (CS-13):** "বদলান" in the hand-over sheet replaces the number, with the same duplicate refusal; an already-made temporary password stays valid (it belongs to the account, not the number) and the message shows the new number. After it: the existing "reset owner sign-in" with a changed phone and a reason (ADM-04, D8-5). |
+| Created without a phone (CS-13) | Allowed. The shop, its products, setup mode, the shop link, the visit counter and the Pixel all work as with a phone. Nobody can sign in to it yet: the account has no phone or email to sign in with, and no password. |
+| The phone is added at hand-over | Step 1 of the hand-over sheet. Checked for an existing Lytro account, stored unverified (as CS-2 numbers are), copied to the owner's row, and only then is the temporary password made (step 2). Recorded as "ফোন যোগ" in the audit log, never with the number in the log text. |
+| The phone given at hand-over already has a Lytro account | Refused in step 1: "এই নম্বরে আগে থেকেই Lytro অ্যাকাউন্ট আছে". Nothing is made; the sheet stays on step 1. |
+| The shop is deleted before a phone was given | The normal deletion. There is no phone to free; the empty account holder is deleted with it (or left harmless: it has no way to sign in). |
+| Hand-over pressed again after the phone was given | Step 1 is skipped: the sheet opens on step 2 with the phone shown and "বদলান". |
+| Setup mode and the phone | Unchanged (CS-5): setup mode can neither set nor change the phone; only the console's create form and hand-over sheet can. The dashboard never shows a phone field to Lytro's setup session. |
+| Who sees the phone | Operators with the support permission, in the console, as today (masked in lists: 017•••••482). Shop staff never see it before hand-over; there are no staff before the first sign-in. |
+| SMS before the phone exists | None, as before: owner SMS go only from the first sign-in, and orders are paused until then (CS-10). |
+| Lytro's own Meta events for a shop without a phone | None are lost: ShopReady skips created shops anyway, and ShopActivated (the first order) can only come after the first sign-in, when the phone exists. |
+| "ফোন ভেরিফাই হয়নি" (small-fixes batch 4) | Shown only once a phone exists and the seller has signed in, as built there; a shop with no phone shows "ফোন দেওয়া হয়নি" instead. |
 | SMS at creation | None. The new-order SMS and every other owner SMS reach the page's phone only from the first sign-in; orders are paused until then anyway (CS-10). |
 | Plan limits | Products Lytro adds count toward the plan's limits like any owner's. |
 | Media | Photos count toward the shop's storage like any upload. |
@@ -178,3 +189,46 @@ and the six below (the owner, 2026-11-30: "all suggestion are ok"):
 - The welcome (CS-8) shows the shop's newest five product photos and its counts, not a per-product summary.
 - The first sign-in's password step shows the three password rules as they are typed (as every password screen does);
   the sketch leaves them out.
+
+## 11. CS-13: a shop created without the seller's phone (the owner, 2026-12-02)
+
+The owner: "i can create shop without seller's phone". Sketch: `np-*` in `docs/brand/lytro-operator.html`. Pictures are in
+`Desktop/Lytro screenshots/no-phone/` (00 is the form as built, for comparison).
+
+**Screens (console):**
+- `np-new`: the create form with the phone optional, plus the hint.
+- `np-list`: "ফোন দেওয়া হয়নি" on a shop without one; the masked number is left out of that row.
+- `np-shop`: the shop page's card shows "সেলারের ফোন: দেওয়া হয়নি · হস্তান্তরের আগে দিতে হবে".
+- `np-handover-phone`, `np-handover-taken`, `np-handover-done`: the hand-over sheet in two steps (the phone, then the sign-in). Step 2 shows the phone with "বদলান".
+
+No dashboard or storefront screen changes. No existing screen id was edited, so no compare pair is touched.
+
+**Data model (build note).** Today a created shop gets a subscriber plus a **phone identity** at creation
+(`insertAccount`), and `control.tenants.owner_identity_id` is **NOT NULL** with a foreign key to
+`control.subscriber_identities`. `control.subscribers` has no phone column (identities hold it), and
+`tenant.users.phone` is already nullable (owners who enrolled by email).
+
+The smallest safe change:
+1. **Migration, expand-only:** `ALTER TABLE control.tenants ALTER COLUMN owner_identity_id DROP NOT NULL`. The foreign key
+   and the partial unique index `tenants_owner_identity_live_idx` stay (unique ignores nulls).
+   - No enum, no data change, nothing for the previous release to misread: no row has a null until the new code creates one.
+   - The created-shop table needs nothing new: a shop without a phone is one whose owner has no phone identity yet.
+2. **Create without a phone:**
+   - insert the subscriber only, with no identity;
+   - `createShopForSeller` takes `identityId: null`, `ownerPhone: null`;
+   - the owner row (`tenant.users`, `is_owner`) has `phone` null;
+   - `createdShopCreateSchema.phone` becomes optional/nullable.
+3. **Hand-over** (`handover` + its route), which takes `{ phone?: string }`:
+   - **No phone on the account:** the phone is required. Run the duplicate check (`PhoneHasLytroAccount`, also mapped from the unique violation, as at creation). Then insert the phone identity (unverified), set `tenants.owner_identity_id` and the owner's `users.phone`, all in the transaction that makes the temporary password.
+   - **A phone already exists and a different one is given (the "বদলান" case, before the first sign-in):** update that identity's value, plus `users.phone`, with the same duplicate check. The temporary password stays on the account.
+   - Today `handover` refuses when `row.phone === null` (`NotCreatedByLytro`). That becomes "phone required" (a field error on `phone`), not a 404.
+4. **Readers of the owner's phone** are already left joins on `owner_identity_id` (tenant.repository, the console reads), so a null gives `ownerPhone: null`. The console list and page show "ফোন দেওয়া হয়নি".
+   - Check at build: every caller that assumes an owner phone or email exists (AUTH-10's "at least one"), e.g. owner SMS senders, `ownerPhoneOf`, and the payment-methods `ownerPhoneVerified`. All of these run only after the first sign-in, when the phone exists. A shop without a phone can't be signed in to, so AUTH-10 holds from the first sign-in on.
+   - The type change (`string | null`) makes TypeScript list every caller.
+5. **Tests:**
+   - create without a phone;
+   - hand-over with a phone (ok), with a taken phone (refused), and a change before sign-in;
+   - the seller signs in by password and by code on the given number;
+   - deleting a shop that never had a phone;
+   - isolation and field-labels for the hand-over body's new field;
+   - the console specs for the `np-*` states.
