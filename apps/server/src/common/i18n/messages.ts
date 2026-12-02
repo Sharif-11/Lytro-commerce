@@ -451,7 +451,15 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   },
   PhoneHasLytroAccount: {
     en: 'This number already has a Lytro account.',
-    bn: 'এই নম্বরে আগে থেকেই Lytro অ্যাকাউন্ট আছে।',
+    bn: 'এই নম্বরে আগে থেকেই লিট্রো অ্যাকাউন্ট আছে।',
+  },
+  SellerPhoneFirst: {
+    en: "Give the seller's phone first: it becomes their sign-in.",
+    bn: 'আগে সেলারের ফোন দিন: এই নম্বরটাই হবে সেলারের লগইন।',
+  },
+  SellerPhoneSaved: {
+    en: "The seller's phone is saved.",
+    bn: 'সেলারের ফোন সেভ হয়েছে।',
   },
   SellerAlreadySignedIn: {
     en: 'The seller has signed in: the shop is theirs now.',

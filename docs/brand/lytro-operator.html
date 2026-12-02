@@ -4647,7 +4647,7 @@ const csShop = (o) => {
 };
 const csHandBody = (again) => `<div class="hint">${oL('Made now, for the seller: the sign-in to send once they agree. Send it yourself on WhatsApp or Messenger; Lytro sends nothing.', 'এখন তৈরি, বিক্রেতার জন্য: রাজি হলে পাঠানোর সাইন-ইন। নিজে WhatsApp বা Messenger-এ পাঠান; Lytro কিছু পাঠায় না।')}</div>
   <div class="cs-kv2"><span>${oL('Temporary password', 'অস্থায়ী পাসওয়ার্ড')}${again ? ` · ${oL('the old one no longer works', 'পুরোনোটা আর কাজ করে না')}` : ''}</span>${csPassBox(again ? 'Nodi-9136-Ptr' : CS_PASS)}</div>
-  <div class="cs-msg">আসসালামু আলাইকুম! আপনার পেজের জন্য Lytro-তে একটা অনলাইন শপ বানিয়ে রেখেছি: <b>nodi-fashion.lytro.app</b><br><br>সাইন ইন করুন: <b>app.lytro.app</b><br>ফোন: <b>01712482482</b><br>অস্থায়ী পাসওয়ার্ড: <b>${again ? 'Nodi-9136-Ptr' : CS_PASS}</b><br>(চাইলে পাসওয়ার্ড ছাড়া, এই ফোনে কোড নিয়েও ঢুকতে পারবেন।)<br><br>প্রথমবার ঢুকলে নিজের পাসওয়ার্ড দিয়ে নেবেন, তারপর অর্ডার নেওয়া শুরু হবে। কোনো প্রশ্ন থাকলে জানাবেন।</div>
+  <div class="cs-msg">আসসালামু আলাইকুম! আপনার পেজের জন্য লিট্রো-তে একটা অনলাইন শপ বানিয়ে রেখেছি: <b>nodi-fashion.lytro.app</b><br><br>সাইন ইন করুন: <b>app.lytro.app</b><br>ফোন: <b>01712482482</b><br>অস্থায়ী পাসওয়ার্ড: <b>${again ? 'Nodi-9136-Ptr' : CS_PASS}</b><br>(চাইলে পাসওয়ার্ড ছাড়া, এই ফোনে কোড নিয়েও ঢুকতে পারবেন।)<br><br>প্রথমবার ঢুকলে নিজের পাসওয়ার্ড দিয়ে নেবেন, তারপর অর্ডার নেওয়া শুরু হবে। কোনো প্রশ্ন থাকলে জানাবেন।</div>
   <div class="hint">${oL('Shown only while the seller has not signed in. Their first sign-in ends the temporary password and Lytro’s setup mode.', 'বিক্রেতা না ঢোকা পর্যন্তই দেখায়। প্রথম সাইন-ইনে অস্থায়ী পাসওয়ার্ড আর Lytro-র সেটআপ মোড শেষ।')}</div>
   <a class="cs-again" onclick="go('cs-handover-again')">${I.refresh}${oL('Make a new temporary password', 'নতুন অস্থায়ী পাসওয়ার্ড বানান')}</a>`;
 const CS_SHOPP = { base: 'cs-shop', nav: 'tenants', group: CS_G, bandTitle: 'tenants', back: 'cs-list', url: 'admin.lytro.app/shops/nodi-fashion' };
@@ -4694,6 +4694,54 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cs-msg{border:1px solid var(--line);border-radius:12px;border-top-left-radius:4px;padding:12px 14px;background:var(--n50);font-size:15px;line-height:1.6;margin:10px 0}
 </style>`);
 /* ---------- end of shops Lytro creates (sketch) ---------- */
+/* ---------- "ফোন পরে দিন": a shop Lytro creates without the seller's phone (sketch, 2026-12-02; OPERATOR-CREATED-SHOPS-PLAN CS-13) ----------
+   The owner: "i can create shop without seller's phone". The phone becomes optional at creation; the hand-over sheet asks
+   for it first when the shop has none, with the same refusal for a number that already has a Lytro account. */
+const NP_G = 'Shop without the seller phone (sketch 2026-12-02)';
+const NP_PHONE = '01811234567';
+const npNewBody = () => csNewBody().replace(
+  /<div class="field"><label>[^<]*(?:Owner’s phone|মালিকের ফোন)[\s\S]*?<\/div><\/div>/,
+  field(oL('Owner’s phone (the page’s number) · optional', 'মালিকের ফোন (পেজের নম্বর) · ঐচ্ছিক'), input('', 'mono', '01XXXXXXXXX'),
+    oL('Don’t know the seller’s phone? Leave it empty. It must be given before hand-over.', 'সেলারের ফোন না জানলে খালি রাখুন। হস্তান্তরের আগে দিতে হবে।')),
+);
+const npList = () => csList()
+  .replace(`${CS_SHOPS[0].phone} · `, '')
+  .replace(/(<b>Nodi Fashion House<\/b>[\s\S]*?<span class="cs-chips">)/, `$1${st('warn', oL('No phone given', 'ফোন দেওয়া হয়নি'))}`);
+const npShopCard = () => csShopCard().replace(
+  `<div class="cs-kv"><span>${oL('Link opened', 'লিংক খোলা')}</span>`,
+  `<div class="cs-kv"><span>${oL('Seller’s phone', 'সেলারের ফোন')}</span><span>${st('warn', oL('Not given', 'দেওয়া হয়নি'))} <span class="np-sub">${oL('needed before hand-over', 'হস্তান্তরের আগে দিতে হবে')}</span></span></div><div class="cs-kv"><span>${oL('Link opened', 'লিংক খোলা')}</span>`,
+);
+const npShop = () => {
+  const h = tenantPage({ ...T1, name: 'Nodi Fashion House', slug: 'nodi-fashion', state: 'trial', plan: 'Pilot' });
+  const at = h.indexOf('<div class="card');
+  if (at < 0) throw new Error('No phone: the first card was not found');
+  return h.slice(0, at) + npShopCard() + h.slice(at);
+};
+const npStep = (n) => `<div class="np-step">${oL(`Step ${n} of 2`, `ধাপ ${n === 1 ? '১' : '২'}/২`)} · ${n === 1 ? oL('the seller’s phone', 'সেলারের ফোন') : oL('the sign-in', 'সাইন-ইন')}</div>`;
+const npPhoneBody = (taken) => `${npStep(1)}
+  <div class="hint">${oL('This shop was created without the seller’s phone. It becomes the seller’s sign-in, so it comes first.', 'শপটা সেলারের ফোন ছাড়া তৈরি হয়েছিল। এই নম্বরটাই হবে সেলারের লগইন, তাই আগে এটা দিন।')}</div>
+  ${field(oL('Seller’s phone', 'সেলারের ফোন'), input(taken ? '01712482482' : '', 'mono', '01XXXXXXXXX', taken ? 'style="border-color:var(--danger)"' : ''),
+    taken ? null : oL('The seller can also sign in with a code sent to this number. No SMS goes to it now.', 'এই নম্বরে কোড নিয়েও সেলার ঢুকতে পারবেন। এখন কোনো SMS যাবে না।'),
+    taken ? oL('This number already has a Lytro account.', 'এই নম্বরে আগে থেকেই লিট্রো অ্যাকাউন্ট আছে') : null)}`;
+const npDoneBody = () => csHandBody(false)
+  .replace(/01712482482/g, NP_PHONE)
+  .replace('<div class="cs-kv2">', `${npStep(2)}<div class="cs-kv np-ph"><span>${oL('Seller’s phone', 'সেলারের ফোন')}</span><span class="mono">${NP_PHONE}</span><a class="cs-again" onclick="go('np-handover-phone')">${oL('Change', 'বদলান')}</a></div><div class="cs-kv2">`);
+const NP_SHOPP = { base: 'cs-shop', nav: 'tenants', group: NP_G, bandTitle: 'tenants', back: 'np-list', url: 'admin.lytro.app/shops/nodi-fashion' };
+const NP_LIST = { base: 'cs-list', nav: 'tenants', group: NP_G, bandTitle: 'tenants', url: 'admin.lytro.app/shops/created', render: npList };
+const npHandTitle = () => oL('Hand over Nodi Fashion House', 'Nodi Fashion House হস্তান্তর');
+def('np-new', { ...NP_LIST, label: 'New shop (sheet): the phone is optional', sheet: () => sheet(oL('New shop for a Facebook page', 'ফেসবুক পেজের জন্য নতুন শপ'), oL('A real shop. No code is sent and nobody is asked; you set it up from here, then hand it over.', 'আসল শপ। কোনো কোড যায় না, কারো অনুমতি লাগে না; এখান থেকে সাজাবেন, তারপর হস্তান্তর করবেন।'), npNewBody(), `${btn(oL('Cancel', 'বাতিল'), 'ghost', "go('np-list')")}${btn(oL('Create the shop', 'শপ তৈরি করুন'), 'primary', "go('np-list')")}`, { close: 'np-list' }) });
+def('np-list', { ...NP_LIST, label: 'Shops Lytro created · one without a phone: “ফোন দেওয়া হয়নি”' });
+def('np-shop', { ...NP_SHOPP, label: 'Shop page · no phone yet: needed before hand-over', render: () => npShop() });
+def('np-handover-phone', { ...NP_SHOPP, label: '· Hand over, step 1: the seller’s phone first', render: () => npShop(), sheet: () => sheet(npHandTitle(), null, npPhoneBody(false), `${btn(oL('Next: the sign-in', 'পরের ধাপ: সাইন-ইন'), 'primary', "go('np-handover-done')")}`, { close: 'np-shop' }) });
+def('np-handover-taken', { ...NP_SHOPP, label: '· Hand over, step 1: a number that already has a Lytro account', render: () => npShop(), sheet: () => sheet(npHandTitle(), null, npPhoneBody(true), `${btn(oL('Next: the sign-in', 'পরের ধাপ: সাইন-ইন'), 'primary')}`, { close: 'np-shop' }) });
+def('np-handover-done', { ...NP_SHOPP, label: '· Hand over, step 2: the phone kept, the sign-in made now', render: () => npShop(), sheet: () => sheet(npHandTitle(), null, npDoneBody(), `${btn(`${I.copy}${oL('Copy the message', 'মেসেজ কপি')}`, 'primary')}`, { close: 'np-shop' }) });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.np-step{display:inline-block;font-size:12px;font-weight:700;color:var(--primary);background:var(--primary-soft, var(--n50));border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.np-sub{font-size:13px;color:var(--n700);margin-left:6px}
+.np-ph{align-items:center}
+.np-ph .cs-again{margin:0 0 0 auto}
+</style>`);
+/* ---------- end of "ফোন পরে দিন" (sketch) ---------- */
 /* ---------- Visit counter (sketch, 2026-12-01; docs/VISIT-COUNTER-PLAN.md) ----------
    The owner: "i need to trace seller and whether customer visits the landing page for now". Per shop: views counted in the
    shopper's browser (cached pages too), different people over 7 days, sources, whether Facebook fetched a link's preview, and

@@ -153,6 +153,37 @@ export class CreatedShopRepository {
       );
   }
 
+  /** CS-13: the shop's owner account, its phone identity (null while the shop has no phone) and that phone. */
+  async ownerPhoneOf(
+    db: Executor,
+    tenantId: string,
+  ): Promise<{ subscriberId: string; identityId: string | null; phone: string | null } | null> {
+    const [row] = await db
+      .select({
+        subscriberId: tenants.subscriberId,
+        identityId: tenants.ownerIdentityId,
+        phone: subscriberIdentities.value,
+      })
+      .from(tenants)
+      .leftJoin(subscriberIdentities, eq(subscriberIdentities.id, tenants.ownerIdentityId))
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** CS-13: the phone identity a shop made without one now signs in with. */
+  async setOwnerIdentity(tx: Transaction, tenantId: string, identityId: string): Promise<void> {
+    await tx.update(tenants).set({ ownerIdentityId: identityId }).where(eq(tenants.id, tenantId));
+  }
+
+  /** CS-13: "বদলান" before the seller's first sign-in -- the number changes and stays unproven until a code sign-in. */
+  async replacePhone(tx: Transaction, identityId: string, phone: string): Promise<void> {
+    await tx
+      .update(subscriberIdentities)
+      .set({ value: phone, verifiedAt: null })
+      .where(eq(subscriberIdentities.id, identityId));
+  }
+
   /** CS-3: the shop's owner account and its address. */
   async ownerOf(
     db: Executor,

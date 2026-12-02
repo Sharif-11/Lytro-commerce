@@ -10,6 +10,7 @@ import {
   PlatformAuditAction,
   SETUP_LINK_SECONDS,
   ServerFieldProblemCode,
+  bdMobileNumber,
   type CreatedShopCreateInput,
 } from '@lytronix/validators';
 import { ApiError, FieldsError } from '../../../common/api-error';
@@ -113,12 +114,16 @@ export class CreatedShopsService {
     });
   }
 
-  /** CS-1, CS-2, CS-9, CS-10: makes the shop, with no code sent, no approval and no password. */
+  /**
+   * CS-1, CS-2, CS-9, CS-10: makes the shop, with no code sent, no approval and no password. CS-13: without the
+   * seller's phone when the operator leaves it out; the hand-over then asks for it.
+   */
   async create(
     input: CreatedShopCreateInput,
     operatorId: string,
     ip: string | null,
   ): Promise<CreatedShopView> {
+    const phone = input.phone === null ? null : this.phoneOf(input.phone);
     const address = await this.chooseAddress(input.address);
     if (!(await this.presets.list()).some((type) => type.key === input.businessType)) {
       throw new FieldsError([
@@ -132,23 +137,15 @@ export class CreatedShopsService {
     try {
       const tenantId = await this.store.run(async (tx) => {
         // A shop is never attached to someone else's account (CS-1's first case).
-        if (await this.store.phoneTaken(tx, input.phone)) {
-          throw new FieldsError([
-            {
-              field: 'phone',
-              problem: ServerFieldProblemCode.Taken,
-              messageKey: 'PhoneHasLytroAccount',
-            },
-          ]);
-        }
-        const account = await this.store.insertAccount(tx, input.phone);
+        if (phone !== null) await this.refuseTaken(tx, phone);
+        const account = await this.store.insertAccount(tx, phone);
         const shopName = input.shopName.trim();
         const created = await this.tenants.createShopForSeller(tx, {
           identityId: account.identityId,
           subscriberId: account.subscriberId,
           shopName,
           slug: address,
-          ownerPhone: input.phone,
+          ownerPhone: phone,
           ownerEmail: null,
           ownerName: shopName,
         });
@@ -174,25 +171,45 @@ export class CreatedShopsService {
           planDays: input.planDays,
           ordersPaused: input.ordersPaused,
           hiddenFromSearch: input.hiddenFromSearch,
+          phoneGiven: phone !== null,
         });
         return created;
       });
       return await this.view(tenantId);
     } catch (error) {
       if (error instanceof UniqueViolation) {
-        if (error.target === 'phone') {
-          throw new FieldsError([
-            {
-              field: 'phone',
-              problem: ServerFieldProblemCode.Taken,
-              messageKey: 'PhoneHasLytroAccount',
-            },
-          ]);
-        }
+        if (error.target === 'phone') throw this.phoneTakenError();
         throw await this.addressTaken(address);
       }
       throw error;
     }
+  }
+
+  /**
+   * CS-13 ("বদলান"): the seller's phone, given or changed before their first sign-in, with CS-1's refusal of a number
+   * that already has an account. A temporary password already made stays good: it is the account's, not the number's.
+   */
+  async changePhone(
+    tenantId: string,
+    typed: string,
+    operatorId: string,
+    ip: string | null,
+  ): Promise<CreatedShopView> {
+    const phone = this.phoneOf(typed);
+    try {
+      await this.store.run(async (tx) => {
+        await this.signedInRefused(tx, tenantId);
+        const owner = await this.store.ownerPhoneOf(tx, tenantId);
+        if (owner === null) throw new ApiError('not_found', 'NotCreatedByLytro', {});
+        await this.givePhone(tx, tenantId, owner, phone, operatorId, ip);
+      });
+    } catch (error) {
+      if (error instanceof UniqueViolation && error.target === 'phone') {
+        throw this.phoneTakenError();
+      }
+      throw error;
+    }
+    return this.view(tenantId);
   }
 
   /** CS-3: the one-time link (60 seconds, burned on first use) that opens the shop's dashboard in setup mode. */
@@ -217,26 +234,88 @@ export class CreatedShopsService {
     };
   }
 
-  /** CS-7: makes the seller's temporary password now, replacing any earlier one; before the first sign-in only. */
-  async handover(tenantId: string, operatorId: string, ip: string | null): Promise<Handover> {
+  /**
+   * CS-7: makes the seller's temporary password now, replacing any earlier one; before the first sign-in only. CS-13:
+   * a shop created without its seller's phone needs one first (step 1 of the sheet); it is saved in the same
+   * transaction as the password, so a refused number leaves nothing made.
+   */
+  async handover(
+    tenantId: string,
+    typed: string | undefined,
+    operatorId: string,
+    ip: string | null,
+  ): Promise<Handover> {
+    const given = typed === undefined ? null : this.phoneOf(typed);
     const password = this.temporaryPassword();
     const passwordHash = await this.hasher.hash(password);
-    return this.store.run(async (tx) => {
-      const row = await this.signedInRefused(tx, tenantId);
-      const owner = await this.store.ownerOf(tx, tenantId);
-      if (owner === null || row.phone === null) {
-        throw new ApiError('not_found', 'NotCreatedByLytro', {});
+    try {
+      return await this.store.run(async (tx) => {
+        const row = await this.signedInRefused(tx, tenantId);
+        const owner = await this.store.ownerPhoneOf(tx, tenantId);
+        if (owner === null) throw new ApiError('not_found', 'NotCreatedByLytro', {});
+        let phone = owner.phone;
+        if (given !== null && given !== phone) {
+          await this.givePhone(tx, tenantId, owner, given, operatorId, ip);
+          phone = given;
+        }
+        if (phone === null) {
+          throw new FieldsError([
+            { field: 'phone', problem: FieldProblemCode.Required, messageKey: 'SellerPhoneFirst' },
+          ]);
+        }
+        await this.store.setPassword(tx, owner.subscriberId, passwordHash);
+        await this.store.markHandedOver(tx, tenantId, new Date());
+        await this.record(tx, tenantId, operatorId, ip, AuditAction.ShopHandedOver, {});
+        return {
+          password,
+          phone,
+          dashboardUrl: shopDashboardUrl(this.env, '').replace(/\/$/, ''),
+          shopUrl: shopOrigin(this.env, row.slug),
+        };
+      });
+    } catch (error) {
+      if (error instanceof UniqueViolation && error.target === 'phone') {
+        throw this.phoneTakenError();
       }
-      await this.store.setPassword(tx, owner.subscriberId, passwordHash);
-      await this.store.markHandedOver(tx, tenantId, new Date());
-      await this.record(tx, tenantId, operatorId, ip, AuditAction.ShopHandedOver, {});
-      return {
-        password,
-        phone: row.phone,
-        dashboardUrl: shopDashboardUrl(this.env, '').replace(/\/$/, ''),
-        shopUrl: shopOrigin(this.env, row.slug),
-      };
+      throw error;
+    }
+  }
+
+  /** CS-13: gives or changes the seller's phone, refusing one that is already any Lytro account's; never the number logged. */
+  private async givePhone(
+    tx: Transaction,
+    tenantId: string,
+    owner: { subscriberId: string; identityId: string | null; phone: string | null },
+    phone: string,
+    operatorId: string,
+    ip: string | null,
+  ): Promise<void> {
+    if (owner.phone === phone) return;
+    await this.refuseTaken(tx, phone);
+    await this.store.setOwnerPhone(tx, tenantId, owner, phone);
+    await this.record(tx, tenantId, operatorId, ip, AuditAction.SellerPhoneSet, {
+      changed: owner.phone !== null,
     });
+  }
+
+  /** CS-1: a shop is never attached to someone else's account. */
+  private async refuseTaken(tx: Transaction, phone: string): Promise<void> {
+    if (await this.store.phoneTaken(tx, phone)) throw this.phoneTakenError();
+  }
+
+  private phoneTakenError(): FieldsError {
+    return new FieldsError([
+      { field: 'phone', problem: ServerFieldProblemCode.Taken, messageKey: 'PhoneHasLytroAccount' },
+    ]);
+  }
+
+  /** AUTH-02: a Bangladeshi mobile number in its one form (01XXXXXXXXX, digits together), or a field problem. */
+  private phoneOf(typed: string): string {
+    const phone = bdMobileNumber(typed);
+    if (phone === null) {
+      throw new FieldsError([{ field: 'phone', problem: FieldProblemCode.InvalidFormat }]);
+    }
+    return phone;
   }
 
   /** CS-6: setup mode and the hand-over are Lytro's only until the seller first signs in. */
@@ -265,7 +344,8 @@ export class CreatedShopsService {
     tenantId: string,
     operatorId: string,
     ip: string | null,
-    action: AuditAction.ShopCreatedByLytro | AuditAction.ShopHandedOver,
+    action:
+      AuditAction.ShopCreatedByLytro | AuditAction.ShopHandedOver | AuditAction.SellerPhoneSet,
     summary: Record<string, unknown>,
   ): Promise<void> {
     await this.audit.record(tx, {
@@ -285,7 +365,9 @@ export class CreatedShopsService {
       action:
         action === AuditAction.ShopCreatedByLytro
           ? PlatformAuditAction.ShopCreatedByLytro
-          : PlatformAuditAction.ShopHandedOver,
+          : action === AuditAction.SellerPhoneSet
+            ? PlatformAuditAction.SellerPhoneSet
+            : PlatformAuditAction.ShopHandedOver,
       targetType: 'tenant',
       targetId: tenantId,
       result: AuditResult.Success,

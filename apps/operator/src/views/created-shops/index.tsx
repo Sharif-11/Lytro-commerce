@@ -45,7 +45,7 @@ function Row({
         </span>
         <span className="text-[13px] text-fg-muted">
           {[
-            shop.phone ? phoneMasked(shop.phone) : '—',
+            ...(shop.phone ? [phoneMasked(shop.phone)] : []),
             shop.planName,
             t('cs.products', { n: shop.productCount }),
             t('cs.daysAgo', { n: Math.max(0, -daysFromNow(shop.createdAt)) }),
@@ -53,6 +53,8 @@ function Row({
           ].join(' · ')}
         </span>
         <span className="mt-1 flex flex-wrap gap-1.5">
+          {/* CS-13: a shop made without its seller's phone; the hand-over asks for it first. */}
+          {shop.phone ? null : <StatusChip tone="warn">{t('cs.noPhone')}</StatusChip>}
           {signed ? (
             <StatusChip tone="ok">{t('cs.signedIn')}</StatusChip>
           ) : (
@@ -185,7 +187,12 @@ export function CreatedShops(): React.JSX.Element {
         />
       ) : null}
       {open?.kind === 'handover' ? (
-        <HandoverPanel shopId={open.shop.tenantId} shopName={open.shop.shopName} onClose={close} />
+        <HandoverPanel
+          shopId={open.shop.tenantId}
+          shopName={open.shop.shopName}
+          phone={open.shop.phone}
+          onClose={close}
+        />
       ) : null}
     </ConsolePage>
   );
