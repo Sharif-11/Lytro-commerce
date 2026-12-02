@@ -495,6 +495,24 @@ Drawn from the current code (`origin/main` f9ea0d50), with the old sketch's Wave
 - **Courier errors** always quote the courier's own sentence, in its language, and always say nothing changed on the
   order. "আবার চেষ্টা করুন" never re-books a parcel that may exist: a lost answer goes to C-49 instead.
 
+## 7b. Wave 2: the catalogue, stock, offers, customers and money (D-01…D-38)
+
+From the current code (, , , , , , ), drawn 2026-12-03.
+
+| Group | Screens | What they show |
+|---|---|---|
+| Products | D-01…D-05 | the শপ hub's list (each row: price, "বিক্রি করা যাবে" or "স্টক গোনা হয় না", designs, share); filter by category and archived; search; the product page (ডিজাইন আর সাইজ অনুযায়ী স্টক, red out, yellow low; the last 30 days); its ⋮ (দোকানে দেখুন, কপি, স্টক হিস্ট্রি, আর্কাইভ, ডিলিট) |
+| Add and edit | D-06…D-14 | the camera first (each photo a design); the form with every part (sizes, category, delivery zones, size chart, description, stock left empty = not counted); what a photo is (আলাদা ডিজাইন / একই ডিজাইনের ছবি / ডিজাইন নয়); the designs' names (only the seller sees them); sizes and variants (designs × sizes, an own price per size); category; delivery zones; the size chart (category's, own, none; table or picture); saved, with the share link |
+| Archive, delete, combo, history | D-15…D-18 | archive (orders and figures stay); delete refused when orders exist (archive instead); a combo pack (stock from its parts); stock history (sold, back, added, recounted, lost) |
+| Stock | D-19…D-25 | tracked products only; add stock to an untracked product (it starts counting from today); batches with expiry (oldest expiry sells first); IMEIs; count stock (differences logged as "আবার গুনেছি"); average cost; write off as loss |
+| Offers | D-26, D-27 | the list (চালু, শুরু হয়নি, শেষ); a new offer (% or ৳ off or free delivery; products; dates; the অফার chip) |
+| Customers and search | D-28…D-31 | customers (search by name or the phone's last 4 digits); one customer (call, WhatsApp, orders, spend); erase a customer's details; search across orders, customers and products |
+| Money | D-32…D-35 | the wallet's balance and its lines; top-up (৳10/20/50/100, opens on ৳50; ৳10 to ৳2,000); paying by bKash or Nagad; the plan (Starter ৳349, Growth ৳649, Pro ৳999; 1, 3 or 6 months; pay-as-you-go ৳10 an order) |
+| Coming and limits | D-36…D-38 | import from the Facebook page (AI reads name, price and photo from posts; marked শিগগিরই, Facebook connect PR 2); remove the sample products; storage full (স্টোরেজ ফুল: an upload refused, add-ons or delete photos) |
+
+**My reading:** a plan's limits (products, seats, storage) refuse only the new thing and say which limit; nothing
+already made stops working. The Facebook import draws from the approved plan and is not built.
+
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
 **Platform:**
@@ -541,4 +559,4 @@ Drawn from the current code (`origin/main` f9ea0d50), with the old sketch's Wave
 2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
 3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
 
-**Next:** Waves 2 to 4 in this style (products and stock, then sales and billing, then settings), from the code.
+**Next:** Waves 3 and 4 in this style (sales and billing, then settings), from the code.
