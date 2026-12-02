@@ -184,8 +184,8 @@ it never goes in a chat, the repository or the database.
 7. **The console → Settings → Meta app:** the App ID and the configuration ID, the pilot sellers' shop links under
    "শুধু এই শপগুলো", then **"যাচাই করুন"**: `ok` means the ID and the secret belong together (`no_secret`,
    `no_app_id`, `refused`, `unreachable` otherwise). The switch starts on "শুধু এই শপগুলো".
-8. **The privacy policy's new version** (the Facebook page paragraph): the console → Settings → Privacy version →
-   `2026-12-03`, once this release is live.
+8. **The privacy policy's new version** (2026-12-03, the Facebook page paragraph) is set by this release's migration;
+   nothing to do.
 9. **After testing in Development mode:** screencasts from the working build for **App Review** (each permission in
    use) and the Meta Business Extension's **Integration Review**, then Tech Provider access verification. Once they
    pass, the app goes **Live** and the console's switch goes to "সব শপ".
