@@ -34,6 +34,14 @@ export const SEALED_COLUMNS: readonly SealedColumn[] = [
     owner: { tenantColumn: 'tenant_id' },
     perShop: false,
   },
+  // FACEBOOK-CONNECT-PLAN FC-3: a shop's Meta business key (the system user's token), bound to the shop.
+  {
+    table: 'control.meta_connections',
+    column: 'token_sealed',
+    purpose: SecretPurpose.MetaBusinessToken,
+    owner: { tenantColumn: 'tenant_id' },
+    perShop: false,
+  },
   {
     table: 'control.platform_gateway_accounts',
     column: 'credentials',

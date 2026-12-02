@@ -164,6 +164,7 @@ export {
   MetaOrderMatchRepository,
   type MetaOrderNews,
 } from './repositories/platform/meta-order-matches.repository';
+export { MetaConnectionRepository } from './repositories/platform/meta-connections.repository';
 export { ShopReadinessRepository } from './repositories/platform/shop-readiness.repository';
 export {
   ShopVisitRepository,

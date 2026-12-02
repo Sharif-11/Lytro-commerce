@@ -190,6 +190,10 @@ export function Settings(): React.JSX.Element {
             <Link to="/settings/chat" className={chipClass(false)}>
               {t('settings.chatLink')} →
             </Link>
+            {/* FACEBOOK-CONNECT-PLAN FC-40: Lytro's Meta app and who sees Facebook connect. */}
+            <Link to="/settings/meta-app" className={chipClass(false)}>
+              {t('settings.metaLink')} →
+            </Link>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4">{[1, 2].map(group)}</div>

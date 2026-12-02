@@ -237,6 +237,16 @@ const envSchema = z.object({
   FACEBOOK_APP_SECRET: z.string().min(1).optional(),
   // Where the provider sends the browser back to; the callback address is this base plus the provider route.
   OAUTH_CALLBACK_BASE: z.string().min(1).default('http://localhost:3000'),
+  // FACEBOOK-CONNECT-PLAN FC-40: the secret of Lytro's Meta app (its ID is a platform setting). Unset, Facebook connect
+  // is off for every shop and nothing else changes; never printed, never stored in the database. On a server, meta.env
+  // holds it (deploy/scripts/meta-secret.sh).
+  META_APP_SECRET: z.string().trim().min(1).optional(),
+  // The Graph API version Facebook connect calls.
+  META_GRAPH_VERSION: z
+    .string()
+    .trim()
+    .regex(/^v\d+\.\d+$/)
+    .default('v21.0'),
   // D3-4, MED-01: the S3-compatible store tenant media lives in -- Cloudflare R2, with dev buckets for development and
   // CI. Left unset, media is off: an upload answers that storage is unavailable, and nothing else changes. R2 accepts
   // path-style addressing.
