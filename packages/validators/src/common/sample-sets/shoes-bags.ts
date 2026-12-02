@@ -1,0 +1,316 @@
+import { sampleCategory, sampleColours, sampleSizes, type SampleSet } from '../sample-products';
+
+// Shoes and bags: Studio theme, portrait photos. Pexels studio shots and two bags from bonikai.shop (SOURCES.md).
+const MEN = sampleCategory(
+  'shoes-men',
+  'ছেলেদের জুতা',
+  "Men's shoes",
+  'shoes_bags/leather-loafer.webp',
+);
+const WOMEN = sampleCategory(
+  'shoes-women',
+  'মেয়েদের জুতা',
+  "Women's shoes",
+  'shoes_bags/block-heel.webp',
+);
+const SANDALS = sampleCategory(
+  'shoes-sandals',
+  'স্যান্ডেল ও স্লাইড',
+  'Sandals and slides',
+  'shoes_bags/leather-sandal.webp',
+);
+const LADIES_BAGS = sampleCategory(
+  'shoes-ladies-bags',
+  'লেডিস ব্যাগ',
+  'Ladies bags',
+  'shoes_bags/handbag.webp',
+);
+const BACKPACKS = sampleCategory(
+  'shoes-backpacks',
+  'ব্যাকপ্যাক ও ট্রাভেল',
+  'Backpacks and travel',
+  'shoes_bags/laptop-backpack.webp',
+);
+const WALLETS = sampleCategory(
+  'shoes-wallets',
+  'ওয়ালেট ও বেল্ট',
+  'Wallets and belts',
+  'shoes_bags/leather-wallet.webp',
+);
+
+const MEN_SIZES = ['39', '40', '41', '42', '43', '44'];
+const WOMEN_SIZES = ['36', '37', '38', '39', '40'];
+
+export const SHOES_BAGS_SET: SampleSet = {
+  key: 'shoes_bags',
+  categories: [MEN, WOMEN, SANDALS, LADIES_BAGS, BACKPACKS, WALLETS],
+  products: [
+    {
+      key: 'shoes-leather-loafer',
+      name: { bn: 'চামড়ার লোফার', en: 'Leather loafers' },
+      description: {
+        bn: 'আসল চামড়ার লোফার, অফিস আর দাওয়াতে পরার মতো।',
+        en: 'Genuine leather loafers for the office and invitations.',
+      },
+      price: 2450,
+      regularPrice: 2850,
+      category: MEN.key,
+      photo: 'shoes_bags/leather-loafer.webp',
+      addedDaysAgo: 5,
+      option: sampleSizes(MEN_SIZES, { '44': 0 }),
+    },
+    {
+      key: 'shoes-handbag',
+      name: { bn: 'লেডিস হ্যান্ডব্যাগ', en: 'Ladies handbag' },
+      description: {
+        bn: 'টেক্সচার কাপড়ের হ্যান্ডব্যাগ, ভেতরে দুটি পকেট আর লম্বা বেল্ট।',
+        en: 'A textured handbag with two inside pockets and a long strap.',
+      },
+      price: 1650,
+      regularPrice: 1950,
+      category: LADIES_BAGS.key,
+      photo: 'shoes_bags/handbag.webp',
+      addedDaysAgo: 2,
+    },
+    {
+      key: 'shoes-block-heel',
+      name: { bn: 'ব্লক হিল স্যান্ডেল', en: 'Block heel sandals' },
+      description: {
+        bn: 'নিচু ব্লক হিল, সারাদিন হাঁটতে আরাম।',
+        en: 'A low block heel, comfortable to walk in all day.',
+      },
+      price: 1450,
+      regularPrice: null,
+      category: WOMEN.key,
+      photo: 'shoes_bags/block-heel.webp',
+      addedDaysAgo: 8,
+      option: sampleSizes(WOMEN_SIZES),
+    },
+    {
+      key: 'shoes-sneakers',
+      name: { bn: 'লেদার স্নিকার্স', en: 'Leather sneakers' },
+      description: {
+        bn: 'হালকা সোলের লেদার স্নিকার্স, প্রতিদিন পরার মতো।',
+        en: 'Leather sneakers with a light sole, for every day.',
+      },
+      price: 2250,
+      regularPrice: 2650,
+      category: MEN.key,
+      photo: 'shoes_bags/sneakers.webp',
+      addedDaysAgo: 0,
+      option: sampleSizes(MEN_SIZES),
+    },
+    {
+      key: 'shoes-laptop-backpack',
+      name: { bn: 'ক্যানভাস ল্যাপটপ ব্যাকপ্যাক', en: 'Canvas laptop backpack' },
+      description: {
+        bn: '১৫.৬ ইঞ্চি ল্যাপটপ রাখার জায়গা, পানি-প্রতিরোধী ক্যানভাস।',
+        en: 'Room for a 15.6-inch laptop, in water-resistant canvas.',
+      },
+      price: 1850,
+      regularPrice: 2200,
+      category: BACKPACKS.key,
+      photo: 'shoes_bags/laptop-backpack.webp',
+      addedDaysAgo: 12,
+    },
+    {
+      key: 'shoes-leather-wallet',
+      name: { bn: 'চামড়ার ওয়ালেট', en: 'Leather wallet' },
+      description: {
+        bn: 'আসল চামড়ার ওয়ালেট, কার্ড আর টাকা রাখার আলাদা জায়গা।',
+        en: 'A genuine leather wallet with room for cards and notes.',
+      },
+      price: 750,
+      regularPrice: null,
+      category: WALLETS.key,
+      photo: 'shoes_bags/leather-wallet.webp',
+      addedDaysAgo: 20,
+    },
+    {
+      key: 'shoes-formal-shoes',
+      name: { bn: 'ফর্মাল ব্রগ শু', en: 'Formal brogue shoes' },
+      description: {
+        bn: 'চামড়ার ব্রগ শু, স্যুট আর পাঞ্জাবি দুটোর সাথেই মানায়।',
+        en: 'Leather brogues that go with a suit or a panjabi.',
+      },
+      price: 3250,
+      regularPrice: null,
+      category: MEN.key,
+      photo: 'shoes_bags/formal-shoes.webp',
+      addedDaysAgo: 18,
+      option: sampleSizes(['40', '41', '42', '43', '44']),
+    },
+    {
+      key: 'shoes-party-heels',
+      name: { bn: 'পার্টি হিল', en: 'Party heels' },
+      description: {
+        bn: 'সোনালি স্ট্র্যাপের হাই হিল, দাওয়াতের জন্য।',
+        en: 'High heels with golden straps, for invitations.',
+      },
+      price: 1850,
+      regularPrice: null,
+      category: WOMEN.key,
+      photo: 'shoes_bags/party-heels.webp',
+      addedDaysAgo: 25,
+      option: sampleSizes(WOMEN_SIZES),
+      left: 2,
+    },
+    {
+      key: 'shoes-leather-sandal',
+      name: { bn: 'চামড়ার স্যান্ডেল', en: 'Leather sandals' },
+      description: {
+        bn: 'ছেলেদের চামড়ার স্যান্ডেল, পেছনে বেল্ট।',
+        en: "Men's leather sandals with a back strap.",
+      },
+      price: 1350,
+      regularPrice: null,
+      category: SANDALS.key,
+      photo: 'shoes_bags/leather-sandal.webp',
+      addedDaysAgo: 15,
+      option: sampleSizes(MEN_SIZES),
+    },
+    {
+      key: 'shoes-shoulder-bag',
+      name: { bn: 'শোল্ডার ব্যাগ', en: 'Shoulder bag' },
+      description: {
+        bn: 'নরম লেদারের শোল্ডার ব্যাগ, চেইন লাগানো।',
+        en: 'A soft leather shoulder bag with a zip.',
+      },
+      price: 1250,
+      regularPrice: null,
+      category: LADIES_BAGS.key,
+      photo: 'shoes_bags/shoulder-bag.webp',
+      addedDaysAgo: 3,
+      option: sampleColours([
+        ['মেরুন', 'Maroon', '#7b1e2b'],
+        ['ধূসর', 'Grey', '#8a8d93'],
+      ]),
+    },
+    {
+      key: 'shoes-travel-bag',
+      name: { bn: 'ট্রাভেল ডাফেল ব্যাগ', en: 'Travel duffel bag' },
+      description: {
+        bn: 'বড় ট্রাভেল ব্যাগ, জুতা রাখার আলাদা জায়গা আছে।',
+        en: 'A roomy travel bag with a separate shoe pocket.',
+      },
+      price: 1650,
+      regularPrice: 1900,
+      category: BACKPACKS.key,
+      photo: 'shoes_bags/travel-bag.webp',
+      addedDaysAgo: 22,
+    },
+    {
+      key: 'shoes-leather-belt',
+      name: { bn: 'চামড়ার বেল্ট', en: 'Leather belt' },
+      description: {
+        bn: 'বোনা চামড়ার বেল্ট, মেটাল বাকল।',
+        en: 'A braided leather belt with a metal buckle.',
+      },
+      price: 650,
+      regularPrice: null,
+      category: WALLETS.key,
+      photo: 'shoes_bags/leather-belt.webp',
+      addedDaysAgo: 30,
+    },
+    {
+      key: 'shoes-ladies-flats',
+      name: { bn: 'প্রিন্টেড ফ্ল্যাট শু', en: 'Printed flats' },
+      description: {
+        bn: 'রঙিন প্রিন্টের ফ্ল্যাট শু, হালকা আর নরম।',
+        en: 'Colourful printed flats, light and soft.',
+      },
+      price: 950,
+      regularPrice: null,
+      category: WOMEN.key,
+      photo: 'shoes_bags/ladies-flats.webp',
+      addedDaysAgo: 10,
+      option: sampleSizes(WOMEN_SIZES),
+    },
+    {
+      key: 'shoes-slides',
+      name: { bn: 'আরামদায়ক স্লাইড', en: 'Comfy slides' },
+      description: {
+        bn: 'ঘরে-বাইরে পরার হালকা স্লাইড।',
+        en: 'Light slides for home and out.',
+      },
+      price: 550,
+      regularPrice: null,
+      category: SANDALS.key,
+      photo: 'shoes_bags/slides.webp',
+      addedDaysAgo: 35,
+      option: sampleSizes(WOMEN_SIZES),
+    },
+    {
+      key: 'shoes-tote-bag',
+      name: { bn: 'টোট ব্যাগ', en: 'Tote bag' },
+      description: {
+        bn: 'বড় টোট ব্যাগ, ল্যাপটপ আর বই দুটোই আঁটে।',
+        en: 'A large tote that fits a laptop and books.',
+      },
+      price: 1150,
+      regularPrice: null,
+      category: LADIES_BAGS.key,
+      photo: 'shoes_bags/tote-bag.webp',
+      addedDaysAgo: 28,
+    },
+    {
+      key: 'shoes-ladies-wallet',
+      name: { bn: 'লেডিস পার্স', en: 'Ladies wallet' },
+      description: {
+        bn: 'জিপার লাগানো লেডিস পার্স, ভেতরে কার্ড রাখার জায়গা।',
+        en: 'A zip-around ladies wallet with card slots.',
+      },
+      price: 850,
+      regularPrice: null,
+      category: WALLETS.key,
+      photo: 'shoes_bags/ladies-wallet.webp',
+      addedDaysAgo: 14,
+      option: sampleColours([
+        ['মেরুন', 'Maroon', '#6d1f36'],
+        ['বেইজ', 'Beige', '#d9c2a7'],
+      ]),
+    },
+    {
+      key: 'shoes-clutch',
+      name: { bn: 'পার্টি ক্লাচ', en: 'Party clutch' },
+      description: {
+        bn: 'পাথর বসানো পার্টি ক্লাচ, চেইন স্ট্র্যাপ।',
+        en: 'A stone-studded party clutch with a chain strap.',
+      },
+      price: 1250,
+      regularPrice: null,
+      category: LADIES_BAGS.key,
+      photo: 'shoes_bags/clutch.webp',
+      addedDaysAgo: 7,
+    },
+    {
+      key: 'shoes-flat-sandal',
+      name: { bn: 'ফ্ল্যাট স্যান্ডেল', en: 'Flat sandals' },
+      description: {
+        bn: 'বাকল লাগানো ফ্ল্যাট স্যান্ডেল, হালকা সোল।',
+        en: 'Buckled flat sandals with a light sole.',
+      },
+      price: 750,
+      regularPrice: null,
+      category: SANDALS.key,
+      photo: 'shoes_bags/flat-sandal.webp',
+      addedDaysAgo: 45,
+      option: sampleSizes(WOMEN_SIZES),
+      left: 3,
+    },
+    {
+      key: 'shoes-ladies-backpack',
+      name: { bn: 'লেডিস ব্যাকপ্যাক', en: 'Ladies backpack' },
+      description: {
+        bn: 'জিম আর ভার্সিটির জন্য হালকা ব্যাকপ্যাক।',
+        en: 'A light backpack for the gym and university.',
+      },
+      price: 1450,
+      regularPrice: null,
+      category: BACKPACKS.key,
+      photo: 'shoes_bags/ladies-backpack.webp',
+      addedDaysAgo: 40,
+      left: 0,
+    },
+  ],
+};

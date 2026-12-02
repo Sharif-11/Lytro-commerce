@@ -1,0 +1,308 @@
+import {
+  SAMPLE_OPTION_NAME,
+  sampleCategory,
+  samplePriced,
+  sampleSizes,
+  type SampleSet,
+} from '../sample-products';
+
+// Pharmacy: Fresh theme. Health and personal-care items only -- no prescription medicine, no drug name, no claim --
+// in Pexels photos (SOURCES.md).
+const DEVICES = sampleCategory(
+  'pharmacy-devices',
+  'হেলথ ডিভাইস',
+  'Health devices',
+  'pharmacy/bp-monitor.webp',
+);
+const MASKS = sampleCategory(
+  'pharmacy-masks',
+  'মাস্ক ও স্যানিটাইজার',
+  'Masks and sanitiser',
+  'pharmacy/surgical-mask.webp',
+);
+const FIRST_AID = sampleCategory(
+  'pharmacy-first-aid',
+  'ফার্স্ট এইড',
+  'First aid',
+  'pharmacy/bandage-strips.webp',
+);
+const VITAMINS = sampleCategory(
+  'pharmacy-vitamins',
+  'ভিটামিন ও সাপ্লিমেন্ট',
+  'Vitamins and supplements',
+  'pharmacy/fish-oil.webp',
+);
+const MOTHER_BABY = sampleCategory(
+  'pharmacy-mother-baby',
+  'মা ও শিশু',
+  'Mother and baby',
+  'pharmacy/feeding-bottle.webp',
+);
+const PERSONAL = sampleCategory(
+  'pharmacy-personal',
+  'পার্সোনাল কেয়ার',
+  'Personal care',
+  'pharmacy/toothbrush.webp',
+);
+
+export const PHARMACY_SET: SampleSet = {
+  key: 'pharmacy',
+  categories: [DEVICES, MASKS, FIRST_AID, VITAMINS, MOTHER_BABY, PERSONAL],
+  products: [
+    {
+      key: 'pharmacy-bp-monitor',
+      name: { bn: 'ডিজিটাল বিপি মেশিন', en: 'Digital BP monitor' },
+      description: {
+        bn: 'বাহুতে পরার ডিজিটাল বিপি মেশিন, বড় ডিসপ্লে। বাসায় নিজেই মাপুন।',
+        en: 'An upper-arm digital blood pressure monitor with a big display, for use at home.',
+      },
+      price: 2450,
+      regularPrice: 2850,
+      category: DEVICES.key,
+      photo: 'pharmacy/bp-monitor.webp',
+      addedDaysAgo: 3,
+    },
+    {
+      key: 'pharmacy-surgical-mask',
+      name: { bn: 'সার্জিক্যাল মাস্ক, ৫০ পিস', en: 'Surgical masks, 50 pieces' },
+      description: {
+        bn: '৩ লেয়ারের ডিসপোজেবল মাস্ক, কানে ইলাস্টিক।',
+        en: 'Three-layer disposable masks with ear loops.',
+      },
+      price: 220,
+      regularPrice: 280,
+      category: MASKS.key,
+      photo: 'pharmacy/surgical-mask.webp',
+      addedDaysAgo: 20,
+    },
+    {
+      key: 'pharmacy-thermometer',
+      name: { bn: 'ডিজিটাল থার্মোমিটার', en: 'Digital thermometer' },
+      description: {
+        bn: 'এক মিনিটে জ্বর মাপে, শেষ হলে বিপ দেয়।',
+        en: 'Takes a temperature in a minute and beeps when done.',
+      },
+      price: 220,
+      regularPrice: null,
+      category: FIRST_AID.key,
+      photo: 'pharmacy/thermometer.webp',
+      addedDaysAgo: 0,
+    },
+    {
+      key: 'pharmacy-baby-diaper',
+      name: { bn: 'বেবি ডায়াপার', en: 'Baby diapers' },
+      description: {
+        bn: 'নরম প্যান্ট ডায়াপার, প্যাকে ৪০টি। বাচ্চার ওজন দেখে সাইজ বেছে নিন।',
+        en: "Soft pant diapers, 40 to a pack. Pick the size by your baby's weight.",
+      },
+      price: 1150,
+      regularPrice: 1290,
+      category: MOTHER_BABY.key,
+      photo: 'pharmacy/baby-diaper.webp',
+      addedDaysAgo: 5,
+      option: sampleSizes(['S', 'M', 'L', 'XL'], { XL: 0 }),
+    },
+    {
+      key: 'pharmacy-pulse-oximeter',
+      name: { bn: 'পালস অক্সিমিটার', en: 'Pulse oximeter' },
+      description: {
+        bn: 'আঙুলে লাগিয়ে অক্সিজেন আর পালস দেখায়।',
+        en: 'Clips on a finger and shows oxygen and pulse.',
+      },
+      price: 1250,
+      regularPrice: 1500,
+      category: DEVICES.key,
+      photo: 'pharmacy/pulse-oximeter.webp',
+      addedDaysAgo: 8,
+    },
+    {
+      key: 'pharmacy-multivitamin',
+      name: { bn: 'মাল্টিভিটামিন, ৩০টি', en: 'Multivitamin, 30 tablets' },
+      description: {
+        bn: '৩০টি ট্যাবলেটের কৌটা।',
+        en: 'A tub of 30 tablets.',
+      },
+      price: 450,
+      regularPrice: 520,
+      category: VITAMINS.key,
+      photo: 'pharmacy/multivitamin.webp',
+      addedDaysAgo: 12,
+    },
+    {
+      key: 'pharmacy-hand-sanitizer',
+      name: { bn: 'হ্যান্ড স্যানিটাইজার', en: 'Hand sanitiser' },
+      description: {
+        bn: 'জেল স্যানিটাইজার, ব্যাগে রাখার মতো বোতলও আছে।',
+        en: 'A gel sanitiser, in a handbag-size bottle too.',
+      },
+      price: 120,
+      regularPrice: null,
+      category: MASKS.key,
+      photo: 'pharmacy/hand-sanitizer.webp',
+      addedDaysAgo: 15,
+      option: samplePriced(SAMPLE_OPTION_NAME.volume, [
+        ['১০০ মিলি', '100 ml', 120],
+        ['২৫০ মিলি', '250 ml', 220],
+        ['৫০০ মিলি', '500 ml', 380],
+      ]),
+    },
+    {
+      key: 'pharmacy-bandage-strips',
+      name: { bn: 'ব্যান্ডেজ স্ট্রিপ, ১০০ পিস', en: 'Bandage strips, 100 pieces' },
+      description: {
+        bn: 'নানা রঙের ব্যান্ডেজ স্ট্রিপ, ঘরে আর ব্যাগে রাখুন।',
+        en: 'Colourful bandage strips to keep at home and in a bag.',
+      },
+      price: 180,
+      regularPrice: null,
+      category: FIRST_AID.key,
+      photo: 'pharmacy/bandage-strips.webp',
+      addedDaysAgo: 18,
+    },
+    {
+      key: 'pharmacy-toothbrush',
+      name: { bn: 'সফট টুথব্রাশ, ৪টির প্যাক', en: 'Soft toothbrushes, pack of 4' },
+      description: {
+        bn: 'নরম ব্রিসলের টুথব্রাশ, পরিবারের সবার জন্য।',
+        en: 'Soft-bristle toothbrushes for the whole family.',
+      },
+      price: 180,
+      regularPrice: 220,
+      category: PERSONAL.key,
+      photo: 'pharmacy/toothbrush.webp',
+      addedDaysAgo: 2,
+    },
+    {
+      key: 'pharmacy-weighing-scale',
+      name: { bn: 'ওজন মাপার মেশিন', en: 'Weighing scale' },
+      description: {
+        bn: 'বাথরুমে রাখার ওজন মাপার মেশিন, ১৩০ কেজি পর্যন্ত।',
+        en: 'A bathroom scale that weighs up to 130 kg.',
+      },
+      price: 1350,
+      regularPrice: null,
+      category: DEVICES.key,
+      photo: 'pharmacy/weighing-scale.webp',
+      addedDaysAgo: 10,
+    },
+    {
+      key: 'pharmacy-fish-oil',
+      name: { bn: 'ফিশ অয়েল ক্যাপসুল, ৬০টি', en: 'Fish oil capsules, 60' },
+      description: {
+        bn: '৬০টি সফটজেল ক্যাপসুলের কৌটা।',
+        en: 'A tub of 60 softgel capsules.',
+      },
+      price: 650,
+      regularPrice: null,
+      category: VITAMINS.key,
+      photo: 'pharmacy/fish-oil.webp',
+      addedDaysAgo: 22,
+    },
+    {
+      key: 'pharmacy-kn95-mask',
+      name: { bn: 'KN95 মাস্ক, ১০ পিস', en: 'KN95 masks, 10 pieces' },
+      description: {
+        bn: '৫ লেয়ারের KN95 মাস্ক, নাকের উপর ক্লিপ।',
+        en: 'Five-layer KN95 masks with a nose clip.',
+      },
+      price: 350,
+      regularPrice: null,
+      category: MASKS.key,
+      photo: 'pharmacy/kn95-mask.webp',
+      addedDaysAgo: 25,
+    },
+    {
+      key: 'pharmacy-feeding-bottle',
+      name: { bn: 'ফিডার বোতল, ২৫০ মিলি', en: 'Feeding bottle, 250 ml' },
+      description: {
+        bn: 'নরম নিপলের ফিডার, দাগ কাটা মাপ।',
+        en: 'A feeding bottle with a soft teat and measure marks.',
+      },
+      price: 450,
+      regularPrice: null,
+      category: MOTHER_BABY.key,
+      photo: 'pharmacy/feeding-bottle.webp',
+      addedDaysAgo: 28,
+    },
+    {
+      key: 'pharmacy-bandage',
+      name: { bn: 'ক্রেপ ব্যান্ডেজ ও গজ', en: 'Crepe bandage and gauze' },
+      description: {
+        bn: 'ক্রেপ ব্যান্ডেজ রোল আর গজ, ফার্স্ট এইড বক্সের জন্য।',
+        en: 'A crepe bandage roll and gauze for a first-aid box.',
+      },
+      price: 150,
+      regularPrice: null,
+      category: FIRST_AID.key,
+      photo: 'pharmacy/bandage.webp',
+      addedDaysAgo: 30,
+    },
+    {
+      key: 'pharmacy-cotton-buds',
+      name: { bn: 'কটন বাড, ২০০ পিস', en: 'Cotton buds, 200 pieces' },
+      description: {
+        bn: 'নরম তুলার কটন বাড।',
+        en: 'Soft cotton buds.',
+      },
+      price: 90,
+      regularPrice: null,
+      category: PERSONAL.key,
+      photo: 'pharmacy/cotton-buds.webp',
+      addedDaysAgo: 35,
+    },
+    {
+      key: 'pharmacy-vitamin-c',
+      name: { bn: 'ভিটামিন সি চুয়েবল ট্যাবলেট', en: 'Vitamin C chewable tablets' },
+      description: {
+        bn: 'কমলার স্বাদের চুয়েবল ট্যাবলেট, ৩০টির কৌটা।',
+        en: 'Orange-flavoured chewable tablets, a tub of 30.',
+      },
+      price: 250,
+      regularPrice: null,
+      category: VITAMINS.key,
+      photo: 'pharmacy/vitamin-c.webp',
+      addedDaysAgo: 6,
+    },
+    {
+      key: 'pharmacy-sanitary-pad',
+      name: { bn: 'স্যানিটারি ন্যাপকিন, ১০টি', en: 'Sanitary napkins, 10' },
+      description: {
+        bn: 'নরম আর আরামদায়ক স্যানিটারি ন্যাপকিন।',
+        en: 'Soft, comfortable sanitary napkins.',
+      },
+      price: 150,
+      regularPrice: null,
+      category: MOTHER_BABY.key,
+      photo: 'pharmacy/sanitary-pad.webp',
+      addedDaysAgo: 14,
+    },
+    {
+      key: 'pharmacy-stethoscope',
+      name: { bn: 'স্টেথোস্কোপ', en: 'Stethoscope' },
+      description: {
+        bn: 'ডুয়াল হেড স্টেথোস্কোপ।',
+        en: 'A dual-head stethoscope.',
+      },
+      price: 1150,
+      regularPrice: null,
+      category: DEVICES.key,
+      photo: 'pharmacy/stethoscope.webp',
+      addedDaysAgo: 40,
+      left: 2,
+    },
+    {
+      key: 'pharmacy-hand-wash',
+      name: { bn: 'হারবাল সাবান, ২টির সেট', en: 'Herbal soap, set of 2' },
+      description: {
+        bn: 'হাতে বানানো হারবাল সাবান।',
+        en: 'Handmade herbal soap.',
+      },
+      price: 180,
+      regularPrice: null,
+      category: PERSONAL.key,
+      photo: 'pharmacy/hand-wash.webp',
+      addedDaysAgo: 45,
+      left: 0,
+    },
+  ],
+};
