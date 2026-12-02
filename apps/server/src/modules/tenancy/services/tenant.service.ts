@@ -90,11 +90,15 @@ export class TenantService {
   /**
    * OPERATOR-CREATED-SHOPS-PLAN CS-1, CS-2: a shop Lytro makes for a seller, in the caller's transaction: the Trial
    * plan's snapshot until the caller puts it on its own plan, the owner row, and no message to anyone (Lytro pitches it
-   * itself; the shop-ready SMS is sign-up's).
+   * itself; the shop-ready SMS is sign-up's). CS-13: without the seller's phone, the shop has no owner identity and its
+   * owner row no phone until the hand-over gives them one.
    */
   async createShopForSeller(
     tx: Transaction,
-    request: Omit<TrialShopRequest, 'dashboardUrl'>,
+    request: Omit<TrialShopRequest, 'dashboardUrl' | 'identityId' | 'ownerPhone'> & {
+      identityId: string | null;
+      ownerPhone: string | null;
+    },
   ): Promise<string> {
     const plan = await this.store.findTrialPlan(tx);
     if (!plan) throw new Error('the Trial plan is not seeded');
