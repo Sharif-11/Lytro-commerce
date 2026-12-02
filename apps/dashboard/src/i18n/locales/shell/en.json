@@ -220,5 +220,11 @@
   "csSetupWho": "Lytro setup mode · {{name}}",
   "csSetupLeft": "Ends when the seller first signs in · {{hours}} h {{minutes}} min left",
   "csSetupLeave": "Leave",
+  "csEndedT": "Setup session ended",
+  "csEndedB": "This setup session’s {{hours}} hours are up, so nothing more can be saved. What you typed is still on screen but wasn’t saved. Tap “Set up the shop” in the console again.",
+  "csEndedOk": "OK",
+  "csEndedConsole": "Go to the console",
+  "csSellerInT": "The seller signed in: the shop is theirs now",
+  "csSellerInB": "{{shop}}’s owner signed in for the first time, so setup mode has ended. Anything not saved can’t be saved now.",
   "csLockedTitle": "Only the shop’s owner can add this"
 }
