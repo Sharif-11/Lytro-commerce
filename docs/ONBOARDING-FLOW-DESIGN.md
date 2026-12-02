@@ -520,7 +520,7 @@ letter) and a gear as its icon (TEN-17). The phone shows the name cut short, e.g
 (Expo) isn't released; when it is, this step points to the store instead.
 
 This replaces the owner's 2026-11-26 choice of a box only. The install row (TENANT-DASHBOARD-DESIGN §7.1a) stays on Home
-and in the sheet after the first product. On the first landing reached through this step it is hidden (case J).
+and in the sheet after the first product. The first landing no longer has it at all (§7.9).
 
 - **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-app-done` and `#oe-app-*`.
 - **PNGs:** 01 to 13 in Desktop/Lytro screenshots/welcome-app/, at 390×844 in Bangla. 13 is a computer at 1280×800.
@@ -553,7 +553,7 @@ and in the sheet after the first product. On the first landing reached through t
 | **G** | Already installed and opened from its icon | **Skipped.** | — |
 | **H** | **পরে করব** on the logo step | Goes to the install step where it shows, else the product form, which is today's target. With no logo, the icon is the shop's letter with the gear. | — |
 | **I** | The shop preview fails or takes over 10 seconds (§7.6) | Goes to the install step where it shows, else the product form. | — |
-| **J** | The product form reached from the install step | Its install row is hidden on that landing, whatever was chosen. Home's row and the after-first-product sheet stay as built, until installed or closed. | — |
+| **J** | The product form reached from the install step | **Moot since §7.9:** the first landing has no link card and no install row, wherever it is reached from. Home's row and the after-first-product sheet stay as built, until installed or closed. | — |
 | **K** | Right after the app is on the phone: A's Install, or B's or D's করেছি | **অ্যাপ ইনস্টল হয়েছে ✓** · **অর্ডার এলেই ফোনে জানুন** · "নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।" · a sample notification, worded as the server words it today (**নতুন অর্ডার 261203-0001** · রুমানা আক্তার · ৳1,850 · স্টোরফ্রন্ট) · "পরের ধাপে ফোন জানতে চাইবে, Allow চাপবেন।" · **চালু করুন** / **পরে করব**. চালু করুন asks the browser and subscribes this device (lib/push.ts, NTF-02). The answer leads to K-on or K-blocked. পরে করব → the product form. | 04 |
 | **K-on** | Allowed | **নোটিফিকেশন চালু হয়েছে ✓** · **অর্ডার এলেই ফোনে জানবেন** · "নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।" · the sample · bar: **সব রেডি।** আর একটা ছোট ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (to §7.8; without a support number: এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →**) | 05 |
 | **K-blocked** | Blocked or "Don't allow", now or before | **নোটিফিকেশন বন্ধ রইল** · **অর্ডার দেখতে অ্যাপ খুলবেন** · "নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।" · note: "পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন" (that page already explains the browser's own setting) · **এগিয়ে যান →** (without a support number: **প্রোডাক্ট যোগ করুন →**) | 06 |
@@ -601,7 +601,7 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
   - the route `/$shop/welcome/app` and its view, using `installWayOf` and the `appinstalled` event;
   - K by `lib/push.ts` (its states: `unset`/`unsupported` → K-none, `blocked` → K-blocked, `on` → skip);
   - step 3's bar and the logo step's পরে করব choose the next step by the same rule;
-  - the first landing's install row hidden when reached from the step;
+  - the first landing as §7.9 has it (no link card, no install row);
   - the iPhone's one-time K in the home-screen app;
   - the hand-off page (`/hand-off`), which POSTs the token and then opens the step.
 - **Server:**
@@ -681,3 +681,61 @@ tour, after the install step (§7.7) and before the product form, on every path 
   set, else the product form".
 - **The contact card:** a `Blob` of `text/vcard;charset=utf-8`, opened as a download named `Lytro-support.vcf`.
 - **Tests:** `welcome.spec.ts` for each case above, and its compare pairs beside the sketch. No server change.
+
+### 7.9 The first landing: the add-product tutorial, not the link (the owner, 2026-12-03; sketch, not built)
+
+The owner, 2026-12-03: "in product add screen the shop link and app install is redundant, remove instead give the
+tutorial". After the tour the seller has already seen the shop, its link and the app, so the first landing repeats them.
+
+- **Sketch:** `docs/brand/lytro-dashboard.html`, screen `oe-first`, redrawn from the built form.
+- **PNG:** 18-first-landing.png in Desktop/Lytro screenshots/welcome-app/, at the sketch's own phone frame (374×784),
+  in Bangla.
+- **Removed:** the shop's link card on the first landing (`products/new?first=1`), that is the address, কপি,
+  শপটা দেখুন and the install row inside it.
+- **In its place:** right under the title, part 3's tutorial row: "ভিডিও দেখুন: কীভাবে প্রোডাক্ট যোগ করবেন · পর্ব ৩ ·
+  ৩:১২ · আর দেখাবেন না". It is the same row every new product shows (§7.49). Production has 03-add-product published,
+  192 seconds.
+
+**Every case, and my reading**
+
+- **Every first landing,** tour or not: after the tour, a shop without samples, an operator-created shop's landing. The
+  first landing is now the add form as any visit shows it.
+- **No tutorial published,** or the seller chose আর দেখাবেন না: the form sits right under the title.
+- **Home is unchanged:** its link card, কপি, শপটা দেখুন and install row stay. So does the install push in the sheet
+  after the first product (`oe-saved`).
+- **Case J of §7.7 is moot:** there is no install row on the first landing to hide. The `?first=2` idea is dropped.
+  `?first=1` is still accepted and still drops from the address, so older links keep working.
+
+### 7.10 Opening the add form removes the sample products (the owner, 2026-12-03; not built)
+
+The owner, 2026-12-03: "When anyone land on product add screen all samples are deleted automatically". Today the
+samples stay until someone taps **স্যাম্পল প্রোডাক্ট সরান** on Home's or Products' samples card. That card calls
+`DELETE /samples`: `SamplePreviews.remove`, and the shop's samples go from Shown to Removed.
+
+Nothing on the form changes, so there is no new screen.
+
+**Every case, and my reading**
+
+- **When:** whenever `products/new` opens, on the first landing or any later visit, for someone who may manage products
+  (`products:manage`), while the shop still shows its samples (`sampleProducts` true). It calls the same
+  `DELETE /samples` once, silently, with no question sheet. Removing takes them for good, as the card does today.
+- **Never in the way:** the form opens at once and never waits for the call. A call that fails is not retried on that
+  visit; the next visit to the form tries again. Nothing is said to the seller either way.
+- **Not in setup mode:** an operator building a shop in the console's setup mode (#459) never removes them. The seller
+  gets the shop with its samples at hand-over.
+- **Not for a viewer without `products:manage`:** the server would refuse, so the dashboard doesn't call.
+- **After removal:**
+  - the seller's own shop preview shows no samples; it stays empty until the first product, as expected;
+  - Home's and Products' samples card goes, since `/me` says the samples are removed;
+  - **Back from the form into the tour:** the tour's steps belong to a shop that still shows samples. My reading: once
+    removed, any tour step sends its owner **Home**. Today the gate sends to the product form, which would bounce Back
+    straight forward again; Home is the clean way out. Set-up sends only a shop that shows samples into the tour, so
+    this changes nothing else.
+- **The samples card stays** for shops that haven't opened the add form yet, unchanged.
+- **Tests (dashboard):**
+  - landing on the add form with samples shown calls `DELETE /samples` once, and Home's card is then gone;
+  - no call in setup mode;
+  - no call for a viewer without `products:manage`;
+  - no call when the samples are already removed;
+  - Back into a tour step after removal lands Home.
+  The server route is already covered (`sample-products.e2e.spec.ts`).
