@@ -467,6 +467,9 @@ function ProductPage({
       });
     } else setTypeChange(null);
     setForm((current) => ({ ...current, settings }));
+    // The type's first defaults are where a new product starts, not something the seller changed: leaving at once asks
+    // nothing (batch 4: the start, untracked, can differ from what the shop's type brings).
+    if (!before) setSaved((current) => ({ ...current, settings }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaults.data, product]);
 
