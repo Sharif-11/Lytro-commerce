@@ -6,15 +6,15 @@ import {
   PaymentPolicy,
   ProductKind,
   SampleProductsState,
-  StockState,
   StockTracking,
   StockUnit,
+  sampleLineAttributes,
   sampleOfVariant,
   samplePhotoUrl,
   sampleProductId,
   sampleSetKeyFor,
   sampleSetOf,
-  sampleVariantId,
+  sampleVariantOf,
   type Language,
   type SamplePreviewLink,
   type SampleSet,
@@ -103,8 +103,9 @@ export class SamplePreviews {
   }
 
   /**
-   * The set's products a cart names, as pricing reads a variant: on sale, in stock, cash on delivery, weighing nothing
-   * and going wherever the shop delivers, under their name in the shopper's language.
+   * The set's variants a cart names, as pricing reads a variant: on sale, at their choice's price, untracked (so one out
+   * of stock is ordered as any product's is), cash on delivery, weighing nothing and going wherever the shop delivers,
+   * under their name and choice in the shopper's language.
    */
   orderable(
     set: SampleSet,
@@ -113,29 +114,30 @@ export class SamplePreviews {
   ): Map<string, OrderableVariant> {
     const variants = new Map<string, OrderableVariant>();
     for (const line of lines) {
-      const sample = sampleOfVariant(set, line.variantId);
-      if (sample === null) continue;
+      const found = sampleVariantOf(set, line.variantId);
+      if (found === null) continue;
+      const { sample, variant } = found;
       variants.set(line.variantId, {
         productId: sampleProductId(sample.key),
         productName: sample.name[language],
-        variantId: sampleVariantId(sample.key),
+        variantId: variant.id,
         sku: null,
         active: true,
         archived: false,
-        stockState: StockState.In,
+        stockState: variant.stockState,
         stockUnit: StockUnit.Piece,
         stockTracking: StockTracking.NotTracked,
         kind: ProductKind.Standard,
         taxClass: null,
         modifierGroups: [],
         packAmount: null,
-        price: sample.price.toFixed(2),
+        price: variant.price.toFixed(2),
         weightKg: null,
         deliveryCharge: null,
         deliveryMode: DeliveryMode.Default,
         paymentPolicy: PaymentPolicy.None,
         advanceAmount: null,
-        attributes: [],
+        attributes: sampleLineAttributes(sample, variant, language),
         captured: [],
         deliveryZoneIds: [],
         thumbnail: { mediaId: '', url: samplePhotoUrl(sample.photo) },
@@ -168,18 +170,19 @@ export class SamplePreviews {
     const now = this.clock();
     const trackingId = newTrackingId();
     const items = lines.flatMap((line) => {
-      const sample = sampleOfVariant(set, line.variantId);
+      const found = sampleVariantOf(set, line.variantId);
       const priced = estimate.lines.find((each) => each.variantId === line.variantId);
-      if (sample === null || !priced?.itemTotal) return [];
+      if (found === null || !priced?.itemTotal) return [];
+      const { sample, variant } = found;
       return [
         {
-          variantId: sampleVariantId(sample.key),
+          variantId: variant.id,
           productName: sample.name[language],
-          attributes: [],
+          attributes: sampleLineAttributes(sample, variant, language),
           thumbnail: samplePhotoUrl(sample.photo),
           quantity: line.quantity.toFixed(3),
           stockUnit: StockUnit.Piece,
-          unitPrice: sample.price.toFixed(2),
+          unitPrice: variant.price.toFixed(2),
           itemTotal: priced.itemTotal,
           modifiers: [],
         },

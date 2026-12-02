@@ -211,7 +211,7 @@ describe("the storefront's service worker (CCH-10, Slice 12c)", () => {
     };
     await visit('https://megh.lytro.app/', { 'x-lytro-preview': '1' });
     await visit(
-      'https://megh.lytro.app/samples/clothing/01.jpg',
+      'https://megh.lytro.app/samples/clothing/georgette-abaya.webp',
       { 'x-lytro-preview': '1' },
       'image',
     );

@@ -1,11 +1,15 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  MIXED_SAMPLE_SET,
   SAMPLE_PREVIEW_SHOWN,
+  SAMPLE_SETS,
   sampleCategoryId,
   sampleProductId,
+  sampleSetKeyFor,
   sampleVariantId,
   startingDesign,
+  startingTheme,
   StorefrontThemeKey,
 } from '@lytronix/validators';
 import { StockUnit } from '@lytronix/validators/enums';
@@ -28,11 +32,23 @@ const EDGE = 'cloudflare-cdn-cache-control';
 const MOCK = `http://127.0.0.1:${String(MOCK_PORT)}`;
 const OPEN = `/preview/shop?t=${GOOD_SAMPLE_LINK}`;
 const HOODIE = sampleProductId('clothing-kids-hoodie');
+/** The hoodie has sizes: a cart and an order name one of them. */
+const HOODIE_VARIANT = sampleVariantId('clothing-kids-hoodie', '4-5-years');
 const PANJABI_SAMPLES = sampleCategoryId('clothing-panjabi');
-const THEME: Record<string, StorefrontThemeKey> = {
-  clothing: StorefrontThemeKey.Studio,
-  cosmetics: StorefrontThemeKey.Soft,
-};
+/** Every shop type the platform offers (control.business_type_presets), "other" among them. */
+const SHOP_TYPES = [
+  'clothing',
+  'shoes_bags',
+  'cosmetics',
+  'electronics',
+  'mobiles_gadgets',
+  'grocery',
+  'food_bakery',
+  'books_stationery',
+  'pharmacy',
+  'home_decor',
+  'other',
+];
 
 /** The page a shop that has never saved its own starts on (SB-11), as the server sends it. */
 function starting(theme: StorefrontThemeKey): PublicStorefrontDesign {
@@ -47,7 +63,10 @@ function starting(theme: StorefrontThemeKey): PublicStorefrontDesign {
   };
 }
 
-/** A shop made today: no product or category of its own yet, its type's starting page, and the samples it shows. */
+/**
+ * A shop made today: no product or category of its own yet, the starting page of the type whose set it shows (a set is
+ * named for its type; the mixed set starts on Bold, as a skipped type does), and the samples it shows.
+ */
 function newShop(samples: string | null, extra: Partial<ShopFixture> = {}) {
   return (language: Language): Partial<ShopFixture> => {
     const base = meghShop(language);
@@ -56,16 +75,16 @@ function newShop(samples: string | null, extra: Partial<ShopFixture> = {}) {
       categories: [],
       samples,
       ...extra,
-      info: { ...base.info, design: starting(THEME[samples ?? ''] ?? StorefrontThemeKey.Bold) },
+      info: { ...base.info, design: starting(startingTheme(samples)) },
     };
   };
 }
 
 const hoodieLine = (): CartLine => ({
-  variantId: sampleVariantId('clothing-kids-hoodie'),
+  variantId: HOODIE_VARIANT,
   productSlug: HOODIE,
   name: 'Kids hoodie',
-  choice: '',
+  choice: '4-5 years',
   price: '890.00',
   image: null,
   quantity: 1,
@@ -127,20 +146,19 @@ test.describe("the seller's preview with the sample products", () => {
     expect(product?.headers()[EDGE]).toBeUndefined();
     expect(product?.headers()['x-lytro-preview']).toBe('1');
     await expect(page.locator('h1').first()).toHaveText('বাচ্চাদের হুডি');
-    await expect(page.locator('img[src="/samples/clothing/06.jpg"]').first()).toBeVisible();
+    await expect(
+      page.locator('img[src="/samples/clothing/kids-hoodie.webp"]').first(),
+    ).toBeVisible();
     // Its delivery charge, asked of the storefront by the page, is the seller's alone too.
-    const estimate = await page.evaluate(
-      async (path) => {
-        const answer = await fetch(path);
-        return {
-          status: answer.status,
-          edge: answer.headers.get('cloudflare-cdn-cache-control'),
-          cache: answer.headers.get('cache-control'),
-          body: await answer.text(),
-        };
-      },
-      `/api/estimate?p=${HOODIE}&v=${sampleVariantId('clothing-kids-hoodie')}&q=1`,
-    );
+    const estimate = await page.evaluate(async (path) => {
+      const answer = await fetch(path);
+      return {
+        status: answer.status,
+        edge: answer.headers.get('cloudflare-cdn-cache-control'),
+        cache: answer.headers.get('cache-control'),
+        body: await answer.text(),
+      };
+    }, `/api/estimate?p=${HOODIE}&v=${HOODIE_VARIANT}&q=1`);
     expect(estimate.status).toBe(200);
     expect(estimate.edge).toBeNull();
     expect(estimate.cache).toBe('private, no-store');
@@ -247,7 +265,7 @@ test.describe("the seller's preview with the sample products", () => {
     const cosmetics = await openShop(page, newShop('cosmetics'));
     await openPreview(page, cosmetics);
     await expect(page.getByText('Night cream').first()).toBeVisible();
-    await expect(page.getByText('Golden bracelet').first()).toBeVisible();
+    await expect(page.getByText('Golden jhumka earrings').first()).toBeVisible();
     expect(await page.content()).not.toContain('Kids hoodie');
 
     const removed = await openShop(page, newShop(null));
@@ -257,6 +275,42 @@ test.describe("the seller's preview with the sample products", () => {
     await expect(page.locator('.sb-em-hero')).toBeVisible();
     expect(await page.content()).not.toContain('/samples/');
   });
+
+  // The owner, 2026-12-02: "must be looked like a real full shop" -- every type its own set, in the theme it starts on.
+  for (const type of SHOP_TYPES) {
+    test(`a ${type} shop's preview draws its own set, in its type's starting theme`, async ({
+      page,
+    }) => {
+      const key = sampleSetKeyFor(type);
+      const set = SAMPLE_SETS[key];
+      if (set === undefined) throw new Error(`no set for ${type}`);
+      expect(key === MIXED_SAMPLE_SET).toBe(type === 'other');
+      const shop = await openShop(page, newShop(key));
+      await openPreview(page, shop);
+      await expect(page.locator('.sfb[data-theme]').first()).toHaveAttribute(
+        'data-theme',
+        startingTheme(type),
+      );
+      // Its first product and every one of its categories are on the home, every photo the set's own and drawn.
+      await expect(page.getByText(set.products[0]?.name.en ?? '-').first()).toBeVisible();
+      for (const category of set.categories) {
+        const link = page.locator(`a[href$="/c/${sampleCategoryId(category.key)}"]`).first();
+        await expect(link, category.key).toBeAttached();
+      }
+      const own = new Set(set.products.map((product) => `/samples/${product.photo}`));
+      for (const category of set.categories) own.add(`/samples/${category.photo}`);
+      const photos = await page
+        .locator('img[src^="/samples/"]')
+        .evaluateAll((images) => images.map((image) => image.getAttribute('src') ?? ''));
+      expect(photos.length).toBeGreaterThanOrEqual(8);
+      for (const photo of photos) expect(own.has(photo), photo).toBe(true);
+      const first = page.locator('img[src^="/samples/"]').first();
+      await first.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => first.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+    });
+  }
 
   test('a sample ordered on its page ends on the normal order-placed screen, and nothing is saved', async ({
     page,
@@ -339,7 +393,7 @@ test.describe("the seller's preview with the sample products", () => {
         }),
       });
       return answer.status;
-    }, sampleVariantId('clothing-kids-hoodie'));
+    }, HOODIE_VARIANT);
     expect(told).toBe(204);
     const sent = await shop.sent();
     expect(sent.metaEvents).toEqual([]);

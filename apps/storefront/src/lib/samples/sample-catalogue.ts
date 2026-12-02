@@ -1,23 +1,30 @@
 import {
+  AttributeDataType,
   ItemCondition,
   PaymentPolicy,
   PUBLIC_PAGE_SIZE,
   PublicProductSort,
   StockState,
   StockUnit,
-  discountPercent,
   sampleCategoryId,
+  sampleChoiceId,
   sampleOfProduct,
+  sampleOptionId,
   samplePhotoUrl,
   sampleProductId,
-  sampleVariantId,
+  sampleSaving,
+  sampleStock,
+  sampleVariants,
   type SampleProduct,
   type SampleSet,
+  type SampleVariant,
 } from '@lytronix/validators';
 import type {
   ImageView,
   Language,
+  OptionValue,
   ProductCard,
+  ProductOption,
   ProductPage,
   ProductQuery,
   PublicCategory,
@@ -44,11 +51,50 @@ function photoView(photo: string): ImageView {
   return { id: `sample:${photo}`, urls: { main: url, thumbnail: url } };
 }
 
-const regularOf = (sample: SampleProduct): string | null =>
-  sample.regularPrice === null ? null : moneyOf(sample.regularPrice);
+const regularOf = (variant: SampleVariant): string | null =>
+  variant.regularPrice === null ? null : moneyOf(variant.regularPrice);
 
-const discountOf = (sample: SampleProduct): number =>
-  discountPercent(moneyOf(sample.price), regularOf(sample));
+/** A sample's prices as a list reads a product's: its cheapest variant's, its dearest, and its best saving. */
+function pricesOf(sample: SampleProduct) {
+  const variants = sampleVariants(sample);
+  const cheapest = variants.reduce((low, each) => (each.price < low.price ? each : low));
+  return {
+    min: moneyOf(cheapest.price),
+    max: moneyOf(Math.max(...variants.map((variant) => variant.price))),
+    regular: regularOf(cheapest),
+    saving: Math.max(...variants.map(sampleSaving)),
+  };
+}
+
+const discountOf = (sample: SampleProduct): number => pricesOf(sample).saving;
+
+/** The few left a card shows ("Only N left") while the sample is low; null otherwise. */
+const leftOf = (sample: SampleProduct): number | null =>
+  sample.left !== undefined && sample.left > 0 ? sample.left : null;
+
+/** Its choices as a page offers them, in the shopper's language: a colour as a swatch, a size or a pack as a button. */
+function valuesOf(sample: SampleProduct, language: Language): OptionValue[] {
+  return (sample.option?.choices ?? []).map((choice) => ({
+    id: sampleChoiceId(sample.key, choice.key),
+    value: choice.name[language],
+    swatchColor: choice.color ?? null,
+    swatchImage: null,
+  }));
+}
+
+function optionsOf(sample: SampleProduct, language: Language): ProductOption[] {
+  if (sample.option === undefined || sample.option.choices.length === 0) return [];
+  return [
+    {
+      attributeId: sampleOptionId(sample.key),
+      name: sample.option.name[language],
+      dataType: AttributeDataType.EnumSingle,
+      unitKind: null,
+      values: valuesOf(sample, language),
+      designs: false,
+    },
+  ];
+}
 
 /** When a sample counts as added: its days ago, a minute apart in the set's order, so "newest" keeps that order. */
 function addedAt(set: SampleSet, sample: SampleProduct, now: number): string {
@@ -63,28 +109,28 @@ export function sampleCard(
   language: Language,
   now: number,
 ): ProductCard {
-  const price = moneyOf(sample.price);
+  const prices = pricesOf(sample);
   return {
     id: sampleProductId(sample.key),
     designId: null,
     slug: sampleProductId(sample.key),
     name: sample.name[language],
-    minPrice: price,
-    maxPrice: price,
-    stockState: StockState.In,
+    minPrice: prices.min,
+    maxPrice: prices.max,
+    stockState: sampleStock(sample),
     image: photoView(sample.photo),
     createdAt: addedAt(set, sample, now),
-    swatches: [],
+    swatches: valuesOf(sample, language).filter((value) => value.swatchColor !== null),
     hasVideo: false,
-    minRegularPrice: regularOf(sample),
-    bestDiscount: discountOf(sample),
-    left: null,
+    minRegularPrice: prices.regular,
+    bestDiscount: prices.saving,
+    left: leftOf(sample),
     ordered: 0,
     bestSeller: false,
   };
 }
 
-/** A sample's own page, one variant, cash on delivery, going wherever the shop delivers. */
+/** A sample's own page, each of its choices a variant, cash on delivery, going wherever the shop delivers. */
 export function sampleProduct(
   set: SampleSet,
   productId: string,
@@ -92,8 +138,7 @@ export function sampleProduct(
 ): PublicProduct | null {
   const sample = sampleOfProduct(set, productId);
   if (sample === null) return null;
-  const price = moneyOf(sample.price);
-  const regular = regularOf(sample);
+  const prices = pricesOf(sample);
   const photo = photoView(sample.photo);
   const category = sampleCategoryId(sample.category);
   return {
@@ -101,11 +146,11 @@ export function sampleProduct(
     slug: sampleProductId(sample.key),
     name: sample.name[language],
     description: sample.description[language],
-    minPrice: price,
-    maxPrice: price,
-    minRegularPrice: regular,
-    bestDiscount: discountOf(sample),
-    stockState: StockState.In,
+    minPrice: prices.min,
+    maxPrice: prices.max,
+    minRegularPrice: prices.regular,
+    bestDiscount: prices.saving,
+    stockState: sampleStock(sample),
     stockUnit: StockUnit.Piece,
     sharedStock: false,
     condition: ItemCondition.New,
@@ -114,18 +159,17 @@ export function sampleProduct(
     images: [{ ...photo, width: null, height: null, designId: null }],
     video: null,
     cover: photo,
-    options: [],
+    options: optionsOf(sample, language),
     attributes: [],
-    variants: [
-      {
-        id: sampleVariantId(sample.key),
-        optionIds: [],
-        price,
-        regularPrice: regular,
-        stockState: StockState.In,
-        available: true,
-      },
-    ],
+    // INV-25 (OB-17): every variant can be ordered, as any product's; its stock state says what is in stock.
+    variants: sampleVariants(sample).map((variant) => ({
+      id: variant.id,
+      optionIds: variant.choice === null ? [] : [sampleChoiceId(sample.key, variant.choice.key)],
+      price: moneyOf(variant.price),
+      regularPrice: regularOf(variant),
+      stockState: variant.stockState,
+      available: true,
+    })),
     sizeChart: null,
     paymentPolicy: PaymentPolicy.None,
     advanceAmount: null,
@@ -198,7 +242,7 @@ export function withSampleFacts(info: PublicShop, set: SampleSet | null): Public
   };
 }
 
-/** The set's samples a list asks for, in its order: by category, search, on sale; always in stock. */
+/** The set's samples a list asks for, in its order: by category, search, on sale; what is out of stock comes last. */
 export function sampleList(
   set: SampleSet,
   query: ProductQuery,
@@ -217,16 +261,17 @@ export function sampleList(
       (query.onSale !== true || discountOf(sample) > 0),
   );
   const order = (sample: SampleProduct) => set.products.indexOf(sample);
+  const cheapest = (sample: SampleProduct) => Number(pricesOf(sample).min);
   const sorted = [...found];
   switch (query.sort) {
     case PublicProductSort.Newest:
       sorted.sort((a, b) => a.addedDaysAgo - b.addedDaysAgo || order(a) - order(b));
       break;
     case PublicProductSort.PriceLow:
-      sorted.sort((a, b) => a.price - b.price || order(a) - order(b));
+      sorted.sort((a, b) => cheapest(a) - cheapest(b) || order(a) - order(b));
       break;
     case PublicProductSort.PriceHigh:
-      sorted.sort((a, b) => b.price - a.price || order(a) - order(b));
+      sorted.sort((a, b) => cheapest(b) - cheapest(a) || order(a) - order(b));
       break;
     case PublicProductSort.Discount:
       sorted.sort((a, b) => discountOf(b) - discountOf(a) || order(a) - order(b));
@@ -235,7 +280,9 @@ export function sampleList(
       // Featured, relevance and best sellers: the set's own order (nothing of a sample is ever sold).
       break;
   }
-  return sorted;
+  // The owner, 2026-11-25: a list never hides what is out of stock; it comes after the rest (a stable sort).
+  const out = (sample: SampleProduct) => (sampleStock(sample) === StockState.Out ? 1 : 0);
+  return sorted.sort((a, b) => out(a) - out(b));
 }
 
 /** Whether a list query names one of the set's categories: its list is the samples alone, never the server's. */

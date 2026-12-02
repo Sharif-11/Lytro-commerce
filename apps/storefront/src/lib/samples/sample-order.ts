@@ -14,6 +14,8 @@ const LINES_KEPT = 12;
 export interface SampleOrderLine {
   variantId: string | null;
   productName: string;
+  /** Its choice ("সাইজ: M"), as the order-placed and tracking pages show a real line's. */
+  attributes: { name: string; value: string; variantDefining: boolean }[];
   thumbnail: string | null;
   quantity: string;
   unitPrice: string;
@@ -54,6 +56,11 @@ export function sampleOrderOf(placed: PlacedOrder): SampleOrder {
     items: placed.items.slice(0, LINES_KEPT).map((item) => ({
       variantId: item.variantId,
       productName: item.productName,
+      attributes: item.attributes.map(({ name, value, variantDefining }) => ({
+        name,
+        value,
+        variantDefining,
+      })),
       thumbnail: item.thumbnail,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -89,22 +96,38 @@ export function decodeSampleOrder(value: string | undefined): SampleOrder | null
     'codAmount',
   ];
   if (!texts.every((name) => isText(order[name])) || !Array.isArray(order['items'])) return null;
-  const items = (order['items'] as unknown[]).filter((item): item is SampleOrderLine => {
-    if (typeof item !== 'object' || item === null) return false;
+  const items = (order['items'] as unknown[]).flatMap((item): SampleOrderLine[] => {
+    if (typeof item !== 'object' || item === null) return [];
     const line = item as Record<string, unknown>;
-    return (
+    const fits =
       (line['variantId'] === null || isText(line['variantId'])) &&
       (line['thumbnail'] === null || isText(line['thumbnail'])) &&
-      ['productName', 'quantity', 'unitPrice', 'itemTotal'].every((name) => isText(line[name]))
-    );
+      ['productName', 'quantity', 'unitPrice', 'itemTotal'].every((name) => isText(line[name]));
+    if (!fits) return [];
+    return [
+      { ...(line as unknown as SampleOrderLine), attributes: attributesOf(line['attributes']) },
+    ];
   });
   return { ...(order as unknown as SampleOrder), items };
+}
+
+/** A kept line's choices; anything else in their place reads as none (a cookie from before they were kept). */
+function attributesOf(value: unknown): SampleOrderLine['attributes'] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each: unknown) => {
+    const attribute = each as Record<string, unknown> | null;
+    if (attribute === null || typeof attribute !== 'object') return [];
+    const { name, value: text, variantDefining } = attribute;
+    return isText(name) && isText(text) && typeof variantDefining === 'boolean'
+      ? [{ name, value: text, variantDefining }]
+      : [];
+  });
 }
 
 const lineOf = (line: SampleOrderLine) => ({
   variantId: line.variantId,
   productName: line.productName,
-  attributes: [],
+  attributes: line.attributes,
   thumbnail: line.thumbnail,
   quantity: line.quantity,
   stockUnit: StockUnit.Piece,
