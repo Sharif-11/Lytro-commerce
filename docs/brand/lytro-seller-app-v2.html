@@ -1067,347 +1067,6 @@ function CVS() {
  </div>${gbar()}`;
 }
 
-// ================= O: ONBOARDING (app), from the owner-approved web onboarding (other session, 2026-12-03) =================
-// Social sign-up (owner 2026-12-03): Google/Facebook -> shop -> password -> type -> ... with NO phone step.
-const oTop = (step, total = 4, back = true) => `<div class="tab" style="padding-left:4px;height:56px">${back ? `<span class="ibtn" style="color:var(--on-surface)">${ic('back')}</span>` : '<span style="width:12px"></span>'}<div style="flex:1;display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(16)}</div><b style="font-size:17px">লিট্রো</b></div><span class="chip" style="height:30px;margin-right:12px">EN</span></div>
- ${step ? `<div style="display:flex;gap:6px;padding:0 20px 6px">${Array.from({ length: total }, (_, i) => `<i style="flex:1;height:4px;border-radius:2px;background:${i < step ? '#006b63' : '#cde8e3'}"></i>`).join('')}</div>` : ''}`;
-const oHead = (t, s) => `<div style="padding:14px 20px 0"><div style="font-size:24px;font-weight:700;line-height:1.3">${t}</div>${s ? `<div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">${s}</div>` : ''}</div>`;
-const oFoot = (main, second = '') => `<div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px;z-index:30">${main}${second ? `<span class="btn" style="width:100%;color:#006b63">${second}</span>` : ''}</div>`;
-const shopTiny = (name = 'মেঘ ফ্যাশন') => `<div style="text-align:center;font-size:13px;font-weight:600;color:var(--on-surface-var);padding-top:18px">${name}</div>`;
-const gg = (sz = 20) => `<svg viewBox="0 0 48 48" width="${sz}" height="${sz}" style="flex:none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17Z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48Z"/></svg>`;
-const orLine = (t = 'অথবা') => `<div style="display:flex;align-items:center;gap:12px;padding:14px 24px;font-size:13px;color:#3a4644"><i style="flex:1;height:1px;background:var(--outline-var)"></i>${t}<i style="flex:1;height:1px;background:var(--outline-var)"></i></div>`;
-const msw = (on) => `<span style="flex:none;width:52px;height:32px;border-radius:16px;position:relative;${on ? 'background:#006b63' : 'background:#e8efed;box-shadow:inset 0 0 0 2px #6a7875'}"><i style="position:absolute;top:${on ? 4 : 8}px;${on ? 'right:4px' : 'left:8px'};width:${on ? 24 : 16}px;height:${on ? 24 : 16}px;border-radius:50%;background:${on ? '#fff' : '#6a7875'}"></i></span>`;
-const tick = () => `<span style="flex:none;width:20px;height:20px;border-radius:4px;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 'xs')}</span>`;
-
-// O-01 · the one door: Google first, then the phone, then Facebook
-function O01() {
-  return `${sbar()}<div class="scroll">${oTop(0, 4, false)}
-  ${oHead('লিট্রোতে স্বাগতম', 'নতুন শপ খুলুন, বা আপনার শপে লগইন করুন।')}
-  <div style="padding:22px 16px 0"><span class="btn" style="width:100%;height:52px;background:#fff;color:#1f1f1f;box-shadow:0 0 0 1px #c4ccc9,0 1px 3px rgba(0,0,0,.08);gap:12px">${gg(20)}গুগল দিয়ে চালিয়ে যান</span></div>
-  ${orLine('অথবা ফোন নম্বর দিয়ে')}
-  <div class="tf"><label style="background:var(--surface)">ফোন নম্বর</label><span class="muted num" style="font-size:17px">01XXXXXXXXX</span></div>
-  <div style="padding:0 16px"><span class="btn f" style="width:100%">এগিয়ে যান</span></div>
-  <div style="text-align:center;margin-top:6px"><span class="tbtn">পাসওয়ার্ড দিয়ে লগইন করুন</span></div>
-  ${orLine()}
-  <div style="padding:0 16px"><span class="btn o" style="width:100%;color:#1f1f1f;gap:12px">${fb(20)}ফেসবুক দিয়ে চালিয়ে যান</span></div>
-  <div style="display:flex;gap:10px;align-items:flex-start;padding:18px 24px 0;font-size:13px;line-height:1.5">${tick()}<span>আমি <span style="color:#006b63;text-decoration:underline">টার্মস</span> আর <span style="color:#006b63;text-decoration:underline">প্রাইভেসি পলিসি</span> মেনে নিচ্ছি।</span></div>
-  <div style="text-align:center;margin-top:8px"><span class="tbtn" style="font-size:13.5px">স্টাফ? এখানে লগইন করুন</span></div>
- </div>${gbar()}`;
-}
-
-// O-02 · the phone path's code, Gboard's SMS suggestion fills it
-function O02() {
-  return `${sbar()}<div class="scroll">${oTop(1)}
-  ${oHead('আপনার নম্বর ভেরিফাই করুন', '<span class="num">01711234567</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে')}
-  <div class="otp" style="margin-top:26px">${['4', '8', '2', '9', '1', '3'].map((d, i) => `<i class="${i === 5 ? 'on' : ''}">${d}</i>`).join('')}</div>
-  <div class="muted" style="text-align:center;margin-top:14px;font-size:13px">কোডটি <span class="num">10</span> মিনিট পর্যন্ত কাজ করবে।</div>
-  <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:13.5px"><span class="muted"><span class="num">42</span> সেকেন্ড পর আবার পাঠানো যাবে</span><span style="color:#006b63;font-weight:600">অন্য নম্বর দিন</span></div>
- </div>
- <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:41">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd()}${gbar()}`;
-}
-
-// O-03 · Google: Android's own account sheet (Credential Manager), one tap
-function O03() {
-  const acct = (l, n, e, on) => `<div style="display:flex;gap:14px;align-items:center;padding:12px 24px;${on ? 'background:#eef3f2' : ''}"><div style="width:40px;height:40px;border-radius:50%;background:${on ? '#7a5af5' : '#d97706'};color:#fff;display:flex;align-items:center;justify-content:center;font:500 17px Roboto">${l}</div><div style="flex:1;font-family:Roboto"><div style="font-size:15px;font-weight:500;color:#1f1f1f">${n}</div><div style="font-size:13px;color:#444746">${e}</div></div></div>`;
-  return `${O01()}<div class="scrim" style="z-index:55"></div>
- <div class="sheet" style="z-index:60;background:#fff;padding-bottom:34px;font-family:Roboto">
-  <div class="handle"></div>
-  <div style="display:flex;gap:10px;align-items:center;padding:10px 24px 4px">${gg(22)}<span style="font:400 14px Roboto;color:#444746">Sign in with Google</span></div>
-  <div style="display:flex;gap:12px;align-items:center;padding:10px 24px 14px"><div style="width:36px;height:36px;border-radius:10px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(20)}</div><div style="font:400 22px Roboto;color:#1f1f1f">Sign in to Lytro</div></div>
-  ${acct('R', 'Rumana Akter', 'rumana.megh@gmail.com', true)}
-  ${acct('M', 'Megh Fashion', 'meghfashion.bd@gmail.com')}
-  <div style="padding:14px 24px 0;font:12.5px/1.5 Roboto;color:#444746">To continue, Google will share your name, email address and profile picture with Lytro.</div>
-  <div style="display:flex;gap:10px;justify-content:flex-end;padding:16px 20px 0"><span class="btn" style="color:#006b63;font-family:Roboto">Cancel</span><span class="btn f" style="font-family:Roboto;padding:0 22px">Continue</span></div>
- </div>`;
-}
-
-// O-04 · Facebook: the Facebook app if installed, else a Custom Tab; back in Lytro "লগইন হচ্ছে…"
-function O04() {
-  return `<div style="position:absolute;inset:0;background:#f0f2f5"></div>${sbar()}
- <div style="position:absolute;top:32px;left:0;right:0;height:56px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 6px;box-shadow:0 1px 0 #dadce0;font-family:Roboto">
-  <span class="ibtn" style="color:#1f1f1f">${ic('close')}</span><div style="flex:1;line-height:1.25"><div style="font-size:15px;color:#1f1f1f">Log in with Facebook</div><div style="font-size:12.5px;color:#444746;display:flex;gap:4px;align-items:center">${ic('lock', 'xs')}m.facebook.com</div></div><span class="ibtn" style="color:#1f1f1f">${ic('more')}</span></div>
- <div style="position:absolute;top:112px;left:16px;right:16px;background:#fff;border-radius:12px;padding:22px 18px;font-family:Roboto;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)">
-  <div style="display:flex;justify-content:center;gap:14px;align-items:center"><div style="width:56px;height:56px;border-radius:50%;background:#7a5af5;color:#fff;display:flex;align-items:center;justify-content:center;font:500 24px Roboto">R</div><span style="color:#8a8d91">⇄</span><div style="width:56px;height:56px;border-radius:14px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(30)}</div></div>
-  <div style="font-size:19px;font-weight:700;color:#1c1e21;margin-top:16px">Lytro is requesting access to your name and profile picture.</div>
-  <div style="margin-top:22px"><span class="btn" style="width:100%;background:#0866FF;color:#fff;border-radius:8px;font-family:Roboto">Continue as Rumana</span></div>
-  <div style="margin-top:8px"><span class="btn" style="width:100%;color:#1c1e21;background:#e4e6eb;border-radius:8px;font-family:Roboto">Cancel</span></div>
- </div>
- <div style="position:absolute;left:16px;right:16px;bottom:44px;border-radius:16px;background:#fff;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)"><span style="width:22px;height:22px;border-radius:50%;border:3px solid #cde8e3;border-top-color:#006b63;flex:none"></span><div><div style="font-size:14.5px;font-weight:700">লগইন হচ্ছে…</div><div style="font-size:12.5px" class="muted">ফেরত এলে লিট্রো এটা দেখায় · একটু অপেক্ষা করুন</div></div></div>${gbar()}`;
-}
-
-// O-05 · create shop after Google: own name from the profile, the shop name empty until typed; a way back for a known seller
-function O05() {
-  return `${sbar()}<div class="scroll">${oTop(2)}
-  ${oHead('আপনার শপ তৈরি করুন', 'শুধু শপের নাম দিন। লিংক নাম থেকে নিজে থেকেই তৈরি হবে।')}
-  <div style="margin:14px 16px 4px;padding:10px 12px;border-radius:12px;background:var(--surface-low);display:flex;gap:10px;align-items:center">${gg(18)}<div style="flex:1;font-size:13px;line-height:1.45"><span style="font-family:Roboto">rumana.megh@gmail.com</span>-এ কোনো শপ নেই। আগে থেকে শপ আছে? <span style="color:#006b63;font-weight:700">ফোন নম্বর দিয়ে লগইন করুন</span></div></div>
-  <div class="tf focus" style="margin-top:20px;margin-bottom:6px"><label style="background:var(--surface)">শপের নাম</label>মেঘ ফ্যাশন<span style="display:inline-block;width:2px;height:20px;background:var(--primary);vertical-align:-4px"></span></div>
-  <div style="padding:0 20px 4px;font-size:12.5px" class="muted">যেকোনো ভাষায়, <span class="num">60</span> অক্ষরের মধ্যে।</div>
-  <div style="margin:4px 16px 18px;padding:9px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px;display:flex;gap:8px;align-items:center">${ic('link', 's', 'color:#006b63')}<span>আপনার শপের লিংক হবে <b style="font-family:Roboto">megh-fashion.lytro.app</b></span></div>
-  <div class="tf" style="margin-bottom:6px"><label style="background:var(--surface)">আপনার নাম</label><span style="font-family:Roboto">Rumana Akter</span></div>
-  <div style="padding:0 20px 14px;font-size:12.5px" class="muted">Google থেকে নেওয়া, চাইলে বদলান</div>
-  <div style="padding:0 16px">${amberBtn('শপ তৈরি করুন')}</div>
- </div>${gbar()}`;
-}
-
-// O-06 · password, optional; a Facebook-only account keeps the built note
-function O06() {
-  const rule = l => `<div style="display:flex;gap:8px;align-items:center;font-size:13.5px;color:#14521a;padding:2px 0">${ic('check', 'xs')}${l}</div>`;
-  return `${sbar()}<div class="scroll">${oTop(3)}
-  ${oHead('পাসওয়ার্ড সেট করুন', 'পাসওয়ার্ড দিলে পরের বার কোড ছাড়াই লগইন করতে পারবেন।')}
-  <div style="margin:14px 16px 0;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13px;line-height:1.5;display:flex;gap:8px;align-items:flex-start">${ic('info', 's')}<span>আপনার অ্যাকাউন্ট শুধু Facebook দিয়ে খোলা, কোনো ফোন বা ইমেইল নেই। তাই পরে লগইন করতে এই Facebook অ্যাকাউন্টই লাগবে। পরে সেটিংস থেকে ফোন নম্বর যোগ করতে পারবেন।</span></div>
-  <div class="tf focus" style="margin-top:20px"><label style="background:var(--surface)">নতুন পাসওয়ার্ড</label><span style="letter-spacing:3px">••••••••</span><span class="tr">${ic('lock', 's')}</span></div>
-  <div style="padding:0 22px">${rule('<span class="num">8</span> থেকে <span class="num">20</span> অক্ষর')}${rule('অন্তত একটা সংখ্যা')}${rule('আপনার ফোন নম্বর নয়')}</div>
-  <div class="muted" style="font-size:13px;padding:14px 22px 0;line-height:1.5">পরে সেটিংস থেকে দিতে পারবেন। ততদিন কোড দিয়ে লগইন হবে।</div>
- </div>${oFoot(amberBtn('পাসওয়ার্ড সেভ করুন'), 'পরে করব')}${gbar()}`;
-}
-
-// O-07 · shop type
-function O07() {
-  const t = (icn, l, on) => `<div style="border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-lowest);box-shadow:0 0 0 1px var(--outline-var) inset'}"><div style="width:36px;height:36px;border-radius:10px;background:${on ? '#006b63' : '#cde8e3'};color:${on ? '#fff' : '#06201c'};display:flex;align-items:center;justify-content:center;flex:none">${ic(icn, 's')}</div><span style="font-size:14px;font-weight:600;line-height:1.3">${l}</span></div>`;
-  return `${sbar()}<div class="scroll">${oTop(4)}
-  ${oHead('শপটা সাজিয়ে নিন', 'একটা প্রশ্ন। চাইলে এখন স্কিপ করে পরে বদলাতে পারবেন।')}
-  <div style="padding:14px 20px 4px;font-size:16px;font-weight:700">মূলত কী বিক্রি করেন?</div>
-  <div style="padding:0 20px 10px;font-size:13px" class="muted">প্রোডাক্ট তোলার ফর্মটা এই অনুযায়ী সাজানো থাকবে।</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px">
-   ${t('store', 'পোশাক', true)}${t('box', 'জুতা ও ব্যাগ')}${t('spark', 'কসমেটিক্স')}${t('flash', 'ইলেকট্রনিক্স')}${t('call', 'মোবাইল ও গ্যাজেট')}${t('box', 'মুদি')}${t('store', 'খাবার ও বেকারি')}${t('orders', 'বই ও স্টেশনারি')}${t('shield', 'ফার্মেসি')}${t('home', 'হোম ও ডেকোর')}
-  </div>
- </div>${oFoot(amberBtn('সেভ করে এগিয়ে যান'), 'এখন বাদ দিন')}${gbar()}`;
-}
-
-const preview = (withLogo, foot, footBtn, title) => `${sbar()}<div class="scroll" style="background:#fff">
-  <div style="display:flex;align-items:center;gap:6px;padding:6px 8px 6px 4px;background:var(--surface);border-bottom:1px solid var(--outline-var)"><span class="ibtn" style="color:var(--on-surface)">${ic('close')}</span><div style="flex:1;line-height:1.25"><div style="font-size:15px;font-weight:700">${title}</div><div style="font-size:12px;font-family:Roboto" class="muted">megh-fashion.lytro.app</div></div><span style="font-size:12px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:10px;padding:3px 10px;margin-right:8px">প্রিভিউ</span></div>
-  <div style="background:#16213e;color:#fff;font-size:12px;text-align:center;padding:6px 0">ক্যাশ অন ডেলিভারি · সারাদেশে ডেলিভারি</div>
-  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">${ic('menu', 's')}${withLogo ? '<div style="width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd27a,#d99a1e);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;box-shadow:0 0 0 2px #fff,0 0 0 3px #d99a1e">ম</div>' : '<div style="width:32px;height:32px;border-radius:8px;background:#16213e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">মে</div>'}<b style="flex:1;font-size:16px">মেঘ ফ্যাশন</b>${ic('search', 's')}${ic('person', 's')}${ic('box', 's')}</div>
-  <div class="chips" style="padding:0 14px 10px"><span class="chip on" style="background:#16213e;color:#fff">সব প্রোডাক্ট</span><span class="chip">অফার</span><span class="chip">পাঞ্জাবি</span><span class="chip">শাড়ি</span><span class="chip">কুর্তি</span></div>
-  <div style="margin:0 14px;height:214px;border-radius:16px;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 60%),url('sample-photos/builder/fashion-4-wide.jpg') center/cover;position:relative;color:#fff">
-   <div style="position:absolute;left:14px;bottom:14px;right:14px"><div style="font-size:11.5px;opacity:.9">নতুন কালেকশন</div><div style="font-size:21px;font-weight:700">উৎসবের নতুন পোশাক</div><div style="font-size:12px;opacity:.9">পাঞ্জাবি, শাড়ি আর কুর্তি · সারাদেশে ক্যাশ অন ডেলিভারি</div><span style="display:inline-block;margin-top:8px;background:#16213e;border-radius:18px;padding:5px 12px;font-size:12.5px;font-weight:600">কালেকশন দেখুন →</span></div></div>
-  <div style="padding:12px 14px 6px;font-size:17px;font-weight:700">নতুন প্রোডাক্ট</div>
-  <div style="display:flex;gap:10px;padding:0 14px">${[['fashion-5.jpg', 'চিকনকারি কুর্তি', '৳1,250'], ['fashion-6.jpg', 'সুতি পাঞ্জাবি', '৳1,650']].map(([f, n, p]) => `<div style="flex:1;position:relative">${img(f, 161, 168, 12)}<span style="position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:8px;padding:2px 8px">স্যাম্পল</span><div style="font-size:13.5px;margin-top:6px">${n}</div><div class="num" style="font-size:14px;font-weight:700">${p}</div></div>`).join('')}</div>
- </div>
- <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;padding:12px 16px 28px;box-shadow:0 -6px 20px rgba(0,0,0,.12);z-index:30">
-  <div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">${foot}</div>${footBtn}</div>${gbar()}`;
-
-// O-08 · the shop with its samples
-function O08() { return preview(false, '<b>আপনার শপ এমন দেখাবে।</b> স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।', amberBtn('লোগো দিন →'), 'আপনার শপ তৈরি!'); }
-
-// O-09 · logo, camera or gallery
-function O09() {
-  return `${sbar()}<div class="scroll">${shopTiny()}
-  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:23px;font-weight:700">আপনার শপের লোগো দিন</div><div class="muted" style="font-size:14px;margin-top:6px">শপের উপরে আর ফোনের অ্যাপ আইকনে দেখাবে</div></div>
-  <div style="display:flex;justify-content:center;margin-top:28px"><div style="width:150px;height:150px;border-radius:50%;border:2px dashed var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#006b63;background:var(--surface-lowest)">${ic('camera', 'l')}<span style="font-size:14px;font-weight:600">লোগো</span></div></div>
-  <div class="muted" style="text-align:center;font-size:12.5px;margin-top:12px">JPEG, PNG বা WebP ছবি, <span class="num">5</span> MB পর্যন্ত</div>
-  <div style="display:flex;gap:10px;padding:26px 16px 0"><span class="btn t" style="flex:1;height:56px;border-radius:16px">${ic('camera', 's')}ক্যামেরা</span><span class="btn t" style="flex:1;height:56px;border-radius:16px">${ic('image', 's')}গ্যালারি</span></div>
- </div>${oFoot(amberBtn('লোগো বেছে নিন'), 'পরে করব')}${gbar()}`;
-}
-
-// O-10 · the shop with its logo
-function O10() { return preview(true, '<b>লোগোসহ আপনার শপ।</b> আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।', amberBtn('এগিয়ে যান →'), 'লোগোসহ আপনার শপ'); }
-
-const ntfCard = () => `<div style="margin:18px 20px 0;border-radius:20px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:#3a4644"><span style="width:20px;height:20px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(12)}</span>Lytro · মেঘ ফ্যাশন · এখন</div><div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1"><div style="font-size:15px;font-weight:700">নতুন অর্ডার <span class="num">261203-0001</span></div><div style="font-size:13px;color:#2f3a39">রুমানা আক্তার · <span class="num">৳1,850</span> · স্টোরফ্রন্ট</div></div>${img('fashion-4.jpg', 46, 46, 10)}</div></div>`;
-
-// O-11 / O-12 · notifications, asked right after the shop is seen (no-phone sign-ups get one more line)
-const notifAsk = (noPhone) => `${sbar()}<div class="scroll">${shopTiny()}
-  <div style="text-align:center;padding:10px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার এলেই ফোনে জানুন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।</div></div>
-  ${ntfCard()}
-  ${noPhone ? `<div style="margin:16px 20px 0;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start">${ic('info', 's')}<span>অ্যাকাউন্টে ফোন নম্বর নেই, তাই অর্ডারের SMS আসবে না। অর্ডারের খবর আসবে এই নোটিফিকেশনে আর ইমেইলে।</span></div>` : ''}
-  <div class="muted" style="text-align:center;font-size:13.5px;padding:16px 28px 0;line-height:1.5">পরের ধাপে ফোন জানতে চাইবে, <b style="color:var(--on-surface);font-family:Roboto">Allow</b> চাপবেন।</div>
- </div>${oFoot(amberBtn('চালু করুন'), 'পরে করব')}${gbar()}`;
-function O11() { return notifAsk(false); }
-function O12() { return notifAsk(true); }
-
-// O-13 · Android 13+'s own question, in the phone's language
-function O13() {
-  return `${notifAsk(false)}<div class="scrim" style="z-index:55"></div>
- <div style="position:absolute;left:28px;right:28px;top:300px;background:#f4fbf9;border-radius:28px;padding:24px 22px 12px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.3)">
-  <div style="display:flex;justify-content:center;color:#006b63">${ic('bell', 'l')}</div>
-  <div style="font:400 19px/1.4 Roboto;text-align:center;margin-top:12px">Allow <b style="font-weight:500">Lytro</b> to send you notifications?</div>
-  <div style="display:flex;flex-direction:column;gap:4px;margin-top:18px"><span class="btn f" style="width:100%;font-family:Roboto">Allow</span><span class="btn" style="width:100%;color:#006b63;font-family:Roboto">Don’t allow</span></div></div>`;
-}
-
-// O-14 · on
-function O14() {
-  return `${sbar()}<div class="scroll">${shopTiny()}
-  <div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#14521a;margin-top:6px">${ic('check', 'xs')}নোটিফিকেশন চালু হয়েছে</div>
-  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার এলেই ফোনে জানবেন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।</div></div>
-  ${ntfCard()}
- </div>
- <div style="position:absolute;left:16px;right:16px;bottom:30px;z-index:30"><div style="font-size:13.5px;text-align:center;margin-bottom:10px"><b>সব রেডি।</b> আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।</div>${amberBtn('এগিয়ে যান →')}</div>${gbar()}`;
-}
-
-// O-15 · blocked: one tap to the phone's settings for Lytro
-function O15() {
-  return `${sbar()}<div class="scroll">${shopTiny()}
-  <div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#7a1a12;margin-top:6px">${ic('bell', 'xs')}নোটিফিকেশন বন্ধ রইল</div>
-  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার দেখতে অ্যাপ খুলবেন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।</div></div>
-  <div style="margin:22px 20px 0;padding:14px;border-radius:16px;background:var(--surface-low)">
-   <div style="font-size:14px;line-height:1.5">ফোনের সেটিংসে <b>Lytro</b>-র নোটিফিকেশন চালু করলেই অর্ডার ফোনে আসবে।</div>
-   <div style="margin-top:12px"><span class="btn t" style="width:100%">${ic('tune', 's')}সেটিংসে চালু করুন</span></div></div>
-  <div class="muted" style="text-align:center;font-size:12.5px;padding:12px 28px 0">পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন</div>
- </div>${oFoot(amberBtn('এগিয়ে যান →'))}${gbar()}`;
-}
-
-const supportTop = (done) => `${shopTiny()}
-  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:23px;font-weight:700">লিট্রো সাপোর্ট নম্বর সেভ করুন</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">কোনো সমস্যা হলে এই নম্বরে WhatsApp করবেন, আমরা সাহায্য করব।</div></div>
-  <div style="margin:18px 20px 0;border-radius:18px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:14px;display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#dcf7e6;display:flex;align-items:center;justify-content:center">${wa(24)}</div><div><div style="font-size:12.5px" class="muted">Lytro সাপোর্ট · WhatsApp</div><div class="num" style="font-size:22px;font-weight:700">01711223344</div></div></div>
-  ${done ? `<div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#14521a;margin-top:12px">${ic('check', 'xs')}WhatsApp-এ হ্যালো বলেছেন</div>` : ''}
-  <div style="padding:12px 20px 0"><span class="btn o" style="width:100%">${ic('person', 's')}কন্টাক্ট সেভ করুন${done ? ' ✓' : ''}</span></div>
-  <div style="padding:16px 22px 6px;font-size:13px" class="muted">হ্যালো বললে WhatsApp-এ এই লেখাটা যাবে:</div>
-  <div style="margin:0 20px;max-width:80%;background:#dcf8c6;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;line-height:1.5">হ্যালো, আমি মেঘ ফ্যাশন থেকে। আমার শপ: <span style="font-family:Roboto">megh-fashion.lytro.app</span></div>`;
-
-// O-16 · support number
-function O16() {
-  return `${sbar()}<div class="scroll">${supportTop(false)}</div>
- <div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px;z-index:30"><span class="btn" style="width:100%;background:#25D366;color:#fff">${wa(20, '#fff')}WhatsApp-এ হ্যালো বলুন</span><span class="btn" style="width:100%;color:#006b63">পরে করব</span></div>${gbar()}`;
-}
-
-// O-17 · Android's own add-contact screen, filled by the app
-function O17() {
-  const f = (icn, label, val) => `<div style="display:flex;gap:16px;align-items:center;padding:6px 20px">${ic(icn, '', 'color:#3a4644')}<div style="flex:1;border:1px solid #6a7875;border-radius:6px;padding:10px 12px;position:relative;font-size:16px"><span style="position:absolute;top:-9px;left:8px;background:#fff;padding:0 4px;font:12px Roboto;color:#3a4644">${label}</span>${val}</div></div>`;
-  return `<div style="position:absolute;inset:0;background:#fff"></div>${sbar()}
- <div style="position:absolute;top:32px;left:0;right:0">
-  <div style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 4px"><span class="ibtn" style="color:#161d1c">${ic('close')}</span><div style="flex:1;font:400 20px Roboto">Create contact</div><span class="btn sm f" style="margin-right:8px;font-family:Roboto">Save</span></div>
-  <div style="display:flex;justify-content:center;padding:14px 0 18px"><div style="width:96px;height:96px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(48)}</div></div>
-  ${f('person', 'Name', 'Lytro সাপোর্ট')}
-  ${f('store', 'Company', '<span style="font-family:Roboto">Lytro</span>')}
-  ${f('call', 'Phone · Mobile', '<span class="num">+8801711223344</span>')}
-  ${f('link', 'Website', '<span style="font-family:Roboto">https://lytro.app</span>')}
- </div>${gbar()}`;
-}
-
-// O-18 · after hello and the contact
-function O18() {
-  return `${sbar()}<div class="scroll">${supportTop(true)}</div>${oFoot(amberBtn('প্রোডাক্ট যোগ করুন →'))}${gbar()}`;
-}
-
-// O-19 · the first product: the tutorial row under the title, camera first (opening it removes the samples, silently)
-function O19() {
-  return `${sbar()}<div class="scroll">${bar('নতুন প্রোডাক্ট', { acts: [ic('more')] })}
-  <div style="margin:0 16px 10px;padding:10px 12px;border-radius:14px;background:#e6f4f1;display:flex;gap:10px;align-items:center"><div style="width:36px;height:36px;border-radius:50%;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('play', 's')}</div><div style="flex:1"><div style="font-size:14px;font-weight:700;line-height:1.35">ভিডিও দেখুন: কীভাবে প্রোডাক্ট যোগ করবেন</div><div style="font-size:12.5px" class="muted">পর্ব ৩ · ৩:১২ · <span style="text-decoration:underline">আর দেখাবেন না</span></div></div>${ic('chev', 's', 'color:#3a4644')}</div>
-  <div style="padding:6px 20px 8px;font-size:14px;font-weight:600">ছবি ও ভিডিও</div>
-  <div style="margin:0 16px;border-radius:20px;background:linear-gradient(160deg,#0a5953,#17a89e);height:176px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff">
-   <div style="display:flex;gap:10px"><span class="btn" style="background:#fff;color:#0a5953;height:52px;border-radius:16px;padding:0 16px">${ic('camera', 's')}ছবি তুলুন</span><span class="btn" style="background:rgba(255,255,255,.18);color:#fff;height:52px;border-radius:16px;padding:0 14px">${ic('image', 's')}গ্যালারি</span><span class="btn" style="background:rgba(255,255,255,.18);color:#fff;height:52px;border-radius:16px;padding:0 14px">${ic('play', 's')}ভিডিও</span></div>
-   <div style="font-size:13px;opacity:.92">একেক রঙের ছবি একেকটা ডিজাইন</div></div>
-  <div class="tf" style="margin-top:18px"><label style="background:var(--surface)">নাম</label><span class="muted">যেমন: ক্যাজুয়াল শার্ট</span></div>
-  <div class="tf"><label style="background:var(--surface)">দাম</label><span class="num">৳ </span><span class="num muted">0</span></div>
-  <div class="li" style="margin:0 16px;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="tx"><div class="h" style="font-size:14.5px">আরও সেটিংস</div><div style="font-size:12.5px;color:var(--on-surface-var)">সাইজ, ক্যাটাগরি, বর্ণনা</div></div>${ic('expand', 's', 'color:var(--on-surface-var)')}</div>
- </div>
- <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30">${amberBtn('সেভ করুন')}</div>${gbar()}`;
-}
-
-// O-20 / O-22 · Home after the first product, B-01's look; a no-phone account gets an optional phone step first
-const oHome = (noPhone) => {
-  const qa = (icn, l, bg, fg) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:74px"><div style="width:52px;height:52px;border-radius:18px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center">${ic(icn)}</div><span style="font-size:12.5px;font-weight:600;text-align:center;line-height:1.3">${l}</span></div>`;
-  const tile = (icn, l, s, bg, fg, ring) => `<div style="flex:none;width:136px;border-radius:18px;background:${bg};color:${fg};padding:12px;position:relative;${ring ? 'box-shadow:0 0 0 2px #f2a516 inset' : ''}">${ic(icn, 's')}<div style="font-size:13.5px;font-weight:700;margin-top:8px;line-height:1.3">${l}</div><div style="font-size:12px;opacity:.85;margin-top:2px">${s}</div></div>`;
-  return `${hdr(290, `${shopRow()}
-  <div style="position:absolute;top:100px;left:20px;right:20px">
-   <div style="font-size:14px;opacity:.92">আপনার শপ চালু</div>
-   <div style="font-size:24px;font-weight:700;line-height:1.25;font-family:Roboto">megh-fashion.lytro.app</div>
-   <div style="display:flex;gap:8px;margin-top:10px"><span class="btn sm am">${ic('share', 'xs')}লিংক শেয়ার</span><span class="btn sm" style="background:rgba(255,255,255,.18);color:#fff">কপি</span><span class="btn sm" style="background:rgba(255,255,255,.18);color:#fff">শপটা দেখুন</span></div>
-  </div>`)}
- ${sbar(true)}
- <div class="scroll" style="top:214px">
-  <div class="card" style="margin:0 16px;padding:14px 8px;display:flex;justify-content:space-around;box-shadow:0 2px 12px rgba(16,32,31,.1)">
-   ${qa('add', 'নতুন অর্ডার', '#ffefcc', '#5a3c00')}${qa('camera', 'প্রোডাক্ট যোগ', '#d3f2ee', '#043b36')}${qa('box', 'স্টক যোগ', '#dde8ff', '#0b3a7a')}${qa('wallet', 'টপ-আপ', '#efe3ff', '#3a1f66')}
-  </div>
-  <div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #2e8b57;box-shadow:0 2px 12px rgba(16,32,31,.08)">
-   ${img('fashion-5.jpg', 54, 54, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#14521a">প্রথম প্রোডাক্ট যোগ হয়েছে</div><div style="font-size:15px;font-weight:700">চিকনকারি কুর্তি</div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num" style="font-weight:700;color:var(--on-surface)">৳1,250</span> · শপে দেখা যাচ্ছে</div></div></div>
-  <div class="sec" style="padding-top:14px"><h3 style="font-weight:700">শপ সেটআপ · <span class="num">${noPhone ? '4/11' : '4/10'}</span></h3><span class="tbtn">সব</span></div>
-  <div style="display:flex;gap:10px;padding:0 16px;overflow:hidden">
-   ${noPhone ? tile('call', 'ফোন নম্বর দিন — অর্ডারের SMS পেতে', '', '#ffefcc', '#4a3200', true) : ''}${tile('add', 'আরও প্রোডাক্ট', '৫-১০টা দিলে শপ ভরা দেখায়', noPhone ? '#d3f2ee' : '#ffefcc', noPhone ? '#043b36' : '#4a3200')}${tile('truck', 'ডেলিভারি চার্জ', 'ঢাকায় <span class="num">৳70</span> · বাইরে <span class="num">৳130</span>', noPhone ? '#dde8ff' : '#d3f2ee', noPhone ? '#0b3a7a' : '#043b36')}${noPhone ? '' : tile('pay', 'ওয়ালেট নম্বর', 'বিকাশ/নগদ', '#dde8ff', '#0b3a7a')}
-  </div>
-  <div class="card" style="margin:14px 16px 0;padding:12px 14px;display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#ffffff 55%,#e8f1ff 100%);box-shadow:0 2px 12px rgba(16,32,31,.08)">
-   <div style="width:42px;height:42px;border-radius:14px;background:#e8f1ff;display:flex;align-items:center;justify-content:center">${fb(24)}</div>
-   <div style="flex:1"><div style="font-size:14.5px;font-weight:700;display:flex;gap:6px;align-items:center">Facebook কানেক্ট<span style="font-size:11px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:8px;padding:1px 7px">শিগগিরই</span></div><div style="font-size:12.5px;color:var(--on-surface-var)">পেজের পোস্ট থেকে প্রোডাক্ট, এক ট্যাপে</div></div></div>
- </div>${nav(0)}${gbar()}`;
-};
-function O20() { return oHome(false); }
-
-// O-21 · an existing seller's first app launch, after signing in: the two steps once each, then Home
-function O21() {
-  return `${sbar()}<div class="scroll">${oTop(0, 4, false)}
-  <div style="display:flex;justify-content:center;margin-top:26px"><div style="width:84px;height:84px;border-radius:24px;background:#0e6b66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700">ম</div></div>
-  <div style="text-align:center;padding:16px 24px 0"><div style="font-size:24px;font-weight:700">আবার স্বাগতম, রুমানা!</div><div class="muted" style="font-size:14.5px;margin-top:6px">মেঘ ফ্যাশন · অ্যাপে প্রথমবার</div></div>
-  <div style="margin:24px 20px 0;border-radius:18px;background:var(--surface-low);padding:6px 14px">
-   <div class="li" style="padding:12px 0"><div class="lead" style="background:#ffefcc;color:#5a3c00">${ic('bell', 's')}</div><div class="tx"><div class="h" style="font-size:15px">অর্ডার এলেই ফোনে জানুন</div><div style="font-size:12.5px;color:var(--on-surface-var)">নোটিফিকেশন চালু, একবারই</div></div></div>
-   <div class="divider" style="margin:0"></div>
-   <div class="li" style="padding:12px 0"><div class="lead" style="background:#dcf7e6">${wa(20)}</div><div class="tx"><div class="h" style="font-size:15px">লিট্রো সাপোর্ট নম্বর সেভ</div><div style="font-size:12.5px;color:var(--on-surface-var)">সমস্যা হলে WhatsApp করবেন</div></div></div></div>
-  <div class="muted" style="text-align:center;font-size:13px;padding:14px 32px 0">দুইটা ছোট ধাপ, তারপর সরাসরি হোমে। আপনার শপ, অর্ডার আর প্রোডাক্ট সব আগের মতোই আছে।</div>
- </div>${oFoot(amberBtn('এগিয়ে যান →'), 'পরে করব')}${gbar()}`;
-}
-
-// O-22 · Home for a Google/Facebook sign-up: the optional phone step
-function O22() { return oHome(true); }
-
-const phoneSheet = (under) => `${under}<div class="scrim" style="z-index:55"></div>
- <div class="sheet" style="z-index:60;padding-bottom:30px">
-  <div class="handle"></div>
-  <div style="padding:8px 24px 0"><div style="font-size:21px;font-weight:700">ফোন নম্বর দিন</div><div class="muted" style="font-size:14px;margin-top:6px;line-height:1.5">নতুন অর্ডারের SMS এই নম্বরে আসবে। পাসওয়ার্ড ভুলে গেলে কোডও আসবে।</div></div>
-  <div class="tf focus" style="margin-top:20px"><label>ফোন নম্বর</label><span class="num" style="font-size:18px">01711234567</span></div>
-  <div class="muted" style="padding:0 24px 14px;font-size:12.5px">একটা কোড পাঠাব, কোডের জন্য কোনো চার্জ নেই।</div>
-  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('কোড পাঠান')}<span class="btn" style="width:100%;color:#006b63">এখন না</span></div>
- </div>`;
-
-// O-23 · the phone step's sheet (Home's tile, or Settings → SMS)
-function O23() { return phoneSheet(oHome(true)); }
-
-// O-24 · the same sheet, the code (Gboard's suggestion fills it); done → the tile ticks, the order SMS can go on
-function O24() {
-  return `${oHome(true)}<div class="scrim" style="z-index:55"></div>
- <div class="sheet" style="z-index:60;padding-bottom:322px">
-  <div class="handle"></div>
-  <div style="padding:8px 24px 0"><div style="font-size:21px;font-weight:700">আপনার নম্বর ভেরিফাই করুন</div><div class="muted" style="font-size:14px;margin-top:6px"><span class="num">01711234567</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে</div></div>
-  <div class="otp" style="margin-top:18px">${['4', '8', '2', '9', '1', '3'].map((d, i) => `<i class="${i === 5 ? 'on' : ''}">${d}</i>`).join('')}</div>
-  <div style="display:flex;justify-content:center;gap:16px;margin-top:12px;font-size:13px"><span class="muted"><span class="num">42</span> সেকেন্ড পর আবার পাঠানো যাবে</span><span style="color:#006b63;font-weight:600">অন্য নম্বর দিন</span></div>
-  <div style="padding:14px 16px 0">${amberBtn('ভেরিফাই করুন')}</div>
- </div>
- <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:62">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd().replace('class="kbd"', 'class="kbd" style="z-index:61"')}${gbar()}`;
-}
-
-// O-25 · Settings → SMS: turning on the owner's order SMS without a phone asks for it first
-function O25() {
-  const row = (t, s, on, extra = '') => `<div class="li" style="align-items:flex-start"><div class="tx"><div class="h">${t}</div><div class="s">${s}</div>${extra}</div>${msw(on)}</div>`;
-  return `${sbar()}<div class="scroll">${bar('SMS')}
-  <div style="display:flex;gap:4px;padding:0 16px 8px;border-bottom:1px solid var(--outline-var)">${['সেটিংস', 'লগ', 'রিপোর্ট'].map((t, i) => `<span style="flex:1;text-align:center;padding:10px 0;font-size:14.5px;font-weight:600;${i === 0 ? 'color:#006b63;box-shadow:inset 0 -3px 0 #006b63' : 'color:#3a4644'}">${t}</span>`).join('')}</div>
-  <div style="padding:14px 16px 4px;font-size:16px;font-weight:700">আপনাকে</div>
-  <div style="padding:0 16px 4px;font-size:13px" class="muted">মালিকের ফোনে, অ্যাকাউন্টে ফোন থাকলে। স্টাফ এগুলো বেলে পান।</div>
-  ${row('নতুন অর্ডার এসেছে', 'স্টোরফ্রন্ট, ল্যান্ডিং পেজ বা API থেকে অর্ডার এলে', false, `<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5">অ্যাকাউন্টে ফোন নম্বর নেই।<div style="margin-top:8px"><span class="btn sm am" style="width:100%">${ic('call', 'xs')}ফোন নম্বর দিন — অর্ডারের SMS পেতে</span></div></div>`)}
-  <div class="divider" style="margin:0 16px"></div>
-  ${row('পেমেন্ট ভেরিফাই করুন', 'হাতে চেক করার মতো পেমেন্ট এলে', false)}
-  <div style="padding:16px 16px 4px;font-size:16px;font-weight:700">কাস্টমারকে</div>
-  ${row('অর্ডার পেয়েছি', 'অর্ডার তৈরি হলেই', true)}
-  ${row('অর্ডার পাঠানো হয়েছে', 'শিপ করলে, বা কুরিয়ার পার্সেল নিলে', true)}
- </div>${gbar()}`;
-}
-
-// O-26 · Settings → লগইনের উপায়: phone, email, Google, Facebook; a refused add says the built words
-function O26() {
-  const row = (lead, t, s, act, err = '') => `<div class="li" style="align-items:flex-start"><div class="lead" style="background:var(--surface-low);margin-top:2px">${lead}</div><div class="tx"><div class="h">${t}</div><div class="s" style="font-family:${s.includes('@') ? 'Roboto' : 'inherit'}">${s}</div></div>${act}</div>${err ? `<div style="margin:-6px 16px 12px 70px">${err}</div>` : ''}`;
-  const add = `<span class="btn sm o">যোগ করুন</span>`;
-  const rm = `<span class="btn sm" style="color:#ba1a1a">সরান</span>`;
-  return `${sbar()}<div class="scroll">${bar('লগইনের উপায়')}
-  <div style="padding:0 16px 10px;font-size:13.5px;line-height:1.5" class="muted">এর যেকোনোটা দিয়ে লগইন করা যায়। অন্তত একটা থাকতেই হবে।</div>
-  <div class="card" style="margin:0 16px;padding:4px 0">
-   ${row(ic('call', 's', 'color:#006b63'), 'ফোন নম্বর', 'নেই', add)}
-   <div class="divider" style="margin:0 16px"></div>
-   ${row(ic('sms', 's', 'color:#006b63'), 'ইমেইল', 'নেই', add)}
-   <div class="divider" style="margin:0 16px"></div>
-   ${row(gg(20), 'Google', 'rumana.megh@gmail.com', rm)}
-   <div class="divider" style="margin:0 16px"></div>
-   ${row(fb(22), 'Facebook', 'কানেক্ট করা নেই', add, `<div style="padding:8px 10px;border-radius:10px;background:#ffdad6;color:#410002;font-size:13px;line-height:1.45;display:flex;gap:6px;align-items:flex-start">${ic('info', 'xs')}এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না। অন্য একটি ব্যবহার করুন।</div>`)}
-  </div>
-  <div class="li" style="margin:12px 16px 0;padding:10px 14px;border-radius:16px;background:var(--surface-low)"><div class="tx"><div class="h" style="font-size:15px">পাসওয়ার্ড</div><div class="s">দেওয়া নেই · ফোন যোগ করলে পাসওয়ার্ড দিয়েও লগইন হবে</div></div>${ic('chev', 's', 'color:#3a4644')}</div>
- </div>${gbar()}`;
-}
-
-// O-27 · the last way can't go
-function O27() {
-  return `${O26()}<div class="scrim" style="z-index:55"></div>
- <div style="position:absolute;left:28px;right:28px;top:270px;background:#f4fbf9;border-radius:28px;padding:24px 22px 12px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.3)">
-  <div style="font-size:20px;font-weight:700">এটাই লগইনের একমাত্র উপায়</div>
-  <div class="muted" style="font-size:14.5px;margin-top:10px;line-height:1.5">আগে একটা ফোন, ইমেইল বা Google যোগ করুন, তারপর এটা সরাতে পারবেন।</div>
-  <div style="display:flex;flex-direction:column;gap:4px;margin-top:18px"><span class="btn f" style="width:100%">আগে আরেকটা যোগ করুন</span><span class="btn" style="width:100%;color:#006b63">ঠিক আছে</span></div></div>`;
-}
-
 // ================= S-06 / S-07: the icon's count and the order sound (owner 2026-12-03) =================
 const lytroIc = (sz = 56, badge = '', dot = false) => `<div style="position:relative;width:${sz}px;height:${sz}px"><div style="width:${sz}px;height:${sz}px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${mark(Math.round(sz * 0.48))}</div>${badge ? `<span style="position:absolute;top:-4px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#e4472f;color:#fff;font:600 13px Roboto;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 0 0 2px #fff">${badge}</span>` : ''}${dot ? '<span style="position:absolute;top:0;right:2px;width:13px;height:13px;border-radius:50%;background:#7fd9cc;box-shadow:0 0 0 2px #fff"></span>' : ''}</div>`;
 const otherIc = (bg, g) => `<div style="width:56px;height:56px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${g}</div>`;
@@ -2532,17 +2191,28 @@ function F08() {
 function F09() {
   return sheetOn(F08(), `${shT('RedX কানেক্ট করুন', 'RedX প্যানেল › Developer API থেকে টোকেন কপি করে এখানে পেস্ট করুন।')}${tfw('API টোকেন', '<span style="font-family:Roboto">eyJhbGciOi…</span>', true, '#fff')}<div style="padding:0 20px 12px;font-size:12.5px" class="muted">টোকেন শুধু চেক করে রাখা হয়; কখনো দেখানো হয় না।</div><div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('কানেক্ট করুন')}${tB('কীভাবে পাবেন: ভিডিও দেখুন')}</div>`);
 }
-// F-10 payment methods
-function F10() {
+// F-37 payment methods, with a verified owner phone
+function F37() {
   const p = (m, n, s, st) => `<div class="li" style="padding:10px 16px">${wl(m)}<div class="tx"><div class="h">${n}</div><div class="s">${s}</div></div>${st}</div>`;
   return menuPage('পেমেন্ট মেথড', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">কাস্টমার চেকআউটে আর পেমেন্ট লিংকে এগুলো দেখবেন।</div>
   ${p('bKash', 'bKash পার্সোনাল', '<span class="num">01711234567</span> · লিসেনার ফোনে চেক', tagS('অ্যাক্টিভ'))}${p('Nagad', 'Nagad পার্সোনাল', '<span class="num">01711234567</span> · হাতে চেক', tagS('অ্যাক্টিভ'))}${p('ব্যাংক', 'ব্যাংক ট্রান্সফার', 'ডাচ-বাংলা · অ্যাকাউন্ট নেই', '<span class="btn sm o">যোগ</span>')}
   ${nt('<span class="num">1</span>টি ফোন পেয়ার করা আছে। bKash-এর SMS মিলিয়ে নিজে থেকে ভেরিফাই হয়।', 'ok', 'check')}`, efab('অ্যাকাউন্ট যোগ', 40));
 }
-// F-11 add a payment account
-function F11() {
-  return sheetOn(F10(), `${shT('অ্যাকাউন্ট যোগ')}<div style="display:flex;gap:8px;padding:0 16px 12px">${['bKash', 'Nagad', 'Rocket', 'Upay'].map((m, i) => `<span class="chip ${i === 2 ? 'on' : ''}" style="height:36px">${i === 2 ? ic('check', 'xs') : ''}${m}</span>`).join('')}</div>
+// F-38 add a payment account
+function F38() {
+  return sheetOn(F37(), `${shT('অ্যাকাউন্ট যোগ')}<div style="display:flex;gap:8px;padding:0 16px 12px">${['bKash', 'Nagad', 'Rocket', 'Upay'].map((m, i) => `<span class="chip ${i === 2 ? 'on' : ''}" style="height:36px">${i === 2 ? ic('check', 'xs') : ''}${m}</span>`).join('')}</div>
    ${segs(['পার্সোনাল', 'মার্চেন্ট', 'এজেন্ট'], 0)}${tfw('নম্বর', '<span class="num">01711234567</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+// F-10 payment methods with no verified owner phone: cash on delivery only (TVR-01, kept; the built pmNoPhone)
+function F10() {
+  const p = (m, n) => `<div class="li" style="padding:10px 16px;opacity:.45">${wl(m)}<div class="tx"><div class="h">${n}</div><div class="s">ফোন নম্বর ভেরিফাই হলে চালু করা যাবে</div></div>${ic('lock', 's', 'color:#3a4644')}</div>`;
+  return menuPage('পেমেন্ট মেথড', `${nt('আপনার ফোন নম্বর ভেরিফাই করা নেই, তাই কাস্টমার অনলাইনে পে করতে পারবে না।<div style="margin-top:8px"><span class="btn sm am">ভেরিফাই করুন</span></div>', 'info', 'lock')}
+  <div class="li" style="padding:10px 16px"><div class="lead" style="background:#dcf2dc;color:#14521a">${ic('cash', 's')}</div><div class="tx"><div class="h">ক্যাশ অন ডেলিভারি</div><div class="s">ক্যাশ অন ডেলিভারির জন্য এখানে কিছু সেট করতে হয় না। কোন প্রোডাক্টে অ্যাডভান্স লাগবে, সেটা প্রোডাক্টেই ঠিক করবেন।</div></div>${tagS('চালু')}</div>
+  ${p('bKash', 'bKash')}${p('Nagad', 'Nagad')}${p('ব্যাংক', 'ব্যাংক ট্রান্সফার')}`);
+}
+// F-11 the verify sheet it opens (sh-pm33-phone, as built): phone, then the SMS code, then added
+function F11() {
+  return sheetOn(F10(), `${shT('ফোন নম্বর ভেরিফাই করুন', 'এই নম্বরটি আপনার অ্যাকাউন্টে যোগ হবে, এটা দিয়ে লগইনও করতে পারবেন। কোডের জন্য আপনার কোনো চার্জ নেই।')}${tfw('ফোন নম্বর', '<span class="num">01711234567</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('কোড পাঠান')}</div>`);
 }
 // F-12 SMS
 function F12() {
@@ -2692,6 +2362,374 @@ function F36() {
   <div style="padding:12px 16px"><span class="btn o" style="width:100%">সব ডিভাইস থেকে লগআউট</span></div>`);
 }
 
+// ================= O: ONBOARDING (app), from the owner-approved web onboarding (other session, 2026-12-03) =================
+// Social sign-up (owner 2026-12-03): Google/Facebook -> shop -> password -> type -> ... with NO phone step.
+const oTop = (step, total = 4, back = true) => `<div class="tab" style="padding-left:4px;height:56px">${back ? `<span class="ibtn" style="color:var(--on-surface)">${ic('back')}</span>` : '<span style="width:12px"></span>'}<div style="flex:1;display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(16)}</div><b style="font-size:17px">লিট্রো</b></div><span class="chip" style="height:30px;margin-right:12px">EN</span></div>
+ ${step ? `<div style="display:flex;gap:6px;padding:0 20px 6px">${Array.from({ length: total }, (_, i) => `<i style="flex:1;height:4px;border-radius:2px;background:${i < step ? '#006b63' : '#cde8e3'}"></i>`).join('')}</div>` : ''}`;
+const oHead = (t, s) => `<div style="padding:14px 20px 0"><div style="font-size:24px;font-weight:700;line-height:1.3">${t}</div>${s ? `<div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">${s}</div>` : ''}</div>`;
+const oFoot = (main, second = '') => `<div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px;z-index:30">${main}${second ? `<span class="btn" style="width:100%;color:#006b63">${second}</span>` : ''}</div>`;
+const shopTiny = (name = 'মেঘ ফ্যাশন') => `<div style="text-align:center;font-size:13px;font-weight:600;color:var(--on-surface-var);padding-top:18px">${name}</div>`;
+const gg = (sz = 20) => `<svg viewBox="0 0 48 48" width="${sz}" height="${sz}" style="flex:none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17Z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48Z"/></svg>`;
+const orLine = (t = 'অথবা') => `<div style="display:flex;align-items:center;gap:12px;padding:14px 24px;font-size:13px;color:#3a4644"><i style="flex:1;height:1px;background:var(--outline-var)"></i>${t}<i style="flex:1;height:1px;background:var(--outline-var)"></i></div>`;
+const msw = (on) => `<span style="flex:none;width:52px;height:32px;border-radius:16px;position:relative;${on ? 'background:#006b63' : 'background:#e8efed;box-shadow:inset 0 0 0 2px #6a7875'}"><i style="position:absolute;top:${on ? 4 : 8}px;${on ? 'right:4px' : 'left:8px'};width:${on ? 24 : 16}px;height:${on ? 24 : 16}px;border-radius:50%;background:${on ? '#fff' : '#6a7875'}"></i></span>`;
+const tick = () => `<span style="flex:none;width:20px;height:20px;border-radius:4px;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 'xs')}</span>`;
+
+// O-01 · the one door: Google first, then the phone, then Facebook
+function O01() {
+  return `${sbar()}<div class="scroll">${oTop(0, 4, false)}
+  ${oHead('লিট্রোতে স্বাগতম', 'নতুন শপ খুলুন, বা আপনার শপে লগইন করুন।')}
+  <div style="padding:22px 16px 0"><span class="btn" style="width:100%;height:52px;background:#fff;color:#1f1f1f;box-shadow:0 0 0 1px #c4ccc9,0 1px 3px rgba(0,0,0,.08);gap:12px">${gg(20)}গুগল দিয়ে চালিয়ে যান</span></div>
+  ${orLine('অথবা ফোন নম্বর দিয়ে')}
+  <div class="tf"><label style="background:var(--surface)">ফোন নম্বর</label><span class="muted num" style="font-size:17px">01XXXXXXXXX</span></div>
+  <div style="padding:0 16px"><span class="btn f" style="width:100%">এগিয়ে যান</span></div>
+  <div style="text-align:center;margin-top:6px"><span class="tbtn">পাসওয়ার্ড দিয়ে লগইন করুন</span></div>
+  ${orLine()}
+  <div style="padding:0 16px"><span class="btn o" style="width:100%;color:#1f1f1f;gap:12px">${fb(20)}ফেসবুক দিয়ে চালিয়ে যান</span></div>
+  <div style="display:flex;gap:10px;align-items:flex-start;padding:18px 24px 0;font-size:13px;line-height:1.5">${tick()}<span>আমি <span style="color:#006b63;text-decoration:underline">টার্মস</span> আর <span style="color:#006b63;text-decoration:underline">প্রাইভেসি পলিসি</span> মেনে নিচ্ছি।</span></div>
+  <div style="text-align:center;margin-top:8px"><span class="tbtn" style="font-size:13.5px">স্টাফ? এখানে লগইন করুন</span></div>
+ </div>${gbar()}`;
+}
+
+// O-02 · the phone path's code, Gboard's SMS suggestion fills it
+function O02() {
+  return `${sbar()}<div class="scroll">${oTop(1)}
+  ${oHead('আপনার নম্বর ভেরিফাই করুন', '<span class="num">01711234567</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে')}
+  <div class="otp" style="margin-top:26px">${['4', '8', '2', '9', '1', '3'].map((d, i) => `<i class="${i === 5 ? 'on' : ''}">${d}</i>`).join('')}</div>
+  <div class="muted" style="text-align:center;margin-top:14px;font-size:13px">কোডটি <span class="num">10</span> মিনিট পর্যন্ত কাজ করবে।</div>
+  <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:13.5px"><span class="muted"><span class="num">42</span> সেকেন্ড পর আবার পাঠানো যাবে</span><span style="color:#006b63;font-weight:600">অন্য নম্বর দিন</span></div>
+ </div>
+ <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:41">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd()}${gbar()}`;
+}
+
+// O-03 · Google: Android's own account sheet (Credential Manager), one tap
+function O03() {
+  const acct = (l, n, e, on) => `<div style="display:flex;gap:14px;align-items:center;padding:12px 24px;${on ? 'background:#eef3f2' : ''}"><div style="width:40px;height:40px;border-radius:50%;background:${on ? '#7a5af5' : '#d97706'};color:#fff;display:flex;align-items:center;justify-content:center;font:500 17px Roboto">${l}</div><div style="flex:1;font-family:Roboto"><div style="font-size:15px;font-weight:500;color:#1f1f1f">${n}</div><div style="font-size:13px;color:#444746">${e}</div></div></div>`;
+  return `${O01()}<div class="scrim" style="z-index:55"></div>
+ <div class="sheet" style="z-index:60;background:#fff;padding-bottom:34px;font-family:Roboto">
+  <div class="handle"></div>
+  <div style="display:flex;gap:10px;align-items:center;padding:10px 24px 4px">${gg(22)}<span style="font:400 14px Roboto;color:#444746">Sign in with Google</span></div>
+  <div style="display:flex;gap:12px;align-items:center;padding:10px 24px 14px"><div style="width:36px;height:36px;border-radius:10px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(20)}</div><div style="font:400 22px Roboto;color:#1f1f1f">Sign in to Lytro</div></div>
+  ${acct('R', 'Rumana Akter', 'rumana.megh@gmail.com', true)}
+  ${acct('M', 'Megh Fashion', 'meghfashion.bd@gmail.com')}
+  <div style="padding:14px 24px 0;font:12.5px/1.5 Roboto;color:#444746">To continue, Google will share your name, email address and profile picture with Lytro.</div>
+  <div style="display:flex;gap:10px;justify-content:flex-end;padding:16px 20px 0"><span class="btn" style="color:#006b63;font-family:Roboto">Cancel</span><span class="btn f" style="font-family:Roboto;padding:0 22px">Continue</span></div>
+ </div>`;
+}
+
+// O-04 · Facebook: the Facebook app if installed, else a Custom Tab; back in Lytro "লগইন হচ্ছে…"
+function O04() {
+  return `<div style="position:absolute;inset:0;background:#f0f2f5"></div>${sbar()}
+ <div style="position:absolute;top:32px;left:0;right:0;height:56px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 6px;box-shadow:0 1px 0 #dadce0;font-family:Roboto">
+  <span class="ibtn" style="color:#1f1f1f">${ic('close')}</span><div style="flex:1;line-height:1.25"><div style="font-size:15px;color:#1f1f1f">Log in with Facebook</div><div style="font-size:12.5px;color:#444746;display:flex;gap:4px;align-items:center">${ic('lock', 'xs')}m.facebook.com</div></div><span class="ibtn" style="color:#1f1f1f">${ic('more')}</span></div>
+ <div style="position:absolute;top:112px;left:16px;right:16px;background:#fff;border-radius:12px;padding:22px 18px;font-family:Roboto;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+  <div style="display:flex;justify-content:center;gap:14px;align-items:center"><div style="width:56px;height:56px;border-radius:50%;background:#7a5af5;color:#fff;display:flex;align-items:center;justify-content:center;font:500 24px Roboto">R</div><span style="color:#8a8d91">⇄</span><div style="width:56px;height:56px;border-radius:14px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(30)}</div></div>
+  <div style="font-size:19px;font-weight:700;color:#1c1e21;margin-top:16px">Lytro is requesting access to your name and profile picture.</div>
+  <div style="margin-top:22px"><span class="btn" style="width:100%;background:#0866FF;color:#fff;border-radius:8px;font-family:Roboto">Continue as Rumana</span></div>
+  <div style="margin-top:8px"><span class="btn" style="width:100%;color:#1c1e21;background:#e4e6eb;border-radius:8px;font-family:Roboto">Cancel</span></div>
+ </div>
+ <div style="position:absolute;left:16px;right:16px;bottom:44px;border-radius:16px;background:#fff;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)"><span style="width:22px;height:22px;border-radius:50%;border:3px solid #cde8e3;border-top-color:#006b63;flex:none"></span><div><div style="font-size:14.5px;font-weight:700">লগইন হচ্ছে…</div><div style="font-size:12.5px" class="muted">ফেরত এলে লিট্রো এটা দেখায় · একটু অপেক্ষা করুন</div></div></div>${gbar()}`;
+}
+
+// O-05 · create shop after Google: own name from the profile, the shop name empty until typed; a way back for a known seller
+function O05() {
+  return `${sbar()}<div class="scroll">${oTop(2)}
+  ${oHead('আপনার শপ তৈরি করুন', 'শুধু শপের নাম দিন। লিংক নাম থেকে নিজে থেকেই তৈরি হবে।')}
+  <div style="margin:14px 16px 4px;padding:10px 12px;border-radius:12px;background:var(--surface-low);display:flex;gap:10px;align-items:center">${gg(18)}<div style="flex:1;font-size:13px;line-height:1.45"><span style="font-family:Roboto">rumana.megh@gmail.com</span>-এ কোনো শপ নেই। আগে থেকে শপ আছে? <span style="color:#006b63;font-weight:700">ফোন নম্বর দিয়ে লগইন করুন</span></div></div>
+  <div class="tf focus" style="margin-top:20px;margin-bottom:6px"><label style="background:var(--surface)">শপের নাম</label>মেঘ ফ্যাশন<span style="display:inline-block;width:2px;height:20px;background:var(--primary);vertical-align:-4px"></span></div>
+  <div style="padding:0 20px 4px;font-size:12.5px" class="muted">যেকোনো ভাষায়, <span class="num">60</span> অক্ষরের মধ্যে।</div>
+  <div style="margin:4px 16px 18px;padding:9px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px;display:flex;gap:8px;align-items:center">${ic('link', 's', 'color:#006b63')}<span>আপনার শপের লিংক হবে <b style="font-family:Roboto">megh-fashion.lytro.app</b></span></div>
+  <div class="tf" style="margin-bottom:6px"><label style="background:var(--surface)">আপনার নাম</label><span style="font-family:Roboto">Rumana Akter</span></div>
+  <div style="padding:0 20px 14px;font-size:12.5px" class="muted">Google থেকে নেওয়া, চাইলে বদলান</div>
+  <div style="padding:0 16px">${amberBtn('শপ তৈরি করুন')}</div>
+ </div>${gbar()}`;
+}
+
+// O-06 · password, optional; a Facebook-only account keeps the built note
+function O06() {
+  const rule = l => `<div style="display:flex;gap:8px;align-items:center;font-size:13.5px;color:#14521a;padding:2px 0">${ic('check', 'xs')}${l}</div>`;
+  return `${sbar()}<div class="scroll">${oTop(3)}
+  ${oHead('পাসওয়ার্ড সেট করুন', 'পাসওয়ার্ড দিলে পরের বার কোড ছাড়াই লগইন করতে পারবেন।')}
+  <div style="margin:14px 16px 0;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13px;line-height:1.5;display:flex;gap:8px;align-items:flex-start">${ic('info', 's')}<span>আপনার অ্যাকাউন্ট শুধু Facebook দিয়ে খোলা, কোনো ফোন বা ইমেইল নেই। তাই পরে লগইন করতে এই Facebook অ্যাকাউন্টই লাগবে। পরে সেটিংস থেকে ফোন নম্বর যোগ করতে পারবেন।</span></div>
+  <div class="tf focus" style="margin-top:20px"><label style="background:var(--surface)">নতুন পাসওয়ার্ড</label><span style="letter-spacing:3px">••••••••</span><span class="tr">${ic('lock', 's')}</span></div>
+  <div style="padding:0 22px">${rule('<span class="num">8</span> থেকে <span class="num">20</span> অক্ষর')}${rule('অন্তত একটা সংখ্যা')}${rule('আপনার ফোন নম্বর নয়')}</div>
+  <div class="muted" style="font-size:13px;padding:14px 22px 0;line-height:1.5">পরে সেটিংস থেকে দিতে পারবেন। ততদিন কোড দিয়ে লগইন হবে।</div>
+ </div>${oFoot(amberBtn('পাসওয়ার্ড সেভ করুন'), 'পরে করব')}${gbar()}`;
+}
+
+// O-07 · shop type
+function O07() {
+  const t = (icn, l, on) => `<div style="border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-lowest);box-shadow:0 0 0 1px var(--outline-var) inset'}"><div style="width:36px;height:36px;border-radius:10px;background:${on ? '#006b63' : '#cde8e3'};color:${on ? '#fff' : '#06201c'};display:flex;align-items:center;justify-content:center;flex:none">${ic(icn, 's')}</div><span style="font-size:14px;font-weight:600;line-height:1.3">${l}</span></div>`;
+  return `${sbar()}<div class="scroll">${oTop(4)}
+  ${oHead('শপটা সাজিয়ে নিন', 'একটা প্রশ্ন। চাইলে এখন স্কিপ করে পরে বদলাতে পারবেন।')}
+  <div style="padding:14px 20px 4px;font-size:16px;font-weight:700">মূলত কী বিক্রি করেন?</div>
+  <div style="padding:0 20px 10px;font-size:13px" class="muted">প্রোডাক্ট তোলার ফর্মটা এই অনুযায়ী সাজানো থাকবে।</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px">
+   ${t('store', 'পোশাক', true)}${t('box', 'জুতা ও ব্যাগ')}${t('spark', 'কসমেটিক্স')}${t('flash', 'ইলেকট্রনিক্স')}${t('call', 'মোবাইল ও গ্যাজেট')}${t('box', 'মুদি')}${t('store', 'খাবার ও বেকারি')}${t('orders', 'বই ও স্টেশনারি')}${t('shield', 'ফার্মেসি')}${t('home', 'হোম ও ডেকোর')}
+  </div>
+ </div>${oFoot(amberBtn('সেভ করে এগিয়ে যান'), 'এখন বাদ দিন')}${gbar()}`;
+}
+
+const preview = (withLogo, foot, footBtn, title) => `${sbar()}<div class="scroll" style="background:#fff">
+  <div style="display:flex;align-items:center;gap:6px;padding:6px 8px 6px 4px;background:var(--surface);border-bottom:1px solid var(--outline-var)"><span class="ibtn" style="color:var(--on-surface)">${ic('close')}</span><div style="flex:1;line-height:1.25"><div style="font-size:15px;font-weight:700">${title}</div><div style="font-size:12px;font-family:Roboto" class="muted">megh-fashion.lytro.app</div></div><span style="font-size:12px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:10px;padding:3px 10px;margin-right:8px">প্রিভিউ</span></div>
+  <div style="background:#16213e;color:#fff;font-size:12px;text-align:center;padding:6px 0">ক্যাশ অন ডেলিভারি · সারাদেশে ডেলিভারি</div>
+  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">${ic('menu', 's')}${withLogo ? '<div style="width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd27a,#d99a1e);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;box-shadow:0 0 0 2px #fff,0 0 0 3px #d99a1e">ম</div>' : '<div style="width:32px;height:32px;border-radius:8px;background:#16213e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">মে</div>'}<b style="flex:1;font-size:16px">মেঘ ফ্যাশন</b>${ic('search', 's')}${ic('person', 's')}${ic('box', 's')}</div>
+  <div class="chips" style="padding:0 14px 10px"><span class="chip on" style="background:#16213e;color:#fff">সব প্রোডাক্ট</span><span class="chip">অফার</span><span class="chip">পাঞ্জাবি</span><span class="chip">শাড়ি</span><span class="chip">কুর্তি</span></div>
+  <div style="margin:0 14px;height:214px;border-radius:16px;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 60%),url('sample-photos/builder/fashion-4-wide.jpg') center/cover;position:relative;color:#fff">
+   <div style="position:absolute;left:14px;bottom:14px;right:14px"><div style="font-size:11.5px;opacity:.9">নতুন কালেকশন</div><div style="font-size:21px;font-weight:700">উৎসবের নতুন পোশাক</div><div style="font-size:12px;opacity:.9">পাঞ্জাবি, শাড়ি আর কুর্তি · সারাদেশে ক্যাশ অন ডেলিভারি</div><span style="display:inline-block;margin-top:8px;background:#16213e;border-radius:18px;padding:5px 12px;font-size:12.5px;font-weight:600">কালেকশন দেখুন →</span></div></div>
+  <div style="padding:12px 14px 6px;font-size:17px;font-weight:700">নতুন প্রোডাক্ট</div>
+  <div style="display:flex;gap:10px;padding:0 14px">${[['fashion-5.jpg', 'চিকনকারি কুর্তি', '৳1,250'], ['fashion-6.jpg', 'সুতি পাঞ্জাবি', '৳1,650']].map(([f, n, p]) => `<div style="flex:1;position:relative">${img(f, 161, 168, 12)}<span style="position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:8px;padding:2px 8px">স্যাম্পল</span><div style="font-size:13.5px;margin-top:6px">${n}</div><div class="num" style="font-size:14px;font-weight:700">${p}</div></div>`).join('')}</div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;padding:12px 16px 28px;box-shadow:0 -6px 20px rgba(0,0,0,.12);z-index:30">
+  <div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">${foot}</div>${footBtn}</div>${gbar()}`;
+
+// O-08 · the shop with its samples
+function O08() { return preview(false, '<b>আপনার শপ এমন দেখাবে।</b> স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।', amberBtn('লোগো দিন →'), 'আপনার শপ তৈরি!'); }
+
+// O-09 · logo, camera or gallery
+function O09() {
+  return `${sbar()}<div class="scroll">${shopTiny()}
+  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:23px;font-weight:700">আপনার শপের লোগো দিন</div><div class="muted" style="font-size:14px;margin-top:6px">শপের উপরে আর ফোনের অ্যাপ আইকনে দেখাবে</div></div>
+  <div style="display:flex;justify-content:center;margin-top:28px"><div style="width:150px;height:150px;border-radius:50%;border:2px dashed var(--outline);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#006b63;background:var(--surface-lowest)">${ic('camera', 'l')}<span style="font-size:14px;font-weight:600">লোগো</span></div></div>
+  <div class="muted" style="text-align:center;font-size:12.5px;margin-top:12px">JPEG, PNG বা WebP ছবি, <span class="num">5</span> MB পর্যন্ত</div>
+  <div style="display:flex;gap:10px;padding:26px 16px 0"><span class="btn t" style="flex:1;height:56px;border-radius:16px">${ic('camera', 's')}ক্যামেরা</span><span class="btn t" style="flex:1;height:56px;border-radius:16px">${ic('image', 's')}গ্যালারি</span></div>
+ </div>${oFoot(amberBtn('লোগো বেছে নিন'), 'পরে করব')}${gbar()}`;
+}
+
+// O-10 · the shop with its logo
+function O10() { return preview(true, '<b>লোগোসহ আপনার শপ।</b> আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।', amberBtn('এগিয়ে যান →'), 'লোগোসহ আপনার শপ'); }
+
+const ntfCard = () => `<div style="margin:18px 20px 0;border-radius:20px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:#3a4644"><span style="width:20px;height:20px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(12)}</span>Lytro · মেঘ ফ্যাশন · এখন</div><div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1"><div style="font-size:15px;font-weight:700">নতুন অর্ডার <span class="num">261203-0001</span></div><div style="font-size:13px;color:#2f3a39">রুমানা আক্তার · <span class="num">৳1,850</span> · স্টোরফ্রন্ট</div></div>${img('fashion-4.jpg', 46, 46, 10)}</div></div>`;
+
+// O-11 / O-12 · notifications, asked right after the shop is seen (no-phone sign-ups get one more line)
+const notifAsk = (noPhone) => `${sbar()}<div class="scroll">${shopTiny()}
+  <div style="text-align:center;padding:10px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার এলেই ফোনে জানুন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।</div></div>
+  ${ntfCard()}
+  ${noPhone ? `<div style="margin:16px 20px 0;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start">${ic('info', 's')}<span>অ্যাকাউন্টে ফোন নম্বর নেই, তাই অর্ডারের SMS আসবে না। অর্ডারের খবর আসবে এই নোটিফিকেশনে।</span></div>` : ''}
+  <div class="muted" style="text-align:center;font-size:13.5px;padding:16px 28px 0;line-height:1.5">পরের ধাপে ফোন জানতে চাইবে, <b style="color:var(--on-surface);font-family:Roboto">Allow</b> চাপবেন।</div>
+ </div>${oFoot(amberBtn('চালু করুন'), 'পরে করব')}${gbar()}`;
+function O11() { return notifAsk(false); }
+function O12() { return notifAsk(true); }
+
+// O-13 · Android 13+'s own question, in the phone's language
+function O13() {
+  return `${notifAsk(false)}<div class="scrim" style="z-index:55"></div>
+ <div style="position:absolute;left:28px;right:28px;top:300px;background:#f4fbf9;border-radius:28px;padding:24px 22px 12px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+  <div style="display:flex;justify-content:center;color:#006b63">${ic('bell', 'l')}</div>
+  <div style="font:400 19px/1.4 Roboto;text-align:center;margin-top:12px">Allow <b style="font-weight:500">Lytro</b> to send you notifications?</div>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-top:18px"><span class="btn f" style="width:100%;font-family:Roboto">Allow</span><span class="btn" style="width:100%;color:#006b63;font-family:Roboto">Don’t allow</span></div></div>`;
+}
+
+// O-14 · on
+function O14() {
+  return `${sbar()}<div class="scroll">${shopTiny()}
+  <div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#14521a;margin-top:6px">${ic('check', 'xs')}নোটিফিকেশন চালু হয়েছে</div>
+  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার এলেই ফোনে জানবেন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।</div></div>
+  ${ntfCard()}
+ </div>
+ <div style="position:absolute;left:16px;right:16px;bottom:30px;z-index:30"><div style="font-size:13.5px;text-align:center;margin-bottom:10px"><b>সব রেডি।</b> আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।</div>${amberBtn('এগিয়ে যান →')}</div>${gbar()}`;
+}
+
+// O-15 · blocked: one tap to the phone's settings for Lytro
+function O15() {
+  return `${sbar()}<div class="scroll">${shopTiny()}
+  <div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#7a1a12;margin-top:6px">${ic('bell', 'xs')}নোটিফিকেশন বন্ধ রইল</div>
+  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:24px;font-weight:700">অর্ডার দেখতে অ্যাপ খুলবেন</div><div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.5">নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।</div></div>
+  <div style="margin:22px 20px 0;padding:14px;border-radius:16px;background:var(--surface-low)">
+   <div style="font-size:14px;line-height:1.5">ফোনের সেটিংসে <b>Lytro</b>-র নোটিফিকেশন চালু করলেই অর্ডার ফোনে আসবে।</div>
+   <div style="margin-top:12px"><span class="btn t" style="width:100%">${ic('tune', 's')}সেটিংসে চালু করুন</span></div></div>
+  <div class="muted" style="text-align:center;font-size:12.5px;padding:12px 28px 0">পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন</div>
+ </div>${oFoot(amberBtn('এগিয়ে যান →'))}${gbar()}`;
+}
+
+const supportTop = (done) => `${shopTiny()}
+  <div style="text-align:center;padding:8px 24px 0"><div style="font-size:23px;font-weight:700">লিট্রো সাপোর্ট নম্বর সেভ করুন</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">কোনো সমস্যা হলে এই নম্বরে WhatsApp করবেন, আমরা সাহায্য করব।</div></div>
+  <div style="margin:18px 20px 0;border-radius:18px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:14px;display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#dcf7e6;display:flex;align-items:center;justify-content:center">${wa(24)}</div><div><div style="font-size:12.5px" class="muted">Lytro সাপোর্ট · WhatsApp</div><div class="num" style="font-size:22px;font-weight:700">01711223344</div></div></div>
+  ${done ? `<div style="display:flex;justify-content:center;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:#14521a;margin-top:12px">${ic('check', 'xs')}WhatsApp-এ হ্যালো বলেছেন</div>` : ''}
+  <div style="padding:12px 20px 0"><span class="btn o" style="width:100%">${ic('person', 's')}কন্টাক্ট সেভ করুন${done ? ' ✓' : ''}</span></div>
+  <div style="padding:16px 22px 6px;font-size:13px" class="muted">হ্যালো বললে WhatsApp-এ এই লেখাটা যাবে:</div>
+  <div style="margin:0 20px;max-width:80%;background:#dcf8c6;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;line-height:1.5">হ্যালো, আমি মেঘ ফ্যাশন থেকে। আমার শপ: <span style="font-family:Roboto">megh-fashion.lytro.app</span></div>`;
+
+// O-16 · support number
+function O16() {
+  return `${sbar()}<div class="scroll">${supportTop(false)}</div>
+ <div style="position:absolute;left:16px;right:16px;bottom:30px;display:flex;flex-direction:column;gap:6px;z-index:30"><span class="btn" style="width:100%;background:#25D366;color:#fff">${wa(20, '#fff')}WhatsApp-এ হ্যালো বলুন</span><span class="btn" style="width:100%;color:#006b63">পরে করব</span></div>${gbar()}`;
+}
+
+// O-17 · Android's own add-contact screen, filled by the app
+function O17() {
+  const f = (icn, label, val) => `<div style="display:flex;gap:16px;align-items:center;padding:6px 20px">${ic(icn, '', 'color:#3a4644')}<div style="flex:1;border:1px solid #6a7875;border-radius:6px;padding:10px 12px;position:relative;font-size:16px"><span style="position:absolute;top:-9px;left:8px;background:#fff;padding:0 4px;font:12px Roboto;color:#3a4644">${label}</span>${val}</div></div>`;
+  return `<div style="position:absolute;inset:0;background:#fff"></div>${sbar()}
+ <div style="position:absolute;top:32px;left:0;right:0">
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 4px"><span class="ibtn" style="color:#161d1c">${ic('close')}</span><div style="flex:1;font:400 20px Roboto">Create contact</div><span class="btn sm f" style="margin-right:8px;font-family:Roboto">Save</span></div>
+  <div style="display:flex;justify-content:center;padding:14px 0 18px"><div style="width:96px;height:96px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(48)}</div></div>
+  ${f('person', 'Name', 'Lytro সাপোর্ট')}
+  ${f('store', 'Company', '<span style="font-family:Roboto">Lytro</span>')}
+  ${f('call', 'Phone · Mobile', '<span class="num">+8801711223344</span>')}
+  ${f('link', 'Website', '<span style="font-family:Roboto">https://lytro.app</span>')}
+ </div>${gbar()}`;
+}
+
+// O-18 · after hello and the contact
+function O18() {
+  return `${sbar()}<div class="scroll">${supportTop(true)}</div>${oFoot(amberBtn('প্রোডাক্ট যোগ করুন →'))}${gbar()}`;
+}
+
+// O-19 · the first product: the tutorial row under the title, camera first (opening it removes the samples, silently)
+function O19() {
+  return `${sbar()}<div class="scroll">${bar('নতুন প্রোডাক্ট', { acts: [ic('more')] })}
+  <div style="margin:0 16px 10px;padding:10px 12px;border-radius:14px;background:#e6f4f1;display:flex;gap:10px;align-items:center"><div style="width:36px;height:36px;border-radius:50%;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('play', 's')}</div><div style="flex:1"><div style="font-size:14px;font-weight:700;line-height:1.35">ভিডিও দেখুন: কীভাবে প্রোডাক্ট যোগ করবেন</div><div style="font-size:12.5px" class="muted">পর্ব ৩ · ৩:১২ · <span style="text-decoration:underline">আর দেখাবেন না</span></div></div>${ic('chev', 's', 'color:#3a4644')}</div>
+  <div style="padding:6px 20px 8px;font-size:14px;font-weight:600">ছবি ও ভিডিও</div>
+  <div style="margin:0 16px;border-radius:20px;background:linear-gradient(160deg,#0a5953,#17a89e);height:176px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff">
+   <div style="display:flex;gap:10px"><span class="btn" style="background:#fff;color:#0a5953;height:52px;border-radius:16px;padding:0 16px">${ic('camera', 's')}ছবি তুলুন</span><span class="btn" style="background:rgba(255,255,255,.18);color:#fff;height:52px;border-radius:16px;padding:0 14px">${ic('image', 's')}গ্যালারি</span><span class="btn" style="background:rgba(255,255,255,.18);color:#fff;height:52px;border-radius:16px;padding:0 14px">${ic('play', 's')}ভিডিও</span></div>
+   <div style="font-size:13px;opacity:.92">একেক রঙের ছবি একেকটা ডিজাইন</div></div>
+  <div class="tf" style="margin-top:18px"><label style="background:var(--surface)">নাম</label><span class="muted">যেমন: ক্যাজুয়াল শার্ট</span></div>
+  <div class="tf"><label style="background:var(--surface)">দাম</label><span class="num">৳ </span><span class="num muted">0</span></div>
+  <div class="li" style="margin:0 16px;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="tx"><div class="h" style="font-size:14.5px">আরও সেটিংস</div><div style="font-size:12.5px;color:var(--on-surface-var)">সাইজ, ক্যাটাগরি, বর্ণনা</div></div>${ic('expand', 's', 'color:var(--on-surface-var)')}</div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30">${amberBtn('সেভ করুন')}</div>${gbar()}`;
+}
+
+// O-20 / O-22 · Home after the first product, B-01's look; a no-phone account gets an optional phone step first
+const oHome = (noPhone) => {
+  const qa = (icn, l, bg, fg) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:74px"><div style="width:52px;height:52px;border-radius:18px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center">${ic(icn)}</div><span style="font-size:12.5px;font-weight:600;text-align:center;line-height:1.3">${l}</span></div>`;
+  const tile = (icn, l, s, bg, fg, ring) => `<div style="flex:none;width:136px;border-radius:18px;background:${bg};color:${fg};padding:12px;position:relative;${ring ? 'box-shadow:0 0 0 2px #f2a516 inset' : ''}">${ic(icn, 's')}<div style="font-size:13.5px;font-weight:700;margin-top:8px;line-height:1.3">${l}</div><div style="font-size:12px;opacity:.85;margin-top:2px">${s}</div></div>`;
+  return `${hdr(290, `${shopRow()}
+  <div style="position:absolute;top:100px;left:20px;right:20px">
+   <div style="font-size:14px;opacity:.92">আপনার শপ চালু</div>
+   <div style="font-size:24px;font-weight:700;line-height:1.25;font-family:Roboto">megh-fashion.lytro.app</div>
+   <div style="display:flex;gap:8px;margin-top:10px"><span class="btn sm am">${ic('share', 'xs')}লিংক শেয়ার</span><span class="btn sm" style="background:rgba(255,255,255,.18);color:#fff">কপি</span><span class="btn sm" style="background:rgba(255,255,255,.18);color:#fff">শপটা দেখুন</span></div>
+  </div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:214px">
+  <div class="card" style="margin:0 16px;padding:14px 8px;display:flex;justify-content:space-around;box-shadow:0 2px 12px rgba(16,32,31,.1)">
+   ${qa('add', 'নতুন অর্ডার', '#ffefcc', '#5a3c00')}${qa('camera', 'প্রোডাক্ট যোগ', '#d3f2ee', '#043b36')}${qa('box', 'স্টক যোগ', '#dde8ff', '#0b3a7a')}${qa('wallet', 'টপ-আপ', '#efe3ff', '#3a1f66')}
+  </div>
+  <div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #2e8b57;box-shadow:0 2px 12px rgba(16,32,31,.08)">
+   ${img('fashion-5.jpg', 54, 54, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#14521a">প্রথম প্রোডাক্ট যোগ হয়েছে</div><div style="font-size:15px;font-weight:700">চিকনকারি কুর্তি</div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num" style="font-weight:700;color:var(--on-surface)">৳1,250</span> · শপে দেখা যাচ্ছে</div></div></div>
+  <div class="sec" style="padding-top:14px"><h3 style="font-weight:700">শপ সেটআপ · <span class="num">${noPhone ? '4/11' : '4/10'}</span></h3><span class="tbtn">সব</span></div>
+  <div style="display:flex;gap:10px;padding:0 16px;overflow:hidden">
+   ${noPhone ? tile('call', 'ফোন নম্বর দিন — অর্ডারের SMS পেতে', '', '#ffefcc', '#4a3200', true) : ''}${tile('add', 'আরও প্রোডাক্ট', '৫-১০টা দিলে শপ ভরা দেখায়', noPhone ? '#d3f2ee' : '#ffefcc', noPhone ? '#043b36' : '#4a3200')}${tile('truck', 'ডেলিভারি চার্জ', 'ঢাকায় <span class="num">৳70</span> · বাইরে <span class="num">৳130</span>', noPhone ? '#dde8ff' : '#d3f2ee', noPhone ? '#0b3a7a' : '#043b36')}${noPhone ? '' : tile('pay', 'ওয়ালেট নম্বর', 'বিকাশ/নগদ', '#dde8ff', '#0b3a7a')}
+  </div>
+  <div class="card" style="margin:14px 16px 0;padding:12px 14px;display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#ffffff 55%,#e8f1ff 100%);box-shadow:0 2px 12px rgba(16,32,31,.08)">
+   <div style="width:42px;height:42px;border-radius:14px;background:#e8f1ff;display:flex;align-items:center;justify-content:center">${fb(24)}</div>
+   <div style="flex:1"><div style="font-size:14.5px;font-weight:700;display:flex;gap:6px;align-items:center">Facebook কানেক্ট<span style="font-size:11px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:8px;padding:1px 7px">শিগগিরই</span></div><div style="font-size:12.5px;color:var(--on-surface-var)">পেজের পোস্ট থেকে প্রোডাক্ট, এক ট্যাপে</div></div></div>
+ </div>${nav(0)}${gbar()}`;
+};
+function O20() { return oHome(false); }
+
+// O-21 · an existing seller's first app launch, after signing in: the two steps once each, then Home
+function O21() {
+  return `${sbar()}<div class="scroll">${oTop(0, 4, false)}
+  <div style="display:flex;justify-content:center;margin-top:26px"><div style="width:84px;height:84px;border-radius:24px;background:#0e6b66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700">ম</div></div>
+  <div style="text-align:center;padding:16px 24px 0"><div style="font-size:24px;font-weight:700">আবার স্বাগতম, রুমানা!</div><div class="muted" style="font-size:14.5px;margin-top:6px">মেঘ ফ্যাশন · অ্যাপে প্রথমবার</div></div>
+  <div style="margin:24px 20px 0;border-radius:18px;background:var(--surface-low);padding:6px 14px">
+   <div class="li" style="padding:12px 0"><div class="lead" style="background:#ffefcc;color:#5a3c00">${ic('bell', 's')}</div><div class="tx"><div class="h" style="font-size:15px">অর্ডার এলেই ফোনে জানুন</div><div style="font-size:12.5px;color:var(--on-surface-var)">নোটিফিকেশন চালু, একবারই</div></div></div>
+   <div class="divider" style="margin:0"></div>
+   <div class="li" style="padding:12px 0"><div class="lead" style="background:#dcf7e6">${wa(20)}</div><div class="tx"><div class="h" style="font-size:15px">লিট্রো সাপোর্ট নম্বর সেভ</div><div style="font-size:12.5px;color:var(--on-surface-var)">সমস্যা হলে WhatsApp করবেন</div></div></div></div>
+  <div class="muted" style="text-align:center;font-size:13px;padding:14px 32px 0">দুইটা ছোট ধাপ, তারপর সরাসরি হোমে। আপনার শপ, অর্ডার আর প্রোডাক্ট সব আগের মতোই আছে।</div>
+ </div>${oFoot(amberBtn('এগিয়ে যান →'), 'পরে করব')}${gbar()}`;
+}
+
+// O-22 · Home for a Google/Facebook/email sign-up: the optional phone row, the last of the checklist's first group
+// (approved web design, TENANT-DASHBOARD-DESIGN §7.35 "No phone after a Google, Facebook or email sign-up", np-home)
+const npHome = (added = false) => {
+  const s = (t, sub, done, hi) => `<div style="display:flex;gap:12px;padding:10px 14px;align-items:center;${hi ? 'background:#fff8e6;border-radius:12px' : ''}"><i style="width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;${done ? 'background:#006b63;color:#fff' : 'border:2px solid #6a7875'}">${done ? ic('check', 'xs') : ''}</i><div style="flex:1"><div style="font-size:14.5px;font-weight:${hi ? 700 : 600};${done ? 'color:#3a4644;text-decoration:line-through' : ''}">${t}</div>${sub ? `<div style="font-size:12.5px;color:var(--on-surface-var)">${sub}</div>` : ''}</div>${done ? '' : ic('chev', 's', 'color:#3a4644')}</div>`;
+  return `${hdr(214, `${shopRow()}
+  <div style="position:absolute;top:100px;left:20px;right:20px"><div style="font-size:14px;opacity:.92">আপনার শপ চালু</div><div style="font-size:24px;font-weight:700;line-height:1.25;font-family:Roboto">megh-fashion.lytro.app</div></div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:214px">
+  <div class="sec" style="padding-top:12px"><h3 style="font-weight:700">শপ প্রস্তুত করুন</h3><span class="muted num" style="font-size:13px">${added ? '3/9' : '3/10'} হয়েছে</span></div>
+  <div class="card" style="margin:0 16px;padding:4px 0">${s('শপ তৈরি', '', true)}${s('প্রথম প্রোডাক্ট যোগ করুন', '', true)}${s('ডেলিভারি চার্জ', 'ঢাকার ভেতরে <span class="num">৳70</span> · বাইরে <span class="num">৳130</span>', true)}${s('পেমেন্টের জন্য ওয়ালেট নম্বর দিন')}${s('কুরিয়ার কানেক্ট করুন', 'Steadfast, Pathao বা RedX')}${s('শপের লিংক শেয়ার করুন')}${added ? '' : s('ফোন নম্বর দিন — অর্ডারের SMS পেতে', 'কাস্টমারও তখন বিকাশ-নগদে পে করতে পারবে', false, true)}</div>
+  <div style="padding:10px 20px;font-size:13px" class="muted">পরে, দরকার হলে: লোগো, SMS ইভেন্ট, লিসেনার ফোন</div>
+ </div>${nav(0)}${gbar()}`;
+};
+function O22() { return npHome(); }
+
+// the sheet Payment methods already uses (sh-pm33-phone), its lead naming the SMS (np-home-phone)
+const phoneSheet = (under) => `${under}<div class="scrim" style="z-index:55"></div>
+ <div class="sheet" style="z-index:60;padding-bottom:30px">
+  <div class="handle"></div>
+  <div style="padding:8px 24px 0"><div style="font-size:21px;font-weight:700">ফোন নম্বর দিন</div><div class="muted" style="font-size:14px;margin-top:6px;line-height:1.5">নতুন অর্ডার এলে এই নম্বরে SMS যাবে। নম্বরটি আপনার অ্যাকাউন্টে যোগ হবে, এটা দিয়ে লগইনও করতে পারবেন। কোডের জন্য আপনার কোনো চার্জ নেই।</div></div>
+  <div class="tf focus" style="margin-top:20px;margin-bottom:18px"><label>ফোন নম্বর</label><span class="num" style="font-size:18px">01711234567</span></div>
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('কোড পাঠান')}<span class="btn" style="width:100%;color:#006b63">বন্ধ করুন</span></div>
+ </div>`;
+
+// O-23 · the phone sheet (from Home's row, or Settings → SMS)
+function O23() { return phoneSheet(npHome()); }
+
+// O-24 · the same sheet, the code (Gboard's suggestion fills it)
+function O24() {
+  return `${npHome()}<div class="scrim" style="z-index:55"></div>
+ <div class="sheet" style="z-index:60;padding-bottom:322px">
+  <div class="handle"></div>
+  <div style="padding:8px 24px 0"><div style="font-size:21px;font-weight:700">আপনার নম্বর ভেরিফাই করুন</div><div class="muted" style="font-size:14px;margin-top:6px"><span class="num">01711234567</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে</div></div>
+  <div class="otp" style="margin-top:18px">${['4', '8', '2', '9', '1', '3'].map((d, i) => `<i class="${i === 5 ? 'on' : ''}">${d}</i>`).join('')}</div>
+  <div style="display:flex;justify-content:center;gap:16px;margin-top:12px;font-size:13px"><span class="muted"><span class="num">42</span> সেকেন্ড পর আবার পাঠানো যাবে</span><span style="color:#006b63;font-weight:600">অন্য নম্বর দিন</span></div>
+  <div style="padding:14px 16px 0">${amberBtn('ভেরিফাই করুন')}</div>
+ </div>
+ <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:62">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd().replace('class="kbd"', 'class="kbd" style="z-index:61"')}${gbar()}`;
+}
+
+// O-25 · Settings → SMS: turning on the owner's order SMS without a phone asks for it first
+function O25() {
+  const row = (t, s, on, extra = '') => `<div class="li" style="align-items:flex-start"><div class="tx"><div class="h">${t}</div><div class="s">${s}</div>${extra}</div>${msw(on)}</div>`;
+  return `${sbar()}<div class="scroll">${bar('SMS')}
+  <div style="display:flex;gap:4px;padding:0 16px 8px;border-bottom:1px solid var(--outline-var)">${['সেটিংস', 'লগ', 'রিপোর্ট'].map((t, i) => `<span style="flex:1;text-align:center;padding:10px 0;font-size:14.5px;font-weight:600;${i === 0 ? 'color:#006b63;box-shadow:inset 0 -3px 0 #006b63' : 'color:#3a4644'}">${t}</span>`).join('')}</div>
+  <div style="padding:14px 16px 4px;font-size:16px;font-weight:700">আপনাকে</div>
+  <div style="margin:4px 16px 4px;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5">মালিকের ফোনে যায়। আপনার এখনো কোনো ফোন নম্বর নেই, তাই এগুলো বন্ধ আছে।<div style="margin-top:8px"><span class="btn sm am">${ic('call', 'xs')}ফোন নম্বর দিন</span></div></div>
+  ${row('নতুন অর্ডার এসেছে', 'স্টোরফ্রন্ট, ল্যান্ডিং পেজ বা API থেকে অর্ডার এলে', false)}
+  <div class="divider" style="margin:0 16px"></div>
+  ${row('পেমেন্ট ভেরিফাই করুন', 'হাতে চেক করার মতো পেমেন্ট এলে', false)}
+  <div style="padding:16px 16px 4px;font-size:16px;font-weight:700">কাস্টমারকে</div>
+  ${row('অর্ডার পেয়েছি', 'অর্ডার তৈরি হলেই', true)}
+  ${row('অর্ডার পাঠানো হয়েছে', 'শিপ করলে, বা কুরিয়ার পার্সেল নিলে', true)}
+ </div>${gbar()}`;
+}
+
+// O-28 · added: the row goes, the toast says where new-order SMS goes (np-home-done)
+function O28() { return `${npHome(true)}<div style="position:absolute;left:12px;right:12px;bottom:104px;background:#2b3231;color:#eef3f2;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.4;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.25)">ফোন নম্বর যোগ হয়েছে। নতুন অর্ডারের SMS এই নম্বরে যাবে।</div>`; }
+
+// O-29 · a number on another account: refused once its code is right; only another number, no merge (np-home-taken)
+function O29() {
+  return `${npHome()}<div class="scrim" style="z-index:55"></div>
+ <div class="sheet" style="z-index:60;padding-bottom:30px">
+  <div class="handle"></div>
+  <div style="padding:8px 24px 0"><div style="font-size:21px;font-weight:700">ফোন নম্বর দিন</div></div>
+  <div class="tf" style="margin-top:20px;margin-bottom:6px;border:2px solid #ba1a1a"><label style="color:#ba1a1a">ফোন নম্বর</label><span class="num" style="font-size:18px">01711234567</span></div>
+  <div style="padding:0 24px 16px;font-size:13px;color:#ba1a1a;line-height:1.45">একটা নম্বর একটা অ্যাকাউন্টেই থাকতে পারে। আপনার আরেকটা নম্বর দিন।</div>
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('অন্য নম্বর দিন')}<span class="btn" style="width:100%;color:#006b63">বন্ধ করুন</span></div>
+ </div>${gbar()}`;
+}
+
+// O-26 · Settings → লগইনের উপায়: phone, email, Google, Facebook; a refused add says the built words
+function O26() {
+  const row = (lead, t, s, act, err = '') => `<div class="li" style="align-items:flex-start"><div class="lead" style="background:var(--surface-low);margin-top:2px">${lead}</div><div class="tx"><div class="h">${t}</div><div class="s" style="font-family:${s.includes('@') ? 'Roboto' : 'inherit'}">${s}</div></div>${act}</div>${err ? `<div style="margin:-6px 16px 12px 70px">${err}</div>` : ''}`;
+  const add = `<span class="btn sm o">যোগ করুন</span>`;
+  const rm = `<span class="btn sm" style="color:#ba1a1a">সরান</span>`;
+  return `${sbar()}<div class="scroll">${bar('লগইনের উপায়')}
+  <div style="padding:0 16px 10px;font-size:13.5px;line-height:1.5" class="muted">এর যেকোনোটা দিয়ে লগইন করা যায়। অন্তত একটা থাকতেই হবে।</div>
+  <div class="card" style="margin:0 16px;padding:4px 0">
+   ${row(ic('call', 's', 'color:#006b63'), 'ফোন নম্বর', 'নেই', add)}
+   <div class="divider" style="margin:0 16px"></div>
+   ${row(ic('sms', 's', 'color:#006b63'), 'ইমেইল', 'নেই', add)}
+   <div class="divider" style="margin:0 16px"></div>
+   ${row(gg(20), 'Google', 'rumana.megh@gmail.com', rm)}
+   <div class="divider" style="margin:0 16px"></div>
+   ${row(fb(22), 'Facebook', 'কানেক্ট করা নেই', add, `<div style="padding:8px 10px;border-radius:10px;background:#ffdad6;color:#410002;font-size:13px;line-height:1.45;display:flex;gap:6px;align-items:flex-start">${ic('info', 'xs')}এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না। অন্য একটি ব্যবহার করুন।</div>`)}
+  </div>
+  <div class="li" style="margin:12px 16px 0;padding:10px 14px;border-radius:16px;background:var(--surface-low)"><div class="tx"><div class="h" style="font-size:15px">পাসওয়ার্ড</div><div class="s">দেওয়া নেই · ফোন যোগ করলে পাসওয়ার্ড দিয়েও লগইন হবে</div></div>${ic('chev', 's', 'color:#3a4644')}</div>
+ </div>${gbar()}`;
+}
+
+// O-27 · the last way can't go
+function O27() {
+  return `${O26()}<div class="scrim" style="z-index:55"></div>
+ <div style="position:absolute;left:28px;right:28px;top:270px;background:#f4fbf9;border-radius:28px;padding:24px 22px 12px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+  <div style="font-size:20px;font-weight:700">এটাই লগইনের একমাত্র উপায়</div>
+  <div class="muted" style="font-size:14.5px;margin-top:10px;line-height:1.5">আগে একটা ফোন, ইমেইল বা Google যোগ করুন, তারপর এটা সরাতে পারবেন।</div>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-top:18px"><span class="btn f" style="width:100%">আগে আরেকটা যোগ করুন</span><span class="btn" style="width:100%;color:#006b63">ঠিক আছে</span></div></div>`;
+}
+
 // ---------- registry ----------
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
@@ -2715,10 +2753,12 @@ const SCREENS = [
   ['O-19', 'h', 'first-product', O19, 'O · প্রথম প্রোডাক্ট: টাইটেলের নিচে টিউটোরিয়াল, ক্যামেরা আগে'],
   ['O-20', 'h', 'home-after-first-product', O20, 'O · প্রথম প্রোডাক্টের পর হোম (B-01-এর চেহারা)'],
   ['O-21', 'h', 'existing-seller-first-launch', O21, 'O · পুরোনো সেলারের অ্যাপে প্রথমবার: লগইনের পর দুই ধাপ, একবারই'],
-  ['O-22', 'h', 'home-no-phone-step', O22, 'O · ফোন ছাড়া অ্যাকাউন্টের হোম: "ফোন নম্বর দিন — অর্ডারের SMS পেতে", কখনো আটকায় না'],
+  ['O-22', 'h', 'home-no-phone-step', O22, 'O · ফোন ছাড়া অ্যাকাউন্টের হোম: চেকলিস্টের শেষ সারি, কাস্টমারও তখন বিকাশ-নগদে পে করতে পারবে'],
   ['O-23', 'h', 'phone-step-sheet', O23, 'O · ফোন নম্বর দিন: শিট'],
-  ['O-24', 'h', 'phone-step-code', O24, 'O · ফোন নম্বর দিন: কোড'],
-  ['O-25', 'h', 'settings-sms-phone-prompt', O25, 'O · সেটিংস → SMS: অর্ডারের SMS চালু করতে গেলে একই প্রম্পট'],
+  ['O-24', 'h', 'phone-step-code', O24, 'O · ফোন নম্বর দিন: SMS কোড'],
+  ['O-28', 'h', 'phone-step-added', O28, 'O · ফোন নম্বর যোগ হয়েছে: সারি চলে যায়'],
+  ['O-29', 'h', 'phone-step-taken', O29, 'O · নম্বর অন্য অ্যাকাউন্টে: শুধু অন্য নম্বর দিন'],
+  ['O-25', 'h', 'settings-sms-phone-prompt', O25, 'O · সেটিংস → SMS: ফোন নেই, তাই বন্ধ; ফোন নম্বর দিন'],
   ['O-26', 'h', 'settings-sign-in-ways', O26, 'O · সেটিংস → লগইনের উপায়: ফোন, ইমেইল, Google, Facebook; যোগ করা না গেলে বিল্ট কথা'],
   ['O-27', 'h', 'sign-in-ways-last-one', O27, 'O · শেষ উপায়টা সরানো যায় না'],
   ['C-01', 'h', 'splash', C01, 'C · স্প্ল্যাশ'],
@@ -2892,8 +2932,10 @@ const SCREENS = [
   ['F-07', 'h', 'shop-details', F07, 'F · শপের তথ্য: WhatsApp এক ট্যাপে'],
   ['F-08', 'h', 'couriers', F08, 'F · কুরিয়ার'],
   ['F-09', 'h', 'courier-connect', F09, 'F · কুরিয়ার কানেক্ট'],
-  ['F-10', 'h', 'payment-methods', F10, 'F · পেমেন্ট মেথড'],
-  ['F-11', 'h', 'payment-account-add', F11, 'F · পেমেন্ট অ্যাকাউন্ট যোগ'],
+  ['F-10', 'h', 'payment-methods', F10, 'F · পেমেন্ট মেথড: ফোন ভেরিফাই নেই, শুধু ক্যাশ অন ডেলিভারি'],
+  ['F-11', 'h', 'payment-verify-phone', F11, 'F · ফোন নম্বর ভেরিফাই করুন'],
+  ['F-37', 'h', 'payment-methods-with-phone', F37, 'F · পেমেন্ট মেথড (ফোন ভেরিফাইড)'],
+  ['F-38', 'h', 'payment-account-add', F38, 'F · পেমেন্ট অ্যাকাউন্ট যোগ'],
   ['F-12', 'h', 'sms', F12, 'F · SMS সেটিংস'],
   ['F-13', 'h', 'sms-log', F13, 'F · SMS লগ'],
   ['F-14', 'h', 'sms-name', F14, 'F · SMS-এর নাম'],

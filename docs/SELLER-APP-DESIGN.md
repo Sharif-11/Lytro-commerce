@@ -242,26 +242,38 @@ The wording matches the web's step: "অর্ডার এলেই ফোন�
 
 ### 3.4 The phone, later (no-phone accounts)
 
-- **Without a phone, the new-order SMS to the owner has nowhere to go.**
-  - Order alerts come by app push, and by email when the account has one.
-  - O-12 says so on the notification step: "অ্যাকাউন্টে ফোন নম্বর নেই, তাই অর্ডারের SMS আসবে না। অর্ডারের খবর আসবে এই
-    নোটিফিকেশনে আর ইমেইলে।" For a Facebook-only account with no email, the line ends at "এই নোটিফিকেশনে".
-- **Home's set-up list** gets a first, optional step: **"ফোন নম্বর দিন — অর্ডারের SMS পেতে"** (O-22). It never blocks
-  anything.
-- **The phone step** is a sheet (O-23), then a code (O-24, the built verify wording). Done: the step ticks and the order
-  SMS can go on.
-- **Settings → SMS** (O-25):
-  - The "আপনাকে" section already says "মালিকের ফোনে, অ্যাকাউন্টে ফোন থাকলে।" (as built).
-  - Turning on "নতুন অর্ডার এসেছে" without a phone shows the same prompt, with a button "ফোন নম্বর দিন — অর্ডারের SMS
-    পেতে" that opens the same sheet.
-- **A number already on another Lytro account:**
-  - The phone step follows the built verify-phone rule: refused only after the right code, so it never reveals who
-    holds a number.
-  - The built screen then offers "এই নম্বর দিয়ে লগইন করুন" with the same code.
-  - In the app's phone step, my reading: say "এই নম্বরে অন্য একটি Lytro অ্যাকাউন্ট আছে।" and offer "অন্য নম্বর দিন";
-    don't switch accounts from inside Home.
-- **A possible future wording:** "অর্ডারের SMS কোন নম্বরে পাবেন?" as the sheet's title. It is an option for the owner
-  only, not drawn.
+The app follows the owner-approved web design exactly (2026-12-03, feat/no-phone-signup: TENANT-DASHBOARD-DESIGN §7.35
+"No phone after a Google, Facebook or email sign-up", AUTH-28, TVR-01 and AUTH-09 amended; the prototype's `np-*`
+screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
+
+- **Sign-up:** Google, Facebook or email → create shop (O-05) → password → what you sell → the tour. No phone step.
+  A phone sign-up is unchanged.
+- **Without a phone, the owner's SMS (new order, trial and pay-as-you-go notices, the shop-ready text) go nowhere.**
+  The bell and push carry them. O-12 says so: "অ্যাকাউন্টে ফোন নম্বর নেই, তাই অর্ডারের SMS আসবে না। অর্ডারের খবর আসবে
+  এই নোটিফিকেশনে।" Email is not promised: the web PR builds none.
+- **Home's checklist** (O-22): **"ফোন নম্বর দিন — অর্ডারের SMS পেতে"**, with "কাস্টমারও তখন বিকাশ-নগদে পে করতে পারবে"
+  under it, the last item of the first group. It shows only to an owner with no phone, counts in the total while it
+  shows, and goes once a phone is added. No other Home warning, except the web's one case: no phone and notifications
+  on no device ("নতুন অর্ডার এলে আপনাকে জানানোর কোনো পথ নেই। ফোন নম্বর দিন বা এই ফোনে নোটিফিকেশন চালু করুন।"). In
+  the app, push on this phone rules that out, so it isn't drawn.
+- **The sheet** goes phone (O-23) → SMS code (O-24) → added (O-28). It is the sheet Payment methods already uses, its
+  lead naming the SMS: "নতুন অর্ডার এলে এই নম্বরে SMS যাবে। নম্বরটি আপনার অ্যাকাউন্টে যোগ হবে, এটা দিয়ে লগইনও করতে
+  পারবেন। কোডের জন্য আপনার কোনো চার্জ নেই।" Added, the row goes and a toast says "ফোন নম্বর যোগ হয়েছে। নতুন অর্ডারের SMS
+  এই নম্বরে যাবে।"
+- **A number on another account** (O-29): refused only once its code is right, as built: "একটা নম্বর একটা অ্যাকাউন্টেই
+  থাকতে পারে। আপনার আরেকটা নম্বর দিন।" with only **অন্য নম্বর দিন**. No account merge, and no switching to that
+  account from inside a shop.
+- **Settings → SMS** (O-25): the "আপনাকে" card says "মালিকের ফোনে যায়। আপনার এখনো কোনো ফোন নম্বর নেই, তাই এগুলো বন্ধ
+  আছে।" with **ফোন নম্বর দিন**; tapping one of its switches opens the same sheet. Added, "নতুন অর্ডার" SMS turns on
+  ("ফোন নম্বর যোগ হয়েছে। “নতুন অর্ডার” চালু হলো।") and the others keep their defaults.
+- **Payments (TVR-01, kept):** with no verified owner phone, the shop offers shoppers cash on delivery only, until a
+  phone is added. Payment methods (F-10) shows the built line "আপনার ফোন নম্বর ভেরিফাই করা নেই, তাই কাস্টমার অনলাইনে
+  পে করতে পারবে না।" with **ভেরিফাই করুন**; bKash, Nagad and bank are greyed. The verify sheet (F-11) is the built one
+  ("ফোন নম্বর ভেরিফাই করুন"). With a phone, F-37 and F-38.
+- **The new-shop limit** (AUTH-09, TEN-15) is server-side only, with no screen: one shop per verified identity and one
+  per internet connection in 90 days. An owner with no phone is counted by the identity the session signed in with
+  (Google, Facebook or email), else the account's oldest identity.
+- **The app reads `/me`:** `needsPhone` stays in the answer and is always false.
 
 ### 3.5 Settings → লগইনের উপায় (built: `identities`)
 
@@ -424,10 +436,12 @@ The code wins over any sketch: screens take the built content and wording. This 
 | O-19 | The first product: the tutorial row, camera first |
 | O-20 | Home after the first product (B-01 look) |
 | O-21 | An existing seller's first app launch |
-| O-22 | Home for a no-phone account: "ফোন নম্বর দিন — অর্ডারের SMS পেতে" |
+| O-22 | Home for a no-phone account: the checklist's last row, "ফোন নম্বর দিন — অর্ডারের SMS পেতে" |
 | O-23 | The phone sheet |
-| O-24 | The phone sheet's code |
-| O-25 | Settings → SMS: the same prompt |
+| O-24 | The phone sheet's SMS code |
+| O-28 | Added: the row goes, a toast says where new-order SMS goes |
+| O-29 | A number on another account: only অন্য নম্বর দিন |
+| O-25 | Settings → SMS: no phone, so off; ফোন নম্বর দিন |
 | O-26 | Settings → লগইনের উপায়, with a refused add |
 | O-27 | The last way can't go |
 
@@ -540,7 +554,7 @@ From the current code (`views/menu`, `team`, `settings`, `couriers`, `payment-me
 | Group | Screens | What they show |
 |---|---|---|
 | Menu and team | F-01…F-06 | the মেনু hub (running the shop, settings, help, you); settings grouped; the team with seats (the owner counts); adding staff with a temporary password; a role's permissions; seats full |
-| Shop, couriers, money | F-07…F-11 | shop details with the WhatsApp one-tap (এই নম্বরেই কি WhatsApp?; the link can't change yet); couriers (Steadfast default, Pathao with its store, RedX to connect); connecting one by pasting its token; payment methods (bKash and Nagad, checked by the listener phone or by hand); adding an account |
+| Shop, couriers, money | F-07…F-11 | shop details with the WhatsApp one-tap (এই নম্বরেই কি WhatsApp?; the link can't change yet); couriers (Steadfast default, Pathao with its store, RedX to connect); connecting one by pasting its token; payment methods with no verified owner phone (cash on delivery only, F-10) and its verify sheet (F-11); with a phone, the methods (F-37) and adding an account (F-38) |
 | SMS and notices | F-12…F-17 | SMS (the name, the monthly cap, customer and owner events); the log (delivered, not delivered and refunded); the SMS name with a one-part preview; which notices come where (bell, push, email; the sound row opens S-07); the fake-order check (on tap by default); tax |
 | Facebook ও Meta | F-18…F-21 | connect (four things in one tap: page, Pixel, server events, catalogue; admin only; we never read the profile or messages); the progress steps; connected (each part's state, disconnect); the advanced fold (Pixel ID, Conversions API token, the feed link) |
 | Storefront | F-22…F-27 | the storefront (link, on/off, design, themes, domain); five themes; the design editor's sections (drag to order, switch off, add); a section (the hero banner); brand identity (colour, font, logo); publish |
