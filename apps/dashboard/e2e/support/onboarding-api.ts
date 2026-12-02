@@ -45,6 +45,8 @@ export interface Journey {
   providers?: string[];
   /** OPERATOR-CREATED-SHOPS-PLAN CS-8: a shop Lytro set up, at its seller's first sign-in (GET /setup/welcome). */
   handover?: Record<string, unknown>;
+  /** ONBOARDING-FLOW-DESIGN §7.2: the shop shows its seller the sample products, as every shop made from PR B on does. */
+  sampleProducts?: boolean;
 }
 
 /** Types a code into the six boxes, from the first (each digit moves to the next box). */
@@ -127,9 +129,16 @@ function meWithoutShop(journey: Journey, needsPhone = false): unknown {
  */
 export async function mockOnboarding(page: Page, journey: Journey = {}): Promise<JourneyLog> {
   const language = journey.language ?? 'bn';
-  const shop = shopState({ language, state: 'trial', periodEndDays: 30 });
+  const sampleProducts = journey.sampleProducts ?? false;
+  const shop = shopState({ language, state: 'trial', periodEndDays: 30, sampleProducts });
   // A shop made on this journey has nothing in it yet (§7.4b `pq-first`: set-up then lands on quick add).
-  const fresh = shopState({ language, state: 'trial', periodEndDays: 30, home: DAY_ONE.home });
+  const fresh = shopState({
+    language,
+    state: 'trial',
+    periodEndDays: 30,
+    home: DAY_ONE.home,
+    sampleProducts,
+  });
   let created = false;
   let signedIn = journey.signedIn ?? false;
   let hasPhone = !journey.noPhone;
@@ -159,6 +168,10 @@ export async function mockOnboarding(page: Page, journey: Journey = {}): Promise
   // The payment page is another site: the browser goes there, and the test stops at its door.
   await page.route('https://pay.example.test/**', (route: Route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<p>payment page</p>' }),
+  );
+  // The shop's own storefront, which the first-visit tour frames (§7.6): a stand-in, never the real one.
+  await page.route('https://*.lytro.app/**', (route: Route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<p>storefront</p>' }),
   );
   await page.route('**/api/v1/**', async (route: Route) => {
     const request = route.request();
@@ -295,6 +308,13 @@ export async function mockOnboarding(page: Page, journey: Journey = {}): Promise
       );
     if (path === '/locations') return ok(locations());
     if (path === '/business-type' || path === '/delivery-zones/home-area') return ok({});
+    // ONBOARDING-FLOW-DESIGN §7.6: the first-visit tour's link to the shop's preview.
+    if (method === 'POST' && path === '/samples/preview') {
+      return ok({
+        token: 'preview-token-1',
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      });
+    }
     return ok(shopAnswer(path, url, created ? fresh : shop));
   });
   return log;

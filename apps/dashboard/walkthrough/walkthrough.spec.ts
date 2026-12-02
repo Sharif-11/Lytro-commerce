@@ -148,8 +148,18 @@ async function signUp(page: Page, preset: Preset): Promise<void> {
   await page.getByRole('button', { name: preset.type, exact: true }).click();
   await expect(page.getByRole('button', { name: 'সিটি বা জেলা সার্চ করুন' })).toHaveCount(0);
   await page.getByRole('button', { name: 'সেভ করে ড্যাশবোর্ডে যান' }).click();
-  // A brand-new shop lands on its first product, not on Home (§7.4b), headed by its link in bold with কপি and শপটা
-  // দেখুন (ONBOARDING-FLOW-DESIGN §7.2, `oe-first`), where the welcome line was.
+  // A brand-new shop shows its seller the samples, so it sees its own shop first (ONBOARDING-FLOW-DESIGN §7.6, the owner,
+  // 2026-12-02), then the logo, which this seller leaves for later.
+  await expect(page).toHaveURL(`/${preset.slug}/welcome`);
+  await expect(page.getByText('আপনার শপ এমন দেখাবে।', { exact: true })).toBeVisible();
+  await expectPlainWords(page);
+  await page.getByRole('button', { name: 'লোগো দিন →' }).click();
+  await expect(page).toHaveURL(`/${preset.slug}/welcome/logo`);
+  await expect(page.getByRole('heading', { name: 'আপনার শপের লোগো দিন' })).toBeVisible();
+  await expectPlainWords(page);
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  // Then its first product, not Home (§7.4b), headed by its link in bold with কপি and শপটা দেখুন (§7.2, `oe-first`),
+  // where the welcome line was.
   await expect(page).toHaveURL(`/${preset.slug}/products/new`);
   await expect(main(page).getByText('আপনার শপ', { exact: true })).toBeVisible();
   await expect(main(page).getByText(new RegExp(`^${preset.slug}\\.`))).toBeVisible();

@@ -26,5 +26,10 @@ export interface ScreenMeta {
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     screen?: ScreenMeta;
+    /**
+     * ONBOARDING-FLOW-DESIGN §7.6: a page drawn full screen with no bars around it (the shop-first tour), with the shop
+     * and the person read as every page reads them.
+     */
+    bare?: boolean;
   }
 }
