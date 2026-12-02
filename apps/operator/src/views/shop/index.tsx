@@ -20,6 +20,7 @@ import { DeleteDataPanel, ExtendPanel, OwnerResetPanel } from './account-panels'
 import { AddonsCards } from './addons-card';
 import { OverridesCard } from './overrides-card';
 import { ChatCard } from './chat-card';
+import { FacebookCard } from './facebook-card';
 import { ContactCard } from './contact-card';
 import { CreatedCard } from './created-card';
 import { CouriersCard } from './couriers-card';
@@ -272,6 +273,7 @@ export function Shop(): React.JSX.Element {
       </div>
       <CouriersCard shopId={data.id} />
       <ChatCard shopId={data.id} planName={data.planName ?? null} />
+      <FacebookCard shopId={data.id} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <OverridesCard shop={data} adding={overridePanelOpen} onAdd={setOverridePanelOpen} />
         <AccountCards

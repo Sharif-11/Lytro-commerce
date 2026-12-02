@@ -560,7 +560,8 @@
       "total": "Total",
       "plain": "Until then, and on invoices paid from the balance, the invoice stays as it is today: no title, no VAT lines, no buyer block."
     },
-    "chatLink": "Live chat"
+    "chatLink": "Live chat",
+    "metaLink": "Meta app"
   },
   "settingNames": {
     "trial_days": "Trial length",
@@ -2475,5 +2476,54 @@
       "search": "Search",
       "other": "Other pages"
     }
+  },
+  "metaApp": {
+    "title": "Meta app",
+    "lead": "Facebook connect for sellers: one tap sets up their page, Pixel, server events and catalogue.",
+    "who": "Who sees Facebook connect",
+    "showTo": "Show it to",
+    "off": "No shop",
+    "listed": "Only these shops",
+    "all": "Every shop",
+    "showToHint": "Until Meta's review passes, only people added to the app as testers can finish connecting, so start with the pilot shops.",
+    "shops": "These shops",
+    "addShop": "Add a shop link",
+    "add": "Add",
+    "shopsHint": "Their owners must also be testers on the Meta app.",
+    "app": "The app",
+    "appId": "App ID",
+    "appIdHint": "Public; shown to sellers' browsers by Meta's login.",
+    "configId": "Business Login configuration ID",
+    "configIdHint": "From the app's Facebook Login for Business settings. Empty switches connect off.",
+    "save": "Save",
+    "secret": "App secret",
+    "secretHint": "Never typed here and never shown; the server's server.env holds it.",
+    "check": "Check the app",
+    "code": {
+      "ok": "OK",
+      "no_secret": "No secret",
+      "no_app_id": "No app ID",
+      "refused": "Meta refused it",
+      "unreachable": "Meta did not answer"
+    },
+    "metaSide": "Meta's side (the owner)",
+    "metaSideHint": "Business Verification of the Lytro portfolio, then App Review with screencasts from the working build, Meta Business Extension's Integration Review, and Tech Provider access verification. Data deletion callback: api.lytro.app/v1/meta/data-deletion.",
+    "saved": "Saved"
+  },
+  "shopFacebook": {
+    "title": "Facebook",
+    "page": "Page",
+    "connectedAt": "Connected",
+    "pixel": "Pixel",
+    "catalogue": "Catalogue",
+    "status": "Status",
+    "checked": "Key last checked",
+    "st": {
+      "setting_up": "Setting up",
+      "active": "Connected",
+      "ended": "Ended",
+      "disconnected": "Disconnected"
+    },
+    "readOnly": "Read-only. Support explains; it never acts in the seller's Facebook. Only the seller disconnects."
   }
 }
