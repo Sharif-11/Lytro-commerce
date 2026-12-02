@@ -4647,7 +4647,7 @@ const csShop = (o) => {
 };
 const csHandBody = (again) => `<div class="hint">${oL('Made now, for the seller: the sign-in to send once they agree. Send it yourself on WhatsApp or Messenger; Lytro sends nothing.', 'এখন তৈরি, বিক্রেতার জন্য: রাজি হলে পাঠানোর সাইন-ইন। নিজে WhatsApp বা Messenger-এ পাঠান; Lytro কিছু পাঠায় না।')}</div>
   <div class="cs-kv2"><span>${oL('Temporary password', 'অস্থায়ী পাসওয়ার্ড')}${again ? ` · ${oL('the old one no longer works', 'পুরোনোটা আর কাজ করে না')}` : ''}</span>${csPassBox(again ? 'Nodi-9136-Ptr' : CS_PASS)}</div>
-  <div class="cs-msg">আসসালামু আলাইকুম! আপনার পেজের জন্য Lytro-তে একটা অনলাইন শপ বানিয়ে রেখেছি: <b>nodi-fashion.lytro.app</b><br><br>সাইন ইন করুন: <b>app.lytro.app</b><br>ফোন: <b>01712482482</b><br>অস্থায়ী পাসওয়ার্ড: <b>${again ? 'Nodi-9136-Ptr' : CS_PASS}</b><br>(চাইলে পাসওয়ার্ড ছাড়া, এই ফোনে কোড নিয়েও ঢুকতে পারবেন।)<br><br>প্রথমবার ঢুকলে নিজের পাসওয়ার্ড দিয়ে নেবেন, তারপর অর্ডার নেওয়া শুরু হবে। কোনো প্রশ্ন থাকলে জানাবেন।</div>
+  <div class="cs-msg">আসসালামু আলাইকুম! আপনার পেজের জন্য লিট্রো-তে একটা অনলাইন শপ বানিয়ে রেখেছি: <b>nodi-fashion.lytro.app</b><br><br>সাইন ইন করুন: <b>app.lytro.app</b><br>ফোন: <b>01712482482</b><br>অস্থায়ী পাসওয়ার্ড: <b>${again ? 'Nodi-9136-Ptr' : CS_PASS}</b><br>(চাইলে পাসওয়ার্ড ছাড়া, এই ফোনে কোড নিয়েও ঢুকতে পারবেন।)<br><br>প্রথমবার ঢুকলে নিজের পাসওয়ার্ড দিয়ে নেবেন, তারপর অর্ডার নেওয়া শুরু হবে। কোনো প্রশ্ন থাকলে জানাবেন।</div>
   <div class="hint">${oL('Shown only while the seller has not signed in. Their first sign-in ends the temporary password and Lytro’s setup mode.', 'বিক্রেতা না ঢোকা পর্যন্তই দেখায়। প্রথম সাইন-ইনে অস্থায়ী পাসওয়ার্ড আর Lytro-র সেটআপ মোড শেষ।')}</div>
   <a class="cs-again" onclick="go('cs-handover-again')">${I.refresh}${oL('Make a new temporary password', 'নতুন অস্থায়ী পাসওয়ার্ড বানান')}</a>`;
 const CS_SHOPP = { base: 'cs-shop', nav: 'tenants', group: CS_G, bandTitle: 'tenants', back: 'cs-list', url: 'admin.lytro.app/shops/nodi-fashion' };
@@ -4722,7 +4722,7 @@ const npPhoneBody = (taken) => `${npStep(1)}
   <div class="hint">${oL('This shop was created without the seller’s phone. It becomes the seller’s sign-in, so it comes first.', 'শপটা সেলারের ফোন ছাড়া তৈরি হয়েছিল। এই নম্বরটাই হবে সেলারের লগইন, তাই আগে এটা দিন।')}</div>
   ${field(oL('Seller’s phone', 'সেলারের ফোন'), input(taken ? '01712482482' : '', 'mono', '01XXXXXXXXX', taken ? 'style="border-color:var(--danger)"' : ''),
     taken ? null : oL('The seller can also sign in with a code sent to this number. No SMS goes to it now.', 'এই নম্বরে কোড নিয়েও সেলার ঢুকতে পারবেন। এখন কোনো SMS যাবে না।'),
-    taken ? oL('This number already has a Lytro account.', 'এই নম্বরে আগে থেকেই Lytro অ্যাকাউন্ট আছে') : null)}`;
+    taken ? oL('This number already has a Lytro account.', 'এই নম্বরে আগে থেকেই লিট্রো অ্যাকাউন্ট আছে') : null)}`;
 const npDoneBody = () => csHandBody(false)
   .replace(/01712482482/g, NP_PHONE)
   .replace('<div class="cs-kv2">', `${npStep(2)}<div class="cs-kv np-ph"><span>${oL('Seller’s phone', 'সেলারের ফোন')}</span><span class="mono">${NP_PHONE}</span><a class="cs-again" onclick="go('np-handover-phone')">${oL('Change', 'বদলান')}</a></div><div class="cs-kv2">`);

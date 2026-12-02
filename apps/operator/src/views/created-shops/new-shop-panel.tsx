@@ -134,6 +134,7 @@ export function NewShopPanel({
         name="phone"
         mono
         inputMode="tel"
+        placeholder="01XXXXXXXXX"
         value={phone}
         error={problems.field('phone')}
         hint={t('cs.ownerPhoneHint')}

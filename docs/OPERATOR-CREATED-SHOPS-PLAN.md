@@ -234,3 +234,23 @@ The smallest safe change:
    - the console specs for the `np-*` states.
 
 **Approved by the owner 2026-12-02 ("approved"):** the np-* sketch, phone change in hand-over step 2 until the first sign-in, and লিট্রো in PhoneHasLytroAccount and the hand-over message.
+
+**As built (CS-13, 2026-12-02):**
+- **Data:** migration 0163, kind relax: `control.tenants.owner_identity_id` may be null. No row changes. A shop made without a phone has a subscriber with no identity and an owner row with no phone.
+- **API:**
+  - `POST /operator/created-shops` takes `phone: null`.
+  - `POST /operator/created-shops/:id/handover` takes an optional `{ phone }`. A shop with no phone is refused without it (`SellerPhoneFirst`, field `phone`). With it, the identity is inserted, `owner_identity_id` and the owner's phone are set, and the temporary password is made, all in ONE transaction, so a taken number leaves nothing made.
+  - `PUT /operator/created-shops/:id/phone` ("বদলান") changes the phone before the first sign-in, unverified, and keeps the password; it answers 409 after the first sign-in.
+  - Every typed phone is saved in its one form (01XXXXXXXXX, digits together); a non-mobile number is refused.
+- **Audit:** the text action `seller_phone_set`, in the shop's Activity and the platform log, with `{ changed }` and never the number. `shop_created_by_lytro`'s summary gains `phoneGiven`.
+- **Console:**
+  - the create form's phone is optional, with the hint and the `01XXXXXXXXX` placeholder;
+  - the list shows a "ফোন দেওয়া হয়নি" chip and drops the masked phone from the line;
+  - the shop card shows "সেলারের ফোন: দেওয়া হয়নি · হস্তান্তরের আগে দিতে হবে";
+  - the hand-over sheet has steps 1 and 2 with "বদলান", only for a shop that had no phone when the sheet opened. A shop made with a phone keeps the built `cs-handover` sheet unchanged.
+- **Words:** PhoneHasLytroAccount and the hand-over message say লিট্রো, and the sketch's `cs-msg` follows.
+- **Tests:**
+  - server e2e created-shops 10/10, with 5 new: no phone, phone at hand-over in one go, taken refused with nothing made, "বদলান" keeping the password, a non-mobile number refused;
+  - a break check: with the duplicate refusal and its unique-index mapping removed, the taken case fails;
+  - console created-shops spec 18/18 (phone + desktop);
+  - compare pairs `np-new`, `np-list`, `np-shop`, `np-handover-phone`, `np-handover-taken` and `np-handover-done`. `cs-new`'s pair moved to `np-new`, the form as built.

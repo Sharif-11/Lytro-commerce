@@ -36,7 +36,8 @@ export function HandoverPanel({
   const handover = useHandover();
   const change = useChangeSellerPhone();
   const [, copy] = useCopy();
-  const made = useRef(false);
+  // A shop with no phone at open makes its password in step 1, never again when the refetched phone arrives.
+  const made = useRef(phone === null);
   // CS-13: the two steps are only for a shop that had no phone when the sheet opened.
   const [stepped] = useState(phone === null);
   const [askingPhone, setAskingPhone] = useState(phone === null);
@@ -135,8 +136,8 @@ export function HandoverPanel({
         </>
       ) : (
         <>
-          {stepped ? <StepChip step={2} /> : null}
           <p className="m-0 text-[13px] text-fg-muted">{t('cs.handHint')}</p>
+          {stepped ? <StepChip step={2} /> : null}
           {handover.isError ? <ErrorBanner message={errorMessage(handover.error, t)} /> : null}
           {sheet ? (
             <>
@@ -213,7 +214,7 @@ export function HandoverPanel({
 function StepChip({ step }: { step: 1 | 2 }): React.JSX.Element {
   const { t } = useTranslation();
   return (
-    <span className="mb-2 inline-block self-start rounded-full bg-primary-soft px-2.5 py-[3px] text-[12px] font-bold text-primary">
+    <span className="my-2 block rounded-full bg-primary-soft px-2.5 py-[3px] text-[12px] font-bold text-primary">
       {t(step === 1 ? 'cs.step1' : 'cs.step2')}
     </span>
   );
