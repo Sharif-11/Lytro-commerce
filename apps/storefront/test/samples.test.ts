@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   SAMPLE_SETS,
   sampleCategoryId,
+  sampleChoiceId,
+  sampleOptionId,
   sampleProductId,
+  sampleSaving,
   sampleVariantId,
+  sampleVariants,
   type SampleSet,
 } from '@lytronix/validators';
 import type { ServerAnswer, ServerCall } from '../src/lib/api/server-api';
@@ -67,26 +71,60 @@ function realCard(id: string): ProductCard {
   };
 }
 
+/** A set's sample by its key. */
+function sampleOf(set: SampleSet, key: string) {
+  const found = set.products.find((each) => each.key === key);
+  if (!found) throw new Error(key);
+  return found;
+}
+
 describe('the sample cards and pages', () => {
   it('draws a card as a list draws a product: its photo on the shop host, its prices, no counts sold or badges', () => {
-    const panjabi = clothing.products.find((each) => each.key === 'clothing-embroidered-panjabi');
-    if (!panjabi) throw new Error('the panjabi');
+    const panjabi = sampleOf(clothing, 'clothing-embroidered-panjabi');
     const card = sampleCard(clothing, panjabi, 'bn', NOW);
     expect(card).toMatchObject({
       id: sampleProductId(panjabi.key),
       slug: sampleProductId(panjabi.key),
       name: 'এমব্রয়ডারি পাঞ্জাবি',
       minPrice: '1650.00',
+      maxPrice: '1650.00',
       minRegularPrice: '1950.00',
       bestDiscount: 15,
-      stockState: 'in',
+      // One of its sizes is low.
+      stockState: 'low',
       ordered: 0,
       bestSeller: false,
       left: null,
       hasVideo: false,
+      swatches: [],
     });
-    expect(card.image?.urls.main).toBe('/samples/clothing/02.jpg');
+    expect(card.image?.urls.main).toBe('/samples/clothing/embroidered-panjabi.webp');
     expect(sampleCard(clothing, panjabi, 'en', NOW).name).toBe('Embroidered panjabi');
+  });
+
+  it('shows a few left, what is out, colour swatches and a price range as a real card does', () => {
+    expect(
+      sampleCard(clothing, sampleOf(clothing, 'clothing-velvet-saree'), 'bn', NOW),
+    ).toMatchObject({ stockState: 'low', left: 3 });
+    expect(
+      sampleCard(clothing, sampleOf(clothing, 'clothing-top-and-pant'), 'bn', NOW),
+    ).toMatchObject({ stockState: 'out', left: null });
+    const saree = sampleCard(clothing, sampleOf(clothing, 'clothing-embroidered-saree'), 'en', NOW);
+    expect(saree.swatches.map((swatch) => [swatch.value, swatch.swatchColor])).toEqual([
+      ['Teal', '#0f6467'],
+      ['Rani pink', '#c2185b'],
+      ['Plum', '#5b2a5e'],
+    ]);
+    const grocery = SAMPLE_SETS['grocery'] as SampleSet;
+    expect(sampleCard(grocery, sampleOf(grocery, 'grocery-miniket-rice'), 'bn', NOW)).toMatchObject(
+      {
+        minPrice: '420.00',
+        maxPrice: '2000.00',
+        minRegularPrice: '450.00',
+        bestDiscount: 6,
+        swatches: [],
+      },
+    );
   });
 
   it('dates each sample by its days ago, so the newest come first and the fresh ones carry নতুন', () => {
@@ -97,8 +135,9 @@ describe('the sample cards and pages', () => {
     expect(isNew(sampleCard(clothing, kurta, 'bn', NOW).createdAt, NOW)).toBe(false);
   });
 
-  it("answers a sample's own page with its one variant, cash on delivery, and nothing of another set", () => {
-    const id = sampleProductId('clothing-kids-hoodie');
+  it("answers a sample's own page with a variant for each choice, cash on delivery, and nothing of another set", () => {
+    const key = 'clothing-kids-hoodie';
+    const id = sampleProductId(key);
     const product = sampleProduct(clothing, id, 'en');
     expect(product).toMatchObject({
       id,
@@ -109,18 +148,61 @@ describe('the sample cards and pages', () => {
       deliveryZoneIds: [],
       combo: null,
     });
-    expect(product?.variants).toEqual([
+    expect(product?.options).toEqual([
       {
-        id: sampleVariantId('clothing-kids-hoodie'),
+        attributeId: sampleOptionId(key),
+        name: 'Size',
+        dataType: 'enum_single',
+        unitKind: null,
+        designs: false,
+        values: [
+          { id: sampleChoiceId(key, '2-3-years'), value: '2-3 years' },
+          { id: sampleChoiceId(key, '4-5-years'), value: '4-5 years' },
+          { id: sampleChoiceId(key, '6-7-years'), value: '6-7 years' },
+        ].map((value) => ({ ...value, swatchColor: null, swatchImage: null })),
+      },
+    ]);
+    expect(product?.variants[0]).toEqual({
+      id: sampleVariantId(key, '2-3-years'),
+      optionIds: [sampleChoiceId(key, '2-3-years')],
+      price: '890.00',
+      regularPrice: null,
+      stockState: 'in',
+      available: true,
+    });
+    expect(sampleProduct(clothing, id, 'bn')?.options[0]?.values[0]?.value).toBe('২-৩ বছর');
+    expect(sampleProduct(cosmetics, id, 'en')).toBeNull();
+    expect(sampleProduct(clothing, sampleVariantId(key, '2-3-years'), 'en')).toBeNull();
+  });
+
+  it('gives a sample without choices its one variant, and one out of stock a variant that can still be ordered', () => {
+    const khimar = sampleProduct(clothing, sampleProductId('clothing-georgette-khimar'), 'en');
+    expect(khimar?.options).toEqual([]);
+    expect(khimar?.variants).toEqual([
+      {
+        id: sampleVariantId('clothing-georgette-khimar'),
         optionIds: [],
-        price: '890.00',
+        price: '650.00',
         regularPrice: null,
         stockState: 'in',
         available: true,
       },
     ]);
-    expect(sampleProduct(cosmetics, id, 'en')).toBeNull();
-    expect(sampleProduct(clothing, sampleVariantId('clothing-kids-hoodie'), 'en')).toBeNull();
+    // ORDERS-BEYOND-STOCK: what is out of stock is ordered as anything else; the seller adds stock or says no.
+    const out = sampleProduct(clothing, sampleProductId('clothing-top-and-pant'), 'en');
+    expect(out?.stockState).toBe('out');
+    expect(
+      out?.variants.every((variant) => variant.available && variant.stockState === StockState.Out),
+    ).toBe(true);
+    // A choice priced apart keeps its own price and regular price.
+    const grocery = SAMPLE_SETS['grocery'] as SampleSet;
+    const rice = sampleProduct(grocery, sampleProductId('grocery-miniket-rice'), 'bn');
+    expect(rice?.variants.map((variant) => [variant.price, variant.regularPrice])).toEqual([
+      ['420.00', '450.00'],
+      ['820.00', null],
+      ['2000.00', null],
+    ]);
+    expect(rice?.options[0]?.name).toBe('ওজন');
   });
 });
 
@@ -130,33 +212,34 @@ describe('the shop and its categories in a preview', () => {
     expect(merged.map((each) => each.name)).toEqual([
       'Shirts',
       'Panjabi',
-      'Abaya and borka',
-      'Hijab',
+      'Abaya and hijab',
       'Three-piece',
+      'Kurtis and tops',
+      'Saree',
       'Kids',
     ]);
     const panjabi = merged[1];
     expect(panjabi).toMatchObject({
       id: sampleCategoryId('clothing-panjabi'),
       slug: sampleCategoryId('clothing-panjabi'),
-      productCount: 2,
+      productCount: 3,
       image: null,
       children: [],
     });
-    expect(panjabi?.cover?.urls.main).toBe('/samples/clothing/02.jpg');
+    expect(panjabi?.cover?.urls.main).toBe('/samples/clothing/embroidered-panjabi.webp');
   });
 
   it('leaves out a sample category the shop has one of its own by the same name, at any depth', () => {
     const tree = [
       { ...own('a', 'Clothes'), children: [own('b', '  পাঞ্জাবি ')] },
-      own('c', 'হিজাব'),
+      own('c', 'শাড়ি'),
     ];
     const ids = withSampleCategories(tree, clothing, 'bn').map((each) => each.id);
     expect(ids).not.toContain(sampleCategoryId('clothing-panjabi'));
-    expect(ids).not.toContain(sampleCategoryId('clothing-hijab'));
+    expect(ids).not.toContain(sampleCategoryId('clothing-saree'));
     expect(ids).toContain(sampleCategoryId('clothing-three-piece'));
     // In English the names differ, so nothing is hidden.
-    expect(withSampleCategories(tree, clothing, 'en')).toHaveLength(7);
+    expect(withSampleCategories(tree, clothing, 'en')).toHaveLength(8);
   });
 
   it("counts the samples into the shop's products and sale, and takes the Pixel and the opening count away", () => {
@@ -167,14 +250,19 @@ describe('the shop and its categories in a preview', () => {
       productCount: 2,
       sale: { products: 1, bestDiscount: 40 },
     } as unknown as PublicShop;
+    // Clothing: 18 samples, 6 of them on sale (the best saving 15%, under the shop's own 40%).
     expect(withSampleFacts(info, clothing)).toMatchObject({
       metaPixelId: null,
       countsOpens: false,
-      productCount: 8,
-      sale: { products: 3, bestDiscount: 40 },
+      productCount: 20,
+      sale: { products: 7, bestDiscount: 40 },
     });
+    const onSale = cosmetics.products.filter((sample) =>
+      sampleVariants(sample).some((variant) => sampleSaving(variant) > 0),
+    );
+    expect(onSale).toHaveLength(6);
     expect(withSampleFacts({ ...info, sale: undefined }, cosmetics).sale).toEqual({
-      products: 2,
+      products: 6,
       bestDiscount: 20,
     });
     // The samples removed: still the seller's own view, with nothing told to Meta.
@@ -195,29 +283,50 @@ describe('a list in a preview', () => {
     expect(keys({ category: sampleCategoryId('clothing-panjabi') })).toEqual([
       'clothing-embroidered-panjabi',
       'clothing-white-cotton-panjabi',
+      'clothing-premium-panjabi',
     ]);
     expect(keys({ search: 'PANJABI' })).toEqual(keys({ search: 'পাঞ্জাবি' }, 'bn'));
     expect(keys({ search: 'hoodie' })).toEqual(['clothing-kids-hoodie']);
     expect(keys({ onSale: true })).toEqual([
       'clothing-embroidered-panjabi',
+      'clothing-embroidered-saree',
       'clothing-unstitched-three-piece',
+      'clothing-embroidered-three-piece',
+      'clothing-jacket-borka',
+      'clothing-bridal-saree',
     ]);
+    // The baby romper costs as little as the khimar, but it is out of stock: it comes last.
     expect(keys({ sort: 'price_low' })[0]).toBe('clothing-georgette-khimar');
-    expect(keys({ sort: 'price_high' })[0]).toBe('clothing-georgette-abaya');
+    expect(keys({ sort: 'price_high' })[0]).toBe('clothing-bridal-saree');
     expect(keys({ sort: 'newest' }).slice(0, 2)).toEqual([
       'clothing-georgette-abaya',
-      'clothing-georgette-khimar',
+      'clothing-kids-hoodie',
     ]);
-    // Both save 15% by the server's own rule (whole percent, rounded down): the set's order breaks the tie.
+    // Three save 15% by the server's own rule (whole percent, rounded down): the set's order breaks the tie.
     expect(keys({ sort: 'discount', onSale: true })).toEqual([
       'clothing-embroidered-panjabi',
       'clothing-unstitched-three-piece',
+      'clothing-embroidered-three-piece',
+      'clothing-jacket-borka',
+      'clothing-embroidered-saree',
+      'clothing-bridal-saree',
     ]);
   });
 
+  // The owner, 2026-11-25: a list never hides what is out of stock; it shows it after the rest, in any order.
+  it('lists what is out of stock after the rest, whatever the sort', () => {
+    const outs = ['clothing-top-and-pant', 'clothing-baby-romper'];
+    for (const sort of [undefined, 'newest', 'price_low', 'price_high'] as const) {
+      const listed = sampleList(clothing, sort ? { sort } : {}, 'en').map((each) => each.key);
+      expect(listed.slice(-2).sort(), sort).toEqual([...outs].sort());
+    }
+    const kurtis = sampleList(clothing, { category: sampleCategoryId('clothing-kurti') }, 'en');
+    expect(kurtis.map((each) => each.key).at(-1)).toBe('clothing-top-and-pant');
+  });
+
   it("knows the set's own categories and its own cursors, never the server's", () => {
-    expect(isSampleCategory(clothing, sampleCategoryId('clothing-hijab').toUpperCase())).toBe(true);
-    expect(isSampleCategory(cosmetics, sampleCategoryId('clothing-hijab'))).toBe(false);
+    expect(isSampleCategory(clothing, sampleCategoryId('clothing-saree').toUpperCase())).toBe(true);
+    expect(isSampleCategory(cosmetics, sampleCategoryId('clothing-saree'))).toBe(false);
     expect(isSampleCategory(clothing, 'panjabi')).toBe(false);
     expect(sampleCursorOf('samples:4')).toBe(4);
     expect(sampleCursorOf('WyJuZXdlc3QiXQ')).toBeNull();
@@ -242,7 +351,15 @@ describe('a list in a preview', () => {
       NOW,
     ).page(null);
     expect(next?.products.map((each) => each.name)).toEqual(['White cotton panjabi']);
-    expect(next?.nextCursor).toBeNull();
+    expect(next?.nextCursor).toBe('samples:2');
+    const last = sampleListPlan(
+      clothing,
+      { category: sampleCategoryId('clothing-panjabi'), cursor: 'samples:2', limit: 1 },
+      'en',
+      NOW,
+    ).page(null);
+    expect(last?.products.map((each) => each.name)).toEqual(['Premium cotton panjabi']);
+    expect(last?.nextCursor).toBeNull();
   });
 
   it("leaves a picked row, an offer's and one of the shop's own categories to the server alone", () => {
@@ -262,8 +379,8 @@ describe('a list in a preview', () => {
     expect(page?.products.map((each) => each.id)).toEqual([
       'mine',
       sampleProductId('clothing-georgette-abaya'),
-      sampleProductId('clothing-georgette-khimar'),
       sampleProductId('clothing-kids-hoodie'),
+      sampleProductId('clothing-kids-sweater-set'),
     ]);
     expect(page?.nextCursor).toBe('samples:3');
     // While the shop's own list goes on, it is the server's page alone.
@@ -337,7 +454,7 @@ describe('StorefrontApi in a preview', () => {
     );
     const api = new StorefrontApi(fake, env, () => NOW);
     const categories = await api.categories(shop, seller);
-    expect(categories.length).toBe(6);
+    expect(categories.length).toBe(7);
     expect(fake.calls[0]?.headers['x-lytro-preview']).toBeUndefined();
     // The categories every shopper reads afterwards are the shop's own: the minute's copy never held a sample.
     expect(await api.categories(shop, shopper)).toEqual([own('a', 'Shirts')]);
@@ -373,7 +490,7 @@ describe('StorefrontApi in a preview', () => {
     const api = new StorefrontApi(fake, env, () => NOW);
     const pages = await api.productLists(shop, seller, [
       { sort: 'newest', limit: 2 },
-      { category: sampleCategoryId('clothing-hijab') },
+      { category: sampleCategoryId('clothing-saree') },
       { productIds: ['picked'] },
     ]);
     expect(fake.calls).toHaveLength(1);
@@ -382,7 +499,11 @@ describe('StorefrontApi in a preview', () => {
       'mine',
       sampleProductId('clothing-georgette-abaya'),
     ]);
-    expect(pages[1]?.products.map((each) => each.name)).toEqual(['Georgette khimar']);
+    expect(pages[1]?.products.map((each) => each.name)).toEqual([
+      'Embroidered georgette saree',
+      'Embroidered velvet saree',
+      'Maroon party saree',
+    ]);
     expect(pages[2]?.products.map((each) => each.id)).toEqual(['picked']);
   });
 
@@ -414,10 +535,18 @@ describe('an order of samples in a preview', () => {
     createdAt: '2026-12-01T12:00:00.000Z',
     items: [
       {
-        variantId: sampleVariantId('clothing-kids-hoodie'),
+        variantId: sampleVariantId('clothing-kids-hoodie', '4-5-years'),
         productName: 'Kids hoodie',
-        attributes: [],
-        thumbnail: '/samples/clothing/06.jpg',
+        attributes: [
+          {
+            name: 'Size',
+            value: '4-5 years',
+            dataType: 'enum_single',
+            unitKind: null,
+            variantDefining: true,
+          },
+        ],
+        thumbnail: '/samples/clothing/kids-hoodie.webp',
         quantity: '2.000',
         stockUnit: 'piece',
         unitPrice: '890.00',
@@ -436,19 +565,32 @@ describe('an order of samples in a preview', () => {
   } as unknown as Parameters<typeof sampleOrderOf>[0];
 
   it("knows an order of the preview's samples alone from one holding the shop's own", () => {
-    const sample = { variantId: sampleVariantId('clothing-kids-hoodie'), quantity: 1 };
-    expect(ordersOnlySamples(clothing, { items: [sample] })).toBe(true);
+    const sample = { variantId: sampleVariantId('clothing-kids-hoodie', '4-5-years'), quantity: 1 };
+    const plain = { variantId: sampleVariantId('clothing-georgette-khimar'), quantity: 2 };
+    expect(ordersOnlySamples(clothing, { items: [sample, plain] })).toBe(true);
     expect(ordersOnlySamples(clothing, { items: [sample, { variantId: 'x', quantity: 1 }] })).toBe(
       false,
     );
+    // A product with choices has no variant of its own: only its choices' are its samples.
+    const bare = { variantId: sampleVariantId('clothing-kids-hoodie'), quantity: 1 };
+    expect(ordersOnlySamples(clothing, { items: [bare] })).toBe(false);
     expect(ordersOnlySamples(cosmetics, { items: [sample] })).toBe(false);
     expect(ordersOnlySamples(clothing, { items: [] })).toBe(false);
     expect(ordersOnlySamples(clothing, null)).toBe(false);
   });
 
-  it('keeps the order in the cookie and reads it back; anything else reads as nothing', () => {
-    const kept = encodeSampleOrder(sampleOrderOf(placed));
-    expect(decodeSampleOrder(kept)).toEqual(sampleOrderOf(placed));
+  it('keeps the order in the cookie, choices and all, and reads it back; anything else reads as nothing', () => {
+    const kept = sampleOrderOf(placed);
+    expect(kept.items[0]?.attributes).toEqual([
+      { name: 'Size', value: '4-5 years', variantDefining: true },
+    ]);
+    expect(decodeSampleOrder(encodeSampleOrder(kept))).toEqual(kept);
+    // A cookie kept before lines carried their choices reads as lines with none.
+    const older = JSON.stringify(kept, (name, value: unknown) =>
+      name === 'attributes' ? undefined : value,
+    );
+    const read = decodeSampleOrder(Buffer.from(older).toString('base64url'));
+    expect(read?.items[0]?.attributes).toEqual([]);
     expect(decodeSampleOrder(undefined)).toBeNull();
     expect(decodeSampleOrder('not-json')).toBeNull();
     expect(decodeSampleOrder(Buffer.from('{"trackingId":1}').toString('base64url'))).toBeNull();
@@ -465,7 +607,11 @@ describe('an order of samples in a preview', () => {
       courier: null,
       payment: null,
     });
-    expect(tracked.items[0]).toMatchObject({ productName: 'Kids hoodie', quantity: '2.000' });
+    expect(tracked.items[0]).toMatchObject({
+      productName: 'Kids hoodie',
+      quantity: '2.000',
+      attributes: [{ name: 'Size', value: '4-5 years', variantDefining: true }],
+    });
   });
 });
 

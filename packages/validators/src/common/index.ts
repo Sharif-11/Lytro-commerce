@@ -23,3 +23,4 @@ export * from './plan-card';
 export * from './storefront-themes';
 export * from './discount';
 export * from './sample-products';
+export * from './sample-sets';

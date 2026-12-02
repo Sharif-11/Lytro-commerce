@@ -295,6 +295,10 @@ of the first 18 screens (sign-in approved as drawn).
   numbers and logos), so its set leans on accessories; books and stationery has no bonikai category; pharmacy would come
   from health and grocery. **The owner will collect photos for the thin types later** (2026-11-30); until then each set
   uses what there is, and the gap stays noted here.
+  **Every type filled (the owner, 2026-12-02: "ADD THOSE MISSING SETS. MUST BE LOOKED LIKE A REAL FULL SHOP.")**:
+  bonikai.shop first where its photo is clean (clothing, two bags, one cooker, the jewellery), Pexels (free licence)
+  for the rest; no brand mark on a product, no prescription medicine or drug name, no real book cover, no face. Each
+  set's photos keep one look and its theme's card shape (portrait for Studio, square for the others), as WebP.
 
 **Home: আপনার শপ আপনার মতো সাজান**
 - **Logo**: the tile uploads in place (same rules as Settings › logo: square crop, the shop's app icon follows). Once
@@ -349,11 +353,12 @@ sample: the normal order-placed screen, nothing saved.
 
 ### 7.3a The samples as built (PR B, 2026-12-01)
 
-- **Data:** one platform catalogue, `packages/validators/src/common/sample-products.ts`: a clothing set, a cosmetics set
-  and a mixed set (the sketch's six products each). A type with no set of its own yet (shoes and bags, electronics,
-  mobiles, grocery, food, books, pharmacy, home décor), a skipped type and "other" show the mixed set until the owner
-  adds photos for theirs (KNOWN-GAPS §154). Photos are served from the storefront's own files
-  (`apps/storefront/public/samples/`), so a release carries them with no upload step.
+- **Data:** one platform catalogue: the shapes and IDs in `packages/validators/src/common/sample-products.ts`, a set per
+  shop type in `sample-sets/` (2026-12-02: every type its own, 18 to 20 products in six categories, three or more in
+  each; sizes, colours, packs or storage as variants; some on sale, a few low, one or two out of stock and listed
+  last). A skipped type and "other" show the mixed set, a general store drawn from six of the others. Photos are
+  served from the storefront's own files (`apps/storefront/public/samples/<set>/`, WebP), so a release carries them
+  with no upload step; `docs/brand/sample-photos/onboarding-samples/SOURCES.md` lists each one's source and licence.
 - **Who gets them:** `control.tenants.sample_products` (migration 0162): `shown` for every shop made from this release
   on (sign-up and the console's created shops), `removed` after স্যাম্পল প্রোডাক্ট সরান, null for every older shop.
 - **The preview:** শপটা দেখুন asks the server for a link good for 10 minutes, tied to the dashboard session; the shop's

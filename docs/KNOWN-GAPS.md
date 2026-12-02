@@ -2756,11 +2756,16 @@ The tutorial videos were built in one PR on the owner's approval ("all point agr
 The sample products were built as one platform catalogue drawn into the seller's preview (PR B, §7.3a). What they
 leave:
 
-1. **Only clothing and cosmetics have sets of their own.** Shoes and bags, electronics, mobiles and gadgets, grocery,
-   food and bakery, books and stationery, pharmacy and home décor show the mixed set (clothing and cosmetics together)
-   until the owner collects photos for them (§7.3, answer 6). Adding a set is a data-only change.
-2. **The photos are borrowed from bonikai.shop** by the owner's choice; `docs/brand/sample-photos/onboarding-samples/
-   SOURCES.md` names each one's page so any can be swapped.
+1. ~~**Only clothing and cosmetics have sets of their own.**~~ **Closed 2026-12-02** (the owner: "must be looked like a
+   real full shop"): every shop type has its own set of 18 to 20 products in six categories, with sizes, colours,
+   packs or storage where natural, some on sale, a few low and one or two out of stock; a skipped type and "other"
+   show a mixed general store drawn from six of them.
+2. **The photos are borrowed from bonikai.shop** (clothing mostly, two bags, one cooker and the jewellery), by the
+   owner's choice, **and from Pexels** (free licence) where bonikai has no clean photo, which is most types: bonikai's
+   food, grocery, beauty and gadget photos are posters with text or branded copies. `docs/brand/sample-photos/onboarding-samples/
+   SOURCES.md` names each photo's page and licence so any can be swapped. A few are stand-ins where no clean photo of
+   the planned product exists (a stethoscope for a nebulizer, bandage strips for a first-aid box, a weighing scale for
+   a hot-water bag, jhalmuri for chanachur, singara for nimki); the products are named for what the photo shows.
 3. **The preview's hero and banners** are the shop's own starting design filled by the samples (an on-sale sample's
    name and price, the theme's offer lines), not the sketch's invented lines ("উৎসবের নতুন পোশাক").
 4. **A sample order's pages last an hour** in the browser that placed it; after that its tracking link says the order

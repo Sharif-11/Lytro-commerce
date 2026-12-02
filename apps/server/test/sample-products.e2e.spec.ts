@@ -8,6 +8,7 @@ import { DatabaseConnector, ShopReadinessRepository } from '@lytronix/db';
 import {
   SAMPLE_PREVIEW_HEADER,
   SAMPLE_SETS,
+  SAMPLE_SET_OF_TYPE,
   sampleProductId,
   sampleVariantId,
 } from '@lytronix/validators';
@@ -126,6 +127,8 @@ interface PreviewToken {
 const CLOTHING = SAMPLE_SETS['clothing'];
 const MIXED = SAMPLE_SETS['mixed'];
 const HOODIE = 'clothing-kids-hoodie';
+/** A sample with choices orders a choice: the hoodie in one of its sizes. */
+const HOODIE_SIZE = '4-5-years';
 const PANJABI = 'clothing-embroidered-panjabi';
 
 /** The key and website the storefront's own server calls the public API with for this shop. */
@@ -257,6 +260,11 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
     expect((await readPreview(storefront, token)).body).toEqual({ samples: 'clothing' });
     await setBusinessType(shop, 'cosmetics');
     expect((await readPreview(storefront, token)).body).toEqual({ samples: 'cosmetics' });
+    // The owner, 2026-12-02: every type its own full set, never the mixed one.
+    for (const type of Object.keys(SAMPLE_SET_OF_TYPE)) {
+      await setBusinessType(shop, type);
+      expect((await readPreview(storefront, token)).body, type).toEqual({ samples: type });
+    }
     await setBusinessType(shop, 'other');
     expect((await readPreview(storefront, token)).body).toEqual({ samples: 'mixed' });
   });
@@ -307,7 +315,7 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
     const storefront = await storefrontOf(shop);
     const token = await previewOf(shop, storefront);
     const hoodie = CLOTHING?.products.find((each) => each.key === HOODIE);
-    const items = [{ variantId: sampleVariantId(HOODIE), quantity: 2 }];
+    const items = [{ variantId: sampleVariantId(HOODIE, HOODIE_SIZE), quantity: 2 }];
 
     const priced = await call(
       storefront,
@@ -318,7 +326,7 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
     );
     expect(priced.status, JSON.stringify(priced.body)).toBe(200);
     expect(priced.body).toMatchObject({
-      lines: [{ variantId: sampleVariantId(HOODIE), onSale: true, available: true }],
+      lines: [{ variantId: sampleVariantId(HOODIE, HOODIE_SIZE), onSale: true, available: true }],
       subtotal: ((hoodie?.price ?? 0) * 2).toFixed(2),
       deliveryCharge: '130.00',
       deliverable: true,
@@ -358,7 +366,7 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
       storefront,
       'POST',
       '/v1/orders',
-      shopperForm([{ variantId: sampleVariantId(PANJABI), quantity: 1 }]),
+      shopperForm([{ variantId: sampleVariantId(PANJABI, 'xl'), quantity: 1 }]),
       { [SAMPLE_PREVIEW_HEADER]: token, 'idempotency-key': randomUUID() },
     );
     expect(made.status, JSON.stringify(made.body)).toBe(201);
@@ -378,6 +386,8 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
     expect(placed.items).toEqual([
       expect.objectContaining({
         productName: panjabi?.name.bn,
+        // Its choice, as a real line keeps a size.
+        attributes: [expect.objectContaining({ name: 'সাইজ', value: 'XL', variantDefining: true })],
         itemTotal: (panjabi?.price ?? 0).toFixed(2),
         thumbnail: `/samples/${panjabi?.photo ?? ''}`,
       }),
@@ -431,7 +441,7 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
       storefront,
       'POST',
       '/v1/orders',
-      shopperForm([{ variantId: sampleVariantId(HOODIE), quantity: 1 }]),
+      shopperForm([{ variantId: sampleVariantId(HOODIE, HOODIE_SIZE), quantity: 1 }]),
       { 'idempotency-key': randomUUID() },
     );
     const never = await call(
@@ -512,7 +522,10 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
       storefront,
       'POST',
       '/v1/delivery-estimate',
-      { deliveryChoice: 'outside', items: [{ variantId: sampleVariantId(HOODIE), quantity: 1 }] },
+      {
+        deliveryChoice: 'outside',
+        items: [{ variantId: sampleVariantId(HOODIE, HOODIE_SIZE), quantity: 1 }],
+      },
       { [SAMPLE_PREVIEW_HEADER]: token },
     );
     expect((priced.body as { lines: { onSale: boolean }[] }).lines[0]?.onSale).toBe(false);
@@ -581,7 +594,7 @@ describeIfDatabase('the samples tell Meta nothing (MO-1, MO-2)', () => {
       storefront,
       'POST',
       '/v1/orders',
-      shopperForm([{ variantId: sampleVariantId(HOODIE), quantity: 2 }]),
+      shopperForm([{ variantId: sampleVariantId(HOODIE, HOODIE_SIZE), quantity: 2 }]),
       { ...BROWSER, [SAMPLE_PREVIEW_HEADER]: token, 'idempotency-key': randomUUID() },
     );
     expect(made.status, JSON.stringify(made.body)).toBe(201);
@@ -602,7 +615,7 @@ describeIfDatabase('the samples tell Meta nothing (MO-1, MO-2)', () => {
       'POST',
       '/v1/orders',
       shopperForm([
-        { variantId: sampleVariantId(HOODIE), quantity: 1 },
+        { variantId: sampleVariantId(HOODIE, HOODIE_SIZE), quantity: 1 },
         { variantId: lamp.variantId, quantity: 1 },
       ]),
       { ...BROWSER, [SAMPLE_PREVIEW_HEADER]: token, 'idempotency-key': randomUUID() },
@@ -665,7 +678,7 @@ describeIfDatabase('the samples tell Meta nothing (MO-1, MO-2)', () => {
       storefront,
       'POST',
       '/v1/shop/meta-events',
-      cart(sampleVariantId(HOODIE)),
+      cart(sampleVariantId(HOODIE, HOODIE_SIZE)),
       BROWSER,
     );
     expect(sample.status, JSON.stringify(sample.body)).toBe(200);
