@@ -5,6 +5,7 @@ import {
   type NewMetaConnection,
   type SelectMetaConnection,
   type SelectMetaConnectState,
+  tenants,
 } from '../../schema';
 import type { Executor } from '../../transactions';
 
@@ -114,5 +115,15 @@ export class MetaConnectionRepository {
       )
       .returning();
     return row ?? null;
+  }
+
+  /** FC-14, FC-40: the shop's link and state, for who sees connect and whether it may connect. */
+  async shopOf(db: Executor, tenantId: string): Promise<{ slug: string; state: string } | null> {
+    const [row] = await db
+      .select({ slug: tenants.slug, state: tenants.state })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+    return row ? { slug: row.slug, state: row.state } : null;
   }
 }
