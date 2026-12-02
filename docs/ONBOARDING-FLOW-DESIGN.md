@@ -375,14 +375,14 @@ Add and edit both open the short form; edit is the same card filled, with what t
 
 ### 7.5 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/, in flow order)
 
-01 sign-in · 02 create shop · 03 password · 03a–03e shop first, then the logo (§7.6, a sketch awaiting approval) · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
+01 sign-in · 02 create shop · 03 password · 03a–03e shop first, then the logo (§7.6, approved and built) · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
 07 Home · 08 remove the samples · 09 products · 10–13 the product page on a phone, top to bottom · 14 the product page
 on a computer · 15 edit, the short form filled · 16 আরও সেটিংস on edit · 17 booking Pathao · 18 preview, clothing ·
 19 preview, cosmetics · 20–22 the shop's product page top to bottom (the form in 21) · 23 its form with inside picked ·
 24–26 the `/l/` landing link (the same page, Royal theme) · 27 checkout · 28 a sample ordered: the normal order-placed screen · 29 search ·
 30 console.
 
-### 7.6 Shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built)
+### 7.6 Shop first, then the logo, then add (the owner, 2026-12-02; approved and built in PR B)
 
 The owner, 2026-12-02: "shop first, then add". A new shop sees its own shop before anything else, puts its logo on it
 and sees the difference, then adds its first product. The owner narrowed the middle step the same day: "only logo
@@ -414,8 +414,10 @@ are.
 
 **Every case, and my reading**
 
-- **Who sees it:** only a shop that shows samples (`sampleProducts`) and has no products yet, right after set-up, where
-  today's first landing is. Set-up is the owner's step (create shop, password, type), so staff never see it.
+- **Who sees it:** only the owner of a shop that shows samples (`sampleProducts`) and has no products yet, right after
+  set-up, where today's first landing is. Set-up is the owner's step (create shop, password, type), so staff never see
+  it; a staff member who opens a tour address goes Home. A shop whose own domain already serves goes to the product
+  form (it can't happen on day one).
 - **No change** for a shop with no samples (made before them, or samples removed) and for a handed-over #459 shop. The
   #459 seller's first sign-in opens Home with the handover welcome and never passes set-up. All of these keep today's
   landing.
@@ -443,12 +445,15 @@ are.
 - **Shown once:** set-up sends a shop there once, as it sends it to the product form today. A reload shows the same
   step again. Leaving half way (closing the tab) is fine: the next visit opens Home, as for any shop, with the samples
   card and শপটা দেখুন there.
-- **Desktop** (the 03a, 03b and 03c desktop PNGs): the shop at full width, as shoppers on a computer see it. The bar runs
-  along the bottom, the line on the left and the button on the right. The logo step is a centred card. The other option
-  is a phone frame on a computer, since most shoppers are on phones; the owner decides.
+- **Desktop** (the 03a, 03b and 03c desktop PNGs): the shop inside a phone frame, since most shoppers are on phones
+  (the owner's answer 3). The bar runs along the bottom, the line on the left and the button on the right. The logo step
+  is a centred card.
 - **Slow or failed** (03e): the bar shows and works at once, and the frame shows the shop's name and "আপনার শপ খুলছে…"
   until the shop draws. If the preview link can't be made, or the shop hasn't drawn within 10 seconds, the seller goes
-  on to the product form (today's landing) and nothing is said.
+  on to the product form (today's landing) and nothing is said. "Drawn" is the preview's own word: each page of a
+  preview tells the page framing it that it has drawn (`SAMPLE_PREVIEW_SHOWN`), and the tour listens to the shop's
+  own address and its own frame alone. A frame's load proves nothing, since an error page loads too; a page that
+  opened without the preview never says it.
 - **No technical words** anywhere on these screens.
 
 **What the build needs, technically (after approval)**
@@ -465,14 +470,24 @@ are.
   - The dashboard's own CSP already allows framing shop addresses (`frame-src https://*.<domain>`).
 - **The new logo at once in step 3:** the storefront keeps a shop's details for a minute in each process. A preview
   request reads them afresh, and never keeps that read, so the logo shows the moment the frame reloads.
-- **Routes:** `/<slug>/welcome` (steps 1 and 3) and `/<slug>/welcome/logo` (step 2). Set-up's finish sends a shop with
-  samples and no products to the first, instead of the product form.
+- **Routes:** `/<slug>/welcome` (step 1), `/<slug>/welcome/logo` (step 2) and `/<slug>/welcome/done` (step 3), each
+  full screen with no app bar or tab bar. Set-up's finish sends a shop with samples and no products to the first,
+  instead of the product form, with Home under it in the history.
+- **Tests:** `apps/dashboard/e2e/welcome.spec.ts` (the three steps, পরে করব, Back, a slow, failed or refused shop, no
+  samples, an own domain, staff, set-up, a #459 hand-over, and the PNGs' screens beside the sketch);
+  `apps/server/test/caddy-edge.e2e.spec.ts` (a shopper's page keeps `DENY`, with or without Lytro's own shopper
+  cookie; the preview's door and pages framed by the dashboard alone; own domains never framed).
 
-**Open questions for the owner**
+**The owner's answers (2026-12-02)**
 
-1. Step 1's bar: the line "আপনার শপ এমন দেখাবে। স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।" with the
-   button (as drawn), or the button alone?
-2. পরে করব on the logo step: straight to the product form (as drawn), or to step 3 anyway?
-3. Desktop: the shop at full width (as drawn), or inside a phone frame?
-4. The built shop has no floating WhatsApp button; the builder sketch draws one, so these screens hide it. Its contacts
-   show in the menu, the footer and on each product page. Nothing to decide unless you want that button built.
+1. Step 1's bar: the line with the button, as drawn.
+2. পরে করব on the logo step: straight to the product form, as drawn.
+3. Desktop: the shop inside a phone frame. The sketch's desktop screens now draw it so, and the PNGs were drawn again.
+4. No floating WhatsApp button: the `oe-first-*` screens hide the sketch's, and none is built.
+5. A type without photos of its own shows the mixed set (§7.3a), as built.
+6. No hero text of each set's own: the starting page's words stay.
+7. The dependency audit's ws advisory was fixed on main (#466); this branch has it.
+
+Everything else is built as the readings above say: the owner alone; no samples or a #459 shop keeps today's landing;
+the logo by Settings' rules; Back one step at a time; set-up sends a shop there once; a load that fails, or takes more
+than 10 seconds, goes to the product form.

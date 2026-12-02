@@ -2476,7 +2476,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .sf1.desktop{height:800px}
 .sf1 .sbar{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:600 15px/1 'Inter',sans-serif;color:#111;background:#fff}
 .sf1 .view{flex:1;min-height:0;overflow:hidden;position:relative}
-.sf1 .dock{flex:none;background:#fff;border-top:1px solid #d5dedd;box-shadow:0 -8px 20px rgba(15,23,42,.10);padding:12px 16px 18px}
+/* On a computer the shop shows inside a phone, as most shoppers see it (the owner's answer 3, 2026-12-02). */
+.sf1.desktop .view{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e9ecef;padding:24px 0}
+.sf1 .ph{position:relative;box-sizing:border-box;flex:1 1 0;min-height:0;width:410px;max-height:864px;border:10px solid #111;border-radius:42px;overflow:hidden;background:#fff;box-shadow:0 10px 40px rgba(15,23,42,.18)}
+.sf1 .dock{position:relative;flex:none;background:#fff;border-top:1px solid #d5dedd;box-shadow:0 -8px 20px rgba(15,23,42,.10);padding:12px 16px 18px}
 .sf1 .dock .in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 .sf1.desktop .dock{padding:14px 32px}
 .sf1.desktop .dock .in{max-width:1180px;flex-direction:row;align-items:center;justify-content:space-between;gap:24px}
@@ -2540,7 +2543,7 @@ function oeFirstFrame(device, body, dock) {
   return `<div class="sf1 ${device}">${status}${body}<div class="dock"><div class="in">${dock}</div></div></div>`;
 }
 
-/** Steps 1 and 3: the shop as it opens for its seller, inside the dashboard. */
+/** Steps 1 and 3: the shop as it opens for its seller, inside the dashboard; on a computer, inside a phone. */
 function oeFirstShop(device, o) {
   const shop = o.wait
     ? `<div class="wait"><span class="mk">মে</span><b>${L('মেঘ ফ্যাশন', 'Megh Fashion')}</b><i class="spin"></i><span>${L('আপনার শপ খুলছে…', 'Opening your shop…')}</span></div>`
@@ -2556,7 +2559,8 @@ function oeFirstShop(device, o) {
     .replace(/(onboarding-samples\/[a-z]+\/\d+)-wide\.jpg/g, '$1.jpg')
     .split(L('পণ্য খুঁজুন...', 'Search products...'))
     .join(L('প্রোডাক্ট খুঁজুন', 'Search products'));
-  return oeFirstFrame(device, `<div class="view">${photos}</div>`, dock);
+  const view = device === 'desktop' ? `<div class="ph">${photos}</div>` : photos;
+  return oeFirstFrame(device, `<div class="view">${view}</div>`, dock);
 }
 
 /** Step 2: the logo, uploaded in place, with Settings and Home as they upload it (JPEG, PNG or WebP, up to 5 MB). */
@@ -2574,7 +2578,7 @@ function oeFirstLogo(device, set) {
 Object.assign(EDITOR, {
   'oe-first-shop': {
     label: ['শপ আগে ১: স্যাম্পলসহ শপ', 'Shop first 1: the shop with samples'],
-    note: ['সেটআপের পরে নতুন শপ প্রথমে নিজের শপ দেখে, ড্যাশবোর্ডের ভেতরে পুরো স্ক্রিনে, স্যাম্পল প্রোডাক্টসহ। নিচের বারে: লোগো দিন →', 'After set-up a new shop first sees itself, full screen inside the dashboard, with the samples. The bar: Add your logo.'],
+    note: ['সেটআপের পরে নতুন শপ প্রথমে নিজের শপ দেখে, ড্যাশবোর্ডের ভেতরে পুরো স্ক্রিনে (কম্পিউটারে একটা ফোনের ভেতরে), স্যাম্পল প্রোডাক্টসহ। নিচের বারে: লোগো দিন →', 'After set-up a new shop first sees itself, full screen inside the dashboard (on a computer, inside a phone), with the samples. The bar: Add your logo.'],
     render: (device) => oeFirstShop(device, { theme: 'studio', shop: OE_SAMPLES.clothing }),
   },
   'oe-first-logo': {
