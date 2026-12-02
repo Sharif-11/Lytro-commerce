@@ -1735,7 +1735,7 @@ function ppPage(o) {
   const qty = `<div class="pp-opt"><div class="pp-lb"><span>${pw('qty')}</span></div><span class="pp-qty"><i>−</i><b>1 ${pw('piece')}</b><i>+</i></span></div>`;
   const second = o.another ? `<div class="pp-line2"><div class="hd2"><span>${pw('second')}</span><a>${pw('remove')}</a></div><div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 2 ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>${sizes('L')}${qty}</div>` : '';
   const buy = `<div class="pp-buy"><span class="pp-cat">${T(p.cat)}</span><h1 class="pp-name">${T(p.n)}</h1>
-      <div class="pp-price"><b>${money(p.price)}</b>${p.was ? `<s>${money(p.was)}</s><span class="pp-save">${pw('save', { n: (p.was - p.price).toLocaleString('en-US') })}</span>` : ''}${o.out ? `<span class="pp-save">${pw('out')}</span>` : ''}</div>
+      <div class="pp-price"><b>${money(p.price)}</b>${p.was ? `<s>${money(p.was)}</s><span class="pp-save">${pw('save', { n: (p.was - p.price).toLocaleString('en-US') })}</span>` : ''}</div>
       <div class="pp-chips"><span class="pp-chip ok">${ic('check')}${pay}</span><span class="pp-chip">${ic('truck')}${pw('deliv')}</span></div>
       ${o.out ? '' : `${designs}${sizes('M')}${qty}${second}${p.sizes || p.designs ? `<span class="pp-more">${ic('plus')}${pw('another')}</span>` : ''}`}</div>`;
   const field = (label, val, cls = '', extra = '') => `<label class="pp-f">${label}<span class="pp-in ${cls} ${val && !String(val).startsWith('<') ? 'set' : ''}">${extra}${val}</span></label>`;

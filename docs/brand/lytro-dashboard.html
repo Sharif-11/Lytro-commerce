@@ -1907,7 +1907,7 @@ Object.assign(S, {
   wStoppedApi: ['ক্যাটালগ API-ও বন্ধ হবে 1,00,000 রিকোয়েস্টে পৌঁছালে।', 'The catalogue API stops too when requests reach 100,000.'], wBuyPack: ['10 GB প্যাক · ৳30', '10 GB pack · ৳30'], wSmsSent: ['একটা ফ্রি SMS-ও গেছে।', 'A free SMS went too.'],
   wFast: ['গত এক ঘণ্টায় এই সাইকেলের 5%-এর বেশি রিকোয়েস্ট গেছে, "Website" কী থেকে। কিছু আটকানো হয়নি; কী-টা দেখে নিন।', 'More than 5% of this cycle\'s requests went in the last hour, from the "Website" key. Nothing is blocked; check the key.'],
   wSeeKeys: ['কী দেখুন', 'See keys'], wLowBal: ['ব্যালেন্স ৳48। ৳50-এর নিচে নামলে SMS আর চ্যাট AI থেমে যেতে পারে।', 'Balance is ৳48. Below ৳50, SMS and chat AI may stop.'],
-  wStorageFull: ['স্টোরেজ ভরে গেছে: 2 / 2 GB। আপলোড হয়নি। পুরোনো ছবি ডিলিট করুন, 1 GB কিনুন (৳29/মাস) বা Growth-এ যান।', 'Storage is full: 2 of 2 GB. The upload was refused. Delete old photos, buy 1 GB (৳29/month) or move to Growth.'],
+  wStorageFull: ['স্টোরেজ ফুল: 2 / 2 GB। আপলোড হয়নি। পুরোনো ছবি ডিলিট করুন, 1 GB কিনুন (৳29/মাস) বা Growth-এ যান।', 'Storage is full: 2 of 2 GB. The upload was refused. Delete old photos, buy 1 GB (৳29/month) or move to Growth.'],
   wBuyGb: ['1 GB কিনুন', 'Buy 1 GB'],
   /* add-ons (PLN-13, PLN-14, PLN-15, UPG-14, BND-04, RTE-11) */
   aoLimitGrp: ['লিমিট বাড়ান', 'Raise a limit'], aoPackGrp: ['প্যাক', 'Packs'], aoFeatGrp: ['ফিচার', 'Features'],
@@ -3546,7 +3546,7 @@ Object.assign(S, {
   peCopied: ['কপি হয়েছে · চালু না করা পর্যন্ত ইনঅ্যাক্টিভ', 'Copied · inactive until you turn it on'],
   peSaved: ['সেভ হয়েছে', 'Saved'],
   pePartTitle: ['ছবিগুলো সেভ হয়নি।', 'The photos were not saved.'],
-  pePartBody: ['স্টোরেজ ভরে গেছে: 2 / 2 GB। বাকি সব সেভ হয়েছে; জায়গা হলে আবার সেভ করুন।', 'Storage is full: 2 of 2 GB. Everything else was saved; save again once there is room.'],
+  pePartBody: ['স্টোরেজ ফুল: 2 / 2 GB। বাকি সব সেভ হয়েছে; জায়গা হলে আবার সেভ করুন।', 'Storage is full: 2 of 2 GB. Everything else was saved; save again once there is room.'],
   lrBodyNow: ['100টি প্রোডাক্ট হয়ে গেছে, তাই নতুন প্রোডাক্ট যোগ করা যাবে না। যা আছে সব বিক্রি হচ্ছে। বাড়াতে: Growth প্ল্যান বা +50 প্রোডাক্ট অ্যাড-অন।', 'You have 100, so a new product cannot be added. Everything you have keeps selling. To raise it: the Growth plan or the +50 products add-on.'],
   mmRemove: ['সরান', 'Remove'],
 });
@@ -11684,7 +11684,7 @@ const oeMineCard = () => `<div class="card oe-mine"><div><h3>${L('আপনা�
   <div class="oe-fb">${field(`${L('ফেসবুক পেজের লিংক', 'Facebook page link')} <span class="pq-opt">${L('(ঐচ্ছিক)', '(optional)')}</span>`, null, { ph: 'facebook.com/megh.fashion' })}${btn('o', L('সেভ', 'Save'))}</div>
   <div class="acts">${btn('p sm', ic('layers') + ' ' + L('ডিজাইন বদলান', 'Change the design'))}${btn('o sm', ic('shop') + ' ' + L('শপটা দেখুন', 'See your shop'), "onclick=\"go('oe-preview')\"")}</div></div>`;
 /* The product form: the stock box leaves the card for আরও সেটিংস; the first landing starts with the link and the install row. */
-const oeStockCount = () => `${field(L('কত পিস আছে', 'How many you have'), null, { ph: L('খালি রাখলে যত খুশি', 'Empty: no limit'), pre: '' })}<p class="hint">${L('খালি রাখলে স্টক গোনা হবে না, যত অর্ডার আসে সব নেওয়া যাবে। সংখ্যা দিলে স্টক গোনা শুরু হয়। ক্রেতারা শপে স্টকের কোনো কথা দেখেন না।', 'Left empty, stock isn’t counted and every order is taken. A number starts the count. Shoppers never see anything about stock in the shop.')}</p>`;
+const oeStockCount = () => `${field(L('কত পিস আছে', 'How many you have'), null, { ph: L('খালি রাখলে যত খুশি', 'Empty: no limit'), pre: '' })}`;
 const oeForm = (o) => {
   o = o || {};
   let html = pqForm({ ...o, first: false });
