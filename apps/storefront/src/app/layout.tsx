@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { OpenedBeacon } from '@/components/opened-beacon';
+import { PreviewShown } from '@/components/preview-shown';
 import { ServiceWorker } from '@/components/service-worker';
 import { VisitorCookie } from '@/components/visitor-cookie';
 import { VisitBeacon } from '@/components/visit-beacon';
@@ -61,6 +62,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* VISIT-COUNTER-PLAN VC-1: after the visitor's mark, so the first page is counted as theirs. */}
         {/* ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview, samples and all, is never a visit. */}
         {page?.state === 'open' && page.shopper.preview === undefined ? <VisitBeacon /> : null}
+        {/* §7.6: the dashboard's tour shows the seller's preview once it has drawn. */}
+        {page?.state === 'open' && page.shopper.preview !== undefined ? <PreviewShown /> : null}
         {page?.state === 'open' && page.info.countsOpens === true ? <OpenedBeacon /> : null}
       </body>
     </html>

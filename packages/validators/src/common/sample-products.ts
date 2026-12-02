@@ -56,6 +56,12 @@ export const SAMPLE_PREVIEW_PATH = '/preview/shop';
 export const SAMPLE_PREVIEW_LINK_MINUTES = 10;
 /** How long a browser stays the shop's preview once the link is opened (§7.2: "for a day"), while its session lasts. */
 export const SAMPLE_PREVIEW_HOURS = 24;
+/**
+ * §7.6: what a page of the preview tells the dashboard's first-visit tour, which frames it, once it has drawn. The tour
+ * shows the shop only then: a page that failed, or opened without the preview, never says it, and the tour goes on to
+ * the product form instead. It carries nothing else.
+ */
+export const SAMPLE_PREVIEW_SHOWN = 'lytro:sample-preview-shown';
 
 const category = (key: string, bn: string, en: string, photo: string): SampleCategory => ({
   key,

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  SAMPLE_PREVIEW_SHOWN,
   sampleCategoryId,
   sampleProductId,
   sampleVariantId,
@@ -187,6 +188,36 @@ test.describe("the seller's preview with the sample products", () => {
       );
     }
     expect((await shopper.goto(shop.url(`/c/${PANJABI_SAMPLES}`)))?.status()).toBe(404);
+    await shopper.context().close();
+  });
+
+  // ONBOARDING-FLOW-DESIGN §7.6: the dashboard's first-visit tour frames the preview and shows it once it has drawn.
+  test("tells the page framing the seller's preview that it has drawn; a shopper's page says nothing", async ({
+    page,
+    browser,
+  }) => {
+    const shop = await openShop(page, newShop('clothing'), 'bn');
+    // The page that frames the shop, on the shop's own site as the dashboard is on Lytro's, hearing every message.
+    const framing = (src: string) =>
+      `<!doctype html><script>window.heard = []; addEventListener('message', (event) => { window.heard.push(event.data); });</script><iframe src="${src}"></iframe>`;
+    const heard = (on: Page) =>
+      on.evaluate(() => (window as unknown as { heard: unknown[] }).heard);
+    await page.route(shop.url('/__tour'), (route) =>
+      route.fulfill({ contentType: 'text/html', body: framing(shop.url(OPEN)) }),
+    );
+    await page.goto(shop.url('/__tour'));
+    await expect.poll(() => heard(page)).toContainEqual({ type: SAMPLE_PREVIEW_SHOWN });
+    // Each page of the preview says it again as the seller walks the shop; it says nothing else.
+    for (const said of await heard(page)) expect(said).toEqual({ type: SAMPLE_PREVIEW_SHOWN });
+
+    const shopper = await shopperPage(browser);
+    await shopper.route(shop.url('/__tour'), (route) =>
+      route.fulfill({ contentType: 'text/html', body: framing(shop.url('/')) }),
+    );
+    await shopper.goto(shop.url('/__tour'));
+    await expect(shopper.frameLocator('iframe').locator('.sb-em-hero')).toBeVisible();
+    await shopper.waitForTimeout(1_000);
+    expect(await heard(shopper)).toEqual([]);
     await shopper.context().close();
   });
 

@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { resolve } from 'node:path';
 import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -268,6 +270,59 @@ describeIfEdge('every outside call through the edge (deploy/Caddyfile, KNOWN-GAP
     expect(pay.headers['strict-transport-security']).toBe(hsts);
   });
 
+  it("lets the dashboard frame the seller's first-visit tour, and never a shopper's page (ONBOARDING-FLOW-DESIGN §7.6)", async () => {
+    const dashboardOnly = 'frame-ancestors https://app.localhost';
+    // A shopper's page keeps DENY, with no cookie, with the shopper's own cookie (whose name the preview's contains),
+    // and with a cookie that only ends in the preview's name.
+    for (const cookie of [
+      undefined,
+      'lytro-shopper=abc',
+      'lytro-lang=en; lytro-shopper=abc',
+      'xpreview-lytro-shopper=abc',
+      'lytro-lang=en; my-preview-lytro-shopper=abc',
+    ]) {
+      for (const path of ['/', '/p/kurti', '/cart', '/preview/shopx']) {
+        const page = await edge.send(
+          'megh.localhost',
+          'GET',
+          path,
+          undefined,
+          cookie === undefined ? {} : { cookie },
+        );
+        const asked = `${path} ${cookie ?? '(no cookie)'}`;
+        expect(page.headers['x-frame-options'], asked).toBe('DENY');
+        expect(page.headers['content-security-policy'], asked).toBeUndefined();
+        expect(page.headers['x-content-type-options'], asked).toBe('nosniff');
+      }
+    }
+    // The tour's door, which trades the signed link for the cookie, before the browser holds it.
+    const door = await edge.send('megh.localhost', 'GET', '/preview/shop?t=link');
+    expect(door.headers['x-frame-options']).toBeUndefined();
+    expect(door.headers['content-security-policy']).toBe(dashboardOnly);
+    // Every page the seller walks inside the frame, with the preview's cookie first or among others.
+    for (const cookie of [
+      'preview-lytro-shopper=abc',
+      'lytro-lang=en; preview-lytro-shopper=abc',
+      'lytro-lang=en;preview-lytro-shopper=abc',
+    ]) {
+      for (const path of ['/', '/p/kurti', '/cart', '/preview/shop']) {
+        const page = await edge.send('megh.localhost', 'GET', path, undefined, { cookie });
+        const asked = `${path} ${cookie}`;
+        expect(page.headers['x-frame-options'], asked).toBeUndefined();
+        expect(page.headers['content-security-policy'], asked).toBe(dashboardOnly);
+        expect(page.headers['x-content-type-options'], asked).toBe('nosniff');
+        expect(page.headers['strict-transport-security'], asked).toBe(
+          'max-age=31536000; includeSubDomains',
+        );
+      }
+    }
+    // No other host takes the exception: the dashboard's own host is never framed, even with the cookie.
+    const app = await edge.send('app.localhost', 'GET', '/api/v1/me', undefined, {
+      cookie: 'preview-lytro-shopper=abc',
+    });
+    expect(app.headers['x-frame-options']).toBe('DENY');
+  });
+
   it("gives the storefront the shopper's address alone, never one a caller outside Cloudflare names (Slice 9.10, D9-32)", async () => {
     const forged = {
       'cf-connecting-ip': '203.0.113.7',
@@ -289,5 +344,46 @@ describeIfEdge('every outside call through the edge (deploy/Caddyfile, KNOWN-GAP
       expect(sent['x-lytro-edge-host'], host).toBeUndefined();
       expect(sent['host'], host).toBe(host);
     }
+  });
+});
+
+// A shop's own domain can't be asked for here: its certificate comes on demand from a public authority once the server
+// says the domain is verified. So its framing rule is read from the edge config itself: the own-domain site sends DENY on
+// every page, and the first-visit tour's exception (ONBOARDING-FLOW-DESIGN §7.6) stays on the Lytro address alone.
+describe('a shop’s own domain is never framed, the seller’s preview included (deploy/Caddyfile)', () => {
+  const caddyfile = readFileSync(resolve(__dirname, '../../../deploy/Caddyfile'), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  );
+
+  /** The block that opens at the line `head {` and closes at the first line `}` at its own depth. */
+  function block(head: string): string {
+    const lines = caddyfile.split('\n');
+    const start = lines.indexOf(`${head} {`);
+    expect(start, head).toBeGreaterThanOrEqual(0);
+    const end = lines.indexOf('}', start);
+    return lines
+      .slice(start + 1, end)
+      .filter((line) => !line.trim().startsWith('#'))
+      .join('\n');
+  }
+
+  it('serves every own domain with its own headers, which deny every frame', () => {
+    const site = block('https://');
+    expect(site).toContain('import security_headers_own_domain');
+    expect(site).not.toContain('security_headers_shop');
+    const own = block('(security_headers_own_domain)');
+    expect(own).toContain('import no_sniff_no_frame');
+    expect(own).not.toMatch(/preview|frame-ancestors|@/);
+    expect(block('(no_sniff_no_frame)')).toContain('header >X-Frame-Options "DENY"');
+    expect(block('(no_sniff_no_frame)')).not.toContain('@');
+  });
+
+  it("keeps the preview's exception on the shop's Lytro address only", () => {
+    expect(block('*.{$PLATFORM_DOMAIN:lytro.app}')).toContain('import security_headers_shop');
+    const importers = caddyfile
+      .split('\n')
+      .filter((line) => line.trim() === 'import security_headers_shop');
+    expect(importers).toHaveLength(1);
   });
 });
