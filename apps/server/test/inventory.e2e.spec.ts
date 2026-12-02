@@ -2160,15 +2160,29 @@ describeIfDatabase('serial numbers (INV-14, INV-23)', () => {
     const rice = await simple(shop, 'Lentils', 1, { stockUnit: 'kg' });
     const later = await shop.patch(`/products/${rice.product.id}`, { serialTracked: true });
     expect(fieldsOf(later)).toEqual({ serialTracked: 'not_allowed' });
-    // A phone shop's products expect IMEIs.
+    // A phone shop's products expect IMEIs, once the seller counts them: every shop type starts untracked (batch 4,
+    // the owner 2026-12-02), so a bare product counts nothing, and serial tracking asked for brings IMEIs.
     expect((await shop.put('/business-type', { businessType: 'mobiles_gadgets' })).status).toBe(
       200,
     );
     const gadget = (await shop.post('/products', { name: 'Tablet', basePrice: 1 })).body as {
+      stockTracking: string;
       serialTracked: boolean;
       serialFormat: string;
     };
-    expect(gadget).toMatchObject({ serialTracked: true, serialFormat: 'imei' });
+    expect(gadget).toMatchObject({
+      stockTracking: 'not_tracked',
+      serialTracked: false,
+      serialFormat: 'imei',
+    });
+    const counted = (
+      await shop.post('/products', { name: 'Phone', basePrice: 1, serialTracked: true })
+    ).body as { stockTracking: string; serialTracked: boolean; serialFormat: string };
+    expect(counted).toMatchObject({
+      stockTracking: 'tracked',
+      serialTracked: true,
+      serialFormat: 'imei',
+    });
   });
 
   it('holds the serial rules at the data layer, and keeps another shop out', async () => {

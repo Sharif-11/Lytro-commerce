@@ -11,6 +11,10 @@ export const SETUP_LINK_SECONDS = 60;
 /** CS-3, §5 (the owner, 2026-11-30: "all suggestion are ok"): how long one setup session lasts before "শপ সাজান" again. */
 export const SETUP_SESSION_HOURS = 8;
 
+/** CS-6 (small-fixes batch 4): why a Lytro setup session a browser still holds has ended, as a 401 says it. */
+export const SETUP_SESSION_ENDINGS = ['expired', 'seller_signed_in'] as const;
+export type SetupSessionEnding = (typeof SETUP_SESSION_ENDINGS)[number];
+
 /** CS-2: the plan's lengths the create form offers, in days; the period starts at the seller's first sign-in (CS-12). */
 export const CREATED_SHOP_PLAN_DAYS = [30, 60] as const;
 

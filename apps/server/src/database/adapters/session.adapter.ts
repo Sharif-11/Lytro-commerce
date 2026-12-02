@@ -19,6 +19,10 @@ export class DrizzleSessionStore implements SessionStore {
     return this.sessions.findActiveByTokenHash(this.database.handle.db, tokenHash, now);
   }
 
+  findAny(tokenHash: string): Promise<SessionRecord | null> {
+    return this.sessions.findByTokenHash(this.database.handle.db, tokenHash);
+  }
+
   attachTenant(tx: Transaction, sessionId: string, tenantId: string): Promise<void> {
     return this.sessions.attachTenant(tx, sessionId, tenantId);
   }

@@ -141,6 +141,7 @@ export const MESSAGE_KEYS = [
   'SellerAlreadySignedIn',
   'SetupLinkInvalid',
   'OwnerOnlyInSetupMode',
+  'SetupSessionEnded',
   'OrdersOpenSoon',
   'NotCreatedByLytro',
   'AcceptTermsToContinue',

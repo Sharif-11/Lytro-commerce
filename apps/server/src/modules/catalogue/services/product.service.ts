@@ -1953,8 +1953,9 @@ export class ProductService {
   ): ProductChange & Pick<ProductRecord, 'name' | 'basePrice'> {
     // CMB-01: a combo counts no stock of its own; its parts are counted. Small-fixes batch 4 (the owner, 2026-12-02):
     // a product stays untracked unless the seller gives a count, so a request naming no tracking but carrying an
-    // opening stock is counted.
+    // opening stock is counted. A shared stock (INV-24) is a pool to count, as batches and serials are.
     const givesCount =
+      input.sharedStock === true ||
       input.sharedOpeningStock !== undefined ||
       (input.variants ?? []).some((spec) => spec.openingStock !== undefined);
     const stockTracking =

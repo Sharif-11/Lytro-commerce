@@ -242,6 +242,15 @@ describeIfDatabase('shops Lytro creates for a seller (OPERATOR-CREATED-SHOPS-PLA
     expect(errorOf(key).details['setup']).toBe(true);
     // Reading stays open.
     expect((await getJson(port, '/api-keys', headers)).status).toBe(200);
+
+    // Small-fixes batch 4: once its hours are up, the setup session says it expired, not just "sign in".
+    await admin.query(
+      "UPDATE control.sessions SET expires_at = now() - interval '1 minute' WHERE tenant_id = $1 AND setup_operator_id IS NOT NULL",
+      [shop.tenantId],
+    );
+    const expired = await getJson(port, '/categories', headers);
+    expect(expired.status).toBe(401);
+    expect(errorOf(expired).details['setup']).toBe('expired');
   });
 
   it('pauses orders and hides the shop from search until the seller first signs in (CS-9, CS-10)', async () => {
@@ -309,7 +318,10 @@ describeIfDatabase('shops Lytro creates for a seller (OPERATOR-CREATED-SHOPS-PLA
       origin: 'http://app.localhost',
     };
 
-    // Setup mode ended at once, the session open right then included.
+    // Setup mode ended at once, the session open right then included, and it says the seller signed in (batch 4).
+    const ended = await getJson(port, '/categories', setupH);
+    expect(ended.status).toBe(401);
+    expect(errorOf(ended).details['setup']).toBe('seller_signed_in');
     expect((await getJson(port, '/me', setupH)).status).toBe(401);
     // The temporary password stopped working.
     const reuse = await postJson(port, '/auth/signin', { phone, password }, { host: 'localhost' });

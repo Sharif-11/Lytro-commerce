@@ -77,6 +77,12 @@ export class SessionRepository {
     return rows[0] ?? null;
   }
 
+  /** A session by its token, live or not: to say why a Lytro setup session ended (CS-6). */
+  async findByTokenHash(db: Executor, tokenHash: string): Promise<SessionRow | null> {
+    const rows = await db.select().from(sessions).where(eq(sessions.tokenHash, tokenHash)).limit(1);
+    return rows[0] ?? null;
+  }
+
   async attachTenant(db: Executor, sessionId: string, tenantId: string): Promise<void> {
     await db.update(sessions).set({ tenantId }).where(eq(sessions.id, sessionId));
   }
