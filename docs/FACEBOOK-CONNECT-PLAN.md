@@ -168,12 +168,12 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 No sizes found means a single variant.
 
 **Name:**
-1. Take the post's first line.
+1. Take the post's first line that is not a generic opener (নতুন কালেকশন, নতুন এসেছে, অফার, হট ডিল, আলহামদুলিল্লাহ, ঈদ কালেকশন; one list, the owner adds more) and not a price, size, colour, delivery or contact line.
 2. Remove emojis, hashtags, links, phone numbers and the price phrase.
 3. Cut it to 60 characters at a word.
 4. Fewer than 3 letters left means "no usable name", and the draft asks for one.
 
-**Description.** The post's full text, with hashtags and links removed.
+**Description.** The post's full text, with hashtags and links removed, and also without phone numbers, delivery-charge lines (the shop's own delivery charges apply) and "ইনবক্স করুন / inbox / মেসেজ দিন" ordering lines, since the product page has its own order button.
 
 **Skip words.** These are kept in one list (one definition), and the owner can add to them later:
 
