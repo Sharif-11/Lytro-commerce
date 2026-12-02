@@ -2,7 +2,14 @@ import { TutorialScreen } from '@lytronix/validators';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
-import { useAdTracking, useCatalogFeed, useRegenerateFeed, useSaveAdTracking } from '@/api/meta';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import {
+  useAdTracking,
+  useCatalogFeed,
+  useMetaConnection,
+  useRegenerateFeed,
+  useSaveAdTracking,
+} from '@/api/meta';
 import { ErrorBanner } from '@/components/error-banner';
 import { Icon } from '@/components/icon';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -16,7 +23,9 @@ import { StatusTag } from '@/components/ui/status-tag';
 import { Toast } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { formatDayMonthYear } from '@/lib/dates';
+import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
+import { FacebookConnectCard } from './facebook-connect';
 
 const FEED_STEPS = ['fdS1', 'fdS2', 'fdS3', 'fdS4'] as const;
 
@@ -37,6 +46,19 @@ export function MetaView(): React.JSX.Element {
   const [token, setToken] = useState('');
   const [replacing, setReplacing] = useState(false);
   const [askingFeed, setAskingFeed] = useState(false);
+  // FACEBOOK-CONNECT-PLAN FC-1, FC-2: Facebook connect on top when it is offered (or the shop has a connection); the
+  // manual fields then fold under "নিজে দিন (অ্যাডভান্সড)", working exactly as built.
+  const connection = useMetaConnection();
+  const search = useSearch({ from: '/$shop/settings_/meta' });
+  const navigate = useNavigate();
+  const { slug } = useShell();
+  const [advanced, setAdvanced] = useState(false);
+  const offered =
+    (connection.data?.available ?? false) ||
+    (connection.data?.connection !== null && connection.data?.connection !== undefined);
+  const showManual = !offered || advanced;
+  const returned =
+    search.fbcode && search.fbstate ? { code: search.fbcode, state: search.fbstate } : null;
 
   useEffect(() => {
     if (tracking.data) setPixel(tracking.data.metaPixelId ?? '');
@@ -71,148 +93,183 @@ export function MetaView(): React.JSX.Element {
         <ErrorBanner error={save.error} />
       ) : null}
       {tracking.isError ? <ErrorBanner error={tracking.error} /> : null}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-6">
-        <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-[17px] font-semibold">{t('adPixel')}</h3>
-              {savedPixel ? (
-                <StatusTag tone="ok">{t('adConnected')}</StatusTag>
-              ) : (
-                <StatusTag tone="neutral">{t('adNot')}</StatusTag>
-              )}
-            </div>
-            <Field
-              label={t('adPixel')}
-              name="metaPixelId"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={t('adPixelPh')}
-              value={pixel}
-              error={problems['metaPixelId']}
-              onChange={(event) => {
-                setPixel(event.target.value.replace(/\D/g, ''));
-              }}
-            />
-          </Card>
-          <Card className="flex flex-col gap-3">
-            <h3 className="mb-1 text-[17px] font-semibold">{t('adCapi')}</h3>
-            {connected && !replacing ? (
-              <div className="flex min-h-16 items-center gap-3">
-                <span className="flex size-10 flex-none items-center justify-center rounded-button bg-success-soft text-success">
-                  <Icon name="lock" />
-                </span>
-                <span className="min-w-0 flex-1 overflow-hidden text-[15px] font-medium text-ellipsis whitespace-nowrap">
-                  {t('adCapiSet')}
-                </span>
-                <Button
-                  tone="outline"
-                  size="xs"
-                  onClick={() => {
-                    setReplacing(true);
-                  }}
-                >
-                  {t('adReplace')}
-                </Button>
-                <Button
-                  tone="ghost"
-                  size="xs"
-                  busy={removing}
-                  onClick={() => {
-                    save.mutate(
-                      { metaPixelId: savedPixel, conversionsApiToken: null },
-                      {
-                        onSuccess: () => {
-                          toast.show(t('adRemoved'));
-                        },
-                      },
-                    );
-                  }}
-                >
-                  {t('adRemove')}
-                </Button>
+      {offered && connection.data ? (
+        <div className="mb-4 flex flex-col gap-4 lg:max-w-[640px]">
+          <FacebookConnectCard
+            page={connection.data}
+            returned={returned}
+            onReturned={() => {
+              void navigate({
+                to: '/$shop/settings/meta',
+                params: { shop: slug },
+                search: {},
+                replace: true,
+              });
+            }}
+          />
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface px-4 py-3 text-left"
+            aria-expanded={advanced}
+            onClick={() => {
+              setAdvanced((open) => !open);
+            }}
+          >
+            <Icon name="settings" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="text-[15px]">{t('fcAdvanced')}</b>
+              <span className="text-[14px] text-fg-muted">{t('fcAdvancedD')}</span>
+            </span>
+            <Icon name={advanced ? 'down' : 'right'} />
+          </button>
+        </div>
+      ) : null}
+      {showManual ? (
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-6">
+          <div className="flex flex-col gap-4">
+            <Card className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-[17px] font-semibold">{t('adPixel')}</h3>
+                {savedPixel ? (
+                  <StatusTag tone="ok">{t('adConnected')}</StatusTag>
+                ) : (
+                  <StatusTag tone="neutral">{t('adNot')}</StatusTag>
+                )}
               </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <Field
-                  label={t('adCapi')}
-                  name="conversionsApiToken"
-                  // SEC-08 (Slice 9.7): no browser fills or keeps the token. Batch 4: a text box masked by CSS, not a
-                  // password box, so Chrome stops offering to save the token as a password.
-                  type="text"
-                  className="masked"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="EAAG…"
-                  value={token}
-                  error={problems['conversionsApiToken']}
-                  onChange={(event) => {
-                    setToken(event.target.value);
-                  }}
-                />
-                {replacing ? (
+              <Field
+                label={t('adPixel')}
+                name="metaPixelId"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={t('adPixelPh')}
+                value={pixel}
+                error={problems['metaPixelId']}
+                onChange={(event) => {
+                  setPixel(event.target.value.replace(/\D/g, ''));
+                }}
+              />
+            </Card>
+            <Card className="flex flex-col gap-3">
+              <h3 className="mb-1 text-[17px] font-semibold">{t('adCapi')}</h3>
+              {connected && !replacing ? (
+                <div className="flex min-h-16 items-center gap-3">
+                  <span className="flex size-10 flex-none items-center justify-center rounded-button bg-success-soft text-success">
+                    <Icon name="lock" />
+                  </span>
+                  <span className="min-w-0 flex-1 overflow-hidden text-[15px] font-medium text-ellipsis whitespace-nowrap">
+                    {t('adCapiSet')}
+                  </span>
+                  <Button
+                    tone="outline"
+                    size="xs"
+                    onClick={() => {
+                      setReplacing(true);
+                    }}
+                  >
+                    {t('adReplace')}
+                  </Button>
                   <Button
                     tone="ghost"
                     size="xs"
-                    className="self-start"
+                    busy={removing}
                     onClick={() => {
-                      setReplacing(false);
-                      setToken('');
+                      save.mutate(
+                        { metaPixelId: savedPixel, conversionsApiToken: null },
+                        {
+                          onSuccess: () => {
+                            toast.show(t('adRemoved'));
+                          },
+                        },
+                      );
                     }}
                   >
-                    {t('cancel')}
+                    {t('adRemove')}
                   </Button>
-                ) : null}
-              </div>
-            )}
-            <p className="text-[14px] text-fg-muted">{t('adCapiHelp')}</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Field
+                    label={t('adCapi')}
+                    name="conversionsApiToken"
+                    // SEC-08 (Slice 9.7): no browser fills or keeps the token. Batch 4: a text box masked by CSS, not a
+                    // password box, so Chrome stops offering to save the token as a password.
+                    type="text"
+                    className="masked"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="EAAG…"
+                    value={token}
+                    error={problems['conversionsApiToken']}
+                    onChange={(event) => {
+                      setToken(event.target.value);
+                    }}
+                  />
+                  {replacing ? (
+                    <Button
+                      tone="ghost"
+                      size="xs"
+                      className="self-start"
+                      onClick={() => {
+                        setReplacing(false);
+                        setToken('');
+                      }}
+                    >
+                      {t('cancel')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+              <p className="text-[14px] text-fg-muted">{t('adCapiHelp')}</p>
+            </Card>
+          </div>
+          <Card className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-[17px] font-semibold">{t('fdTitle')}</h3>
+              <Button
+                tone="ghost"
+                size="xs"
+                onClick={() => {
+                  setAskingFeed(true);
+                }}
+              >
+                {t('fdRegen')}
+              </Button>
+            </div>
+            <p className="text-[14px] text-fg-muted">{t('fdLead')}</p>
+            {feed.data ? (
+              <Field
+                label={t('fdTitle')}
+                className="[&>label]:sr-only [&_input]:text-[13px] [&_input]:text-ellipsis"
+                name="feedUrl"
+                readOnly
+                value={feed.data.url.replace(/^https?:\/\//, '')}
+                help={t('fdSince', { date: formatDayMonthYear(feed.data.regeneratedAt) })}
+                suffix={<CopyButton text={feed.data.url} />}
+              />
+            ) : null}
+            {feed.isError ? <ErrorBanner error={feed.error} /> : null}
+            <Eyebrow>{t('fdSteps')}</Eyebrow>
+            <ol className="flex flex-col gap-2">
+              {FEED_STEPS.map((step, index) => (
+                <li key={step} className="flex items-start gap-2.5 text-[14px]">
+                  <span className="mt-px flex size-[22px] flex-none items-center justify-center rounded-full bg-ink text-[12px] font-bold text-white">
+                    {index + 1}
+                  </span>
+                  {t(step)}
+                </li>
+              ))}
+            </ol>
           </Card>
         </div>
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[17px] font-semibold">{t('fdTitle')}</h3>
-            <Button
-              tone="ghost"
-              size="xs"
-              onClick={() => {
-                setAskingFeed(true);
-              }}
-            >
-              {t('fdRegen')}
-            </Button>
-          </div>
-          <p className="text-[14px] text-fg-muted">{t('fdLead')}</p>
-          {feed.data ? (
-            <Field
-              label={t('fdTitle')}
-              className="[&>label]:sr-only [&_input]:text-[13px] [&_input]:text-ellipsis"
-              name="feedUrl"
-              readOnly
-              value={feed.data.url.replace(/^https?:\/\//, '')}
-              help={t('fdSince', { date: formatDayMonthYear(feed.data.regeneratedAt) })}
-              suffix={<CopyButton text={feed.data.url} />}
-            />
-          ) : null}
-          {feed.isError ? <ErrorBanner error={feed.error} /> : null}
-          <Eyebrow>{t('fdSteps')}</Eyebrow>
-          <ol className="flex flex-col gap-2">
-            {FEED_STEPS.map((step, index) => (
-              <li key={step} className="flex items-start gap-2.5 text-[14px]">
-                <span className="mt-px flex size-[22px] flex-none items-center justify-center rounded-full bg-ink text-[12px] font-bold text-white">
-                  {index + 1}
-                </span>
-                {t(step)}
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </div>
-      <ActionBar>
-        <Button busy={save.isPending && !removing} onClick={saveAll}>
-          {t('save')}
-        </Button>
-      </ActionBar>
+      ) : null}
+      {showManual ? (
+        <ActionBar>
+          <Button busy={save.isPending && !removing} onClick={saveAll}>
+            {t('save')}
+          </Button>
+        </ActionBar>
+      ) : null}
       <Sheet
         open={askingFeed}
         title={t('fdRegenTitle')}

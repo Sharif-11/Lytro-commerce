@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import { TUTORIAL_HOME_STEPS, type TutorialKey } from '@lytronix/validators';
 import { useCourierConnections } from '@/api/couriers';
+import { useMetaConnection } from '@/api/meta';
 import { Icon } from '@/components/icon';
 import { Card } from '@/components/ui/card';
 import { WhatsAppAsk } from '@/components/whatsapp-ask';
@@ -42,7 +43,8 @@ interface ItemProps {
     | '/$shop/settings/listener'
     | '/$shop/settings/sms'
     | '/$shop/settings/api-keys'
-    | '/$shop/settings/couriers';
+    | '/$shop/settings/couriers'
+    | '/$shop/settings/meta';
   /** A place on this page instead (the link card). */
   href?: string;
   /** §7.49a: the video that explains the step, its chip shown while it is open and Home has its videos. */
@@ -90,6 +92,24 @@ function Item({
     );
   }
   return <div className={ROW}>{content}</div>;
+}
+
+/**
+ * FACEBOOK-CONNECT-PLAN FC-1 (sketch `fc-home`): "Facebook কানেক্ট করুন" while it is offered to the shop and the shop
+ * has no connection yet; it opens Settings › Facebook ও Meta.
+ */
+function FacebookStep(): React.JSX.Element | null {
+  const { t } = useTranslation('home');
+  const meta = useMetaConnection();
+  if (!meta.data?.available || meta.data.connection !== null) return null;
+  return (
+    <Item
+      done={false}
+      label={t('ckFacebook')}
+      detail={t('ckFacebookD')}
+      to="/$shop/settings/meta"
+    />
+  );
 }
 
 /**
@@ -210,6 +230,7 @@ export function SetupChecklist({
           {t('setupLater')}
         </div>
         <WhatsAppStep checklist={checklist} />
+        <FacebookStep />
         <Item
           done={(couriers.data?.length ?? 0) > 0}
           label={t('ckCourier')}
