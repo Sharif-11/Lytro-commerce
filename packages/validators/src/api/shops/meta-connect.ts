@@ -45,6 +45,7 @@ export type MetaConnectFinishInput = z.infer<typeof metaConnectFinishSchema>;
 export const metaIdField = z
   .string()
   .trim()
+  .max(25)
   .regex(/^\d{5,25}$/);
 
 /** FC-4, FC-8: what the dashboard is told about a connection -- never the key. */
