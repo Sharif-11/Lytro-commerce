@@ -41,6 +41,8 @@ export interface TourSteps {
   install: boolean;
   /** Lytro's support step shows: the help line has a WhatsApp (§7.8). */
   support: boolean;
+  /** Whether `support` is known: the help line has answered (or failed). A step that leaves by itself waits for it. */
+  ready: boolean;
   /** After the shop (its logo, or its logo skipped, or a shop that didn't open): the install step, or what follows it. */
   afterShop: (replace?: boolean) => void;
   /** After the install step, in any of its ends: the support step, or the product form. */
@@ -82,5 +84,5 @@ export function useTourSteps(): TourSteps {
     },
     [afterInstall, install, navigate, slug],
   );
-  return { install, support, afterShop, afterInstall, toProductForm };
+  return { install, support, ready: !line.isPending, afterShop, afterInstall, toProductForm };
 }

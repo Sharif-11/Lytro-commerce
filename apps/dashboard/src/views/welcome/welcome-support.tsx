@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHelpLine } from '@/api/help-line';
 import { useShopAddress } from '@/hooks/use-shop-address';
@@ -87,9 +87,14 @@ export function WelcomeSupport(): React.JSX.Element | null {
   const whatsapp = line.data?.whatsapp ?? null;
   const missing = !line.isPending && whatsapp === null;
 
+  // No WhatsApp set (or the help line can't be read): straight on to the product form, once.
+  const { toProductForm } = tour;
+  const left = useRef(false);
   useEffect(() => {
-    if (allowed && missing) tour.toProductForm(true);
-  }, [allowed, missing, tour]);
+    if (left.current || !allowed || !missing) return;
+    left.current = true;
+    toProductForm(true);
+  }, [allowed, missing, toProductForm]);
 
   if (!allowed || whatsapp === null) return null;
   const computer = !PHONE.test(navigator.userAgent);

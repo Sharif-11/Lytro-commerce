@@ -10,10 +10,11 @@ import {
 } from './support/menu';
 
 // TENANT-DASHBOARD-DESIGN §7.1a (the sketch's `app-first*` and `app-home*`, approved by the owner 2026-11-26): the app
-// offered the moment the shop is made, its one action following the browser -- on the first landing inside the shop's
-// bold link card, right after শপটা দেখুন (§7.50, `oe-first`), on Home, and once in the sheet after the shop's first
-// product (`oe-saved`), even if the row was closed; and AUTH-12 amended: someone still signed in who opens the entry
-// screen goes to their shop.
+// offered, its one action following the browser -- on Home inside the shop's bold link card, right after শপটা দেখুন, and
+// once in the sheet after the shop's first product (`oe-saved`), even if the row was closed. ONBOARDING-FLOW-DESIGN
+// §7.9 (the owner, 2026-12-03): the first landing no longer has the link card or the row -- the tour's install step
+// offers the app -- so every row case is Home's. And AUTH-12 amended: someone still signed in who opens the entry screen
+// goes to their shop.
 
 async function open(page: Page, path: string, state: ShopState = {}): Promise<void> {
   await mockApi(page, { language: 'en', ...state });
@@ -23,8 +24,8 @@ async function open(page: Page, path: string, state: ShopState = {}): Promise<vo
 
 const main = (page: Page) => page.getByRole('main');
 const row = (page: Page) => main(page).getByText('Install the app', { exact: true });
-/** The first landing's bold link card (§7.50, `oe-first`), by its label. */
-const welcome = (page: Page) => main(page).getByText('Your shop', { exact: true });
+/** Home's bold link card (§7.50), by its label. */
+const linkCard = (page: Page) => main(page).getByText('Your shop', { exact: true });
 
 test.describe('on a phone', () => {
   test.skip(
@@ -32,32 +33,31 @@ test.describe('on a phone', () => {
     'the row is a phone’s; a computer installs from its address bar',
   );
 
-  test("app-first: where Chrome offers it, Install sits in the link card after See your shop and opens the browser's dialog", async ({
+  test("where Chrome offers it, Install sits in Home's link card after See your shop and opens the browser's dialog", async ({
     page,
   }) => {
-    await open(page, '/products/new?first=1', DAY_ONE);
-    await expect(welcome(page)).toBeVisible();
+    await open(page, '', DAY_ONE);
+    await expect(linkCard(page)).toBeVisible();
     await expect(row(page)).toHaveCount(0);
     await offerInstall(page);
     await expect(row(page)).toBeVisible();
     // Inside the link card, right after See your shop (the owner, 2026-11-30).
     const rowTop = (await row(page).boundingBox())?.y ?? -Infinity;
-    const seeBottom = await main(page).getByRole('link', { name: 'See your shop' }).boundingBox();
+    const seeBottom = await main(page)
+      .locator('#shop-link')
+      .getByRole('link', { name: 'See your shop' })
+      .boundingBox();
     expect(rowTop).toBeGreaterThan((seeBottom?.y ?? Infinity) + (seeBottom?.height ?? 0) - 1);
-    const photosTop = (await main(page).getByText('Photos · Video').boundingBox())?.y ?? -Infinity;
-    expect(rowTop).toBeLessThan(photosTop);
 
     await main(page).getByRole('button', { name: 'Install', exact: true }).click();
     await expect.poll(() => page.evaluate(() => document.body.dataset['prompted'])).toBe('yes');
     await expect(row(page)).toHaveCount(0);
-    await expect(welcome(page)).toBeVisible();
+    await expect(linkCard(page)).toBeVisible();
   });
 
-  test("app-first-fb: Facebook's own browser on Android opens the shop's Home in Chrome", async ({
-    page,
-  }) => {
+  test("Facebook's own browser on Android opens the shop's Home in Chrome", async ({ page }) => {
     await inFacebookOnAndroid(page);
-    await open(page, '/products/new?first=1', DAY_ONE);
+    await open(page, '', DAY_ONE);
     await expect(row(page)).toBeVisible();
     const link = main(page).getByRole('link', { name: 'Open in Chrome' });
     await expect(link).toBeVisible();
@@ -70,27 +70,27 @@ test.describe('on a phone', () => {
     await expect(main(page).getByRole('button', { name: 'Install', exact: true })).toHaveCount(0);
   });
 
-  test("app-first-ios: an iPhone gets Apple's two taps, no button; closed, the row stays away on this device", async ({
+  test("an iPhone gets Apple's two taps, no button; closed, the row stays away on this device", async ({
     page,
   }) => {
     await onAnIphone(page);
-    await open(page, '/products/new?first=1', DAY_ONE);
+    await open(page, '', DAY_ONE);
     await expect(row(page)).toBeVisible();
     await expect(main(page).getByText('Share → Add to Home Screen', { exact: true })).toBeVisible();
     await expect(main(page).getByRole('button', { name: 'Install', exact: true })).toHaveCount(0);
 
     await main(page).getByRole('button', { name: 'Not now' }).click();
     await expect(row(page)).toHaveCount(0);
-    // The link card stays; Home doesn't bring the row back.
-    await expect(welcome(page)).toBeVisible();
-    await page.goto(`/${SLUG}`);
+    // The link card stays; Home opened again doesn't bring the row back.
+    await expect(linkCard(page)).toBeVisible();
+    await page.reload();
     await expect(main(page).getByText('Add your first product').first()).toBeVisible();
     await expect(row(page)).toHaveCount(0);
   });
 
-  test("app-first-ios-fb: Facebook's browser on an iPhone says Safari first", async ({ page }) => {
+  test("Facebook's browser on an iPhone says Safari first", async ({ page }) => {
     await inFacebookOnAnIphone(page);
-    await open(page, '/products/new?first=1', DAY_ONE);
+    await open(page, '', DAY_ONE);
     await expect(
       main(page).getByText('⋯ → Open in Safari → Share → Add to Home Screen', { exact: true }),
     ).toBeVisible();
@@ -105,10 +105,13 @@ test.describe('on a phone', () => {
     await expect(
       main(page).getByText('⋮ → Install app / Add to Home screen', { exact: true }),
     ).toBeVisible();
-    // The first landing without ?first=1 (a later visit) doesn't show it: only Home does.
-    await page.goto(`/${SLUG}/products/new`);
-    await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
-    await expect(row(page)).toHaveCount(0);
+    // The add form never shows it, the first landing included (§7.9): only Home does.
+    for (const path of ['/products/new?first=1', '/products/new']) {
+      await page.goto(`/${SLUG}${path}`);
+      await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
+      await expect(linkCard(page)).toHaveCount(0);
+      await expect(row(page)).toHaveCount(0);
+    }
   });
 
   test('a staff member is never offered it on Home', async ({ page }) => {
@@ -122,12 +125,13 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await onAnIphone(page);
-    await open(page, '/products/new?first=1', {
+    await open(page, '', {
       ...DAY_ONE,
       products: { limit: 20, products: [] },
     });
     await main(page).getByRole('button', { name: 'Not now' }).click();
     await expect(row(page)).toHaveCount(0);
+    await page.goto(`/${SLUG}/products/new?first=1`);
     await main(page).getByLabel('Name', { exact: true }).fill('Casual shirt');
     await main(page).getByLabel('Price', { exact: true }).fill('1250');
     await main(page).getByRole('button', { name: 'Save', exact: true }).first().click();
@@ -161,8 +165,8 @@ test.describe('on a phone', () => {
   });
 
   test('a browser that is neither a phone nor offering shows nothing', async ({ page }) => {
-    await open(page, '/products/new?first=1', DAY_ONE);
-    await expect(welcome(page)).toBeVisible();
+    await open(page, '', DAY_ONE);
+    await expect(linkCard(page)).toBeVisible();
     await expect(row(page)).toHaveCount(0);
   });
 });
@@ -171,9 +175,9 @@ test('on a computer the row stays hidden, even where the browser offers to insta
   page,
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'a computer’s');
-  await open(page, '/products/new?first=1', DAY_ONE);
+  await open(page, '', DAY_ONE);
   await offerInstall(page);
-  await expect(welcome(page)).toBeVisible();
+  await expect(linkCard(page)).toBeVisible();
   await expect(row(page)).toBeHidden();
 });
 

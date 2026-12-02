@@ -504,7 +504,7 @@ Everything else is built as the readings above say: the owner alone; no samples 
 the logo by Settings' rules; Back one step at a time; set-up sends a shop there once; a load that fails, or takes more
 than 10 seconds, goes to the product form.
 
-### 7.7 The app on the phone, then the product form (the owner, 2026-12-02; sketch, not built)
+### 7.7 The app on the phone, then the product form (the owner, 2026-12-02; approved and built)
 
 The owner, 2026-12-02: "after uploading logo and seeing his site preview with logo the seller is asked to install the
 app then he lands to add product page". The tour gains one step on a phone, between the shop with its logo (§7.6 step 3)
@@ -592,10 +592,11 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
 - **Isolation (SEC-02):** another shop's token, a used one, an expired one or a made-up one all get the same answer: no
   session, and the normal sign-in page. Never a 200 with a session, and never a word on which one it was. The issuing
   route is tenant-scoped like every other: another shop's slug is a 404, and it goes in the isolation registry.
-- **Home's install row** uses the same hand-off for its Chrome-এ খুলুন, landing on Home: today it lands signed out.
-  This is my reading, beyond the owner's words. It is the same button, now signed in.
+- **Home's install row** could use the same hand-off for its Chrome-এ খুলুন, landing on Home: today it lands signed out.
+  This is my reading, beyond the owner's words, and the owner hasn't answered it yet: the hand-off is built to be reused
+  (its `to` is `install` or `home`), but Home's row is not wired to it.
 
-**What the build needs, technically (after approval)**
+**As built (the build notes, approved 2026-12-03)**
 
 - **Dashboard:**
   - the route `/$shop/welcome/app` and its view, using `installWayOf` and the `appinstalled` event;
@@ -605,11 +606,15 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
   - the iPhone's one-time K in the home-screen app;
   - the hand-off page (`/auth/hand-off`, under the dashboard's reserved `auth`), which POSTs the token, then opens the step.
 - **Server:**
-  - a hand-off table (token hash, user, shop, expiry, used time, address);
-  - the issue route (session, own shop) and the redeem route (public, POST, dashboard origin only);
-  - the new sign-in method;
-  - the rate limit and the activity log entry;
-  - one migration.
+  - the grants in the shared Redis, under the token's SHA-256, set to expire with the link and taken with GETDEL, so
+    one token is good once across the API's processes; this process's memory where REDIS_URL isn't set (development,
+    the tests). No table and no migration: the two minutes clean up after themselves, and a grant Redis lost is a link
+    that falls back to the normal sign-in;
+  - `POST /hand-off` (session and CSRF, the named shop's membership, never in a Lytro setup session, five links an hour
+    per account) and `POST /auth/hand-off` (public; the dashboard's origin on the platform's host only, thirty trades
+    per address in ten minutes; the asking session must still be live and the person still in the shop);
+  - the sign-in method `hand_off` on the new session, and a sign-in in the shop's activity log;
+  - no migration.
 - **Tests:**
   - `welcome.spec.ts`: every case above, and the PNGs' screens beside the sketch;
   - a server e2e for the hand-off: single use, expiry, another shop, made-up, rate limit, the wrong origin, the GET
@@ -625,7 +630,7 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
 2. Order notifications: **yes**, right after the install (K), and on an iPhone in the home-screen app's first opening.
 3. A computer: **skip** (F). No QR card.
 
-### 7.8 Lytro's support number, then the product form (the owner, 2026-12-03; sketch, not built)
+### 7.8 Lytro's support number, then the product form (the owner, 2026-12-03; approved and built)
 
 The owner, 2026-12-03: "i want my seller save my whatsapp number to reach me". The seller saves Lytro's support
 WhatsApp, so they can reach Lytro and Lytro's WhatsApp messages reach them. It is a small step at the very end of the
@@ -682,7 +687,7 @@ tour, after the install step (§7.7) and before the product form, on every path 
 - **The contact card:** a `Blob` of `text/vcard;charset=utf-8`, opened as a download named `Lytro-support.vcf`.
 - **Tests:** `welcome.spec.ts` for each case above, and its compare pairs beside the sketch. No server change.
 
-### 7.9 The first landing: the add-product tutorial, not the link (the owner, 2026-12-03; sketch, not built)
+### 7.9 The first landing: the add-product tutorial, not the link (the owner, 2026-12-03; approved and built)
 
 The owner, 2026-12-03: "in product add screen the shop link and app install is redundant, remove instead give the
 tutorial". After the tour the seller has already seen the shop, its link and the app, so the first landing repeats them.
@@ -706,7 +711,7 @@ tutorial". After the tour the seller has already seen the shop, its link and the
 - **Case J of §7.7 is moot:** there is no install row on the first landing to hide. The `?first=2` idea is dropped.
   `?first=1` is still accepted and still drops from the address, so older links keep working.
 
-### 7.10 Opening the add form removes the sample products (the owner, 2026-12-03; not built)
+### 7.10 Opening the add form removes the sample products (the owner, 2026-12-03; approved and built)
 
 The owner, 2026-12-03: "When anyone land on product add screen all samples are deleted automatically". Today the
 samples stay until someone taps **স্যাম্পল প্রোডাক্ট সরান** on Home's or Products' samples card. That card calls

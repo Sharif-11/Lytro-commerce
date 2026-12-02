@@ -36,9 +36,12 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
   const frame = useRef<HTMLIFrameElement>(null);
 
   const tour = useTourSteps();
-  const { afterShop } = tour;
+  const { afterShop, ready } = tour;
+  const left = useRef(false);
   // §7.7, §7.8: a shop that can't be shown goes on as the logo skipped would: the install step, then support, then add.
   const toProductForm = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
     afterShop(true);
   }, [afterShop]);
 
@@ -60,8 +63,8 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
     };
   }, [src]);
   useEffect(() => {
-    if (allowed && link.isError) toProductForm();
-  }, [allowed, link.isError, toProductForm]);
+    if (allowed && ready && link.isError) toProductForm();
+  }, [allowed, link.isError, ready, toProductForm]);
   useEffect(() => {
     if (!allowed || drawn) return undefined;
     const wait = window.setTimeout(toProductForm, WELCOME_LOAD_MS);

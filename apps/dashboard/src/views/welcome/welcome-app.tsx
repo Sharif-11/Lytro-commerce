@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { HAND_OFF_PATH } from '@lytronix/validators';
@@ -70,10 +70,15 @@ export function WelcomeApp(): React.JSX.Element | null {
 
   const phase = phaseOf(installed, answer, push.state);
   const skipped = allowed && !installed && !tour.install;
+  // E, F, G: the step isn't this browser's; and K needn't ask a device already on. It leaves once, when the support
+  // step is known, so the step after is the right one.
+  const { afterInstall, ready } = tour;
+  const left = useRef(false);
   useEffect(() => {
-    // E, F, G: the step isn't this browser's; and K needn't ask a device already on.
-    if (skipped || phase === 'wait-on') tour.afterInstall(true);
-  }, [phase, skipped, tour]);
+    if (left.current || !ready || !(skipped || phase === 'wait-on')) return;
+    left.current = true;
+    afterInstall(true);
+  }, [afterInstall, phase, ready, skipped]);
 
   if (!allowed || skipped || phase === 'wait-on') return null;
   if (phase === 'install' && way !== null) {
