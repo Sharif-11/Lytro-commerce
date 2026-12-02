@@ -1,16 +1,19 @@
 # Seller app design: an Android app, not a shrunk website
 
-**Status:** two directions drawn for the owner's pick, 2026-12-03. Sketch: `docs/brand/lytro-seller-app-v2.html` (17
-screens). Pictures: `Desktop/Lytro screenshots/seller-app-v2/` (A-01…A-06, B-01…B-06, S-01…S-05).
+**Status (2026-12-03):**
+- **The owner chose "B with A's calm".** It is the app's design system (§2). Directions A and B are kept in the sketch
+  as **explored, not chosen**.
+- **Onboarding is drawn first** (O-01…O-27, §3), from the owner-approved web onboarding, with the owner's same-day
+  decisions on Google, Facebook and email sign-up.
+- **The icon's count and the order sound** are drawn too (S-06, S-07, §4).
+- **The first daily-work batch** (C-01…C-31) is drawn but held until the owner has looked at onboarding.
+- **Sketch:** `docs/brand/lytro-seller-app-v2.html`.
+- **Pictures, at 2x:** `Desktop/Lytro screenshots/seller-app-v2/`.
 
 **Why:** the owner, 2026-12-03: "i think the screen is exactly same as browser app. it does not give us any android app
-like feeling and we add or update many things now. you should design android app with different but professional look,
-like a senior ui/ux developer". The first sketch (`lytro-seller-app.html`, 325 screens, PR #435) put the web dashboard's
-cards inside a phone frame. It stays as the record of *what* each screen holds (SELLER-APP-PLAN.md's parity list). This
-document decides *how* the app looks and behaves.
-
-**Next, after the pick:** every Wave 0 and Wave 1 screen is redrawn in the chosen direction, then Waves 2 to 4. The 325-screen
-inventory stays the checklist; nothing is dropped, only redrawn.
+like feeling…". The first sketch (`lytro-seller-app.html`, 325 screens, PR #435) put the web dashboard's cards inside a
+phone frame. It stays the record of *what* each screen holds (SELLER-APP-PLAN.md's parity list). This document decides
+*how* the app looks and behaves, and the code decides *what it says* (§5).
 
 ---
 
@@ -19,216 +22,480 @@ inventory stays the checklist; nothing is dropped, only redrawn.
 1. **It must feel like Android.**
    - Edge to edge: the app draws under the status bar and the gesture bar.
    - The system back gesture always does the expected thing: close the sheet, then the screen, then leave.
-   - Material 3 parts sellers already know from Gmail, WhatsApp and bKash: a bottom navigation bar with a pill, a
-     floating "নতুন অর্ডার" button, bottom sheets instead of pop-up boxes, chips instead of drop-downs, a snackbar with
-     "আনডু" instead of "Are you sure?".
+   - Material 3 parts sellers already know from Gmail, WhatsApp and bKash:
+     - a bottom navigation bar with a pill;
+     - bottom sheets instead of pop-up boxes;
+     - chips instead of drop-downs;
+     - a snackbar with "আনডু" instead of "Are you sure?".
+   - Android's own screens wherever Android has one: the Google account sheet, the notification question, the
+     add-contact screen, the phone's notification settings.
 2. **One hand, thumb first.**
    - Everything frequent sits in the lower half: the navigation bar, the FAB, sheet buttons and the order page's
      action bar.
-   - Top-bar icons hold only what's rare (search, Lytro chat, the bell).
+   - Top-bar icons hold only what's rare: search, লিট্রো চ্যাট and the bell.
    - Touch targets are at least 48dp.
-3. **Speed for inbox sellers.** The app's job is to make each Messenger order faster than writing it in a notebook:
-   - a new order in one sheet (name, phone, ONE address box, product, total);
+3. **Speed for inbox sellers.** Each Messenger order must be faster than writing it in a notebook:
+   - a new order in three short steps, with ONE address box;
    - swipe an order to confirm, swipe the other way to call;
-   - confirm from the order page in one tap; confirm and book the courier in one more.
+   - confirm from the order page in one tap, then book the courier in one more.
 4. **Photos carry the meaning.** Every order row, card and notification shows the photo of what was ordered (SA-29,
    SA-31). Sellers recognise products by picture faster than by name.
 5. **Bangla first, readable at arm's length.**
-   - Bangla body text is 15–16sp with a 1.45 line height. Bangla glyphs need more height than Latin.
-   - Numbers use Roboto digits, tabular, so money columns line up and big figures read at a glance.
-   - Labels follow the style guide: transliterated words (কনফার্ম, শিপ, ডেলিভার্ড, সেভ, সিলেক্ট, ইমপোর্ট, ফুল), the brand
-     as লিট্রো, and phone numbers with digits together (01711234567).
-6. **Calm by default, loud only for money.** Colour marks status; the only loud elements are a new order, money waiting,
+   - Bangla body text is 15–16sp with a 1.45 line height.
+   - Numbers use Roboto digits, so money columns line up and big figures read at a glance.
+   - Labels follow the style guide: transliterated words (কনফার্ম, শিপ, সেভ, সিলেক্ট, ইমপোর্ট, ফুল), the brand as
+     লিট্রো, and phone numbers with their digits together (01711234567).
+6. **Calm by default, loud only for money.** Colour marks status. The only loud things are a new order, money waiting
    and a problem.
 
-## 2. The two directions
+## 2. The design system: "B with A's calm" (chosen 2026-12-03)
 
-Both use the same screens, components and behaviour. They differ in mood: colour, weight and how much brand the seller
-sees.
+### 2.1 The three rules
 
-### Direction A: "Material You, calm"
-- A light tonal surface built from brand teal (Material 3's tonal palette), quiet like Google's own apps.
-- The shop's name and balance sit in a plain top app bar. Today's work is one tonal list; big plain numbers below.
-- The FAB is tonal (primary container). Status lives in small tonal chips.
-- **Strengths:**
-  - the most "native" of the two;
-  - scales to hundreds of screens without fatigue;
-  - honours the user's dark mode and dynamic colour later;
-  - easiest to build with Material 3 components.
-- **Risk:** it can look plain in a pitch next to bright local apps.
+1. **The branded teal header appears only on Home, Orders and the order page.**
+   - It is a gradient, #0a5953 → #0e7d74 → #17a89e.
+   - It carries the screen's money: this month's sales, the order count, the COD to collect.
+   - It shrinks into a small teal bar on scroll.
+   - Every other screen uses A's plain top app bar.
+2. **Amber (#f2a516, ink #10201f) marks only two things:**
+   - the ONE main action of a screen (কনফার্ম, সেভ করুন, এগিয়ে যান, শপ তৈরি করুন);
+   - the new-order banner.
 
-### Direction B: "Bold branded"
-- A teal gradient header on Home, Orders and the order page carries the day's sales or the COD amount in big white
-  numbers.
-- White cards with soft elevation; quick-action tiles; colour tiles for today's work.
-- An amber FAB and amber primary actions ("কনফার্ম ও বুক").
-- **Strengths:**
-  - memorable and confident;
-  - the money moment (today's sales, the COD to collect) is the hero;
-  - feels close to the local fintech and commerce apps sellers use daily, without copying any.
-- **Risk:**
-  - heavier;
-  - the header costs vertical space on small phones;
-  - amber plus teal needs discipline, so it isn't used for anything else.
+   A screen may have no amber at all. The welcome screen has none: Google's button must stay white by Google's rules.
+3. **Everything else is A's tonal calm:**
+   - surfaces, lists and settings;
+   - status chips and sheets.
 
-### My recommendation
-**B for the four money and decision screens (Home, the order page, the new order's total, the order list header), built
-on A's components and A's calm for everything else.** Concretely, choose **B** as the direction, but with these rules:
-- **The header is limited to Home, Orders and the order page.** Every other screen uses A's plain top app bar.
-- **Amber only on the one primary action per screen**, plus the new-order banner.
-- **Tonal chips and lists come from A**, for status, settings and long lists.
+Home keeps B-01's look, because the owner liked it ("b-01 home.png sketch is nice"). That look is the teal header with
+the big money, the four quick-action tiles, a new-order card with কনফার্ম, colour tiles and the Facebook connect card.
+Home is not calmed.
 
-The reasons:
-- The pitch is "more orders, faster". B shows the money and the next action first, which is what a seller opens the
-  app for, and it looks like a product worth paying for.
-- A's calm everywhere else keeps 325 screens consistent and cheap to build.
-- Both run on the same Material 3 components, so the choice is mostly tokens.
+**Explored, not chosen:** A ("Material You, calm") and B ("Bold branded") stay in the sketch as A-01…A-06 and
+B-01…B-06 for the record.
 
-If the owner prefers one pure direction, choose **A** for long-term consistency or **B** for impact.
+### 2.2 Tokens
 
-## 3. Design tokens
-
-Tokens are the same names in both directions, with different values. Muted text never goes lighter than the neutral-700
-equivalent (on-surface-variant #3a4644 in A, #384543 in B), per the contrast rule.
-
-| Role | A: Material You calm | B: Bold branded |
-|---|---|---|
-| primary | #006b63 | #0e7d74 (brand #17a89e for gradients, deep #0a5953) |
-| on-primary | #ffffff | #ffffff |
-| primary-container / on | #a6f2e6 / #00201d | #d3f2ee / #043b36 |
-| secondary-container / on (chips, nav pill) | #cde8e3 / #06201c | #d3f2ee / #043b36 |
-| tertiary-container (new order, money waiting) | #ffdfa6 / #261900 | #ffefcc / #3d2900 |
-| accent (one primary action, FAB) | — (FAB uses primary-container) | #f2a516 with ink #10201f |
-| surface / lowest / low / container | #f4fbf9 / #fff / #eef5f3 / #e8efed | #eef3f2 / #fff / #f6f9f8 / #e6eceb |
-| on-surface / on-surface-variant | #161d1c / #3a4644 | #10201f / #384543 |
-| outline / outline-variant | #6a7875 / #bcc9c5 | #667573 / #c5d0ce |
-| error | #ba1a1a | #ba1a1a |
-
-**Status colours (both):**
-
-| Status | Background / text |
+| Role | Value |
 |---|---|
-| কনফার্ম বাকি | #ffefcc / #5a3c00 |
-| শিপ বাকি / কনফার্মড | #d3f2ee / #043f3a |
-| পথে | #dde8ff / #0b3a7a |
-| ডেলিভার্ড | #dcf2dc / #14521a |
-| বাতিল | #ececec / #3d3d3d |
+| primary / on-primary | #006b63 / #ffffff |
+| header gradient | #0a5953 → #0e7d74 → #17a89e |
+| primary-container / on | #a6f2e6 / #00201d |
+| secondary-container / on (chips, nav pill) | #cde8e3 / #06201c |
+| accent: the one main action and the new-order banner | #f2a516 with ink #10201f |
+| surface / lowest / low / container | #f4fbf9 / #ffffff / #eef5f3 / #e8efed |
+| on-surface / on-surface-variant | #161d1c / #3a4644 |
+| outline / outline-variant | #6a7875 / #bcc9c5 |
+| error / error-container | #ba1a1a / #ffdad6 |
+| notice (info, "no phone yet") | #fff8e6 with ink #4a3200 |
 
-Status is never colour alone: every chip carries its word.
+- Muted text never goes lighter than #3a4644, the neutral-700 rule.
+- Status chips always carry their word, never colour alone:
 
-**Type scale** (sp; Bangla uses Hind Siliguri, Latin and digits Roboto):
+  | Status | Background / text |
+  |---|---|
+  | কনফার্ম বাকি | #ffefcc / #5a3c00 |
+  | কনফার্মড, প্রসেসিং | #d3f2ee / #043f3a |
+  | শিপড | #dde8ff / #0b3a7a |
+  | ডেলিভারড | #dcf2dc / #14521a |
+  | হোল্ডে | #efe3ff / #3a1f66 |
+  | ক্যানসেলড, রিটার্নড | #ececec / #3d3d3d |
+
+**Type** (sp; Bangla in Hind Siliguri, Latin and digits in Roboto):
 
 | Style | Size / line height | Used for |
 |---|---|---|
-| Display | 40–44 / 1.15, weight 700 (B) or 500 (A) | today's sales, COD, product price entry |
-| Headline | 22 / 28 | screen titles |
+| Display | 40–44 / 1.15, weight 700 | the header's money, the COD, price entry |
+| Headline | 22–24 / 1.3 | screen titles, onboarding titles |
 | Title | 16–17 / 1.35, weight 600–700 | card titles, names |
 | Body | 15–16 / 1.45 | lists, fields |
 | Label | 13–14 / 1.3, weight 500–600 | chips, buttons, nav |
 | Caption | 12–12.5 / 1.4 | hints, time ago |
 
-**Spacing:** 4dp grid; screen margin 16dp; card padding 12–16dp; list row height at least 56dp (72–88dp with a photo).
+**Shape and depth:**
+- A 4dp grid. Screen margin 16dp. List rows at least 56dp, 72–88dp with a photo.
+- Radii: chips 8, cards 16–20, sheets 28 (top), FAB 16, buttons fully round.
+- Tonal surfaces. A soft shadow only on cards over the header, the FAB, sheets and the snackbar.
 
-**Radii:**
-
-| Element | A | B |
-|---|---|---|
-| Chips | 8 | 8 |
-| Cards | 16 | 20 |
-| Sheets | 28 (top) | 28 (top) |
-| FAB | 16 | 16 |
-| Buttons | 24 (full) | 24 (full) |
-| Product photos | 12–16 | 12–16 |
-
-**Elevation:**
-- **A:** tonal (surface containers), with shadow only on the FAB, sheets and the snackbar.
-- **B:** a soft card shadow (0 1 2 and 0 4 14, ink at 6%).
-
-## 4. Components (both directions)
+### 2.3 Components
 
 | Component | Behaviour |
 |---|---|
-| Top app bar | Small (64dp) on lists; collapses on scroll. B's branded header shrinks into a small teal bar on scroll. |
-| Navigation bar | 5 places: হোম, অর্ডার, প্রোডাক্ট, ওয়ালেট, মেনু. Pill on the current one; red count badge on অর্ডার (orders to confirm); amber dot on মেনু for something new. |
-| Extended FAB | "নতুন অর্ডার" on Home (A) and Orders (both). It shrinks to an icon while scrolling and moves up above a snackbar. |
-| Bottom sheet | Every create, pick and confirm action: new order, size picker, courier choice, disconnect. Drag handle; back gesture closes it. |
-| Chips | Filters (orders), sizes (product), categories (product picker). |
-| List row with photo | 56–64dp photo, name + amount, a supporting line, a status chip and the time. |
-| Swipe actions | Orders: swipe right = কনফার্ম (teal), swipe left = কল (blue). A snackbar with "আনডু" for 5 seconds; no confirm dialog. |
-| Pull to refresh | Orders, payments, Home. |
-| Snackbar | Results and undo. Errors that need action stay as banners. |
-| Text field | Outlined; the label floats; helper text below; phone fields keep digits together with a contacts button. |
-| Number pad | B's price entry: big Roboto digits with the system keyboard's number layout. A uses the number keyboard in a normal field. |
-| Notification | A big picture of the ordered item plus "কল করুন" and "খুলুন" actions (SA-31). The Lytro support chat is MessagingStyle with "উত্তর দিন". Payments are a plain line. |
+| Navigation bar | The built hubs: **হোম, অর্ডার, শপ, ওয়ালেট, মেনু**. Pill on the current one; a count on অর্ডার (orders to confirm). |
+| Top app bar | Search, **লিট্রো চ্যাট** (with a badge) and the bell (with the unread count). |
+| The + menu's quick actions | The built four: **নতুন অর্ডার, প্রোডাক্ট, স্টক যোগ, টপ-আপ**. On Home they are tiles under the header. |
+| Extended FAB | Amber "নতুন অর্ডার" on Orders. It shrinks to an icon on scroll and moves above a snackbar. |
+| Bottom sheet | Every create, pick and confirm: filters, cancel reason, courier, payment verify, the phone step. Back closes it. |
+| Swipe actions | Orders: right = কনফার্ম, left = কল. A snackbar with আনডু; no confirm dialog. |
+| Notifications | Per-channel sound (§4). A big picture of the ordered item with কল করুন and খুলুন. Lytro's chat replies are a message thread with উত্তর দিন. |
+| Text fields | Outlined, with a floating label. Phone fields keep digits together and use the number keyboard. |
 
-## 5. Motion
+**Motion:** standard Material easing. Sheets 300ms, exits 200ms. Container transform from an order row into its page.
+Nothing pulses except the order tone (§4).
 
-- Standard Material easing: emphasized-decelerate for entering, 250–300ms; sheets slide up at 300ms; exits at 200ms.
-- Container transform from an order row into its page, so the photo stays in place.
-- Swipe actions follow the finger, with haptic feedback at the commit threshold.
-- The new-order banner slides down once and doesn't loop. Nothing bounces or pulses for attention, except the
-  notification's own sound.
+**Accessibility:**
+- Contrast at least 4.5:1, header text checked on the darkest stop.
+- Font scaling to 130% without clipping.
+- A Bangla TalkBack label on every icon button.
+- Every swipe also exists as a button.
 
-## 6. Accessibility
+## 3. Onboarding (app)
 
-- Contrast: body and muted text at least 4.5:1 on their surface. Big numbers and white-on-teal header text are checked
-  against the darkest gradient stop.
-- Font scaling up to 130% without clipping: rows grow, chips wrap to two lines rather than truncating Bangla.
-- Every icon button has a Bangla label for TalkBack ("কল করুন", "WhatsApp-এ মেসেজ দিন"). Status is never colour-only.
-- Swipe actions also exist as buttons (the order page and the row's long-press menu), so nothing needs a gesture.
+**Source:** the web onboarding approved by the owner, built and sketched by the other session (feat/welcome-app-install;
+`docs/ONBOARDING-FLOW-DESIGN.md` §7, PNGs in `Desktop/Lytro screenshots/welcome-app/`). The web tour is on main (#465,
+#469).
 
-## 7. How web screens become app patterns
+**The details follow the other session's PR once it merges.** Where the web's words change, the app takes the change.
+The app draws the same steps the Android way.
 
-| Web dashboard | App |
+**Owner decisions, 2026-12-03 (both apps):**
+- No sign-up except the phone one asks for a phone. That covers Google, Facebook and email. The web follows the same,
+  and the other session has been told.
+- The phone is asked later, optional and never blocking, in two places:
+  - Home's set-up step **"ফোন নম্বর দিন — অর্ডারের SMS পেতে"**;
+  - the same prompt on Settings → SMS.
+- A phone sign-up is unchanged: the phone is the sign-up.
+
+### 3.1 The flow, step by step
+
+| Web step | App step | Screens |
+|---|---|---|
+| Sign-in: phone, code, Google, Facebook (one door, AUTH-12) | The same one door. **Google first, then the phone, then Facebook** (§3.3). The terms box is ticked, as built (LEG-01). | O-01 |
+| The code | The same; Gboard's "From Messages" suggestion fills it in one tap | O-02 |
+| Google / Facebook (`auth/oauth/$provider`) | Google: Android's own account sheet (Credential Manager), one tap. Facebook: the Facebook app if installed, else a Custom Tab; back in Lytro, "লগইন হচ্ছে…" | O-03, O-04 |
+| Create shop: শপের নাম + আপনার নাম, the live link line | The same. After Google or Facebook, আপনার নাম comes from the profile and the shop name starts empty. A line offers a known seller the way back: "…-এ কোনো শপ নেই। আগে থেকে শপ আছে? ফোন নম্বর দিয়ে লগইন করুন". | O-05 |
+| Password, optional (পরে করব); the Facebook-only note | The same, with the built note for a Facebook-only account | O-06 |
+| মূলত কী বিক্রি করেন? (এখন বাদ দিন) | The same tiles | O-07 |
+| The shop with its samples (আপনার শপ এমন দেখাবে…) | Full screen, inside the app, marked প্রিভিউ; samples tagged স্যাম্পল | O-08 |
+| The logo (লোগো বেছে নিন / পরে করব) | Camera or gallery | O-09 |
+| The shop with its logo | The same; the bar says "আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।" | O-10 |
+| **Install the app (§7.7)** | **Skipped**: the seller is already in the app | — |
+| অর্ডার এলেই ফোনে জানুন (K, K-on, K-blocked) | The same words. Android 13+'s own question. On or blocked, and blocked has **সেটিংসে চালু করুন**, which opens Lytro's page in the phone's notification settings. A no-phone account gets one more line (O-12). | O-11…O-15 |
+| লিট্রো সাপোর্ট নম্বর সেভ করুন (§7.8) | The same words. "কন্টাক্ট সেভ করুন" opens Android's own add-contact screen, prefilled Lytro সাপোর্ট / Lytro / +8801711223344 / https://lytro.app. "WhatsApp-এ হ্যালো বলুন" opens WhatsApp with the hello. | O-16…O-18 |
+| The first landing: the add form with the tutorial row (§7.9) | The same: "ভিডিও দেখুন: কীভাবে প্রোডাক্ট যোগ করবেন · পর্ব ৩ · ৩:১২". The camera comes first. | O-19 |
+| Opening the add form removes the samples (§7.10) | The same, silently: nothing on screen says so | — |
+| Home | B-01's look, after the first product | O-20 |
+
+**Each sign-up path, in order:**
+- **Phone:** O-01 → O-02 → O-05 (both names typed) → O-06 → O-07 → O-08 → O-09 → O-10 → O-11 → O-13 → O-14 or O-15 →
+  O-16 → O-17 → O-18 → O-19 → O-20.
+- **Google:** O-01 → O-03 → O-05 → O-06 → … the same, but with O-12 in place of O-11, and Home is O-22.
+- **Facebook:** O-01 → O-04 → O-05 → O-06 (with the Facebook-only note) → … the same as Google.
+
+**An existing seller's first app launch:**
+1. They sign in at O-01, by Google, the phone or Facebook. An account found by Google or Facebook goes straight in.
+2. Then O-21 ("আবার স্বাগতম"): the notification step and the support step, once each (O-11/O-12 → O-13 → O-14/O-15,
+   then O-16 → O-18).
+3. Then Home.
+
+**When the notification question comes:**
+- for a new seller, right after they first see their own shop (after the logo);
+- for an existing seller, right after sign-in.
+
+The wording matches the web's step: "অর্ডার এলেই ফোনে জানুন".
+
+### 3.2 Every case, and my reading
+
+- **The install step** is dropped in the app. "আর দুইটা ছোট ধাপ" on O-10 counts the notification and support steps.
+- **The Android question is in the phone's language.** Most sellers' phones are in English, so O-11 says "Allow চাপবেন",
+  as the web does.
+- **Blocked:**
+  - Android asks twice at most.
+  - After "Don't allow", O-15's **সেটিংসে চালু করুন** opens Lytro's notification page in the phone's settings.
+  - Menu → সেটিংস → নোটিফিকেশন (S-07) shows the same state later.
+- **The support step's ✓ marks** say the seller took the step. We can't know whether the contact was saved or the hello
+  sent, as on the web.
+- **Samples:**
+  - They are removed silently when the add form opens, on any visit (§7.10).
+  - O-20 says "শপে দেখা যাচ্ছে" about the new product, not "samples removed".
+- **The password for a Facebook-only account:** the step still shows, with the built note. পরে করব works. It is only
+  useful once a phone is added; signing in stays by Facebook until then.
+- **Google picked by mistake** (a seller with a shop picks a Google account that isn't on it):
+  - O-05 says that account has no shop and offers "ফোন নম্বর দিয়ে লগইন করুন".
+  - The built server makes the account at the Google step. If the seller then signs in by phone, a shop-less Google
+    account is left behind.
+  - **Trap:** adding that Google account to the real one is then refused ("এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না",
+    AUTH-08).
+  - My reading: the server should let "যোগ করুন" take a provider identity from an account that has no shop and no
+    other way to sign in. That is a small server follow-up; the owner decides.
+- **An email option:** the app's door has no email button, as the web's door has none today. If one is added, it
+  follows the same rule: no phone step.
+
+### 3.3 The order of the three ways (my recommendation)
+
+**Google first, then the phone, then Facebook.**
+- **Google is now the shortest sign-up.** With no phone step after it:
+  - it is one tap (every Android phone has a Google account, because the Play Store needs one);
+  - there is no SMS wait and no SMS cost to Lytro;
+  - the seller's name comes prefilled.
+- **The phone is second.** It is the way a seller with a password signs in, and it is the only sign-up that brings the
+  phone, which order SMS needs.
+- **Facebook is last.**
+  - It leaves the app for Facebook and comes back.
+  - Many sellers' Facebook accounts carry no email, so those accounts get the Facebook-only recovery risk.
+  - It stays visible, because sellers live in Facebook.
+- **The cost of Google first:** more shops start without a phone, so without order SMS. In the app that is covered by
+  push, which this flow switches on (O-12 says so), and Home asks for the phone (O-22).
+
+### 3.4 The phone, later (no-phone accounts)
+
+- **Without a phone, the new-order SMS to the owner has nowhere to go.**
+  - Order alerts come by app push, and by email when the account has one.
+  - O-12 says so on the notification step: "অ্যাকাউন্টে ফোন নম্বর নেই, তাই অর্ডারের SMS আসবে না। অর্ডারের খবর আসবে এই
+    নোটিফিকেশনে আর ইমেইলে।" For a Facebook-only account with no email, the line ends at "এই নোটিফিকেশনে".
+- **Home's set-up list** gets a first, optional step: **"ফোন নম্বর দিন — অর্ডারের SMS পেতে"** (O-22). It never blocks
+  anything.
+- **The phone step** is a sheet (O-23), then a code (O-24, the built verify wording). Done: the step ticks and the order
+  SMS can go on.
+- **Settings → SMS** (O-25):
+  - The "আপনাকে" section already says "মালিকের ফোনে, অ্যাকাউন্টে ফোন থাকলে।" (as built).
+  - Turning on "নতুন অর্ডার এসেছে" without a phone shows the same prompt, with a button "ফোন নম্বর দিন — অর্ডারের SMS
+    পেতে" that opens the same sheet.
+- **A number already on another Lytro account:**
+  - The phone step follows the built verify-phone rule: refused only after the right code, so it never reveals who
+    holds a number.
+  - The built screen then offers "এই নম্বর দিয়ে লগইন করুন" with the same code.
+  - In the app's phone step, my reading: say "এই নম্বরে অন্য একটি Lytro অ্যাকাউন্ট আছে।" and offer "অন্য নম্বর দিন";
+    don't switch accounts from inside Home.
+- **A possible future wording:** "অর্ডারের SMS কোন নম্বরে পাবেন?" as the sheet's title. It is an option for the owner
+  only, not drawn.
+
+### 3.5 Settings → লগইনের উপায় (built: `identities`)
+
+- O-26 lists ফোন নম্বর, ইমেইল, Google and Facebook, each with যোগ করুন or সরান.
+- A refused add shows the built server words: **"এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না। অন্য একটি ব্যবহার করুন।"**
+  - The coordinator's suggestion "এই Google অ্যাকাউন্ট অন্য একটি লিট্রো অ্যাকাউন্টে আছে" would tell anyone that the
+    account is on Lytro.
+  - The built words don't, so I kept them. Changing them is the owner's call.
+- **The last way can't be removed** (O-27, the built words): "এটাই লগইনের একমাত্র উপায়" / "আগে একটা ফোন, ইমেইল বা
+  Google যোগ করুন, তারপর এটা সরাতে পারবেন।" / "আগে আরেকটা যোগ করুন".
+
+## 4. Notifications: the icon's count and the order sound (owner 2026-12-03)
+
+The owner: "we need a notification count badge on app icon when there is new notification and with a sharp sound".
+
+### 4.1 The count on the icon (S-06)
+
+- **The count is the unread notifications,** the same number as the in-app bell. It drops as they are read and goes
+  when all are read.
+- **How it shows depends on the phone's launcher:**
+  - Samsung and Xiaomi show the number;
+  - Pixel shows only a dot;
+  - a long-press shows the count and the latest alert, above the shortcuts.
+- **Reading in the app also clears that alert from the notification shade,** so the launcher's count drops with the
+  bell's.
+- **One phone, several shops:** the token rides on the session (SA.1), so one phone hears every shop its person belongs
+  to. My reading: the icon counts the unread of all those shops; with one shop it equals the bell.
+
+### 4.2 Sound by channel
+
+Android files every alert in a channel. The seller sees the channels by name in the phone's settings.
+
+| Channel (app) | SA.1 groups mapped to it | Importance | Sound | Vibration |
+|---|---|---|---|---|
+| **নতুন অর্ডার** | `orders` | High: shows on top of the screen | Lytro's own short, sharp order tone | A short double pattern |
+| **পেমেন্ট এসেছে** | `payments` | Default | A softer Lytro tone | Once |
+| **লিট্রো চ্যাট** | `lytro` (chat replies and tests) | Default | The phone's normal message sound | The phone's default |
+| **অন্যান্য** | `couriers`, `stock`, `media`, `account` | Default | The phone's default | The phone's default |
+
+- **The tones are Lytro's own**, made by us, so no licence is needed. Each is under a second, and they are two files
+  in the app.
+- **Silent and Do Not Disturb are respected.** A silent phone or Do Not Disturb plays no tone; the alert still arrives.
+  S-07 says so.
+- **In the foreground:**
+  - a new order plays the same tone with the in-app new-order banner;
+  - it plays through the notification's own sound, not a media player, because the media volume ignores silent mode.
+- **A channel's sound can't change after it is made.** Android keeps the first settings, so a new sound needs a new
+  channel id:
+  - ids carry a version (`new_order_v1`, `payment_v1`, `lytro_chat_v1`, `other_v1`);
+  - the app deletes the old id when it makes the new one;
+  - the server picks the id by the app version it already keeps with each token.
+- **The in-app settings page** (S-07, Menu → সেটিংস → নোটিফিকেশন) shows:
+  - the permission state;
+  - the icon count;
+  - each channel with its sound and vibration;
+  - a ▶ **সাউন্ড টেস্ট** button per channel, amber for নতুন অর্ডার;
+  - "ফোনের সেটিংসে বদলান ↗" per channel;
+  - the silent/DND note;
+  - the built "কোন খবর আসবে" switches (বেল, পুশ আর ইমেইল).
+
+  ▶ posts a real test alert on that channel, so the seller hears exactly what an order sounds like on their phone,
+  with their own volume and silent setting.
+
+## 5. The current app, from the code (the source of truth)
+
+The code wins over any sketch: screens take the built content and wording. This was read from `origin/main` on
+2026-12-03.
+
+**Signed out:**
+- `sign-in`: one door, AUTH-12, with the terms box ticked;
+- `verify-code`, `verify-phone`, `forgot-password` and its verify step, `set-password`;
+- `staff-sign-in`, `staff-set-password`;
+- `auth/oauth/$provider/callback`, `auth/setup` (an operator-created shop's hand-over);
+- `create-shop`, `set-up` (the shop type);
+- `shops` (কোন শপে যাবেন?), `checkout`.
+
+**The tour:** `welcome` (the shop with samples), `welcome/logo`, `welcome/done`.
+
+**Hubs:**
+
+| Hub | What it holds |
 |---|---|
-| Side menu / Menu page | Bottom navigation (5) + মেনু tab for everything else |
-| Modal dialogs (confirm, pick) | Bottom sheets; destructive confirms use a snackbar with আনডু where reversible |
-| Drop-downs | Chips (few options) or a searchable sheet (many) |
-| Tables (orders, payments) | Lists with a photo, status chip and swipe actions |
-| "Save" buttons at the end of long forms | A sticky bottom button bar; the first field is focused, with the right keyboard (numbers for price and phone) |
-| Toasts | Snackbars |
-| Browser alerts and the bell | Android notifications with actions + an in-app bell |
-| Floating live-chat button (web) | **A chat icon in the top app bar with a badge**, plus a MessagingStyle notification when Lytro replies. In the app the corner belongs to the FAB, so a floating chat button would collide. |
-| Product photo upload | Camera first, with gallery and "Share to Lytro" from any app (S-05) |
+| হোম | Stats: আজকের অর্ডার, শিপ করতে, এই মাসের বিক্রি (ডেলিভারড অর্ডার থেকে); the job queue; the set-up checklist; the samples card; the link card with কপি / শপটা দেখুন |
+| অর্ডার | Tabs: কনফার্ম বাকি, কনফার্মড, প্রসেসিং, হোল্ডে, শিপড, ডেলিভারড, রিটার্নড, ক্যানসেলড, সব |
+| শপ | Products |
+| ওয়ালেট | Balance, payments, billing |
+| মেনু | Everything else |
 
-## 8. What changed since the first sketch (24 Nov), and where it lands
+**Orders:**
+- the order page, edit, and new order (ONE address box, #460);
+- short lines: "{n}টা কম", "অর্ডারে {o}, স্টকে {h}";
+- the fraud check, off by default and run on tap: "এই নম্বর চেক করুন";
+- courier booking and tracking, cancel with a reason, label print.
 
-| Since 24 Nov | Where it lands in the app |
+**Products:**
+- new and edit (the short form, আরও সেটিংস, photo as design);
+- categories, attributes, add-ons, offers.
+
+**Stock:** stock, checks, expiring, value; purchases and suppliers.
+
+**Money:**
+- payments: ভেরিফাই বাকি / ভেরিফাইড / রিজেক্টেড;
+- balance, billing, invoices, plan, renew, usage, sales.
+
+**Settings:**
+- shop, brand, delivery;
+- couriers, payment methods, SMS, notifications;
+- fraud checks, listener, Meta, tax, storefront (design, themes, domain);
+- export, API keys, developers;
+- team and roles, account (লগইনের উপায়).
+
+**Also built:** customers, activity, notices (Lytro-র নোটিশ), search, tutorials, লিট্রো চ্যাট (#456).
+
+**Coming, drawn as coming:** Facebook connect ("শিগগিরই"), the WhatsApp one-tap.
+
+## 6. Where the code changed the earlier sketches
+
+| Earlier sketch | The code says | Now |
+|---|---|---|
+| Nav tab "প্রোডাক্ট" | The hub is **শপ** | শপ |
+| Home money "আজকের বিক্রি" | **এই মাসের বিক্রি (ডেলিভারড অর্ডার থেকে)** | This month |
+| Invented quick actions | The + menu's four: নতুন অর্ডার, প্রোডাক্ট, স্টক যোগ, টপ-আপ | The four |
+| Order filters "নতুন / পথে" | The built tabs (§5) | The built tabs |
+| "১টা কম" wording | "{n}টা কম", "অর্ডারে {o}, স্টকে {h}" | As built |
+| "ডেলিভারি রেকর্ড" | "এই নম্বর চেক করুন", on tap | As built |
+| Payments "এসেছে / মিলেছে" | ভেরিফাই বাকি / ভেরিফাইড / রিজেক্টেড | As built |
+| Chat agent "লিট্রো টিম" | **লিট্রো সাপোর্ট**, with help hours | As built |
+| Sign-in "এগিয়ে গেলে… মেনে নিচ্ছেন" line | A ticked box: "আমি টার্মস আর প্রাইভেসি পলিসি মেনে নিচ্ছি।" | O-01 |
+| "Google দিয়ে চালিয়ে যান" | **গুগল দিয়ে চালিয়ে যান / ফেসবুক দিয়ে চালিয়ে যান** | O-01 |
+| "লগইন পদ্ধতি" | **লগইনের উপায়** | O-26 |
+| "এই Google অ্যাকাউন্ট অন্য একটি লিট্রো অ্যাকাউন্টে আছে" | "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না। অন্য একটি ব্যবহার করুন।" | O-26 (§3.5) |
+| Tutorial "পর্ব 3 · 3:12" | "পর্ব ৩ · ৩:১২" (the built row) | O-19 |
+| Stock in the short form | Not on the form; under আরও সেটিংস, no stock words (#467) | O-19 |
+| Password "পরে দিব" | **পরে করব** (the built and approved word) | O-06 |
+
+## 7. The screens
+
+**O: onboarding** (drawn first, 2026-12-03). PNGs are named `<id>-<slug>.png`:
+
+| ID | Screen |
 |---|---|
-| New-order SMS on by default + phone push (SA.1, live) | The notification (A-06, B-06) with the item's photo and Call/Open |
-| Live chat with Lytro (#456) | The top-bar chat icon with a badge (A-01, B-01); Lytro's replies as notifications (B-06) |
-| Tutorials (#457) | A "ভিডিও দেখে শিখুন" row on Home and inside each screen's help (redrawn next pass) |
-| Facebook connect (building) | A Home card (B-01) and Settings → Facebook ও Meta |
-| AI import from the Facebook page (planned) | "Facebook পেজ থেকে ইমপোর্ট · শিগগিরই" on add product (B-05) |
-| Every photo is a design; short product form; stock untracked unless given | Add product (A-05, B-05): photos become designs; only the price is required; stock under "আরও সেটিংস" |
-| Orders beyond stock | The order page's item note "স্টকে নেই, শিপের আগে স্টক যোগ করুন" (A-03, B-03) |
-| Address-only orders (#460) | New order: ONE address box (A-04) |
-| Operator-created shops' first sign-in, sample products | Wave 0 and Home's empty state, redrawn next pass |
-| Real-buyer signals, Pixel on every page | No app screen; a Facebook connect status row later |
-| Wording: ফুল, ইমপোর্ট, লিট্রো, digits together | Throughout |
+| O-01 | The one door: গুগল, then the phone, then ফেসবুক; terms ticked; staff link |
+| O-02 | The code, filled from Gboard's suggestion |
+| O-03 | Google's account sheet (Android's own) |
+| O-04 | Facebook's hand-off (app or Custom Tab), then "লগইন হচ্ছে…" |
+| O-05 | Create shop after Google: name from the profile; the way back for a known seller |
+| O-06 | Password, with the Facebook-only note |
+| O-07 | মূলত কী বিক্রি করেন? |
+| O-08 | আপনার শপ তৈরি! The shop with its samples |
+| O-09 | The logo: camera or gallery |
+| O-10 | The shop with its logo |
+| O-11 | অর্ডার এলেই ফোনে জানুন |
+| O-12 | The same, for an account with no phone |
+| O-13 | Android 13+'s question |
+| O-14 | On |
+| O-15 | Blocked, with সেটিংসে চালু করুন |
+| O-16 | লিট্রো সাপোর্ট নম্বর সেভ করুন |
+| O-17 | Android's add-contact, prefilled |
+| O-18 | Hello and contact done → প্রোডাক্ট যোগ করুন |
+| O-19 | The first product: the tutorial row, camera first |
+| O-20 | Home after the first product (B-01 look) |
+| O-21 | An existing seller's first app launch |
+| O-22 | Home for a no-phone account: "ফোন নম্বর দিন — অর্ডারের SMS পেতে" |
+| O-23 | The phone sheet |
+| O-24 | The phone sheet's code |
+| O-25 | Settings → SMS: the same prompt |
+| O-26 | Settings → লগইনের উপায়, with a refused add |
+| O-27 | The last way can't go |
 
-## 9. Android extras (style board)
+**S: Android extras:**
+- S-01 app icon;
+- S-02 splash;
+- S-03 widgets;
+- S-04 shortcuts;
+- S-05 Share to Lytro;
+- **S-06** the icon's count;
+- **S-07** notification settings.
 
-| Extra | What it is |
-|---|---|
-| **S-01 app icon** | Adaptive: teal background with the white লিট্রো mark, safe inside every mask. Themed monochrome for Android 13+. A white notification glyph. The name stays "Lytro" (SA-27). |
-| **S-02 splash** | Android 12+ splash: the mark on teal, with a "লিট্রো" line under it. |
-| **S-03 widgets** | A 4×2 widget (today's orders, to confirm, to ship, plus নতুন অর্ডার / প্রোডাক্ট) and a 2×1 widget (today's sales). |
-| **S-04 shortcuts** | Long-press the icon for নতুন অর্ডার, প্রোডাক্ট যোগ, অর্ডার খুঁজুন and শপের লিংক শেয়ার. |
-| **S-05 Share to Lytro** | From the gallery (or Facebook's save), share photos to "Lytro: নতুন প্রোডাক্ট". Add product opens with the photos as designs. |
+**C: the first daily-work batch (held until the owner has looked at onboarding):**
+- **Sign-in screens:** C-01…C-10, including the password sign-in, forgot password, the shop picker and the
+  operator-created shop's first sign-in.
+- **Home:** C-11.
+- **Orders:** C-12…C-24: list, filters, empty, new, actions, cancel with a reason, confirmed, courier, booked,
+  tracking, the short line, print, print done.
+- **New order:** C-25…C-27.
+- **Payments:** C-28, C-29.
+- **Notifications and লিট্রো চ্যাট:** C-30, C-31.
+- **Superseded by onboarding:**
+  - C-02 (welcome) and C-03 (phone sign-in) by O-01;
+  - C-04 (code) by O-02;
+  - C-07 (the notification question) by O-11…O-15.
 
-**Build notes for later, not for this sketch:**
-- Expo + React Native (SA-1).
-- Material 3 components come from React Native Paper (MD3) or our own on its tokens.
+  They are redrawn or dropped when the C batch is reviewed.
+
+## 8. Build notes (for SA.3 onwards, not for this sketch)
+
+**Platform:**
+- Expo + React Native (SA-1). Material 3 from React Native Paper (MD3), or our own components on these tokens.
 - Bottom sheets: @gorhom/bottom-sheet. Swipe rows: react-native-gesture-handler.
-- Notification image and actions: FCM's notification image + expo-notifications categories.
-- Widgets and the share target need small native modules or config plugins. Plan them for Wave 2, not Wave 1.
 
-## 10. For the owner
+**Sign-in:**
+- **Google:** Android's Credential Manager ("Sign in with Google"). It needs an **Android OAuth client with the release
+  key's SHA-1** (the upload key and Play's app-signing key both) **plus the web client ID**, which the server checks
+  the ID token against. GOOGLE_SIGN_IN_ENABLED switches it, as on the web.
+- **Facebook:** the Facebook Login SDK, or a Custom Tab when the app isn't installed.
+  - It uses the **same Meta app as Facebook connect (1697608545401547)**, so there is ONE app review.
+  - FACEBOOK_SIGN_IN_ENABLED switches it.
+- **SMS code:** `autoComplete="sms-otp"` gives Gboard's one-tap suggestion with no server change. A silent fill (the
+  SMS Retriever API) would need the app's hash in the code SMS; that is optional, not planned.
 
-**Pick one:**
-- **A**;
-- **B**;
-- **B with A's calm (recommended)**: the branded header only on Home, Orders and the order page.
+**Notifications:**
+- The app makes the four channels at start (expo-notifications `setNotificationChannelAsync`):
+  - with their sounds bundled through the expo-notifications config plugin;
+  - with versioned ids (§4.2).
+- **Badge:** `setBadgeCountAsync(unread)` whenever the bell's unread changes. Reading an alert in the app dismisses its
+  shade notification by tag.
+- **Foreground:** the handler plays the channel's sound (`shouldPlaySound`) and the app shows its own banner instead
+  of the system one.
+- The permission question uses Android 13+'s POST_NOTIFICATIONS. "সেটিংসে চালু করুন" opens
+  ACTION_APP_NOTIFICATION_SETTINGS.
+- **Add contact:** ContactsContract's insert screen with name, company, phone and website (no contacts permission
+  needed).
+- Widgets and the share target need small native modules. They come in Wave 2.
 
-After the pick, every Wave 0 and Wave 1 screen is redrawn in that direction, in the same file.
+**Server follow-ups (small, SA.1's branch or after it):**
+1. **Channel ids:** `phoneChannelOf` maps the groups to the four versioned app channels (§4.2), picking by the token's
+   app version.
+2. **The icon's count while the app is closed:** the FCM message's `android.notification.notification_count` carries
+   the person's unread count, so the badge updates while the app is closed.
+3. **No-phone accounts:** the new-order alert also goes by email when the account has one (§3.4).
+4. **A forgotten Google account:** let "যোগ করুন" take a provider identity from an account with no shop and no other
+   way to sign in (§3.2's trap).
+
+## 9. For the owner
+
+1. **Look at onboarding** (O-01…O-27). The C batch follows after.
+2. **The door's order:** Google first, then the phone, then Facebook (§3.3). Keep it, or keep the web's phone-first
+   order?
+3. **The refused-account words:** keep the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…", or say the account is on
+   Lytro (§3.5)?
+4. **The forgotten Google account:** the server follow-up in §3.2, yes or no?
