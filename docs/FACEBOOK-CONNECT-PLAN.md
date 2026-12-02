@@ -2,7 +2,7 @@
 
 **Sketch:** `fc-*` screens in `docs/brand/lytro-dashboard.html` (seller) and `fcc-*` in `docs/brand/lytro-operator.html` (console). PNGs are in `Desktop/Lytro screenshots/facebook-connect/`.
 
-**Status:** sketch. The owner answered §10 on 2026-12-02, and the answers are applied below. On the same day the owner added an AI import, its spend model, and the rules that keep the AI correct (FC-50 to FC-78). The screens await the owner's look. There's no code yet.
+**Status:** APPROVED by the owner on 2026-12-02 ("approved"): the sketch, the AI privacy sentence and the defaults. Build: PR 1 connect + automatic Pixel/CAPI/catalogue, then PR 2 the AI import. The owner answered §10 on 2026-12-02, and the answers are applied below. On the same day the owner added an AI import, its spend model, and the rules that keep the AI correct (FC-50 to FC-78). The screens await the owner's look. There's no code yet.
 
 **Supersedes** the Facebook half of `docs/BULK-ADD-AND-FB-IMPORT-PLAN.md` (BA-10 to BA-14, branch `docs/bulk-add`). The gallery bulk add stays there, unchanged.
 
