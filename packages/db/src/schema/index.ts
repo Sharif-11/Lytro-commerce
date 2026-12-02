@@ -78,6 +78,7 @@ export * from './control/shop-visits';
 export * from './control/media-costs';
 export * from './control/platform-ad-events';
 export * from './control/meta-order-matches';
+export * from './control/meta-connections';
 export * from './control/payment-method-types';
 export * from './control/manual-payment-entries';
 export * from './control/limits';
