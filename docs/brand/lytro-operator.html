@@ -4896,6 +4896,70 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fcc-a svg{width:14px;height:14px}
 </style>`);
 /* ---------- end of Facebook connect (sketch) ---------- */
+/* ---------- Facebook import with AI: the console (sketch, 2026-12-02; FACEBOOK-CONNECT-PLAN FC-42..FC-44, FC-60..FC-68) ----------
+   The AI import's own switch, provider and pinned model, $ rates, ৳ per $, the price per AI-read post and Lytro's monthly $
+   cap; each plan's free AI (৳ a month; Trial in posts); and the spend report, real cost against what was charged. */
+const fccAiSettings = () => `${ocPh(oL('AI import', 'AI ইমপোর্ট'), oL('Gemini reads Facebook posts into products. Lytro checks every answer in code; the rules take over when the AI is off or over the cap.', 'Gemini ফেসবুক পোস্ট পড়ে প্রোডাক্ট বানায়। প্রতিটা উত্তর Lytro কোড দিয়ে যাচাই করে; AI বন্ধ থাকলে বা সীমা পেরোলে নিয়ম কাজ করে।'))}
+  <div class="card">${ocLine(oL('AI import', 'AI ইমপোর্ট'), sw(true), oL('Off: every import comes in by the rules (Design 1, 2…), free.', 'বন্ধ: সব ইমপোর্ট নিয়ম মেনে আসে (ডিজাইন ১, ২…), ফ্রি।'))}
+  ${ocLine(oL('The AI', 'যে AI'), select([['gemini', 'Gemini']], 'gemini'), oL('Gemini is wired today, as for reading addresses and the chat AI.', 'ঠিকানা পড়া আর চ্যাট AI-এর মতো আজ Gemini যুক্ত আছে।'))}
+  ${ocLine(oL('Pinned model', 'নির্দিষ্ট মডেল'), input('gemini-3.5-flash-lite', 'mono'), oL('Changing it reruns the golden test set first; the change ships only if it does no worse.', 'বদলালে আগে গোল্ডেন টেস্ট সেট আবার চলে; খারাপ না হলেই বদলায়।'))}
+  ${ocLine(oL('Thinking', 'থিংকিং'), `<span class="oc-ro">${oL('Off · temperature 0 · strict answer shape', 'বন্ধ · টেম্পারেচার ০ · নির্দিষ্ট উত্তরের ছক')}</span>`, oL('Fixed, so answers stay the same for the same post.', 'স্থির, যাতে একই পোস্টে একই উত্তর আসে।'))}</div>
+  <div class="card"><h3>${oL('Cost and price', 'খরচ আর দাম')}</h3>
+  ${ocLine(oL('Gemini’s price, $ per million tokens', 'Gemini-র দাম, প্রতি ১০ লাখ টোকেনে $'), `<span class="fcc-pair"><span>${oL('In', 'ইনপুট')}</span><span class="oc-numw"><span>$</span>${input('0.30', 'oc-num')}</span><span>${oL('Out', 'আউটপুট')}</span><span class="oc-numw"><span>$</span>${input('2.50', 'oc-num')}</span></span>`, oL('The real cost of each call is metered from Gemini’s own token counts × these.', 'প্রতিটা কলের আসল খরচ Gemini-র নিজের টোকেন গণনা × এগুলো দিয়ে মাপা হয়।'))}
+  ${ocLine(oL('Taka per dollar', 'প্রতি ডলারে টাকা'), `<span class="oc-numw"><span>৳</span>${input('120', 'oc-num')}</span>`, oL('For the reports in taka.', 'টাকায় রিপোর্টের জন্য।'))}
+  ${ocLine(oL('Price per AI-read post', 'AI দিয়ে পড়া প্রতি পোস্টের দাম'), `<span class="oc-numw"><span>৳</span>${input('0.50', 'oc-num')}</span>`, oL('What a shop pays, after its plan’s free AI. A failed call, a retry and a re-import after undo are free.', 'প্ল্যানের ফ্রি AI-এর পরে শপ যা দেয়। ব্যর্থ কল, আবার চেষ্টা আর বাতিলের পরে আবার ইমপোর্ট ফ্রি।'))}
+  ${ocLine(oL('Lytro’s monthly cap (US dollars)', 'Lytro-র মাসিক সীমা (US ডলার)'), `<span class="oc-numw"><span>$</span>${input('20.00', 'oc-num')}</span>`, oL('At the cap, every import falls back to the rules until the month turns; shops aren’t charged.', 'সীমায় পৌঁছালে মাস শেষ না হওয়া পর্যন্ত সব ইমপোর্ট নিয়মে চলে; শপের খরচ হয় না।'))}
+  <div class="oc-spend"><div class="oc-sbar"><i style="width:9%"></i></div><span>${oL('This month: $1.84 of $20.00 · 2,212 posts read · about ৳0.10 a post', 'এই মাসে: $20.00-এর $1.84 · 2,212টা পোস্ট পড়া · পোস্ট প্রতি আনুমানিক ৳০.১০')}</span></div>
+  <div class="fcc-check">${btn(`${I.info}${oL('Spend report', 'খরচের রিপোর্ট')}`, 'ghost sm', "go('fcc-ai-report')")}</div></div>`;
+const fccPlanAi = (plan) => {
+  const h = planEditor(plan, false);
+  const feat = `<div class="sechead"><h3 style="font-size:15px;font-weight:600">${t('features')}</h3></div>`;
+  const trial = plan.id === 'p-trial';
+  const block = `<div class="sechead"><h3 style="font-size:15px;font-weight:600">${oL('AI import', 'AI ইমপোর্ট')}</h3></div>
+    <div class="list fcc-ailist" style="border:1px solid var(--line);border-radius:8px"><div class="row" style="min-height:48px;padding:8px 12px"><span class="body"><span class="l1" style="font-size:14px">${trial ? oL('Posts read with AI, in the whole trial', 'পুরো ট্রায়ালে AI দিয়ে পোস্ট') : oL('Free AI every billing month (৳)', 'প্রতি বিলিং মাসে ফ্রি AI (৳)')}</span><span class="l2">${trial ? oL('The rest of a trial import comes in without AI, by the rules, free.', 'ট্রায়ালের বাকি ইমপোর্ট AI ছাড়া, নিয়ম মেনে, ফ্রি।') : oL('At ৳0.50 a post, ৳50 is 100 posts. After it, each post is charged to the shop’s balance.', 'পোস্ট প্রতি ৳০.৫০ হলে ৳৫০ মানে ১০০টা পোস্ট। এর পরে প্রতিটা পোস্ট শপের ব্যালেন্স থেকে।')}</span></span>${input(trial ? '1' : '50', 'mono fcc-limin', '', 'inputmode=numeric')}</div></div>`;
+  return h.includes(feat) ? h.replace(feat, block + feat) : h;
+};
+const FCC_AI_ROWS = [
+  ['Rahim Fashion', 'rahim-fashion', 'Starter', 84, 0.071, 42, 0],
+  ['Megh Fashion', 'megh', 'Growth', 212, 0.181, 50, 56],
+  ['Nusrat Cosmetics', 'nusrat-cosmetics', 'Trial', 1, 0.001, 0, 0],
+  ['Rongila', 'rongila', 'Pay-as-you-go', 36, 0.031, 0, 18],
+  ['Bismillah Cloth', 'bismillah-cloth', 'Starter', 120, 0.104, 50, 10],
+];
+const fccTk = (n) => (n < -0.004 ? '−' : '') + '৳' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fccAiReport = () => {
+  const cols = [
+    { k: 'shop', label: t('c_shop'), w: 'minmax(150px,1.4fr)', cls: 'main' },
+    { k: 'plan', label: t('c_plan'), w: '110px' },
+    { k: 'posts', label: oL('Posts read', 'পড়া পোস্ট'), w: '96px' },
+    { k: 'cost', label: oL('Real cost', 'আসল খরচ'), w: '130px' },
+    { k: 'free', label: oL('From free AI', 'ফ্রি AI থেকে'), w: '110px' },
+    { k: 'bal', label: oL('From balance', 'ব্যালেন্স থেকে'), w: '110px' },
+    { k: 'diff', label: oL('Income − cost', 'আয় − খরচ'), w: '110px' },
+  ];
+  const rows = FCC_AI_ROWS.map(([n, slug, plan, posts, usd, free, bal]) => ({ cells: {
+    shop: `<div>${n}</div><div style="font-size:12px;color:var(--muted);font-weight:400">${slug}.lytro.app</div>`,
+    plan, posts: `<span class="num">${posts}</span>`,
+    cost: `<span class="num">$${usd.toFixed(3)} · ${fccTk(usd * 120)}</span>`,
+    free: `<span class="num">${fccTk(free)}</span>`, bal: `<span class="num">${fccTk(bal)}</span>`,
+    diff: `<span class="num">${fccTk(bal - usd * 120)}</span>`,
+  } }));
+  const tot = FCC_AI_ROWS.reduce((a, r) => [a[0] + r[3], a[1] + r[4], a[2] + r[5], a[3] + r[6]], [0, 0, 0, 0]);
+  rows.push({ cells: { shop: `<b>${oL('All shops', 'সব শপ')}</b>`, plan: '', posts: `<b class="num">${tot[0]}</b>`, cost: `<b class="num">$${tot[1].toFixed(3)} · ${fccTk(tot[1] * 120)}</b>`, free: `<b class="num">${fccTk(tot[2])}</b>`, bal: `<b class="num">${fccTk(tot[3])}</b>`, diff: `<b class="num">${fccTk(tot[3] - tot[1] * 120)}</b>` } });
+  return `${p88Title(oL('AI import · spend', 'AI ইমপোর্ট · খরচ'), oL('December 2026 · real cost from Gemini’s token counts against what shops were charged', 'ডিসেম্বর ২০২৬ · Gemini-র টোকেন গণনা থেকে আসল খরচ, আর শপ থেকে যা নেওয়া হয়েছে'))}
+  <div class="p88-filters">${p88Pick(oL('Month', 'মাস'), select([['2026-12', 'December 2026'], ['2026-11', 'November 2026']], '2026-12'))}${p88Pick(t('p88_f_plan'), select([['', t('p88_all_plans')]], ''))}</div>
+  ${table(cols, rows, emptyBox(oL('No AI imports yet', 'এখনো কোনো AI ইমপোর্ট নেই'), '', 'inbox'))}
+  <div class="vc-foot">${oL('Free AI is the plan’s allowance used: Lytro’s cost, not income; income is what the balance paid. Lytro’s cap this month: $0.388 of $20.00. Failed calls, retries and re-imports after undo show as posts read at no charge.', 'ফ্রি AI মানে প্ল্যানের অ্যালাওয়েন্স ব্যবহার (Lytro-র খরচ, আয় নয়); আয় মানে ব্যালেন্স থেকে যা এসেছে। এই মাসে Lytro-র সীমা: $20.00-এর $0.388। ব্যর্থ কল, আবার চেষ্টা আর বাতিলের পরে আবার ইমপোর্ট — পড়া পোস্টে আছে, চার্জ ছাড়া।')}</div>`;
+};
+def('fcc-ai-settings', { nav: 'settings', group: FCC_G, label: 'Settings · AI import: switch, model, $ rates, ৳/$, price per post, monthly cap', url: 'admin.lytro.app/settings/ai-import', bandTitle: 'settings', render: fccAiSettings });
+def('fcc-plan-ai', { base: 'plans', nav: 'plans', group: FCC_G, label: 'Plan editor · free AI a month (Starter, ৳50)', url: 'admin.lytro.app/plans/starter', bandTitle: 'plans', render: plansPage, sheet: () => fccPlanAi(PLANS[2]) });
+def('fcc-plan-ai-trial', { base: 'plans', nav: 'plans', group: FCC_G, label: '· Trial: 1 post with AI', url: 'admin.lytro.app/plans/trial', bandTitle: 'plans', render: plansPage, sheet: () => fccPlanAi(PLANS[0]) });
+def('fcc-ai-report', { nav: 'reports', group: FCC_G, label: 'Reports · AI import spend: real cost vs charged, per shop', url: 'admin.lytro.app/reports/ai-import', bandTitle: 'reports', render: fccAiReport });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.fcc-pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;font-size:13px;color:var(--n700)}
+.fcc-limin{width:90px;text-align:right}
+</style>`);
+/* ---------- end of Facebook import with AI: the console (sketch) ---------- */
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};
   for (const [id, s] of Object.entries(SCREENS)) (groups[s.group] = groups[s.group] || []).push([id, s.label]);
