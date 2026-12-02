@@ -11,6 +11,7 @@ import { phoneShown } from '@lytronix/validators';
 import { type Language, Words } from '@/lib/i18n/words';
 import { Icon } from '../icon';
 import { shopperRequest } from './shopper-request';
+import { trackRegistration } from '@/lib/meta/shop-events';
 
 const CODE_LENGTH = 6;
 
@@ -112,6 +113,8 @@ export function SignUpView({
       password,
     });
     if (answer.status === 201) {
+      // MO-1: told to the shop's pixel on the page they go to next.
+      trackRegistration();
       window.location.assign(next);
       return;
     }

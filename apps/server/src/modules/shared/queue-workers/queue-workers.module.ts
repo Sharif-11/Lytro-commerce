@@ -39,6 +39,8 @@ import { CardFactsTickWorker } from './services/card-facts-tick-worker';
 import { MetaPurchaseWorker } from './services/meta-purchase-worker';
 import { PlatformAdsModule } from '../../platform-ads/platform-ads.module';
 import { PlatformAdWorker } from './services/platform-ad-worker';
+import { MetaShopEventWorker } from './services/meta-shop-event-worker';
+import { MetaSignalsModule } from '../../meta-signals/meta-signals.module';
 import { SmsEventsModule } from '../../sms-events/sms-events.module';
 import { SmsEventWorker } from './services/sms-event-worker';
 import { FraudChecksModule } from '../../fraud-checks/fraud-checks.module';
@@ -91,6 +93,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     InventoryModule,
     MediaModule,
     PublicApiModule,
+    // MO-1, MO-2: the order matches the shop events worker reads and purges.
+    MetaSignalsModule,
     // MKT-02: Lytro's own events to its Meta pixel.
     PlatformAdsModule,
     UsageModule,
@@ -132,6 +136,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     PackAutoBuyWorker,
     MetaPurchaseWorker,
     PlatformAdWorker,
+    MetaShopEventWorker,
     CardFactsTickWorker,
     DomainCheckTickWorker,
     IdempotencyPurgeTickWorker,

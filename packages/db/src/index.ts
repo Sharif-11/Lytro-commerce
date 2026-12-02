@@ -161,6 +161,11 @@ export {
 } from './repositories/platform/tutorial.repository';
 export { PlatformAdEventRepository } from './repositories/platform/platform-ad-events.repository';
 export {
+  MetaOrderMatchRepository,
+  type MetaOrderNews,
+} from './repositories/platform/meta-order-matches.repository';
+export { ShopReadinessRepository } from './repositories/platform/shop-readiness.repository';
+export {
   ShopVisitRepository,
   type ShopVisitDayAdd,
   type ShopVisitDayRow,

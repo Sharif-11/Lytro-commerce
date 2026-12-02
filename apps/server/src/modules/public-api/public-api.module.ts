@@ -67,6 +67,10 @@ import { PublicShopperController } from './controllers/public-shopper.controller
 import { PublicPaymentMethodsController } from './controllers/public-payment-methods.controller';
 import { StorefrontContextController } from './controllers/storefront-context.controller';
 import { MetaPurchaseSender } from './services/meta-purchase-sender';
+import { MetaShopEventSender } from './services/meta-shop-event-sender';
+import { MetaShopEvents } from './services/meta-shop-events';
+import { ShopPixelSender } from './services/shop-pixel-sender';
+import { MetaSignalsModule } from '../meta-signals/meta-signals.module';
 import { OrderLimits } from './services/order-limits';
 import { PublicOrderService } from './services/public-order.service';
 import { StorefrontContextService } from './services/storefront-context.service';
@@ -101,6 +105,8 @@ import {
     QueueModule,
     // LND-16: the Conversions API client, shared with Lytro's own events (MKT-02).
     MetaConversionsModule,
+    // MORE-ORDERS-PLAN MO-1, MO-2: what Meta matches a shopper's order by, kept with it.
+    MetaSignalsModule,
     // D9-32: a Pixel's change drops the pages Cloudflare keeps.
     EdgeCacheModule,
     TenancyModule,
@@ -175,6 +181,9 @@ import {
     OrderLimits,
     PublicOrderService,
     MetaPurchaseSender,
+    ShopPixelSender,
+    MetaShopEventSender,
+    MetaShopEvents,
     PublicKeyGuard,
     PublicApiHost,
   ],
@@ -189,6 +198,7 @@ import {
     CatalogFeedService,
     // For the queue's worker that tells Meta of a shopper's purchase (LND-16).
     MetaPurchaseSender,
+    MetaShopEventSender,
     // For the queue's minute pass over the cards' kept facts (SB-10).
     CardFacts,
     PublicApiEraser,

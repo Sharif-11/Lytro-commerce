@@ -298,6 +298,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'PATCH /addons/auto-buy': "sets only the session shop's own auto-buy switches",
   // The public API (API-10, TEN-02): the shop comes from the key alone, whatever the request names.
   'GET /public/shop': "answers the key's own shop only; a shop id sent with the request is ignored",
+  // MORE-ORDERS-PLAN MO-1, checked in test/meta-shop-events.e2e.spec.ts: a shopper's browser event copied to the key's
+  // own shop's pixel only; another shop's settings are never read.
+  'POST /public/shop/meta-events': "queues a copy for the key's own shop only",
   // OPERATOR-CREATED-SHOPS-PLAN CS-11, checked in test/created-shops.e2e.spec.ts: counts an opening of the key's own
   // shop only, and nothing for a shop Lytro did not create.
   'POST /public/shop/opened': "counts an opening of the key's own shop only",

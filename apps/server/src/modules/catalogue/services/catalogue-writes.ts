@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
 import { ApiError } from '../../../common/api-error';
+import { ShopReadyCheck } from '../../platform-ads/services/shop-ready-check';
 import type { CatalogueTransactions } from '../ports/catalogue-stores';
 import { CATALOGUE_TRANSACTIONS, CATALOGUE_WRITE_SETTINGS } from '../tokens';
 
@@ -42,6 +43,10 @@ export class CatalogueWrites {
   constructor(
     @Inject(CATALOGUE_TRANSACTIONS) private readonly transactions: CatalogueTransactions,
     @Inject(CATALOGUE_WRITE_SETTINGS) private readonly settings: CatalogueWriteSettings,
+    // MORE-ORDERS-PLAN (the owner, 2026-12-01): Lytro's own `ShopReady`, asked after each change until told.
+    @Optional()
+    @Inject(ShopReadyCheck)
+    private readonly ready?: Pick<ShopReadyCheck, 'afterChangeWithin'>,
   ) {}
 
   /** The change, in its own transaction, once the shop's earlier changes in this process are done. */
@@ -55,7 +60,9 @@ export class CatalogueWrites {
     const turn = line.last.then(() =>
       this.transactions.run(async (tx) => {
         await this.transactions.limitLockWait(tx, this.settings.lockWaitMs);
-        return work(tx);
+        const done = await work(tx);
+        await this.ready?.afterChangeWithin(tx, tenantId);
+        return done;
       }),
     );
     // The next change waits for this one to end, however it ends.

@@ -286,13 +286,15 @@ describeIfDatabase("Phase 7's golden path (PHASE-7-PLAN §1, exit criterion 3)",
     const message = (connected.body as { message: { address: string; token: string } }).message;
     const address = new URL(message.address).pathname;
     await expectAgreement(shop, ownerEndpoint);
-    // The owner, 2026-11-19: customer SMS start off; this owner switches on the four the path follows.
+    // The owner, 2026-11-19: customer SMS start off; this owner switches on the four the path follows. The owner's own
+    // new-order alert starts on (MO-5, 2026-12-01); switched off here, so the path's SMS and ledger are the shopper's.
     const switched = await shop.patch('/sms/settings', {
       events: {
         order_placed: true,
         payment_verified: true,
         order_shipped: true,
         order_cancelled: true,
+        new_order_alert: false,
       },
     });
     expect(switched.status, JSON.stringify(switched.body)).toBe(200);

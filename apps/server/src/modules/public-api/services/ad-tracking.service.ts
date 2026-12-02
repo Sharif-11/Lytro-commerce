@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EdgePurges } from '../../shared/edge-cache/services/edge-purges';
-import type { SelectAdTrackingSettings } from '@lytronix/db';
+import type { SelectAdTrackingSettings, Transaction } from '@lytronix/db';
 import { AuditAction, type UpdateAdTrackingInput } from '@lytronix/validators';
 import { SECOND_MS } from '../../../common/time';
 import { CatalogueActivity } from '../../catalogue/services/catalogue-activity';
@@ -10,6 +10,9 @@ import type { AdTrackingStore } from '../ports/ad-tracking-store';
 import { AD_TRACKING_STORE } from '../tokens';
 import type { AdTrackingView } from '../types/public-api';
 import { ExpiringCache } from './expiring-cache';
+
+/** SEC-11, MO-1, MO-2: what a shop's token was used for, as its log says. */
+export type AdTrackingUse = 'purchase_sent' | 'order_news_sent' | 'event_sent';
 
 // The pixel ID the public API answers with is read again at most this often.
 const PIXEL_KEPT_MS = 5 * SECOND_MS;
@@ -129,6 +132,19 @@ export class AdTrackingService {
     return view.metaPixelId !== null && view.conversionsApiConnected;
   }
 
+  /**
+   * MO-1: queues `work` in a transaction where the shop is read to send server events (a Pixel ID and a token both
+   * set); nothing for a shop that doesn't. True when it ran.
+   */
+  async whileSending(tenantId: string, work: (tx: Transaction) => Promise<void>): Promise<boolean> {
+    return this.store.run(async (tx) => {
+      const row = await this.store.find(tx, tenantId);
+      if (!row?.metaPixelId || !row.metaCapiTokenEnc) return false;
+      await work(tx);
+      return true;
+    });
+  }
+
   /** LND-16: the Pixel ID and the opened token a purchase is sent with, read as it is sent; null once either is gone. */
   async purchaseCredentials(tenantId: string): Promise<{ pixelId: string; token: string } | null> {
     const row = await this.store.run((tx) => this.store.find(tx, tenantId));
@@ -140,14 +156,20 @@ export class AdTrackingService {
   }
 
   /**
-   * SEC-11 (Slice 9.7): a purchase sent to Meta with the shop's token, kept in its own log for the operator and a
-   * dispute. A log that can't be written is told, never failing the purchase that was sent.
+   * SEC-11 (Slice 9.7): an event sent to Meta with the shop's token, kept in its own log for the operator and a
+   * dispute: a purchase (`purchase_sent`), an order's later news (`order_news_sent`, MO-2) or a shopper's browser event
+   * copied (`event_sent`, MO-1). A log that can't be written is told, never failing the event that was sent.
    */
-  async recordUse(tenantId: string, orderId: string, succeeded: boolean): Promise<void> {
+  async recordUse(
+    tenantId: string,
+    orderId: string | null,
+    succeeded: boolean,
+    action: AdTrackingUse = 'purchase_sent',
+  ): Promise<void> {
     try {
       await this.store.recordUse({
         tenantId,
-        action: 'purchase_sent',
+        action,
         orderId,
         succeeded,
         at: new Date(),

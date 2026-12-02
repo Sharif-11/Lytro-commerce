@@ -437,7 +437,10 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     await page.getByLabel('Name', { exact: true }).focus();
     await expect.poll(() => eventNamed(page, 'InitiateCheckout'), { timeout: 8000 }).toBeTruthy();
     const names = (await pixelCalls(page)).map((call) => call.name);
-    expect(names).toEqual(['PageView', 'ViewContent', 'InitiateCheckout']);
+    // MO-1: the frame's Pixel tells its PageView first; the product's ViewContent and the form's InitiateCheckout were
+    // both held, in whichever order the page's parts came alive, and told after it.
+    expect(names[0]).toBe('PageView');
+    expect([...names].sort()).toEqual(['InitiateCheckout', 'PageView', 'ViewContent']);
   });
 
   test('with none connected, no Pixel code loads', async ({ page }) => {

@@ -14,12 +14,14 @@ const READ_EVERY_MS = 5 * SECOND_MS;
 
 /**
  * DAT-38 (Slice 9.5): the background jobs degraded mode holds back while it's on -- a shop's export, and the purchases
- * and Lytro's own events (MKT-02) sent to Meta, whose retries can wait. Every other queue runs: orders, payments, courier booking, codes, tracking.
+ * Lytro's own events (MKT-02) and a shop's other server events (MO-1, MO-2) sent to Meta, whose retries can wait. Every other queue runs: orders, payments, courier booking, codes, tracking.
  */
 export const PAUSED_QUEUES: ReadonlySet<string> = new Set<string>([
   QueueName.DataExport,
   QueueName.MetaPurchase,
   QueueName.PlatformAdEvent,
+  // MO-1, MO-2: a shop's copied browser events and its orders' news to its own pixel.
+  QueueName.MetaShopEvent,
 ]);
 
 /** DAT-38: degraded mode as it stands: on or off, the notice it put up, and what it divides a per-minute limit by. */

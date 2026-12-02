@@ -626,6 +626,7 @@ img{display:block}
   .pp-name{font-size:30px}
   .pp-form{max-width:1208px;margin:28px auto 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
   .pp-form .pp-fields{display:flex;flex-direction:column;gap:14px}
+  .mo-note{margin:-8px 0 0;font-size:13px;line-height:1.5;color:#3f3f46}
   .pp-form .pp-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px}
   .pp-trust{max-width:1208px;margin:24px auto 0}
   .pp-photos{grid-template-columns:repeat(4,1fr)}
@@ -1740,7 +1741,7 @@ function ppPage(o) {
   const lineRow = ([size, d]) => `<div class="r pp-l"><span>${p.designs ? ppImg(p.photos[0], PP_DESIGNS[d][0], 'th') : ''}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr">${p.sizes ? `<b>${L('সাইজ', 'Size')}:</b> ${size} × 1 ${L('পিস', 'pc')}` : `× 1 ${L('পিস', 'pc')}`}</span></span></span><span>${money(p.price)}</span></div>`;
   const alt = o.off && o.payg ? '' : `<div class="pp-alt ${o.off || o.payg ? 'one' : ''}">${o.off ? '' : `<span>${pw('add')}</span>`}${o.payg ? '' : `<span class="wa">${ic('wa')}WhatsApp</span>`}</div>`;
   const form = o.out ? '' : `<div class="pp-form"><div class="pp-fields" style="display:flex;flex-direction:column;gap:14px"><div class="pp-fh"><h2>${pw('form_t')}</h2><p>${adv ? pw('form_s_adv', { n: adv }) : pw('form_s')}</p></div>
-      ${field(pw('name'), o.another ? L('রুমানা আক্তার', 'Rumana Akter') : pw('name_ph'))}${field(pw('phone'), o.another ? '1711 234 567' : '01XXXXXXXXX', '', '<span class="pre">+88</span>')}
+      ${field(pw('name'), o.another ? L('রুমানা আক্তার', 'Rumana Akter') : pw('name_ph'))}${o.moPhone ? field(pw('phone'), '01711234567') + `<p class="mo-note">${L('অর্ডার শেষ না হলে শপ আপনাকে ফোন করতে পারে।', 'If the order is not finished, the shop may call you.')}</p>` : field(pw('phone'), o.another ? '1711 234 567' : '01XXXXXXXXX', '', '<span class="pre">+88</span>')}
       <div class="pp-two2">${field(pw('district'), (o.another ? L('ঢাকা', 'Dhaka') : '—') + ic('down'))}${field(pw('thana'), (o.another ? L('মিরপুর', 'Mirpur') : '—') + ic('down'))}</div>
       ${field(pw('address'), o.another ? L('বাসা 5, রোড 10, মিরপুর 11', 'House 5, Road 10, Mirpur 11') : pw('address_ph'), 'ta')}<a class="pp-note">${pw('note')}</a></div>
     <div class="pp-side"><div class="pp-sum">${lines.map(lineRow).join('')}<div class="r"><span>${pw('delivery')}${o.another ? ` · ${L('ঢাকা শহর', 'Dhaka city')}` : ''}</span><span>${money(deliv)}</span></div>${o.another ? '' : `<div class="hint">${pw('exact')}</div>`}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div>
@@ -1763,6 +1764,7 @@ function ppPage(o) {
   return `<div class="shop" style="${vars}">${o.off ? '' : SECTIONS.announce(theme, shop)}${hdr}<main class="pp"><div class="pp-top">${gal}${buy}</div>${form}${trust}${desc}${photos}${how}${o.out ? '' : faq}${facts}${more}</main>${bar}${o.off ? '' : SECTIONS.footer(theme, shop)}</div>`;
 }
 Object.assign(EDITOR, {
+  'mo-pp-phone': { label: ['আরও অর্ডার: ফোন নম্বরের নিচে লেখা', 'More orders: the note under the phone'], note: ['২০২৬-১২-০১ (স্কেচ): ক্রেতা ঠিক ফোন নম্বর দিয়ে ১০ মিনিটে অর্ডার না দিলে শপ সেটা অসম্পূর্ণ অর্ডার হিসেবে পায়। তাই ফোনের নিচে সৎভাবে জানানো থাকে।', '2026-12-01 (sketch): a shopper who types a valid phone and does not order within 10 minutes reaches the shop as an incomplete order, so the note under the phone says so honestly.'], render: () => ppPage({ moPhone: true }) },
   'pp-page': { label: ['পণ্যের পেজ: এক পেজে', 'Product page: all in one'], note: ['মালিকের সিদ্ধান্ত (২০২৬-১১-২৪): পণ্যের পেজেই অর্ডার ফর্ম; /l/ লিংকও এই পেজ খোলে। দোকানের হেডার আর ক্যাটাগরি থাকে, Bonik-এর মতো অফার, সাশ্রয়, আরেকটা যোগ, বিশ্বাসের চিহ্ন, প্রশ্ন, পণ্যের তথ্য।', "The owner's call (2026-11-24): the order form on the product page; /l/ links open this page too. The shop's header and categories stay; from Bonik: the offer, the saving, add another, the trust strip, questions and product facts."], render: () => ppPage() },
   'pp-another': { label: ['পণ্যের পেজ: আরেকটা যোগ', 'Product page: another added'], note: ['দ্বিতীয় সাইজ আর ডিজাইন যোগ করা, থানা বাছা: সঠিক ডেলিভারি চার্জ আর সর্বমোট।', 'A second size and design added, the thana chosen: the exact delivery charge and total.'], render: () => ppPage({ another: true }) },
   'pp-advance': { label: ['পণ্যের পেজ: অগ্রিম', 'Product page: advance'], note: ['৳200 অগ্রিম লাগে এমন পণ্য: চিপ, বোতাম, ধাপ আর প্রশ্ন সেটাই বলে।', 'A product needing ৳200 in advance: the chips, button, steps and questions say so.'], render: () => ppPage({ adv: 200 }) },
