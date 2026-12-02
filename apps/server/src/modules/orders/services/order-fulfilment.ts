@@ -1,3 +1,4 @@
+import { MetaOrderNews } from '../../meta-signals/services/meta-order-news';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   NewOrderHistory,
@@ -105,6 +106,7 @@ interface Departure {
 @Injectable()
 export class OrderFulfilment {
   constructor(
+    @Inject(MetaOrderNews) private readonly metaNews: MetaOrderNews,
     @Inject(ORDER_STORE) private readonly store: OrderStore,
     @Inject(OrderService) private readonly orders: OrderService,
     @Inject(HandlingQuota) private readonly quota: HandlingQuota,
@@ -296,6 +298,8 @@ export class OrderFulfilment {
     history.push(this.fulfilmentHistory(order, FulfillmentStatus.Processing, booking.note, who));
     const updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
     await this.store.insertHistory(tx, tenantId, history);
+    // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+    await this.metaNews.afterHistoryWithin(tx, tenantId, history);
     await this.customers.recountWithin(tx, tenantId, [order.customerId]);
     await this.record(tx, tenantId, who, updated, OrderStatus.Processing);
     return updated;
@@ -475,6 +479,8 @@ export class OrderFulfilment {
       events: [SmsEvent.OrderDelivered],
     });
     await this.store.insertHistory(tx, tenantId, history);
+    // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+    await this.metaNews.afterHistoryWithin(tx, tenantId, history);
     await this.customers.recountWithin(tx, tenantId, [order.customerId]);
     await this.record(
       tx,
@@ -512,6 +518,8 @@ export class OrderFulfilment {
         events: [SmsEvent.OrderDelivered],
       });
       await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
       await this.customers.recountWithin(tx, tenantId, [order.customerId]);
       await this.record(tx, tenantId, who, updated, OrderStatus.Delivered);
       return this.orders.viewWithin(tx, tenantId, updated, []);
@@ -647,6 +655,8 @@ export class OrderFulfilment {
         allBack ? { fulfillmentStatus: FulfillmentStatus.Returned } : {},
       );
       await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
       await this.customers.recountWithin(tx, tenantId, [order.customerId]);
       await this.activity.record(
         tx,
@@ -734,6 +744,8 @@ export class OrderFulfilment {
         events: [to === OrderStatus.Delivered ? SmsEvent.OrderDelivered : SmsEvent.OrderShipped],
       });
       await this.store.insertHistory(tx, shop.id, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, shop.id, history);
       await this.customers.recountWithin(tx, shop.id, [order.customerId]);
       await this.record(tx, shop.id, who, updated, to);
       return this.orders.viewWithin(tx, shop.id, updated, [], passed);

@@ -61,9 +61,11 @@ export const SMS_EVENTS: Readonly<Record<SmsEvent, SmsEventDefinition>> = {
     template: 'অর্ডার {order_number} ক্যানসেল করা হয়েছে।',
     variables: ['order_number', 'customer_name'],
   },
+  // MORE-ORDERS-PLAN MO-5 (the owner, 2026-12-01: "we need the order sms arrival switch on for now. other sms remain
+  // off"): the seller hears of each new order from a shopper, paid from the shop's balance as every SMS is.
   [SmsEvent.NewOrderAlert]: {
     recipient: 'owner',
-    on: false,
+    on: true,
     template: 'নতুন অর্ডার {order_number}, মোট ৳{amount}।',
     variables: ['order_number', 'amount', 'customer_name'],
   },

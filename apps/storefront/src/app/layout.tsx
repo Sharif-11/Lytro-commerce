@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { OpenedBeacon } from '@/components/opened-beacon';
 import { PreviewShown } from '@/components/preview-shown';
 import { ServiceWorker } from '@/components/service-worker';
+import { ShopPixel } from '@/components/shop-pixel';
 import { VisitorCookie } from '@/components/visitor-cookie';
 import { VisitBeacon } from '@/components/visit-beacon';
 import { iconPath, themeColor } from '@/lib/app/app-manifest';
@@ -53,12 +54,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const language = parseLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value);
   const page = await loadShopPageUnlessBusy();
   if (page !== null) await leadToMainAddress(page);
+  const pixelId = page?.state === 'open' ? page.info.metaPixelId : null;
   return (
     <html lang={language}>
-      <body>
+      {/* MO-1: the shop's Meta Pixel, which its pages' events are told to (components/shop-pixel.tsx). */}
+      <body data-meta-pixel={pixelId ?? undefined}>
         {children}
         {page?.state === 'open' && page.shop.storefrontEnabled ? <ServiceWorker /> : null}
         {page?.state === 'open' ? <VisitorCookie /> : null}
+        {pixelId ? <ShopPixel /> : null}
         {/* VISIT-COUNTER-PLAN VC-1: after the visitor's mark, so the first page is counted as theirs. */}
         {/* ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview, samples and all, is never a visit. */}
         {page?.state === 'open' && page.shopper.preview === undefined ? <VisitBeacon /> : null}

@@ -34,6 +34,8 @@ export interface OpenShop {
     sampleOrders: number;
     /** §7.2: every server path called with the preview's token. */
     previewCalls: string[];
+    /** MO-1: the browser events passed on for the server to copy. */
+    metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
     /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told the server of. */
     visits: Record<string, unknown>[];
   }>;
@@ -76,6 +78,7 @@ export async function openShop(
           opens: number;
           sampleOrders: number;
           previewCalls: string[];
+          metaEvents: { body: unknown; userAgent: string | null; page: string | null }[];
           visits: Record<string, unknown>[];
         };
       };

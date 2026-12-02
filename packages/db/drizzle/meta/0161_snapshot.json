@@ -1,5 +1,5 @@
 {
-  "id": "b9adab63-abd2-42c6-92ce-3d623aa79bc3",
+  "id": "88390c06-ac2f-49ce-aaf7-966ad1a2ed5b",
   "prevId": "87200155-8406-4851-bf27-32b5806fed3d",
   "version": "7",
   "dialect": "postgresql",
@@ -1270,12 +1270,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sample_products": {
-          "name": "sample_products",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "api_monthly_cap": {
           "name": "api_monthly_cap",
           "type": "numeric(12, 2)",
@@ -1435,10 +1429,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "tenants_sample_products_check": {
-          "name": "tenants_sample_products_check",
-          "value": "\"control\".\"tenants\".\"sample_products\" in ('shown','removed')"
-        },
         "tenants_kyc_status_check": {
           "name": "tenants_kyc_status_check",
           "value": "\"control\".\"tenants\".\"kyc_status\" in ('unverified','pending','verified','revoked')"
@@ -20577,6 +20567,124 @@
         "platform_ad_events_pkey": {
           "name": "platform_ad_events_pkey",
           "columns": ["tenant_id", "event_name"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "control.meta_order_matches": {
+      "name": "meta_order_matches",
+      "schema": "control",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fbp": {
+          "name": "fbp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fbc": {
+          "name": "fbc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_ip": {
+          "name": "client_ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "page_url": {
+          "name": "page_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "confirmed_sent_at": {
+          "name": "confirmed_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivered_sent_at": {
+          "name": "delivered_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_sent_at": {
+          "name": "cancelled_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "meta_order_matches_created_idx": {
+          "name": "meta_order_matches_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meta_order_matches_order_fk": {
+          "name": "meta_order_matches_order_fk",
+          "tableFrom": "meta_order_matches",
+          "tableTo": "orders",
+          "schemaTo": "tenant",
+          "columnsFrom": ["tenant_id", "order_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "meta_order_matches_pkey": {
+          "name": "meta_order_matches_pkey",
+          "columns": ["tenant_id", "order_id"]
         }
       },
       "uniqueConstraints": {},

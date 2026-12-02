@@ -621,6 +621,12 @@ export enum QueueName {
   // MKT-02 (the owner, 2026-11-24): one of Lytro's own sign-up, shop and plan events told to its Meta pixel, queued in
   // the transaction where it happened, retried apart from it.
   PlatformAdEvent = 'platform_ad_event',
+  // MORE-ORDERS-PLAN MO-1, MO-2 (the owner, 2026-12-01): a shop's server event to its own Meta pixel -- a shopper's
+  // AddToCart or InitiateCheckout copied from the browser, or an order's later news (confirmed, delivered, cancelled)
+  // -- queued apart from the shopper's page or the order's change, retried apart from both.
+  MetaShopEvent = 'meta_shop_event',
+  // MO-1: once a day, the order matches kept past their 45 days go.
+  MetaMatchPurgeTick = 'meta_match_purge_tick',
   // TEN-11 (Slice 13): every 10 minutes, each waiting domain's records looked for, and each active one's once a day.
   DomainCheckTick = 'domain_check_tick',
   // API-11, KNOWN-GAPS §106: once a day, every idempotency key past its 24 hours goes, with the reply stored for it.

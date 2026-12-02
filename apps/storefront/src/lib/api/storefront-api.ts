@@ -1014,10 +1014,30 @@ export class StorefrontApi {
     shopper: ShopperRequest,
     body: unknown,
     idempotencyKey: string,
+    adHeaders: Record<string, string> = {},
   ): Promise<ServerAnswer<PlacedOrder>> {
     return this.call<PlacedOrder>(shop, shopper, 'POST', '/v1/orders', body, {
+      ...adHeaders,
       'idempotency-key': idempotencyKey,
     });
+  }
+
+  /** MO-1: a shopper's AddToCart or InitiateCheckout, for the server to copy to the shop's Meta pixel. */
+  async metaEvent(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    body: unknown,
+    adHeaders: Record<string, string>,
+  ): Promise<number> {
+    const answer = await this.call<{ ok: true }>(
+      shop,
+      shopper,
+      'POST',
+      '/v1/shop/meta-events',
+      body,
+      adHeaders,
+    );
+    return answer.status;
   }
 
   /** ORD-17, SFT-08: the order with this tracking ID, in any case. */

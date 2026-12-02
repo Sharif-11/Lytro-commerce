@@ -238,6 +238,11 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   offer: { en: 'Offer', bn: 'অফার' },
   // A listed item's own id, whose meaning varies by its list (a design's, so far); its message names it.
   id: null,
+  // MORE-ORDERS-PLAN MO-1: a shopper's browser event copied to the shop's Meta pixel, and the items it names.
+  event: { en: 'Event', bn: 'ইভেন্ট' },
+  eventId: { en: 'Event ID', bn: 'ইভেন্ট আইডি' },
+  contents: { en: 'Items', bn: 'আইটেম' },
+  numItems: { en: 'Number of items', bn: 'আইটেমের সংখ্যা' },
   includeRetired: { en: 'Show retired', bn: 'রিটায়ার্ডগুলোও দেখান' },
   inStock: { en: 'In stock only', bn: 'শুধু স্টকে আছে' },
   instructions: { en: 'Instructions', bn: 'নির্দেশনা' },

@@ -12,6 +12,7 @@ import { Frame } from '@/components/shell';
 import { offeredCategories, searchOf } from '@/lib/catalogue/browse';
 import { type EmptyNext, emptyNext, shownOn } from '@/lib/catalogue/empty';
 import { loadFrame, loadShopPage, storefrontApi } from '@/lib/storefront';
+import { SearchEvent } from '@/components/search/search-event';
 
 // CCH-12, STOREFRONT-DESIGN §3: a search's results, at /search?q=, in the search panel the prototype draws over the
 // page: one call per search, made when the shopper submits it, and kept at Cloudflare's edge for a minute (Slice 9.10,
@@ -55,6 +56,7 @@ export default withBusyPage(async function SearchPage({ searchParams }: Props) {
     results = (
       <div className="page tight" style={{ paddingTop: 12 }}>
         <div className="sub">{words.t('results_for', { q: asked.search })}</div>
+        <SearchEvent words={asked.search} productIds={list.products.map((product) => product.id)} />
         <ProductList
           key={asked.search}
           language={words.language}

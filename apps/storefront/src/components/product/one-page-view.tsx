@@ -26,7 +26,14 @@ import { lineImageOf, withDesign } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
 import { type Selection, VariantChoice } from '@/lib/product/variant-choice';
 import type { ShopChat } from '@/lib/shop/shop-chat';
-import { pixelEvent } from '../landing/pixel-events';
+import {
+  type MetaItem,
+  trackAddPaymentInfo,
+  trackAddToCart,
+  trackCustomize,
+  trackInitiateCheckout,
+  trackPurchase,
+} from '@/lib/meta/shop-events';
 import { Icon } from '../icon';
 import { OrdersPausedBanner } from '../shell';
 import { OrdersSoon } from './orders-soon';
@@ -112,13 +119,22 @@ function choicePartsOf(product: PublicProduct, selection: Selection, words: Word
     });
 }
 
+/** MO-1: cart lines as the items a Meta event names: their variants, how many, and the price each. */
+function metaItemsOf(lines: readonly CartLine[]): MetaItem[] {
+  return lines.map((line) => ({
+    id: line.variantId,
+    quantity: line.quantity,
+    price: Number(line.price),
+  }));
+}
+
 /**
  * The one product page (the owner, 2026-11-24; the builder sketch's `pp-page`): the product and its order form on one
  * page, at /p/ and at the landing links (/l/) alike, in the shop's own frame with its header and categories. Lytro's
  * product page -- the gallery, the choices, Add to cart, sharing -- with the landing page's form (LND-06 to LND-12) under
  * the choices, and Bonik's best parts after it: the saving, another size or design in the same order, the trust strip,
- * the description cut short, more photos, how ordering works, the questions and the product's facts. LND-15's pixel
- * events fire where the shop's pixel is loaded (the landing links).
+ * the description cut short, more photos, how ordering works, the questions and the product's facts. LND-15's and
+ * MO-1's pixel events fire on both (the frame loads the shop's pixel on every page).
  */
 export function OnePageView(props: OnePageViewProps) {
   const { product } = props;
@@ -141,6 +157,15 @@ export function OnePageView(props: OnePageViewProps) {
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const form = useRef<HTMLDivElement>(null);
   const begun = useRef(false);
+  // MO-1: a design, colour or size picked here is told to the shop's pixel once a page.
+  const customized = useRef(false);
+  const pick = (next: Selection) => {
+    setSelection(next);
+    if (!customized.current) {
+      customized.current = true;
+      trackCustomize();
+    }
+  };
   const closeSheet = useCallback(() => {
     setSheet(null);
   }, []);
@@ -257,19 +282,7 @@ export function OnePageView(props: OnePageViewProps) {
   // LND-15: the purchase, with the same ID the server sends, so Meta counts it once (LND-16).
   useEffect(() => {
     if (!placed) return;
-    const items = placed.items.flatMap((item) => (item.variantId === null ? [] : [item]));
-    pixelEvent(
-      'track',
-      'Purchase',
-      {
-        content_ids: items.map((item) => item.variantId),
-        content_type: 'product',
-        currency: 'BDT',
-        value: Number(placed.grandTotal),
-        contents: items.map((item) => ({ id: item.variantId, quantity: Number(item.quantity) })),
-      },
-      { eventID: placed.purchaseEventId },
-    );
+    trackPurchase(placed);
   }, [placed]);
 
   if (placed) {
@@ -289,12 +302,14 @@ export function OnePageView(props: OnePageViewProps) {
   const begin = () => {
     if (begun.current) return;
     begun.current = true;
-    pixelEvent('track', 'InitiateCheckout', {
-      content_ids: variant ? [variant.id] : product.variants.map((each) => each.id),
-      content_type: 'product',
-      currency: 'BDT',
-      value: itemTotal,
-    });
+    // MO-1: the lines picked so far, or the variant on show; the server copies it under the same event ID.
+    const shown: MetaItem[] =
+      lines.length > 0
+        ? metaItemsOf(lines)
+        : variant
+          ? [{ id: variant.id, quantity, price: Number(variant.price) }]
+          : [];
+    trackInitiateCheckout(shown, itemTotal);
   };
 
   /** Before a design is chosen, the photos to choose from (PD-4); otherwise whether what is picked can be had. */
@@ -313,15 +328,20 @@ export function OnePageView(props: OnePageViewProps) {
       paying && method !== null ? { method } : undefined,
     );
     if (!order) return;
-    // SFT-07, LND-10: an advance goes straight to the payment page.
-    if (order.payment) window.location.assign(order.payment.paymentUrl);
-    else setPlaced(order);
+    // SFT-07, LND-10: an advance goes straight to the payment page; MO-1: told to the pixel on the shop's next page.
+    if (order.payment) {
+      trackAddPaymentInfo(metaItemsOf(lines), Number(order.grandTotal));
+      window.location.assign(order.payment.paymentUrl);
+    } else setPlaced(order);
   };
 
   const addToCart = () => {
     if (!readyToBuy()) return;
     const cart = browserCart();
-    if (lines.every((line) => cart.add(line))) setToast(true);
+    if (lines.every((line) => cart.add(line))) {
+      setToast(true);
+      trackAddToCart(metaItemsOf(lines));
+    }
   };
 
   const scrollToForm = () => {
@@ -512,7 +532,7 @@ export function OnePageView(props: OnePageViewProps) {
             words={words}
             cardsRef={designs.cardsRef}
             onTap={(card) => {
-              setSelection(designs.tap(card, selection));
+              pick(designs.tap(card, selection));
             }}
           />
           <OptionRows
@@ -521,7 +541,7 @@ export function OnePageView(props: OnePageViewProps) {
             selection={selection}
             words={words}
             onPick={(attributeId, valueId) => {
-              setSelection(choice.pick(selection, attributeId, valueId));
+              pick(choice.pick(selection, attributeId, valueId));
             }}
             sizeChartLink={sizeChartLink}
           />

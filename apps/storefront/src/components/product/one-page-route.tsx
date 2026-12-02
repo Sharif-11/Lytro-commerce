@@ -17,6 +17,7 @@ import { EdgeMark } from '../edge-mark';
 import { ProductCard } from '../product-card';
 import { ShopShell } from '../shop-shell';
 import { OnePageView } from './one-page-view';
+import { viewContentFor } from './view-content-for';
 
 // Slice 12b's read: more from the shop shows up to eight from the product's main category.
 const MORE_FROM_SHOP = 8;
@@ -124,6 +125,12 @@ export function OnePageInShop({
         shareUrl={`${page.shop.publicOrigin}${productPath(product.id)}`}
         ordersPaused={page.info.ordersPaused === true}
       />
+      {viewContentFor(
+        page.info.metaPixelId,
+        product,
+        opening.linkedVariantId,
+        opening.openInBrowser,
+      )}
       {more.length > 0 ? (
         <section className="sec pp-sec">
           <div className="sechead">

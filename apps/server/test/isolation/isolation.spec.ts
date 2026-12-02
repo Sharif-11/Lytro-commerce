@@ -411,6 +411,7 @@ describeIfDatabase('route inventory against the application (SEC-02)', () => {
       'POST /public/pay/:ref/checkout',
       'POST /public/pay/:ref/report',
       'POST /public/pay/:ref/transaction',
+      'POST /public/shop/meta-events',
       'POST /public/shop/opened',
       'POST /public/shop/preview',
       'POST /public/shop/visits',

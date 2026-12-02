@@ -33,6 +33,7 @@ import { OrderLimits } from '../services/order-limits';
 import { PaymentSessions } from '../../payment-sessions/services/payment-sessions';
 import { SamplePreviews } from '../../samples/services/sample-previews';
 import { PublicOrderService } from '../services/public-order.service';
+import { MetaShopEvents } from '../services/meta-shop-events';
 import { API_CLOCK } from '../tokens';
 import { openedPaymentSchema, taxLineSchema } from '../../team/dto/orders.dto';
 import { PublicApi } from './public-shop.controller';
@@ -148,6 +149,7 @@ export class PublicOrdersController {
     @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
     @Inject(SamplePreviews) private readonly samples: SamplePreviews,
     @Inject(OrderPricing) private readonly pricing: OrderPricing,
+    @Inject(MetaShopEvents) private readonly metaEvents: MetaShopEvents,
   ) {}
 
   @TakesOrders()
@@ -196,12 +198,20 @@ export class PublicOrdersController {
     }
     const order =
       set === null ? body : { ...body, items: this.samples.withoutSamples(set, body.items) };
-    const placed = await this.orders.place(shop, order, key, this.clientIp.resolve(request), {
-      scope: { tenantId, caller: apiKeyCaller(key.id) },
-      key: idempotencyKey,
-      path: PLACE_PATH,
-      requestHash: requestHashOf(order),
-    });
+    const placed = await this.orders.place(
+      shop,
+      order,
+      key,
+      this.clientIp.resolve(request),
+      {
+        scope: { tenantId, caller: apiKeyCaller(key.id) },
+        key: idempotencyKey,
+        path: PLACE_PATH,
+        requestHash: requestHashOf(order),
+      },
+      // MO-1: what Meta matches the buyer by, for a shop that tells Meta of its orders.
+      this.metaEvents.shopperOf(request),
+    );
     if (!placed.replayed) return placed.order;
     response.setHeader('Idempotent-Replay', 'true');
     // The first answer, as it was sent; the response schema reads it again on the way out.
