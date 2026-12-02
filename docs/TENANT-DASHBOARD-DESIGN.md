@@ -2039,6 +2039,10 @@ Slices 5.1 to 5.7.
   enter phone number, its too lengthy"; asked about email sign-up, "no" to keeping the step there; "yes" to asking for the
   phone later, optional). This replaces the phone step above (`ob33-phone`, `ob33-code`, `ob33-taken` stay in the prototype
   as history). The sketch is the prototype's `np-*` screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`.
+  The owner approved the sketch on 2026-12-03 ("ok") with three answers: TVR-01 stays, so a shop whose owner has
+  no phone offers cash on delivery only and the checklist row keeps its second line; a number on another account gets
+  only "অন্য নম্বর দিন", with no merge and no switching; and no warning line on Home when nothing can tell the owner
+  of a new order (dropped from the sketch).
   - **Sign-up:** Google, Facebook or email → create shop → password (the Facebook-only note stays, AUTH-27) → what you sell
     → the tour. A phone sign-up is unchanged. `/verify-phone` stays only as an old address and goes on to create shop.
   - **An account that stopped at the phone step before** (verified by a provider, no shop, no phone) goes straight to
@@ -2055,8 +2059,6 @@ Slices 5.1 to 5.7.
   - **SMS settings** (`np-sms`): the "to you" card says the owner has no phone yet, its SMS are off, and "ফোন নম্বর দিন"
     opens the same sheet; tapping one of its switches opens it too. Added (`np-sms-done`), "নতুন অর্ডার" SMS turns on (it
     is on by default since #464) and the others keep their defaults.
-  - **Nothing can tell the owner of a new order** (`np-home-silent`): no phone and notifications on no device. One warning
-    line above Home's checklist, with "ফোন নম্বর দিন"; gone once either is on.
   - **Payments** (TVR-01, unchanged): a shop whose owner has no verified phone offers shoppers no online payment method,
     cash on delivery only, until a phone is added. Payment methods keeps its own banner and sheet (`pm33-nophone`).
   - **Order and account notices** that go by SMS to the owner (new order, trial and PAYG notices, the shop-ready text)
