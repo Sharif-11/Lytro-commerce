@@ -8,7 +8,8 @@ import { initialOf } from '@/lib/initial';
 import { samplePreviewHref } from '@/lib/sample-preview';
 import { WELCOME_LOAD_MS } from '@/lib/welcome';
 import { useShell } from '@/shell/shell-context';
-import { useWelcomeGate, WelcomeBar, WelcomeLine, welcomeGoClass } from './welcome-parts';
+import { useWelcomeGate, welcomeGoClass } from './welcome-gate';
+import { WelcomeBar, WelcomeLine } from './welcome-parts';
 
 /**
  * ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02; the sketch's `oe-first-shop` and `oe-first-shop-2`, PNGs 03a and

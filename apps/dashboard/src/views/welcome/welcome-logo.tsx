@@ -6,7 +6,8 @@ import { Icon } from '@/components/icon';
 import { useErrorText } from '@/hooks/use-error-text';
 import { isImageFile, UploadRefused } from '@/lib/media-upload';
 import { useShell } from '@/shell/shell-context';
-import { useWelcomeGate, WelcomeBar, welcomeGoClass } from './welcome-parts';
+import { useWelcomeGate, welcomeGoClass } from './welcome-gate';
+import { WelcomeBar } from './welcome-parts';
 
 /**
  * ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02: "only logo upload only for now"; the sketch's `oe-first-logo` and
