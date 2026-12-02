@@ -7,8 +7,8 @@ import { z } from 'zod';
 /** How long a hand-off link may wait before Chrome trades it. */
 export const HAND_OFF_TTL_SECONDS = 120;
 
-/** The dashboard's page Chrome opens with the link: it trades the token, never the link's GET. */
-export const HAND_OFF_PATH = '/hand-off';
+/** The dashboard's page Chrome opens with the link (under its reserved /auth): it trades the token by a POST, never a GET. */
+export const HAND_OFF_PATH = '/auth/hand-off';
 
 /**
  * Where Chrome lands once signed in: the tour's install step, or the shop's Home (the install row's own Chrome-এ খুলুন,

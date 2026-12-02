@@ -37,7 +37,6 @@ import { useAddStocks } from '@/api/stock';
 import { quickAdditions, quickTotal } from '@/lib/quick-stock';
 import { BalanceNote } from '@/components/balance-note';
 import { ErrorBanner } from '@/components/error-banner';
-import { OwnShopLinkCard } from '@/components/own-shop-link';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -85,6 +84,7 @@ import { formatTakaExact } from '@lytronix/ui';
 import type { ProductDefaults } from '@/types/attribute';
 import { useBalanceGate } from '@/hooks/use-balance-gate';
 import { allows } from '@/shell/hubs';
+import { useSamplesLeaveOnAdd } from './samples-leave';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import type { ProductDetail } from '@/types/product';
@@ -123,7 +123,6 @@ import { PhotoStrip } from './photo-strip';
 import { useProductMedia } from './product-media';
 import { usePhotoDesigns } from './use-photo-designs';
 import { photosOf, withDesignWord } from '@/lib/photo-designs';
-import { ScreenTutorials } from '@/views/tutorials/tutorial-rows';
 import { StorageFullBanner } from './storage-full-banner';
 import { AddOnsCard } from './addons-card';
 import { MoreSettings } from './more-settings';
@@ -141,7 +140,8 @@ import { VariantsCard, type StockKind } from './variants-card';
  * The product editor (TENANT-DASHBOARD-DESIGN §7.4, the prototype's `product` and Parts 13 and 14's states): Basics,
  * More settings with Duplicate, Archive and Delete, the product link, one Save, and the question before leaving with
  * something unsaved (Slice 11.7a); options and variants (Slice 11.7b). An archived product opens its own page with
- * Restore. `first` is the shop's first landing after it was made (`oe-first`): the shop's link in bold heads it, once.
+ * Restore. `first` is the shop's first landing after it was made (`oe-first`), now the add form as any visit shows it
+ * (ONBOARDING-FLOW-DESIGN §7.9).
  * Onboarding ease (§7.50a, the owner 2026-11-30): add AND edit open the short form; `full` (or পুরো এডিটর) opens today's
  * long editor.
  */
@@ -160,8 +160,9 @@ export function ProductEditor({
   const { slug } = useShell();
   // A new product saved, then "আরেকটা প্রোডাক্ট যোগ করুন" (`pq-saved`): a fresh form, from the top.
   const [round, setRound] = useState(0);
-  // The welcome stays for this visit only: the address drops ?first=1, so Back or a reload doesn't bring it again.
-  const [welcome] = useState(first);
+  // ONBOARDING-FLOW-DESIGN §7.9: the first landing is the add form as any visit shows it; ?first=1 still drops from the
+  // address, so older links keep working. §7.10: opening the add form takes the sample products away.
+  useSamplesLeaveOnAdd(productId === null);
   useEffect(() => {
     if (first) {
       void navigate({
@@ -200,7 +201,6 @@ export function ProductEditor({
     <ProductPage
       key={product.data?.id ?? `new-${String(round)}`}
       product={product.data ?? null}
-      welcome={welcome && round === 0 && productId === null}
       full={full}
       onAnother={() => {
         setRound((current) => current + 1);
@@ -219,12 +219,10 @@ type Stop =
 
 function ProductPage({
   product,
-  welcome,
   full,
   onAnother,
 }: {
   product: ProductDetail | null;
-  welcome: boolean;
   full: boolean;
   onAnother: () => void;
 }): React.JSX.Element {
@@ -1054,20 +1052,15 @@ function ProductPage({
     <ShellPage
       title={title}
       actions={product && !quickAdd ? <StockTag state={product.stockState} /> : undefined}
-      // §7.49: quick add's row for part 3 under the title; on the first landing it comes after the link card instead.
-      tutorials={quickAdd && product === null && !welcome ? TutorialScreen.QuickAdd : undefined}
+      // §7.49: quick add's row for part 3 under the title -- on the first landing too (ONBOARDING-FLOW-DESIGN §7.9, the
+      // owner 2026-12-03: the link card and install row there were redundant after the tour).
+      tutorials={quickAdd && product === null ? TutorialScreen.QuickAdd : undefined}
       banner={
         faults.length > 0
           ? faults.map((each) => <ErrorBanner key={each.part} error={each.error} />)
           : undefined
       }
     >
-      {/* A brand-new shop's first landing (`oe-first`; ONBOARDING-FLOW-DESIGN §7.2): the shop's link in bold, কপি,
-          শপটা দেখুন and the app's install row inside it, right after the title; then the row for part 3 (§7.49a). */}
-      {product === null && welcome ? <OwnShopLinkCard /> : null}
-      {product === null && welcome && quickAdd ? (
-        <ScreenTutorials screen={TutorialScreen.QuickAdd} />
-      ) : null}
       {product === null && !quickAdd ? (
         <KindCard
           value={form.kind}

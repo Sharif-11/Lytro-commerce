@@ -603,7 +603,7 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
   - step 3's bar and the logo step's পরে করব choose the next step by the same rule;
   - the first landing as §7.9 has it (no link card, no install row);
   - the iPhone's one-time K in the home-screen app;
-  - the hand-off page (`/hand-off`), which POSTs the token and then opens the step.
+  - the hand-off page (`/auth/hand-off`, under the dashboard's reserved `auth`), which POSTs the token, then opens the step.
 - **Server:**
   - a hand-off table (token hash, user, shop, expiry, used time, address);
   - the issue route (session, own shop) and the redeem route (public, POST, dashboard origin only);
