@@ -371,7 +371,7 @@ Variants are designs × sizes, all at the post's one price. Colour words are nev
 5. **The console switch starts on "শুধু এই শপগুলো"** (FC-40)? **Owner: "YES."**
 6. **A second Facebook window** for reading posts, if Meta's one window can't grant it (FC-9)? **Owner: "OK."**
 7. **The privacy text** (§8)? **Owner: APPROVED as written** (with লিট্রো and ইমপোর্ট). It becomes a new policy version at build.
-8. **Which Meta app and portfolio** (§9.2)? Still open.
+8. **Which Meta app and portfolio** (§9.2)? **Answered 2026-12-02:** the owner's new app "Lytro", App ID 1697608545401547, in the Lytro business portfolio 30326730933595525. It becomes the ONE Lytro Meta app (no one signs in with Facebook on production yet, so there are no app-scoped ID issues).
 
 **Added by the owner, 2026-12-02 (decided):**
 - **A. The import uses AI**: "import post from facebook must use ai to create products automatically". FC-50 to FC-55; the rules are the pre-filter, the validator and the fallback (§5).
