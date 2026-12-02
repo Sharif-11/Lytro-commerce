@@ -6,6 +6,7 @@ import { loadOnePage, OnePageInShop } from '@/components/product/one-page-route'
 import { productMetadata } from '@/lib/product/product-metadata';
 import { productPath } from '@/lib/design/card-links';
 import { keptQuery, slugOfSegment } from '@/lib/request-path';
+import { nothingToOrder } from '@/lib/product/variant-choice';
 import { loadProduct, loadShopPage } from '@/lib/storefront';
 
 // SFT-04: a product's page in the shop's storefront, at /p/<id> (the owner, 2026-11-25: every link names a product by
@@ -46,6 +47,8 @@ export default withBusyPage(async function ProductPage({ params, searchParams }:
   const read = await loadProduct(link);
   if (read === null || read.kind === 'missing') notFound();
   if (read.kind === 'moved') permanentRedirect(`${productPath(read.id)}${keptQuery(query)}`);
+  // Batch 4: a product with every variant switched off has no page -- its link is gone, never "sold out".
+  if (nothingToOrder(read.product)) notFound();
 
   const data = await loadOnePage(page, read.product, v);
   return (

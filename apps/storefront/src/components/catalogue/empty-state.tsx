@@ -245,14 +245,12 @@ function bareText(shop: PublicShop, words: Words): string {
 }
 
 /**
- * A list page's empty part (em-list-empty, em-category-empty, em-offers-none): "In stock only" emptied it, so say so and
- * lift the filter; the shop has nothing yet, so the home's words and its contacts; or the list's own line, then a few
+ * A list page's empty part (em-list-empty, em-category-empty, em-offers-none): the shop has nothing yet, so the home's words and its contacts; or the list's own line, then a few
  * more of the shop's products.
  */
 export function EmptyList({
   next,
   line,
-  unfiltered,
   shop,
   theme,
   words,
@@ -260,25 +258,13 @@ export function EmptyList({
 }: {
   next: EmptyNext;
   line: EmptyLine;
-  /** This list without its stock filter, for "See them all". */
-  unfiltered: string;
   shop: PublicShop;
   theme: PageTheme | null;
   words: Words;
   now: number;
 }) {
   let body: ReactNode;
-  if (next.kind === 'filtered') {
-    body = (
-      <EmptyBox icon="bag" title={words.t('em_stock_h')}>
-        <div className="sb-em-acts">
-          <a className="sb-em-btn sb-em-out" href={unfiltered}>
-            {words.t('em_stock_all')}
-          </a>
-        </div>
-      </EmptyBox>
-    );
-  } else if (next.kind === 'bare') {
+  if (next.kind === 'bare') {
     body = (
       <EmptyBox icon="bag" title={words.t('em_soon')} text={bareText(shop, words)}>
         <ShopContacts shop={shop} words={words} />

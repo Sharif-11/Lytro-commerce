@@ -82,9 +82,13 @@ describe('the storefront browse rules (Slice 12b)', () => {
     ]);
   });
 
-  it("reads a list's order and stock filter, and writes them back without the default", () => {
-    const params = listParams({ sort: 'price_low', stock: 'in' }, 'featured');
-    expect(params).toEqual({ sort: 'price_low', inStock: true });
+  it("reads a list's order, ignores an old stock filter, and writes them back without the default", () => {
+    // Batch 4 (the owner, 2026-12-02: "no stock info"): `?stock=in` no longer filters.
+    expect(listParams({ sort: 'price_low', stock: 'in' }, 'featured')).toEqual({
+      sort: 'price_low',
+      inStock: false,
+    });
+    const params = { sort: 'price_low', inStock: true } as const;
     expect(listParams({ sort: 'relevance', stock: 'yes' }, 'featured')).toEqual({
       sort: 'featured',
       inStock: false,

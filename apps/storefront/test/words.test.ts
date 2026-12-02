@@ -34,7 +34,6 @@ describe('Words (I18N-01)', () => {
     expect(Object.keys(APP_COPY).filter((key) => key in COPY)).toEqual([
       'deliv_range',
       'off_p',
-      'unavailable_hint',
       'no_delivery_hint',
       'delivers_only',
       'search_ph',

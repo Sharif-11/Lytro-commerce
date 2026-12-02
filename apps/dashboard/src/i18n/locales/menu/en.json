@@ -1359,7 +1359,7 @@
   "ssGrid": "Grid",
   "ssCarousel": "Carousel (swipe)",
   "ssHowMany": "How many",
-  "ssBadgesNote": "Badges set themselves: the discount %, “New” (added in the last 14 days), “Best seller”, and “Only 3 left” when stock is low. Sold-out products leave the row.",
+  "ssBadgesNote": "Badges set themselves: the discount %, “New” (added in the last 14 days) and “Best seller”. Sold-out products leave the row.",
   "ssTitle": "Title",
   "ssTitleOptional": "Title (optional)",
   "ssTitleEmpty": "Left empty, the theme’s title shows.",

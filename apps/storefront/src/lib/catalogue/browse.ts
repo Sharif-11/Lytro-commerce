@@ -105,7 +105,8 @@ export function listParams(
   const sort = query['sort'];
   return {
     sort: LIST_SORTS.find((each) => each === sort) ?? fallback,
-    inStock: query['stock'] === 'in',
+    // Batch 4 (the owner, 2026-12-02: "no stock info"): there is no in-stock filter; an old `?stock=in` is ignored.
+    inStock: false,
   };
 }
 

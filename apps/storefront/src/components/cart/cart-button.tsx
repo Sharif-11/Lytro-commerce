@@ -176,9 +176,26 @@ function CartDrawer({
   const estimate = items === null ? null : answer;
   const areaSet = delivery !== null;
   const cart = checkCart(lines, estimate);
+  // Small-fixes batch 4 (the owner, 2026-12-02: "no stock info"): a line that can no longer be ordered -- switched off or
+  // no longer sold -- leaves the cart quietly; the drawer says only that the cart was updated.
+  const [updated, setUpdated] = useState(false);
+  const dropped = cart.lines
+    .filter((checked) => checked.state === 'out' || checked.state === 'gone')
+    .map((checked) => checked.key);
+  const droppedKeys = dropped.join('|');
+  useEffect(() => {
+    if (droppedKeys === '') return;
+    for (const key of droppedKeys.split('|')) browserCart().remove(key);
+    setUpdated(true);
+  }, [droppedKeys]);
   if (lines.length === 0) {
     return (
       <Sheet title={words.t('cart_title')} words={words} onClose={onClose} drawer>
+        {updated ? (
+          <div className="banner info">
+            <span>{words.t('cart_updated')}</span>
+          </div>
+        ) : null}
         <div
           style={{
             display: 'flex',
@@ -224,9 +241,16 @@ function CartDrawer({
       }
     >
       <div>
-        {cart.lines.map((checked) => (
-          <CartLineRow key={checked.key} checked={checked} words={words} onRemove={onRemove} />
-        ))}
+        {updated || dropped.length > 0 ? (
+          <div className="banner info">
+            <span>{words.t('cart_updated')}</span>
+          </div>
+        ) : null}
+        {cart.lines
+          .filter((checked) => checked.state !== 'out' && checked.state !== 'gone')
+          .map((checked) => (
+            <CartLineRow key={checked.key} checked={checked} words={words} onRemove={onRemove} />
+          ))}
       </div>
       {cart.orderable ? (
         <Summary cart={cart} estimate={estimate} areaSet={areaSet} words={words} onArea={onArea} />
@@ -276,7 +300,8 @@ function CartLineRow({
       {line.name}
     </a>
   );
-  if (state === 'out' || state === 'gone' || state === 'refit') {
+  // A line whose options changed stays, to be put back; one that can no longer be ordered never reaches here (batch 4).
+  if (state === 'refit') {
     return (
       <div className="cl off">
         {thumb}
@@ -287,11 +312,7 @@ function CartLineRow({
               <ChoiceText parts={line.choiceParts} text={line.choice} />
             </div>
           ) : null}
-          <div className="note">
-            {words.t(
-              state === 'out' ? 'line_out' : state === 'gone' ? 'line_gone' : 'e48LineRefit',
-            )}
-          </div>
+          <div className="note">{words.t('e48LineRefit')}</div>
           {remove}
         </div>
       </div>

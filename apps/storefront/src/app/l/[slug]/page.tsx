@@ -13,6 +13,7 @@ import { productMetadata } from '@/lib/product/product-metadata';
 import { landingPath } from '@/lib/design/card-links';
 import { keptQuery, slugOfSegment } from '@/lib/request-path';
 import { shopChatOf } from '@/lib/shop/shop-chat';
+import { nothingToOrder } from '@/lib/product/variant-choice';
 import { loadProduct, loadShopPage, storefrontApi } from '@/lib/storefront';
 
 // LND-01, LND-02 as amended by the owner, 2026-11-24 ("the landing page is product detail page"): every active product's
@@ -52,6 +53,8 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
   const read = await loadProduct(link);
   if (read === null || read.kind === 'missing') notFound();
   if (read.kind === 'moved') permanentRedirect(`${landingPath(read.id)}${keptQuery(query)}`);
+  // Batch 4: a product with every variant switched off has no page -- its link is gone, never "sold out".
+  if (nothingToOrder(read.product)) notFound();
 
   const { product } = read;
   if (page.shop.storefrontEnabled) {

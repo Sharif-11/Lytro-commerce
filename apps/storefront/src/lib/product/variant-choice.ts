@@ -1,4 +1,9 @@
-import type { ProductOption, ProductVariant } from '../api/storefront-api';
+import type { ProductOption, ProductVariant, PublicProduct } from '../api/storefront-api';
+
+/** Batch 4: a product with no variant that can be bought -- every one switched off -- has no page; its link is gone. */
+export function nothingToOrder(product: Pick<PublicProduct, 'variants'>): boolean {
+  return product.variants.every((variant) => !variant.available);
+}
 
 /** The value picked for each variant-defining attribute, by attribute id. */
 export type Selection = Readonly<Record<string, string>>;
@@ -18,14 +23,25 @@ export class VariantChoice {
     }
   }
 
-  /** The picks a page opens with: the linked variant's, else the first one that can be bought, else the first. */
+  /** The picks a page opens with: the linked variant's while it can be bought, else the first one that can, else the
+      first. A variant the seller switched off is never shown (batch 4), so a link to one opens on what can be. */
   initial(linkedVariantId?: string | null): Selection {
     const linked = linkedVariantId
-      ? this.variants.find((variant) => variant.id === linkedVariantId)
+      ? this.variants.find((variant) => variant.id === linkedVariantId && variant.available)
       : undefined;
     const opening =
       linked ?? this.variants.find((variant) => variant.available) ?? this.variants[0];
     return opening ? this.selectionOf(opening) : {};
+  }
+
+  /**
+   * Small-fixes batch 4 (the owner, 2026-12-02: "don't say anything about stock, no stock info"): whether a value is
+   * offered at all -- some variant that can be bought has it. A value none has is not shown, rather than struck through.
+   */
+  offered(valueId: string): boolean {
+    return this.variants.some(
+      (variant) => variant.available && variant.optionIds.includes(valueId),
+    );
   }
 
   /**
@@ -68,9 +84,29 @@ export class VariantChoice {
     );
   }
 
-  /** Picks one value; the other picks stay, so the shopper sees the combination they asked for, even a sold-out one. */
+  /**
+   * Picks one value. The other picks stay when they still name something that can be bought; otherwise they move to the
+   * buyable combination with this value that keeps most of them (batch 4: nothing says a combination is off). A choice
+   * not made yet -- a design before its photo is tapped (PD-4) -- stays unmade.
+   */
   pick(selection: Selection, attributeId: string, valueId: string): Selection {
-    return { ...selection, [attributeId]: valueId };
+    const next: Record<string, string> = { ...selection, [attributeId]: valueId };
+    if (this.canBuyWith(selection, attributeId, valueId)) return next;
+    const others = Object.keys(next).filter((key) => key !== attributeId);
+    let best: ProductVariant | undefined;
+    let kept = -1;
+    for (const variant of this.variants) {
+      if (!variant.available || !variant.optionIds.includes(valueId)) continue;
+      const same = others.filter((key) => variant.optionIds.includes(next[key] ?? '')).length;
+      if (same > kept) {
+        best = variant;
+        kept = same;
+      }
+    }
+    if (!best) return next;
+    const moved = this.selectionOf(best);
+    for (const key of others) next[key] = moved[key] ?? next[key] ?? '';
+    return next;
   }
 
   private selectionOf(variant: ProductVariant): Selection {

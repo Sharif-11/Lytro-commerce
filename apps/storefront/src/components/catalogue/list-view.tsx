@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ListTheme } from '@/lib/design/list-theme';
 import { type ProductPage, type ProductQuery, productQueryString } from '@/lib/api/storefront-api';
-import { type ListParams, type ListSort, listHref } from '@/lib/catalogue/browse';
+import { type ListParams, type ListSort } from '@/lib/catalogue/browse';
 import type { Words } from '@/lib/i18n/words';
-import { Icon } from '../icon';
 import { ProductList, SortChip } from './product-list';
 
 /** STOREFRONT-DESIGN §3: a category's or New arrivals' page body as the prototype's categoryPage draws it -- the
@@ -53,15 +52,6 @@ export function ListView({
         }}
       >
         {heading}
-        {none && !params.inStock ? null : (
-          <a
-            className={params.inStock ? 'chip on' : 'chip'}
-            href={listHref(path, { ...params, inStock: !params.inStock }, fallback)}
-          >
-            <Icon name="check" />
-            {words.t('instock_only')}
-          </a>
-        )}
       </div>
       {none ? null : chips}
       {sortable && !none ? (

@@ -2,6 +2,7 @@
 
 import { discountPercent } from '@lytronix/validators/common';
 import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DeliveryEstimate,
@@ -24,7 +25,7 @@ import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
 import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
 import { lineImageOf, withDesign } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
-import { type Selection, VariantChoice } from '@/lib/product/variant-choice';
+import { nothingToOrder, type Selection, VariantChoice } from '@/lib/product/variant-choice';
 import type { ShopChat } from '@/lib/shop/shop-chat';
 import {
   type MetaItem,
@@ -176,11 +177,15 @@ export function OnePageView(props: OnePageViewProps) {
   );
   const placing = useOrderPlacing({ initialDelivery: props.delivery, source: props.source });
   const { fields, problems, notice } = placing;
+  const router = useRouter();
+  // Batch 4: an item switched off as the order was placed -- the page reads the product again, so it is gone from it.
+  useEffect(() => {
+    if (notice?.kind === 'sold_out') router.refresh();
+  }, [notice, router]);
   const picks = usePicks(product);
 
   const variant = choice.variantFor(selection);
-  const soldOut = product.variants.every((each) => !each.available) || !picks.canBeMade;
-  const unavailable = !soldOut && !designs.needed && (variant === null || !variant.available);
+  const soldOut = nothingToOrder(product) || !picks.canBeMade;
   // "Add another": a product with choices to make and nothing more asked of each one (no combo, add-ons or questions).
   const severalLines =
     !soldOut &&
@@ -387,12 +392,12 @@ export function OnePageView(props: OnePageViewProps) {
       </>
     );
   } else if (notice?.kind === 'sold_out') {
+    // Batch 4 (the owner: "no stock info"): what was switched off as the order was placed is gone from the page once
+    // it is read again; the shopper is told only that it changed.
     banner = (
-      <NoticeBanner
-        tone="bad"
-        title={words.t('short_t', { p: product.name })}
-        text={words.t('e48ShortP')}
-      />
+      <div className="banner info">
+        <span>{words.t('pp_updated')}</span>
+      </div>
     );
   } else if (notice?.kind === 'advance') {
     banner = (
@@ -504,13 +509,7 @@ export function OnePageView(props: OnePageViewProps) {
               )
             ) : null}
             <h1 className="pt">{product.name}</h1>
-            <PriceRow
-              product={product}
-              variant={variant}
-              soldOut={soldOut}
-              words={words}
-              takaSaving
-            />
+            <PriceRow product={product} variant={variant} words={words} takaSaving />
             <PayDeliveryChips product={product} zones={props.zones} words={words} />
           </div>
           {answer.busy ? (
@@ -545,16 +544,6 @@ export function OnePageView(props: OnePageViewProps) {
             }}
             sizeChartLink={sizeChartLink}
           />
-          {unavailable ? (
-            <div className="banner warn">
-              <Icon name="warn" />
-              <span>
-                <b>{words.t('unavailable')}</b>
-                <br />
-                {words.t('unavailable_hint')}
-              </span>
-            </div>
-          ) : null}
           <ComboInside product={product} picks={picks} words={words} />
           {product.deliveryZoneIds.length > 0 ? (
             <LimitedLine product={product} zones={props.zones} words={words} />
@@ -580,7 +569,6 @@ export function OnePageView(props: OnePageViewProps) {
               product={product}
               choice={choice}
               extra={extra}
-              line={more.find((each) => each.extra.key === extra.key)?.line ?? null}
               words={words}
               onChange={(next) => {
                 setExtras((all) => all.map((each) => (each.key === next.key ? next : each)));
@@ -899,7 +887,6 @@ function ExtraLineBox({
   product,
   choice,
   extra,
-  line,
   words,
   onChange,
   onRemove,
@@ -907,13 +894,11 @@ function ExtraLineBox({
   product: PublicProduct;
   choice: VariantChoice;
   extra: ExtraLine;
-  line: CartLine | null;
   words: Words;
   onChange: (next: ExtraLine) => void;
   onRemove: () => void;
 }) {
   const designs = useDesignChoice(product, extra.selection);
-  const picked = choice.variantFor(extra.selection);
   return (
     <div className="pp-line2">
       <div className="pp-line2-hd">
@@ -944,12 +929,6 @@ function ExtraLineBox({
         }}
         sizeChartLink={null}
       />
-      {!designs.needed && line === null && picked !== null ? (
-        <div className="banner warn">
-          <Icon name="warn" />
-          <span>{words.t('unavailable_hint')}</span>
-        </div>
-      ) : null}
       <Quantity
         value={extra.quantity}
         unit={product.stockUnit}

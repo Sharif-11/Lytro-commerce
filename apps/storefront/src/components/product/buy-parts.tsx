@@ -5,7 +5,6 @@ import {
   AttributeDataType,
   ItemCondition,
   PaymentPolicy,
-  StockState,
   StockUnit,
   type UnitKind,
 } from '@lytronix/validators/enums';
@@ -32,13 +31,11 @@ import { Icon } from '../icon';
 export function PriceRow({
   product,
   variant,
-  soldOut,
   words,
   takaSaving = false,
 }: {
   product: PublicProduct;
   variant: ProductVariant | null;
-  soldOut: boolean;
   words: Words;
   /** The one product page: the saving in taka ("৳200 সাশ্রয়"), its percent being on the photo already. */
   takaSaving?: boolean;
@@ -77,10 +74,6 @@ export function PriceRow({
           <span className="st ok plain">{words.t('save', { n: plainNumber(saving) })}</span>
         </>
       ) : null}
-      <StockChip
-        state={soldOut ? StockState.Out : (variant?.stockState ?? product.stockState)}
-        words={words}
-      />
       {product.condition === ItemCondition.Used ? (
         <span className="st info plain">{words.t('cond_used')}</span>
       ) : product.condition === ItemCondition.Refurbished ? (
@@ -88,14 +81,6 @@ export function PriceRow({
       ) : null}
     </div>
   );
-}
-
-export function StockChip({ state, words }: { state: StockState; words: Words }) {
-  // ORDERS-BEYOND-STOCK OB-2, OB-18: a shopper sees no stock wording on what is out -- it orders like anything else, and
-  // the seller adds stock or says no. "In stock" stays where it is true (question 5).
-  if (state === StockState.Out) return null;
-  if (state === StockState.Low) return <span className="st low">{words.t('low')}</span>;
-  return <span className="st ok">{words.t('in_stock')}</span>;
 }
 
 /** UOM-02: a measured value as it reads ("500 g", "1.5 kg"); a count, or any other value, as written. */
@@ -123,8 +108,8 @@ function swatchStyle(value: OptionValue) {
 /**
  * ATR-19, ATR-20 (PD-4, PD-17, `product-photos`): the product's design photos as cards, in the gallery's order, with no
  * name or number. A tap chooses that photo's design: the card is ringed and ticked, the design's other photos lightly
- * ringed. A design that can't be bought is greyed with "শেষ" and can't be chosen. `nudge` shakes them once, when the
- * shopper tried to buy before choosing.
+ * ringed. A design the seller switched off isn't shown at all (batch 4, the owner: "no stock info"). `nudge` shakes
+ * them once, when the shopper tried to buy before choosing.
  */
 export function PhotoCards({
   product,
@@ -146,20 +131,20 @@ export function PhotoCards({
   onTap: (card: PhotoCard) => void;
   cardsRef?: Ref<HTMLDivElement>;
 }) {
-  if (cards.length === 0) return null;
+  const offered = cards.filter((card) => !designSoldOut(product, card.designId));
+  if (offered.length === 0) return null;
   // The photo ringed and ticked: the one tapped, else (a shared link's design) its cover.
   const shown =
-    cards.find((card) => card.designId === designId && card.at === tapped) ??
-    cards.find((card) => card.designId === designId);
+    offered.find((card) => card.designId === designId && card.at === tapped) ??
+    offered.find((card) => card.designId === designId);
   return (
     <div className="opt" ref={cardsRef}>
       <div
-        className={`pcards${cards.length > 5 ? ' many' : ''}${nudge ? ' nudge' : ''}`}
+        className={`pcards${offered.length > 5 ? ' many' : ''}${nudge ? ' nudge' : ''}`}
         role="radiogroup"
         aria-label={product.name}
       >
-        {cards.map((card) => {
-          const off = designSoldOut(product, card.designId);
+        {offered.map((card) => {
           const on = card === shown;
           const same = !on && designId !== undefined && card.designId === designId;
           return (
@@ -169,8 +154,7 @@ export function PhotoCards({
               role="radio"
               aria-checked={on}
               aria-label={words.t('pd_photo', { n: card.at + 1 })}
-              className={`pcard${on ? ' on' : ''}${same ? ' same' : ''}${off ? ' off' : ''}`}
-              disabled={off}
+              className={`pcard${on ? ' on' : ''}${same ? ' same' : ''}`}
               onClick={() => {
                 onTap(card);
               }}
@@ -179,7 +163,6 @@ export function PhotoCards({
               <span className="tk">
                 <Icon name="check" />
               </span>
-              {off ? <b>{words.t('out')}</b> : null}
             </button>
           );
         })}
@@ -188,9 +171,10 @@ export function PhotoCards({
   );
 }
 
-/** ATR-04, ATR-07, ATR-18: one row per variant-defining attribute; a value that names nothing buyable with the other
-    picks is struck through, but can still be picked, so the shopper sees why. The size chart's link sits on the first
-    row, as drawn. The designs option is chosen by its photos instead (PD-4), so it has no row. */
+/** ATR-04, ATR-07, ATR-18: one row per variant-defining attribute, showing only the values some buyable variant has
+    (batch 4: a switched-off value isn't shown, nothing is struck through); picking one moves the other picks to what
+    can be bought with it. The size chart's link sits on the first row, as drawn. The designs option is chosen by its
+    photos instead (PD-4), so it has no row. */
 export function OptionRows({
   product,
   choice,
@@ -232,27 +216,28 @@ export function OptionRows({
               {row === 0 ? sizeChartLink : null}
             </div>
             <div className="vals" role="group" aria-label={option.name}>
-              {option.values.map((value) => {
-                const text = optionText(option, value.value, words);
-                const on = value.id === pickedId;
-                const off = !choice.canBuyWith(selection, option.attributeId, value.id);
-                const className = `${swatches ? 'swb' : 'vb'}${on ? ' on' : ''}${off ? ' off' : ''}`;
-                return (
-                  <button
-                    key={value.id}
-                    type="button"
-                    className={className}
-                    aria-pressed={on}
-                    aria-label={swatches ? text : undefined}
-                    title={swatches ? text : undefined}
-                    onClick={() => {
-                      onPick(option.attributeId, value.id);
-                    }}
-                  >
-                    {swatches ? <i style={swatchStyle(value)} /> : text}
-                  </button>
-                );
-              })}
+              {option.values
+                .filter((value) => choice.offered(value.id))
+                .map((value) => {
+                  const text = optionText(option, value.value, words);
+                  const on = value.id === pickedId;
+                  const className = `${swatches ? 'swb' : 'vb'}${on ? ' on' : ''}`;
+                  return (
+                    <button
+                      key={value.id}
+                      type="button"
+                      className={className}
+                      aria-pressed={on}
+                      aria-label={swatches ? text : undefined}
+                      title={swatches ? text : undefined}
+                      onClick={() => {
+                        onPick(option.attributeId, value.id);
+                      }}
+                    >
+                      {swatches ? <i style={swatchStyle(value)} /> : text}
+                    </button>
+                  );
+                })}
             </div>
           </div>
         );
