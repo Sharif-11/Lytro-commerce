@@ -146,4 +146,80 @@ describe("the storefront's service worker (CCH-10, Slice 12c)", () => {
     // The offline page keeps the files it names, read by a regex that must survive the template string.
     expect(source).toContain(String.raw`html.match(/\/_next\/static\/[^"'\s)]+/g)`);
   });
+
+  // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview answer (its sample products) is kept by no cache, the worker's
+  // included; the same page without the mark is kept for when the phone is offline.
+  it("never keeps a seller's preview answer, page or photo", async () => {
+    const kept = new Map<string, Map<string, Response>>();
+    const store = (name: string) => {
+      const held = kept.get(name) ?? new Map<string, Response>();
+      kept.set(name, held);
+      return held;
+    };
+    const urlOf = (request: { url: string } | string) =>
+      typeof request === 'string' ? request : request.url;
+    const caches = {
+      open: (name: string) =>
+        Promise.resolve({
+          put: (request: { url: string }, response: Response) => {
+            store(name).set(urlOf(request), response);
+            return Promise.resolve();
+          },
+          delete: (request: { url: string }) => Promise.resolve(store(name).delete(urlOf(request))),
+          keys: () => Promise.resolve([...store(name).keys()].map((url) => ({ url }))),
+        }),
+      match: (request: { url: string }, options: { cacheName: string }) =>
+        Promise.resolve(store(options.cacheName).get(urlOf(request))),
+      keys: () => Promise.resolve([...kept.keys()]),
+    };
+    const listeners: Record<string, (event: unknown) => void> = {};
+    const answers: Record<string, Response> = {};
+    const context = {
+      self: {
+        location: { origin: 'https://megh.lytro.app' },
+        addEventListener: (type: string, listener: (event: unknown) => void) => {
+          listeners[type] = listener;
+        },
+      },
+      caches,
+      fetch: (request: { url: string }) => {
+        const answer = answers[urlOf(request)];
+        return answer ? Promise.resolve(answer) : Promise.reject(new Error('offline'));
+      },
+      URL,
+      Response,
+    };
+    new Script(serviceWorkerSource('build-42')).runInNewContext(context);
+    const visit = async (url: string, headers: Record<string, string>, destination = '') => {
+      const body = new Response('<html></html>', { status: 200, headers });
+      Object.defineProperty(body, 'type', { value: 'basic' });
+      answers[url] = body;
+      let answered: Promise<unknown> = Promise.resolve();
+      listeners['fetch']?.({
+        request: {
+          method: 'GET',
+          url,
+          mode: destination === '' ? 'navigate' : 'no-cors',
+          destination,
+          headers: new Headers(),
+        },
+        respondWith: (promise: Promise<unknown>) => {
+          answered = promise;
+        },
+      });
+      await answered;
+    };
+    await visit('https://megh.lytro.app/', { 'x-lytro-preview': '1' });
+    await visit(
+      'https://megh.lytro.app/samples/clothing/01.jpg',
+      { 'x-lytro-preview': '1' },
+      'image',
+    );
+    expect(kept.get('pages')?.size ?? 0).toBe(0);
+    expect(kept.get('photos')?.size ?? 0).toBe(0);
+    await visit('https://megh.lytro.app/new', {});
+    await visit('https://megh.lytro.app/logo.png', {}, 'image');
+    expect([...(kept.get('pages')?.keys() ?? [])]).toEqual(['https://megh.lytro.app/new']);
+    expect([...(kept.get('photos')?.keys() ?? [])]).toEqual(['https://megh.lytro.app/logo.png']);
+  });
 });

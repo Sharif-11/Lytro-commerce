@@ -15,7 +15,7 @@ export type DnsAnswer = 'found' | 'missing' | 'unknown';
 
 /** One record the seller adds where they bought the domain, named the way the domain's seller asks for it. */
 export interface DomainRecordView {
-  type: 'A' | 'CNAME' | 'TXT';
+  type: 'A' | 'TXT';
   name: string;
   value: string;
 }

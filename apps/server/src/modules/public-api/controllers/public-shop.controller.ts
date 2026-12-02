@@ -11,11 +11,14 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
 import {
+  type MetaBrowserEventInput,
+  metaBrowserEventSchema,
   publicShopQuerySchema,
+  SAMPLE_PREVIEW_HEADER,
   visitBeaconSchema,
   type VisitBeaconInput,
 } from '@lytronix/validators';
@@ -25,7 +28,7 @@ import { VisitCounter, type VisitAnswer } from '../../visits/services/visit-coun
 import { liveBrandSchema } from '../../../common/dto/brand.dto';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 import { publicStorefrontSchema } from '../../../common/dto/storefront.dto';
-import type { HttpResponse } from '../../../common/http';
+import { headerValue, type HttpResponse } from '../../../common/http';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { PublicApiRoute, ServedWhilePaused } from '../../../common/decorators/public-api';
 import { contactHidden, storefrontPaused } from '../../fair-use/services/fair-use-rules';
@@ -41,7 +44,11 @@ import { OkDto } from '../../../common/dto/ok.dto';
 import type { CreatedShopPublicFlags } from '../ports/created-shop-flags';
 import { CREATED_SHOP_PUBLIC_FLAGS } from '../tokens';
 import { AdTrackingService } from '../services/ad-tracking.service';
+import { MetaShopEvents } from '../services/meta-shop-events';
 import type { PublicShopView } from '../types/public-api';
+
+/** MO-1: a shopper's browser event, copied to the shop's Meta pixel. */
+class MetaBrowserEventDto extends createZodDto(metaBrowserEventSchema) {}
 
 /** API-05, API-14: a public API route: on the API host at /v1/..., behind a public key and its limits. */
 export const PublicApi = (): ClassDecorator & MethodDecorator =>
@@ -117,6 +124,7 @@ export class PublicShopController {
     @Inject(StorefrontDesignService) private readonly designs: StorefrontDesignService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
+    @Inject(MetaShopEvents) private readonly metaEvents: MetaShopEvents,
     @Inject(VisitCounter) private readonly visits: VisitCounter,
     @Inject(StorefrontShopper) private readonly shoppers: StorefrontShopper,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
@@ -148,8 +156,8 @@ export class PublicShopController {
     const delivery = await this.zones.settings(tenantId);
     const fairUseOn = await this.fairUse.isOn();
     const figures = await this.designs.figures(tenantId);
-    // PYG-29 (PF-15, PF-40, PFQ-4): a pay-as-you-go storefront shows no direct contact -- its address and Facebook page
-    // stay -- so the shop can't be used as a catalogue only.
+    // PYG-29 (PF-15, PF-40, PFQ-4): a pay-as-you-go storefront shows no phone or email -- its address, Facebook page,
+    // WhatsApp and Messenger stay (amended 2026-12-02) -- so the shop can't be used as a catalogue only.
     const hidden = contactHidden(fairUseOn, shop.row.state);
     const created = await this.createdShops.flags(tenantId);
     return {
@@ -171,8 +179,10 @@ export class PublicShopController {
         phone: hidden ? null : (contact?.contactPhone ?? null),
         email: hidden ? null : (contact?.contactEmail ?? null),
         address: contact?.businessAddress ?? null,
-        whatsapp: hidden ? null : (contact?.whatsapp ?? null),
-        messenger: hidden ? null : (contact?.messenger ?? null),
+        // Small-fixes batch 4 (the owner, 2026-12-02: "no restriction, its free for everyone"): WhatsApp and Messenger
+        // always show, pay-as-you-go included; the phone and email keep PF-15.
+        whatsapp: contact?.whatsapp ?? null,
+        messenger: contact?.messenger ?? null,
         facebookPage: contact?.facebookPage ?? null,
       },
       deliveryZones: delivery.zones.map((zone) => ({
@@ -184,6 +194,31 @@ export class PublicShopController {
       })),
       extraDeliveryChargePerKg: delivery.extraDeliveryChargePerKg,
     };
+  }
+
+  @Post('meta-events')
+  @HttpCode(200)
+  @ResponseMessage('Success')
+  @ApiOperation({
+    summary:
+      "A shopper's AddToCart or InitiateCheckout, copied to the shop's own Meta pixel through its Conversions API under the browser's event ID, so Meta counts it once and still hears it when the Pixel is blocked; nothing for a shop that doesn't send server events, or one whose orders are paused (MO-1)",
+  })
+  @ApiBody({ type: MetaBrowserEventDto })
+  @ZodResponse({ type: OkDto })
+  async metaEvent(
+    @Body(new ZodValidationPipe(MetaBrowserEventDto.schema)) body: MetaBrowserEventInput,
+    @Req() request: PublicApiRequest,
+  ): Promise<{ ok: true }> {
+    const shop = request.apiShop;
+    if (!shop) throw new Error('the public key guard names the shop');
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview tells Meta nothing, whatever it holds (the storefront sends
+    // none from it; this holds whatever the caller). OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop that takes no order has
+    // no cart to tell of.
+    if (headerValue(request.headers[SAMPLE_PREVIEW_HEADER]) !== undefined) return { ok: true };
+    if (!(await this.createdShops.flags(shop.row.id)).ordersPaused) {
+      await this.metaEvents.copy(shop.row.id, body, this.metaEvents.shopperOf(request));
+    }
+    return { ok: true };
   }
 
   @Post('visits')

@@ -5,6 +5,7 @@ import {
   NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   type PlanLimits,
+  SampleProductsState,
   TenantState,
 } from '@lytronix/validators';
 import { tenantState } from '../enums';
@@ -36,9 +37,9 @@ export const tenants = control.table(
     id: uuid('id').primaryKey().defaultRandom(),
     // TEN-15: one live tenant per owner identity -- unique among tenants not yet deleted (the partial index
     // below), so an owner whose shop was deleted can open a new one on the same identity (LIF-21).
-    ownerIdentityId: uuid('owner_identity_id')
-      .notNull()
-      .references(() => subscriberIdentities.id),
+    // OPERATOR-CREATED-SHOPS-PLAN CS-13 (the owner, 2026-12-02): null only for a shop Lytro created without its
+    // seller's phone, until the hand-over gives it one; every other shop has its owner's identity from the start.
+    ownerIdentityId: uuid('owner_identity_id').references(() => subscriberIdentities.id),
     subscriberId: uuid('subscriber_id')
       .notNull()
       .references(() => subscribers.id),
@@ -118,6 +119,10 @@ export const tenants = control.table(
     // PYG-25 (PAYG-FAIR-USE-PLAN PF-13): when the shop first paid a plan or topped up the activation amount. With fair
     // use on, a pay-as-you-go shop without it has its storefront, landing pages and public key paused.
     storefrontActivatedAt: timestamp('storefront_activated_at', { withTimezone: true }),
+    // ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): the sample products in its seller's preview -- shown from the
+    // day a new shop is made until the seller removes them, then removed for good. Null for a shop made before they
+    // shipped, which never gets them.
+    sampleProducts: text('sample_products').$type<SampleProductsState>(),
     // PYG-26 (PF-14, PF-36): the most a pay-as-you-go shop's own website is charged for API requests in a cycle.
     apiMonthlyCap: numeric('api_monthly_cap', { precision: 12, scale: 2 })
       .notNull()
@@ -152,6 +157,14 @@ export const tenants = control.table(
     index('tenants_subscriber_idx').on(t.subscriberId),
     index('tenants_state_idx').on(t.state),
     index('tenants_cell_idx').on(t.cellId),
+    check(
+      'tenants_sample_products_check',
+      sql`${t.sampleProducts} in (${sql.raw(
+        Object.values(SampleProductsState)
+          .map((s) => `'${s}'`)
+          .join(','),
+      )})`,
+    ),
     check(
       'tenants_kyc_status_check',
       sql`${t.kycStatus} in (${sql.raw(

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/home';
 import { useMe } from '@/api/me';
@@ -8,6 +8,7 @@ import { ErrorBanner } from '@/components/error-banner';
 import { OnboardingFrame, StepLinks } from '@/components/onboarding/frame';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chips';
+import { takesWelcome } from '@/lib/welcome';
 
 /**
  * Step 4 (AUTH-28, PST-01; the prototype's `ux-setup`, Fixes · UI/UX batch 2, item 1.6): one question -- what the shop
@@ -20,6 +21,7 @@ import { Chip } from '@/components/ui/chips';
 export function SetUp(): React.JSX.Element {
   const { t, i18n } = useTranslation('onboarding');
   const navigate = useNavigate();
+  const router = useRouter();
   const me = useMe();
   const presets = usePresets();
   const setBusinessType = useSetBusinessType();
@@ -30,15 +32,24 @@ export function SetUp(): React.JSX.Element {
 
   async function finish(): Promise<void> {
     // The person read before the shop was made has no shop yet: asked again, so a quick tap never lands on /shops.
-    const slug = me.data?.tenant?.slug ?? (await me.refetch()).data?.tenant?.slug;
-    if (!slug) {
+    const person = me.data?.tenant ? me.data : (await me.refetch()).data;
+    const tenant = person?.tenant;
+    if (!person || !tenant) {
       void navigate({ to: '/shops' });
       return;
     }
+    const slug = tenant.slug;
     // Not read yet (Skip pressed at once): asked now, so a shop with products never lands on quick add.
     const view = home.isSuccess ? home.data : (await home.refetch()).data;
     if ((view?.products?.total ?? 0) > 0) {
       void navigate({ to: '/$shop', params: { shop: slug } });
+    } else if (takesWelcome(person.isOwner, tenant)) {
+      // ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02): shop first. Home goes under the tour in the history, so Back
+      // from its first step leaves for Home, never this step again.
+      router.history.replace(`/${slug}`);
+      // The router's history joins a replace and a push made together into one push: the replace is sent first.
+      router.history.flush();
+      void navigate({ to: '/$shop/welcome', params: { shop: slug } });
     } else {
       void navigate({ to: '/$shop/products/new', params: { shop: slug }, search: { first: 1 } });
     }

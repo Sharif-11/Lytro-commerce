@@ -22,6 +22,8 @@ function stockPageOf(product: ProductDetail, stock: ProductStock): StockPageProd
     name: product.name,
     active: product.active,
     batchTracked: product.batchTracked,
+    // The product screen turns a count on with its own save.
+    batchesOnCount: false,
     serialTracked: product.serialTracked,
     serialFormat: product.serialFormat,
     splits: product.variantAttributes,

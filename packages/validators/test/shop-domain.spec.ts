@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  domainRecordName,
-  domainTwinOf,
-  domainTxtValue,
-  domainUsesCname,
-  normalizeDomain,
-} from '../src';
+import { domainRecordName, domainTwinOf, domainTxtValue, normalizeDomain } from '../src';
 
 // TEN-09, TEN-11 (Slice 13): what a seller types becomes one hostname, and the records its page shows are named the way
 // a domain seller asks for them.
@@ -47,12 +41,6 @@ describe('the twin and the records', () => {
     expect(domainTwinOf('megh.com')).toBe('www.megh.com');
     expect(domainTwinOf('www.megh.com')).toBe('megh.com');
     expect(domainTwinOf('megh.com.bd')).toBe('www.megh.com.bd');
-  });
-
-  it('shows the CNAME for a www name only', () => {
-    expect(domainUsesCname('www.megh.com')).toBe(true);
-    expect(domainUsesCname('megh.com')).toBe(false);
-    expect(domainUsesCname('shop.megh.com')).toBe(false);
   });
 
   it('names each record relative to the domain bought', () => {

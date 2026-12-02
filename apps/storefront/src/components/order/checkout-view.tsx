@@ -1,6 +1,12 @@
 'use client';
 
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MetaItem,
+  trackAddPaymentInfo,
+  trackInitiateCheckout,
+  trackPurchase,
+} from '@/lib/meta/shop-events';
 import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
 import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
 import {
@@ -51,12 +57,6 @@ export interface CheckoutViewProps {
 
 /** How long Place order waits while orders can't be saved: the server's own retry hint (SAVING_RETRY_AFTER_SECONDS). */
 const ORDERS_PAUSED_WAIT_MS = 30_000;
-
-/** The note an item left out of the total carries. */
-function offNote(line: CheckedLine, words: Words): string {
-  if (line.state === 'gone') return words.t('line_gone');
-  return words.t(line.state === 'refit' ? 'e48LineRefit' : 'line_out');
-}
 
 /** A line's options, each named in bold (the owner, 2026-11-27), and its quantity with its unit. */
 function lineDetail(line: CartLine, words: Words): ReactNode {
@@ -142,7 +142,23 @@ export function CheckoutView(props: CheckoutViewProps) {
   }, [cart.lines, canPayFirst]);
 
   const heldLines = all.flatMap((line) => held.get(lineKey(line)) ?? []);
-  const offLines = [...cart.lines.filter(isOffLine), ...refusedLines];
+  // Small-fixes batch 4 (the owner, 2026-12-02: "no stock info"): what can no longer be ordered -- switched off, no longer
+  // sold, or refused as the order was placed -- leaves the cart quietly, and the page says only that the cart changed.
+  // A line whose options changed stays, to be put back.
+  const [updated, setUpdated] = useState(false);
+  const droppedKeys = [
+    ...cart.lines.filter((line) => line.state === 'out' || line.state === 'gone'),
+    ...refusedLines,
+  ]
+    .map((line) => line.key)
+    .join('|');
+  useEffect(() => {
+    if (droppedKeys === '') return;
+    for (const key of droppedKeys.split('|')) browserCart().remove(key);
+    setRefused(new Set());
+    setUpdated(true);
+  }, [droppedKeys]);
+  const offLines = cart.lines.filter(isOffLine).filter((line) => line.state === 'refit');
   const counted = cart.lines.filter(
     (line) => line.total !== null && (canPayFirst || !paysFirst(line)),
   );
@@ -175,6 +191,19 @@ export function CheckoutView(props: CheckoutViewProps) {
     form.setNotice(null);
   };
 
+  // MO-1: the checkout opened with something in it, told to the shop's pixel once.
+  const metaItems: MetaItem[] = counted.map((line) => ({
+    id: line.line.variantId,
+    quantity: line.line.quantity,
+    price: Number(line.line.price),
+  }));
+  const begun = useRef(false);
+  useEffect(() => {
+    if (begun.current || metaItems.length === 0) return;
+    begun.current = true;
+    trackInitiateCheckout(metaItems);
+  }, [metaItems]);
+
   const place = async () => {
     const placed = await form.place(
       counted.map((line) => orderItemOf(line.line)),
@@ -182,6 +211,9 @@ export function CheckoutView(props: CheckoutViewProps) {
     );
     if (placed) {
       browserCart().clear();
+      // MO-1: told to the shop's pixel on the next page -- the order's own, or the shop's after paying.
+      if (placed.payment) trackAddPaymentInfo(metaItems, Number(placed.grandTotal));
+      else trackPurchase(placed, true);
       // SFT-07: an advance goes straight to the payment page.
       window.location.assign(placed.payment?.paymentUrl ?? `/order/${placed.trackingId}`);
     }
@@ -268,23 +300,17 @@ export function CheckoutView(props: CheckoutViewProps) {
         </div>
       </>
     );
-  } else if (notice?.kind === 'sold_out') {
+  } else if (updated || notice?.kind === 'sold_out') {
     banner = (
-      <NoticeBanner
-        tone="bad"
-        title={firstOff ? words.t('short_t', { p: firstOff.line.name }) : words.t('short_any')}
-        text={words.t('e48ShortP')}
-      />
+      <div className="banner info">
+        <span>{words.t('co_updated')}</span>
+      </div>
     );
   } else if (firstOff) {
-    const named = { p: firstOff.line.name };
     banner = (
       <NoticeBanner
         tone="bad"
-        title={words.t(
-          firstOff.state === 'gone' ? 'gone_t' : firstOff.state === 'refit' ? 'refit_t' : 'out_t',
-          named,
-        )}
+        title={words.t('refit_t', { p: firstOff.line.name })}
         text={words.t('e48OutP')}
       />
     );
@@ -491,7 +517,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                 name={checked.line.name}
                 image={checked.line.image}
                 detail={lineDetail(checked.line, words)}
-                note={offNote(checked, words)}
+                note={words.t('e48LineRefit')}
                 words={words}
                 onRemove={() => {
                   remove(checked.key);

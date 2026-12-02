@@ -1,4 +1,4 @@
-import { domainTwinOf, domainUsesCname, normalizeDomain } from '@lytronix/validators';
+import { domainRecordName, domainTwinOf, normalizeDomain } from '@lytronix/validators';
 import type { DomainRecord, DomainView, ShopDomain } from '../../src/types/domain';
 
 // The shop's own domain as the server answers it (GET /domain, TEN-09 to TEN-14), and the page's writes, kept so a read
@@ -6,7 +6,6 @@ import type { DomainRecord, DomainView, ShopDomain } from '../../src/types/domai
 // drawing's rahim.com); a check finds the records once `findsRecords` is set.
 
 const OURS = '203.0.113.10';
-const SHOP_HOST = 'megh.lytro.app';
 const TAKEN = 'rahim.com';
 
 export interface DomainFixture extends DomainView {
@@ -14,19 +13,16 @@ export interface DomainFixture extends DomainView {
   findsRecords?: boolean;
 }
 
-/** The records a page asks for: a www name's CNAME, else the A and TXT records; the twin's apart. */
+/** The records a page asks for (batch 4, option B): the A and TXT records for any name, www too; the twin's A apart. */
 function recordsOf(host: string): DomainRecord[] {
-  if (domainUsesCname(host)) return [{ type: 'CNAME', name: 'www', value: SHOP_HOST }];
   return [
-    { type: 'A', name: '@', value: OURS },
-    { type: 'TXT', name: '_lytro', value: 'lytro=megh' },
+    { type: 'A', name: domainRecordName(host), value: OURS },
+    { type: 'TXT', name: domainRecordName(`_lytro.${host}`), value: 'lytro=megh' },
   ];
 }
 
 function twinRecordsOf(twin: string): DomainRecord[] {
-  return domainUsesCname(twin)
-    ? [{ type: 'CNAME', name: 'www', value: SHOP_HOST }]
-    : [{ type: 'A', name: '@', value: OURS }];
+  return [{ type: 'A', name: domainRecordName(twin), value: OURS }];
 }
 
 /** The drawn shop's domain in a state: megh.com (or www.megh.com), waiting unless said. */

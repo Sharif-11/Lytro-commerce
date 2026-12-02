@@ -24,8 +24,8 @@ export function CardPrice({ product, words }: { product: ProductCard; words: Wor
 }
 
 /**
- * SB-10: a product card in the theme's style -- its saving, New and Best seller tags, its name and price, "Only N left"
- * or "Ordered N times", and a button to its page (a card can't choose a size or colour, so it never adds to the cart
+ * SB-10: a product card in the theme's style -- its saving, New and Best seller tags, its name and price, "Ordered N times"
+ * (batch 4: never how many are left), and a button to its page (a card can't choose a size or colour, so it never adds to the cart
  * itself). `now` is when the page was made, so the server and the browser agree on New.
  */
 export function ThemeCard({
@@ -40,7 +40,6 @@ export function ThemeCard({
   now: number;
 }) {
   const saving = product.bestDiscount ?? 0;
-  const left = product.left ?? null;
   const ordered = product.ordered ?? 0;
   return (
     <a className={`sb-card sb-${style}`} href={cardHref(product)}>
@@ -65,9 +64,7 @@ export function ThemeCard({
       <div className="sb-bd">
         <span className="sb-nm">{product.name}</span>
         <CardPrice product={product} words={words} />
-        {left !== null ? (
-          <span className="sb-left">{words.t('sb_left', { n: left })}</span>
-        ) : ordered > 0 ? (
+        {ordered > 0 ? (
           <span className="sb-sold">{words.t('sb_ordered', { n: ordered })}</span>
         ) : null}
         {style === ProductCardStyle.Photo ? null : (

@@ -51,7 +51,7 @@ export function ShopTypes(): React.JSX.Element {
       label: t('shopTypes.cBatch'),
       width: '70px',
       cell: (preset) =>
-        preset.defaults.batchTracked ? (
+        preset.keepsBatches ? (
           <span role="img" aria-label={t('common.on')}>
             <ConsoleIcon name="check" size={18} />
           </span>
@@ -64,9 +64,7 @@ export function ShopTypes(): React.JSX.Element {
       label: t('shopTypes.cSerial'),
       width: '80px',
       cell: (preset) =>
-        preset.defaults.serialTracked
-          ? t(`shopTypes.formats.${preset.defaults.serialFormat}`)
-          : '—',
+        preset.keepsSerials ? t(`shopTypes.formats.${preset.defaults.serialFormat}`) : '—',
     },
     {
       key: 'low',

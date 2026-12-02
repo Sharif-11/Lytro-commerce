@@ -219,9 +219,8 @@ test('no count since the switch left: no line, the empty box; left empty, nothin
   await more(page).click();
   await expect(main(page)).not.toContainText('This product is made when ordered');
   await expect(main(page).getByLabel('How many you have')).toHaveValue('');
-  await expect(main(page)).toContainText(
-    'Left empty, the product never shows out of stock and takes every order. A number starts the count.',
-  );
+  // Batch 4: the box carries no note about what an empty count does.
+  await expect(main(page)).not.toContainText('A number starts the count.');
   await main(page).getByLabel('Name', { exact: true }).fill('Honey cake, small');
   await save(page).click();
   await expect(page).toHaveURL(`/${SLUG}/products/p-free`);

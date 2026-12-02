@@ -1,5 +1,9 @@
+import { cookies } from 'next/headers';
 import { ShopBusy } from '@/lib/api/storefront-api';
+import { SAMPLE_ORDER_COOKIE, sampleOrderCookieOptions } from '@/lib/samples/preview-cookie';
+import { encodeSampleOrder, ordersOnlySamples, sampleOrderOf } from '@/lib/samples/sample-order';
 import { loadShopPage, storefrontApi } from '@/lib/storefront';
+import { shopperAdHeaders } from '@/lib/meta/shopper-ad-headers';
 
 // SFT-06, LND-09, SFT-11: a shopper's order, sent by their browser to the storefront's own server, which holds the shop's
 // key and passes the shopper's address on. The server checks everything (ORD-02) and its answer comes back as it is, so
@@ -39,7 +43,26 @@ export async function POST(request: Request): Promise<Response> {
     ? { ...body, payment: { ...payment, returnUrl: `${page.shop.origin}/order/return` } }
     : body;
   try {
-    const answer = await storefrontApi.placeOrder(page.shop, page.shopper, sent, key);
+    // MO-1: what the shop's own Meta pixel matches the buyer by, kept with the order.
+    const answer = await storefrontApi.placeOrder(
+      page.shop,
+      page.shopper,
+      sent,
+      key,
+      shopperAdHeaders(request),
+    );
+    // ONBOARDING-FLOW-DESIGN §7.2: an order of the preview's samples alone is never saved, so this browser keeps it for
+    // its order-placed and tracking pages (an hour, http-only); the page shows it as any order.
+    const samples = page.shopper.preview?.samples;
+    if (samples && answer.status >= 200 && answer.status < 300 && answer.data) {
+      if (ordersOnlySamples(samples, sent)) {
+        (await cookies()).set(
+          SAMPLE_ORDER_COOKIE,
+          encodeSampleOrder(sampleOrderOf(answer.data)),
+          sampleOrderCookieOptions(page.shopper.host),
+        );
+      }
+    }
     return Response.json(
       { data: answer.data, code: answer.code, details: answer.details },
       { status: answer.status, headers: noStore },

@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import { TUTORIAL_HOME_STEPS, type TutorialKey } from '@lytronix/validators';
 import { useCourierConnections } from '@/api/couriers';
 import { Icon } from '@/components/icon';
 import { Card } from '@/components/ui/card';
+import { WhatsAppAsk } from '@/components/whatsapp-ask';
 import { useShell } from '@/shell/shell-context';
 import { HomeVideosHead, StepVideoChip } from '@/views/tutorials/home-videos';
 import { useHomeVideos } from '@/views/tutorials/home-videos-data';
@@ -92,6 +93,46 @@ function Item({
 }
 
 /**
+ * Small-fixes batch 4 (the owner, 2026-12-02; sketch `wa-home-step`): "WhatsApp যোগ করুন", first of the later group.
+ * While the shop has none, the owner's own phone is offered with one tap; "অন্য নম্বর" opens Shop details to type it.
+ * Gone once the shop has a WhatsApp. The checklist is the owner's, who may manage settings.
+ */
+function WhatsAppStep({ checklist }: { checklist: Checklist }): React.JSX.Element | null {
+  const { t } = useTranslation('home');
+  const { slug } = useShell();
+  const navigate = useNavigate();
+  // Once the shop has its WhatsApp the step has done its job and leaves the list, as the sketch's Home draws it.
+  if (checklist.whatsapp) return null;
+  if (!checklist.whatsappOffer) {
+    return (
+      <Item
+        done={false}
+        label={t('ckWhatsapp')}
+        detail={t('ckWhatsappD')}
+        to="/$shop/settings/shop"
+      />
+    );
+  }
+  return (
+    <div className={`${ROW} items-start py-3`}>
+      <Tick done={false} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className={`${LINE} text-[15px] font-medium`}>{t('ckWhatsapp')}</span>
+        <span className="text-[14px] text-fg-muted">{t('ckWhatsappD')}</span>
+        <span className="mt-2">
+          <WhatsAppAsk
+            offer={checklist.whatsappOffer}
+            onOther={() => {
+              void navigate({ to: '/$shop/settings/shop', params: { shop: slug } });
+            }}
+          />
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/**
  * SUP-01's set-up checklist (TENANT-DASHBOARD-DESIGN §7.1), the owner's alone, each item ticked by the server: the
  * shop and its delivery done from the start, a first product, the link shared, the logo and a wallet number; then "later, when you need them": a courier (Phase 6), SMS events greyed with their
  * phase, a listener phone and an API key. The logo opens Shop details, where it is uploaded, and the API key its page (Slice 11.6).
@@ -168,6 +209,7 @@ export function SetupChecklist({
         <div className="bg-neutral-50 px-4 pt-3 pb-1 text-[13px] font-semibold text-fg-muted">
           {t('setupLater')}
         </div>
+        <WhatsAppStep checklist={checklist} />
         <Item
           done={(couriers.data?.length ?? 0) > 0}
           label={t('ckCourier')}

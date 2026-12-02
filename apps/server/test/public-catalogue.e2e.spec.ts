@@ -261,7 +261,8 @@ describeIfDatabase('the public product list (PRD-09, CCH-11, CCH-12)', () => {
     const stocked = await simple(shop, 'Stocked', 300, {
       variants: [{ optionIds: [], openingStock: 5 }],
     });
-    const empty = await simple(shop, 'Empty', 300);
+    // Counted and at nothing; a product with no count is not counted, so never out (small-fixes batch 4).
+    const empty = await simple(shop, 'Empty', 300, { stockTracking: 'tracked' });
 
     const ids = async (query: string) =>
       (await page(key, query)).products.map((card) => card.id).sort();

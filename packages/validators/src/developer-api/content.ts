@@ -313,6 +313,28 @@ export const DOC_ROUTES: readonly DocRoute[] = [
     data: { ok: true },
   },
   {
+    // MORE-ORDERS-PLAN MO-1: the storefront's own server copy of a shopper's AddToCart or InitiateCheckout.
+    id: 'shop-meta-events',
+    g: 'shop',
+    m: 'POST',
+    p: '/shop/meta-events',
+    internal: true,
+    what: [
+      'শপের নিজের স্টোরফ্রন্ট ক্রেতার AddToCart বা InitiateCheckout-এর একটা কপি পাঠায়, যাতে পিক্সেল ব্লক থাকলেও Meta খবর পায়। আপনার সাইটে এটা লাগবে না।',
+      "The shop's own storefront sends a copy of a shopper's AddToCart or InitiateCheckout, so Meta still hears it when the Pixel is blocked. Your site never needs it.",
+    ],
+    params: [],
+    body: {
+      event: 'AddToCart',
+      eventId: 'atc-7f3c2a9e41b8',
+      contents: [{ id: '0b8e6a52-3c1d-4f7e-9a2b-5d4c3e2f1a0b', quantity: 1 }],
+      value: 1250,
+      numItems: 1,
+    },
+    ok: ['সফল হয়েছে', 'Success'],
+    data: { ok: true },
+  },
+  {
     // VISIT-COUNTER-PLAN VC-1: the storefront's own count of a page view; counted only with the storefront's secret.
     id: 'shop-visits',
     g: 'shop',

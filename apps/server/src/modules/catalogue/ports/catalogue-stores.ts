@@ -458,6 +458,8 @@ export interface PresetStore {
   findPreset(key: string): Promise<PresetRecord | null>;
   /** PST-04: inside the operator's own transaction, so the change and its platform audit entry commit together. */
   updatePreset(tx: Transaction, key: string, patch: PresetPatch): Promise<PresetRecord | null>;
+  /** PST-01: inside the shop's transaction, its own type (a preset key); null until chosen. */
+  businessTypeOf(tx: Transaction, tenantId: string): Promise<string | null>;
 }
 
 export type { SizeChartOwner };

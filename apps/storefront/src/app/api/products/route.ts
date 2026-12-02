@@ -1,5 +1,6 @@
 import { publicProductListSchema } from '@lytronix/validators';
 import { withBusyAnswer } from '@/lib/busy-route';
+import { PREVIEW_ANSWER_HEADERS } from '@/lib/samples/preview-cookie';
 import { loadShopPage, storefrontApi } from '@/lib/storefront';
 
 // CCH-11: a list's next page, asked by the shopper's browser ("Show more") of the storefront's own server, which holds
@@ -30,5 +31,11 @@ export const GET = withBusyAnswer(async (request: Request): Promise<Response> =>
     limit,
   });
   if (list === null) return Response.json(null, { status: 404 });
-  return Response.json(list, { headers: { 'cache-control': 'private, max-age=30' } });
+  // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview list (its samples) is kept by no browser.
+  return Response.json(list, {
+    headers:
+      page.shopper.preview === undefined
+        ? { 'cache-control': 'private, max-age=30' }
+        : PREVIEW_ANSWER_HEADERS,
+  });
 });

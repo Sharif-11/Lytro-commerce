@@ -298,6 +298,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'PATCH /addons/auto-buy': "sets only the session shop's own auto-buy switches",
   // The public API (API-10, TEN-02): the shop comes from the key alone, whatever the request names.
   'GET /public/shop': "answers the key's own shop only; a shop id sent with the request is ignored",
+  // MORE-ORDERS-PLAN MO-1, checked in test/meta-shop-events.e2e.spec.ts: a shopper's browser event copied to the key's
+  // own shop's pixel only; another shop's settings are never read.
+  'POST /public/shop/meta-events': "queues a copy for the key's own shop only",
   // OPERATOR-CREATED-SHOPS-PLAN CS-11, checked in test/created-shops.e2e.spec.ts: counts an opening of the key's own
   // shop only, and nothing for a shop Lytro did not create.
   'POST /public/shop/opened': "counts an opening of the key's own shop only",
@@ -349,6 +352,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
     "orders only the session shop's own cards; another shop's product or design is not_found",
   'PUT /storefront/design/cards/designs': "switches only the session shop's own design cards",
   'PUT /shop-settings/icon': "sets only the session shop's icon; another shop's image is not_found",
+  // ONBOARDING-FLOW-DESIGN §7.2 (PR B), checked in test/sample-products.e2e.spec.ts: a preview opens only the shop its
+  // link or token was made for, and only while the session that asked for it lasts and belongs to that shop; another
+  // shop's link or token answers 404, as one that never was, and another shop's sample variant prices nothing.
+  'POST /samples/preview': "a link opens only the session shop's own preview, for that session",
+  'DELETE /samples': "removes only the session shop's own sample products",
+  'POST /public/shop/preview': "another shop's link answers not_found, as an ended one",
+  'GET /public/shop/preview': "another shop's preview token answers not_found, as an ended one",
   // Phase 3 Slice 13, checked in test/custom-domains.e2e.spec.ts: a shop's own domain is its own.
   'GET /domain': "reads only the session shop's own domain",
   'POST /domain': 'adds a domain to the session shop only; one active on another shop is taken',

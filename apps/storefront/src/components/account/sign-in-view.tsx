@@ -7,6 +7,7 @@ import { type Language, Words } from '@/lib/i18n/words';
 import { Icon } from '../icon';
 import { Sheet } from '../product/sheets';
 import { shopperRequest } from './shopper-request';
+import { BrandIcon } from '@/components/brand-icon';
 
 type Refusal = 'wrong' | 'locked' | 'failed' | null;
 
@@ -154,7 +155,7 @@ export function SignInView({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Icon name="wa" /> {words.t('whatsapp')}
+                  <BrandIcon name="whatsapp" onBrand /> {words.t('whatsapp')}
                 </a>
               </>
             ) : undefined

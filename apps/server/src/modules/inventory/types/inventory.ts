@@ -341,6 +341,8 @@ export interface StockPageProductView extends ProductStockView {
   name: string;
   active: boolean;
   batchTracked: boolean;
+  /** Batch 4: an untracked product whose count, once stock is given to it, starts in batches (its shop's type's). */
+  batchesOnCount: boolean;
   serialTracked: boolean;
   serialFormat: SerialFormat;
   splits: VariantAttributeView[];

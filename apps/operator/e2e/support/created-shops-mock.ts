@@ -13,6 +13,7 @@ export interface CreatedShopRow {
   shopUrl: string;
   state: string;
   phone: string | null;
+  phoneVerified: boolean;
   planName: string;
   planDays: number;
   productCount: number;
@@ -43,7 +44,7 @@ function row(
   tenantId: string,
   shopName: string,
   slug: string,
-  phone: string,
+  phone: string | null,
   days: number,
   products: number,
   opens: number,
@@ -56,6 +57,8 @@ function row(
     shopUrl: `https://${slug}.lytro.app`,
     state: 'trial',
     phone,
+    // The drawing's signed-in shop came in on the temporary password: no code has reached its phone yet.
+    phoneVerified: false,
     planName: 'Pilot',
     planDays: 60,
     productCount: products,
@@ -80,6 +83,14 @@ export function drawnCreatedShops(): CreatedShopsMockState {
     handovers: 0,
     takenPhone: '01711000001',
   };
+}
+
+/** CS-13 (the sketch's `np-*`): the same shops, Nodi Fashion House made without its seller's phone. */
+export function createdShopsWithoutPhone(): CreatedShopsMockState {
+  const state = drawnCreatedShops();
+  const nodi = state.shops.find((each) => each.tenantId === NODI);
+  if (nodi) nodi.phone = null;
+  return state;
 }
 
 /** The shop page's own record of Nodi Fashion House, as the sketch's `cs-shop` draws it (trial, Pilot). */
@@ -132,26 +143,25 @@ export function createdShopsAnswer(
     return { data: { shops: state.shops } };
   if (method === 'POST' && path === '/operator/created-shops') {
     const phone = text(body, 'phone');
-    if (phone === state.takenPhone) {
-      const message = 'This phone already has a Lytro account.';
-      return {
-        refused: [
-          400,
-          'validation_error',
-          message,
-          { fields: [{ field: 'phone', problem: 'taken', message }] },
-        ],
-      };
-    }
+    if (phone === state.takenPhone) return phoneTaken();
     const slug = text(body, 'address');
-    const made = row(NODI, text(body, 'shopName'), slug, phone, 0, 0, 0, false);
+    const made = row(
+      NODI,
+      text(body, 'shopName'),
+      slug,
+      phone === '' ? null : phone,
+      0,
+      0,
+      0,
+      false,
+    );
     made.ordersPaused = body?.['ordersPaused'] === true;
     made.hiddenFromSearch = body?.['hiddenFromSearch'] === true;
     made.planDays = Number(body?.['planDays'] ?? 60);
     state.shops = [made, ...state.shops.filter((each) => each.tenantId !== NODI)];
     return { data: made };
   }
-  const one = /^\/operator\/created-shops\/([^/]+)(\/setup-link|\/handover)?$/.exec(path);
+  const one = /^\/operator\/created-shops\/([^/]+)(\/setup-link|\/handover|\/phone)?$/.exec(path);
   const shop = state.shops.find((each) => each.tenantId === one?.[1]);
   if (!one || !shop) return { refused: [404, 'not_found', 'Lytro did not create this shop.', {}] };
   if (method === 'GET' && one[2] === undefined) return { data: shop };
@@ -163,7 +173,29 @@ export function createdShopsAnswer(
       data: { url: 'about:blank', expiresAt: new Date(Date.parse(NOW) + 60_000).toISOString() },
     };
   }
+  // CS-13: "বদলান" changes the seller's phone, the password already made kept.
+  if (method === 'PUT' && one[2] === '/phone') {
+    const phone = text(body, 'phone');
+    if (phone === state.takenPhone) return phoneTaken();
+    shop.phone = phone;
+    return { data: shop };
+  }
   if (method === 'POST' && one[2] === '/handover') {
+    // CS-13: a shop made without its seller's phone takes it here first, saved with the password.
+    const given = text(body, 'phone');
+    if (given === state.takenPhone) return phoneTaken();
+    if (given !== '') shop.phone = given;
+    if (shop.phone === null) {
+      const message = "Give the seller's phone first: it becomes their sign-in.";
+      return {
+        refused: [
+          400,
+          'validation_error',
+          message,
+          { fields: [{ field: 'phone', problem: 'required', message }] },
+        ],
+      };
+    }
     const password = PASSWORDS[Math.min(state.handovers, PASSWORDS.length - 1)] ?? '';
     state.handovers += 1;
     shop.handedOverAt = NOW;
@@ -177,4 +209,17 @@ export function createdShopsAnswer(
     };
   }
   return undefined;
+}
+
+/** CS-1: a phone that already has a Lytro account. */
+function phoneTaken(): CreatedShopsAnswer {
+  const message = 'This phone already has a Lytro account.';
+  return {
+    refused: [
+      400,
+      'validation_error',
+      message,
+      { fields: [{ field: 'phone', problem: 'taken', message }] },
+    ],
+  };
 }

@@ -121,5 +121,21 @@
   "csTake": "Take the shop and start taking orders",
   "csEnterTitle": "Lytro setup mode",
   "csEnterLead": "Opening the shop…",
-  "csEnterNoCode": "This link has no code. Tap “Set up the shop” in the console again."
+  "csEnterNoCode": "This link has no code. Tap “Set up the shop” in the console again.",
+  "wcShopLead": "This is how your shop looks.",
+  "wcShopLine": "Only you see the sample products, never your customers.",
+  "wcLogoGo": "Add your logo →",
+  "wcOpening": "Opening your shop…",
+  "wcShopFrame": "Your shop",
+  "wcLogoTitle": "Add your shop logo",
+  "wcLogoNote": "It shows at the top of your shop and on its phone app icon",
+  "wcLogoTile": "Logo",
+  "wcLogoChange": "Change",
+  "wcLogoHint": "A JPEG, PNG or WebP picture, up to 5 MB",
+  "wcLogoPick": "Choose a logo",
+  "wcLater": "Later",
+  "wcLogoSee": "See how it looks →",
+  "wcDoneLead": "Your shop, with your logo.",
+  "wcDoneLine": "Now add your own products.",
+  "wcAdd": "Add a product →"
 }

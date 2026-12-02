@@ -2750,6 +2750,28 @@ const PAIRS: Pair[] = [
     path: '',
     shop: NEW_SHOP,
   },
+  // Batch 4 (the owner, 2026-12-02): a new shop with no WhatsApp is offered the owner's phone with one tap.
+  {
+    name: 'wa-home-step',
+    screen: 'wa-home-step',
+    device: 'phone',
+    language: 'bn',
+    path: '',
+    shop: {
+      drawn: 'new',
+      state: {
+        ...DAY_ONE,
+        home: {
+          ...DAY_ONE.home,
+          checklist: {
+            ...(DAY_ONE.home?.checklist as Record<string, unknown>),
+            whatsapp: false,
+            whatsappOffer: '01711234567',
+          },
+        },
+      },
+    },
+  },
   ...ORDERS,
   ...NEW_ORDER,
   ...CUSTOMERS,
@@ -4801,6 +4823,18 @@ function settingsPairs(): Pair[] {
     one('settings', '/settings', {}, 'desktop', 'en'),
     one('shopdetails', '/settings/shop'),
     one('shopdetails', '/settings/shop', {}, 'desktop', 'en'),
+    // Batch 4: no WhatsApp yet, so the owner's phone is offered under the field with one tap.
+    one('wa-prefill', '/settings/shop', {
+      state: {
+        settings: {
+          ...drawnSettings('bn'),
+          whatsapp: null,
+          messenger: 'meghfashion',
+          facebookPage: 'https://www.facebook.com/meghfashion',
+          whatsappOffer: '01711234567',
+        },
+      },
+    }),
     ...brandPairs(),
     one('sf25', '/settings/storefront'),
     one('sf25', '/settings/storefront', {}, 'desktop', 'en'),
@@ -6023,6 +6057,47 @@ function oeProductPairs(): Pair[] {
 
 const OE_PRODUCT: Pair[] = oeProductPairs();
 
+/**
+ * ONBOARDING-FLOW-DESIGN §7.2 (TENANT-DASHBOARD-DESIGN §7.50; the sketch's `oe-home`, `oe-samples-remove`,
+ * `oe-products`): a new shop's sample products said once on Home and Products, and the sheet that removes them.
+ */
+function oeSamplePairs(): Pair[] {
+  const one = (
+    name: string,
+    path: string,
+    more: Partial<Pair> = {},
+    device: Device = 'phone',
+    language: Language = 'bn',
+  ): Pair => ({ name, screen: name, device, language, path, ...more });
+  const withSamples: ShopState = {
+    ...DAY_ONE,
+    products: { limit: 20, products: [] },
+    sampleProducts: true,
+  };
+  const newShop = { drawn: 'new', state: withSamples };
+  const samplesCard =
+    /^(শপ দেখাতে কিছু স্যাম্পল প্রোডাক্ট দেওয়া আছে|A few sample products show what your shop will look like)$/;
+  const askToRemove = async (page: Page): Promise<void> => {
+    await offerInstall(page);
+    await page.getByRole('main').getByRole('button', { name: 'স্যাম্পল প্রোডাক্ট সরান' }).click();
+    await page.getByRole('dialog', { name: 'স্যাম্পল প্রোডাক্ট সরাবেন?' }).waitFor();
+    // The drawing shows the sheet over the top of Home: the page goes back up behind it.
+    await page.getByRole('main').evaluate((main) => {
+      for (let at: Element | null = main; at !== null; at = at.parentElement) at.scrollTop = 0;
+    });
+  };
+  return [
+    one('oe-home', '', { shop: newShop, then: offerInstall, scrollText: samplesCard }),
+    one('oe-home', '', { shop: newShop, scrollText: samplesCard }, 'desktop'),
+    one('oe-home', '', { shop: newShop, scrollText: samplesCard }, 'phone', 'en'),
+    one('oe-samples-remove', '', { shop: newShop, then: askToRemove }),
+    one('oe-products', '/products', { shop: newShop }),
+    one('oe-products', '/products', { shop: newShop }, 'desktop'),
+  ];
+}
+
+const OE_SAMPLES: Pair[] = oeSamplePairs();
+
 // TENANT-DASHBOARD-DESIGN §7.42 (Part 40): photo designs.
 const P40: Pair[] = p40Pairs();
 // §7.4c: the product list's share sheet and the seller's product page.
@@ -6060,6 +6135,7 @@ test.describe('the built shell beside the prototype', () => {
     ...LIVE_CHAT,
     ...TUTORIALS,
     ...OE_PRODUCT,
+    ...OE_SAMPLES,
     ...CREATED_SHOPS,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {

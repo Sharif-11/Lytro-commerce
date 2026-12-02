@@ -14,6 +14,7 @@ import { CartButton } from './cart/cart-button';
 import { Icon } from './icon';
 import { LanguageSwitch } from './language-switch';
 import { SearchTools } from './search/search-panel';
+import { BrandIcon } from '@/components/brand-icon';
 
 // The prototype's page frame (docs/brand/lytro-storefront.html: shell, hdr, foot and the bare pages), as components.
 // The root `.frame` is the container its layout rules measure, filling the window.
@@ -279,7 +280,7 @@ export function Footer({
               ) : null}
               {chat.whatsapp ? (
                 <div>
-                  <Icon name="wa" />
+                  <BrandIcon name="whatsapp" />
                   <a
                     href={chat.whatsapp.href}
                     target="_blank"
@@ -292,7 +293,7 @@ export function Footer({
               ) : null}
               {chat.messenger ? (
                 <div>
-                  <Icon name="msgr" />
+                  <BrandIcon name="messenger" />
                   <a
                     href={chat.messenger.href}
                     target="_blank"

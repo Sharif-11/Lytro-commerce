@@ -7,6 +7,7 @@ import {
   type OrderAccess,
   OrderStatus,
   PaymentSessionState,
+  SAMPLE_PREVIEW_HEADER,
   publicOrderSchema,
   StockUnit,
   type PublicOrderInput,
@@ -18,17 +19,21 @@ import { ClientIp } from '../../../common/client-ip';
 import { ServedWhilePaused, TakesOrders } from '../../../common/decorators/public-api';
 import { ResponseMessage } from '../../../common/decorators/response-message';
 import { headerValue, type HttpResponse } from '../../../common/http';
+import { resolveLanguage } from '../../../common/i18n/accept-language';
 import { apiKeyCaller, requestHashOf } from '../../../common/idempotency/idempotency.service';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { contactHidden, trackingShowsShopPhone } from '../../fair-use/services/fair-use-rules';
 import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
+import { OrderPricing } from '../../orders/services/order-pricing';
 import { OrderTracking } from '../../orders/services/order-tracking';
 import type { TrackedOrderView } from '../../orders/types/orders';
 import { TenantService } from '../../tenancy/services/tenant.service';
 import type { PublicApiRequest } from '../guards/public-key.guard';
 import { OrderLimits } from '../services/order-limits';
 import { PaymentSessions } from '../../payment-sessions/services/payment-sessions';
+import { SamplePreviews } from '../../samples/services/sample-previews';
 import { PublicOrderService } from '../services/public-order.service';
+import { MetaShopEvents } from '../services/meta-shop-events';
 import { API_CLOCK } from '../tokens';
 import { openedPaymentSchema, taxLineSchema } from '../../team/dto/orders.dto';
 import { PublicApi } from './public-shop.controller';
@@ -142,6 +147,9 @@ export class PublicOrdersController {
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(TenantService) private readonly tenants: TenantService,
     @Inject(CREATED_SHOP_PUBLIC_FLAGS) private readonly createdShops: CreatedShopPublicFlags,
+    @Inject(SamplePreviews) private readonly samples: SamplePreviews,
+    @Inject(OrderPricing) private readonly pricing: OrderPricing,
+    @Inject(MetaShopEvents) private readonly metaEvents: MetaShopEvents,
   ) {}
 
   @TakesOrders()
@@ -171,12 +179,39 @@ export class PublicOrdersController {
       throw new ApiError('tenant_offline', 'OrdersOpenSoon', { ordersPaused: true });
     }
     await this.limits.admitOrder(shop, request, this.clock());
-    const placed = await this.orders.place(shop, body, key, this.clientIp.resolve(request), {
-      scope: { tenantId, caller: apiKeyCaller(key.id) },
-      key: idempotencyKey,
-      path: PLACE_PATH,
-      requestHash: requestHashOf(body),
-    });
+    // ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): in the seller's preview, an order of sample products alone
+    // ends like a real one and saves nothing -- no order, message, Pixel or Conversions API event, stock or fraud
+    // check; a cart mixing them with the shop's own products orders the shop's own, the samples dropped unsaid. It
+    // meets the same limits first, so a preview can't be used to try more orders than a shopper may.
+    const set = await this.samples.samplesOf(
+      tenantId,
+      headerValue(request.headers[SAMPLE_PREVIEW_HEADER]) ?? null,
+    );
+    if (set !== null && this.samples.onlySamples(set, body.items)) {
+      const language = resolveLanguage(headerValue(request.headers['accept-language']));
+      const priced = await this.pricing.estimate(
+        tenantId,
+        { locationId: body.locationId, deliveryChoice: body.deliveryChoice, items: body.items },
+        this.samples.orderable(set, body.items, language),
+      );
+      return this.samples.placedOf(set, body.items, priced, language);
+    }
+    const order =
+      set === null ? body : { ...body, items: this.samples.withoutSamples(set, body.items) };
+    const placed = await this.orders.place(
+      shop,
+      order,
+      key,
+      this.clientIp.resolve(request),
+      {
+        scope: { tenantId, caller: apiKeyCaller(key.id) },
+        key: idempotencyKey,
+        path: PLACE_PATH,
+        requestHash: requestHashOf(order),
+      },
+      // MO-1: what Meta matches the buyer by, for a shop that tells Meta of its orders.
+      this.metaEvents.shopperOf(request),
+    );
     if (!placed.replayed) return placed.order;
     response.setHeader('Idempotent-Replay', 'true');
     // The first answer, as it was sent; the response schema reads it again on the way out.

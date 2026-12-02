@@ -58,6 +58,16 @@ export class SessionRepository {
   }
 
   /** A session that is neither revoked nor expired. The caller checks the tenant and host rules. */
+  /** ONBOARDING-FLOW-DESIGN §7.2: a session by its ID while it lasts, for the seller's shop preview it opened. */
+  async findActiveById(db: Executor, id: string, now: Date): Promise<SessionRow | null> {
+    const rows = await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.id, id), isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
   async findActiveByTokenHash(
     db: Executor,
     tokenHash: string,
@@ -74,6 +84,12 @@ export class SessionRepository {
         ),
       )
       .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /** A session by its token, live or not: to say why a Lytro setup session ended (CS-6). */
+  async findByTokenHash(db: Executor, tokenHash: string): Promise<SessionRow | null> {
+    const rows = await db.select().from(sessions).where(eq(sessions.tokenHash, tokenHash)).limit(1);
     return rows[0] ?? null;
   }
 

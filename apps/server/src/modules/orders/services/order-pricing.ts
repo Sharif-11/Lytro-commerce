@@ -385,15 +385,23 @@ export class OrderPricing {
    * tax its total includes is said, so a cart and a checkout show what the order will. Add-ons that no longer fit --
    * an option since removed, a required group now left empty -- are not refused here, since a cart must still open:
    * the line says so (`choicesFit`), and its order would be refused.
+   *
+   * ONBOARDING-FLOW-DESIGN §7.2: in the seller's preview, `samples` are its sample products as a variant reads, priced
+   * by these same rules; they are never the shop's, so the shop's own variants are read without them.
    */
-  async estimate(tenantId: string, input: DeliveryEstimateInput): Promise<DeliveryEstimate> {
+  async estimate(
+    tenantId: string,
+    input: DeliveryEstimateInput,
+    samples: ReadonlyMap<string, OrderableVariant> = NO_SAMPLES,
+  ): Promise<DeliveryEstimate> {
     const place = await this.placeOf(input);
     return this.orders.run(tenantId, async (tx) => {
       const variants = await this.variantsWithin(
         tx,
         tenantId,
-        input.items.map((item) => item.variantId),
+        input.items.map((item) => item.variantId).filter((id) => !samples.has(id)),
       );
+      for (const [id, sample] of samples) variants.set(id, sample);
       const lines: PricingLine[] = [];
       const products: OrderableVariant[] = [];
       const items: EstimateLine[] = input.items.map((item) => {
@@ -546,6 +554,9 @@ export class OrderPricing {
     });
   }
 }
+
+// An estimate outside the seller's preview has no sample products.
+const NO_SAMPLES: ReadonlyMap<string, OrderableVariant> = new Map();
 
 /** PRD-08: a prepaid line, or one asking its delivery charge first, asks the order's delivery charge first too. */
 function asksDeliveryFirst(lines: readonly Pick<PricingLine, 'paymentPolicy'>[]): boolean {

@@ -30,6 +30,7 @@ import {
   shopLimitsOf,
   type PhoneSearch,
   type PlanLimits,
+  SampleProductsState,
   type VisitFilter,
 } from '@lytronix/validators';
 import { addonUnitList, addonUnitsOf } from '../billing/addon-purchase.repository';
@@ -69,6 +70,8 @@ export interface TenantSummaryRow {
   ownerSubscriberId: string;
   /** PST-01: the shop's main business type (a preset key), which sets new products' defaults; null until chosen. */
   businessType: string | null;
+  /** ONBOARDING-FLOW-DESIGN §7.2: its sample products in its seller's preview; null for a shop made before them. */
+  sampleProducts: SampleProductsState | null;
   /** BIL-17: whether the plan renews itself from the balance at the period's end. */
   autoRenewEnabled: boolean;
 }
@@ -244,6 +247,7 @@ export class TenantRepository {
         createdAt: tenants.createdAt,
         ownerSubscriberId: tenants.subscriberId,
         businessType: tenants.businessType,
+        sampleProducts: tenants.sampleProducts,
         autoRenewEnabled: tenants.autoRenewEnabled,
       })
       .from(tenants)
@@ -307,6 +311,7 @@ export class TenantRepository {
         createdAt: tenants.createdAt,
         ownerSubscriberId: tenants.subscriberId,
         businessType: tenants.businessType,
+        sampleProducts: tenants.sampleProducts,
         autoRenewEnabled: tenants.autoRenewEnabled,
         ownerPhone: subscriberIdentities.value,
         sortName,
@@ -1027,6 +1032,19 @@ export class TenantRepository {
     await tx.update(tenants).set(values).where(eq(tenants.id, tenantId));
   }
 
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: takes a shop's sample products out of its seller's preview, for good. Only a shop
+   * still showing them changes; true when this call removed them.
+   */
+  async removeSampleProducts(tx: Executor, tenantId: string): Promise<boolean> {
+    const rows = await tx
+      .update(tenants)
+      .set({ sampleProducts: SampleProductsState.Removed })
+      .where(and(eq(tenants.id, tenantId), eq(tenants.sampleProducts, SampleProductsState.Shown)))
+      .returning({ id: tenants.id });
+    return rows.length > 0;
+  }
+
   /** PST-01, PST-03: sets the shop's business type. Existing products keep their own settings. */
   async setBusinessType(
     tx: Executor,
@@ -1142,7 +1160,8 @@ export interface PlanSnapshotRow {
 
 /** A new shop on its trial (D3, TRL-03): it holds the Trial plan's snapshot, as a purchase holds its plan's (PLN-05). */
 export interface NewTenantValues {
-  ownerIdentityId: string;
+  /** Null only for a shop Lytro created without its seller's phone (OPERATOR-CREATED-SHOPS-PLAN CS-13). */
+  ownerIdentityId: string | null;
   subscriberId: string;
   shopName: string;
   slug: string;
@@ -1152,6 +1171,8 @@ export interface NewTenantValues {
   featureSnapshot: Record<string, boolean>;
   periodStart: Date;
   periodEnd: Date;
+  /** ONBOARDING-FLOW-DESIGN §7.2: a new shop's sample products, shown in its seller's preview. */
+  sampleProducts: SampleProductsState;
 }
 
 /** PYG-26, PF-38: a live pay-as-you-go shop, for the night's API charge and the operator's fair-use report. */

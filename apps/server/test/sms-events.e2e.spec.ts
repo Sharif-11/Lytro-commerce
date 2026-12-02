@@ -236,13 +236,14 @@ describeIfDatabase(
         rate: string;
       };
       expect(view.events.map((row) => [row.event, row.recipient, row.on])).toEqual([
-        // The owner, 2026-11-19: every SMS to a customer starts off, so no balance is spent before the shop chooses.
+        // The owner, 2026-11-19: every SMS to a customer starts off, so no balance is spent before the shop chooses;
+        // the owner, 2026-12-01 (MO-5): the seller's own new-order alert starts on.
         ['order_placed', 'shopper', false],
         ['payment_verified', 'shopper', false],
         ['order_shipped', 'shopper', false],
         ['order_delivered', 'shopper', false],
         ['order_cancelled', 'shopper', false],
-        ['new_order_alert', 'owner', false],
+        ['new_order_alert', 'owner', true],
         ['payment_to_verify', 'owner', false],
       ]);
       // Slice 7.7: each essential SMS as it reads, with a sample code or the shop's address, and who pays for it.
@@ -380,9 +381,11 @@ describeIfDatabase(
 describeIfDatabase(
   'SMS-01, D7-23: each event sends what it should, charged from the balance',
   () => {
-    it("a storefront order tells the shopper, charged at the SMS rate; the owner's alert only once it's on", async () => {
+    it("a storefront order tells the shopper, charged at the SMS rate; the owner's alert only while it's on", async () => {
       const setup = await path.shop('smsplace');
       await customerSmsOn(setup.shop);
+      // MO-5: the alert starts on; switched off, it waits until the owner turns it back on.
+      await setup.shop.patch('/sms/settings', { events: { new_order_alert: false } });
       const tenantId = setup.shop.tenantId;
       const owner = await ownerPhone(tenantId);
       // The owner's phone already had its sign-up code and the shop-ready SMS.

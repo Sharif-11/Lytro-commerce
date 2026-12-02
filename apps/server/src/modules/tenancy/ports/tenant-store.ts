@@ -42,6 +42,8 @@ export interface TenantStore {
   /** ADM-15, D8-48: everything a plan payment changes on a shop, held for the rest of the transaction. */
   planStanding(tx: Transaction, tenantId: string): Promise<PlanStanding | null>;
   restorePlanStanding(tx: Transaction, tenantId: string, standing: PlanStanding): Promise<void>;
+  /** ONBOARDING-FLOW-DESIGN §7.2: takes the sample products out of the seller's preview, for good; true when removed. */
+  removeSampleProducts(tx: Transaction, tenantId: string): Promise<boolean>;
   /** PYG-25 (PF-13): marks the storefront activated, once; true when this call marked it. */
   markStorefrontActivated(tx: Transaction, tenantId: string, at: Date): Promise<boolean>;
   /** PYG-25 (PF-13, PFQ-9): marks activated every shop that already paid; the ids marked. */

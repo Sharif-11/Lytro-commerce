@@ -60,6 +60,29 @@ export class PlatformAdEvents {
     });
   }
 
+  /**
+   * `ShopReady` (the owner, 2026-12-01): the shop now has a product a shopper can order -- told once, at its first. The
+   * caller leaves out a shop Lytro made for its seller (OPERATOR-CREATED-SHOPS-PLAN), whose products the operator added.
+   */
+  async productReadyWithin(tx: Transaction, tenantId: string): Promise<void> {
+    await this.queueWithin(tx, tenantId, {
+      event: PlatformAdEvent.ShopReady,
+      eventId: `ready-${tenantId}`,
+      tenantId,
+      hashedPhone: null,
+      hashedExternalId: null,
+      visit: null,
+      value: null,
+    });
+  }
+
+  /** Whether the shop's `ShopReady` is already told of, so a save can skip asking what it holds. */
+  readyTold(tenantId: string): boolean {
+    return (
+      this.alreadyTold.has(`${PlatformAdEvent.ShopReady}:${tenantId}`) || !this.settings.enabled
+    );
+  }
+
   /** `ShopActivated`: an order was made, so the shop has a product and an order -- told once, at its first. */
   async orderMadeWithin(tx: Transaction, tenantId: string): Promise<void> {
     await this.queueWithin(tx, tenantId, {

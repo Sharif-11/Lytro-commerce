@@ -5,6 +5,7 @@ import {
   FieldProblemCode,
   MEASURED_STOCK_UNITS,
   OPEN_PURCHASE_STATUSES,
+  ProductKind,
   PurchaseStatus,
   SerialFormat,
   ServerFieldProblemCode,
@@ -435,7 +436,12 @@ export class PurchaseOrderService {
         { field: `${field}.${at}`, problem: FieldProblemCode.NotAllowed, messageKey: key },
       ];
       if (variant.retired) return notAllowed('VariantRetired');
-      if (variant.product.stockTracking !== StockTracking.Tracked) {
+      // Batch 4 (the owner, 2026-12-02): an untracked product may be bought; what arrives starts its count. A combo
+      // holds no stock of its own (CMB-01).
+      if (
+        variant.product.stockTracking !== StockTracking.Tracked &&
+        variant.product.kind === ProductKind.Combo
+      ) {
         return notAllowed('MadeToOrderHasNoStock');
       }
       if (variant.product.sharedStock && !variant.isStockHolder) return notAllowed('StockIsShared');

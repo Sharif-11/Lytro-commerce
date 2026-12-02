@@ -190,6 +190,10 @@ export interface ShopTypePreset {
   key: string;
   labelBn: string;
   labelEn: string;
+  /** The type's own batch switch, whatever its tracking default (`defaults` leaves it out when untracked). */
+  keepsBatches: boolean;
+  /** The type's own serial-number switch, likewise. */
+  keepsSerials: boolean;
   defaults: {
     stockUnit: StockUnit;
     stockTracking: StockTracking;

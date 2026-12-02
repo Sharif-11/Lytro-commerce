@@ -33,6 +33,7 @@ import { StaffService } from '../../staff/services/staff.service';
 import type { TenantSummary } from '../../tenancy/types/tenant-summary';
 import { TutorialLibrary } from '../../tutorials/services/tutorial-library';
 import type { HomeView, SetupChecklist } from '../types/home';
+import { WhatsAppOffer } from './whatsapp-offer';
 
 // BAL-03: a top-up's payment. BIL-04, PLN-14: a plan's, a renewal's, an upgrade's or an add-on's.
 const TOP_UP_KINDS = [PlanPaymentKind.TopUp];
@@ -73,6 +74,7 @@ export class HomeService {
     @Inject(PaymentsList) private readonly shopPayments: PaymentsList,
     @Inject(ListenerDevices) private readonly phones: ListenerDevices,
     @Inject(TutorialLibrary) private readonly tutorials: TutorialLibrary,
+    @Inject(WhatsAppOffer) private readonly whatsappOffer: WhatsAppOffer,
   ) {}
 
   async view(tenant: TenantSummary, userId: string | null, now = new Date()): Promise<HomeView> {
@@ -182,15 +184,17 @@ export class HomeService {
     firstProduct: boolean,
     now: Date,
   ): Promise<SetupChecklist> {
-    const [delivery, logo, linkShared, keys, wallet, phones, smsEvents] = await Promise.all([
-      this.zones.settings(tenantId),
-      this.media.logoOf(tenantId),
-      this.links.shared(tenantId),
-      this.keys.list(tenantId),
-      this.methods.hasLiveAccount(tenantId),
-      this.phones.list(tenantId),
-      this.smsSettings.eventsChosen(tenantId),
-    ]);
+    const [delivery, logo, linkShared, keys, wallet, phones, smsEvents, whatsapp] =
+      await Promise.all([
+        this.zones.settings(tenantId),
+        this.media.logoOf(tenantId),
+        this.links.shared(tenantId),
+        this.keys.list(tenantId),
+        this.methods.hasLiveAccount(tenantId),
+        this.phones.list(tenantId),
+        this.smsSettings.eventsChosen(tenantId),
+        this.whatsappOffer.of(tenantId),
+      ]);
     const inside = delivery.zones.find((zone) => zone.isHome);
     const outside = delivery.zones.find((zone) => zone.isFallback);
     return {
@@ -205,6 +209,8 @@ export class HomeService {
       wallet,
       smsEvents,
       listenerPhone: phones.active > 0,
+      whatsapp: whatsapp.set,
+      whatsappOffer: whatsapp.offer,
       apiKey: keys.some(
         (key) =>
           key.revokedAt === null &&

@@ -91,7 +91,7 @@ test.describe('one app, each shop its own (SFT-01, SFT-02, SFT-13)', () => {
 });
 
 test.describe('cards (SFT-03)', () => {
-  test('tags a new product, never a sold-out one, and shows a product page its stock only when in stock', async ({
+  test('tags a new product, never a sold-out one, and a product page says nothing about stock', async ({
     page,
   }) => {
     const shop = await openShop(page);
@@ -103,15 +103,17 @@ test.describe('cards (SFT-03)', () => {
     await expect(card('Chiffon Hijab').locator('.tag')).toHaveCount(0);
 
     await page.goto(shop.url('/p/chiffon-hijab'));
-    await expect(page.locator('.pricerow .st.ok')).toHaveText('In stock');
+    // Batch 4 (the owner, 2026-12-02: "no stock info"): not even "In stock".
+    await expect(page.locator('.pricerow .st')).toHaveCount(0);
+    await expect(page.getByText('In stock')).toHaveCount(0);
     // UI/UX batch 2 (2.2), the one product page (SB-31): WhatsApp and Messenger beside Add to cart.
     const ask = page.locator('.pp-alt');
     await expect(ask.getByRole('button', { name: 'Add to cart' })).toBeVisible();
-    await expect(ask.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+    await expect(ask.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute(
       'href',
       'https://wa.me/8801711223344',
     );
-    await expect(ask.getByRole('link', { name: 'Messenger' })).toHaveAttribute(
+    await expect(ask.getByRole('link', { name: 'Messenger', exact: true })).toHaveAttribute(
       'href',
       'https://m.me/meghfashion',
     );

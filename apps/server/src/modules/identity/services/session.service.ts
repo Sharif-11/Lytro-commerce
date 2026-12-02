@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { AuditAction, AuditResult, SignInMethod } from '@lytronix/validators';
+import {
+  AuditAction,
+  AuditResult,
+  SignInMethod,
+  type SetupSessionEnding,
+} from '@lytronix/validators';
 import type { Transaction } from '@lytronix/db';
 import { originAllowed, sessionCookieName } from '../../../common/cookies';
 import { DAY_MS } from '../../../common/time';
@@ -139,6 +144,19 @@ export class SessionService {
     if (token === null) return null;
     const session = await this.store.findActive(this.digest(token), this.clock.now());
     return session !== null && session.setupOperatorId === null ? session : null;
+  }
+
+  /**
+   * CS-6 (small-fixes batch 4): when no session resolves but the browser still holds a Lytro setup cookie, why that
+   * setup session ended: the seller's first sign-in revoked it, or its hours ran out. Null when there is none.
+   */
+  async endedSetup(cookieHeader: string | undefined): Promise<SetupSessionEnding | null> {
+    const setupToken = this.readToken(cookieHeader, this.setupCookieName);
+    if (setupToken === null) return null;
+    const setup = await this.store.findAny(this.digest(setupToken));
+    if (setup === null || setup.setupOperatorId === null) return null;
+    if (setup.revokedAt !== null) return 'seller_signed_in';
+    return setup.expiresAt.getTime() <= this.clock.now().getTime() ? 'expired' : null;
   }
 
   async revoke(session: SessionRecord): Promise<void> {

@@ -250,6 +250,8 @@ function Records({ domain }: { domain: ShopDomain }): React.JSX.Element {
   return (
     <>
       <h3 className={`${SUBHEAD} mt-1`}>{t('dmAddThese')}</h3>
+      {/* Batch 4 (option B): www needs an A record too; a CNAME there can't serve behind Cloudflare (Error 1001). */}
+      <p className="text-[14px]">{t('dmNoCname')}</p>
       {domain.records.map((record) => (
         <RecordCard key={`${record.type} ${record.name} ${record.value}`} record={record} />
       ))}

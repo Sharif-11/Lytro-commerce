@@ -1,3 +1,4 @@
+import { MetaSignalsModule } from '../meta-signals/meta-signals.module';
 import { Module } from '@nestjs/common';
 import { FraudCheckQueueModule } from '../fraud-checks/fraud-check-queue.module';
 import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
@@ -50,6 +51,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     FraudCheckQueueModule,
     // MKT-02, MKT-04: a shop's first order told to Lytro's own Meta pixel.
     PlatformAdEventsModule,
+    // MO-2: a shopper's order's news told to its shop's own Meta pixel.
+    MetaSignalsModule,
     StaffModule,
     UsageWarningsModule,
   ],

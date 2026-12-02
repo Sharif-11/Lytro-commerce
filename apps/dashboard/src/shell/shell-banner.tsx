@@ -6,6 +6,7 @@ import { Banner } from '@/components/ui/banner';
 import { daysSince } from '@/lib/dates';
 import { allows } from './hubs';
 import { SetupBar } from './setup-bar';
+import { SetupEndedDialog } from './setup-ended-dialog';
 import { useShell } from './shell-context';
 
 // TRL-08: inside its last days, the trial's banner turns from information to a warning.
@@ -28,6 +29,7 @@ export function ShellBanner(): React.JSX.Element | null {
     return (
       <>
         <SetupBar />
+        <SetupEndedDialog />
         {shop}
       </>
     );
@@ -35,6 +37,7 @@ export function ShellBanner(): React.JSX.Element | null {
   return (
     <>
       <SetupBar />
+      <SetupEndedDialog />
       {savingPaused ? <Banner tone="warn">{t('p99.cantSave')}</Banner> : null}
       {limitedMode ? (
         <Banner tone="info">

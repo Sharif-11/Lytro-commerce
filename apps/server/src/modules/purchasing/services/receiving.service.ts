@@ -4,6 +4,7 @@ import {
   AuditAction,
   FieldProblemCode,
   MEASURED_STOCK_UNITS,
+  ProductKind,
   PurchaseStatus,
   ServerFieldProblemCode,
   StockReason,
@@ -23,6 +24,7 @@ import { batchChoiceOf } from '../../inventory/services/batch-choice';
 import { InventoryLedger } from '../../inventory/services/inventory-ledger';
 import { SerialEntryService } from '../../inventory/services/serial-entry.service';
 import { milli, quantityOf } from '../../inventory/services/stock-state';
+import { StockService } from '../../inventory/services/stock.service';
 import type { StockChange } from '../../inventory/types/inventory';
 import type { PurchaseOrderStore } from '../ports/purchase-order-store';
 import type { PurchaseReceiptStore } from '../ports/purchase-receipt-store';
@@ -52,12 +54,13 @@ interface Delivery {
   serials: string[];
 }
 
-/** PUR-04: whether an item's variant may still take stock: its product live, tracked, and holding stock this way. */
+/** PUR-04: whether an item's variant may still take stock: its product live, not a combo, and holding stock this way. */
 function receivable(variant: StockVariantRow, line: PurchaseLineRow): boolean {
   return (
     variant.productId === line.productId &&
     variant.product.deletedAt === null &&
-    variant.product.stockTracking === StockTracking.Tracked &&
+    // Batch 4: stock received for an untracked product starts its count; a combo holds no stock of its own.
+    variant.product.kind !== ProductKind.Combo &&
     variant.isStockHolder === variant.product.sharedStock
   );
 }
@@ -113,6 +116,7 @@ export class ReceivingService implements StockArrivals {
     @Inject(InventoryLedger) private readonly ledger: InventoryLedger,
     @Inject(SerialEntryService) private readonly serialEntry: SerialEntryService,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
+    @Inject(StockService) private readonly stock: StockService,
   ) {}
 
   /** PUR-04: one delivery against a placed purchase, under the purchase's lock so two at once take turns. */
@@ -129,7 +133,7 @@ export class ReceivingService implements StockArrivals {
         throw new ApiError('conflict', 'PlaceBeforeReceiving', {});
       }
       if (!OPEN.includes(order.status)) throw new ApiError('conflict', 'PurchaseFinished', {});
-      const deliveries = await this.deliveriesOf(tx, tenantId, order, input);
+      const deliveries = await this.deliveriesOf(tx, tenantId, order, input, who);
       const receiptId = await this.record(tx, tenantId, order, deliveries, input.note ?? null, who);
       await this.activity.record(
         tx,
@@ -312,19 +316,38 @@ export class ReceivingService implements StockArrivals {
     tenantId: string,
     order: PurchaseOrderRow,
     input: ReceivePurchaseInput,
+    who: ResolvedActor,
   ): Promise<Delivery[]> {
     const lines = new Map(
       (await this.orders.listLines(tx, tenantId, order.id)).map((row) => [row.id, row]),
     );
-    const variants = new Map(
-      (
-        await this.orders.findVariants(
-          tx,
-          tenantId,
-          [...lines.values()].map((row) => row.variantId),
-        )
-      ).map((row) => [row.variantId, row]),
-    );
+    const found = async () =>
+      new Map(
+        (
+          await this.orders.findVariants(
+            tx,
+            tenantId,
+            [...lines.values()].map((row) => row.variantId),
+          )
+        ).map((row) => [row.variantId, row]),
+      );
+    // Batch 4 (the owner, 2026-12-02): stock received for a product bought while untracked starts its count.
+    const before = await found();
+    const starting = input.items.flatMap((item) => {
+      const line = lines.get(item.itemId);
+      const variant = line ? before.get(line.variantId) : undefined;
+      return item.accepted > 0 &&
+        line &&
+        variant &&
+        variant.productId === line.productId &&
+        variant.product.deletedAt === null &&
+        variant.product.stockTracking !== StockTracking.Tracked &&
+        variant.product.kind !== ProductKind.Combo
+        ? [variant.productId]
+        : [];
+    });
+    if (starting.length > 0) await this.stock.startCountingWithin(tx, tenantId, starting, who);
+    const variants = starting.length > 0 ? await found() : before;
     const problems: InvalidField[] = [];
     const checked: {
       item: ReceivePurchaseInput['items'][number];

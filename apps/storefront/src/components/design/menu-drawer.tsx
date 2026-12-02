@@ -8,6 +8,7 @@ import type { ChatLink } from '@/lib/shop/shop-chat';
 import { Icon } from '../icon';
 import { LanguageSwitch } from '../language-switch';
 import { DesignIcon } from './design-icon';
+import { BrandIcon } from '@/components/brand-icon';
 
 // The owner, 2026-11-19, beside Bonik AI (the sketch's `v-menu`): on a phone the header's menu opens a drawer of the
 // shop's lists, its categories with their counts, help and the language. It is drawn into the page's frame, out of
@@ -145,7 +146,7 @@ export function MenuDrawer({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Icon name="wa" />
+                    <BrandIcon name="whatsapp" className="sb-i" />
                     <span>{words.t('sb_chat_whatsapp')}</span>
                   </a>
                 ) : null}

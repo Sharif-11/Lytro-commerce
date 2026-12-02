@@ -29,12 +29,14 @@ import { CatalogueModule } from '../catalogue/catalogue.module';
 import { FairUseModule } from '../fair-use/fair-use.module';
 import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
 import { ShoppersModule } from '../shoppers/shoppers.module';
+import { SamplesModule } from '../samples/samples.module';
 import { TenancyModule } from '../tenancy/tenancy.module';
 import { UsageWarningsModule } from '../usage-warnings/usage-warnings.module';
 import { PublicCatalogueController } from './controllers/public-catalogue.controller';
 import { PublicFeedController } from './controllers/public-feed.controller';
 import { PublicShopController } from './controllers/public-shop.controller';
 import { StorefrontCatalogueController } from './controllers/storefront-catalogue.controller';
+import { StorefrontPreviewController } from './controllers/storefront-preview.controller';
 import { CatalogFeedGuard } from './guards/catalog-feed.guard';
 import { PublicKeyGuard } from './guards/public-key.guard';
 import { AdTrackingService } from './services/ad-tracking.service';
@@ -67,6 +69,10 @@ import { PublicShopperController } from './controllers/public-shopper.controller
 import { PublicPaymentMethodsController } from './controllers/public-payment-methods.controller';
 import { StorefrontContextController } from './controllers/storefront-context.controller';
 import { MetaPurchaseSender } from './services/meta-purchase-sender';
+import { MetaShopEventSender } from './services/meta-shop-event-sender';
+import { MetaShopEvents } from './services/meta-shop-events';
+import { ShopPixelSender } from './services/shop-pixel-sender';
+import { MetaSignalsModule } from '../meta-signals/meta-signals.module';
 import { OrderLimits } from './services/order-limits';
 import { PublicOrderService } from './services/public-order.service';
 import { StorefrontContextService } from './services/storefront-context.service';
@@ -101,6 +107,8 @@ import {
     QueueModule,
     // LND-16: the Conversions API client, shared with Lytro's own events (MKT-02).
     MetaConversionsModule,
+    // MORE-ORDERS-PLAN MO-1, MO-2: what Meta matches a shopper's order by, kept with it.
+    MetaSignalsModule,
     // D9-32: a Pixel's change drops the pages Cloudflare keeps.
     EdgeCacheModule,
     TenancyModule,
@@ -118,6 +126,8 @@ import {
     DomainsModule,
     // Slice 4.4b: shoppers' accounts, sign-in and saved addresses.
     ShoppersModule,
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview with its sample products, priced and ordered in it.
+    SamplesModule,
     // VISIT-COUNTER-PLAN: the storefront's page views, counted in Redis.
     VisitsModule,
   ],
@@ -125,6 +135,7 @@ import {
     PublicShopController,
     PublicCatalogueController,
     StorefrontCatalogueController,
+    StorefrontPreviewController,
     PublicFeedController,
     StorefrontContextController,
     PublicDeliveryController,
@@ -175,6 +186,9 @@ import {
     OrderLimits,
     PublicOrderService,
     MetaPurchaseSender,
+    ShopPixelSender,
+    MetaShopEventSender,
+    MetaShopEvents,
     PublicKeyGuard,
     PublicApiHost,
   ],
@@ -189,6 +203,7 @@ import {
     CatalogFeedService,
     // For the queue's worker that tells Meta of a shopper's purchase (LND-16).
     MetaPurchaseSender,
+    MetaShopEventSender,
     // For the queue's minute pass over the cards' kept facts (SB-10).
     CardFacts,
     PublicApiEraser,

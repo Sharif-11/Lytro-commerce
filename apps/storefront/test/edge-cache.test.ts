@@ -87,6 +87,17 @@ describe('which requests the edge may keep', () => {
     expect(policy.lifetimeOf(request({ headers: { [EDGE_RENDER_HEADER]: '1' } }))).toBeNull();
     expect(policy.lifetimeOf(request({ headers: { rsc: '1' } }))).toBeNull();
   });
+
+  // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview shows its sample products to them alone.
+  it("is never a seller's preview, on any page, in any language", () => {
+    for (const path of ['/', '/p/kurti', '/c/panjabi', '/new', '/search']) {
+      const previewing = request({ path, cookies: { 'preview-lytro-shopper': 'token' } });
+      expect(policy.lifetimeOf(previewing), path).toBeNull();
+      expect(EdgeCachePolicy.sharedLifetimeOf(previewing), path).toBeNull();
+    }
+    // The same page without the cookie is kept as ever.
+    expect(policy.lifetimeOf(request({ path: '/' }))).toEqual(EDGE_LIFETIMES.page);
+  });
 });
 
 describe("a page's marks", () => {

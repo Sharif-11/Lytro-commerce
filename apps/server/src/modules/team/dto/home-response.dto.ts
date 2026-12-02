@@ -58,6 +58,8 @@ export const homeViewSchema = z.object({
       smsEvents: z.boolean(),
       listenerPhone: z.boolean(),
       apiKey: z.boolean(),
+      whatsapp: z.boolean(),
+      whatsappOffer: z.string().max(30).nullable(),
     })
     .nullable(),
   // §7.49a: the set-up card's videos, for the owner.

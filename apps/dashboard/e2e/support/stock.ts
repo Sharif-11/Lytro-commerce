@@ -269,6 +269,7 @@ export function stockPageAnswer(fixture: ProductsFixture, url: URL, language: La
       name: nameIn(product, language),
       active: product.active,
       batchTracked: product.settings?.batchTracked === true,
+      batchesOnCount: false,
       serialTracked: product.serialTracked ?? false,
       serialFormat: (product.settings?.serialFormat as string | undefined) ?? 'any',
       splits: variantPart(product, fixture).variantAttributes,

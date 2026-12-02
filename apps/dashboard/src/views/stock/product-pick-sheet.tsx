@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StockTracking } from '@lytronix/validators';
 import { useStockPage } from '@/api/stock';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
@@ -9,14 +8,15 @@ import { SearchField } from '@/components/ui/search-field';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import type { StockPageProduct } from '@/types/stock';
-import { heldOf, useStockLines } from './stock-lines';
+import { heldOf, takesStock, useStockLines } from './stock-lines';
 
 // How long typing rests before the list asks the server.
 const TYPING_REST_MS = 250;
 
 /**
  * Add stock from the Stock page's header or the + menu (Part 20's `stock-add-pick`, design v3.7): which product arrived,
- * found by name, each with its variants and what it holds. Made-to-order products count no stock, so they are left out.
+ * found by name, each with its variants and what it holds. One not counted yet is listed too: the stock starts its count
+ * (batch 4); a combo, whose parts hold its stock, is left out.
  * A purchase's Add item asks the same (Part 21's `sh-po-add-item`) in its own words, with no note under the list.
  */
 export function ProductPickSheet({
@@ -58,9 +58,7 @@ export function ProductPickSheet({
     };
   }, [typed]);
 
-  const products = (list.data?.pages ?? [])
-    .flatMap((page) => page.products)
-    .filter((product) => product.stockTracking === StockTracking.Tracked);
+  const products = (list.data?.pages ?? []).flatMap((page) => page.products).filter(takesStock);
 
   return (
     <Sheet open={open} title={title ?? t('addStockTitle')} onClose={onClose}>

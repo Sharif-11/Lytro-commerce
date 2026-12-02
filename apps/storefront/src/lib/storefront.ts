@@ -17,11 +17,15 @@ import {
   StorefrontApi,
   type StorefrontShopContext,
   throwIfBusy,
+  type TrackingRead,
 } from './api/storefront-api';
 import { EDGE_HOST_HEADER, EDGE_RENDER_HEADER } from './edge/edge-cache';
 import { StorefrontEnvironment } from './env';
 import { LANGUAGE_COOKIE, parseLanguage, Words } from './i18n/words';
 import { mainAddressTarget, STOREFRONT_PATH_HEADER, STOREFRONT_QUERY_HEADER } from './request-path';
+import { PREVIEW_COOKIE, SAMPLE_ORDER_COOKIE } from './samples/preview-cookie';
+import { withSampleFacts } from './samples/sample-catalogue';
+import { decodeSampleOrder, trackedOfSample } from './samples/sample-order';
 
 // Server-only: what every page reads first. The shopper's host names the shop (TEN-08); its state decides whether the
 // page shows the shop, the generic offline page (SFT-12, LIF-07) or not-found.
@@ -47,6 +51,17 @@ export class ShopperRequests {
       visitor: parseVisitor(jar.get(VISITOR_COOKIE)?.value) ?? newVisitorId(),
       ...(forEdge ? { forEdge } : {}),
     };
+  }
+
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the seller's preview token this browser holds, if any -- never on the storefront's own
+   * render for the edge, which is drawn for every shopper alike. The server says on each request what it opens.
+   */
+  async previewToken(): Promise<string | null> {
+    const [incoming, jar] = await Promise.all([headers(), cookies()]);
+    if (incoming.get(EDGE_RENDER_HEADER) === '1') return null;
+    const token = jar.get(PREVIEW_COOKIE)?.value ?? '';
+    return token.length > 0 ? token : null;
   }
 
   static hostOf(value: string | null): string {
@@ -78,8 +93,8 @@ export type OpenShopPage = Extract<ShopPage, { state: 'open' }>;
 
 /** Which shop the shopper's host names (TEN-08), asked once per request. */
 const loadContext = cache(async () => {
-  const shopper = await shoppers.read();
-  return { shopper, context: await storefrontApi.context(shopper.host) };
+  const [shopper, previewToken] = await Promise.all([shoppers.read(), shoppers.previewToken()]);
+  return { shopper, previewToken, context: await storefrontApi.context(shopper.host) };
 });
 
 /** PYG-23 (PF-35): how long a paused storefront asks to be left, in its 503's Retry-After. */
@@ -99,16 +114,26 @@ export class ShopPaused extends ShopBusy {
 
 /** The shop this request is for, paused or not, read once per request however many parts of the page ask. */
 const readShopPage = cache(async (): Promise<ShopPage> => {
-  const { shopper, context } = await loadContext();
+  const { shopper, previewToken, context } = await loadContext();
   const words = new Words(shopper.language);
   if (context.outcome === 'closed') return { state: 'closed', words };
   if (context.outcome !== 'open' || !context.shop) return { state: 'missing', words };
   const info = await storefrontApi.shop(context.shop, shopper);
+  // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview, as the server says for this request; a paused storefront shows its
+  // paused page to its seller too, so it isn't asked.
+  const preview =
+    previewToken === null || info.paused === true
+      ? null
+      : await storefrontApi.previewOf(context.shop, shopper, previewToken);
   return {
     state: 'open',
     shop: context.shop,
-    info,
-    shopper,
+    // §7.6: a preview reads the shop afresh, so what the seller just changed (their logo) shows at once.
+    info:
+      preview === null
+        ? info
+        : withSampleFacts(await storefrontApi.shopNow(context.shop, shopper), preview.samples),
+    shopper: preview === null ? shopper : { ...shopper, preview },
     words,
     savingPaused: context.savingPaused === true,
   };
@@ -174,6 +199,20 @@ export const loadProduct = cache(async (link: string) => {
 /** The token of the shopper signed in on this browser, as the cookie the storefront's server set holds it. */
 export async function shopperToken(): Promise<string | null> {
   return (await cookies()).get(SHOPPER_COOKIE)?.value ?? null;
+}
+
+/**
+ * ORD-17, SFT-08: the order with this tracking ID. In a seller's preview (ONBOARDING-FLOW-DESIGN §7.2), an order of
+ * samples alone was never saved, so the server finds none: the one this browser placed is read from its own cookie, and
+ * its page opens as a real order's does. Outside a preview that cookie names nothing.
+ */
+export async function loadTracked(page: OpenShopPage, trackingId: string): Promise<TrackingRead> {
+  const read = await storefrontApi.track(page.shop, page.shopper, trackingId);
+  if (read.kind !== 'missing' || page.shopper.preview === undefined) return read;
+  const kept = decodeSampleOrder((await cookies()).get(SAMPLE_ORDER_COOKIE)?.value);
+  return kept !== null && kept.trackingId === trackingId.toUpperCase()
+    ? { kind: 'found', order: trackedOfSample(kept) }
+    : read;
 }
 
 /** CUS-05: who is signed in, read once per request; null when no one is, or the server no longer takes the token. */

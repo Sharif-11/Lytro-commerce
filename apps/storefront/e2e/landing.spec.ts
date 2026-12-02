@@ -316,7 +316,9 @@ test.describe('what the form refuses', () => {
     expect(orders).toHaveLength(1);
   });
 
-  test('an item sold out as it was placed says so, nothing placed', async ({ page }) => {
+  test('an item switched off as it was placed: the page is read again, nothing placed, no stock word', async ({
+    page,
+  }) => {
     const shop = await openShop(page, () => ({
       nextOrders: [
         {
@@ -332,7 +334,11 @@ test.describe('what the form refuses', () => {
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
-    await expect(alertOn(page)).toContainText('Cotton Panjabi just sold out');
+    // Batch 4 (the owner, 2026-12-02: "no stock info"): only that the page changed.
+    await expect(page.locator('.banner.info').first()).toHaveText(
+      'This page was updated. Check it and place the order again.',
+    );
+    await expect(page.getByText(/sold out/i)).toHaveCount(0);
     expect((await shop.sent()).orders).toHaveLength(0);
   });
 
@@ -437,7 +443,10 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     await page.getByLabel('Name', { exact: true }).focus();
     await expect.poll(() => eventNamed(page, 'InitiateCheckout'), { timeout: 8000 }).toBeTruthy();
     const names = (await pixelCalls(page)).map((call) => call.name);
-    expect(names).toEqual(['PageView', 'ViewContent', 'InitiateCheckout']);
+    // MO-1: the frame's Pixel tells its PageView first; the product's ViewContent and the form's InitiateCheckout were
+    // both held, in whichever order the page's parts came alive, and told after it.
+    expect(names[0]).toBe('PageView');
+    expect([...names].sort()).toEqual(['InitiateCheckout', 'PageView', 'ViewContent']);
   });
 
   test('with none connected, no Pixel code loads', async ({ page }) => {

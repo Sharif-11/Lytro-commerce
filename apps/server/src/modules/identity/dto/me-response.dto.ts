@@ -37,6 +37,8 @@ export const meResponseSchema = z.object({
       brand: liveBrandSchema.nullable(),
       // Slice 13: the shop's own domain while it serves (its main address); null for its Lytro address.
       ownDomain: z.string().nullable(),
+      // ONBOARDING-FLOW-DESIGN §7.2: whether the shop still shows its seller the sample products in its preview.
+      sampleProducts: z.boolean(),
       // TRM-12: the term a paid plan runs on; null on a trial or pay-as-you-go.
       billingTerm: z
         .object({ id: z.string(), labelEn: z.string(), labelBn: z.string(), months: z.number() })

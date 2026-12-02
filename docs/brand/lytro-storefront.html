@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent-text)}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.brand{stroke:none}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .price{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 
@@ -216,6 +217,17 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 .buybar .tot .k{font-size:12px;color:var(--muted)}
 .buybar .tot .price{font-size:20px}
 .buybar .btn{flex:1;height:48px;font-size:15px}
+/* Batch 4 (the owner, 2026-12-02): the shop's WhatsApp and Messenger float bottom-right on every page, above the order bar where there is one, and step aside while a field is typed in or a sheet is open. */
+.fchat{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:7}
+.shell:has(.buybar) .fchat{bottom:calc(84px + env(safe-area-inset-bottom))}
+.shell:has(.scrim,.sover,.pwa,input:focus,textarea:focus,select:focus) .fchat{display:none}
+.fchat a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-pop)}
+.fchat a .i{width:25px;height:25px}
+.fchat .wa{background:#25D366}
+.fchat .ms{background:#fff}
+@container (min-width: 1024px){ .fchat{right:24px;bottom:24px} .shell:has(.buybar) .fchat{bottom:24px} }
+.shell:has(.fchat) .page .foot{padding-bottom:140px}
+.shell:has(.fchat):has(.buybar) .page .foot{padding-bottom:200px}
 .frame.desktop .buybar{display:none}
 
 /* buttons */
@@ -466,6 +478,16 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 
 <script>
 /* ---------- icons ---------- */
+/* Batch 4 (the owner, 2026-12-02: "BOTH ICON MUST LOOK LIKE REAL ICON"): the official WhatsApp and Messenger marks
+   (Simple Icons, CC0), the one definition every screen uses. WhatsApp green, or white on a green button; Messenger in
+   its own radial gradient, under a fresh id each time so many on one page never clash. */
+const WA_D = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z';
+const MS_D = 'M.001 11.639C.001 4.949 5.241 0 12.001 0S24 4.95 24 11.639c0 6.689-5.24 11.638-12 11.638-1.21 0-2.38-.16-3.47-.46a.96.96 0 00-.64.05l-2.39 1.05a.96.96 0 01-1.35-.85l-.07-2.14a.97.97 0 00-.32-.68A11.39 11.389 0 01.002 11.64zm8.32-2.19l-3.52 5.6c-.35.53.32 1.139.82.75l3.79-2.87c.26-.2.6-.2.87 0l2.8 2.1c.84.63 2.04.4 2.6-.48l3.52-5.6c.35-.53-.32-1.13-.82-.75l-3.79 2.87c-.25.2-.6.2-.86 0l-2.8-2.1a1.8 1.8 0 00-2.61.48z';
+let brandSeq = 0;
+const BRAND = {
+  wa: (onBrand) => `<svg class="i brand" viewBox="0 0 24 24"><path fill="${onBrand ? '#fff' : '#25D366'}" d="${WA_D}"/></svg>`,
+  ms: () => { brandSeq += 1; const id = `msg${brandSeq}`; return `<svg class="i brand" viewBox="0 0 24 24"><defs><radialGradient id="${id}" cx="19%" cy="99%" r="109%"><stop offset="0" stop-color="#0099FF"/><stop offset=".61" stop-color="#A033FF"/><stop offset=".93" stop-color="#FF5280"/><stop offset="1" stop-color="#FF7061"/></radialGradient></defs><path fill="url(#${id})" d="${MS_D}"/></svg>`; },
+};
 const I = {
   search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   bag: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
@@ -499,7 +521,7 @@ const I = {
   globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
   logout: '<svg class="i" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>',
   home: '<svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
-  wa: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-3.8A8 8 0 1 1 8.4 19z"/><path d="M9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 1a5 5 0 0 1-2.5-2.5l1-1-1-2z"/></svg>',
+  wa: BRAND.wa(false),
   fb: '<svg class="i" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
   filter: '<svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>',
   sort: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
@@ -518,12 +540,12 @@ const S = {
   hero_h: ['ঈদের নতুন কালেকশন এসে গেছে', 'The Eid collection is here'], hero_p: ['পাঞ্জাবি, শাড়ি, থ্রি-পিস — ঢাকার ভেতরে ৭০ টাকায় ডেলিভারি, ক্যাশ অন ডেলিভারি।', 'Panjabi, sarees, three-piece. ৳70 delivery inside Dhaka, cash on delivery.'], hero_cta: ['নতুন যা এসেছে', 'New arrivals'],
   trust_cod: ['ক্যাশ অন ডেলিভারি', 'Cash on delivery'], trust_pay: ['bKash · Nagad', 'bKash · Nagad'], trust_dhaka: ['ঢাকায় ৭০ টাকা, বাইরে ১৩০', '৳70 in Dhaka, ৳130 outside'], trust_courier: ['সারাদেশে কুরিয়ার', 'Courier nationwide'],
   shop_by: ['ক্যাটাগরি দেখুন', 'Shop by category'], new_in: ['নতুন এসেছে', 'New arrivals'], popular: ['বেশি বিক্রি হচ্ছে', 'Bestsellers'], also_like: ['আরও দেখুন', 'You may also like'],
-  in_stock: ['স্টকে আছে', 'In stock'], low: ['অল্প আছে', 'Few left'], out: ['শেষ', 'Sold out'], new_: ['নতুন', 'New'], save: ['৳{n} সাশ্রয়', 'Save ৳{n}'], from: ['{p} থেকে', 'from {p}'],
+  in_stock: ['স্টকে আছে', 'In stock'], low: ['অল্প আছে', 'Few left'], out: ['পাওয়া যাচ্ছে না', 'Not available'], new_: ['নতুন', 'New'], save: ['৳{n} সাশ্রয়', 'Save ৳{n}'], from: ['{p} থেকে', 'from {p}'],
   products_n: ['{n}টি প্রোডাক্ট', '{n} products'], sort: ['সাজান', 'Sort'], sort_rel: ['মিল অনুযায়ী', 'Relevance'], sort_new: ['নতুন আগে', 'Newest'], sort_lo: ['কম দাম আগে', 'Price: low to high'], sort_hi: ['বেশি দাম আগে', 'Price: high to low'], instock_only: ['শুধু স্টকে আছে', 'In stock only'], load_more: ['আরও দেখুন', 'Show more'],
   recent: ['সম্প্রতি খুঁজেছেন', 'Recent'], suggestions: ['এখান থেকে শুরু করুন', 'Start here'], results_for: ['"{q}" এর ফলাফল', 'Results for "{q}"'], no_results: ['কিছু পাওয়া যায়নি', 'Nothing found'], no_results_hint: ['অন্য বানানে বা ছোট শব্দে খুঁজুন, বা ক্যাটাগরি থেকে দেখুন।', 'Try another spelling or a shorter word, or browse a category.'], browse_cats: ['ক্যাটাগরি দেখুন', 'Browse categories'],
   // product
   colour: ['রং', 'Colour'], size: ['সাইজ', 'Size'], qty: ['পরিমাণ', 'Quantity'], u_piece: ['পিস', 'piece'], u_pieces: ['পিস', 'pieces'], size_chart: ['সাইজ চার্ট', 'Size chart'], add: ['কার্টে রাখুন', 'Add to cart'], buy_now: ['এখনই কিনুন', 'Buy now'], added: ['কার্টে রাখা হয়েছে', 'Added to cart'], view_cart: ['কার্ট দেখুন', 'View cart'],
-  unavailable: ['এই কম্বিনেশন নেই', 'This combination is unavailable'], unavailable_hint: ['নেভি রঙে L সাইজ শেষ। অন্য সাইজ বা রং বেছে নিন।', 'L in Navy is sold out. Pick another size or colour.'],
+  unavailable: ['এই কম্বিনেশন নেই', 'This combination is unavailable'], unavailable_hint: ['নেভি রঙে L সাইজ এখন পাওয়া যাচ্ছে না। অন্য সাইজ বা রং বেছে নিন।', 'L in Navy isn’t available right now. Pick another size or colour.'],
   deliv_est: ['ডেলিভারি চার্জ', 'Delivery'], deliv_range: ['৳70 ঢাকা শহরে · ৳130 বাইরে', '৳70 in Dhaka city · ৳130 outside'], deliv_area: ['আপনার অ্যাড্রেস দিন', 'Set your address'], deliv_exact: ['সঠিক ডেলিভারি চার্জ জানতে আপনার অ্যাড্রেস দিন', 'Set your address to see the exact delivery charge'], deliv_exact_thana: ['সঠিক ডেলিভারি চার্জ জানতে থানা সিলেক্ট করুন', 'Choose your thana to see the exact delivery charge'], deliv_to: ['{a}: ৳{n}', '{a}: ৳{n}'], change: ['বদলান', 'change'], deliv_days: ['ঢাকায় ১–২ দিন, বাইরে ২–৪ দিন', '1 to 2 days in Dhaka, 2 to 4 outside'],
   delivers_only: ['শুধু {z}-এ ডেলিভারি হয়', 'Delivers to {z} only'], pay_cod: ['ক্যাশ অন ডেলিভারি', 'Cash on delivery'], pay_cod_hint: ['পণ্য হাতে পেয়ে টাকা দিন', 'Pay when it arrives'], pay_adv: ['৳{n} অগ্রিম, বাকিটা ডেলিভারিতে', '৳{n} advance, the rest on delivery'], pay_adv_hint: ['অর্ডার কনফার্ম করতে bKash বা Nagad-এ ৳{n} পাঠাতে হবে', 'Send ৳{n} by bKash or Nagad to confirm the order'], pay_full: ['পুরো টাকা অগ্রিম', 'Full payment in advance'], pay_dc: ['ডেলিভারি চার্জ অগ্রিম', 'Delivery charge in advance'],
   cond_used: ['ব্যবহৃত', 'Used'], cond_refurb: ['রিফার্বিশড', 'Refurbished'], video: ['ভিডিও', 'Video'], details: ['বিস্তারিত', 'Details'], description: ['বর্ণনা', 'Description'], care: ['যত্ন ও ফেরত', 'Care and returns'], care_text: ['রিটার্ন বা বদল: ডেলিভারির ২৪ ঘণ্টার মধ্যে জানালে। যোগাযোগ: ০১৭১১-২২৩৩৪৪।', 'Returns or exchange: tell us within 24 hours of delivery. Contact: 01711-223344.'],
@@ -535,11 +557,12 @@ const S = {
   cart_empty: ['কার্ট খালি', 'Your cart is empty'], cart_empty_hint: ['পছন্দের জিনিস কার্টে রাখুন।', 'Add what you like.'], 
   nosave_h: ['আপনি অফলাইনে', "You're offline"], nosave_p: ['ইন্টারনেট চালু করে আবার ট্রাই করুন।', 'Connect to the internet and try again.'], nosave_btn: ['আবার ট্রাই করুন', 'Try again'],
   hero_welcome: ['স্বাগতম', 'Welcome'], hero_cats: ['{list} এবং আরও অনেক কিছু', '{list} and more'], trust_deliv: ['ডেলিভারি {r}', 'Delivery {r}'], sort_feat: ['ফিচার্ড', 'Featured'],
-  line_was: ['দাম বদলেছে, আগে ছিল {p}', 'Price changed, was {p}'], line_out: ['স্টক শেষ, মোট দামে ধরা হয়নি', 'Sold out, not in the total'], line_gone: ['আর বিক্রি হচ্ছে না, মোট দামে ধরা হয়নি', 'No longer sold, not in the total'], ordering_soon: ['অনলাইনে অর্ডার শিগগিরই চালু হবে।', 'Online ordering opens soon.'],
+  line_was: ['দাম বদলেছে, আগে ছিল {p}', 'Price changed, was {p}'], line_out: ['এখন পাওয়া যাচ্ছে না, মোট দামে ধরা হয়নি', 'Not available right now, not in the total'], line_gone: ['আর বিক্রি হচ্ছে না, মোট দামে ধরা হয়নি', 'No longer sold, not in the total'], ordering_soon: ['অনলাইনে অর্ডার শিগগিরই চালু হবে।', 'Online ordering opens soon.'],
   no_delivery: ['{a}-এ আমরা ডেলিভারি দিই না', 'We do not deliver to {a}'], no_delivery_hint: ['অন্য ঠিকানা দিন, বা ০১৭১১-২২৩৩৪৪-এ কথা বলুন।', 'Try another address, or call 01711-223344.'], limited_hint: ['{p} এই ঠিকানায় ডেলিভারি হয় না।', '{p} can\'t be delivered to this address.'],
   // landing
   order_now: ['অর্ডার করুন', 'Order now'], confirm_order: ['অর্ডার কনফার্ম করুন', 'Confirm order'], your_details: ['আপনার তথ্য', 'Your details'], name: ['নাম', 'Name'], phone_: ['মোবাইল নম্বর', 'Mobile number'], address: ['পুরো ঠিকানা', 'Full address'], address_ph: ['বাসা/রোড/এলাকা, যেন কুরিয়ার খুঁজে পায়', 'House, road, area, so the courier can find you'], comments: ['মন্তব্য (ঐচ্ছিক)', 'Comments (optional)'],
   item_total: ['পণ্যের দাম', 'Item total'], grand_total: ['সর্বমোট', 'Grand total'], cod_rem: ['ডেলিভারিতে দেবেন', 'Pay on delivery'], adv_now: ['এখন অগ্রিম', 'Advance now'], landing_soon: ['অর্ডার নেওয়া শুরু হবে ফেজ ৪-এ; ফর্মটা এখন সাজানো, জমা হয় না।', 'Ordering opens in Phase 4; the form is laid out, not submittable yet.'],
+  cart_updated: ['কার্ট আপডেট হয়েছে', 'Your cart was updated'], co_updated: ['কার্ট আপডেট হয়েছে, আবার দেখে অর্ডার করুন', 'Your cart was updated. Check it and place the order again.'],
   gone_h: ['এই প্রোডাক্টটি আর নেই', 'This product is no longer available'], gone_p: ['লিংকটা পুরোনো, বা পণ্যটি শেষ হয়ে গেছে। দোকানে আরও দেখুন।', 'The link is old or the item is gone. See what else the shop has.'], go_shop: ['দোকানে যান', 'Go to the shop'],
   // offline
   off_h: ['একটু পরে আসুন', 'Back soon'], off_p: ['{s} এই মুহূর্তে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।', '{s} is temporarily unavailable. Please try again a little later.'], nf_h: ['এখানে কিছু নেই', 'Nothing here'], nf_p: ['এই ঠিকানায় কোনো দোকান নেই।', 'There is no shop at this address.'],
@@ -643,11 +666,14 @@ function sheet(title, body, footHtml, o) {
   return `<div class="scrim ${o.drawer ? 'drawer' : ''}" onclick="if(event.target===this)go('${close}')"><div class="sheet"><div class="grab"></div><div class="sh"><h2>${title}</h2><button class="x" onclick="go('${close}')">${I.x}</button></div><div class="sb">${body}</div>${footHtml ? `<div class="sf ${o.footClass || ''}">${footHtml}</div>` : ''}</div></div>`;
 }
 const toast = (msg, btnHtml) => `<div class="toast">${I.check}<span>${msg}</span>${btnHtml || ''}</div>`;
-const stChip = (s) => s === 'out' ? `<span class="st out">${t('out')}</span>` : s === 'low' ? `<span class="st low">${t('low')}</span>` : `<span class="st ok">${t('in_stock')}</span>`;
+// Batch 4 (the owner, 2026-12-02: "we don't need to say anything about stock in storefront"): no stock chip anywhere.
+const stChip = () => '';
+// An order's status chip, in the colours the stock chip lent it before.
+const ordChip = (c, word) => `<span class="st ${c === 'out' ? 'out' : c === 'low' ? 'low' : 'ok'}">${word}</span>`;
 function card(p) {
-  const tag = p.stock === 'out' ? `<span class="tag out">${t('out')}</span>` : p.stock === 'low' ? `<span class="tag low">${t('low')}</span>` : p.combo ? `<span class="tag save">${t('save', { n: p.saveN })}</span>` : p.tag === 'new' ? `<span class="tag">${I.sparkle}${t('new_')}</span>` : '';
+  const tag = p.combo ? `<span class="tag save">${t('save', { n: p.saveN })}</span>` : p.tag === 'new' ? `<span class="tag">${I.sparkle}${t('new_')}</span>` : '';
   const target = p.stock === 'out' ? 'product-out' : p.combo ? 'combo' : p.adv ? 'product-advance' : p.slug === 'jamdani-saree' ? 'product-saree' : 'product';
-  return `<div class="card ${p.stock === 'out' ? 'out' : ''}" onclick="go('${target}')"><div class="img"><span class="ph">${pName(p).slice(0, 1)}</span>${tag}</div><div class="nm">${pName(p)}</div><div class="pr"><span class="price">${p.max ? t('from', { p: money(p.price) }) : money(p.price)}</span></div>${p.sw ? `<div class="sw">${p.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</div>` : ''}</div>`;
+  return `<div class="card" onclick="go('${target}')"><div class="img"><span class="ph">${pName(p).slice(0, 1)}</span>${tag}</div><div class="nm">${pName(p)}</div><div class="pr"><span class="price">${p.max ? t('from', { p: money(p.price) }) : money(p.price)}</span></div>${p.sw ? `<div class="sw">${p.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</div>` : ''}</div>`;
 }
 const grid = (list) => `<div class="grid">${list.map(card).join('')}</div>`;
 const rail = (list) => `<div class="rail">${list.map(card).join('')}</div>`;
@@ -683,7 +709,7 @@ function categoryPage(o) {
   const sortChip = o.newIn ? '<span></span>' : `<span class="chip" onclick="go('category-sort')">${I.sort}${t('sort')}: ${t('sort_feat')}</span>`;
   return `
   ${head}
-  <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">${sortChip}<span class="chip ${o.instock ? 'on' : ''}">${I.check}${t('instock_only')}</span></div>
+  <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">${sortChip}</div>
   ${grid(list)}
   <div style="text-align:center"><button class="btn ghost">${t('load_more')}</button></div>`;
 }
@@ -698,7 +724,7 @@ function searchOverlay(o) {
     : `<div class="slist"><div style="padding:12px 16px 4px" class="eyebrow">${t('recent')}</div>${[['পাঞ্জাবি', 'panjabi'], ['শাড়ি', 'saree']].map(([b, e]) => `<button onclick="go('search-results')">${I.history}<span>${L(b, e)}</span></button>`).join('')}<div style="padding:12px 16px 4px" class="eyebrow">${t('suggestions')}</div>${CATS.slice(0, 5).map((c) => `<button onclick="go('category')">${I.chev}<span>${L(c.bn, c.en)}</span><span class="c">${c.n}</span></button>`).join('')}</div>`;
   return `<div class="sover"><div class="sbar"><div class="sbox">${I.search}<input value="${o.q || ''}" placeholder="${t('search_ph')}" autofocus>${o.q ? `<button>${I.x}</button>` : ''}</div><button class="btn quiet sm" onclick="go('home')">${L('বাতিল', 'Cancel')}</button></div><div class="spanel">${body}</div></div>`;
 }
-def('category-instock', { base: 'category', group: 'Browse', label: '· In stock only', url: 'megh.lytro.app/c/panjabi?stock=in', render: () => shell({ hdr: { back: 'home', title: catName('panjabi'), cat: 'panjabi' } }, categoryPage({ instock: true })) });
+/* category-instock retired by batch 4: lists have no "In stock only" filter. */
 def('new-arrivals', { group: 'Browse', label: 'New arrivals · every product, newest first', url: 'megh.lytro.app/new', render: () => shell({ hdr: { back: 'home', title: t('new_in') } }, categoryPage({ newIn: true })) });
 def('search', { group: 'Browse', label: 'Search · open', url: 'megh.lytro.app/search', render: () => shell({}, homePage(), searchOverlay()) });
 def('search-results', { group: 'Browse', label: '· results', url: 'megh.lytro.app/search?q=panjabi', render: () => shell({}, homePage(), searchOverlay({ results: true, q: L('পাঞ্জাবি', 'panjabi') })) });
@@ -722,7 +748,7 @@ const PHOTO_DESIGN = [0, 1, 1, 2, 3, 4]; const SOLD_DESIGN = 3;
 // photos are tall, 2:3.
 const PHOTO_SHAPE = 2 / 3;
 // o.pick: the index chosen, or none; o.nudge: Buy was tapped before choosing (the cards shake once).
-const photoCards = (o) => `<div class="opt"><div class="pcards ${PHOTO_SW.length > 5 ? 'many' : ''} ${o.nudge ? 'nudge' : ''}">${PHOTO_SW.map((g, i) => { const off = PHOTO_DESIGN[i] === SOLD_DESIGN; const on = i === o.pick; const same = !on && o.pick != null && PHOTO_DESIGN[i] === PHOTO_DESIGN[o.pick]; return `<span class="pcard ${on ? 'on' : ''} ${same ? 'same' : ''} ${off ? 'off' : ''}"><i style="background:${g}"></i><span class="tk">${I.check}</span>${off ? `<b>${t('out')}</b>` : ''}</span>`; }).join('')}</div></div>`;
+const photoCards = (o) => `<div class="opt"><div class="pcards ${PHOTO_SW.length > 5 ? 'many' : ''} ${o.nudge ? 'nudge' : ''}">${PHOTO_SW.map((g, i) => { const off = PHOTO_DESIGN[i] === SOLD_DESIGN; const on = i === o.pick; const same = !on && o.pick != null && PHOTO_DESIGN[i] === PHOTO_DESIGN[o.pick]; return off ? '' : `<span class="pcard ${on ? 'on' : ''} ${same ? 'same' : ''}"><i style="background:${g}"></i><span class="tk">${I.check}</span></span>`; }).join('')}</div></div>`;
 function buyBox(p, o) {
   o = o || {}; const sel = o.sel || { size: 'M', colour: 0 };
   const sizes = `<div class="opt"><div class="lb"><span>${t('size')}: <b>${sel.size}</b></span><span class="lnk" onclick="go('product-size-chart')">${I.ruler} ${t('size_chart')}</span></div><div class="vals">${PRODUCT.sizes.map((s) => `<span class="vb ${s === sel.size ? 'on' : ''} ${o.offSizes && o.offSizes.includes(s) ? 'off' : ''}">${s}</span>`).join('')}</div></div>`;
@@ -754,11 +780,11 @@ def('product-photos', { group: 'Product', label: '· its own photos as the choic
 def('product-photos-chosen', { group: 'Product', label: '· a photo chosen (the second angle of a design; the order keeps its first photo)', url: 'megh.lytro.app/p/irani-burka', render: () => shell(pHdr(P[0]), productPage(P[0], { photos: true, pick: 2, sel: { size: 'L', colour: 0 } }), buybar(P[0])) });
 def('product-photos-nudge', { group: 'Product', label: '· Buy tapped before choosing: scrolled to the photos, which shake once', url: 'megh.lytro.app/p/irani-burka', render: () => shell(pHdr(P[0]), productPage(P[0], { photos: true, pick: null, nudge: true, sel: { size: 'L', colour: 0 } }), buybar(P[0])) });
 def('product-area', { group: 'Product', label: '· with the area set (exact delivery)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0], { area: true }), buybar(P[0])) });
-def('product-unavailable', { group: 'Product', label: '· L in Navy sold out (ATR-07)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0], { sel: { size: 'L', colour: 1 }, offSizes: ['L', 'XXL'], unavailable: true }), buybar(P[0], { unavailable: true })) });
+def('product-unavailable', { group: 'Product', label: '· L and XXL switched off in Navy: not shown (batch 4)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0], { sel: { size: 'M', colour: 1 }, offSizes: ['L', 'XXL'] }).replace(/<(button|span) class="vb\s+off\s*"[^>]*>[^<]*<\/\1>/g, ''), buybar(P[0])) });
 def('product-added', { base: 'product', group: 'Product', label: '· added to cart (toast)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0]), buybar(P[0]) + toast(t('added'), `<button class="btn" onclick="go('cart')">${t('view_cart')}</button>`)) });
 def('product-advance', { group: 'Product', label: 'Product · Three-piece with ৳200 advance (PRD-08)', url: 'megh.lytro.app/p/lawn-three-piece', render: () => shell(pHdr(P[2]), productPage(P[2], { stock: 'low' }), buybar(P[2])) });
 def('product-saree', { group: 'Product', label: 'Product · Saree, one variant, video', url: 'megh.lytro.app/p/jamdani-saree', render: () => shell(pHdr(P[1]), productPage(P[1], { single: true }), buybar(P[1])) });
-def('product-out', { group: 'Product', label: 'Product · sold out (Kids Frock)', url: 'megh.lytro.app/p/kids-frock', render: () => shell(pHdr(P[4]), productPage(P[4], { single: true, out: true }), buybar(P[4], { out: true })) });
+def('product-out', { group: 'Product', label: 'Product · every variant switched off: not shown, its link is the gone page (batch 4)', render: () => SCREENS['landing-gone'].render(), was: { url: 'megh.lytro.app/p/kids-frock', render: () => shell(pHdr(P[4]), productPage(P[4], { single: true, out: true }), buybar(P[4], { out: true })) } });
 def('product-limited', { group: 'Product', label: 'Product · delivers to Dhaka city only (DLV-07)', url: 'megh.lytro.app/p/check-lungi', render: () => shell(pHdr(P[6]), productPage(P[6], { single: true }), buybar(P[6])) });
 def('product-size-chart', { base: 'product', group: 'Product', label: '· size chart (sheet, PRD-17)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0]), buybar(P[0]) + sheet(t('sc_title'), `<div class="sub">${t('sc_hint')}</div><table class="matrix"><thead><tr><th>${t('size')}</th><th>${t('chest')}</th><th>${t('length')}</th><th>${t('sleeve')}</th></tr></thead><tbody>${[['S', 38, 40, 24], ['M', 40, 41, 24.5], ['L', 42, 42, 25], ['XL', 44, 43, 25.5], ['XXL', 46, 44, 26]].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`)) });
 def('product-delivery', { base: 'product', group: 'Product', label: '· set your area (sheet, SFT-20)', url: 'megh.lytro.app/p/cotton-panjabi', render: () => shell(pHdr(P[0]), productPage(P[0]), buybar(P[0]) + sheet(t('area_title'), `<div class="sub">${t('area_hint')}</div>${field(t('district'), select(LOC.districts.map(([k, b, e]) => [k, L(b, e)]), 'dhaka'))}${field(t('thana'), select(LOC.thanas.dhaka.map(([k, b, e]) => [k, L(b, e)]), 'dhanmondi'))}<div class="banner info">${I.truck}<span>${t('deliv_to', { a: L(ZONE.inside.bn, ZONE.inside.en), n: 70 })} · ${t('deliv_days')}</span></div>`, `<button class="btn primary" onclick="go('product-area')">${t('area_save')}</button>`)) });
@@ -768,8 +794,8 @@ def('product-share', { base: 'product', group: 'Product', label: '· share (shee
 const CHANGED = [{ ...CART[0], was: 1150 }, { ...CART[1], out: true }, CART[2], { p: P[7], v: '<b>Color:</b> Maroon', vbn: '<b>রঙ:</b> মেরুন', qty: 1, gone: true }];
 const cartNow = (o) => (o && o.changed ? CHANGED : CART);
 const counted = (o) => cartNow(o).filter((l) => !l.out && !l.gone);
-function cartLines(o) { return `<div>${cartNow(o).map((l) => l.out || l.gone
-  ? `<div class="cl off"><span class="th">${pName(l.p).slice(0, 1)}</span><div class="b"><div class="nm">${pName(l.p)}</div><div class="vr">${L(l.vbn, l.v)}</div><div class="note">${t(l.out ? 'line_out' : 'line_gone')}</div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>`
+function cartLines(o) { return `<div>${o && o.changed ? `<div class="banner info"><span>${t('cart_updated')}</span></div>` : ''}${cartNow(o).map((l) => l.out || l.gone
+  ? ''
   : `<div class="cl"><span class="th">${pName(l.p).slice(0, 1)}</span><div class="b"><div class="nm">${pName(l.p)}</div><div class="vr">${L(l.vbn, l.v)}${l.p.adv ? ` · ${t('pay_adv', { n: l.p.adv })}` : ''}</div>${l.was ? `<div class="note">${t('line_was', { p: money(l.was) })}</div>` : ''}<div class="row"><span class="qrm">${qty(l.qty)}<button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></span><span class="price">${money(l.p.price * l.qty)}</span></div></div></div>`).join('')}</div>`; }
 function cartSummary(o) {
   o = o || {}; const d = o.area ? 70 : null; const sub = counted(o).reduce((a, l) => a + l.p.price * l.qty, 0); const items = counted(o).reduce((a, l) => a + l.qty, 0);
@@ -855,7 +881,7 @@ function trackingPage(o) {
   const steps = [['tr_placed', '21 Oct, 14:32', 'done'], ['tr_confirmed', '21 Oct, 15:10', 'done'], ['tr_processing', '22 Oct, 09:40', 'now'], ['tr_shipped', '', 'todo'], ['tr_delivered', '', 'todo']];
   return `<div><h1 class="pt">${t('tr_title')} ${later('phase4')}</h1></div>
   <div class="sbox">${I.search}<input value="K7F2M9QX" placeholder="${t('tr_id')}" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em"><button class="btn sm dark">${t('tr_find')}</button></div>
-  <div class="two"><div class="card2"><div class="sechead"><h3>ORD-20261021-0042</h3>${stChip('in').replace(t('in_stock'), t('tr_processing'))}</div><div class="tl">${steps.map(([k, d, c]) => `<div class="s ${c}"><div class="t">${t(k)}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`).join('')}</div><div class="line">${I.truck}<span>${t('tr_courier', { c: 'Steadfast', code: 'SF-88213' })}</span></div></div>
+  <div class="two"><div class="card2"><div class="sechead"><h3>ORD-20261021-0042</h3>${ordChip('in', t('tr_processing'))}</div><div class="tl">${steps.map(([k, d, c]) => `<div class="s ${c}"><div class="t">${t(k)}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`).join('')}</div><div class="line">${I.truck}<span>${t('tr_courier', { c: 'Steadfast', code: 'SF-88213' })}</span></div></div>
   <div class="side card2"><h3>${t('tr_items')}</h3>${CART.map((l) => `<div class="cl"><span class="th">${pName(l.p).slice(0, 1)}</span><div class="b"><div class="nm">${pName(l.p)}</div><div class="vr">${L(l.vbn, l.v)} × ${l.qty}</div></div></div>`).join('')}<div class="sum"><div class="r"><span class="k">${t('subtotal')}</span><span>${money(cartSub())}</span></div><div class="r"><span class="k">${t('delivery')}</span><span>${money(70)}</span></div><div class="r total"><span>${t('cod_rem')}</span><span class="price">${money(cartSub() + 70)}</span></div></div><button class="btn ghost block" onclick="go('account-signin')">${I.user}${t('tr_phone')}</button></div></div>`;
 }
 def('tracking', { group: 'Later phases (design only)', label: 'Tracking page (Phase 4)', url: 'megh.lytro.app/track/K7F2M9QX', render: () => shell({ hdr: { back: 'home', title: t('tr_title') } }, trackingPage()) });
@@ -865,7 +891,7 @@ def('account-signin', { group: 'Later phases (design only)', label: 'Account · 
 def('account-otp', { group: 'Later phases (design only)', label: 'Account · enter the code', url: 'megh.lytro.app/sign-in', render: () => shell({ hdr: { back: 'account-signin', title: t('ac_signin') }, tight: true }, `<div style="max-width:440px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px"><div><h1 class="pt">${t('ac_code')}</h1><div class="sub">${t('ac_sent', { ph: '01711 223344' })}</div></div><div class="card2">${field(t('ac_code'), `<div class="otp" role="group" aria-label="${t('ac_code')}"><span>4</span><span>8</span><span>1</span><span class="on"></span><span></span><span></span></div>`, t('ac_otp_help'))}<button class="btn primary lg block" onclick="go('account-orders')">${t('ac_verify')}</button><button class="btn quiet">${t('ac_resend')} · 0:42</button></div></div>`) });
 def('account-orders', { group: 'Later phases (design only)', label: 'Account · my orders', url: 'megh.lytro.app/account', render: () => shell({ hdr: { back: 'home', title: t('account') } }, `<div><h1 class="pt">${t('ac_hello', { n: L('রুমানা', 'Rumana') })}</h1><div class="sub">01711 223344 · <a href="#" onclick="go('home');return false">${t('ac_signout')}</a></div></div>
   <div class="chips"><span class="chip on">${t('ac_orders')}</span><span class="chip" onclick="go('account-addresses')">${t('ac_addresses')}</span></div>
-  <div class="card2" style="padding:0">${[['ORD-20261021-0042', '21 Oct 2026', 'tr_processing', cartSub() + 70, 'low'], ['ORD-20261003-0017', '3 Oct 2026', 'tr_delivered', 1320, 'in'], ['ORD-20260914-0008', '14 Sep 2026', 'tr_delivered', 450, 'in']].map(([no, d, s, tot, c]) => `<div class="cl" style="padding:14px 16px;cursor:pointer" onclick="go('tracking')"><div class="b"><div class="nm" style="font-family:ui-monospace,Menlo,monospace;font-size:14px">${no}</div><div class="vr">${d}</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">${stChip(c).replace(c === 'low' ? t('low') : t('in_stock'), t(s))}<span class="price">${money(tot)}</span></div></div>`).join('')}</div>`) });
+  <div class="card2" style="padding:0">${[['ORD-20261021-0042', '21 Oct 2026', 'tr_processing', cartSub() + 70, 'low'], ['ORD-20261003-0017', '3 Oct 2026', 'tr_delivered', 1320, 'in'], ['ORD-20260914-0008', '14 Sep 2026', 'tr_delivered', 450, 'in']].map(([no, d, s, tot, c]) => `<div class="cl" style="padding:14px 16px;cursor:pointer" onclick="go('tracking')"><div class="b"><div class="nm" style="font-family:ui-monospace,Menlo,monospace;font-size:14px">${no}</div><div class="vr">${d}</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">${ordChip(c, t(s))}<span class="price">${money(tot)}</span></div></div>`).join('')}</div>`) });
 def('account-addresses', { group: 'Later phases (design only)', label: 'Account · saved addresses (CUS-06)', url: 'megh.lytro.app/account/addresses', render: () => shell({ hdr: { back: 'home', title: t('account') } }, `<div><h1 class="pt">${t('ac_hello', { n: L('রুমানা', 'Rumana') })}</h1></div>
   <div class="chips"><span class="chip" onclick="go('account-orders')">${t('ac_orders')}</span><span class="chip on">${t('ac_addresses')}</span></div>
   <div style="display:flex;flex-direction:column;gap:10px">${[[L('বাসা', 'Home'), L('বাসা ১২/বি, রোড ৩, মিরপুর ১০, ঢাকা', 'House 12/B, Road 3, Mirpur 10, Dhaka'), true], [L('অফিস', 'Office'), L('লেভেল ৫, কাওরান বাজার, ঢাকা', 'Level 5, Kawran Bazar, Dhaka'), false]].map(([n, a, d]) => `<div class="card2" style="flex-direction:row;align-items:flex-start;gap:12px">${I.pin}<div style="flex:1"><b>${n}</b> ${d ? `<span class="st info plain">${t('ac_default')}</span>` : ''}<div class="sub">${a}</div></div><button class="btn quiet sm">${L('এডিট', 'Edit')}</button></div>`).join('')}<button class="btn ghost">${I.plus}${t('ac_add_addr')}</button></div>`) });
@@ -905,6 +931,8 @@ function brandVars(b) {
   const words = nearest(b.main, (c) => [b.bg, soft, '#ffffff'].every((under) => ratio(c, under) >= 4.5)) || onColor(b.bg);
   return { '--bg': b.bg, '--accent': b.main, '--accent-hover': mixC(b.main, 0, 0.2), '--on-accent': onColor(b.main), '--accent-soft': soft, '--accent-text': words, '--font-ui': face(b.body), '--font-display': face(b.head) };
 }
+// Batch 4 (the owner, 2026-12-02: "display whatsapp and messenger icon in customer storefront and in landing page of every product if seller provides. no restriction, its free for everyone").
+const fchat = () => `<div class="fchat"><a class="wa" href="#" onclick="return false" aria-label="${L('WhatsApp-এ মেসেজ দিন', 'Message on WhatsApp')}">${BRAND.wa(true)}</a><a class="ms" href="#" onclick="return false" aria-label="${L('Messenger-এ মেসেজ দিন', 'Message on Messenger')}">${BRAND.ms()}</a></div>`;
 function render() {
   const f = document.getElementById('frame'); const scr = SCREENS[ST.screen] || SCREENS.home;
   f.className = 'frame ' + ST.device; f.dataset.lang = ST.lang; f.dataset.brand = ST.brand;
@@ -912,6 +940,8 @@ function render() {
   if (brand) { for (const [k, v] of Object.entries(brandVars(brand))) f.style.setProperty(k, v); f.dataset.corners = brand.corners; f.dataset.spacing = brand.spacing; }
   document.getElementById('urlbar').textContent = scr.url || 'megh.lytro.app';
   document.getElementById('root').innerHTML = scr.render();
+  const shell = document.querySelector('#root .shell');
+  if (shell && scr.fchat !== false) shell.insertAdjacentHTML('beforeend', fchat());
   document.getElementById('caption').innerHTML = `<b>${scr.group} · ${scr.label}</b> — ${scr.url || ''}`;
 }
 (function init() {
@@ -1468,7 +1498,7 @@ Object.assign(S, {
   e48AdvP: ['অনলাইন পেমেন্ট এখনো চালু হয়নি। এটা সরিয়ে বাকিটা অর্ডার করুন, বা শপকে কল করে অর্ডার দিন।', "Online payment isn't open yet. Remove it and order the rest, or call the shop to order it."],
   e48Remove: ['সরিয়ে দিন', 'Remove it'],
   e48CallShop: ['শপকে কল করুন', 'Call the shop'],
-  e48ShortT: ['ডেনিম জ্যাকেট এইমাত্র শেষ হয়ে গেছে', 'The Denim jacket just sold out'],
+  e48ShortT: ['ডেনিম জ্যাকেট এখন পাওয়া যাচ্ছে না', 'The Denim jacket isn’t available right now'],
   e48ShortP: ['অর্ডার হয়নি। এটা সরিয়ে আবার অর্ডার করুন।', "The order wasn't placed. Remove it and place the order again."],
   e48OrderNo: ['অর্ডার #{n}', 'Order #{n}'],
   e48TrackId: ['ট্র্যাকিং আইডি', 'Tracking ID'],
@@ -1542,11 +1572,11 @@ function e48Checkout(o) {
   const pay = o.payBlock || `<div class="card2"><div class="sechead"><h2>${t('co_payment')}</h2></div><div class="line" style="margin:0">${I.cash}<span><b>${t('pay_cod')}</b> · ${t('pay_cod_hint')}</span></div></div>`;
   const banners = o.banner ? o.banner : o.adv
     ? `<div class="banner warn">${I.warn}<span><b>${t('e48AdvT')}</b><br>${t('e48AdvP')}</span></div><div style="display:flex;gap:8px">${`<button class="btn ghost sm" onclick="go('checkout')">${t('e48Remove')}</button><button class="btn ghost sm">${I.phone} ${t('e48CallShop')}</button>`}</div>`
-    : o.short ? `<div class="banner bad">${I.warn}<span><b>${t(o.shortAtCheck ? 'e48OutT' : 'e48ShortT')}</b><br>${t(o.shortAtCheck ? 'e48OutP' : 'e48ShortP')}</span></div>`
+    : o.short ? `<div class="banner info"><span>${t('co_updated')}</span></div>`
       : o.failed ? `<div class="banner bad">${I.warn}<span><b>${t('e48FailT')}</b><br>${t('e48FailP')}</span></div>`
         : o.busy ? `<div class="banner warn">${I.warn}<span><b>${t('e48BusyT')}</b><br>${t('e48BusyP')}</span></div>`
           : o.errors ? `<div class="banner bad">${I.warn}<span>${t('err_fix', { n: 2 })}</span></div>` : '';
-  const side = `<div class="side"><div class="card2"><h3>${t('co_summary')}</h3>${E48_LINES().map((l, i) => e48Line(o.asked && i === 0 ? { ...l, asked: [t('e48Embroider'), 'Rafi'] } : l)).join('')}${o.short ? `<div class="cl off"><span class="th">D</span><div class="b"><div class="nm">${L('ডেনিম জ্যাকেট', 'Denim jacket')}</div><div class="vr"><b>${L('সাইজ', 'Size')}:</b> M × 1</div><div class="note">${t('line_out')}</div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>` : ''}${o.adv ? `<div class="cl off"><span class="th">L</span><div class="b"><div class="nm">${L('লন থ্রি-পিস', 'Lawn three-piece')}</div><div class="vr"><b>${L('সাইজ', 'Size')}:</b> L × 1</div><div class="note">${t('pay_adv', { n: 200 })}</div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>` : ''}${o.advLine || ''}${o.sum || e48Sum()}<button class="btn primary lg block" ${o.adv || o.nodelivery || o.short ? 'disabled' : ''} onclick="${o.placeGo || "go('confirm-cod')"}">${o.place || t('e48Place')}</button>${o.afterPlace || ''}</div></div>`;
+  const side = `<div class="side"><div class="card2"><h3>${t('co_summary')}</h3>${E48_LINES().map((l, i) => e48Line(o.asked && i === 0 ? { ...l, asked: [t('e48Embroider'), 'Rafi'] } : l)).join('')}${o.adv ? `<div class="cl off"><span class="th">L</span><div class="b"><div class="nm">${L('লন থ্রি-পিস', 'Lawn three-piece')}</div><div class="vr"><b>${L('সাইজ', 'Size')}:</b> L × 1</div><div class="note">${t('pay_adv', { n: 200 })}</div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>` : ''}${o.advLine || ''}${o.sum || e48Sum()}<button class="btn primary lg block" ${o.adv || o.nodelivery || o.short ? 'disabled' : ''} onclick="${o.placeGo || "go('confirm-cod')"}">${o.place || t('e48Place')}</button>${o.afterPlace || ''}</div></div>`;
   return `<div><h1 class="pt">${t('co_title')}</h1></div>${banners}<div class="two"><div style="display:flex;flex-direction:column;gap:16px">${contact}${address}${pay}</div>${side}</div>`;
 }
 const coHdr48 = () => ({ hdr: { back: 'cart', title: t('co_title') }, tight: true });
@@ -1604,7 +1634,7 @@ const acTabs = (on) => `<div class="chips">${[['ac_orders', 'account-orders'], [
 const acHead = () => `<div><h1 class="pt">${t('ac_hello', { n: L('রুমানা', 'Rumana') })}</h1><div class="sub">01711 223344 · <a href="#" onclick="go('home');return false">${t('ac_signout')}</a></div></div>`;
 const acHdr = () => ({ hdr: { back: 'home', title: t('account') } });
 def('account-orders', { group: G48, label: 'My account · my orders', url: 'megh.lytro.app/account', render: () => inShell(acHdr(), `${acHead()}${acTabs('ac_orders')}<p class="sub" style="margin:0">${t('e48MyOrdersH')}</p>
-  <div class="card2" style="padding:0">${[['261031-0047', '31 Oct 2026', 'tr_shipped', e48Sub() + 70, 'low'], ['261012-0008', '12 Oct 2026', 'tr_delivered', 1320, 'in'], ['260914-0003', '14 Sep 2026', 'tr_delivered', 450, 'in']].map(([no, d, s, tot, c]) => `<div class="cl" style="padding:14px 16px;cursor:pointer" onclick="go('tracking')"><div class="b"><div class="nm" style="font-family:ui-monospace,Menlo,monospace;font-size:14px">#${no}</div><div class="vr">${d}</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">${stChip(c).replace(c === 'low' ? t('low') : t('in_stock'), t(s))}<span class="price">${money(tot)}</span></div></div>`).join('')}</div>`) });
+  <div class="card2" style="padding:0">${[['261031-0047', '31 Oct 2026', 'tr_shipped', e48Sub() + 70, 'low'], ['261012-0008', '12 Oct 2026', 'tr_delivered', 1320, 'in'], ['260914-0003', '14 Sep 2026', 'tr_delivered', 450, 'in']].map(([no, d, s, tot, c]) => `<div class="cl" style="padding:14px 16px;cursor:pointer" onclick="go('tracking')"><div class="b"><div class="nm" style="font-family:ui-monospace,Menlo,monospace;font-size:14px">#${no}</div><div class="vr">${d}</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">${ordChip(c, t(s))}<span class="price">${money(tot)}</span></div></div>`).join('')}</div>`) });
 const addrCards = () => `<div style="display:flex;flex-direction:column;gap:10px">${[[L('বাসা', 'Home'), L('বাসা ১২/বি, রোড ৩, মিরপুর ১০ · মিরপুর, ঢাকা', 'House 12/B, Road 3, Mirpur 10 · Mirpur, Dhaka'), true], [L('অফিস', 'Office'), L('লেভেল ৫, কাওরান বাজার · তেজগাঁও, ঢাকা', 'Level 5, Kawran Bazar · Tejgaon, Dhaka'), false]].map(([n, a, d]) => `<div class="card2" style="flex-direction:row;align-items:flex-start;gap:12px">${I.pin}<div style="flex:1"><b>${n}</b> ${d ? `<span class="st info plain">${t('ac_default')}</span>` : ''}<div class="sub">${a}</div></div><button class="btn quiet sm">${L('এডিট', 'Edit')}</button></div>`).join('')}<button class="btn ghost block" onclick="go('e48-address-new')">${I.plus} ${t('e48AddAddr')} · ${t('e48AddrMax')}</button></div>`;
 def('account-addresses', { group: G48, label: '· saved addresses', url: 'megh.lytro.app/account/addresses', render: () => inShell(acHdr(), `${acHead()}${acTabs('ac_addresses')}${addrCards()}`) });
 def('e48-address-new', { base: 'account-addresses', group: G48, label: '· add an address (sheet)', url: 'megh.lytro.app/account/addresses', render: () => inShell(acHdr(), `${acHead()}${acTabs('ac_addresses')}${addrCards()}`, sheet(t('e48AddAddr'), `${field(t('e48Label'), input('', t('e48LabelPh')))}<div class="grid2">${field(t('district'), select([['', '—'], ...LOC.districts.map(([k, b, e]) => [k, L(b, e)])], 'dhaka'))}${field(t('thana'), select([['', '—'], ...LOC.thanas.dhaka.map(([k, b, e]) => [k, L(b, e)])], ''))}</div>${field(t('address'), input('', ''))}<label class="radio"><span class="dot"></span><span class="b"><span class="l1">${t('e48MakeDefault')}</span></span></label>`, `<button class="btn primary">${L('সেভ করুন', 'Save')}</button>`)) });
@@ -1642,7 +1672,7 @@ Object.assign(S, {
   e48Pick1: ['১টি সিলেক্ট করুন', 'Pick 1'],
   e48PickErr: ['একটি সিলেক্ট করুন', 'Pick one'],
   e48LineRefit: ['অপশন বদলে গেছে, মোট দামে ধরা হয়নি। সরিয়ে আবার রাখুন।', 'Its options changed, not in the total. Remove it and add it again.'],
-  e48OutT: ['ডেনিম জ্যাকেট স্টকে নেই', 'The Denim jacket is sold out'],
+  e48OutT: ['ডেনিম জ্যাকেট এখন পাওয়া যাচ্ছে না', 'The Denim jacket isn’t available right now'],
   e48OutP: ['অর্ডার করতে এটা সরিয়ে দিন।', 'Remove it to place the order.'],
   e48FailT: ['অর্ডার পাঠানো যায়নি', "The order didn't go through"],
   e48FailP: ['ইন্টারনেট দেখে আবার চাপুন; দুবার চাপলেও একটাই অর্ডার হবে।', 'Check your connection and tap again; tapping twice never creates two orders.'],
@@ -1696,7 +1726,7 @@ const landingShell = (html) => shell({ hdr: { minimal: true }, landing: true }, 
 def('e48-landing-picks', { group: G48, label: 'Landing page · add-ons and what the shop asks', url: 'megh.lytro.app/l/cotton-panjabi', render: () => landingShell(landingPage(landingFilled).replace(`<div class="desc" style="font-size:14px;color:var(--muted)">`, `<div class="opt"><div class="lb"><span>${t('e48Addons')} · ${t('e48GiftWrap')}</span><span class="sub" style="font-size:12px">${t('e48Optional1')}</span></div>${pickRow(t('e48GiftWrap'), 50, true)}</div>${askedField('')}<div class="desc" style="font-size:14px;color:var(--muted)">`)) });
 def('e48-landing-errors', { group: G48, label: '· field errors', url: 'megh.lytro.app/l/cotton-panjabi', render: () => landingShell(landingPage({ phone: '0171', district: 'dhaka', errPhone: true, errThana: true, errAddr: true }).replace(`<div class="ofrm" style="display:flex;flex-direction:column;gap:16px">`, `<div class="ofrm" style="display:flex;flex-direction:column;gap:16px"><div class="banner bad">${I.warn}<span>${t('err_fix', { n: 3 })}</span></div>`)) });
 def('e48-landing-nodelivery', { group: G48, label: '· no delivery to that thana (DLV-06)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => landingShell(landingBtn(landingPage({ ...landingFilled, district: 'bandarban', thana: 'ruma' }), 'disabled', t('confirm_order')).replace(`<div class="line">${I.cash}`, `<div class="banner bad">${I.warn}<span><b>${t('no_delivery', { a: L('বান্দরবান', 'Bandarban') })}</b><br>${t('no_delivery_hint')}</span></div><div class="line">${I.cash}`)) });
-def('e48-landing-out', { group: G48, label: '· sold out', url: 'megh.lytro.app/l/kids-frock', render: () => landingShell(landingPage(landingFilled).replace(/<button class="btn primary lg block"[^>]*>[^<]*<\/button>/, `<button class="btn ghost lg block" disabled>${t('out')}</button>`)) });
+def('e48-landing-out', { group: G48, label: '· every variant switched off: the gone page (batch 4)', render: () => SCREENS['landing-gone'].render(), was: { url: 'megh.lytro.app/l/kids-frock', render: () => landingShell(landingPage(landingFilled).replace(/<button class="btn primary lg block"[^>]*>[^<]*<\/button>/, `<button class="btn ghost lg block" disabled>${t('out')}</button>`)) } });
 
 
 /* v1.5 (Slice 4.8e's build, part 2): what the account pages needed and the group above did not draw. A phone with an
@@ -1873,9 +1903,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    On the product page, a row under the buttons; in the footer, beside the phone, email and address the shop already
    shows. Each shows only when the shop has set it in shop details; none set, no row and no lines. ---------- */
 const GUX = 'Fixes · UI/UX batch 2 (sketch)';
-Object.assign(I, {
-  msgr: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7 13.5 3.2-3.4 2.3 2.3 4-2.6-3.2 3.4-2.3-2.3z"/></svg>',
-});
+Object.defineProperty(I, 'msgr', { get: () => BRAND.ms(), enumerable: true, configurable: true });
 Object.assign(S, {
   uxAskT: ['প্রশ্ন আছে? শপকে সরাসরি মেসেজ দিন', 'A question? Message the shop directly'],
   uxWa: ['WhatsApp', 'WhatsApp'],

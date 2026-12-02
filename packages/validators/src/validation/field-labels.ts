@@ -122,6 +122,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   titleEn: { en: 'Title (English)', bn: 'শিরোনাম (ইংরেজি)' },
   username: { en: 'Username', bn: 'ইউজারনেম' },
   use: { en: 'Bookings leave from it', bn: 'এই স্টোর থেকেই বুকিং' },
+  // ONBOARDING-FLOW-DESIGN §7.2: the sample set a seller's preview shows, never a field anyone fills.
+  samples: { en: 'Sample products', bn: 'স্যাম্পল প্রোডাক্ট' },
   sandbox: { en: 'Test environment', bn: 'টেস্ট এনভায়রনমেন্ট' },
   variables: { en: 'Template details', bn: 'টেমপ্লেটের তথ্য' },
   way: { en: 'How you take it', bn: 'টাকা নেওয়ার উপায়' },
@@ -149,6 +151,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   facebookPage: { en: 'Facebook page', bn: 'Facebook পেজ' },
   messenger: { en: 'Messenger', bn: 'Messenger' },
   whatsapp: { en: 'WhatsApp number', bn: 'WhatsApp নম্বর' },
+  // Batch 4: the owner's phone offered as the shop's WhatsApp, in the settings' answer only: never typed.
+  whatsappOffer: null,
   contentType: { en: 'File type', bn: 'ফাইলের ধরন' },
   conversionsApiToken: { en: 'Conversions API token', bn: 'কনভার্সন API টোকেন' },
   corners: { en: 'Corners', bn: 'কোণা' },
@@ -236,6 +240,11 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   offer: { en: 'Offer', bn: 'অফার' },
   // A listed item's own id, whose meaning varies by its list (a design's, so far); its message names it.
   id: null,
+  // MORE-ORDERS-PLAN MO-1: a shopper's browser event copied to the shop's Meta pixel, and the items it names.
+  event: { en: 'Event', bn: 'ইভেন্ট' },
+  eventId: { en: 'Event ID', bn: 'ইভেন্ট আইডি' },
+  contents: { en: 'Items', bn: 'আইটেম' },
+  numItems: { en: 'Number of items', bn: 'আইটেমের সংখ্যা' },
   includeRetired: { en: 'Show retired', bn: 'রিটায়ার্ডগুলোও দেখান' },
   inStock: { en: 'In stock only', bn: 'শুধু স্টকে আছে' },
   instructions: { en: 'Instructions', bn: 'নির্দেশনা' },

@@ -451,7 +451,15 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   },
   PhoneHasLytroAccount: {
     en: 'This number already has a Lytro account.',
-    bn: 'এই নম্বরে আগে থেকেই Lytro অ্যাকাউন্ট আছে।',
+    bn: 'এই নম্বরে আগে থেকেই লিট্রো অ্যাকাউন্ট আছে।',
+  },
+  SellerPhoneFirst: {
+    en: "Give the seller's phone first: it becomes their sign-in.",
+    bn: 'আগে সেলারের ফোন দিন: এই নম্বরটাই হবে সেলারের লগইন।',
+  },
+  SellerPhoneSaved: {
+    en: "The seller's phone is saved.",
+    bn: 'সেলারের ফোন সেভ হয়েছে।',
   },
   SellerAlreadySignedIn: {
     en: 'The seller has signed in: the shop is theirs now.',
@@ -464,6 +472,10 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   OwnerOnlyInSetupMode: {
     en: 'Only the shop’s owner can add this.',
     bn: 'এটা শপের মালিক নিজে দেবেন।',
+  },
+  SetupSessionEnded: {
+    en: 'Setup mode has ended.',
+    bn: 'সেটআপ মোড শেষ হয়েছে।',
   },
   OrdersOpenSoon: {
     en: 'Orders open soon.',
@@ -1838,6 +1850,17 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   StorefrontPreviewEnded: {
     en: 'This preview link has ended. Open the preview again from the editor.',
     bn: 'এই প্রিভিউ লিংকের মেয়াদ শেষ। এডিটর থেকে আবার প্রিভিউ খুলুন।',
+  },
+  SamplePreviewLinkMade: { en: 'Preview ready.', bn: 'প্রিভিউ তৈরি।' },
+  SamplePreviewOpened: { en: 'Preview opened.', bn: 'প্রিভিউ খুলেছে।' },
+  SamplePreviewRead: { en: 'Preview read.', bn: 'প্রিভিউ পাওয়া গেছে।' },
+  SamplePreviewEnded: {
+    en: 'This preview has ended. Open your shop again from the dashboard.',
+    bn: 'এই প্রিভিউর মেয়াদ শেষ। ড্যাশবোর্ড থেকে আবার শপটা দেখুন।',
+  },
+  SampleProductsRemoved: {
+    en: 'The sample products are removed.',
+    bn: 'স্যাম্পল প্রোডাক্ট সরানো হয়েছে।',
   },
   StorefrontPhotoTooNarrow: {
     en: (p) => `Choose a photo at least ${String(p.min)} px wide, so it stays sharp on a computer.`,

@@ -116,6 +116,25 @@ interface Product {
   sizeChart: { source: string; categoryId: string | null; rows: string[][] } | null;
 }
 
+/** GET /operator/presets, as the console's shop-type panel reads one. */
+interface PresetRow {
+  key: string;
+  labelEn: string;
+  labelBn: string;
+  keepsBatches: boolean;
+  keepsSerials: boolean;
+  defaults: {
+    stockUnit: string;
+    stockTracking: string;
+    batchTracked: boolean;
+    serialFormat: string;
+    lowStockThreshold: string;
+    suggestedCategories: string[];
+    suggestedAttributeIds: string[];
+    upFrontFields: string[];
+  };
+}
+
 async function platformId(shop: ShopClient, name: string): Promise<string> {
   const rows = (await shop.get('/attributes')).body as Attribute[];
   const found = rows.find((row) => row.name === name && row.scope === 'platform');
@@ -543,11 +562,13 @@ describeIfDatabase(
         upFrontFields: ['sizeChart'],
       });
       expect(await defaults(shop, kurti.id)).toMatchObject({ presetKey: 'clothing' });
+      // Small-fixes batch 4: the cosmetics type's new product starts not counted, so with no batches yet.
       expect(await defaults(shop, lipstick.id)).toMatchObject({
         businessType: 'clothing',
         presetKey: 'cosmetics',
         fromCategoryId: cosmetics.id,
-        batchTracked: true,
+        stockTracking: 'not_tracked',
+        batchTracked: false,
         upFrontFields: ['batchTracked'],
       });
 
@@ -556,7 +577,7 @@ describeIfDatabase(
         basePrice: 350,
         categoryIds: [lipstick.id],
       });
-      expect(matte.batchTracked).toBe(true);
+      expect(matte).toMatchObject({ stockTracking: 'not_tracked', stockUnit: 'piece' });
       const cotton = await create(shop, {
         name: 'Cotton kurti',
         basePrice: 900,
@@ -572,7 +593,7 @@ describeIfDatabase(
         stockUnit: 'kg',
       });
       expect(await product(shop, matte.id)).toMatchObject({
-        batchTracked: true,
+        stockTracking: 'not_tracked',
         stockUnit: 'piece',
       });
 
@@ -676,6 +697,70 @@ describeIfDatabase(
 
       const listed = (await getJson(port, '/operator/presets', headers)).body as { key: string }[];
       expect(listed.map((preset) => preset.key)).toContain('grocery');
+    });
+
+    // Small-fixes batch 4: every type's new product starts untracked (0163), yet the type's own batch switch stands. The
+    // console reads it as itself, so a save that leaves it sends it back, and a count started later still goes into
+    // batches.
+    it("keeps a type's own batches through an edit that leaves them, its new products untracked", async () => {
+      const headers = await operator();
+      const listed = (await getJson(port, '/operator/presets', headers)).body as PresetRow[];
+      const cosmetics = listed.find((preset) => preset.key === 'cosmetics');
+      if (!cosmetics) throw new Error('no cosmetics preset');
+      expect(cosmetics).toMatchObject({
+        keepsBatches: true,
+        keepsSerials: false,
+        defaults: { stockTracking: 'not_tracked', batchTracked: false },
+      });
+      // What the console's panel sends on Save: every default, its switches as read, only the name changed.
+      const saved = await patchJson(
+        port,
+        '/operator/presets/cosmetics',
+        {
+          labelEn: 'Cosmetics and beauty',
+          labelBn: cosmetics.labelBn,
+          defaultStockUnit: cosmetics.defaults.stockUnit,
+          defaultNotTracked: cosmetics.defaults.stockTracking === 'not_tracked',
+          defaultBatch: cosmetics.keepsBatches,
+          defaultSerial: cosmetics.keepsSerials,
+          defaultSerialFormat: cosmetics.defaults.serialFormat,
+          defaultLowStock: Number(cosmetics.defaults.lowStockThreshold),
+          suggestedCategories: cosmetics.defaults.suggestedCategories,
+          suggestedAttributeIds: cosmetics.defaults.suggestedAttributeIds,
+          upFrontFields: cosmetics.defaults.upFrontFields,
+        },
+        headers,
+      );
+      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+      expect(saved.body).toMatchObject({
+        labelEn: 'Cosmetics and beauty',
+        keepsBatches: true,
+        keepsSerials: false,
+        defaults: { stockTracking: 'not_tracked' },
+      });
+
+      const shop = await openShop(port, texts, 'keeps-batches');
+      await shop.put('/business-type', { businessType: 'cosmetics' });
+      const lipstick = await create(shop, {
+        name: 'Lipstick',
+        basePrice: 650,
+        variants: [{ optionIds: [] }],
+      });
+      expect(lipstick.batchTracked).toBe(false);
+      const added = await shop.post(
+        `/products/${lipstick.id}/variants/${lipstick.variants[0]?.id ?? ''}/stock-additions`,
+        { quantity: 4 },
+      );
+      expect(added.status, JSON.stringify(added.body)).toBe(200);
+      expect((await product(shop, lipstick.id)).batchTracked).toBe(true);
+
+      const back = await patchJson(
+        port,
+        '/operator/presets/cosmetics',
+        { labelEn: cosmetics.labelEn },
+        headers,
+      );
+      expect(back.body).toMatchObject({ labelEn: cosmetics.labelEn, keepsBatches: true });
     });
 
     it("refuses a shop's attribute as a suggestion, batches with serials, and an unknown preset", async () => {

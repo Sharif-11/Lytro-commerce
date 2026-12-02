@@ -49,6 +49,13 @@
   "omFbE": "Give your Facebook page link",
   "omFbSaved": "Facebook page link saved",
   "omDesign": "Change the design",
+  "spTitle": "A few sample products show what your shop will look like",
+  "spLine": "Only you see them, never your customers. Your own products are in this list; the samples are not.",
+  "spRemove": "Remove the samples",
+  "spSheetTitle": "Remove the sample products?",
+  "spSheetBody": "Every sample product and its category leaves your shop preview. Your own products and categories stay as they are.",
+  "spKeep": "Keep them",
+  "spRemoveDo": "Remove",
   "omDone": "Your shop is made yours",
   "stBalance": "Balance",
   "stDays": "Plan days left",
@@ -98,5 +105,7 @@
   "csWelcomeBody": "Everything Lytro changed is in Activity. Lytro’s setup mode has ended.",
   "csWelcomeWallet": "Add your bKash/Nagad number",
   "csWelcomeCourier": "Connect a courier",
-  "csWelcomeShare": "Share your shop link"
+  "csWelcomeShare": "Share your shop link",
+  "ckWhatsapp": "Add WhatsApp",
+  "ckWhatsappD": "Shoppers can message you straight from the shop."
 }

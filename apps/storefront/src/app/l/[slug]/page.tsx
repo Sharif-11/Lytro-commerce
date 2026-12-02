@@ -3,18 +3,17 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { PaymentPolicy } from '@lytronix/validators/enums';
 import { withBusyMetadata, withBusyPage } from '@/components/busy-page';
 import { EdgeMark } from '@/components/edge-mark';
-import { MetaPixel } from '@/components/landing/meta-pixel';
+import { viewContentFor } from '@/components/product/view-content-for';
 import { OfflinePage } from '@/components/pages';
 import { loadOnePage, OnePageInShop } from '@/components/product/one-page-route';
 import { OnePageView } from '@/components/product/one-page-view';
 import { Footer, Header, Shell } from '@/components/shell';
-import type { PublicProduct } from '@/lib/api/storefront-api';
 import { productOpening } from '@/lib/product/opening';
 import { productMetadata } from '@/lib/product/product-metadata';
-import { VariantChoice } from '@/lib/product/variant-choice';
 import { landingPath } from '@/lib/design/card-links';
 import { keptQuery, slugOfSegment } from '@/lib/request-path';
 import { shopChatOf } from '@/lib/shop/shop-chat';
+import { nothingToOrder } from '@/lib/product/variant-choice';
 import { loadProduct, loadShopPage, storefrontApi } from '@/lib/storefront';
 
 // LND-01, LND-02 as amended by the owner, 2026-11-24 ("the landing page is product detail page"): every active product's
@@ -44,35 +43,6 @@ export const generateMetadata = withBusyMetadata(async ({ params }: Props): Prom
   );
 });
 
-/** LND-15: the shop's pixel, with the IDs the catalog feed lists: the linked variant, or every variant the page offers. */
-function pixelFor(
-  pixelId: string | null,
-  product: PublicProduct,
-  linkedVariantId: string | null,
-  openInBrowser: boolean,
-) {
-  if (!pixelId) return null;
-  const choice = new VariantChoice(product.options, product.variants);
-  const opened = choice.variantFor(choice.initial(linkedVariantId));
-  const contentIds =
-    linkedVariantId !== null && opened
-      ? [opened.id]
-      : product.variants.map((variant) => variant.id);
-  const value = opened
-    ? Number(opened.price)
-    : product.minPrice === null
-      ? null
-      : Number(product.minPrice);
-  return (
-    <MetaPixel
-      pixelId={pixelId}
-      contentIds={contentIds}
-      value={value}
-      {...(openInBrowser ? { linkable: product.variants } : {})}
-    />
-  );
-}
-
 export default withBusyPage(async function LandingPage({ params, searchParams }: Props) {
   const [{ slug: segment }, query] = await Promise.all([params, searchParams]);
   const { v } = query;
@@ -83,21 +53,14 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
   const read = await loadProduct(link);
   if (read === null || read.kind === 'missing') notFound();
   if (read.kind === 'moved') permanentRedirect(`${landingPath(read.id)}${keptQuery(query)}`);
+  // Batch 4: a product with every variant switched off has no page -- its link is gone, never "sold out".
+  if (nothingToOrder(read.product)) notFound();
 
   const { product } = read;
   if (page.shop.storefrontEnabled) {
     const data = await loadOnePage(page, product, v);
-    return (
-      <>
-        <OnePageInShop page={page} data={data} source="landing_page" linkedDesignId={null} />
-        {pixelFor(
-          page.info.metaPixelId,
-          product,
-          data.opening.linkedVariantId,
-          data.opening.openInBrowser,
-        )}
-      </>
-    );
+    // MO-1: the page in the shop's frame tells the pixel of the product itself.
+    return <OnePageInShop page={page} data={data} source="landing_page" linkedDesignId={null} />;
   }
 
   // SFT-16: the storefront is off -- this product only, in the shop's bare frame.
@@ -136,7 +99,12 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
           ordersPaused={page.info.ordersPaused === true}
         />
       </Shell>
-      {pixelFor(page.info.metaPixelId, product, opening.linkedVariantId, opening.openInBrowser)}
+      {viewContentFor(
+        page.info.metaPixelId,
+        product,
+        opening.linkedVariantId,
+        opening.openInBrowser,
+      )}
     </>
   );
 });

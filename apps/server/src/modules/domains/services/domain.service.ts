@@ -170,7 +170,7 @@ export class DomainService {
   private async checkOne(domain: DomainRow, slug: string, now: Date): Promise<DomainStatus> {
     const answer = await this.verifier.domain(domain.hostname, slug);
     const twin =
-      answer === 'found' ? await this.verifier.twin(domain.twin, domain.hostname, slug) : 'missing';
+      answer === 'found' ? await this.verifier.twin(domain.twin, domain.hostname) : 'missing';
     const result = await this.store.run(async (tx) => {
       // Removed, or removed and added again, while DNS was asked: this check is no longer its to write.
       const current = await this.store.current(tx, domain.tenantId);
@@ -211,7 +211,7 @@ export class DomainService {
         lost: current.status === DomainStatus.Pending && current.lostAt !== null,
         twinActive: current.twinActive,
         records: this.records.forDomain(current.hostname, shop.slug),
-        twinRecords: this.records.forTwin(current.twin, shop.slug),
+        twinRecords: this.records.forTwin(current.twin),
         addedAt: current.createdAt.toISOString(),
         checkedAt: current.checkedAt?.toISOString() ?? null,
         verifiedAt: current.verifiedAt?.toISOString() ?? null,

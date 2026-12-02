@@ -45,7 +45,7 @@ function Row({
         </span>
         <span className="text-[13px] text-fg-muted">
           {[
-            shop.phone ? phoneMasked(shop.phone) : '—',
+            ...(shop.phone ? [phoneMasked(shop.phone)] : []),
             shop.planName,
             t('cs.products', { n: shop.productCount }),
             t('cs.daysAgo', { n: Math.max(0, -daysFromNow(shop.createdAt)) }),
@@ -53,11 +53,17 @@ function Row({
           ].join(' · ')}
         </span>
         <span className="mt-1 flex flex-wrap gap-1.5">
+          {/* CS-13: a shop made without its seller's phone; the hand-over asks for it first. */}
+          {shop.phone ? null : <StatusChip tone="warn">{t('cs.noPhone')}</StatusChip>}
           {signed ? (
             <StatusChip tone="ok">{t('cs.signedIn')}</StatusChip>
           ) : (
             <StatusChip tone="mute">{t('cs.notSignedIn')}</StatusChip>
           )}
+          {/* Batch 4 (plan §5): shown once the seller is in, while no code has reached their phone. */}
+          {signed && !shop.phoneVerified ? (
+            <StatusChip tone="warn">{t('cs.phoneNotVerified')}</StatusChip>
+          ) : null}
           {shop.ordersPaused ? <StatusChip tone="warn">{t('cs.pausedChip')}</StatusChip> : null}
         </span>
       </span>
@@ -166,6 +172,7 @@ export function CreatedShops(): React.JSX.Element {
         </ConsoleCard>
       )}
       <p className="m-0 text-[13px] text-fg-muted">{t('cs.listHint')}</p>
+      <p className="m-0 text-[13px] text-fg-muted">{t('cs.phoneHint')}</p>
       {open?.kind === 'new' ? (
         <NewShopPanel
           onClose={close}
@@ -185,7 +192,12 @@ export function CreatedShops(): React.JSX.Element {
         />
       ) : null}
       {open?.kind === 'handover' ? (
-        <HandoverPanel shopId={open.shop.tenantId} shopName={open.shop.shopName} onClose={close} />
+        <HandoverPanel
+          shopId={open.shop.tenantId}
+          shopName={open.shop.shopName}
+          phone={open.shop.phone}
+          onClose={close}
+        />
       ) : null}
     </ConsolePage>
   );

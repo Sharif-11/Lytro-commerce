@@ -9,7 +9,12 @@ import type {
   RevocationCandidateRow,
   Transaction,
 } from '@lytronix/db';
-import { PlatformSettingKey, type PlanLimits, type TenantState } from '@lytronix/validators';
+import {
+  PlatformSettingKey,
+  SampleProductsState,
+  type PlanLimits,
+  type TenantState,
+} from '@lytronix/validators';
 import { DAY_MS } from '../../../common/time';
 import { StaffService } from '../../staff/services/staff.service';
 import { MessagingService } from '../../shared/messaging/services/messaging.service';
@@ -63,6 +68,8 @@ export class TenantService {
       featureSnapshot: plan.features,
       periodStart: now,
       periodEnd: new Date(now.getTime() + trialDays * DAY_MS),
+      // ONBOARDING-FLOW-DESIGN §7.2: every shop made from now on shows its seller the sample products.
+      sampleProducts: SampleProductsState.Shown,
     });
 
     await this.staff.createOwner(tx, {
@@ -83,11 +90,15 @@ export class TenantService {
   /**
    * OPERATOR-CREATED-SHOPS-PLAN CS-1, CS-2: a shop Lytro makes for a seller, in the caller's transaction: the Trial
    * plan's snapshot until the caller puts it on its own plan, the owner row, and no message to anyone (Lytro pitches it
-   * itself; the shop-ready SMS is sign-up's).
+   * itself; the shop-ready SMS is sign-up's). CS-13: without the seller's phone, the shop has no owner identity and its
+   * owner row no phone until the hand-over gives them one.
    */
   async createShopForSeller(
     tx: Transaction,
-    request: Omit<TrialShopRequest, 'dashboardUrl'>,
+    request: Omit<TrialShopRequest, 'dashboardUrl' | 'identityId' | 'ownerPhone'> & {
+      identityId: string | null;
+      ownerPhone: string | null;
+    },
   ): Promise<string> {
     const plan = await this.store.findTrialPlan(tx);
     if (!plan) throw new Error('the Trial plan is not seeded');
@@ -103,6 +114,8 @@ export class TenantService {
       featureSnapshot: plan.features,
       periodStart: now,
       periodEnd: now,
+      // ONBOARDING-FLOW-DESIGN §7.2: every shop made from now on shows its seller the sample products.
+      sampleProducts: SampleProductsState.Shown,
     });
     await this.staff.createOwner(tx, {
       tenantId,
@@ -142,6 +155,11 @@ export class TenantService {
   }
 
   /** PYG-25 (PF-13): marks the storefront activated, once; true when this call marked it. */
+  /** ONBOARDING-FLOW-DESIGN §7.2: the seller's স্যাম্পল প্রোডাক্ট সরান; true when this call removed them. */
+  removeSampleProducts(tx: Transaction, tenantId: string): Promise<boolean> {
+    return this.store.removeSampleProducts(tx, tenantId);
+  }
+
   markStorefrontActivated(tx: Transaction, tenantId: string, at: Date): Promise<boolean> {
     return this.store.markStorefrontActivated(tx, tenantId, at);
   }

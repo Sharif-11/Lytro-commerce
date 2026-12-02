@@ -66,7 +66,8 @@ export function settingsOf(product: ProductDetail): ProductSettings {
 /** A new product: the shop type's defaults, delivered wherever the shop delivers, following the shop's policy. */
 export function settingsFrom(defaults: ProductDefaults | undefined): ProductSettings {
   return {
-    stockTracking: defaults?.stockTracking ?? StockTracking.Tracked,
+    // Batch 4 (the owner, 2026-12-02): stock is counted only when the seller enters a count.
+    stockTracking: defaults?.stockTracking ?? StockTracking.NotTracked,
     stockUnit: defaults?.stockUnit ?? StockUnit.Piece,
     lowStockThreshold: typed(defaults?.lowStockThreshold ?? '5'),
     batchTracked: defaults?.batchTracked ?? false,

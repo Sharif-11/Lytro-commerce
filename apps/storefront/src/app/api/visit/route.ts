@@ -34,6 +34,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const page = await loadShopPageWhilePaused();
     if (page.state !== 'open') return new Response(null, NOTHING);
+    // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview is theirs alone -- never a visit, and its samples never a product
+    // in any count.
+    if (page.shopper.preview !== undefined) return new Response(null, NOTHING);
     const productId = visitProductOf(body.path);
     const member = jar.get(MEMBER_MARKER_COOKIE)?.value;
     const answer = await storefrontApi.visit(page.shop, page.shopper, {

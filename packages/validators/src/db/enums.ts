@@ -229,6 +229,8 @@ export enum AuditAction {
   ShopCreatedByLytro = 'shop_created_by_lytro',
   SetupModeOpened = 'setup_mode_opened',
   ShopHandedOver = 'shop_handed_over',
+  // CS-13 (the owner, 2026-12-02): Lytro gave or changed the seller's phone before the first sign-in (never the number).
+  SellerPhoneSet = 'seller_phone_set',
   // TRL-07: a system-caused lifecycle transition (the trial-end job, later the grace/read-only/locked
   // cascade too) -- D2-5 puts these on the tenant's own log only, so the owner sees why, with no platform
   // audit mirror (an operator can already see tenant state directly).
@@ -621,6 +623,12 @@ export enum QueueName {
   // MKT-02 (the owner, 2026-11-24): one of Lytro's own sign-up, shop and plan events told to its Meta pixel, queued in
   // the transaction where it happened, retried apart from it.
   PlatformAdEvent = 'platform_ad_event',
+  // MORE-ORDERS-PLAN MO-1, MO-2 (the owner, 2026-12-01): a shop's server event to its own Meta pixel -- a shopper's
+  // AddToCart or InitiateCheckout copied from the browser, or an order's later news (confirmed, delivered, cancelled)
+  // -- queued apart from the shopper's page or the order's change, retried apart from both.
+  MetaShopEvent = 'meta_shop_event',
+  // MO-1: once a day, the order matches kept past their 45 days go.
+  MetaMatchPurgeTick = 'meta_match_purge_tick',
   // TEN-11 (Slice 13): every 10 minutes, each waiting domain's records looked for, and each active one's once a day.
   DomainCheckTick = 'domain_check_tick',
   // API-11, KNOWN-GAPS §106: once a day, every idempotency key past its 24 hours goes, with the reply stored for it.
@@ -726,6 +734,7 @@ export enum PlatformAuditAction {
   ShopCreatedByLytro = 'shop_created_by_lytro',
   SetupModeOpened = 'setup_mode_opened',
   ShopHandedOver = 'shop_handed_over',
+  SellerPhoneSet = 'seller_phone_set',
   // PLN-11: a per-tenant limit override, set or removed.
   PlanLimitOverrideSet = 'plan_limit_override_set',
   PlanLimitOverrideRemoved = 'plan_limit_override_removed',
@@ -2132,3 +2141,11 @@ export const SPENT_LEDGER_TYPES: readonly LedgerEntryType[] = [
 export const SHOP_DAY_BACKFILL_DAYS = 7;
 // D8-10: how many shops a top-consumers report lists.
 export const TOP_CONSUMERS_LIMIT = 20;
+
+// ONBOARDING-FLOW-DESIGN §7.2, §7.3 (the owner, 2026-11-30): a shop's sample products in its seller's preview. Shown
+// from the day a new shop is made until its seller removes them; removed, they never come back. A shop made before
+// they shipped has neither (null): it never gets them.
+export enum SampleProductsState {
+  Shown = 'shown',
+  Removed = 'removed',
+}

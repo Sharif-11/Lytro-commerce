@@ -113,6 +113,7 @@ export const stockPageSchema = z.object({
       name: z.string(),
       active: z.boolean(),
       batchTracked: z.boolean(),
+      batchesOnCount: z.boolean(),
       serialTracked: z.boolean(),
       serialFormat: z.enum(SerialFormat),
       splits: z.array(variantAttributeViewSchema),

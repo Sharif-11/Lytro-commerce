@@ -76,6 +76,7 @@ interface Product {
     textValue: string | null;
   }[];
   variants: Variant[];
+  stockTracking: string;
 }
 
 async function platformId(shop: ShopClient, name: string): Promise<string> {
@@ -157,6 +158,34 @@ describeIfDatabase('creating a product (PRD-01, PRD-02, ATR-03, ATR-04)', () => 
       effectivePrice: '120.00',
       deliveryCharge: null,
     });
+  });
+
+  it('counts stock only when a count is given: none stays untracked, an opening stock is tracked (batch 4)', async () => {
+    const shop = await openShop(port, texts, 'count-given');
+    // Small-fixes batch 4 (the owner, 2026-12-02): every shop type starts untracked.
+    const plain = await create(shop, { name: 'Three-piece', basePrice: 1250 });
+    expect(plain.stockTracking).toBe('not_tracked');
+    const counted = await create(shop, {
+      name: 'Panjabi',
+      basePrice: 1800,
+      variants: [{ optionIds: [], openingStock: 5 }],
+    });
+    expect(counted.stockTracking).toBe('tracked');
+    // A count of zero is still a count the seller gave.
+    const zero = await create(shop, {
+      name: 'Saree',
+      basePrice: 2200,
+      variants: [{ optionIds: [], openingStock: 0 }],
+    });
+    expect(zero.stockTracking).toBe('tracked');
+    // Saying "not tracked" and sending stock stays refused.
+    const refused = await shop.post('/products', {
+      name: 'Kurti',
+      basePrice: 900,
+      stockTracking: 'not_tracked',
+      variants: [{ optionIds: [], openingStock: 3 }],
+    });
+    expect(refused.status).toBe(400);
   });
 
   it('refuses a missing name and a negative price with field errors', async () => {

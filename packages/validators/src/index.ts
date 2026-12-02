@@ -13,6 +13,7 @@ export * from './api/shops/shops-create';
 export * from './api/shops/shop-settings';
 export * from './api/shops/shop-domain';
 export * from './api/shops/storefront-design';
+export * from './api/shops/sample-products';
 export * from './api/catalogue';
 export * from './api/delivery/delivery-zone';
 export * from './api/inventory/stock';

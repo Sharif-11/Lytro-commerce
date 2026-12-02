@@ -10,6 +10,7 @@ import { DesignIcon, type DesignIconName } from '../design/design-icon';
 import { SectionHead } from '../design/design-parts';
 import { ThemeCard } from '../design/theme-card';
 import { ProductCard } from '../product-card';
+import { BrandIcon } from '@/components/brand-icon';
 
 // STOREFRONT-BUILDER-PLAN SB-33 (the owner, 2026-11-26), as the builder sketch's em-* screens draw it: a page with no
 // products says so in one calm line, in the theme's colours, and leads on -- to more of the shop's products, or, in a
@@ -85,7 +86,7 @@ export function ShopContacts({ shop, words }: { shop: PublicShop; words: Words }
         target="_blank"
         rel="noopener noreferrer"
       >
-        <DesignIcon name="msg" />
+        <BrandIcon name="messenger" className="sb-i" />
         Messenger
       </a>
     ) : null,
@@ -133,7 +134,7 @@ export function ShopContacts({ shop, words }: { shop: PublicShop; words: Words }
           target="_blank"
           rel="noopener noreferrer"
         >
-          <DesignIcon name="wa" />
+          <BrandIcon name="whatsapp" onBrand className="sb-i" />
           {words.t('em_wa')}
         </a>
       ) : null}
@@ -245,14 +246,12 @@ function bareText(shop: PublicShop, words: Words): string {
 }
 
 /**
- * A list page's empty part (em-list-empty, em-category-empty, em-offers-none): "In stock only" emptied it, so say so and
- * lift the filter; the shop has nothing yet, so the home's words and its contacts; or the list's own line, then a few
+ * A list page's empty part (em-list-empty, em-category-empty, em-offers-none): the shop has nothing yet, so the home's words and its contacts; or the list's own line, then a few
  * more of the shop's products.
  */
 export function EmptyList({
   next,
   line,
-  unfiltered,
   shop,
   theme,
   words,
@@ -260,25 +259,13 @@ export function EmptyList({
 }: {
   next: EmptyNext;
   line: EmptyLine;
-  /** This list without its stock filter, for "See them all". */
-  unfiltered: string;
   shop: PublicShop;
   theme: PageTheme | null;
   words: Words;
   now: number;
 }) {
   let body: ReactNode;
-  if (next.kind === 'filtered') {
-    body = (
-      <EmptyBox icon="bag" title={words.t('em_stock_h')}>
-        <div className="sb-em-acts">
-          <a className="sb-em-btn sb-em-out" href={unfiltered}>
-            {words.t('em_stock_all')}
-          </a>
-        </div>
-      </EmptyBox>
-    );
-  } else if (next.kind === 'bare') {
+  if (next.kind === 'bare') {
     body = (
       <EmptyBox icon="bag" title={words.t('em_soon')} text={bareText(shop, words)}>
         <ShopContacts shop={shop} words={words} />

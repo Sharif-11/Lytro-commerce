@@ -102,6 +102,64 @@ test('Shop details shows what is saved and saves the name, contact and shop type
   await expect(main(page).getByText(`${SLUG}.lytro.app`, { exact: false })).toBeVisible();
 });
 
+test('with no WhatsApp, the owner’s phone is offered and saved with one tap', async ({ page }) => {
+  // Batch 4 (the owner, 2026-12-02; sketch `wa-prefill`): nothing is saved until the tap, and only that number goes.
+  const log = await open(page, '/settings/shop', {
+    settings: { ...drawnSettings('en'), whatsapp: null, whatsappOffer: '01711234567' },
+  });
+  const ask = main(page).getByText('Is this number on WhatsApp?');
+  await expect(ask).toContainText('01711234567');
+  await expect(main(page).getByLabel('WhatsApp number')).toHaveValue('');
+  expect(log.sent('PATCH', '/shop-settings')).toBeUndefined();
+  await main(page).getByRole('button', { name: 'Yes, this one' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+  expect(log.sent('PATCH', '/shop-settings')).toEqual({ whatsapp: '01711234567' });
+  await expect(main(page).getByLabel('WhatsApp number')).toHaveValue('01711234567');
+  await expect(ask).toHaveCount(0);
+});
+
+test('Another number puts the offer away and opens the WhatsApp field', async ({ page }) => {
+  await open(page, '/settings/shop', {
+    settings: { ...drawnSettings('en'), whatsapp: null, whatsappOffer: '01711234567' },
+  });
+  await main(page).getByRole('button', { name: 'Another number' }).click();
+  await expect(main(page).getByText('Is this number on WhatsApp?')).toHaveCount(0);
+  await expect(main(page).getByLabel('WhatsApp number')).toBeFocused();
+});
+
+test('Home’s Add WhatsApp step offers the owner’s phone with the same one tap', async ({
+  page,
+}) => {
+  // Sketch `wa-home-step`: first of "later, when you need them"; Another number opens Shop details.
+  const log = await open(page, '', {
+    ...DAY_ONE,
+    settings: { ...drawnSettings('en'), whatsapp: null, whatsappOffer: '01711234567' },
+    home: {
+      ...DAY_ONE.home,
+      checklist: {
+        ...(DAY_ONE.home?.checklist as Record<string, unknown>),
+        whatsapp: false,
+        whatsappOffer: '01711234567',
+      },
+    },
+  });
+  await expect(main(page).getByText('Add WhatsApp')).toBeVisible();
+  await expect(main(page).getByText('Is this number on WhatsApp?')).toContainText('01711234567');
+  await main(page).getByRole('button', { name: 'Yes, this one' }).click();
+  await expect.poll(() => log.sent('PATCH', '/shop-settings')).toEqual({ whatsapp: '01711234567' });
+  await page.goto(`/${SLUG}`);
+  await main(page).getByRole('button', { name: 'Another number' }).click();
+  await expect(page).toHaveURL(new RegExp(`/${SLUG}/settings/shop$`));
+});
+
+test('a shop that has its WhatsApp is offered nothing', async ({ page }) => {
+  await open(page, '/settings/shop', {
+    settings: { ...drawnSettings('en'), whatsapp: '01811222333', whatsappOffer: '01711234567' },
+  });
+  await expect(main(page).getByLabel('WhatsApp number')).toHaveValue('01811222333');
+  await expect(main(page).getByText('Is this number on WhatsApp?')).toHaveCount(0);
+});
+
 test('a support phone that is not a mobile number is not sent', async ({ page }) => {
   const log = await open(page, '/settings/shop');
   await main(page).getByLabel('Support phone').fill('1234');

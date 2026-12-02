@@ -2,6 +2,7 @@
 
 import { discountPercent } from '@lytronix/validators/common';
 import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DeliveryEstimate,
@@ -24,9 +25,16 @@ import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
 import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
 import { lineImageOf, withDesign } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
-import { type Selection, VariantChoice } from '@/lib/product/variant-choice';
+import { nothingToOrder, type Selection, VariantChoice } from '@/lib/product/variant-choice';
 import type { ShopChat } from '@/lib/shop/shop-chat';
-import { pixelEvent } from '../landing/pixel-events';
+import {
+  type MetaItem,
+  trackAddPaymentInfo,
+  trackAddToCart,
+  trackCustomize,
+  trackInitiateCheckout,
+  trackPurchase,
+} from '@/lib/meta/shop-events';
 import { Icon } from '../icon';
 import { OrdersPausedBanner } from '../shell';
 import { OrdersSoon } from './orders-soon';
@@ -62,6 +70,7 @@ import { DeliveryBanner, ShareLinks, ShareSheet, SizeChartSheet } from './sheets
 import { type BrowserOpening, useBrowserOpening } from './use-browser-opening';
 import { useDesignChoice } from './use-design-choice';
 import { useSettledEstimate } from './use-delivery';
+import { BrandIcon } from '@/components/brand-icon';
 
 export interface OnePageViewProps {
   language: Language;
@@ -112,13 +121,22 @@ function choicePartsOf(product: PublicProduct, selection: Selection, words: Word
     });
 }
 
+/** MO-1: cart lines as the items a Meta event names: their variants, how many, and the price each. */
+function metaItemsOf(lines: readonly CartLine[]): MetaItem[] {
+  return lines.map((line) => ({
+    id: line.variantId,
+    quantity: line.quantity,
+    price: Number(line.price),
+  }));
+}
+
 /**
  * The one product page (the owner, 2026-11-24; the builder sketch's `pp-page`): the product and its order form on one
  * page, at /p/ and at the landing links (/l/) alike, in the shop's own frame with its header and categories. Lytro's
  * product page -- the gallery, the choices, Add to cart, sharing -- with the landing page's form (LND-06 to LND-12) under
  * the choices, and Bonik's best parts after it: the saving, another size or design in the same order, the trust strip,
- * the description cut short, more photos, how ordering works, the questions and the product's facts. LND-15's pixel
- * events fire where the shop's pixel is loaded (the landing links).
+ * the description cut short, more photos, how ordering works, the questions and the product's facts. LND-15's and
+ * MO-1's pixel events fire on both (the frame loads the shop's pixel on every page).
  */
 export function OnePageView(props: OnePageViewProps) {
   const { product } = props;
@@ -141,6 +159,15 @@ export function OnePageView(props: OnePageViewProps) {
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const form = useRef<HTMLDivElement>(null);
   const begun = useRef(false);
+  // MO-1: a design, colour or size picked here is told to the shop's pixel once a page.
+  const customized = useRef(false);
+  const pick = (next: Selection) => {
+    setSelection(next);
+    if (!customized.current) {
+      customized.current = true;
+      trackCustomize();
+    }
+  };
   const closeSheet = useCallback(() => {
     setSheet(null);
   }, []);
@@ -151,11 +178,15 @@ export function OnePageView(props: OnePageViewProps) {
   );
   const placing = useOrderPlacing({ initialDelivery: props.delivery, source: props.source });
   const { fields, problems, notice } = placing;
+  const router = useRouter();
+  // Batch 4: an item switched off as the order was placed -- the page reads the product again, so it is gone from it.
+  useEffect(() => {
+    if (notice?.kind === 'sold_out') router.refresh();
+  }, [notice, router]);
   const picks = usePicks(product);
 
   const variant = choice.variantFor(selection);
-  const soldOut = product.variants.every((each) => !each.available) || !picks.canBeMade;
-  const unavailable = !soldOut && !designs.needed && (variant === null || !variant.available);
+  const soldOut = nothingToOrder(product) || !picks.canBeMade;
   // "Add another": a product with choices to make and nothing more asked of each one (no combo, add-ons or questions).
   const severalLines =
     !soldOut &&
@@ -248,7 +279,18 @@ export function OnePageView(props: OnePageViewProps) {
   const total = totalWith(itemTotal, exact, range);
   // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
-  const shownTotal = itemTotal + (exact ?? highest ?? 0);
+  // Small-fixes batch 4 (the owner, 2026-12-02: "YES FIX IT"): before a design or size is picked, the summary never reads
+  // ৳0 -- it shows the price the page shows (the one price, or the lowest with "থেকে" when they differ) × the quantity.
+  // Once a variant is picked its own price takes over; what is ordered and told to Meta is always the picked one.
+  const previewing = lines.length === 0 && product.minPrice !== null;
+  const previewFrom =
+    previewing && product.maxPrice !== null && product.maxPrice !== product.minPrice;
+  const shownItems = previewing
+    ? (Number(product.minPrice) + picks.addOnsPrice) * quantity
+    : itemTotal;
+  const shownTotal = shownItems + (exact ?? highest ?? 0);
+  const shownMoney = (value: number) =>
+    previewFrom ? words.t('from', { p: money(value) }) : money(value);
   const paysFirst = product.paymentPolicy !== PaymentPolicy.None;
   const paying = paysFirst && props.methods.length > 0;
   const [method, setMethod] = useState<PaymentMethod | null>(props.methods[0]?.method ?? null);
@@ -257,19 +299,7 @@ export function OnePageView(props: OnePageViewProps) {
   // LND-15: the purchase, with the same ID the server sends, so Meta counts it once (LND-16).
   useEffect(() => {
     if (!placed) return;
-    const items = placed.items.flatMap((item) => (item.variantId === null ? [] : [item]));
-    pixelEvent(
-      'track',
-      'Purchase',
-      {
-        content_ids: items.map((item) => item.variantId),
-        content_type: 'product',
-        currency: 'BDT',
-        value: Number(placed.grandTotal),
-        contents: items.map((item) => ({ id: item.variantId, quantity: Number(item.quantity) })),
-      },
-      { eventID: placed.purchaseEventId },
-    );
+    trackPurchase(placed);
   }, [placed]);
 
   if (placed) {
@@ -289,12 +319,14 @@ export function OnePageView(props: OnePageViewProps) {
   const begin = () => {
     if (begun.current) return;
     begun.current = true;
-    pixelEvent('track', 'InitiateCheckout', {
-      content_ids: variant ? [variant.id] : product.variants.map((each) => each.id),
-      content_type: 'product',
-      currency: 'BDT',
-      value: itemTotal,
-    });
+    // MO-1: the lines picked so far, or the variant on show; the server copies it under the same event ID.
+    const shown: MetaItem[] =
+      lines.length > 0
+        ? metaItemsOf(lines)
+        : variant
+          ? [{ id: variant.id, quantity, price: Number(variant.price) }]
+          : [];
+    trackInitiateCheckout(shown, itemTotal);
   };
 
   /** Before a design is chosen, the photos to choose from (PD-4); otherwise whether what is picked can be had. */
@@ -313,15 +345,20 @@ export function OnePageView(props: OnePageViewProps) {
       paying && method !== null ? { method } : undefined,
     );
     if (!order) return;
-    // SFT-07, LND-10: an advance goes straight to the payment page.
-    if (order.payment) window.location.assign(order.payment.paymentUrl);
-    else setPlaced(order);
+    // SFT-07, LND-10: an advance goes straight to the payment page; MO-1: told to the pixel on the shop's next page.
+    if (order.payment) {
+      trackAddPaymentInfo(metaItemsOf(lines), Number(order.grandTotal));
+      window.location.assign(order.payment.paymentUrl);
+    } else setPlaced(order);
   };
 
   const addToCart = () => {
     if (!readyToBuy()) return;
     const cart = browserCart();
-    if (lines.every((line) => cart.add(line))) setToast(true);
+    if (lines.every((line) => cart.add(line))) {
+      setToast(true);
+      trackAddToCart(metaItemsOf(lines));
+    }
   };
 
   const scrollToForm = () => {
@@ -367,12 +404,12 @@ export function OnePageView(props: OnePageViewProps) {
       </>
     );
   } else if (notice?.kind === 'sold_out') {
+    // Batch 4 (the owner: "no stock info"): what was switched off as the order was placed is gone from the page once
+    // it is read again; the shopper is told only that it changed.
     banner = (
-      <NoticeBanner
-        tone="bad"
-        title={words.t('short_t', { p: product.name })}
-        text={words.t('e48ShortP')}
-      />
+      <div className="banner info">
+        <span>{words.t('pp_updated')}</span>
+      </div>
     );
   } else if (notice?.kind === 'advance') {
     banner = (
@@ -444,7 +481,7 @@ export function OnePageView(props: OnePageViewProps) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Icon name="wa" />
+        <BrandIcon name="whatsapp" />
         {words.t('whatsapp')}
       </a>
     ) : null,
@@ -456,7 +493,7 @@ export function OnePageView(props: OnePageViewProps) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Icon name="msgr" />
+        <BrandIcon name="messenger" />
         {words.t('messenger')}
       </a>
     ) : null,
@@ -484,13 +521,7 @@ export function OnePageView(props: OnePageViewProps) {
               )
             ) : null}
             <h1 className="pt">{product.name}</h1>
-            <PriceRow
-              product={product}
-              variant={variant}
-              soldOut={soldOut}
-              words={words}
-              takaSaving
-            />
+            <PriceRow product={product} variant={variant} words={words} takaSaving />
             <PayDeliveryChips product={product} zones={props.zones} words={words} />
           </div>
           {answer.busy ? (
@@ -512,7 +543,7 @@ export function OnePageView(props: OnePageViewProps) {
             words={words}
             cardsRef={designs.cardsRef}
             onTap={(card) => {
-              setSelection(designs.tap(card, selection));
+              pick(designs.tap(card, selection));
             }}
           />
           <OptionRows
@@ -521,20 +552,10 @@ export function OnePageView(props: OnePageViewProps) {
             selection={selection}
             words={words}
             onPick={(attributeId, valueId) => {
-              setSelection(choice.pick(selection, attributeId, valueId));
+              pick(choice.pick(selection, attributeId, valueId));
             }}
             sizeChartLink={sizeChartLink}
           />
-          {unavailable ? (
-            <div className="banner warn">
-              <Icon name="warn" />
-              <span>
-                <b>{words.t('unavailable')}</b>
-                <br />
-                {words.t('unavailable_hint')}
-              </span>
-            </div>
-          ) : null}
           <ComboInside product={product} picks={picks} words={words} />
           {product.deliveryZoneIds.length > 0 ? (
             <LimitedLine product={product} zones={props.zones} words={words} />
@@ -560,7 +581,6 @@ export function OnePageView(props: OnePageViewProps) {
               product={product}
               choice={choice}
               extra={extra}
-              line={more.find((each) => each.extra.key === extra.key)?.line ?? null}
               words={words}
               onChange={(next) => {
                 setExtras((all) => all.map((each) => (each.key === next.key ? next : each)));
@@ -727,7 +747,7 @@ export function OnePageView(props: OnePageViewProps) {
               <div className="sum">
                 <div className="r">
                   <span className="k">{words.t('item_total')}</span>
-                  <span>{money(itemTotal)}</span>
+                  <span>{shownMoney(shownItems)}</span>
                 </div>
                 <div className="r">
                   <span className="k">
@@ -740,7 +760,7 @@ export function OnePageView(props: OnePageViewProps) {
                 </div>
                 <div className="r total">
                   <span>{words.t('grand_total')}</span>
-                  <span className="price">{money(shownTotal)}</span>
+                  <span className="price">{shownMoney(shownTotal)}</span>
                 </div>
                 <TaxRows taxes={estimate?.taxes ?? []} words={words} />
                 {paying ? (
@@ -778,7 +798,7 @@ export function OnePageView(props: OnePageViewProps) {
                     ? words.t('pay58PlaceAny')
                     : words.t('place_adv', { n: plainNumber(advance) })}
                 {!paying && cod ? (
-                  <small>{words.t('pp_pay_arrive', { n: money(shownTotal) })}</small>
+                  <small>{words.t('pp_pay_arrive', { n: shownMoney(shownTotal) })}</small>
                 ) : null}
               </button>
               {paying ? <PayNextHint words={words} /> : null}
@@ -879,7 +899,6 @@ function ExtraLineBox({
   product,
   choice,
   extra,
-  line,
   words,
   onChange,
   onRemove,
@@ -887,13 +906,11 @@ function ExtraLineBox({
   product: PublicProduct;
   choice: VariantChoice;
   extra: ExtraLine;
-  line: CartLine | null;
   words: Words;
   onChange: (next: ExtraLine) => void;
   onRemove: () => void;
 }) {
   const designs = useDesignChoice(product, extra.selection);
-  const picked = choice.variantFor(extra.selection);
   return (
     <div className="pp-line2">
       <div className="pp-line2-hd">
@@ -924,12 +941,6 @@ function ExtraLineBox({
         }}
         sizeChartLink={null}
       />
-      {!designs.needed && line === null && picked !== null ? (
-        <div className="banner warn">
-          <Icon name="warn" />
-          <span>{words.t('unavailable_hint')}</span>
-        </div>
-      ) : null}
       <Quantity
         value={extra.quantity}
         unit={product.stockUnit}

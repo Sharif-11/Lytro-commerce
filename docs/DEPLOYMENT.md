@@ -472,7 +472,10 @@ only adds concrete artifacts to it, nothing new in process:
    - *Shop pages whatever their query:* the same hosts, and the URI path is `/` or starts with `/p/` or `/l/`, then
      Cache key → Query string → **Ignore query string**.
    If the Free plan refuses a cookie condition, stop and tell the developer: English and signed-in shoppers must
-   never get a kept page.
+   never get a kept page. The seller's preview of their shop with its sample products (ONBOARDING-FLOW-DESIGN §7.2)
+   rides the first condition on purpose: its cookie is `preview-lytro-shopper`, which contains `lytro-shopper=`, so a
+   preview request always passes the edge to the storefront with no rule of its own. Keep its name ending in
+   `lytro-shopper`.
 6. **Check:** fetch a product page twice, `cf-cache-status` reads `MISS` then `HIT`; with the cookie `lytro-lang=en`
    it reads `BYPASS` or `DYNAMIC`; change the product's price in the dashboard and within about 20 seconds the next
    fetch reads `MISS` with the new price.

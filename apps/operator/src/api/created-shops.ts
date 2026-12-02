@@ -60,13 +60,30 @@ export function useSetupLink() {
   });
 }
 
+/** CS-7, CS-13: the temporary password; `phone` only for a shop created without its seller's phone (step 1). */
 export function useHandover() {
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      operatorSession.client.post<Handover>(`/operator/created-shops/${id}/handover`, {}),
+    mutationFn: ({ id, phone }: { id: string; phone?: string }) =>
+      operatorSession.client.post<Handover>(
+        `/operator/created-shops/${id}/handover`,
+        phone === undefined ? {} : { phone },
+      ),
     onSuccess: () => {
       void queries.invalidateQueries({ queryKey: CREATED_KEY });
+    },
+  });
+}
+
+/** CS-13 ("বদলান"): the seller's phone changed before their first sign-in; the password already made stays good. */
+export function useChangeSellerPhone() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, phone }: { id: string; phone: string }) =>
+      operatorSession.client.put<CreatedShop>(`/operator/created-shops/${id}/phone`, { phone }),
+    onSuccess: () => {
+      void queries.invalidateQueries({ queryKey: CREATED_KEY });
+      void queries.invalidateQueries({ queryKey: SHOPS_QUERY_KEY });
     },
   });
 }

@@ -347,6 +347,34 @@ Also from the review: the install row goes right after শপটা দেখু
 the confirm sheet's "won't come back" line is dropped; a sample ordered in the preview says nothing about being a
 sample: the normal order-placed screen, nothing saved.
 
+### 7.3a The samples as built (PR B, 2026-12-01)
+
+- **Data:** one platform catalogue, `packages/validators/src/common/sample-products.ts`: a clothing set, a cosmetics set
+  and a mixed set (the sketch's six products each). A type with no set of its own yet (shoes and bags, electronics,
+  mobiles, grocery, food, books, pharmacy, home décor), a skipped type and "other" show the mixed set until the owner
+  adds photos for theirs (KNOWN-GAPS §154). Photos are served from the storefront's own files
+  (`apps/storefront/public/samples/`), so a release carries them with no upload step.
+- **Who gets them:** `control.tenants.sample_products` (migration 0162): `shown` for every shop made from this release
+  on (sign-up and the console's created shops), `removed` after স্যাম্পল প্রোডাক্ট সরান, null for every older shop.
+- **The preview:** শপটা দেখুন asks the server for a link good for 10 minutes, tied to the dashboard session; the shop's
+  own host trades it for an http-only cookie (`preview-lytro-shopper`, a day), and the server checks on every request
+  that the token is that shop's, its session still signed in and its person still one of the shop's. Preview answers
+  are `Cache-Control: private, no-store` and noindex, skip the storefront's page cache and Cloudflare's edge (the
+  cookie rides the edge's `lytro-shopper=` rule), are never kept by the service worker, and load no Meta Pixel.
+- **The seller's own products come first**, then the samples; a sample category with the same name as one of theirs is
+  hidden, and its samples stay in the general lists. Search in the preview finds samples too. A sample's link outside
+  the preview is a missing product.
+- **Ordering:** the server prices samples by the order's own rules; an order of samples alone answers like a real one
+  and saves nothing, and the browser keeps it an hour (an http-only cookie) for its order-placed and tracking pages.
+  The same per-minute order limits apply first.
+- **Meta hears nothing of the samples** (with MORE-ORDERS-PLAN's shop Pixel on every page, #464):
+  - A preview page loads no shop Pixel and tells it nothing: no PageView, ViewContent, AddToCart or any other event,
+    and the storefront passes no cart event on from it.
+  - The server copies no cart event that comes with a preview token or names a sample.
+  - An order of samples alone queues no Purchase and keeps no buyer match, and nothing is saved for later news. A mixed
+    cart's real order names only the shop's own lines in its Purchase and its news.
+  - Lytro's own `ShopReady` counts only the shop's own products, never the samples.
+
 ### 7.4 Product edit and the product page (owner, 2026-11-30)
 
 Add and edit both open the short form; edit is the same card filled, with what the card cannot hold in আরও সেটিংস
@@ -354,9 +382,119 @@ Add and edit both open the short form; edit is the same card filled, with what t
 
 ### 7.5 Screens (PNGs in Desktop/Lytro screenshots/onboarding-ease/, in flow order)
 
-01 sign-in · 02 create shop · 03 password · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
+01 sign-in · 02 create shop · 03 password · 03a–03e shop first, then the logo (§7.6, approved and built) · 04 first landing · 05 stock in আরও সেটিংস · 06 first product saved ·
 07 Home · 08 remove the samples · 09 products · 10–13 the product page on a phone, top to bottom · 14 the product page
 on a computer · 15 edit, the short form filled · 16 আরও সেটিংস on edit · 17 booking Pathao · 18 preview, clothing ·
 19 preview, cosmetics · 20–22 the shop's product page top to bottom (the form in 21) · 23 its form with inside picked ·
 24–26 the `/l/` landing link (the same page, Royal theme) · 27 checkout · 28 a sample ordered: the normal order-placed screen · 29 search ·
 30 console.
+
+### 7.6 Shop first, then the logo, then add (the owner, 2026-12-02; approved and built in PR B)
+
+The owner, 2026-12-02: "shop first, then add". A new shop sees its own shop before anything else, puts its logo on it
+and sees the difference, then adds its first product. The owner narrowed the middle step the same day: "only logo
+upload only for now, the others exist in settings". WhatsApp, Messenger and the contact phone stay in Settings as they
+are.
+
+- **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-first-shop`, `#oe-first-logo`,
+  `#oe-first-logo-set`, `#oe-first-shop-2`, `#oe-first-shop-mixed` and `#oe-first-shop-wait`, each on phone and desktop.
+- **PNGs:** 03a to 03e in Desktop/Lytro screenshots/onboarding-ease/.
+- **Built from the screens as they are:** today set-up's **সেভ করে ড্যাশবোর্ডে যান** (or its skip) sends a shop with no
+  products to `/<slug>/products/new?first=1`. That is the short form under the bold link card (কপি, শপটা দেখুন, the
+  install row). A shop that already has products goes to Home.
+
+**The flow.** Each step is full screen inside the dashboard, with no app bar or tab bar and a bar fixed at the bottom.
+
+1. **The shop, with the samples** (03a): the seller's own shop as `/preview/shop` draws it for them, with its name, its
+   type's starting theme and the sample products.
+   - The bar's line: **আপনার শপ এমন দেখাবে।** স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।
+   - The bar's button: **লোগো দিন →**.
+2. **The logo** (03b), uploaded in place.
+   - The screen: the shop's name, **আপনার শপের লোগো দিন**, "শপের উপরে আর ফোনের অ্যাপ আইকনে দেখাবে", the dashed tile (as
+     on Home's card), and "JPEG, PNG বা WebP ছবি, 5 MB পর্যন্ত".
+   - The bar: **লোগো বেছে নিন** (it opens the picker, as the tile does) and **পরে করব**.
+   - After an upload: the tile shows the logo with **বদলান**, and the bar's one button is **দেখুন কেমন লাগছে →**.
+3. **The shop again, with the logo** (03c): the same shop with its logo at the top and in the footer.
+   - The bar's line: **লোগোসহ আপনার শপ।** এবার আপনার নিজের প্রোডাক্ট দিন।
+   - The bar's button: **প্রোডাক্ট যোগ করুন →**.
+4. **The product form**, as built (`?first=1`, the short form).
+
+**Every case, and my reading**
+
+- **Who sees it:** only the owner of a shop that shows samples (`sampleProducts`) and has no products yet, right after
+  set-up, where today's first landing is. Set-up is the owner's step (create shop, password, type), so staff never see
+  it; a staff member who opens a tour address goes Home. A shop whose own domain already serves goes to the product
+  form (it can't happen on day one).
+- **No change** for a shop with no samples (made before them, or samples removed) and for a handed-over #459 shop. The
+  #459 seller's first sign-in opens Home with the handover welcome and never passes set-up. All of these keep today's
+  landing.
+- **The bar in step 1:** the line and one button only. There is no link, কপি or install row here. The product form's
+  link card keeps all three, as built, two taps later. The line is the only place the tour says the products are
+  samples; the shop itself has no tag or banner (§7.2).
+- **The logo is optional.** **পরে করব** goes straight to the product form, because with no logo step 3 would look like
+  step 1. After an upload there is no skip: the one button shows step 3.
+- **The logo's rules:** the same as Settings and Home, one definition.
+  - JPEG, PNG or WebP, up to 5 MB (the operator's image limit); its long side is cut to 1,600 px.
+  - Saved as the shop's logo at once (`PUT /shop-settings/logo`). The shop's app icon follows the logo while the shop
+    has no icon of its own (SB-5).
+  - There is no crop, as built: the shop shows the logo whole, in its square.
+  - A wrong file says "JPEG, PNG বা WebP ছবি দিন।". A failed one says "ছবিটা নেওয়া যায়নি। অন্য একটা ছবি দিয়ে আবার
+    ট্রাই করুন।" (today's words), and the tile stays as it was.
+  - While it uploads, the tile shows a spinner and the bar's button waits.
+- **Home's আপনার শপ আপনার মতো সাজান card** (PR A) stays as it is. A logo set here shows on its logo tile with বদলান, and
+  the card shrinks to one row once the Facebook link is set too.
+- **Inside the shop every button works** (the owner's rule): products, categories, search, cart and checkout. An order
+  of samples alone ends on the normal order-placed screen inside the frame and saves nothing (§7.3a). The bar stays
+  below.
+- **A skipped type, or "other"** (03d): the mixed set, in Bold, the theme such a shop starts on.
+- **A way back:** none on screen; the tour only goes forward. The phone's or browser's Back goes back one step: product
+  form to step 3, step 3 to step 2, step 2 to step 1. From step 1 it leaves the tour for Home, never set-up again.
+- **Shown once:** set-up sends a shop there once, as it sends it to the product form today. A reload shows the same
+  step again. Leaving half way (closing the tab) is fine: the next visit opens Home, as for any shop, with the samples
+  card and শপটা দেখুন there.
+- **Desktop** (the 03a, 03b and 03c desktop PNGs): the shop inside a phone frame, since most shoppers are on phones
+  (the owner's answer 3). The bar runs along the bottom, the line on the left and the button on the right. The logo step
+  is a centred card.
+- **Slow or failed** (03e): the bar shows and works at once, and the frame shows the shop's name and "আপনার শপ খুলছে…"
+  until the shop draws. If the preview link can't be made, or the shop hasn't drawn within 10 seconds, the seller goes
+  on to the product form (today's landing) and nothing is said. "Drawn" is the preview's own word: each page of a
+  preview tells the page framing it that it has drawn (`SAMPLE_PREVIEW_SHOWN`), and the tour listens to the shop's
+  own address and its own frame alone. A frame's load proves nothing, since an error page loads too; a page that
+  opened without the preview never says it.
+- **No technical words** anywhere on these screens.
+
+**What the build needs, technically (after approval)**
+
+- **The frame:** the shop is an iframe of the signed preview (`/preview/shop?t=…`, §7.3a) on the shop's **Lytro
+  address** (`<slug>.lytro.app`). That is the same site as `app.lytro.app`, so the preview cookie is first-party in the
+  frame. A shop whose own domain already serves skips the tour; that can't happen on day one.
+- **Framing, kept narrow:**
+  - Today Caddy's `security_headers_shop` lets only `/preview` be framed, and only by the dashboard
+    (`frame-ancestors https://app.<domain>`). Every other shop page sends `X-Frame-Options: DENY`.
+  - The tour widens that to `/preview/shop` and to requests carrying the seller's `preview-lytro-shopper` cookie, still
+    only for the dashboard's origin.
+  - Shoppers never hold that cookie, so every page they get keeps `DENY`. A shop's own domain is unchanged.
+  - The dashboard's own CSP already allows framing shop addresses (`frame-src https://*.<domain>`).
+- **The new logo at once in step 3:** the storefront keeps a shop's details for a minute in each process. A preview
+  request reads them afresh, and never keeps that read, so the logo shows the moment the frame reloads.
+- **Routes:** `/<slug>/welcome` (step 1), `/<slug>/welcome/logo` (step 2) and `/<slug>/welcome/done` (step 3), each
+  full screen with no app bar or tab bar. Set-up's finish sends a shop with samples and no products to the first,
+  instead of the product form, with Home under it in the history.
+- **Tests:** `apps/dashboard/e2e/welcome.spec.ts` (the three steps, পরে করব, Back, a slow, failed or refused shop, no
+  samples, an own domain, staff, set-up, a #459 hand-over, and the PNGs' screens beside the sketch);
+  `apps/server/test/caddy-edge.e2e.spec.ts` (a shopper's page keeps `DENY`, with or without Lytro's own shopper
+  cookie; the preview's door and pages framed by the dashboard alone; own domains never framed).
+
+**The owner's answers (2026-12-02)**
+
+1. Step 1's bar: the line with the button, as drawn.
+2. পরে করব on the logo step: straight to the product form, as drawn.
+3. Desktop: the shop inside a phone frame. The sketch's desktop screens now draw it so, and the PNGs were drawn again.
+4. No floating WhatsApp button: the `oe-first-*` screens hide the sketch's, and none is built.
+5. A type without photos of its own shows the mixed set (§7.3a), as built.
+6. No hero text of each set's own: the starting page's words stay.
+7. The dependency audit's ws advisory was fixed on main (#466); this branch has it.
+
+Everything else is built as the readings above say: the owner alone; no samples or a #459 shop keeps today's landing;
+the logo by Settings' rules; Back one step at a time; set-up sends a shop there once; a load that fails, or takes more
+than 10 seconds, goes to the product form.

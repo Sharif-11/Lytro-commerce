@@ -1,6 +1,7 @@
 import { EDGE_LIFETIMES, type EdgeLifetime } from '@lytronix/validators/edge';
 import { SHOPPER_COOKIE } from '../account/shopper-cookie';
 import { LANGUAGE_COOKIE, parseLanguage } from '../i18n/language';
+import { PREVIEW_COOKIE } from '../samples/preview-cookie';
 
 // Slice 9.10, D9-32: a shop's pages kept at Cloudflare's edge. Only what every shopper sees alike is kept: a shop's
 // Lytro address (never its own domain, at launch), its home, category, product, landing, new-arrivals and search pages,
@@ -56,6 +57,8 @@ export class EdgeCachePolicy {
     if (request.header('rsc') !== null || request.header('next-router-prefetch') !== null)
       return null;
     if (request.cookie(SHOPPER_COOKIE) !== undefined) return null;
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview with its sample products is theirs alone, never kept for anyone.
+    if (request.cookie(PREVIEW_COOKIE) !== undefined) return null;
     return EdgeCachePolicy.lifetimeOfPath(request.path);
   }
 

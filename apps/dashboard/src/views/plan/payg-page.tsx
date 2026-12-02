@@ -132,7 +132,10 @@ export function PaygPage({ openPlanId }: { openPlanId: string | null }): React.J
                 <FeeLine
                   label={[
                     t('lProducts', { n: limitFigure('products', limits.products) }),
-                    t('lSeats', { n: limitFigure('staff', limits.staff) }),
+                    t('lSeats', {
+                      n: limitFigure('staff', limits.staff),
+                      count: limits.staff ?? 2,
+                    }),
                     limits.storage_mb == null ? null : megabytes(limits.storage_mb),
                   ]
                     .filter(Boolean)
