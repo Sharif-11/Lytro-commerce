@@ -503,3 +503,121 @@ are.
 Everything else is built as the readings above say: the owner alone; no samples or a #459 shop keeps today's landing;
 the logo by Settings' rules; Back one step at a time; set-up sends a shop there once; a load that fails, or takes more
 than 10 seconds, goes to the product form.
+
+### 7.7 The app on the phone, then the product form (the owner, 2026-12-02; sketch, not built)
+
+The owner, 2026-12-02: "after uploading logo and seeing his site preview with logo the seller is asked to install the
+app then he lands to add product page". The tour gains one step on a phone, between the shop with its logo (§7.6 step 3)
+and the product form: the shop's own app put on the phone, then its order notifications turned on.
+
+**Why.** Sellers don't come back, and when an order comes they don't hear of it. On production (2026-12-02), every
+seller was sent one SMS after the sign-in code. No seller has push on: there are 0 subscriptions. Nayvella's ৳870 order
+sat 6 days, its notice never read. An app on the home screen brings them back in one tap, and its notifications tell them
+of each order.
+
+**What "the app" is.** The shop's dashboard, installed from the browser: named "<shop> Admin", with the shop's logo (or
+letter) and a gear as its icon (TEN-17). The phone shows the name cut short, e.g. "মেঘ Admin". The native Lytro app
+(Expo) isn't released; when it is, this step points to the store instead.
+
+This replaces the owner's 2026-11-26 choice of a box only. The install row (TENANT-DASHBOARD-DESIGN §7.1a) stays on Home
+and in the sheet after the first product. On the first landing reached through this step it is hidden (case J).
+
+- **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-app-done` and `#oe-app-*`.
+- **PNGs:** 01 to 13 in Desktop/Lytro screenshots/welcome-app/, at 390×844 in Bangla. 13 is a computer at 1280×800.
+
+**The flow on a phone**
+
+1. **The shop with its logo** (§7.6 step 3, PNG 01). Only its bar changes, where the install step will show:
+   - **The line:** **লোগোসহ আপনার শপ।** এবার শপের অ্যাপটা ফোনে নিন।
+   - **The button:** **অ্যাপ ইনস্টল করুন →**
+   - **Where the step won't show,** the bar stays as built (**প্রোডাক্ট যোগ করুন →**, PNG 13): a computer, an iPhone
+     inside Facebook's browser, or the app already open from its icon.
+2. **The install step** (`/<slug>/welcome/app`, PNGs 02–12). Full screen like the logo step: the shop's name, a title, one
+   line, a picture, and the bar with the action and **পরে করব**. How it installs follows the browser (cases A–E).
+3. **Order notifications** (case K, PNGs 04–06), right after the app is on the phone.
+4. **The product form,** as built (`?first=1`).
+
+**Every case, and my reading**
+
+| Case | Where | What the seller sees | PNG |
+|---|---|---|---|
+| **A** | Android Chrome, Chrome offers to install | **আপনার শপের অ্যাপ ইনস্টল করুন** · "ফোনের হোম স্ক্রিন থেকে এক ট্যাপে শপ খুলবেন, অর্ডার দেখবেন।" · a home screen with the shop's icon · "Play Store লাগবে না, ফোনে জায়গাও প্রায় লাগে না।" · **ইনস্টল করুন** / **পরে করব**. ইনস্টল করুন opens Chrome's own question (Install app, in Chrome's English). **Install** → K. **Cancel** → the same screen as B, since Chrome's offer is spent. | 02, 03 |
+| **B** | Android, no offer yet (Chrome before its offer, or after Cancel), or another Android browser | The same title, then "দুই ধাপে হয়ে যাবে:" with two pictured steps: "১. উপরে ডানে ⋮ চাপুন" and "২. Install app চাপুন, তারপর Install" (small: "কোনো ফোনে লেখা থাকে Add to Home screen") · **করেছি →** / **পরে করব**. If Chrome's offer arrives while it shows, the screen becomes A. করেছি → K. | 08 |
+| **C** | iPhone, Safari | The same title, two pictured steps: "১. নিচে Share চাপুন" (small: "নতুন iPhone-এ আগে ⋯ চাপুন, তারপর Share") and "২. Add to Home Screen চাপুন, তারপর Add" · a note: "অ্যাপটা প্রথমবার খুললে আপনার ফোন নম্বর দিয়ে একবার সাইন ইন করবেন। পাসওয়ার্ড না থাকলেও SMS কোডে হবে।" · **করেছি →** / **পরে করব** → the product form. An iPhone's home-screen app keeps its own sign-in, apart from Safari's, so it asks once. Its notifications come there (K on iPhone). | 09 |
+| **D** | Android, inside Facebook's, Messenger's or Instagram's browser (15 of 26 real sign-ups) | **অ্যাপ ইনস্টল করতে Chrome-এ খুলুন** · "Facebook-এর ভেতর থেকে অ্যাপ ইনস্টল হয় না।" · Facebook → Chrome picture · note: "Chrome-এ আপনি সাইন ইন করাই থাকবেন, নম্বর বা পাসওয়ার্ড আবার লাগবে না।" · **Chrome-এ খুলুন** / **পরে করব**. Chrome-এ খুলুন carries a one-time signed-in hand-off (below) and opens Chrome on this same step, signed in. That screen shows Chrome's address bar and the line "Chrome-এ খুলেছে ✓ আপনি সাইন ইন করা আছেন". Chrome offers to install a new site only after a tap and some time, so it starts as B and becomes A when the offer comes. পরে করব → the product form, still in Facebook's browser. **A failed hand-off** (used, too old, or refused): Chrome opens the normal sign-in, and after it the seller lands on this step. Without Chrome, the phone's own browser opens the same link (the intent's fallback) and the hand-off works there too. | 11, 12 |
+| **E** | iPhone, inside Facebook's browser | **Skipped.** An iPhone page can't open Safari for the seller, and Safari would start signed out. Step 3's bar stays **প্রোডাক্ট যোগ করুন →**. Home's install row keeps its "⋯ → Safari-তে খুলুন" words. | — |
+| **F** | A computer, an iPad that says it is a computer, or any browser that isn't a phone | **Skipped** (the owner's answer 3). Step 3's bar stays as built. | 13 |
+| **G** | Already installed and opened from its icon | **Skipped.** | — |
+| **H** | **পরে করব** on the logo step | Goes to the install step where it shows, else the product form, which is today's target. With no logo, the icon is the shop's letter with the gear. | — |
+| **I** | The shop preview fails or takes over 10 seconds (§7.6) | Goes to the install step where it shows, else the product form. | — |
+| **J** | The product form reached from the install step | Its install row is hidden on that landing, whatever was chosen. Home's row and the after-first-product sheet stay as built, until installed or closed. | — |
+| **K** | Right after the app is on the phone: A's Install, or B's or D's করেছি | **অ্যাপ ইনস্টল হয়েছে ✓** · **অর্ডার এলেই ফোনে জানুন** · "নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।" · a sample notification, worded as the server words it today (**নতুন অর্ডার 261203-0001** · রুমানা আক্তার · ৳1,850 · স্টোরফ্রন্ট) · "পরের ধাপে ফোন জানতে চাইবে, Allow চাপবেন।" · **চালু করুন** / **পরে করব**. চালু করুন asks the browser and subscribes this device (lib/push.ts, NTF-02). The answer leads to K-on or K-blocked. পরে করব → the product form. | 04 |
+| **K-on** | Allowed | **নোটিফিকেশন চালু হয়েছে ✓** · **অর্ডার এলেই ফোনে জানবেন** · "নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।" · the sample · bar: **সব রেডি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 05 |
+| **K-blocked** | Blocked or "Don't allow", now or before | **নোটিফিকেশন বন্ধ রইল** · **অর্ডার দেখতে অ্যাপ খুলবেন** · "নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।" · note: "পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন" (that page already explains the browser's own setting) · **প্রোডাক্ট যোগ করুন →** | 06 |
+| **K-none** | Notifications can't work there: the browser can't take them, or the server has no push key | No question. **ইনস্টল হয়েছে ✓** · **অ্যাপ আপনার ফোনে** · "এখন থেকে হোম স্ক্রিনের আইকন থেকে খুলবেন।" · the home screen with the icon ringed · bar: **অ্যাপ রেডি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 07 |
+| **K on iPhone** | The home-screen app's first opening, after its one sign-in | iPhones show notifications only in a home-screen app. Once per device, a full-screen K with the line **হোম স্ক্রিনের অ্যাপ থেকে খুলেছেন ✓**. চালু করুন or পরে করব → the shop's Home. It is not shown again once answered. | 10 |
+| **Already on** | This device is already subscribed | K is skipped; the step goes on to the product form. | — |
+
+**Further readings**
+
+- **Who:** the owner of a new shop with samples, in the tour, as §7.6. Staff never see it. #459 hand-overs and shops
+  without samples keep today's landing.
+- **Back:** from the product form to the install step, and from it to the shop with its logo. K is a state of the
+  install step: Back leaves it for the step before. A reload shows the install step again, as the browser now allows.
+- **Shown once,** as the tour is. Leaving half way is fine: Home's install row stays until installed or closed.
+- **Nothing is counted or shown to shoppers,** and there are no technical words on screen. Chrome's own question and
+  the phone's Allow prompt are the phone's, in its own words.
+
+**The signed-in hand-off to Chrome (case D)**
+
+Today **Chrome-এ খুলুন** opens Chrome signed out: Facebook's browser keeps its own sign-in. Many sellers skipped the
+password (PR A), so they would be stuck. The hand-off carries the sign-in across, once. My reading of its rules:
+
+- **Issued** only to a signed-in seller, for their own shop, by a session request. The page asks for it only in an
+  in-app browser, but the server doesn't trust that: any session may ask, under the same rules.
+- **Single use,** and it **expires in 2 minutes**.
+- **Bound** to that user and that shop. It lands on that shop's install step, never another path.
+- **Kept hashed,** like a session token; the link holds the only copy.
+- **Creates a fresh session in Chrome.** The in-app browser's session stays, and both show in the seller's signed-in
+  devices. The new session's sign-in method is "hand-off".
+- **Redeemed by a POST from the dashboard's own page,** never by the link's GET. A link checker or preview that fetches
+  the address can't spend it.
+- **Rate-limited:** 5 an hour per user, and the API's usual limits per address.
+- **Logged** in the shop's activity log as a sign-in, by hand-off, with the address.
+- **Never accepted on a custom domain:** the dashboard lives on `app.<domain>` only. A redeem from any other origin is
+  refused.
+- **Isolation (SEC-02):** another shop's token, a used one, an expired one or a made-up one all get the same answer: no
+  session, and the normal sign-in page. Never a 200 with a session, and never a word on which one it was. The issuing
+  route is tenant-scoped like every other: another shop's slug is a 404, and it goes in the isolation registry.
+- **Home's install row** uses the same hand-off for its Chrome-এ খুলুন, landing on Home: today it lands signed out.
+  This is my reading, beyond the owner's words. It is the same button, now signed in.
+
+**What the build needs, technically (after approval)**
+
+- **Dashboard:**
+  - the route `/$shop/welcome/app` and its view, using `installWayOf` and the `appinstalled` event;
+  - K by `lib/push.ts` (its states: `unset`/`unsupported` → K-none, `blocked` → K-blocked, `on` → skip);
+  - step 3's bar and the logo step's পরে করব choose the next step by the same rule;
+  - the first landing's install row hidden when reached from the step;
+  - the iPhone's one-time K in the home-screen app;
+  - the hand-off page (`/hand-off`), which POSTs the token and then opens the step.
+- **Server:**
+  - a hand-off table (token hash, user, shop, expiry, used time, address);
+  - the issue route (session, own shop) and the redeem route (public, POST, dashboard origin only);
+  - the new sign-in method;
+  - the rate limit and the activity log entry;
+  - one migration.
+- **Tests:**
+  - `welcome.spec.ts`: every case above, and the PNGs' screens beside the sketch;
+  - a server e2e for the hand-off: single use, expiry, another shop, made-up, rate limit, the wrong origin, the GET
+    that can't spend it;
+  - the isolation registry and foreign-ids;
+  - the push states;
+  - the boot check of `dist/main.js`.
+
+**The owner's answers (2026-12-02: "follow your recommendation")**
+
+1. Facebook's, Messenger's and Instagram's browsers on Android: **Chrome-এ খুলুন with the signed-in hand-off** (D), not a
+   skip.
+2. Order notifications: **yes**, right after the install (K), and on an iPhone in the home-screen app's first opening.
+3. A computer: **skip** (F). No QR card.
