@@ -497,7 +497,8 @@ Drawn from the current code (`origin/main` f9ea0d50), with the old sketch's Wave
 
 ## 7b. Wave 2: the catalogue, stock, offers, customers and money (D-01…D-38)
 
-From the current code (, , , , , , ), drawn 2026-12-03.
+From the current code (`views/products`, `stock`, `offers`, `customers`, `search`, `balance`, `plan`), drawn
+2026-12-03.
 
 | Group | Screens | What they show |
 |---|---|---|
