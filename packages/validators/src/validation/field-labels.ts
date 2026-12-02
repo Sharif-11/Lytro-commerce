@@ -151,6 +151,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   facebookPage: { en: 'Facebook page', bn: 'Facebook পেজ' },
   messenger: { en: 'Messenger', bn: 'Messenger' },
   whatsapp: { en: 'WhatsApp number', bn: 'WhatsApp নম্বর' },
+  // Batch 4: the owner's phone offered as the shop's WhatsApp, in the settings' answer only: never typed.
+  whatsappOffer: null,
   contentType: { en: 'File type', bn: 'ফাইলের ধরন' },
   conversionsApiToken: { en: 'Conversions API token', bn: 'কনভার্সন API টোকেন' },
   corners: { en: 'Corners', bn: 'কোণা' },
