@@ -10,8 +10,6 @@ export const EMPTY_MORE = 4;
 
 /** What an empty list leads to. */
 export type EmptyNext =
-  /** "In stock only" emptied it: say so, and lift the filter. */
-  | { kind: 'filtered' }
   /** The shop has no product at all yet: the home's words and its contacts. */
   | { kind: 'bare' }
   /** Other products exist: these few, in stock first. */
@@ -24,11 +22,9 @@ export type EmptyNext =
 export async function emptyNext(
   page: OpenShopPage,
   list: ProductPage | null,
-  inStock: boolean,
   sort: 'newest' | 'best_selling' = 'newest',
 ): Promise<EmptyNext | null> {
   if (list !== null && list.products.length > 0) return null;
-  if (inStock) return { kind: 'filtered' };
   const more = await storefrontApi.products(page.shop, page.shopper, {
     sort,
     limit: EMPTY_MORE,

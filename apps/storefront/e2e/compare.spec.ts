@@ -411,7 +411,8 @@ const PAIRS: Pair[] = [
     then: async (page, language) => {
       await fillCheckout(page, language);
       await placeAndWait(page);
-      await expect(page.locator('.cl.off')).toBeVisible();
+      // Batch 4 (the owner: "no stock info"): the refused line leaves the cart; the page says only that it changed.
+      await expect(page.locator('.banner.info')).toBeVisible();
     },
   },
   {

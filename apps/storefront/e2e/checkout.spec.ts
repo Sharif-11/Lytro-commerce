@@ -297,7 +297,7 @@ test.describe('the form', () => {
 });
 
 test.describe('what the shop refuses', () => {
-  test('an item sold out as it was placed: named, out of the total, nothing placed', async ({
+  test('an item switched off as it was placed leaves the cart quietly; nothing placed until asked again', async ({
     page,
   }) => {
     const shop = await openShop(page, () => ({
@@ -310,16 +310,14 @@ test.describe('what the shop refuses', () => {
     await fillOrderForm(page);
     await expect(place(page)).toBeEnabled();
     await place(page).click();
-    await expect(alertOn(page)).toContainText('Chiffon Hijab just sold out');
-    await expect(alertOn(page)).toContainText("The order wasn't placed");
-    const off = page.locator('.cl.off');
-    await expect(off).toContainText('Sold out, not in the total');
-    await expect(place(page)).toBeDisabled();
+    // Batch 4 (the owner: "no stock info"): no name and no "sold out" -- only that the cart changed.
+    await expect(page.locator('.banner.info')).toHaveText(
+      'Your cart was updated. Check it and place the order again.',
+    );
+    await expect(page.locator('.cl.off')).toHaveCount(0);
+    await expect(page.getByText(/sold out/i)).toHaveCount(0);
     await expect(page.locator('.sum .r.total .price')).toHaveText('৳1,320');
     expect((await shop.sent()).orders).toHaveLength(0);
-    await off.getByRole('button', { name: 'Remove' }).click();
-    await expect(page.locator('.cl.off')).toHaveCount(0);
-    await expect(alertOn(page)).toHaveCount(0);
     await place(page).click();
     await page.waitForURL('**/order/K7F2M9QX');
     expect((await shop.sent()).orders[0]?.body['items']).toEqual([

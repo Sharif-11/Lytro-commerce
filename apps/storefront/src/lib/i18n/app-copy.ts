@@ -97,11 +97,6 @@ export const APP_COPY = {
     'দোকানটি এই মুহূর্তে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
     'This shop is temporarily unavailable. Please try again a little later.',
   ],
-  // ATR-07: the prototype names the example's sold-out pair; any product's pick is said the same way.
-  unavailable_hint: [
-    'এই কম্বিনেশনটা শেষ। অন্য অপশন বেছে নিন।',
-    'This one is sold out. Pick another option.',
-  ],
   // DLV-06: the shop's own phone, when it has one, in place of the example's.
   no_delivery_hint: ['অন্য ঠিকানা দিন।', 'Try another address.'],
   no_delivery_call: ['অন্য ঠিকানা দিন, বা {p}-এ কথা বলুন।', 'Try another address, or call {p}.'],
@@ -138,6 +133,17 @@ export const APP_COPY = {
   // PD-21 (STOREFRONT-DESIGN §7f): a cart line taken out, and the way to put it back, for 5 seconds.
   cart_removed: ['কার্ট থেকে সরানো হলো', 'Removed from your cart'],
   cart_undo: ['ফিরিয়ে আনুন', 'Undo'],
+  // Small-fixes batch 4 (the owner, 2026-12-02: "no stock info"): what can no longer be ordered leaves quietly; only
+  // the change is said.
+  cart_updated: ['কার্ট আপডেট হয়েছে', 'Your cart was updated'],
+  co_updated: [
+    'কার্ট আপডেট হয়েছে, আবার দেখে অর্ডার করুন',
+    'Your cart was updated. Check it and place the order again.',
+  ],
+  pp_updated: [
+    'পেজ আপডেট হয়েছে, আবার দেখে অর্ডার করুন',
+    'This page was updated. Check it and place the order again.',
+  ],
   // ATR-19 (PD-4): a photo card's name for a screen reader; nothing is written on the card.
   pd_photo: ['ছবি {n}', 'Photo {n}'],
   // Slice 12b: the search overlay's way out, which the prototype writes in place; Bangla by the user's glossary.
@@ -149,10 +155,6 @@ export const APP_COPY = {
   tax_in: ['এর মধ্যে {name} {rate}%', 'Includes {name} {rate}%'],
   adv_t_n: ['{p}-এ ৳{n} অ্যাডভান্স লাগে', '{p} needs a ৳{n} advance'],
   adv_t: ['{p}-এ আগে পেমেন্ট লাগে', '{p} needs paying first'],
-  short_t: ['{p} এইমাত্র শেষ হয়ে গেছে', '{p} just sold out'],
-  short_any: ['একটি আইটেম এইমাত্র শেষ হয়ে গেছে', 'An item just sold out'],
-  out_t: ['{p} স্টকে নেই', '{p} is sold out'],
-  gone_t: ['{p} আর বিক্রি হচ্ছে না', '{p} is no longer sold'],
   refit_t: ['{p}-এর অপশন বদলে গেছে', "{p}'s options changed"],
   combo_pick: ['প্রতিটির জন্য একটি বেছে নিন', 'Pick one for each'],
   rule_optional: ['ঐচ্ছিক · সর্বোচ্চ {n}টি', 'Optional · at most {n}'],
@@ -207,7 +209,6 @@ export const APP_COPY = {
   sb_best_sellers: ['সবচেয়ে বেশি বিক্রি', 'Best sellers'],
   sb_picked: ['আমাদের পছন্দ', 'Our picks'],
   sb_best: ['সেরা বিক্রি', 'Best seller'],
-  sb_left: ['মাত্র {n}টি বাকি', 'Only {n} left'],
   sb_ordered: ['{n} বার অর্ডার হয়েছে', 'Ordered {n} times'],
   sb_view: ['দেখুন', 'View'],
   sb_shop: ['দেখুন', 'Shop'],
@@ -362,7 +363,5 @@ export const APP_COPY = {
   em_popular: ['জনপ্রিয় প্রোডাক্ট', 'Popular products'],
   em_offers_h: ['এখন কোনো অফার চলছে না', 'No offers running right now'],
   em_offers_p: ['নতুন অফার এলে এখানেই দেখাবে।', 'New offers will show here.'],
-  em_stock_h: ['স্টকে থাকা কোনো প্রোডাক্ট নেই', 'Nothing in stock right now'],
-  em_stock_all: ['সবগুলো দেখুন', 'See them all'],
   em_gone_p: ['শপের অন্য প্রোডাক্টগুলো দেখুন।', 'See what else the shop has.'],
 } as const satisfies Record<string, readonly [string, string]>;

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import { FloatingChat } from '@/components/floating-chat';
 import { OpenedBeacon } from '@/components/opened-beacon';
 import { PreviewShown } from '@/components/preview-shown';
 import { ServiceWorker } from '@/components/service-worker';
@@ -8,7 +9,8 @@ import { ShopPixel } from '@/components/shop-pixel';
 import { VisitorCookie } from '@/components/visitor-cookie';
 import { VisitBeacon } from '@/components/visit-beacon';
 import { iconPath, themeColor } from '@/lib/app/app-manifest';
-import { LANGUAGE_COOKIE, parseLanguage } from '@/lib/i18n/words';
+import { LANGUAGE_COOKIE, parseLanguage, Words } from '@/lib/i18n/words';
+import { shopChatOf } from '@/lib/shop/shop-chat';
 import { leadToMainAddress, loadShopPageUnlessBusy } from '@/lib/storefront';
 import './fonts.css';
 import './storefront.css';
@@ -60,6 +62,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {/* MO-1: the shop's Meta Pixel, which its pages' events are told to (components/shop-pixel.tsx). */}
       <body data-meta-pixel={pixelId ?? undefined}>
         {children}
+        {/* Small-fixes batch 4: the shop's WhatsApp and Messenger, floating on every page of an open shop. */}
+        {page?.state === 'open' && page.info.paused !== true ? (
+          <FloatingChat chat={shopChatOf(page.info.contact)} words={new Words(language)} />
+        ) : null}
         {page?.state === 'open' && page.shop.storefrontEnabled ? <ServiceWorker /> : null}
         {page?.state === 'open' ? <VisitorCookie /> : null}
         {pixelId ? <ShopPixel /> : null}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicProduct } from '@/lib/api/storefront-api';
 import { designOptionOf, type PhotoCard, photoCardsOf } from '@/lib/product/designs';
-import type { Selection } from '@/lib/product/variant-choice';
+import { type Selection, VariantChoice } from '@/lib/product/variant-choice';
 
 // The prototype's `pshake`: .45 s, twice.
 const SHAKE_MS = 900;
@@ -32,6 +32,7 @@ function coverAt(
 export function useDesignChoice(product: PublicProduct, selection: Selection) {
   const option = useMemo(() => designOptionOf(product), [product]);
   const cards = useMemo(() => photoCardsOf(product), [product]);
+  const choice = useMemo(() => new VariantChoice(product.options, product.variants), [product]);
   const designId = option ? selection[option.attributeId] : undefined;
   const [photoAt, setPhotoAt] = useState(() => coverAt(product, cards, designId));
   const [tapped, setTapped] = useState<number | null>(null);
@@ -70,11 +71,12 @@ export function useDesignChoice(product: PublicProduct, selection: Selection) {
     });
   }, []);
 
-  /** The picks with the tapped photo's design; the gallery shows that photo. */
+  /** The picks with the tapped photo's design, the other picks moved to what can be bought with it (batch 4); the
+      gallery shows that photo. */
   const tap = (card: PhotoCard, picks: Selection): Selection => {
     setTapped(card.at);
     setPhotoAt(card.at);
-    return option ? { ...picks, [option.attributeId]: card.designId } : picks;
+    return option ? choice.pick(picks, option.attributeId, card.designId) : picks;
   };
 
   /** The gallery on the cover of the picks' design, as a page opens on a `?v=` link; on a page Cloudflare's edge keeps,

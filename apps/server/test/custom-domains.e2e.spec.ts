@@ -230,7 +230,7 @@ describeIfDatabase("a shop's own domain (TEN-09 to TEN-14, DWN-10)", () => {
           { type: 'A', name: '@', value: OURS },
           { type: 'TXT', name: '_lytro', value: `lytro=${shop.slug}` },
         ],
-        twinRecords: [{ type: 'CNAME', name: 'www', value: `${shop.slug}.localhost` }],
+        twinRecords: [{ type: 'A', name: 'www', value: OURS }],
         verifiedAt: null,
       },
     });
@@ -251,7 +251,7 @@ describeIfDatabase("a shop's own domain (TEN-09 to TEN-14, DWN-10)", () => {
       domain: { state: 'pending' },
     });
     pointRoot('megh-root.test', shop.slug);
-    dns.set('www.megh-root.test', { cname: [`${shop.slug}.localhost`] });
+    dns.set('www.megh-root.test', { a: [OURS] });
     const checked = await shop.post('/domain/check', {});
     expect(checked.status, JSON.stringify(checked.body)).toBe(200);
     expect(checked.body).toMatchObject({ domain: { state: 'active', twinActive: true } });
@@ -279,18 +279,26 @@ describeIfDatabase("a shop's own domain (TEN-09 to TEN-14, DWN-10)", () => {
     );
   });
 
-  it('verifies a www name by its one CNAME, never one naming another shop (TEN-12)', async () => {
+  it('verifies a www name by its A and TXT records, never a CNAME to a shop address (TEN-12, batch 4)', async () => {
     const shop = await growthShop('dom-www');
     expect((await add(shop, 'www.megh-www.test')).domain).toMatchObject({
       twin: 'megh-www.test',
-      records: [{ type: 'CNAME', name: 'www', value: `${shop.slug}.localhost` }],
+      records: [
+        { type: 'A', name: 'www', value: OURS },
+        { type: 'TXT', name: '_lytro.www', value: `lytro=${shop.slug}` },
+      ],
       twinRecords: [{ type: 'A', name: '@', value: OURS }],
     });
     dns.set('www.megh-www.test', { cname: ['someone-else.localhost'] });
     expect((await shop.post('/domain/check', {})).body).toMatchObject({
       domain: { state: 'pending' },
     });
+    // Its own shop's address by CNAME no longer counts (it can't serve behind Cloudflare); the A and TXT records do.
     dns.set('www.megh-www.test', { cname: [`${shop.slug}.localhost`] });
+    expect((await shop.post('/domain/check', {})).body).toMatchObject({
+      domain: { state: 'pending' },
+    });
+    pointRoot('www.megh-www.test', shop.slug);
     expect((await shop.post('/domain/check', {})).body).toMatchObject({
       domain: { state: 'active', twinActive: false },
     });

@@ -7,7 +7,7 @@ import { ListView } from '@/components/catalogue/list-view';
 import { EdgeMark } from '@/components/edge-mark';
 import { OfflinePage } from '@/components/pages';
 import { ShopShell } from '@/components/shop-shell';
-import { listHref, listParams } from '@/lib/catalogue/browse';
+import { listParams } from '@/lib/catalogue/browse';
 import { emptyNext, shownOn } from '@/lib/catalogue/empty';
 import { pageTheme } from '@/lib/design/design-look';
 import { loadFrame, loadShopPage, storefrontApi } from '@/lib/storefront';
@@ -45,7 +45,7 @@ export default withBusyPage(async function BestPage({ searchParams }: Props) {
     storefrontApi.products(page.shop, page.shopper, asked),
   ]);
   const { words } = page;
-  const next = await emptyNext(page, list, listed.inStock);
+  const next = await emptyNext(page, list);
   const theme = pageTheme(page.info);
   return (
     <ShopShell page={page} frame={frame} back="/" title={words.t('sb_best_sellers')}>
@@ -75,7 +75,6 @@ export default withBusyPage(async function BestPage({ searchParams }: Props) {
                 text: words.t('em_cat_p'),
                 moreTitle: words.t('em_more_shop'),
               }}
-              unfiltered={listHref('/best', { ...listed, inStock: false }, 'newest')}
               shop={page.info}
               theme={theme}
               words={words}

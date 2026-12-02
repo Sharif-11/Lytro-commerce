@@ -78,6 +78,8 @@ export interface StockPageProduct extends ProductStock {
   name: string;
   active: boolean;
   batchTracked: boolean;
+  /** Batch 4: not counted yet, and stock given to it starts its count in batches (its shop's type keeps them). */
+  batchesOnCount: boolean;
   serialTracked: boolean;
   serialFormat: SerialFormat;
   splits: VariantAttribute[];

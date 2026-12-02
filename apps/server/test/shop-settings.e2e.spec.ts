@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { phoneShown } from '@lytronix/validators';
 import { AppModule } from '../src/app/app.module';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
@@ -267,6 +268,22 @@ describeIfDatabase("the shop's chat contacts (TEN-30, SFT-21; UI/UX batch 2)", (
       messenger: null,
       facebookPage: null,
     });
+  });
+
+  it("offers the owner's phone as the WhatsApp until one is set, in settings and on Home (batch 4)", async () => {
+    const who = await owner();
+    const offered = phoneShown(who.phone);
+    expect((await get('/shop-settings', shopCall(who))).body).toMatchObject({
+      whatsapp: null,
+      whatsappOffer: offered,
+    });
+    const before = (await get('/home', shopCall(who))).body as { checklist: unknown };
+    expect(before.checklist).toMatchObject({ whatsapp: false, whatsappOffer: offered });
+    // Nothing is saved by the offer; the seller's tap is an ordinary save of that number.
+    const saved = await patch('/shop-settings', { whatsapp: offered }, shopCall(who));
+    expect(saved.body).toMatchObject({ whatsapp: offered, whatsappOffer: null });
+    const after = (await get('/home', shopCall(who))).body as { checklist: unknown };
+    expect(after.checklist).toMatchObject({ whatsapp: true, whatsappOffer: null });
   });
 
   it('keeps each in one form, whatever form the seller typed or pasted', async () => {

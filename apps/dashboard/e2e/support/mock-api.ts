@@ -351,6 +351,9 @@ const READY = {
   smsEvents: false,
   listenerPhone: false,
   apiKey: false,
+  // Batch 4: the drawn shops have their WhatsApp; a test that wants the one-tap step says so.
+  whatsapp: true,
+  whatsappOffer: null,
 };
 
 function home(state: Required<ShopState>): unknown {

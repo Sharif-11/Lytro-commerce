@@ -37,7 +37,7 @@ export async function loadHome(page: OpenShopPage): Promise<HomeReads> {
     // SB-33: a home that read no product anywhere asks once more, so a design without a product row isn't taken for a
     // shop without products.
     if (homeProducts(home).length > 0) return home;
-    return { ...home, bare: (await emptyNext(page, null, false))?.kind === 'bare' };
+    return { ...home, bare: (await emptyNext(page, null))?.kind === 'bare' };
   }
   const [frame, newest] = await Promise.all([
     loadFrame(page),

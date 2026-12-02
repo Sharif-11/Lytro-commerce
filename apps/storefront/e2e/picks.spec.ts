@@ -277,7 +277,7 @@ test.describe('the cart (SFT-05, SFT-20)', () => {
     await expect(cart.getByRole('link', { name: 'Checkout' })).toBeVisible();
   });
 
-  test('checks each line: a new price, sold out still orderable, no longer sold, options that no longer fit', async ({
+  test('checks each line: a new price, sold out still orderable, no longer sold leaves quietly, options that no longer fit', async ({
     page,
   }) => {
     const shop = await openShop(page);
@@ -313,9 +313,12 @@ test.describe('the cart (SFT-05, SFT-20)', () => {
     await expect(frock).not.toHaveClass(/\boff\b/);
     await expect(frock).not.toContainText(/sold out/i);
     await expect(frock.locator('.price')).toHaveText('৳690');
-    await expect(cart.locator('.cl.off').nth(0)).toContainText('No longer sold, not in the total');
-    await expect(cart.locator('.cl.off').nth(1)).toContainText('Its options changed');
-    await expect(cart.locator('.cl.off')).toHaveCount(2);
+    // Batch 4 (the owner, 2026-12-02: "no stock info"): what is no longer sold leaves the cart, which says only that
+    // it was updated; a line whose options changed stays, to be put back.
+    await expect(cart.locator('.banner.info')).toHaveText('Your cart was updated');
+    await expect(cart.getByText('Old Scarf')).toHaveCount(0);
+    await expect(cart.locator('.cl.off').nth(0)).toContainText('Its options changed');
+    await expect(cart.locator('.cl.off')).toHaveCount(1);
     await expect(cart.locator('.r').first()).toContainText('৳1,940');
     await expect(cart.locator('.r').first()).toContainText('2 items');
   });

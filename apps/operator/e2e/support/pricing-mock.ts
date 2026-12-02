@@ -323,11 +323,13 @@ function presetsAnswer(
   if (!preset) return { refused: [404, 'not_found', 'This shop type was not found.'] };
   preset.labelEn = body.labelEn;
   preset.labelBn = body.labelBn;
+  preset.keepsBatches = body.defaultBatch;
+  preset.keepsSerials = body.defaultSerial;
   preset.defaults = {
     stockUnit: body.defaultStockUnit,
     stockTracking: body.defaultNotTracked ? 'not_tracked' : 'tracked',
-    batchTracked: body.defaultBatch,
-    serialTracked: body.defaultSerial,
+    batchTracked: body.defaultBatch && !body.defaultNotTracked,
+    serialTracked: body.defaultSerial && !body.defaultNotTracked,
     serialFormat: body.defaultSerialFormat,
     lowStockThreshold: `${String(body.defaultLowStock)}.000`,
     suggestedCategories: body.suggestedCategories,

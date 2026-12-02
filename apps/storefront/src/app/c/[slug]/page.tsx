@@ -7,7 +7,7 @@ import { ListView } from '@/components/catalogue/list-view';
 import { EdgeMark } from '@/components/edge-mark';
 import { OfflinePage } from '@/components/pages';
 import { ShopShell } from '@/components/shop-shell';
-import { chipsFor, findCategory, listHref, listParams } from '@/lib/catalogue/browse';
+import { chipsFor, findCategory, listParams } from '@/lib/catalogue/browse';
 import { emptyNext, shownOn } from '@/lib/catalogue/empty';
 import { pageTheme } from '@/lib/design/design-look';
 import { slugOfSegment } from '@/lib/request-path';
@@ -57,7 +57,7 @@ export default withBusyPage(async function CategoryPage({ params, searchParams }
   const { words } = page;
   const path = `/c/${category.slug}`;
   const { all, chips } = chipsFor(found);
-  const next = await emptyNext(page, list, listed.inStock);
+  const next = await emptyNext(page, list);
   const theme = pageTheme(page.info);
   return (
     <ShopShell
@@ -115,7 +115,6 @@ export default withBusyPage(async function CategoryPage({ params, searchParams }
                 text: words.t('em_cat_p'),
                 moreTitle: words.t('em_more_shop'),
               }}
-              unfiltered={listHref(path, { ...listed, inStock: false }, 'featured')}
               shop={page.info}
               theme={theme}
               words={words}

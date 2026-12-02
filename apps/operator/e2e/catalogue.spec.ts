@@ -29,7 +29,8 @@ test.describe('shop types', () => {
     await expect(phones).toContainText('মোবাইল ও গ্যাজেট');
     await expect(phones).toContainText('mobiles_gadgets');
     await expect(phones).toContainText('piece');
-    await expect(phones).toContainText('Tracked');
+    // Since batch 4 every type's new product starts not tracked; its own batch and serial switches still show.
+    await expect(phones).toContainText('Not tracked');
     await expect(phones).toContainText('IMEI');
     await expect(phones).toContainText('6 categories · 4 attributes');
     await expect(phones).toContainText('4 fields');
@@ -43,7 +44,7 @@ test.describe('shop types', () => {
     const panel = page.getByRole('dialog', { name: 'Edit Mobiles and gadgets' });
     await expect(panel.getByText('Existing products do not change.')).toBeVisible();
     await panel.getByLabel('Stock unit').selectOption('box');
-    await panel.getByRole('combobox', { name: 'Stock tracking' }).selectOption('not_tracked');
+    await panel.getByRole('combobox', { name: 'Stock tracking' }).selectOption('tracked');
     await panel.getByRole('textbox', { name: 'Low-stock threshold' }).fill('3');
     await panel.getByRole('checkbox', { name: 'Weight (kg)' }).check();
     await panel.getByRole('checkbox', { name: 'Condition' }).uncheck();
@@ -53,7 +54,7 @@ test.describe('shop types', () => {
       labelEn: 'Mobiles and gadgets',
       labelBn: 'মোবাইল ও গ্যাজেট',
       defaultStockUnit: 'box',
-      defaultNotTracked: true,
+      defaultNotTracked: false,
       defaultBatch: false,
       defaultSerial: true,
       defaultSerialFormat: 'imei',
@@ -69,7 +70,32 @@ test.describe('shop types', () => {
       suggestedAttributeIds: ['a4', 'a5', 'a1', 'a7'],
       upFrontFields: ['serialTracked', 'paymentPolicy', 'lowStockThreshold', 'weightKg'],
     });
-    await expect(row(page, 'Mobiles and gadgets')).toContainText('Not tracked');
+    await expect(row(page, 'Mobiles and gadgets')).toContainText('Tracked');
+  });
+
+  // Small-fixes batch 4: the batch switch is the type's own, not the untracked new-product default, so an edit that
+  // leaves it alone keeps it (a count started on a cosmetics product goes into batches).
+  test('an untracked type shows its own batches, and an edit that leaves them sends them on', async ({
+    page,
+  }) => {
+    const log = await open(page, TYPES);
+    await row(page, 'Cosmetics').getByRole('button', { name: 'Edit' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit Cosmetics' });
+    await expect(panel.getByRole('combobox', { name: 'Stock tracking' })).toHaveValue(
+      'not_tracked',
+    );
+    const batches = panel.getByRole('switch', { name: 'Batches and expiry by default' });
+    await expect(batches).toHaveAttribute('aria-checked', 'true');
+    await panel.getByRole('textbox', { name: 'Label, English' }).fill('Cosmetics and beauty');
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Cosmetics saved.')).toBeVisible();
+    expect(log.sent('PATCH', '/operator/presets/cosmetics')).toMatchObject({
+      labelEn: 'Cosmetics and beauty',
+      defaultNotTracked: true,
+      defaultBatch: true,
+      defaultSerial: false,
+    });
+    await expect(row(page, 'Cosmetics and beauty').getByRole('img', { name: 'On' })).toBeVisible();
   });
 
   test('batches and serial numbers can never both be on', async ({ page }) => {

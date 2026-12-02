@@ -6,6 +6,8 @@ export interface CreatedShop {
   shopUrl: string;
   state: string;
   phone: string | null;
+  /** Batch 4: false while no code has reached the owner's phone (a temporary-password sign-in doesn't verify it). */
+  phoneVerified: boolean;
   planName: string;
   planDays: number;
   productCount: number;

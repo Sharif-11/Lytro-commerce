@@ -132,7 +132,12 @@ describe('the product form (TENANT-DASHBOARD-DESIGN §7.4)', () => {
       ...NEW_PRODUCT,
       name: 'Napa Extra',
       price: '36',
-      settings: { ...NEW_PRODUCT.settings, batchTracked: true },
+      // Batches are counted stock: switching them on counts it (switchBatches), as a new product starts untracked (batch 4).
+      settings: {
+        ...NEW_PRODUCT.settings,
+        batchTracked: true,
+        stockTracking: StockTracking.Tracked,
+      },
       openingStock: '40',
       openingBatch: { code: 'NP-1', expiresOn: '2028-02-01', unitCost: '30' },
     };
@@ -150,7 +155,11 @@ describe('the product form (TENANT-DASHBOARD-DESIGN §7.4)', () => {
       ...NEW_PRODUCT,
       name: 'Table fan',
       price: '3200',
-      settings: { ...NEW_PRODUCT.settings, serialTracked: true },
+      settings: {
+        ...NEW_PRODUCT.settings,
+        serialTracked: true,
+        stockTracking: StockTracking.Tracked,
+      },
       openingStock: '5',
       openingSerials: [
         { code: 'VF-1', flag: null },
@@ -187,6 +196,8 @@ describe('the product form (TENANT-DASHBOARD-DESIGN §7.4)', () => {
       deliveryZoneIds: ['z-in'],
       chart: { own: true, mode: 'table', rows: [['', 'Chest']], image: null },
       single: { sku: ' PP-0320 ', barcode: '' },
+      // A count typed counts the stock (batch 4: a new product starts untracked).
+      settings: { ...NEW_PRODUCT.settings, stockTracking: StockTracking.Tracked },
       openingStock: '12',
     };
     expect(createBody(typed)).toMatchObject({
@@ -255,6 +266,8 @@ describe('the product form (TENANT-DASHBOARD-DESIGN §7.4)', () => {
         { ...ROW, optionIds: ['o-2lb'], price: '1600', sku: ' CK-2 ', openingStock: '3' },
       ],
       descriptions: [MESSAGE],
+      // A count typed counts the stock (batch 4: a new product starts untracked).
+      settings: { ...NEW_PRODUCT.settings, stockTracking: StockTracking.Tracked },
     };
     expect(createBody(typed)).toMatchObject({
       variantAttributes: [{ attributeId: 'a-size', optionIds: ['o-1lb', 'o-2lb'] }],

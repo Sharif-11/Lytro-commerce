@@ -6,7 +6,7 @@ import { addDomainSchema } from '@lytronix/validators';
 export class AddDomainDto extends createZodDto(addDomainSchema) {}
 
 const domainRecordSchema = z.object({
-  type: z.enum(['A', 'CNAME', 'TXT']),
+  type: z.enum(['A', 'TXT']),
   name: z.string(),
   value: z.string(),
 });

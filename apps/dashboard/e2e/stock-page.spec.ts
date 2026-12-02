@@ -265,7 +265,8 @@ test('Average cost is typed by hand, and cleared back to unknown', async ({ page
   ]);
 });
 
-test('Add stock from the header or the + menu picks its product first, made to order left out', async ({
+// Batch 4 (the owner, 2026-12-02): a product not counted yet is listed too; the stock given starts its count.
+test('Add stock from the header or the + menu picks its product first, one not counted yet among them', async ({
   page,
 }) => {
   const log = await open(page);
@@ -275,7 +276,10 @@ test('Add stock from the header or the + menu picks its product first, made to o
   await expect(pick.getByRole('button', { name: /^Denim jacket/ })).toContainText(
     '4 variants · 29 on hand',
   );
-  await expect(pick.getByRole('button', { name: /^Custom panjabi/ })).toHaveCount(0);
+  await expect(pick.getByRole('button', { name: /^Custom panjabi/ })).toBeVisible();
+  await expect(pick).toContainText(
+    'Give stock to a product whose stock is not counted, and its count starts.',
+  );
   await expectAccessible(page);
   await pick.getByRole('searchbox', { name: 'Search products' }).fill('saree');
   await expect(pick.getByRole('button', { name: /^Denim jacket/ })).toHaveCount(0);

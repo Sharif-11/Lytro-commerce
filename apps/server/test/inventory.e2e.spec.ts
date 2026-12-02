@@ -420,8 +420,7 @@ describeIfDatabase('the made-to-order switch (INV-02)', () => {
       reason: 'manual_adjustment',
       note: 'Switched to made to order',
     });
-    expect((await setStock(shop, product.id, variantId, { onHand: 3 })).status).toBe(409);
-
+    // A number typed now would start the count again (small-fixes batch 4; stock-additions.e2e); the switch does too.
     await shop.patch(`/products/${product.id}`, { stockTracking: 'tracked' });
     const tracked = await stockOf(shop, product.id);
     expect(tracked.state).toBe('out');
@@ -789,18 +788,13 @@ describeIfDatabase('stock checks (INV-07, INV-20, INV-21)', () => {
     expect(listed.checks[0]?.totals.valueGained).toBe('3.71');
   });
 
-  it("refuses a made-to-order product, a fraction of a piece, a variant listed twice and another shop's variant, recording nothing", async () => {
+  // A product not counted yet is counted, and the count starts it (small-fixes batch 4; stock-additions.e2e).
+  it("refuses a fraction of a piece, a variant listed twice and another shop's variant, recording nothing", async () => {
     const shop = await openShop(port, texts, 'check-refused');
     const other = await openShop(port, texts, 'check-other');
-    const cake = await simple(shop, 'Cake', 0, { stockTracking: 'not_tracked' });
     const book = await simple(shop, 'Book', 4);
     const theirs = await simple(other, 'Theirs', 4);
 
-    const madeToOrder = await shop.post('/stock-checks', {
-      lines: [{ variantId: cake.variantId, counted: 1 }],
-    });
-    expect(madeToOrder.status).toBe(400);
-    expect(fieldsOf(madeToOrder)).toEqual({ 'lines.0.variantId': 'not_allowed' });
     const fraction = await shop.post('/stock-checks', {
       lines: [{ variantId: book.variantId, counted: 2.5 }],
     });
@@ -2160,15 +2154,29 @@ describeIfDatabase('serial numbers (INV-14, INV-23)', () => {
     const rice = await simple(shop, 'Lentils', 1, { stockUnit: 'kg' });
     const later = await shop.patch(`/products/${rice.product.id}`, { serialTracked: true });
     expect(fieldsOf(later)).toEqual({ serialTracked: 'not_allowed' });
-    // A phone shop's products expect IMEIs.
+    // A phone shop's products expect IMEIs, once the seller counts them: every shop type starts untracked (batch 4,
+    // the owner 2026-12-02), so a bare product counts nothing, and serial tracking asked for brings IMEIs.
     expect((await shop.put('/business-type', { businessType: 'mobiles_gadgets' })).status).toBe(
       200,
     );
     const gadget = (await shop.post('/products', { name: 'Tablet', basePrice: 1 })).body as {
+      stockTracking: string;
       serialTracked: boolean;
       serialFormat: string;
     };
-    expect(gadget).toMatchObject({ serialTracked: true, serialFormat: 'imei' });
+    expect(gadget).toMatchObject({
+      stockTracking: 'not_tracked',
+      serialTracked: false,
+      serialFormat: 'imei',
+    });
+    const counted = (
+      await shop.post('/products', { name: 'Phone', basePrice: 1, serialTracked: true })
+    ).body as { stockTracking: string; serialTracked: boolean; serialFormat: string };
+    expect(counted).toMatchObject({
+      stockTracking: 'tracked',
+      serialTracked: true,
+      serialFormat: 'imei',
+    });
   });
 
   it('holds the serial rules at the data layer, and keeps another shop out', async () => {

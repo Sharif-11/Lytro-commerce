@@ -1,7 +1,7 @@
 import { basename, resolve } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import type { Language, ShopState } from './support/mock-api';
-import { SLUG } from './support/mock-api';
+import { refusal, SLUG } from './support/mock-api';
 import type { Journey } from './support/onboarding-api';
 
 // OPERATOR-CREATED-SHOPS-PLAN: each screen of the sketch's "Shops Lytro creates" group beside the dashboard showing the
@@ -58,6 +58,24 @@ const stillClock = async (page: Page): Promise<void> => {
   await page.clock.setFixedTime(SETUP_NOW);
 };
 
+/**
+ * Small-fixes batch 4 (CS-6): the server answers the setup session's next read with the reason it ended, as the
+ * guard does once its hours are up or the seller has signed in, and the dialog shows.
+ */
+export const setupEnds =
+  (reason: 'expired' | 'seller_signed_in') =>
+  async (page: Page): Promise<void> => {
+    await page.route('**/api/v1/products**', (route: Route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: refusal('unauthenticated', 'সেটআপ মোড শেষ হয়েছে।', { setup: reason }),
+      }),
+    );
+    await page.reload();
+    await page.getByRole('dialog').waitFor();
+  };
+
 export function createdShopPairs(): CreatedShopPair[] {
   const first: Journey = { signedIn: true, hasShop: true, handover: NODI_WELCOME };
   return [
@@ -94,6 +112,26 @@ export function createdShopPairs(): CreatedShopPair[] {
           .first()
           .click();
       },
+    },
+    {
+      name: 'cs-setup-ended',
+      screen: 'cs-setup-ended',
+      device: 'phone',
+      language: 'bn',
+      path: '/products',
+      state: SETUP_STATE,
+      before: stillClock,
+      then: setupEnds('expired'),
+    },
+    {
+      name: 'cs-setup-seller-in',
+      screen: 'cs-setup-seller-in',
+      device: 'phone',
+      language: 'bn',
+      path: '/products',
+      state: SETUP_STATE,
+      before: stillClock,
+      then: setupEnds('seller_signed_in'),
     },
     {
       name: 'cs-first',

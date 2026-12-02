@@ -107,6 +107,8 @@ async function product(
     name,
     basePrice: price,
     variants: [{ optionIds: [], ...(stock > 0 ? { openingStock: stock } : {}) }],
+    // A counted product, at nothing when no stock is given (a product with no count is not counted since batch 4).
+    ...(stock > 0 ? {} : { stockTracking: 'tracked' }),
     ...extra,
   });
   expect(made.status, JSON.stringify(made.body)).toBe(201);

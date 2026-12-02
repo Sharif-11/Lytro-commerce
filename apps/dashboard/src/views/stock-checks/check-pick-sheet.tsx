@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StockTracking } from '@lytronix/validators';
 import { useCategories } from '@/api/catalogue';
 import { mayKeepBatches, useBatchesOf, useCategoryStock, useStockPage } from '@/api/stock';
 import { Button } from '@/components/ui/button';
@@ -11,6 +10,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import type { StockPageProduct } from '@/types/stock';
 import { ChoiceList, ChoiceRow } from '../product/choice-list';
 import { Segments } from '../product/value-sheet';
+import { takesStock } from '../stock/stock-lines';
 import { useCountLines } from './check-lines';
 
 // How long typing rests before the list asks the server.
@@ -61,8 +61,8 @@ export function CheckPickSheet({
     };
   }, [typed]);
 
-  const tracked = (product: StockPageProduct) => product.stockTracking === StockTracking.Tracked;
-  const chosen = side === 'products' ? [...ticked.values()] : (filed.data ?? []).filter(tracked);
+  // Batch 4: a product not counted yet is counted too, and the count starts it.
+  const chosen = side === 'products' ? [...ticked.values()] : (filed.data ?? []).filter(takesStock);
   // A batch-kept product's lines are its batches, read as the check itself will read them.
   const kept = chosen.filter((product) => product.batchTracked);
   const batches = useBatchesOf(kept.map((product) => product.productId));
@@ -70,7 +70,7 @@ export function CheckPickSheet({
     const at = kept.indexOf(product);
     return total + countLines(product, at < 0 ? undefined : batches[at]?.data?.batches).length;
   }, 0);
-  const products = (list.data?.pages ?? []).flatMap((page) => page.products).filter(tracked);
+  const products = (list.data?.pages ?? []).flatMap((page) => page.products).filter(takesStock);
 
   return (
     <Sheet

@@ -29,8 +29,15 @@ export class SessionGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<SessionRequest>();
-    const session = await this.sessions.resolve(headerValue(request.headers.cookie));
-    if (!session) throw new ApiError('unauthenticated', 'SignInToContinue', {});
+    const cookie = headerValue(request.headers.cookie);
+    const session = await this.sessions.resolve(cookie);
+    if (!session) {
+      // CS-6 (small-fixes batch 4): a setup session that ended says why, so the screen can tell the operator.
+      const ended = await this.sessions.endedSetup(cookie);
+      if (ended !== null)
+        throw new ApiError('unauthenticated', 'SetupSessionEnded', { setup: ended });
+      throw new ApiError('unauthenticated', 'SignInToContinue', {});
+    }
 
     const csrf = headerValue(request.headers[CSRF_HEADER]);
     if (MUTATING_METHODS.has(request.method) && !this.sessions.csrfMatches(session, csrf)) {
