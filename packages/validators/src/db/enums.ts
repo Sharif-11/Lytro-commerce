@@ -638,6 +638,10 @@ export enum QueueName {
   MetaShopEvent = 'meta_shop_event',
   // MO-1: once a day, the order matches kept past their 45 days go.
   MetaMatchPurgeTick = 'meta_match_purge_tick',
+  // FACEBOOK-CONNECT-PLAN FC-10: once a day, each live Facebook connection's key checked; one that no longer works ends.
+  MetaConnectCheckTick = 'meta_connect_check_tick',
+  // FC-5: every 5 minutes, a connection's setup steps that failed are tried again, for its first hour.
+  MetaConnectRetryTick = 'meta_connect_retry_tick',
   // TEN-11 (Slice 13): every 10 minutes, each waiting domain's records looked for, and each active one's once a day.
   DomainCheckTick = 'domain_check_tick',
   // API-11, KNOWN-GAPS §106: once a day, every idempotency key past its 24 hours goes, with the reply stored for it.
