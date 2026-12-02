@@ -352,6 +352,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
     "orders only the session shop's own cards; another shop's product or design is not_found",
   'PUT /storefront/design/cards/designs': "switches only the session shop's own design cards",
   'PUT /shop-settings/icon': "sets only the session shop's icon; another shop's image is not_found",
+  // ONBOARDING-FLOW-DESIGN §7.2 (PR B), checked in test/sample-products.e2e.spec.ts: a preview opens only the shop its
+  // link or token was made for, and only while the session that asked for it lasts and belongs to that shop; another
+  // shop's link or token answers 404, as one that never was, and another shop's sample variant prices nothing.
+  'POST /samples/preview': "a link opens only the session shop's own preview, for that session",
+  'DELETE /samples': "removes only the session shop's own sample products",
+  'POST /public/shop/preview': "another shop's link answers not_found, as an ended one",
+  'GET /public/shop/preview': "another shop's preview token answers not_found, as an ended one",
   // Phase 3 Slice 13, checked in test/custom-domains.e2e.spec.ts: a shop's own domain is its own.
   'GET /domain': "reads only the session shop's own domain",
   'POST /domain': 'adds a domain to the session shop only; one active on another shop is taken',

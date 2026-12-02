@@ -1,4 +1,7 @@
+import { cookies } from 'next/headers';
 import { ShopBusy } from '@/lib/api/storefront-api';
+import { SAMPLE_ORDER_COOKIE, sampleOrderCookieOptions } from '@/lib/samples/preview-cookie';
+import { encodeSampleOrder, ordersOnlySamples, sampleOrderOf } from '@/lib/samples/sample-order';
 import { loadShopPage, storefrontApi } from '@/lib/storefront';
 import { shopperAdHeaders } from '@/lib/meta/shopper-ad-headers';
 
@@ -48,6 +51,18 @@ export async function POST(request: Request): Promise<Response> {
       key,
       shopperAdHeaders(request),
     );
+    // ONBOARDING-FLOW-DESIGN §7.2: an order of the preview's samples alone is never saved, so this browser keeps it for
+    // its order-placed and tracking pages (an hour, http-only); the page shows it as any order.
+    const samples = page.shopper.preview?.samples;
+    if (samples && answer.status >= 200 && answer.status < 300 && answer.data) {
+      if (ordersOnlySamples(samples, sent)) {
+        (await cookies()).set(
+          SAMPLE_ORDER_COOKIE,
+          encodeSampleOrder(sampleOrderOf(answer.data)),
+          sampleOrderCookieOptions(page.shopper.host),
+        );
+      }
+    }
     return Response.json(
       { data: answer.data, code: answer.code, details: answer.details },
       { status: answer.status, headers: noStore },

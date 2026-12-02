@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Permission } from '@lytronix/validators';
 import { useHome } from '@/api/home';
 import { OwnShopLinkCard } from '@/components/own-shop-link';
+import { SamplesCard } from '@/components/samples-card';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { useErrorText } from '@/hooks/use-error-text';
@@ -27,7 +28,7 @@ const LINK_CARD = 'shop-link';
  * set-up checklist opens the page until its first group is done, then folds into the side column. The onboarding ease
  * (ONBOARDING-FLOW-DESIGN §7.2, the sketch's `oe-home`, the owner 2026-11-30) heads it with the shop's link in bold (the
  * install row inside it, after শপটা দেখুন), replacing the old link card and the row on top, then "আপনার শপ আপনার মতো
- * সাজান" for whoever may change the shop's settings.
+ * সাজান" for whoever may change the shop's settings, then the sample products' card while the shop shows them.
  */
 export function Home(): React.JSX.Element {
   const { t } = useTranslation('home');
@@ -78,7 +79,8 @@ export function Home(): React.JSX.Element {
       {/* §7.2: the shop's link, with the app's install row inside it (the owner's, as the checklist is). */}
       <OwnShopLinkCard id={LINK_CARD} />
       {allows(viewer, [Permission.SettingsManage]) ? <OwnShopCard /> : null}
-      {/* The sample products' card (PR B, ONBOARDING-FLOW-DESIGN §7.2) goes here, after আপনার শপ আপনার মতো সাজান. */}
+      {/* §7.2: the sample products, said once, until the seller removes them (the sketch's `oe-home`). */}
+      <SamplesCard />
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-columns">
         <div className="flex min-w-0 flex-col gap-section">
           {checklist && (!complete || opened) ? (

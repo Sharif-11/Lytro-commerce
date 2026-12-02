@@ -51,6 +51,7 @@ interface AppShellProps {
 export function AppShell({ slug, children }: AppShellProps): React.JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
+  const matches = useMatches();
   const me = useMe();
   const signOut = useSignOut();
   const tenant = me.data?.tenant ?? null;
@@ -115,6 +116,15 @@ export function AppShell({ slug, children }: AppShellProps): React.JSX.Element {
     if (!location.pathname.endsWith('/renew') && !onBoard) {
       return <LeadTo slug={slug} page="renew" />;
     }
+    return (
+      <BareShell slug={slug} me={me.data} tenant={tenant}>
+        {children}
+      </BareShell>
+    );
+  }
+
+  // ONBOARDING-FLOW-DESIGN §7.6: the shop-first tour fills the screen, with no bars around it.
+  if (matches.some((match) => match.staticData.bare === true)) {
     return (
       <BareShell slug={slug} me={me.data} tenant={tenant}>
         {children}

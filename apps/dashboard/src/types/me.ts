@@ -58,6 +58,11 @@ export interface MeTenant {
   brand: LiveBrand | null;
   /** Slice 13: the shop's own domain while it serves, its main address then; null for its Lytro address. */
   ownDomain: string | null;
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the shop still shows its seller the sample products in the preview of its own pages (new
+   * shops only, until removed). Absent from an older server's answer: none.
+   */
+  sampleProducts?: boolean;
   /** TRM-12: the term a paid plan runs on; null on a trial or pay-as-you-go. */
   billingTerm: MeBillingTerm | null;
   /** LIF-26: the days of each stage a lapse would take the plan through; null on a trial, pay-as-you-go and once locked. */

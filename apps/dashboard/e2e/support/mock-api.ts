@@ -241,6 +241,11 @@ export interface ShopState {
   setup?: { operator: string | null; endsAt: string } | null;
   /** PAYG-FAIR-USE-PLAN: null with fair use off, as today. */
   fairUse?: FairUseFixture | null;
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the shop still shows its seller the sample products (a new shop, until removed); off by
+   * default, as for every shop made before them. DELETE /samples turns it off.
+   */
+  sampleProducts?: boolean;
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -301,6 +306,7 @@ export function me(state: Required<ShopState>): unknown {
       icon: (state.design ??= drawnDesign()).icon,
       brand: state.brandShows ? liveBrand((state.brand ??= drawnBrand())) : null,
       ownDomain: ownDomainOf((state.domain ??= noDomain())),
+      sampleProducts: state.sampleProducts,
       billingTerm: paid ? termOf(ONE_MONTH) : null,
       lapseStages: STEPS_AHEAD.includes(state.state)
         ? { grace: 3, readOnly: 4, locked: 8, archived: 45 }
@@ -460,6 +466,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     faults: [],
     setup: null,
     fairUse: null,
+    sampleProducts: false,
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -715,6 +722,8 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
     });
   }
   await startIn(page, state.language);
+  // §7.2: how many preview links this page asked for.
+  let samplePreviews = 0;
   // The add-on request a purchase pays for (Slice 11.5c).
   let quoted: { key: string; quantity: number; amount: string; renews: boolean } | null = null;
   // The payment page is another site: the browser goes there, and the test stops at its door.
@@ -775,6 +784,19 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       body,
     );
     if (chatSaid !== null) return ok(chatSaid);
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview link (a fresh one each time, as the server signs each), and
+    // removing the samples for good.
+    if (method === 'POST' && path === '/samples/preview') {
+      samplePreviews += 1;
+      return ok({
+        token: `preview-token-${String(samplePreviews)}`,
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      });
+    }
+    if (method === 'DELETE' && path === '/samples') {
+      state.sampleProducts = false;
+      return ok({ ok: true });
+    }
     // §7.49: the tutorial videos and this person's marks.
     const tutorialsSaid = tutorialsAnswer((state.tutorials ??= noTutorials()), method, path, body);
     if (tutorialsSaid !== null) return ok(tutorialsSaid);

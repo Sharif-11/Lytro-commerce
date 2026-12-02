@@ -1,5 +1,5 @@
 {
-  "id": "b887f699-c549-4986-9cd3-2fcfa560ebe7",
+  "id": "f1501f48-d7e8-4e3e-9be3-aea5d1464686",
   "prevId": "88390c06-ac2f-49ce-aaf7-966ad1a2ed5b",
   "version": "7",
   "dialect": "postgresql",
@@ -1270,6 +1270,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sample_products": {
+          "name": "sample_products",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "api_monthly_cap": {
           "name": "api_monthly_cap",
           "type": "numeric(12, 2)",
@@ -1429,6 +1435,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "tenants_sample_products_check": {
+          "name": "tenants_sample_products_check",
+          "value": "\"control\".\"tenants\".\"sample_products\" in ('shown','removed')"
+        },
         "tenants_kyc_status_check": {
           "name": "tenants_kyc_status_check",
           "value": "\"control\".\"tenants\".\"kyc_status\" in ('unverified','pending','verified','revoked')"

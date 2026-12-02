@@ -204,10 +204,10 @@ test('signs in with the number typed from 0, with no fixed +880 before the box',
   expect(log.sent('POST', '/auth/phone/code')).toMatchObject({ phone: PHONE });
 });
 
-test('walks a new owner from the website to quick add: code, shop, checkout, password, set-up', async ({
+test('walks a new owner from the website to their shop: code, shop, checkout, password, set-up', async ({
   page,
 }) => {
-  const log = await mockOnboarding(page);
+  const log = await mockOnboarding(page, { sampleProducts: true });
   await page.goto(`/sign-in?shop=megh&planId=${STARTER}&termId=${TWELVE_MONTHS}`);
   // What the guest chose on the website, named and promising nothing (decided 2026-10-23).
   await expect(page.getByText('আপনার লিংক: megh.lytro.app')).toBeVisible();
@@ -261,10 +261,15 @@ test('walks a new owner from the website to quick add: code, shop, checkout, pas
   await page.getByRole('button', { name: 'পোশাক' }).click();
   await page.getByRole('button', { name: 'সেভ করে ড্যাশবোর্ডে যান' }).click();
 
-  // The owner, 2026-11-25 (§7.4b `pq-first`): a brand-new shop lands on quick add, to add a product and share its link.
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  // ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02): a brand-new shop sees its own shop first, with the samples;
+  // the logo and quick add follow (welcome.spec.ts).
+  await expect(page).toHaveURL(`/${SLUG}/welcome`);
+  await expect(page.getByText('আপনার শপ এমন দেখাবে।', { exact: true })).toBeVisible();
   expect(log.sent('PUT', '/business-type')).toEqual({ businessType: 'clothing' });
   expect(log.sent('PUT', '/delivery-zones/home-area')).toBeUndefined();
+  // Back leaves the tour for Home, never set-up again.
+  await page.goBack();
+  await expect(page).toHaveURL(`/${SLUG}`);
 });
 
 test('continues without paying from the checkout, on the trial, to the password step (AUTH-29)', async ({

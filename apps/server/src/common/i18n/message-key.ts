@@ -599,6 +599,12 @@ export const MESSAGE_KEYS = [
   'StorefrontNothingToPublish',
   'StorefrontNothingToGoBackTo',
   'StorefrontPreviewEnded',
+  // ONBOARDING-FLOW-DESIGN §7.2 (PR B): the seller's preview with its sample products, and removing them.
+  'SamplePreviewLinkMade',
+  'SamplePreviewOpened',
+  'SamplePreviewRead',
+  'SamplePreviewEnded',
+  'SampleProductsRemoved',
   'StorefrontPhotoTooNarrow',
   'StorefrontCategoryNotFound',
   'StorefrontProductNotFound',

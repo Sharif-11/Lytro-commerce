@@ -62,17 +62,25 @@
 	header >Referrer-Policy "no-referrer"
 }
 
-# A shop's Lytro address (*.<domain>): as every host, except that one page may be framed, and only by the dashboard
-# (STOREFRONT-BUILDER-PLAN SB-12, the owner's answer 2026-11-18, "Allow one narrow exception"): the storefront's
-# /preview, the shop's draft design drawn beside the editor. It is read-only and opens only with a 30-minute signed
-# link; every other page keeps X-Frame-Options DENY.
+# A shop's Lytro address (*.<domain>): as every host, except that the seller's previews may be framed, and only by the
+# dashboard. (1) The storefront's /preview, the shop's draft design drawn beside the editor (STOREFRONT-BUILDER-PLAN
+# SB-12, the owner's answer 2026-11-18, "Allow one narrow exception"): read-only, opened only with a 30-minute signed
+# link. (2) The first-visit tour's shop (ONBOARDING-FLOW-DESIGN §7.6, the owner's answer 2026-12-02): /preview/shop,
+# which trades a signed link for the seller's preview cookie, and every page asked for with that cookie, since the
+# seller walks the shop inside the frame. A shopper never holds that cookie, so each page a shopper asks for keeps
+# X-Frame-Options DENY; a shop's own domain (security_headers_own_domain) has no exception at all.
 (security_headers_shop) {
 	import hsts
-	@not_preview not path /preview
-	@preview path /preview
+	@not_preview {
+		not path /preview /preview/shop
+		not header_regexp Cookie (^|;\s*)preview-lytro-shopper=
+	}
+	@preview path /preview /preview/shop
+	@preview_cookie header_regexp Cookie (^|;\s*)preview-lytro-shopper=
 	header >X-Content-Type-Options "nosniff"
 	header @not_preview >X-Frame-Options "DENY"
 	header @preview >Content-Security-Policy "frame-ancestors https://app.{$PLATFORM_DOMAIN:lytro.app}"
+	header @preview_cookie >Content-Security-Policy "frame-ancestors https://app.{$PLATFORM_DOMAIN:lytro.app}"
 	header >Referrer-Policy "strict-origin-when-cross-origin"
 }
 
