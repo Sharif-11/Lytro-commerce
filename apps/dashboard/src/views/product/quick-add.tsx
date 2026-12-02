@@ -276,7 +276,6 @@ export function QuickStock({
           value={box}
           readOnly={readOnly}
           suffix={unit === StockUnit.Piece ? undefined : unitWord}
-          help={t('oeCountHint')}
           onChange={(event) => {
             onBox(event.target.value);
           }}

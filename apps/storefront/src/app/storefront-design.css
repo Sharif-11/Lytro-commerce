@@ -7,6 +7,7 @@
 .sfb a{color:inherit;text-decoration:none}
 .sfb .sb-wrap{padding:0 16px;margin:0 auto;max-width:1240px}
 .sfb .sb-i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sfb .sb-i.brand{stroke:none}
 .sfb .sb-sec{padding:22px 0 6px}
 .sfb .sb-ann{background:var(--ann-bg);color:var(--ann-fg);font-size:12.5px;font-weight:600;text-align:center;padding:7px 12px}
 .sfb .sb-ann .sb-pill{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:0 8px;margin-right:6px;font-size:11.5px}

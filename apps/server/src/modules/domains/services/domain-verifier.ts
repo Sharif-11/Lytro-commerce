@@ -6,9 +6,9 @@ import type { DnsAnswer } from '../types/domain';
 import { DomainRecords } from './domain-records';
 
 /**
- * TEN-11, TEN-12: whether a domain's records point here for this shop. Either way the page shows is accepted: a CNAME
- * to the shop's own address, or A records all the platform's with the TXT record naming the shop -- so only the shop
- * its records name can verify it. A lookup that fails is 'unknown', never 'missing'.
+ * TEN-11, TEN-12: whether a domain's records point here for this shop: A records all the platform's with the TXT record
+ * naming the shop, so only the shop its records name can verify it. Batch 4 (option B): a CNAME to the shop's own address
+ * no longer counts -- it can't serve behind Cloudflare. A lookup that fails is 'unknown', never 'missing'.
  */
 @Injectable()
 export class DomainVerifier {
@@ -19,7 +19,6 @@ export class DomainVerifier {
 
   async domain(hostname: string, slug: string): Promise<DnsAnswer> {
     try {
-      if (await this.cnamesTo(hostname, [this.records.shopHost(slug)])) return 'found';
       const [addresses, texts] = await Promise.all([
         this.dns.addresses(hostname),
         this.dns.texts(`${DOMAIN_TXT_LABEL}.${hostname}`),
@@ -30,10 +29,10 @@ export class DomainVerifier {
     }
   }
 
-  /** The twin leads here: a CNAME to the shop's address or to the domain itself, or A records all the platform's. */
-  async twin(twin: string, hostname: string, slug: string): Promise<DnsAnswer> {
+  /** The twin leads here: A records all the platform's, or a CNAME to the domain itself (which is ours). */
+  async twin(twin: string, hostname: string): Promise<DnsAnswer> {
     try {
-      if (await this.cnamesTo(twin, [this.records.shopHost(slug), hostname])) return 'found';
+      if (await this.cnamesTo(twin, [hostname])) return 'found';
       return this.allOurs(await this.dns.addresses(twin)) ? 'found' : 'missing';
     } catch {
       return 'unknown';

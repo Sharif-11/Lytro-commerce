@@ -41,8 +41,10 @@ export function PresetPanel({
   const [labelBn, setLabelBn] = useState(preset.labelBn);
   const [unit, setUnit] = useState(defaults.stockUnit);
   const [tracking, setTracking] = useState(defaults.stockTracking);
-  const [batches, setBatches] = useState(defaults.batchTracked);
-  const [serials, setSerials] = useState(defaults.serialTracked);
+  // Batch 4: the type's own switches, never the new-product defaults, which leave them out while it is untracked; a save
+  // sends them back as they are unless changed here.
+  const [batches, setBatches] = useState(preset.keepsBatches);
+  const [serials, setSerials] = useState(preset.keepsSerials);
   const [format, setFormat] = useState(defaults.serialFormat);
   const [low, setLow] = useState(String(Number(defaults.lowStockThreshold)));
   const [categories, setCategories] = useState(defaults.suggestedCategories);

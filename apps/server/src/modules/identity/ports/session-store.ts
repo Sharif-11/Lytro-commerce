@@ -7,6 +7,8 @@ export type SessionRecord = SessionRow;
 export interface SessionStore {
   insert(tx: Transaction, values: NewSession): Promise<SessionRecord>;
   findActive(tokenHash: string, now: Date): Promise<SessionRecord | null>;
+  /** CS-6: a session by its token, live or not, to say why a Lytro setup session ended. */
+  findAny(tokenHash: string): Promise<SessionRecord | null>;
   /** ONBOARDING-FLOW-DESIGN §7.2: a session by its ID while it lasts (not ended, not signed out). */
   findActiveById(sessionId: string, now: Date): Promise<SessionRecord | null>;
   attachTenant(tx: Transaction, sessionId: string, tenantId: string): Promise<void>;

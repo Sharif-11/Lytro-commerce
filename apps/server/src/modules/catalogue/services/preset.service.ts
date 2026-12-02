@@ -38,6 +38,19 @@ function isFormField(field: string): field is ProductFormField {
   return FORM_FIELDS.includes(field);
 }
 
+/**
+ * PST-04, small-fixes batch 4: the type's own batch and serial switches, as the operator set them. A tracked type's new
+ * product starts with them. On an untracked type (every type since 0163) they wait: once stock is given, a product's
+ * count starts in batches where the type keeps them, while serial numbers stay off until the seller turns them on (IMEI
+ * is off by default). `defaults` leaves both out for an untracked type, so the console reads them here.
+ */
+function keepsOf(preset: PresetRecord | null): Pick<PresetView, 'keepsBatches' | 'keepsSerials'> {
+  return {
+    keepsBatches: preset?.defaultBatch ?? false,
+    keepsSerials: preset?.defaultSerial ?? false,
+  };
+}
+
 function defaultsOf(preset: PresetRecord | null): PresetDefaults {
   if (!preset) {
     return {
@@ -52,11 +65,12 @@ function defaultsOf(preset: PresetRecord | null): PresetDefaults {
       upFrontFields: [],
     };
   }
+  const keeps = keepsOf(preset);
   return {
     stockUnit: preset.defaultStockUnit,
     stockTracking: preset.defaultNotTracked ? StockTracking.NotTracked : StockTracking.Tracked,
-    batchTracked: preset.defaultBatch && !preset.defaultNotTracked,
-    serialTracked: preset.defaultSerial && !preset.defaultNotTracked,
+    batchTracked: keeps.keepsBatches && !preset.defaultNotTracked,
+    serialTracked: keeps.keepsSerials && !preset.defaultNotTracked,
     serialFormat: preset.defaultSerialFormat,
     lowStockThreshold: preset.defaultLowStock,
     suggestedAttributeIds: preset.suggestedAttributeIds,
@@ -71,6 +85,7 @@ export function presetView(preset: PresetRecord): PresetView {
     key: preset.key,
     labelBn: preset.labelBn,
     labelEn: preset.labelEn,
+    ...keepsOf(preset),
     defaults: defaultsOf(preset),
   };
 }
@@ -155,6 +170,16 @@ export class PresetService {
       ...defaults,
       suggestedAttributeIds: [...new Set([...own, ...defaults.suggestedAttributeIds])],
     };
+  }
+
+  /**
+   * Small-fixes batch 4 (the owner, 2026-12-02: a stock number given means the stock is counted): how an untracked
+   * product counts once stock is given to it -- in batches where the shop's type keeps them, never by serial number
+   * (IMEI tracking is off by default, the owner). Inside the shop's transaction.
+   */
+  async countingWithin(tx: Transaction, tenantId: string): Promise<{ batchTracked: boolean }> {
+    const preset = await this.presetOrFallback(await this.presets.businessTypeOf(tx, tenantId));
+    return { batchTracked: keepsOf(preset).keepsBatches };
   }
 
   /** PST-01: sets (or clears) the shop's business type. */

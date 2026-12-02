@@ -2750,6 +2750,28 @@ const PAIRS: Pair[] = [
     path: '',
     shop: NEW_SHOP,
   },
+  // Batch 4 (the owner, 2026-12-02): a new shop with no WhatsApp is offered the owner's phone with one tap.
+  {
+    name: 'wa-home-step',
+    screen: 'wa-home-step',
+    device: 'phone',
+    language: 'bn',
+    path: '',
+    shop: {
+      drawn: 'new',
+      state: {
+        ...DAY_ONE,
+        home: {
+          ...DAY_ONE.home,
+          checklist: {
+            ...(DAY_ONE.home?.checklist as Record<string, unknown>),
+            whatsapp: false,
+            whatsappOffer: '01711234567',
+          },
+        },
+      },
+    },
+  },
   ...ORDERS,
   ...NEW_ORDER,
   ...CUSTOMERS,
@@ -4801,6 +4823,18 @@ function settingsPairs(): Pair[] {
     one('settings', '/settings', {}, 'desktop', 'en'),
     one('shopdetails', '/settings/shop'),
     one('shopdetails', '/settings/shop', {}, 'desktop', 'en'),
+    // Batch 4: no WhatsApp yet, so the owner's phone is offered under the field with one tap.
+    one('wa-prefill', '/settings/shop', {
+      state: {
+        settings: {
+          ...drawnSettings('bn'),
+          whatsapp: null,
+          messenger: 'meghfashion',
+          facebookPage: 'https://www.facebook.com/meghfashion',
+          whatsappOffer: '01711234567',
+        },
+      },
+    }),
     ...brandPairs(),
     one('sf25', '/settings/storefront'),
     one('sf25', '/settings/storefront', {}, 'desktop', 'en'),

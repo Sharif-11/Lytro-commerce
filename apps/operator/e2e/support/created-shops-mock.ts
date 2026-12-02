@@ -13,6 +13,7 @@ export interface CreatedShopRow {
   shopUrl: string;
   state: string;
   phone: string | null;
+  phoneVerified: boolean;
   planName: string;
   planDays: number;
   productCount: number;
@@ -56,6 +57,8 @@ function row(
     shopUrl: `https://${slug}.lytro.app`,
     state: 'trial',
     phone,
+    // The drawing's signed-in shop came in on the temporary password: no code has reached its phone yet.
+    phoneVerified: false,
     planName: 'Pilot',
     planDays: 60,
     productCount: products,

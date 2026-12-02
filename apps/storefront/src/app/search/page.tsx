@@ -70,7 +70,7 @@ export default withBusyPage(async function SearchPage({ searchParams }: Props) {
     );
   } else if (asked !== null) {
     // SB-33 (em-search-none): the searched words, the categories with something to see, and the most ordered few.
-    next = await emptyNext(page, list, false, 'best_selling');
+    next = await emptyNext(page, list, 'best_selling');
     const offered = offeredCategories(frame.categories);
     const theme = pageTheme(page.info);
     results = (

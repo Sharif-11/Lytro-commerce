@@ -75,6 +75,7 @@ import { SmsUsageModule } from '../sms-usage/sms-usage.module';
 import { ActivityListService } from './services/activity-list.service';
 import { StaffSigninService } from './services/staff-signin.service';
 import { ShopSettingsService } from './services/shop-settings.service';
+import { WhatsAppOffer } from './services/whatsapp-offer';
 import { StaffController } from './controllers/staff.controller';
 import { CatalogueModule } from '../catalogue/catalogue.module';
 import { DeliveryModule } from '../delivery/delivery.module';
@@ -328,6 +329,7 @@ import { NoticesModule } from '../notices/notices.module';
     ActivityListService,
     ClientIp,
     ShopSettingsService,
+    WhatsAppOffer,
     HomeService,
     CatalogueRequest,
     // LIM-01: a refusal at a plan limit says what would give the shop room.

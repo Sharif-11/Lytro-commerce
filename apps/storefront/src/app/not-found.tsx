@@ -31,7 +31,7 @@ export default withBusyPage(async function NotFound() {
 
 /** SB-33 (em-product-gone): the shop's header, one line, a few more of its products and "See all products". */
 async function GoneInShop({ page }: { page: OpenShopPage }) {
-  const [frame, next] = await Promise.all([loadFrame(page), emptyNext(page, null, false)]);
+  const [frame, next] = await Promise.all([loadFrame(page), emptyNext(page, null)]);
   const { words } = page;
   const theme = pageTheme(page.info);
   return (

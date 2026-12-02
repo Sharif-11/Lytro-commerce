@@ -473,6 +473,10 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Only the shop’s owner can add this.',
     bn: 'এটা শপের মালিক নিজে দেবেন।',
   },
+  SetupSessionEnded: {
+    en: 'Setup mode has ended.',
+    bn: 'সেটআপ মোড শেষ হয়েছে।',
+  },
   OrdersOpenSoon: {
     en: 'Orders open soon.',
     bn: 'শিগগিরই অর্ডার নেওয়া শুরু হবে।',

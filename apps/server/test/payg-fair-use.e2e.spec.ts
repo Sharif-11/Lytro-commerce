@@ -411,10 +411,10 @@ describeIfDatabase('the paused storefront and its activation (PF-13, PF-15, PF-3
     expect(rows[0]?.at).toBeNull();
   });
 
-  it("hides the shop's phone, email, WhatsApp and Messenger on pay-as-you-go, keeping its address", async () => {
+  it("hides the shop's phone and email on pay-as-you-go, keeping its address, WhatsApp and Messenger (batch 4)", async () => {
     const { shop } = await payAsYouGoShop('0');
     await admin.query(
-      `UPDATE control.tenants SET contact_phone = '01811112222', business_address = 'Mirpur 10' WHERE id = $1`,
+      `UPDATE control.tenants SET contact_phone = '01811112222', business_address = 'Mirpur 10', whatsapp = '01811112222', messenger = 'https://m.me/nodi.fashion' WHERE id = $1`,
       [shop.tenantId],
     );
     const sf = await storefrontKey(shop);
@@ -430,8 +430,8 @@ describeIfDatabase('the paused storefront and its activation (PF-13, PF-15, PF-3
     expect(shown.contact).toMatchObject({
       phone: null,
       email: null,
-      whatsapp: null,
-      messenger: null,
+      whatsapp: '01811112222',
+      messenger: 'https://m.me/nodi.fashion',
       address: 'Mirpur 10',
     });
     // The same shop on a plan shows its phone.

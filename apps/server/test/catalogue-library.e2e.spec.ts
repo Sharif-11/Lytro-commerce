@@ -106,14 +106,21 @@ describeIfDatabase('shop-type presets (PST-01 to PST-03)', () => {
       'other',
     ]);
     const byKey = new Map(presets.map((preset) => [preset.key, preset]));
+    // Small-fixes batch 4 (0163): every type's new product starts not counted; the type keeps its own batch and serial
+    // switches, which a count started later follows (batches only: IMEI is off by default).
     expect(byKey.get('cosmetics')).toMatchObject({
       labelBn: 'কসমেটিক্স',
-      defaults: { batchTracked: true },
+      keepsBatches: true,
+      keepsSerials: false,
+      defaults: { stockTracking: 'not_tracked', batchTracked: false },
     });
-    expect(byKey.get('mobiles_gadgets')?.defaults.serialTracked).toBe(true);
+    expect(byKey.get('mobiles_gadgets')).toMatchObject({
+      keepsSerials: true,
+      defaults: { serialTracked: false },
+    });
     expect(byKey.get('grocery')?.defaults.stockUnit).toBe('kg');
     expect(byKey.get('pharmacy')?.defaults.stockUnit).toBe('box');
-    expect(byKey.get('food_bakery')?.defaults.stockTracking).toBe('not_tracked');
+    expect(presets.every((preset) => preset.defaults.stockTracking === 'not_tracked')).toBe(true);
   });
 
   it("starts a shop with no type on Other's defaults, and a chosen type sets the next product's (PST-02)", async () => {
@@ -127,25 +134,33 @@ describeIfDatabase('shop-type presets (PST-01 to PST-03)', () => {
     const chosen = await shop.put('/business-type', { businessType: 'cosmetics' });
     expect(chosen.status).toBe(200);
     const shade = await platform(shop, 'Shade');
-    expect(chosen.body).toMatchObject({ businessType: 'cosmetics', batchTracked: true });
+    expect(chosen.body).toMatchObject({
+      businessType: 'cosmetics',
+      stockTracking: 'not_tracked',
+      batchTracked: false,
+    });
     expect((chosen.body as { suggestedAttributeIds: string[] }).suggestedAttributeIds[0]).toBe(
       shade.id,
     );
 
     const lipstick = await shop.post('/products', { name: 'Lipstick', basePrice: 450 });
-    expect(lipstick.body).toMatchObject({ batchTracked: true, stockUnit: 'piece' });
-    // Defaults only: a hair dryer in the same shop may say otherwise (PST-02).
-    const dryer = await shop.post('/products', {
-      name: 'Hair dryer',
-      basePrice: 2500,
+    expect(lipstick.body).toMatchObject({
+      stockTracking: 'not_tracked',
       batchTracked: false,
+      stockUnit: 'piece',
     });
-    expect(dryer.body).toMatchObject({ batchTracked: false });
+    // Defaults only: a serum in the same shop may say otherwise (PST-02).
+    const serum = await shop.post('/products', {
+      name: 'Serum',
+      basePrice: 2500,
+      batchTracked: true,
+    });
+    expect(serum.body).toMatchObject({ stockTracking: 'tracked', batchTracked: true });
 
     // PST-03: changing the type never touches what exists.
     await shop.put('/business-type', { businessType: 'grocery' });
     const again = await shop.get(`/products/${(lipstick.body as { id: string }).id}`);
-    expect(again.body).toMatchObject({ batchTracked: true, stockUnit: 'piece' });
+    expect(again.body).toMatchObject({ stockTracking: 'not_tracked', stockUnit: 'piece' });
     expect((await shop.post('/products', { name: 'Rice', basePrice: 90 })).body).toMatchObject({
       stockUnit: 'kg',
     });

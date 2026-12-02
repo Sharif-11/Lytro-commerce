@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { NODI_WELCOME, SETUP_NOW, SETUP_STATE, servePhotos } from './compare-created-shops';
+import {
+  NODI_WELCOME,
+  SETUP_NOW,
+  SETUP_STATE,
+  servePhotos,
+  setupEnds,
+} from './compare-created-shops';
 import { mockApi, SLUG } from './support/mock-api';
 import { mockOnboarding } from './support/onboarding-api';
 
@@ -16,6 +22,34 @@ test.describe('a shop Lytro set up', () => {
     await expect(bar).toBeVisible();
     await bar.getByRole('button', { name: 'Leave' }).click();
     await expect.poll(() => api.calls.some((call) => call.path === '/setup/leave')).toBe(true);
+  });
+
+  test('an ended setup session says why: its hours ran out, or the seller signed in (batch 4)', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(SETUP_NOW);
+    await mockApi(page, { ...SETUP_STATE, language: 'en' });
+    await page.goto(`/${SLUG}/products`);
+    await setupEnds('expired')(page);
+    const expired = page.getByRole('dialog', { name: 'Setup session ended' });
+    await expect(expired).toContainText('This setup session’s 8 hours are up');
+    await expect(expired.getByRole('button', { name: 'Go to the console' })).toBeVisible();
+    await expired.getByRole('button', { name: 'OK' }).click();
+    await expect(expired).toBeHidden();
+  });
+
+  test('a setup session the seller ended by signing in sends the operator back to the console (batch 4)', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(SETUP_NOW);
+    await mockApi(page, { ...SETUP_STATE, language: 'en' });
+    await page.goto(`/${SLUG}/products`);
+    await setupEnds('seller_signed_in')(page);
+    const sellerIn = page.getByRole('dialog', {
+      name: 'The seller signed in: the shop is theirs now',
+    });
+    await expect(sellerIn).toContainText('signed in for the first time, so setup mode has ended');
+    await expect(sellerIn.getByRole('button')).toHaveText(['Go to the console']);
   });
 
   test("a person's own session shows no bar", async ({ page }) => {

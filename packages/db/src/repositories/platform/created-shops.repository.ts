@@ -20,6 +20,8 @@ export interface CreatedShopRow {
   slug: string;
   state: string;
   phone: string | null;
+  /** Batch 4 (plan §5): a code has reached the owner's phone; a seller who signs in with the temporary password hasn't. */
+  phoneVerified: boolean;
   planName: string;
   planDays: number;
   createdAt: Date;
@@ -236,6 +238,12 @@ export class CreatedShopRepository {
           where ${subscriberIdentities.subscriberId} = ${tenants.subscriberId}
             and ${subscriberIdentities.kind} = 'phone'
           limit 1
+        )`,
+        phoneVerified: sql<boolean>`exists (
+          select 1 from ${subscriberIdentities}
+          where ${subscriberIdentities.subscriberId} = ${tenants.subscriberId}
+            and ${subscriberIdentities.kind} = 'phone'
+            and ${subscriberIdentities.verifiedAt} is not null
         )`,
         planName: plans.name,
         planDays: operatorCreatedShops.planDays,

@@ -1157,17 +1157,21 @@ describeIfDatabase('returns of shipped stock (INV-17)', () => {
 describeIfDatabase('the inventory golden path (exit criterion 3)', () => {
   it('cosmetics, shades, Add stock, a purchase short with rejects, reserve, ship, release, run out, count', async () => {
     const shop = await openShop(port, texts, 'golden');
-    // The cosmetics preset: batch-tracked by default.
+    // The cosmetics preset (small-fixes batch 4): a new product starts not counted; the first stock given starts its
+    // count, in batches as the type keeps them.
     expect((await shop.put('/business-type', { businessType: 'cosmetics' })).status).toBe(200);
     const defaults = (await shop.get('/product-defaults')).body as {
       batchTracked: boolean;
       stockUnit: string;
     };
-    expect(defaults).toMatchObject({ batchTracked: true, stockUnit: 'piece' });
+    expect(defaults).toMatchObject({
+      stockTracking: 'not_tracked',
+      batchTracked: false,
+      stockUnit: 'piece',
+    });
     const { attributeId, ids } = await platformOptions(shop, 'Shade', ['Ruby', 'Coral']);
     const lipstick = await create(shop, {
       name: 'Matte lipstick',
-      batchTracked: defaults.batchTracked,
       stockUnit: defaults.stockUnit,
       variantAttributes: [{ attributeId, optionIds: ids }],
       variants: [{ optionIds: [ids[0]] }, { optionIds: [ids[1]] }],

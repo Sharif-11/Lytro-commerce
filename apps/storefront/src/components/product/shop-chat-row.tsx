@@ -1,6 +1,6 @@
-import { Icon } from '../icon';
 import type { Words } from '@/lib/i18n/words';
 import type { ShopChat } from '@/lib/shop/shop-chat';
+import { BrandIcon } from '@/components/brand-icon';
 
 /** SFT-21 (UI/UX batch 2, 2.2): under the product's buttons, a shopper's way to ask the shop directly -- WhatsApp and
     Messenger, whichever the shop set; neither set, no row. Each opens the app's own chat in a new tab. */
@@ -17,7 +17,7 @@ export function ShopChatRow({ chat, words }: { chat: ShopChat; words: Words }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon name="wa" />
+            <BrandIcon name="whatsapp" />
             {words.t('whatsapp')}
           </a>
         ) : null}
@@ -28,7 +28,7 @@ export function ShopChatRow({ chat, words }: { chat: ShopChat; words: Words }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon name="msgr" />
+            <BrandIcon name="messenger" />
             {words.t('messenger')}
           </a>
         ) : null}

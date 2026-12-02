@@ -4,6 +4,7 @@ import {
   AuditAction,
   FieldProblemCode,
   MEASURED_STOCK_UNITS,
+  ProductKind,
   ServerFieldProblemCode,
   StockReason,
   StockTracking,
@@ -35,6 +36,7 @@ import type {
 } from '../types/inventory';
 import { InventoryLedger } from './inventory-ledger';
 import { SerialEntryService } from './serial-entry.service';
+import { StockService } from './stock.service';
 import { milli, quantityOf } from './stock-state';
 
 // What a recount movement names as the record behind it (INV-09).
@@ -61,6 +63,7 @@ export class StockCheckService {
     @Inject(SerialEntryService) private readonly serialEntry: SerialEntryService,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
     @Inject(ProductService) private readonly catalogue: ProductService,
+    @Inject(StockService) private readonly starter: StockService,
   ) {}
 
   async record(
@@ -70,15 +73,33 @@ export class StockCheckService {
   ): Promise<StockCheckView> {
     const who = await this.activity.resolve(tenantId, actor);
     return this.transactions.run(async (tx) => {
-      const variants = new Map(
-        (
-          await this.stock.findVariants(
-            tx,
-            tenantId,
-            input.lines.map((line) => line.variantId),
-          )
-        ).map((row) => [row.variantId, row]),
+      const found = async () =>
+        new Map(
+          (
+            await this.stock.findVariants(
+              tx,
+              tenantId,
+              input.lines.map((line) => line.variantId),
+            )
+          ).map((row) => [row.variantId, row]),
+        );
+      // Batch 4 (the owner, 2026-12-02): a number counted for an untracked product starts its count.
+      const before = await found();
+      const untracked = [...before.values()].filter(
+        (row) =>
+          row.product.deletedAt === null &&
+          row.product.stockTracking !== StockTracking.Tracked &&
+          row.product.kind !== ProductKind.Combo,
       );
+      if (untracked.length > 0) {
+        await this.starter.startCountingWithin(
+          tx,
+          tenantId,
+          untracked.map((row) => row.productId),
+          who,
+        );
+      }
+      const variants = untracked.length > 0 ? await found() : before;
       const problems = input.lines.flatMap((line, index): InvalidField[] => {
         const field = `lines.${String(index)}`;
         const variant = variants.get(line.variantId);

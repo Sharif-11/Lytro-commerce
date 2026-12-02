@@ -61,6 +61,8 @@ export const presetViewSchema = z.object({
   key: z.string(),
   labelBn: z.string(),
   labelEn: z.string(),
+  keepsBatches: z.boolean(),
+  keepsSerials: z.boolean(),
   defaults: z.object(productDefaultsFields),
 });
 export class PresetViewDto extends createZodDto(presetViewSchema) {}

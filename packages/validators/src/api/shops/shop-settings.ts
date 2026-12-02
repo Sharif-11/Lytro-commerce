@@ -33,6 +33,9 @@ export const shopSettingsSchema = z.object({
   whatsapp: z.string().max(30).nullable(),
   messenger: z.string().max(MESSENGER_USERNAME_MAX_LENGTH).nullable(),
   facebookPage: z.string().max(FACEBOOK_PAGE_MAX_LENGTH).nullable(),
+  // Small-fixes batch 4 (the owner, 2026-12-02): while there is no WhatsApp, the owner's phone offered for it with one
+  // tap ("এই নম্বরেই কি WhatsApp?"), digits together; null once it is set. Answer-only, never sent back.
+  whatsappOffer: z.string().max(30).nullable(),
   extraDeliveryChargePerKg: z.string().max(MONEY_TEXT_MAX_LENGTH),
   // PRD-08: what a product with no payment policy of its own follows.
   defaultPaymentPolicy: z.enum(PaymentPolicy),

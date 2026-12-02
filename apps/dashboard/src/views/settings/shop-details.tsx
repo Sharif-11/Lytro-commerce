@@ -8,6 +8,7 @@ import {
   MESSENGER_USERNAME_MAX_LENGTH,
   messengerUsernameOf,
   NAME_MAX_LENGTH,
+  Permission,
   TutorialScreen,
 } from '@lytronix/validators';
 import { useSetLogo, useShopSettings, useUpdateShopSettings } from '@/api/shop-settings';
@@ -25,6 +26,8 @@ import { useToast } from '@/hooks/use-toast';
 import { appConfig } from '@/lib/app-config';
 import { isImageFile, UploadRefused } from '@/lib/media-upload';
 import { bangladeshiPhone } from '@/lib/phone';
+import { WhatsAppAsk } from '@/components/whatsapp-ask';
+import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import { InCardTutorial } from '@/views/tutorials/tutorial-rows';
@@ -46,7 +49,7 @@ type ContactErrors = Partial<Record<'whatsapp' | 'messenger' | 'facebookPage', s
 export function ShopDetailsView(): React.JSX.Element {
   const { t, i18n } = useTranslation('menu');
   const errorText = useErrorText();
-  const { slug, tenant } = useShell();
+  const { slug, tenant, viewer } = useShell();
   const settings = useShopSettings();
   const update = useUpdateShopSettings();
   const businessType = useBusinessType();
@@ -67,6 +70,9 @@ export function ShopDetailsView(): React.JSX.Element {
   const [type, setTypeValue] = useState('');
   const [logoError, setLogoError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Batch 4: "অন্য নম্বর" puts the one-tap offer away for this visit and hands over to the field.
+  const [offerPut, setOfferPut] = useState(false);
+  const whatsappField = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!settings.data) return;
@@ -225,20 +231,38 @@ export function ShopDetailsView(): React.JSX.Element {
                 setPhone(event.target.value.replace(/[^\d\s+-]/g, ''));
               }}
             />
-            <Field
-              label={t('ux2.waL')}
-              name="whatsapp"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="01XXXXXXXXX"
-              help={t('ux2.waH')}
-              value={whatsapp}
-              error={contactErrors.whatsapp ?? problems['whatsapp']}
-              onChange={(event) => {
-                setWhatsapp(event.target.value.replace(/[^\d\s+-]/g, ''));
-              }}
-            />
+            <div ref={whatsappField} className="contents">
+              <Field
+                label={t('ux2.waL')}
+                name="whatsapp"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="01XXXXXXXXX"
+                help={t('ux2.waH')}
+                value={whatsapp}
+                error={contactErrors.whatsapp ?? problems['whatsapp']}
+                onChange={(event) => {
+                  setWhatsapp(event.target.value.replace(/[^\d\s+-]/g, ''));
+                }}
+              />
+            </div>
+            {settings.data?.whatsapp === null &&
+            settings.data.whatsappOffer &&
+            whatsapp === '' &&
+            !offerPut &&
+            allows(viewer, [Permission.SettingsManage]) ? (
+              <WhatsAppAsk
+                offer={settings.data.whatsappOffer}
+                onSaved={() => {
+                  toast.show(t('saved'));
+                }}
+                onOther={() => {
+                  setOfferPut(true);
+                  whatsappField.current?.querySelector('input')?.focus();
+                }}
+              />
+            ) : null}
             <Field
               label={t('ux2.msL')}
               name="messenger"

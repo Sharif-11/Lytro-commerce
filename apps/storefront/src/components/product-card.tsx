@@ -1,5 +1,4 @@
 import { cardHref } from '@/lib/design/card-links';
-import { StockState } from '@lytronix/validators/enums';
 import type { ProductCard as Card } from '@/lib/api/storefront-api';
 import { isNew } from '@/lib/catalogue/browse';
 import { money, type Words } from '@/lib/i18n/words';
@@ -8,8 +7,8 @@ import { Icon } from './icon';
 // A card shows this many swatches, then how many more there are.
 const SWATCHES_SHOWN = 5;
 
-/** PRD-09: a product as a list shows it, as the prototype's card draws it: photo, one tag (few left, or New for one
-    added in the last PRODUCT_NEW_DAYS), name, price or "from", and its colour swatches (ATR-18). `now` is when the
+/** PRD-09: a product as a list shows it, as the prototype's card draws it: photo, a New tag for one added in the last
+    PRODUCT_NEW_DAYS (batch 4: nothing about stock), name, price or "from", and its colour swatches (ATR-18). `now` is when the
     page was made, so the server and the browser agree on New. ORDERS-BEYOND-STOCK OB-2, OB-18: a sold-out product
     shows no stock wording and isn't greyed: it orders like any other, and the seller adds stock or says no. */
 export function ProductCard({ product, words, now }: { product: Card; words: Words; now: number }) {
@@ -29,9 +28,7 @@ export function ProductCard({ product, words, now }: { product: Card; words: Wor
             <Icon name="play" />
           </span>
         ) : null}
-        {product.stockState === StockState.Low ? (
-          <span className="tag low">{words.t('low')}</span>
-        ) : isNew(product.createdAt, now) ? (
+        {isNew(product.createdAt, now) ? (
           <span className="tag">
             <Icon name="sparkle" />
             {words.t('new_')}

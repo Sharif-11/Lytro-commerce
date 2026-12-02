@@ -202,7 +202,7 @@ test.describe('an order that owed an advance (PAY-08, PAY-11, PAY-17)', () => {
       'http://localhost:4181/__pay/K7F2M9QX',
     );
     await expect(page.getByRole('link', { name: 'Call the shop' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute(
       'href',
       'https://wa.me/8801711223344',
     );

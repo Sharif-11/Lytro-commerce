@@ -2,7 +2,7 @@
 
 /** One record the seller adds where they bought the domain. */
 export interface DomainRecord {
-  type: 'A' | 'CNAME' | 'TXT';
+  type: 'A' | 'TXT';
   name: string;
   value: string;
 }
