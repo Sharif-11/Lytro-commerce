@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lytro Android app, v2 directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* SELLER-APP-DESIGN.md: two Android-native directions for the Lytro seller app (A: Material You calm, B: bold branded)
+   and one direction-neutral style board (S). Phone 360 x 800 dp, edge to edge. Sketch only. */
+@font-face{font-family:'Hind Siliguri';font-weight:400;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-400-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:500;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-500-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:600;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-600-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:700;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-700-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
+
+:root{--font:'Roboto','Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#e6e9e8;color:#161d1c}
+.tool{position:sticky;top:0;z-index:99;display:flex;gap:12px;align-items:center;padding:12px 20px;background:#10201f;color:#fff;font-size:14px}
+.tool select{font:inherit;padding:6px 10px;border-radius:8px}
+.tool b{font-weight:700;letter-spacing:.2px}
+.stage{display:flex;flex-wrap:wrap;gap:36px;padding:28px}
+.cell{display:flex;flex-direction:column;gap:10px;align-items:center}
+.cap{font-size:13px;color:#2a3433;max-width:378px;text-align:center}
+
+/* ---------- direction tokens ---------- */
+.dir-a{--primary:#006b63;--on-primary:#fff;--primary-container:#a6f2e6;--on-primary-container:#00201d;
+  --secondary-container:#cde8e3;--on-secondary-container:#06201c;--tertiary:#795900;--tertiary-container:#ffdfa6;--on-tertiary-container:#261900;
+  --surface:#f4fbf9;--surface-lowest:#fff;--surface-low:#eef5f3;--surface-c:#e8efed;--surface-high:#e2e9e7;--surface-highest:#dce4e1;
+  --on-surface:#161d1c;--on-surface-var:#3a4644;--outline:#6a7875;--outline-var:#bcc9c5;--scrim:rgba(0,0,0,.32);
+  --card-r:16px;--fab-bg:#a6f2e6;--fab-fg:#00201d;--nav-bg:#e8efed;--pill:#cde8e3;--pill-fg:#06201c}
+.dir-b{--primary:#0e7d74;--on-primary:#fff;--brand:#17a89e;--deep:#0a5953;--accent:#f2a516;--ink:#10201f;
+  --primary-container:#d3f2ee;--on-primary-container:#043b36;--secondary-container:#d3f2ee;--on-secondary-container:#043b36;
+  --tertiary:#8a5d00;--tertiary-container:#ffefcc;--on-tertiary-container:#3d2900;
+  --surface:#eef3f2;--surface-lowest:#fff;--surface-low:#f6f9f8;--surface-c:#e6eceb;--surface-high:#dfe6e5;--surface-highest:#d7dfde;
+  --on-surface:#10201f;--on-surface-var:#384543;--outline:#667573;--outline-var:#c5d0ce;--scrim:rgba(4,20,19,.45);
+  --card-r:20px;--fab-bg:#f2a516;--fab-fg:#10201f;--nav-bg:#ffffff;--pill:#d3f2ee;--pill-fg:#043b36}
+
+/* ---------- device ---------- */
+.device{display:inline-block;padding:9px;background:#0c0e0e;border-radius:46px;box-shadow:0 18px 40px rgba(0,0,0,.22)}
+.phone{position:relative;width:360px;height:800px;border-radius:37px;overflow:hidden;background:var(--surface);color:var(--on-surface);font-family:var(--font);font-size:14px;line-height:1.45}
+.sbar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font:500 13px/1 Roboto,sans-serif;z-index:40;color:var(--on-surface)}
+.sbar.light{color:#fff}
+.sbar .cam{position:absolute;left:50%;top:9px;width:13px;height:13px;border-radius:50%;background:#050606;transform:translateX(-50%)}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.sbar svg{width:15px;height:15px;fill:currentColor}
+.gbar{position:absolute;bottom:0;left:0;right:0;height:20px;display:flex;justify-content:center;align-items:center;z-index:45}
+.gbar i{width:104px;height:4px;border-radius:2px;background:rgba(20,30,29,.55)}
+.gbar.light i{background:rgba(255,255,255,.75)}
+.scroll{position:absolute;top:32px;left:0;right:0;bottom:0;overflow:hidden}
+.ic{display:inline-block;width:24px;height:24px;fill:currentColor;flex:none}
+.ic.i20{width:20px;height:20px}.ic.i16{width:16px;height:16px}.ic.i28{width:28px;height:28px}
+.num{font-family:Roboto,sans-serif;font-feature-settings:'tnum'}
+
+/* top app bar */
+.tab{height:64px;display:flex;align-items:center;gap:4px;padding:0 4px 0 16px}
+.tab .t{flex:1;font-size:22px;font-weight:500;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;color:var(--on-surface-var)}
+.ibtn .dot{position:absolute;top:11px;right:11px;width:8px;height:8px;border-radius:50%;background:#ba1a1a;box-shadow:0 0 0 2px var(--surface)}
+.ibtn .bdg{position:absolute;top:6px;right:5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ba1a1a;color:#fff;font:500 11px/16px Roboto;text-align:center}
+
+/* nav bar */
+.nav{position:absolute;left:0;right:0;bottom:0;height:96px;padding-bottom:20px;background:var(--nav-bg);display:flex;z-index:30}
+.dir-b .nav{box-shadow:0 -1px 0 rgba(0,0,0,.06),0 -6px 18px rgba(16,32,31,.06)}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--on-surface-var);text-decoration:none}
+.nav .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative}
+.nav a.on .pill{background:var(--pill);color:var(--pill-fg)}
+.nav a.on{color:var(--on-surface);font-weight:700}
+.nav .bdg{position:absolute;top:0;left:36px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ba1a1a;color:#fff;font:500 11px/16px Roboto;text-align:center}
+.nav .ndot{position:absolute;top:4px;left:38px;width:8px;height:8px;border-radius:50%;background:#f2a516}
+
+/* FAB */
+.efab{position:absolute;right:16px;height:56px;padding:0 20px 0 16px;border-radius:16px;background:var(--fab-bg);color:var(--fab-fg);display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;box-shadow:0 3px 6px rgba(0,0,0,.16),0 6px 16px rgba(0,0,0,.12);z-index:31}
+
+/* chips */
+.chips{display:flex;gap:8px;padding:0 16px;overflow:hidden;white-space:nowrap}
+.chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--outline-var);display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--on-surface-var);background:var(--surface)}
+.chip.on{background:var(--secondary-container);color:var(--on-secondary-container);border-color:transparent;padding-left:8px}
+.chip .n{font-family:Roboto;font-weight:500;opacity:.85}
+
+/* status chips */
+.st{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.st-p{background:#ffefcc;color:#5a3c00}.st-c{background:#d3f2ee;color:#043f3a}.st-s{background:#dde8ff;color:#0b3a7a}.st-d{background:#dcf2dc;color:#14521a}.st-x{background:#ececec;color:#3d3d3d}
+
+/* buttons */
+.btn{height:48px;border-radius:24px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap}
+.btn.f{background:var(--primary);color:var(--on-primary)}
+.btn.o{border:1px solid var(--outline);color:var(--primary);background:transparent}
+.btn.t{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn.am{background:#f2a516;color:#10201f}
+.btn.sm{height:36px;padding:0 14px;font-size:13.5px;border-radius:18px}
+.tbtn{color:var(--primary);font-weight:600;font-size:14px;padding:8px 10px}
+
+/* list + cards */
+.sec{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 8px}
+.sec h3{font-size:16px;font-weight:600}
+.sec .tbtn{padding:0}
+.card{background:var(--surface-lowest);border-radius:var(--card-r)}
+.dir-a .card.tonal{background:var(--surface-low)}
+.dir-b .card{box-shadow:0 1px 2px rgba(16,32,31,.06),0 4px 14px rgba(16,32,31,.06)}
+.li{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:56px}
+.li .tx{flex:1;min-width:0}
+.li .h{font-size:15.5px;font-weight:500;line-height:1.35}
+.li .s{font-size:13px;color:var(--on-surface-var);line-height:1.4}
+.lead{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.cnt{min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--primary);color:var(--on-primary);font:500 14px/28px Roboto;text-align:center}
+.divider{height:1px;background:var(--outline-var);margin:0 16px;opacity:.7}
+.ph{background-size:cover;background-position:center;border-radius:12px;flex:none}
+.muted{color:var(--on-surface-var)}
+
+/* text fields */
+.tf{position:relative;border:1px solid var(--outline);border-radius:8px;padding:16px 14px 12px;margin:0 16px 14px;font-size:16px;min-height:56px}
+.tf label{position:absolute;top:-9px;left:10px;padding:0 4px;background:var(--surface-lowest);font-size:12px;color:var(--on-surface-var)}
+.tf.focus{border:2px solid var(--primary)}
+.tf.focus label{color:var(--primary)}
+.tf .tr{position:absolute;right:12px;top:16px;color:var(--on-surface-var)}
+.tf .help{position:absolute;left:14px;bottom:-19px;font-size:12px;color:var(--on-surface-var)}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:50}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-lowest);border-radius:28px 28px 0 0;z-index:60;box-shadow:0 -4px 24px rgba(0,0,0,.18)}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--outline);opacity:.5;margin:14px auto 6px}
+
+/* snackbar */
+.snack{position:absolute;left:12px;right:12px;height:48px;border-radius:8px;background:#2b3231;color:#eef3f2;display:flex;align-items:center;padding:0 8px 0 16px;font-size:14px;z-index:32;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.snack span{flex:1}.snack b{color:#86d6cc;font-weight:600;padding:0 10px}
+
+/* swipe rows */
+.swipe{position:relative;overflow:hidden}
+.swipe .bg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;gap:8px;font-weight:600;font-size:14px}
+.swipe .fg{position:relative;background:var(--surface);}
+
+/* lock screen / launcher */
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 20% 10%,#2c6f69 0%,#123c3a 45%,#0b1f1e 100%)}
+.wall2{position:absolute;inset:0;background:linear-gradient(160deg,#cfe9e4 0%,#9fd3cb 35%,#5aa59c 70%,#2f6f69 100%)}
+.ntf{background:rgba(250,252,251,.96);border-radius:24px;padding:14px 16px 10px;color:#161d1c;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ntf .hd{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#3a4644}
+.ntf .ai{width:20px;height:20px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center}
+.ntf .ttl{font-size:15px;font-weight:600;margin-top:8px}
+.ntf .bd{font-size:13.5px;color:#2f3a39;margin-top:2px}
+.ntf .acts{display:flex;gap:4px;margin-top:8px}
+.ntf .acts span{padding:8px 12px;border-radius:18px;font-weight:600;font-size:13.5px;color:#006b63}
+</style>
+</head>
+<body>
+<div class="tool"><b>Lytro Android app · v2</b>
+  <select id="selScreen"></select>
+  <span id="info"></span>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+// ---------- icons (Material, 24dp) ----------
+const P = {
+  home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
+  search:'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+  add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  call:'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+  check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  truck:'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  more:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  chev:'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  close:'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  camera:'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z',
+  image:'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+  wallet:'M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+  orders:'M19.5 3.5 18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zm7 0h2v2h-2zm-7 3h6v2H9zm7 0h2v2h-2z',
+  box:'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z',
+  chat:'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6zm8 5H6v-2h8zm4-6H6V6h12z',
+  pay:'M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z',
+  shield:'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+  pin:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  play:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z',
+  share:'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z',
+  tune:'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+  person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  up:'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',
+  link:'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  spark:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
+  minus:'M19 13H5v-2h14v2z',
+  expand:'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
+  flash:'M7 2v11h3v9l7-12h-4l4-8z',
+  flip:'M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 11.5V13H9v2.5L5.5 12 9 8.5V11h6V8.5l3.5 3.5-3.5 3.5z',
+  lock:'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
+  info:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+  print:'M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z',
+  store:'M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z',
+  wifi:'M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8 3 3 3-3a4.237 4.237 0 0 0-6 0zm-4-4 2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z',
+  signal:'M2 22h20V2z',
+  battery:'M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z',
+  fp:'M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2a.506.506 0 0 1 .2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67a.49.49 0 0 1-.44.28zM3.5 9.72a.499.499 0 0 1-.41-.79c.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25a.5.5 0 0 1-.12.7c-.23.16-.54.11-.7-.12a9.388 9.388 0 0 0-3.39-2.94c-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21z',
+  apps:'M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z',
+  sms:'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z'
+};
+const BRAND = { wa:'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z', ms:'M.001 11.639C.001 4.949 5.241 0 12.001 0S24 4.95 24 11.639c0 6.689-5.24 11.638-12 11.638-1.21 0-2.38-.16-3.47-.46a.96.96 0 00-.64.05l-2.39 1.05a.96.96 0 01-1.35-.85l-.07-2.14a.97.97 0 00-.32-.68A11.39 11.389 0 01.002 11.64zm8.32-2.19l-3.52 5.6c-.35.53.32 1.139.82.75l3.79-2.87c.26-.2.6-.2.87 0l2.8 2.1c.84.63 2.04.4 2.6-.48l3.52-5.6c.35-.53-.32-1.13-.82-.75l-3.79 2.87c-.25.2-.6.2-.86 0l-2.8-2.1a1.8 1.8 0 00-2.61.48z', fb:'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z' };
+const SZ = { s: 'i20', xs: 'i16', l: 'i28' };
+const ic = (n, c = '', st = '') => `<svg class="ic ${SZ[c] || c}" viewBox="0 0 24 24" style="${st}"><path d="${P[n]}"/></svg>`;
+let gid = 0;
+const wa = (sz = 20, col = '#25D366') => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" style="fill:${col};flex:none"><path d="${BRAND.wa}"/></svg>`;
+const ms = (sz = 20) => { const id = 'msg' + (++gid); return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" style="flex:none"><defs><radialGradient id="${id}" cx="19%" cy="99%" r="109%"><stop offset="0" stop-color="#0099FF"/><stop offset=".61" stop-color="#A033FF"/><stop offset=".93" stop-color="#FF5280"/><stop offset="1" stop-color="#FF7061"/></radialGradient></defs><path fill="url(#${id})" d="${BRAND.ms}"/></svg>`; };
+const fb = (sz = 20) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" style="fill:#0866FF;flex:none"><path d="${BRAND.fb}"/></svg>`;
+const mark = (sz = 24, col = '#fff', sw = 10) => `<svg viewBox="0 0 64 64" width="${sz}" height="${sz}" style="flex:none"><path d="M15 15V49H31L49 29" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const img = (f, w, h, r = 12, extra = '') => `<div class="ph" style="width:${w}px;height:${h}px;border-radius:${r}px;background-image:url('sample-photos/builder/${f}');${extra}"></div>`;
+
+// ---------- system chrome ----------
+const sbar = (light = false, time = '10:42') => `<div class="sbar ${light ? 'light' : ''}"><span class="num">${time}</span><i class="cam"></i><span class="r"><svg viewBox="0 0 24 24"><path d="${P.signal}"/></svg><svg viewBox="0 0 24 24"><path d="${P.wifi}"/></svg><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="${P.battery}"/></svg></span></div>`;
+const gbar = (light = false) => `<div class="gbar ${light ? 'light' : ''}"><i></i></div>`;
+const NAV = [['home', 'হোম'], ['orders', 'অর্ডার'], ['box', 'প্রোডাক্ট'], ['wallet', 'ওয়ালেট'], ['menu', 'মেনু']];
+const nav = (on, extra = {}) => `<nav class="nav">${NAV.map(([i, l], k) => `<a class="${k === on ? 'on' : ''}"><span class="pill">${ic(i)}${extra[k] ? extra[k] : ''}</span>${l}</a>`).join('')}</nav>`;
+const efab = (label, bottom, icon = 'add') => `<div class="efab" style="bottom:${bottom}px">${ic(icon)}${label}</div>`;
+
+// ---------- shared data ----------
+const ORD = [
+  { n: 'রুমানা আক্তার', no: '261203-0007', item: 'চিকনকারি কুর্তি · M', amt: '1,320', st: ['p', 'কনফার্ম বাকি'], t: '2 মিনিট', ph: 'fashion-5.jpg', ph2: '' },
+  { n: 'সাদিয়া ইসলাম', no: '261203-0006', item: 'শাড়ি · ফ্রি সাইজ', amt: '2,450', st: ['p', 'কনফার্ম বাকি'], t: '18 মিনিট', ph: 'fashion-6.jpg' },
+  { n: 'তানভীর হাসান', no: '261203-0005', item: 'পাঞ্জাবি · L', amt: '1,850', st: ['c', 'শিপ বাকি'], t: '1 ঘণ্টা', ph: 'fashion-4.jpg' },
+  { n: 'মাহমুদুল হক', no: '261203-0004', item: 'পোলো শার্ট · L', amt: '720', st: ['c', 'শিপ বাকি'], t: '2 ঘণ্টা', ph: 'fashion-1.jpg' },
+  { n: 'নুসরাত জাহান', no: '261202-0019', item: 'পাম প্রিন্ট শার্ট · M', amt: '980', st: ['s', 'পথে'], t: 'গতকাল', ph: 'fashion-7.jpg' },
+  { n: 'আরিফ রহমান', no: '261202-0018', item: 'পোলো শার্ট ×3', amt: '1,950', st: ['d', 'ডেলিভার্ড'], t: 'গতকাল', ph: 'fashion-2.jpg' }
+];
+
+// ================= DIRECTION A: Material You, calm =================
+function A01() {
+  const row = (bg, fg, icn, label, sub, n) => `<div class="li"><div class="lead" style="background:${bg};color:${fg}">${ic(icn, 's')}</div><div class="tx"><div class="h">${label}</div><div class="s">${sub}</div></div><span class="cnt">${n}</span>${ic('chev', 's', 'color:var(--on-surface-var)')}</div>`;
+  return `${sbar()}<div class="scroll">
+  <div class="tab" style="padding-left:12px"><div style="width:40px;height:40px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin-right:10px;font-size:19px;font-weight:700">ম</div>
+   <div class="t" style="font-size:18px;line-height:22px">মেঘ ফ্যাশন<div style="font-size:12.5px;font-weight:500;color:var(--on-surface-var)">ব্যালেন্স <span class="num">৳1,240</span></div></div>
+   <span class="ibtn">${ic('search')}</span><span class="ibtn">${ic('chat')}<i class="dot"></i></span><span class="ibtn">${ic('bell')}<span class="bdg">3</span></span></div>
+  <div style="margin:4px 16px 0;border-radius:20px;background:var(--tertiary-container);color:var(--on-tertiary-container);display:flex;gap:12px;align-items:center;padding:12px">
+   ${img('fashion-5.jpg', 52, 52, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;opacity:.85">নতুন অর্ডার · এইমাত্র</div><div style="font-size:16px;font-weight:600">রুমানা আক্তার · <span class="num">৳1,320</span></div><div style="font-size:13px;opacity:.85">চিকনকারি কুর্তি · মিরপুর, ঢাকা</div></div>
+   <span class="btn sm" style="background:#795900;color:#fff">দেখুন</span></div>
+  <div class="sec"><h3>আজকের কাজ</h3><span class="tbtn">সব দেখুন</span></div>
+  <div class="card tonal" style="margin:0 16px">
+   ${row('#ffdfa6', '#3a2a00', 'check', 'কনফার্ম বাকি', 'কাস্টমার অপেক্ষা করছেন', 2)}
+   ${row('#cde8e3', '#06201c', 'call', 'কল করার সময়', 'আজ বিকাল ৪টায় একজন', 1)}
+   ${row('#d9e2ff', '#0b2a63', 'truck', 'শিপ করতে হবে', 'কনফার্মড, কুরিয়ারে বুক বাকি', 3)}
+   ${row('#e8def8', '#2a1b46', 'pay', 'পেমেন্ট ভেরিফাই', 'bKash, Nagad থেকে এসেছে', 4)}
+  </div>
+  <div class="sec"><h3>আজকের হিসাব</h3><span class="tbtn">রিপোর্ট</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px">
+   <div class="card tonal" style="padding:14px 16px"><div class="s muted" style="font-size:13px">বিক্রি</div><div class="num" style="font-size:30px;font-weight:500;line-height:1.2">৳8,450</div><div style="font-size:12.5px;color:#14521a;display:flex;gap:4px;align-items:center">${ic('up', 'xs')}<span class="num">12%</span> বেশি</div></div>
+   <div class="card tonal" style="padding:14px 16px"><div class="s muted" style="font-size:13px">অর্ডার</div><div class="num" style="font-size:30px;font-weight:500;line-height:1.2">7</div><div style="font-size:12.5px" class="muted">গতকাল <span class="num">5</span></div></div>
+  </div>
+ </div>${efab('নতুন অর্ডার', 112)}${nav(0, { 1: '<span class="bdg">2</span>' })}${gbar()}`;
+}
+
+function A02() {
+  const row = (o, mode) => {
+    const inner = `<div class="li" style="padding:12px 16px;align-items:flex-start">${img(o.ph, 56, 56, 14)}<div class="tx"><div style="display:flex;justify-content:space-between;gap:8px"><span class="h">${o.n}</span><span class="h num">৳${o.amt}</span></div><div class="s">${o.item} · <span class="num">#${o.no}</span></div><div style="display:flex;gap:8px;align-items:center;margin-top:5px"><span class="st st-${o.st[0]}">${o.st[1]}</span><span class="s">${o.t}</span></div></div></div>`;
+    if (mode === 'right') return `<div class="swipe"><div class="bg" style="background:#006b63;color:#fff">${ic('check')}কনফার্ম</div><div class="fg" style="transform:translateX(112px);box-shadow:-2px 0 8px rgba(0,0,0,.08)">${inner}</div></div>`;
+    if (mode === 'left') return `<div class="swipe"><div class="bg" style="background:#d9e2ff;color:#0b2a63;justify-content:flex-end">কল ${ic('call')}</div><div class="fg" style="transform:translateX(-96px);box-shadow:2px 0 8px rgba(0,0,0,.08)">${inner}</div></div>`;
+    return `<div class="fg">${inner}</div>`;
+  };
+  return `${sbar()}<div class="scroll">
+  <div class="tab"><div class="t">অর্ডার</div><span class="ibtn">${ic('search')}</span><span class="ibtn">${ic('tune')}</span><span class="ibtn">${ic('more')}</span></div>
+  <div class="chips"><span class="chip on">${ic('check', 'xs')}সব <span class="n">24</span></span><span class="chip">কনফার্ম বাকি <span class="n">2</span></span><span class="chip">শিপ বাকি <span class="n">3</span></span><span class="chip">পথে <span class="n">5</span></span></div>
+  <div style="position:relative;height:44px"><div style="position:absolute;left:50%;top:8px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;background:var(--surface-lowest);box-shadow:0 2px 6px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#006b63" stroke-width="2.6" stroke-dasharray="36 60" stroke-linecap="round"/></svg></div></div>
+  <div style="padding:0 16px 2px;font-size:13px;font-weight:600;color:var(--on-surface-var)">আজ</div>
+  ${row(ORD[0])}${row(ORD[1], 'right')}${row(ORD[2])}${row(ORD[3], 'left')}
+  <div style="padding:10px 16px 2px;font-size:13px;font-weight:600;color:var(--on-surface-var)">গতকাল</div>
+  ${row(ORD[4])}
+ </div>
+ <div class="snack" style="bottom:110px;right:16px;left:16px"><span>মারিয়া আহমেদের অর্ডার কনফার্ম হয়েছে</span><b>আনডু</b></div>
+ ${efab('নতুন অর্ডার', 170)}${nav(1, { 1: '<span class="bdg">2</span>' })}${gbar()}`;
+}
+
+function A03() {
+  const item = (f, name, sub, q, amt, note) => `<div class="li" style="align-items:flex-start;padding:12px 16px">${img(f, 64, 64, 14)}<div class="tx"><div class="h">${name}</div><div class="s">${sub}</div><div style="display:flex;justify-content:space-between;margin-top:4px"><span class="s num">× ${q}</span><span class="h num" style="font-size:15px">৳${amt}</span></div>${note || ''}</div></div>`;
+  const line = (l, r, b = false) => `<div style="display:flex;justify-content:space-between;padding:6px 16px;font-size:${b ? 16 : 14}px;${b ? 'font-weight:700' : ''}"><span class="${b ? '' : 'muted'}">${l}</span><span class="num">${r}</span></div>`;
+  return `${sbar()}<div class="scroll" style="background:var(--surface)">
+  <div class="tab" style="padding-left:4px"><span class="ibtn" style="color:var(--on-surface)">${ic('back')}</span><div class="t" style="font-size:20px">অর্ডার <span class="num">#261203-0007</span></div><span class="ibtn">${ic('print')}</span><span class="ibtn">${ic('more')}</span></div>
+  <div style="display:flex;gap:8px;padding:0 16px 12px;align-items:center"><span class="st st-p">কনফার্ম বাকি</span><span class="st st-x">ক্যাশ অন ডেলিভারি</span><span class="muted" style="margin-left:auto;font-size:12.5px;white-space:nowrap">আজ <span class="num">10:40</span> · শপ থেকে</span></div>
+  <div class="card tonal" style="margin:0 16px 12px;padding:4px 0">
+   <div class="li"><div class="lead" style="background:var(--secondary-container);color:var(--on-secondary-container)">${ic('person', 's')}</div><div class="tx"><div class="h">রুমানা আক্তার</div><div class="s num" style="font-size:14px;color:var(--on-surface)">01711234567</div></div>
+    <span class="ibtn" style="background:var(--primary);color:#fff;width:44px;height:44px">${ic('call', 's')}</span><span class="ibtn" style="background:#dcf7e6;width:44px;height:44px;margin-left:6px">${wa(20)}</span></div>
+   <div class="li" style="padding-top:2px">${ic('pin', 's', 'color:var(--on-surface-var);margin:0 10px')}<div class="tx s" style="font-size:14px;color:var(--on-surface)">বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা</div></div>
+   <div class="divider"></div>
+   <div class="li">${ic('shield', 's', 'color:#006b63;margin:0 10px')}<div class="tx"><div class="h" style="font-size:15px">আগের ডেলিভারি রেকর্ড দেখুন</div><div class="s">ফেক অর্ডার কিনা কনফার্মের আগে বুঝুন · ফ্রি</div></div>${ic('chev', 's', 'color:var(--on-surface-var)')}</div>
+  </div>
+  <div class="card tonal" style="margin:0 16px 12px;padding:4px 0">
+   <div style="padding:10px 16px 0;font-size:14px;font-weight:600">প্রোডাক্ট (<span class="num">2</span>)</div>
+   ${item('fashion-5.jpg', 'চিকনকারি কুর্তি', 'সাইজ M · ডিজাইন সাদা', 1, '1,250')}
+   ${item('fashion-1.jpg', 'পোলো শার্ট', 'সাইজ L · লাল', 1, '650', `<div style="margin-top:6px;font-size:12.5px;color:#5a3c00;background:#ffefcc;border-radius:8px;padding:4px 8px;display:inline-block">স্টকে নেই, শিপের আগে স্টক যোগ করুন</div>`)}
+  </div>
+  <div class="card tonal" style="margin:0 16px 120px;padding:8px 0">
+   ${line('পণ্যের দাম', '৳1,900')}${line('ডেলিভারি · ঢাকা', '৳70')}<div class="divider" style="margin:6px 16px"></div>${line('কাস্টমার দেবেন (COD)', '৳1,970', true)}
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);display:flex;gap:10px;z-index:30">
+  <span class="btn o" style="flex:1">${ic('close', 's')}বাতিল</span><span class="btn f" style="flex:1.6">${ic('check', 's')}কনফার্ম করুন</span></div>${gbar()}`;
+}
+
+function A04() {
+  return `${sbar(true)}<div class="scroll">
+  <div class="tab"><div class="t">অর্ডার</div><span class="ibtn">${ic('search')}</span><span class="ibtn">${ic('tune')}</span></div>
+  <div class="chips"><span class="chip on">${ic('check', 'xs')}কনফার্ম বাকি <span class="n">2</span></span><span class="chip">শিপ বাকি <span class="n">3</span></span><span class="chip">পথে</span></div>
+  ${ORD.slice(0, 3).map(o => `<div class="li">${img(o.ph, 56, 56, 14)}<div class="tx"><div class="h">${o.n}</div><div class="s">${o.item}</div></div></div>`).join('')}
+ </div>
+ <div class="scrim" style="top:0"></div>
+ <div class="sheet" style="height:680px">
+  <div class="handle"></div>
+  <div style="display:flex;align-items:center;padding:4px 8px 12px 20px"><div style="flex:1;font-size:22px;font-weight:500">নতুন অর্ডার</div><span class="ibtn">${ic('close')}</span></div>
+  <div class="tf"><label>কাস্টমারের নাম</label>সাদিয়া ইসলাম</div>
+  <div class="tf focus"><label>মোবাইল নম্বর</label><span class="num">01811234567</span><span class="tr">${ic('person', 's')}</span></div>
+  <div class="tf" style="min-height:76px;margin-bottom:30px"><label>ঠিকানা</label>বাসা ৭, রোড ২, ধানমন্ডি, ঢাকা<span class="help">কাস্টমার যেভাবে লিখেছেন সেভাবেই দিন</span></div>
+  <div style="padding:0 20px 8px;font-size:14px;font-weight:600">প্রোডাক্ট</div>
+  <div class="li" style="margin:0 16px;padding:10px;border-radius:16px;background:var(--surface-low)">${img('fashion-5.jpg', 52, 52, 12)}<div class="tx"><div class="h" style="font-size:15px">চিকনকারি কুর্তি</div><div class="s">সাইজ M · <span class="num">৳1,250</span></div></div>
+   <div style="display:flex;align-items:center;border:1px solid var(--outline-var);border-radius:20px;height:36px">${ic('minus', 's', 'margin:0 8px;color:var(--on-surface-var)')}<span class="num" style="width:16px;text-align:center;font-weight:500">1</span>${ic('add', 's', 'margin:0 8px;color:var(--primary)')}</div></div>
+  <div style="padding:8px 16px"><span class="tbtn" style="display:inline-flex;gap:6px;align-items:center">${ic('add', 's')}আরও প্রোডাক্ট</span></div>
+  <div style="margin:4px 16px;border-top:1px solid var(--outline-var);padding-top:10px">
+   <div style="display:flex;justify-content:space-between;font-size:14px" class="muted"><span>ডেলিভারি · ঢাকা (নিজে থেকে)</span><span class="num">৳70</span></div>
+   <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:700;margin-top:4px"><span>মোট</span><span class="num">৳1,320</span></div></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:30px"><span class="btn f" style="width:100%">অর্ডার সেভ করুন</span></div>
+ </div>${gbar()}`;
+}
+
+function A05() {
+  return `<div style="position:absolute;inset:0;background:#000"></div>
+ <div style="position:absolute;left:0;right:0;top:0;height:420px;background:url('sample-photos/builder/fashion-1-tall.jpg') center/cover"></div>
+ ${sbar(true)}
+ <div style="position:absolute;top:32px;left:0;right:0;display:flex;align-items:center;padding:4px 4px;color:#fff;z-index:5;background:linear-gradient(rgba(0,0,0,.35),transparent)"><span class="ibtn" style="color:#fff">${ic('close')}</span><div style="flex:1;font-size:17px;font-weight:600">নতুন প্রোডাক্ট</div><span class="ibtn" style="color:#fff">${ic('flash')}</span></div>
+ <div style="position:absolute;top:96px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.5);color:#fff;font-size:13px;padding:6px 12px;border-radius:16px;z-index:5;white-space:nowrap">একেক রঙের ছবি = একেকটা ডিজাইন</div>
+ <div style="position:absolute;top:300px;left:0;right:0;display:flex;align-items:center;justify-content:space-around;z-index:5">
+  ${img('fashion-2.jpg', 44, 44, 12, 'border:2px solid #fff')}
+  <div style="width:72px;height:72px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center"><div style="width:58px;height:58px;border-radius:50%;background:#fff"></div></div>
+  <span class="ibtn" style="color:#fff;background:rgba(255,255,255,.18)">${ic('flip')}</span></div>
+ <div class="sheet" style="height:418px;background:var(--surface-lowest)">
+  <div class="handle"></div>
+  <div style="display:flex;gap:12px;padding:6px 16px 4px;overflow:hidden">
+   ${[['fashion-1.jpg', 'লাল'], ['fashion-2.jpg', 'মিক্সড']].map(([f, l], i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="position:relative">${img(f, 70, 70, 14)}<span style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font:600 12px/22px Roboto;text-align:center">${i + 1}</span></div><span style="font-size:12px;font-weight:500" class="muted">ডিজাইন <span class="num">${i + 1}</span> · ${l}</span></div>`).join('')}
+   <div style="width:70px;height:70px;border-radius:14px;border:1.5px dashed var(--outline);display:flex;align-items:center;justify-content:center;color:var(--primary)">${ic('add')}</div></div>
+  <div class="tf focus" style="margin-top:14px"><label>দাম</label><span class="num" style="font-size:18px;font-weight:500">৳ 650</span></div>
+  <div class="tf"><label>নাম (না দিলেও চলবে)</label>পোলো শার্ট</div>
+  <div class="li" style="margin:0 16px;padding:8px 12px;border-radius:12px;background:var(--surface-low);min-height:52px"><div class="tx"><div class="h" style="font-size:14.5px">আরও সেটিংস</div><div style="font-size:12.5px;color:var(--on-surface-var)">সাইজ, স্টক, ক্যাটাগরি · স্টক না দিলে গোনা হবে না</div></div>${ic('expand', 's', 'color:var(--on-surface-var)')}</div>
+ </div>
+ <div style="position:absolute;left:16px;right:16px;bottom:28px;z-index:70"><span class="btn f" style="width:100%">প্রোডাক্ট সেভ করুন</span></div>${gbar()}`;
+}
+
+function A06() {
+  return `<div class="wall"></div>${sbar(true, '10:42')}
+ <div style="position:absolute;top:70px;left:0;right:0;text-align:center;color:#fff"><div style="display:flex;justify-content:center;margin-bottom:6px">${ic('lock', 's', 'opacity:.85')}</div><div class="num" style="font-size:84px;font-weight:300;line-height:1">10:42</div><div style="font-size:16px;margin-top:6px;opacity:.9">বুধবার, ৩ ডিসেম্বর</div></div>
+ <div style="position:absolute;top:262px;left:12px;right:12px;display:flex;flex-direction:column;gap:8px">
+  <div class="ntf"><div class="hd"><span class="ai">${mark(12)}</span><span>Lytro · মেঘ ফ্যাশন · এখন</span><span style="margin-left:auto">${ic('expand', 'xs', 'transform:rotate(180deg)')}</span></div>
+   <div style="display:flex;gap:10px"><div style="flex:1"><div class="ttl">নতুন অর্ডার · <span class="num">৳1,320</span></div><div class="bd">রুমানা আক্তার · চিকনকারি কুর্তি (M) × <span class="num">1</span> · মিরপুর, ঢাকা</div></div></div>
+   <div style="margin-top:10px;height:150px;border-radius:16px;background:url('sample-photos/builder/fashion-5.jpg') center/cover"></div>
+   <div class="acts"><span>${''}কল করুন</span><span>খুলুন</span></div></div>
+  <div class="ntf" style="padding:12px 16px"><div class="hd"><span class="ai">${mark(12)}</span><span>Lytro · <span class="num">5</span> মিনিট আগে</span></div><div style="font-size:14px;margin-top:4px"><b style="font-weight:600">পেমেন্ট এসেছে</b> · bKash <span class="num">৳500</span>, অর্ডার <span class="num">#261203-0003</span></div></div>
+ </div>
+ <div style="position:absolute;bottom:44px;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 36px;color:#fff">
+  <span class="ibtn" style="background:rgba(255,255,255,.14);color:#fff">${ic('call')}</span>
+  <svg viewBox="0 0 24 24" width="40" height="40" style="fill:none;stroke:#fff;stroke-width:1.3;opacity:.8"><circle cx="12" cy="12" r="10"/><path d="M8 13c0-2.5 2-4 4-4s4 1.5 4 4M10 16c0-1.5.8-2.5 2-2.5s2 1 2 2.5"/></svg>
+  <span class="ibtn" style="background:rgba(255,255,255,.14);color:#fff">${ic('camera')}</span></div>${gbar(true)}`;
+}
+
+// ================= DIRECTION B: bold branded =================
+const hdr = (h, inner) => `<div style="position:absolute;top:0;left:0;right:0;height:${h}px;background:linear-gradient(155deg,#0a5953 0%,#0e7d74 45%,#17a89e 100%);color:#fff;overflow:hidden">
+ <svg viewBox="0 0 360 ${h}" style="position:absolute;inset:0;opacity:.12" preserveAspectRatio="none"><circle cx="330" cy="30" r="120" fill="#fff"/><circle cx="20" cy="${h}" r="90" fill="#f2a516"/></svg>${inner}</div>`;
+
+function B01() {
+  const qa = (icn, l, bg, fg) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:72px"><div style="width:52px;height:52px;border-radius:18px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center">${ic(icn)}</div><span style="font-size:12.5px;font-weight:600;text-align:center;line-height:1.3">${l}</span></div>`;
+  const task = (n, l, bg, fg, icn) => `<div style="flex:none;width:118px;border-radius:18px;background:${bg};color:${fg};padding:12px"><div style="display:flex;justify-content:space-between;align-items:center">${ic(icn, 's')}<span class="num" style="font-size:26px;font-weight:700;line-height:1">${n}</span></div><div style="font-size:13.5px;font-weight:600;margin-top:10px;line-height:1.3">${l}</div></div>`;
+  return `${hdr(300, `
+  <div style="position:absolute;top:40px;left:16px;right:4px;display:flex;align-items:center;gap:10px">
+   <div style="width:40px;height:40px;border-radius:50%;background:#fff;color:#0e6b66;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700">ম</div>
+   <div style="flex:1"><div style="font-size:17px;font-weight:700">মেঘ ফ্যাশন</div><div style="font-size:12.5px;opacity:.9;display:flex;align-items:center;gap:5px"><i style="width:7px;height:7px;border-radius:50%;background:#7ef0c0"></i>শপ চালু আছে</div></div>
+   <span class="ibtn" style="color:#fff">${ic('search')}</span><span class="ibtn" style="color:#fff">${ic('chat')}<i class="dot" style="box-shadow:0 0 0 2px #0e7d74"></i></span><span class="ibtn" style="color:#fff">${ic('bell')}<span class="bdg" style="background:#f2a516;color:#10201f">3</span></span></div>
+  <div style="position:absolute;top:104px;left:20px;right:20px">
+   <div style="font-size:14px;opacity:.9">আজকের বিক্রি</div>
+   <div class="num" style="font-size:42px;font-weight:700;line-height:1.1">৳8,450</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px;font-size:13px"><span class="num">7</span>টি অর্ডার</span><span style="background:rgba(126,240,192,.22);border-radius:14px;padding:3px 10px;font-size:13px;display:flex;gap:4px;align-items:center">${ic('up', 'xs')}<span class="num">12%</span></span><span style="margin-left:auto;background:#fff;color:#0a5953;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600">ব্যালেন্স <span class="num">৳1,240</span></span></div>
+  </div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:214px">
+  <div class="card" style="margin:0 16px;padding:14px 8px;display:flex;justify-content:space-around">
+   ${qa('add', 'নতুন অর্ডার', '#ffefcc', '#5a3c00')}${qa('camera', 'প্রোডাক্ট যোগ', '#d3f2ee', '#043b36')}${qa('share', 'শপ শেয়ার', '#dde8ff', '#0b3a7a')}${qa('truck', 'কুরিয়ার', '#efe3ff', '#3a1f66')}
+  </div>
+  <div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516">
+   ${img('fashion-5.jpg', 54, 54, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#8a5d00">নতুন অর্ডার এসেছে!</div><div style="font-size:15.5px;font-weight:700">রুমানা আক্তার</div><div style="font-size:12.5px" class="muted"><span class="num" style="font-weight:700;color:var(--on-surface)">৳1,320</span> · চিকনকারি কুর্তি · এইমাত্র</div></div>
+   <span class="btn sm am">কনফার্ম</span></div>
+  <div class="sec"><h3 style="font-weight:700">আজকের কাজ</h3><span class="tbtn">সব</span></div>
+  <div style="display:flex;gap:10px;padding:0 16px;overflow:hidden">
+   ${task(2, 'কনফার্ম বাকি', '#ffefcc', '#4a3200', 'check')}${task(3, 'শিপ করতে হবে', '#d3f2ee', '#043b36', 'truck')}${task(4, 'পেমেন্ট ভেরিফাই', '#dde8ff', '#0b3a7a', 'pay')}
+  </div>
+  <div class="card" style="margin:14px 16px;padding:14px;display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#ffffff 55%,#e8f1ff 100%)">
+   <div style="width:44px;height:44px;border-radius:14px;background:#e8f1ff;display:flex;align-items:center;justify-content:center">${fb(26)}</div>
+   <div style="flex:1"><div style="font-size:15px;font-weight:700">Facebook কানেক্ট করুন</div><div style="font-size:12.5px" class="muted">এক ট্যাপে পিক্সেল, সার্ভার ইভেন্ট আর ক্যাটালগ</div></div>${ic('chev', '', 'color:var(--on-surface-var)')}</div>
+ </div>${nav(0, { 1: '<span class="bdg" style="background:#f2a516;color:#10201f">2</span>', 4: '<i class="ndot"></i>' })}${gbar()}`;
+}
+
+function B02() {
+  const card = (o, swiped) => {
+    const inner = `<div class="card" style="padding:12px;display:flex;gap:12px;${swiped ? 'transform:translateX(104px);' : ''}">${img(o.ph, 64, 64, 14)}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><span style="font-size:15.5px;font-weight:700">${o.n}</span><span class="num" style="font-size:15.5px;font-weight:700">৳${o.amt}</span></div><div class="s muted" style="font-size:13px">${o.item} · <span class="num">${o.t === '2 মিনিট' ? '2 মিনিট আগে' : o.t}</span></div><div style="display:flex;gap:8px;margin-top:8px"><span class="btn sm t" style="height:32px;padding:0 12px">${ic('call', 'xs')}কল</span><span class="btn sm" style="height:32px;padding:0 14px;background:#0e7d74;color:#fff">${ic('check', 'xs')}কনফার্ম</span></div></div></div>`;
+    return swiped ? `<div style="position:relative;margin:0 16px 10px"><div style="position:absolute;inset:0;border-radius:20px;background:#0e7d74;color:#fff;display:flex;align-items:center;gap:8px;padding:0 22px;font-weight:700">${ic('check')}কনফার্ম</div>${inner}</div>` : `<div style="margin:0 16px 10px">${inner}</div>`;
+  };
+  return `${hdr(168, `
+  <div style="position:absolute;top:36px;left:4px;right:4px;display:flex;align-items:center"><div style="flex:1;font-size:22px;font-weight:700;padding-left:12px">অর্ডার</div><span class="ibtn" style="color:#fff">${ic('tune')}</span><span class="ibtn" style="color:#fff">${ic('more')}</span></div>
+  <div style="position:absolute;top:96px;left:16px;right:16px;height:48px;border-radius:24px;background:#fff;color:#384543;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:14.5px">${ic('search', 's')}নাম, ফোন বা অর্ডার নম্বর</div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:168px">
+  <div style="background:#fff;display:flex;gap:4px;padding:0 8px;box-shadow:0 1px 0 rgba(0,0,0,.06)">
+   ${[['কনফার্ম বাকি', 2, 1], ['শিপ বাকি', 3, 0], ['পথে', 5, 0], ['ডেলিভার্ড', '', 0]].map(([l, n, on]) => `<div style="padding:12px 10px 10px;font-size:14px;font-weight:${on ? 700 : 500};color:${on ? '#0e7d74' : '#384543'};border-bottom:3px solid ${on ? '#0e7d74' : 'transparent'};display:flex;gap:6px;align-items:center;white-space:nowrap">${l}${n ? `<span class="num" style="min-width:20px;height:20px;border-radius:10px;background:${on ? '#f2a516' : '#e6eceb'};color:#10201f;font-size:12px;line-height:20px;text-align:center;padding:0 5px">${n}</span>` : ''}</div>`).join('')}</div>
+  <div style="height:12px"></div>
+  ${card(ORD[0])}${card(ORD[1], true)}
+  <div style="margin:0 16px 10px"><div class="card" style="padding:12px;display:flex;gap:12px;opacity:.96">${img('fashion-7-tall.jpg', 64, 64, 14)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:15.5px;font-weight:700">ফারহান খান</span><span class="num" style="font-size:15.5px;font-weight:700">৳1,960</span></div><div class="s muted" style="font-size:13px">পাম প্রিন্ট শার্ট ×2 · <span class="num">25</span> মিনিট আগে</div><div style="margin-top:8px;font-size:12.5px;color:#14521a;display:flex;gap:4px;align-items:center">${ic('shield', 'xs')}ডেলিভারি রেকর্ড ভালো · <span class="num">9/9</span></div></div></div></div>
+ </div>
+ ${efab('নতুন অর্ডার', 114)}${nav(1, { 1: '<span class="bdg" style="background:#f2a516;color:#10201f">2</span>' })}${gbar()}`;
+}
+
+function B03() {
+  return `${hdr(232, `
+  <div style="position:absolute;top:36px;left:4px;right:4px;display:flex;align-items:center"><span class="ibtn" style="color:#fff">${ic('back')}</span><div style="flex:1;font-size:16px;font-weight:600">অর্ডার <span class="num">#261203-0007</span></div><span class="ibtn" style="color:#fff">${ic('print')}</span><span class="ibtn" style="color:#fff">${ic('more')}</span></div>
+  <div style="position:absolute;top:96px;left:20px;right:20px"><div style="font-size:13.5px;opacity:.9">কাস্টমার দেবেন · ক্যাশ অন ডেলিভারি</div><div class="num" style="font-size:40px;font-weight:700;line-height:1.15">৳1,970</div>
+   <div style="display:flex;gap:8px;margin-top:6px"><span style="background:#f2a516;color:#10201f;border-radius:14px;padding:3px 12px;font-size:13px;font-weight:700">কনফার্ম বাকি</span><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px;font-size:13px">আজ <span class="num">10:40</span></span></div></div>`)}
+ ${sbar(true)}
+ <div class="scroll" style="top:200px">
+  <div class="card" style="margin:0 16px 12px;padding:14px">
+   <div style="display:flex;align-items:center;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:#d3f2ee;color:#043b36;display:flex;align-items:center;justify-content:center;font-weight:700">রু</div><div style="flex:1"><div style="font-size:16px;font-weight:700">রুমানা আক্তার</div><div class="num" style="font-size:14px">01711234567</div></div>
+    <span class="ibtn" style="background:#0e7d74;color:#fff;width:42px;height:42px">${ic('call', 's')}</span><span class="ibtn" style="background:#dcf7e6;width:42px;height:42px;margin-left:6px">${wa(20)}</span></div>
+   <div style="display:flex;gap:8px;margin-top:10px;font-size:14px">${ic('pin', 's', 'color:#384543')}বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা</div>
+   <div style="margin-top:12px;border-radius:14px;background:#eef8f1;padding:10px 12px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13.5px;font-weight:700;color:#14521a;display:flex;gap:6px;align-items:center">${ic('shield', 's')}ডেলিভারি রেকর্ড ভালো</span><span class="num" style="font-size:13px;color:#14521a;font-weight:600">11/12</span></div>
+    <div style="height:6px;border-radius:3px;background:#cfe8d6;margin-top:8px"><div style="width:92%;height:6px;border-radius:3px;background:#2e8b57"></div></div>
+    <div style="font-size:12px;margin-top:6px;color:#2b4a33">আগের <span class="num">12</span>টা অর্ডারের <span class="num">11</span>টা ডেলিভার্ড · এইমাত্র চেক করা</div></div>
+  </div>
+  <div class="card" style="margin:0 16px 12px;padding:14px">
+   <div style="font-size:14.5px;font-weight:700;margin-bottom:10px">প্রোডাক্ট</div>
+   <div style="display:flex;gap:12px;margin-bottom:12px">${img('fashion-5.jpg', 72, 72, 16)}<div style="flex:1"><div style="font-size:15px;font-weight:700">চিকনকারি কুর্তি</div><div class="s muted" style="font-size:13px">সাইজ M · ডিজাইন সাদা · × <span class="num">1</span></div><div class="num" style="font-weight:700;margin-top:4px">৳1,250</div></div></div>
+   <div style="display:flex;gap:12px">${img('fashion-1.jpg', 72, 72, 16)}<div style="flex:1"><div style="font-size:15px;font-weight:700">পোলো শার্ট</div><div class="s muted" style="font-size:13px">সাইজ L · লাল · × <span class="num">1</span></div><div class="num" style="font-weight:700;margin-top:4px">৳650</div><div style="margin-top:4px;font-size:12px;color:#5a3c00;background:#ffefcc;border-radius:8px;padding:3px 8px;display:inline-block">স্টকে নেই · শিপের আগে যোগ করুন</div></div></div>
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:#fff;box-shadow:0 -6px 18px rgba(16,32,31,.08);display:flex;gap:10px;z-index:30">
+  <span class="btn" style="flex:1;border:1.5px solid #0e7d74;color:#0e7d74">কনফার্ম</span><span class="btn am" style="flex:1.7">${ic('truck', 's')}কনফার্ম ও বুক</span></div>${gbar()}`;
+}
+
+function B04() {
+  const p = (f, n, price, on) => `<div style="position:relative;border-radius:18px;background:#fff;padding:6px;${on ? 'box-shadow:0 0 0 2.5px #0e7d74;' : 'box-shadow:0 1px 3px rgba(0,0,0,.08);'}">${img(f, 146, 120, 14)}<div style="font-size:13.5px;font-weight:700;margin:6px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</div><div class="num" style="font-size:13.5px;margin:0 4px 4px">৳${price}</div>${on ? `<span style="position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;background:#0e7d74;color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 'xs')}</span>` : ''}</div>`;
+  return `<div style="position:absolute;inset:0;background:#0a5953"></div>${sbar(true)}
+ <div class="sheet" style="top:52px;background:var(--surface);border-radius:28px 28px 0 0">
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding-bottom:10px;display:flow-root">
+   <div class="handle"></div>
+   <div style="display:flex;align-items:center;padding:0 8px 6px 20px"><div style="flex:1;font-size:20px;font-weight:700">নতুন অর্ডার</div><span class="ibtn">${ic('close')}</span></div>
+   <div style="display:flex;align-items:center;gap:8px;padding:0 20px;font-size:13px;font-weight:600">
+    <span style="display:flex;gap:6px;align-items:center;color:#0e7d74"><i style="width:22px;height:22px;border-radius:50%;background:#0e7d74;color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 'xs')}</i>কাস্টমার</span><i style="flex:1;height:2px;background:#0e7d74"></i>
+    <span style="display:flex;gap:6px;align-items:center;color:#10201f"><i style="width:22px;height:22px;border-radius:50%;background:#f2a516;color:#10201f;font:700 12px/22px Roboto;text-align:center;font-style:normal">2</i>প্রোডাক্ট</span><i style="flex:1;height:2px;background:#d7dfde"></i>
+    <span style="display:flex;gap:6px;align-items:center;color:#667573"><i style="width:22px;height:22px;border-radius:50%;background:#e6eceb;font:700 12px/22px Roboto;text-align:center;font-style:normal">3</i>রিভিউ</span></div>
+   <div style="margin:12px 16px 0;height:44px;border-radius:22px;background:#eef3f2;display:flex;align-items:center;gap:8px;padding:0 14px;color:#384543;font-size:14px">${ic('search', 's')}প্রোডাক্ট খুঁজুন</div>
+   <div class="chips" style="margin-top:10px"><span class="chip on" style="background:#d3f2ee">সব</span><span class="chip">কুর্তি</span><span class="chip">শাড়ি</span><span class="chip">পাঞ্জাবি</span><span class="chip">শার্ট</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px">
+   ${p('fashion-5.jpg', 'চিকনকারি কুর্তি', '1,250', true)}${p('fashion-6.jpg', 'শাড়ি', '2,450')}${p('fashion-4.jpg', 'পাঞ্জাবি', '1,850')}${p('fashion-7.jpg', 'পাম প্রিন্ট শার্ট', '980')}
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;padding:10px 16px 28px;box-shadow:0 -6px 18px rgba(0,0,0,.08);z-index:70">
+  <div style="font-size:13px;margin-bottom:6px" class="muted">চিকনকারি কুর্তি · সাইজ: <b style="color:#10201f">M</b> · <span class="num">1</span>টি</div>
+  <div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:12.5px" class="muted">ডেলিভারিসহ মোট</div><div class="num" style="font-size:22px;font-weight:700">৳1,320</div></div><span class="btn am" style="padding:0 26px">পরের ধাপ</span></div></div>${gbar()}`;
+}
+
+function B05() {
+  const key = k => `<div style="height:46px;display:flex;align-items:center;justify-content:center;font:500 22px Roboto;color:#10201f">${k}</div>`;
+  return `<div style="position:absolute;inset:0;background:#fff"></div>${sbar()}<div class="scroll" style="background:#fff">
+  <div class="tab" style="padding-left:4px"><span class="ibtn" style="color:#10201f">${ic('close')}</span><div class="t" style="font-size:19px;font-weight:700">নতুন প্রোডাক্ট</div><span class="tbtn" style="color:#0e7d74">খসড়া</span></div>
+  <div style="display:flex;gap:10px;padding:4px 16px 0">
+   ${[['fashion-1.jpg', 'লাল'], ['fashion-2.jpg', 'মিক্সড']].map(([f, l], i) => `<div style="display:flex;flex-direction:column;gap:5px">${img(f, 112, 112, 16)}<span style="font-size:12px;font-weight:700;text-align:center;color:#043b36;background:#d3f2ee;border-radius:10px;padding:1px 0">ডিজাইন <span class="num">${i + 1}</span> · ${l}</span></div>`).join('')}
+   <div style="width:88px;height:112px;border-radius:16px;background:#eef3f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#0e7d74;font-size:12px;font-weight:700">${ic('camera')}আরও ছবি</div></div>
+  <div style="margin:14px 16px 0;padding:12px 14px;border-radius:16px;background:#f6f9f8;display:flex;gap:10px;align-items:center">${ic('spark', 's', 'color:#8a5d00')}<div style="flex:1;font-size:13px"><b style="font-weight:700">Facebook পেজ থেকে ইমপোর্ট</b> · পোস্ট থেকে নিজে প্রোডাক্ট বানাবে</div><span style="font-size:11.5px;font-weight:700;background:#ffefcc;color:#5a3c00;border-radius:8px;padding:2px 8px">শিগগিরই</span></div>
+  <div style="text-align:center;margin-top:16px"><div style="font-size:13px" class="muted">দাম</div><div class="num" style="font-size:44px;font-weight:700;color:#10201f;line-height:1.15">৳650<span style="display:inline-block;width:2px;height:38px;background:#0e7d74;vertical-align:-5px;margin-left:3px"></span></div></div>
+  <div class="chips" style="justify-content:center;margin-top:8px"><span class="chip on" style="background:#d3f2ee">S</span><span class="chip on" style="background:#d3f2ee">M</span><span class="chip on" style="background:#d3f2ee">L</span><span class="chip">XL</span><span class="chip">ফ্রি সাইজ</span></div>
+  <div style="margin:12px 16px 0;padding:10px 14px;border-radius:14px;border:1px solid #c5d0ce;display:flex;align-items:center"><div style="flex:1"><div style="font-size:14px;font-weight:700">আরও সেটিংস</div><div style="font-size:12.5px" class="muted">নাম, স্টক, ক্যাটাগরি · স্টক না দিলে গোনা হবে না</div></div>${ic('expand', 's')}</div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;background:#eef3f2;padding:6px 8px 26px;z-index:30">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 0">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map(key).join('')}</div>
+  <div style="padding:6px 8px 0"><span class="btn am" style="width:100%">প্রোডাক্ট সেভ করুন</span></div></div>${gbar()}`;
+}
+
+function B06() {
+  const tile = (icn, l, on) => `<div style="flex:1;height:56px;border-radius:28px;background:${on ? '#a6f2e6' : 'rgba(255,255,255,.12)'};color:${on ? '#00201d' : '#e6eceb'};display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;font-weight:600">${ic(icn, 's')}${l}</div>`;
+  return `<div style="position:absolute;inset:0;background:#141a19"></div>${sbar(true)}
+ <div style="position:absolute;top:40px;left:16px;right:16px;color:#e6eceb">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="num" style="font-size:40px;font-weight:300">10:42</span><span style="font-size:14px;opacity:.85">বুধ, ৩ ডিসেম্বর</span></div>
+  <div style="display:flex;gap:8px;margin-top:12px">${tile('wifi', 'Wi-Fi', true)}${tile('signal', 'মোবাইল ডেটা', true)}</div>
+  <div style="display:flex;gap:8px;margin-top:8px">${tile('bell', 'বিরক্ত করবেন না', false)}${tile('flash', 'টর্চ', false)}</div></div>
+ <div style="position:absolute;top:252px;left:12px;right:12px;display:flex;flex-direction:column;gap:3px">
+  <div class="ntf" style="border-radius:24px 24px 6px 6px"><div class="hd"><span class="ai">${mark(12)}</span><span>Lytro · মেঘ ফ্যাশন · এখন</span></div>
+   <div class="ttl">নতুন অর্ডার · <span class="num">৳1,320</span></div><div class="bd">রুমানা আক্তার · চিকনকারি কুর্তি (M) · মিরপুর, ঢাকা</div>
+   <div style="margin-top:10px;height:140px;border-radius:16px;background:url('sample-photos/builder/fashion-5.jpg') center/cover"></div>
+   <div class="acts"><span>কল করুন</span><span>খুলুন</span></div></div>
+  <div class="ntf" style="border-radius:6px"><div class="hd"><span class="ai" style="background:#f2a516">${ic('chat', 'xs', 'fill:#10201f;width:12px;height:12px')}</span><span>Lytro সাপোর্ট · <span class="num">1</span> মিনিট আগে</span></div>
+   <div style="display:flex;gap:10px;margin-top:8px;align-items:flex-start"><div style="width:32px;height:32px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(16)}</div><div><div style="font-size:13.5px;font-weight:600">লিট্রো টিম</div><div style="font-size:13.5px">আপনার কুরিয়ার কানেক্ট হয়ে গেছে। এখন এক ট্যাপে বুক করতে পারবেন।</div></div></div>
+   <div class="acts"><span>উত্তর দিন</span></div></div>
+  <div class="ntf" style="border-radius:6px 6px 24px 24px;padding:12px 16px"><div class="hd"><span class="ai">${mark(12)}</span><span>Lytro · <span class="num">5</span> মিনিট আগে</span></div><div style="font-size:14px;margin-top:4px"><b style="font-weight:600">পেমেন্ট এসেছে</b> · bKash <span class="num">৳500</span></div></div>
+ </div>${gbar(true)}`;
+}
+
+// ================= STYLE BOARD =================
+function S01() {
+  const shape = (r, l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:${r};background:#0e6b66;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.18)">${mark(40)}</div><span style="font-size:12px" class="muted">${l}</span></div>`;
+  return `${sbar()}<div class="scroll" style="background:#f4fbf9;padding:20px">
+  <div style="font-size:20px;font-weight:700">অ্যাপ আইকন</div><div class="muted" style="font-size:13px;margin-bottom:16px">Adaptive icon: টিল ব্যাকগ্রাউন্ড, সাদা লিট্রো মার্ক। প্রতিটা ফোনের শেপে কাটা হয়।</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${shape('50%', 'বৃত্ত')}${shape('22px', 'রাউন্ডেড')}${shape('30% 30% 30% 30% / 34% 34% 34% 34%', 'স্কুইর্কল')}</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px">
+   <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:50%;background:#d3e8e4;display:flex;align-items:center;justify-content:center">${mark(40, '#1d4b47')}</div><span style="font-size:12px" class="muted">থিমড (Android 13+)</span></div>
+   <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:50%;background:#2a3a38;display:flex;align-items:center;justify-content:center">${mark(40, '#a6f2e6')}</div><span style="font-size:12px" class="muted">থিমড, ডার্ক</span></div>
+   <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:50%;background:#fff;border:1px solid #dce4e1;display:flex;align-items:center;justify-content:center">${mark(28, '#0e6b66', 9)}</div><span style="font-size:12px" class="muted">নোটিফিকেশন আইকন</span></div></div>
+  <div style="margin-top:26px;font-size:16px;font-weight:700">হোম স্ক্রিনে</div>
+  <div style="margin-top:10px;border-radius:24px;padding:18px 12px;background:linear-gradient(160deg,#cfe9e4,#5aa59c);display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px">
+   ${[['#0e6b66', mark(26), 'Lytro'], ['#25D366', wa(26, '#fff'), 'WhatsApp'], ['#fff', ms(28), 'Messenger'], ['#0866FF', `<svg viewBox="0 0 24 24" width="26" height="26" style="fill:#fff"><path d="${BRAND.fb}"/></svg>`, 'Facebook']].map(([bg, g, l]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:54px;height:54px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.15)">${g}</div><span style="font:500 12px Roboto;color:#10201f">${l}</span></div>`).join('')}
+  </div>
+  <div class="muted" style="font-size:12.5px;margin-top:14px">অ্যাপের নাম সব জায়গায় "Lytro" (SA-27)। ভেতরের বাংলা লেখায় ব্র্যান্ড "লিট্রো"।</div>
+ </div>${gbar()}`;
+}
+
+function S02() {
+  return `<div style="position:absolute;inset:0;background:#0e6b66"></div>${sbar(true)}
+ <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center">${mark(72)}</div>
+ <div style="position:absolute;bottom:64px;left:0;right:0;text-align:center;color:#fff"><div style="font-size:22px;font-weight:700;letter-spacing:.5px">লিট্রো</div><div style="font-size:13px;opacity:.85;margin-top:2px">আপনার শপ, আপনার হাতে</div></div>${gbar(true)}`;
+}
+
+function S03() {
+  return `<div class="wall2"></div>${sbar()}
+ <div style="position:absolute;top:56px;left:16px;right:16px;color:#10201f"><div class="num" style="font-size:46px;font-weight:300">10:42</div><div style="font-size:14px">বুধবার, ৩ ডিসেম্বর</div></div>
+ <div style="position:absolute;top:170px;left:14px;right:14px;border-radius:28px;background:rgba(255,255,255,.94);padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.12)">
+  <div style="display:flex;align-items:center;gap:8px"><div style="width:26px;height:26px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(14)}</div><b style="font-size:14px">মেঘ ফ্যাশন</b><span class="muted" style="margin-left:auto;font-size:12px">এইমাত্র আপডেট</span></div>
+  <div style="display:flex;gap:10px;margin-top:12px">
+   <div style="flex:1.2;border-radius:18px;background:#d3f2ee;padding:10px 12px"><div style="font-size:12.5px;color:#043b36">আজকের অর্ডার</div><div class="num" style="font-size:34px;font-weight:700;color:#043b36;line-height:1.1">7</div></div>
+   <div style="flex:1;border-radius:18px;background:#ffefcc;padding:10px 12px"><div style="font-size:12.5px;color:#4a3200">কনফার্ম বাকি</div><div class="num" style="font-size:26px;font-weight:700;color:#4a3200">2</div></div>
+   <div style="flex:1;border-radius:18px;background:#dde8ff;padding:10px 12px"><div style="font-size:12.5px;color:#0b3a7a">শিপ বাকি</div><div class="num" style="font-size:26px;font-weight:700;color:#0b3a7a">3</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><span class="btn sm" style="flex:1;background:#0e6b66;color:#fff">${ic('add', 'xs')}নতুন অর্ডার</span><span class="btn sm" style="flex:1;background:#eef3f2;color:#10201f">${ic('camera', 'xs')}প্রোডাক্ট</span></div></div>
+ <div style="position:absolute;top:396px;left:14px;width:160px;border-radius:24px;background:#0e6b66;color:#fff;padding:14px">
+  <div style="font-size:12.5px;opacity:.9">আজকের বিক্রি</div><div class="num" style="font-size:26px;font-weight:700">৳8,450</div><div style="font-size:12px;opacity:.85">ছোট উইজেট (2×1)</div></div>
+ <div style="position:absolute;bottom:40px;left:20px;right:20px;display:flex;justify-content:space-between">
+  ${[['#0e6b66', mark(26)], ['#25D366', wa(26, '#fff')], ['#fff', ms(28)], ['#0866FF', `<svg viewBox="0 0 24 24" width="26" height="26" style="fill:#fff"><path d="${BRAND.fb}"/></svg>`]].map(([bg, g]) => `<div style="width:56px;height:56px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${g}</div>`).join('')}</div>${gbar()}`;
+}
+
+function S04() {
+  const it = (icn, l) => `<div style="display:flex;align-items:center;gap:14px;padding:12px 16px;font-size:15px;font-weight:500">${ic(icn, 's', 'color:#0e6b66')}${l}</div>`;
+  return `<div class="wall2"></div>${sbar()}
+ <div style="position:absolute;inset:0;background:rgba(16,32,31,.25)"></div>
+ <div style="position:absolute;top:300px;left:40px;width:240px;border-radius:24px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:6px 0">
+  ${it('add', 'নতুন অর্ডার')}${it('camera', 'প্রোডাক্ট যোগ')}${it('search', 'অর্ডার খুঁজুন')}${it('link', 'শপের লিংক শেয়ার')}
+  <div style="display:flex;gap:4px;padding:6px 12px 4px;border-top:1px solid #e6eceb;margin-top:4px"><span class="ibtn" style="width:40px;height:40px">${ic('info', 's')}</span><span class="ibtn" style="width:40px;height:40px">${ic('apps', 's')}</span></div></div>
+ <div style="position:absolute;top:572px;left:52px;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:60px;height:60px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(255,255,255,.7)">${mark(30)}</div><span style="font:500 12px Roboto">Lytro</span></div>
+ <div style="position:absolute;top:120px;left:20px;right:20px;color:#10201f"><div style="font-size:18px;font-weight:700">আইকনে লং-প্রেস</div><div style="font-size:13.5px">সবচেয়ে বেশি দরকারি কাজগুলো অ্যাপ না খুলেই। যেকোনোটা টেনে হোম স্ক্রিনে রাখা যায়।</div></div>${gbar()}`;
+}
+
+function S05() {
+  const tgt = (bg, g, l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:66px"><div style="width:52px;height:52px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center">${g}</div><span style="font-size:12px;text-align:center;line-height:1.25">${l}</span></div>`;
+  return `<div style="position:absolute;inset:0;background:#000"></div><div style="position:absolute;top:0;left:0;right:0;height:420px;background:url('sample-photos/builder/fashion-6-tall.jpg') center/cover;opacity:.85"></div>${sbar(true)}
+ <div class="scrim"></div>
+ <div class="sheet" style="height:520px;background:#f4fbf9;--outline:#6a7875">
+  <div class="handle"></div>
+  <div style="display:flex;gap:12px;align-items:center;padding:8px 20px 14px">${img('fashion-6.jpg', 52, 52, 12)}<div><div style="font-size:15px;font-weight:600"><span class="num">3</span>টি ছবি শেয়ার হচ্ছে</div><div class="muted" style="font-size:13px">গ্যালারি থেকে</div></div></div>
+  <div style="padding:0 20px 6px;font-size:13px;font-weight:600" class="muted">সরাসরি শেয়ার</div>
+  <div style="display:flex;gap:8px;padding:6px 14px 14px">
+   ${tgt('#0e6b66', mark(26), 'Lytro: নতুন প্রোডাক্ট')}${tgt('#0e6b66', mark(26), 'Lytro: চলতি প্রোডাক্টে যোগ')}${tgt('#dcf7e6', wa(26), 'রুমানা আক্তার')}${tgt('#fff', ms(28), 'মেঘ ফ্যাশন পেজ')}</div>
+  <div style="height:1px;background:#dce4e1;margin:0 16px"></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px;padding:16px 14px">
+   ${tgt('#0e6b66', mark(26), 'Lytro')}${tgt('#25D366', wa(26, '#fff'), 'WhatsApp')}${tgt('#fff', ms(28), 'Messenger')}${tgt('#0866FF', `<svg viewBox="0 0 24 24" width="26" height="26" style="fill:#fff"><path d="${BRAND.fb}"/></svg>`, 'Facebook')}
+  </div>
+  <div style="margin:0 16px;border-radius:16px;background:#d3f2ee;color:#043b36;padding:10px 14px;font-size:13px">"Lytro: নতুন প্রোডাক্ট" দিলে ছবিগুলো নিয়ে সরাসরি প্রোডাক্ট যোগের স্ক্রিন খোলে। প্রতিটা ছবি একটা ডিজাইন।</div>
+ </div>${gbar()}`;
+}
+
+// ---------- registry ----------
+const SCREENS = [
+  ['A-01', 'a', 'Home', A01, 'A · Home: আজকের কাজ, আজকের হিসাব, নতুন অর্ডার ব্যানার, এক্সটেন্ডেড FAB'],
+  ['A-02', 'a', 'Orders', A02, 'A · অর্ডার: ফিল্টার চিপ, পুল-টু-রিফ্রেশ, ডানে সোয়াইপ = কনফার্ম, বামে = কল, আনডু স্ন্যাকবার'],
+  ['A-03', 'a', 'Order detail', A03, 'A · অর্ডারের পাতা: কাস্টমার, ডেলিভারি রেকর্ড ট্যাপে, প্রোডাক্টের ছবি, COD, নিচে অ্যাকশন বার'],
+  ['A-04', 'a', 'New order sheet', A04, 'A · নতুন অর্ডার: মোডাল বটম শিট, এক বক্সে ঠিকানা, ফোন একসাথে'],
+  ['A-05', 'a', 'Add product (camera)', A05, 'A · প্রোডাক্ট যোগ: ক্যামেরা আগে, প্রতিটা ছবি ডিজাইন, শুধু দাম লাগবে'],
+  ['A-06', 'a', 'Notification (lock screen)', A06, 'A · লক স্ক্রিনে নতুন অর্ডারের নোটিফিকেশন: ছবি, কল করুন / খুলুন'],
+  ['B-01', 'b', 'Home', B01, 'B · Home: ব্র্যান্ড হেডারে আজকের বিক্রি, কুইক অ্যাকশন, কাজের টাইল, Facebook কানেক্ট'],
+  ['B-02', 'b', 'Orders', B02, 'B · অর্ডার: হেডারে সার্চ, ট্যাব + কাউন্ট, কার্ডে কল/কনফার্ম, সোয়াইপ, অ্যাম্বার FAB'],
+  ['B-03', 'b', 'Order detail', B03, 'B · অর্ডারের পাতা: বড় অঙ্কে COD, ডেলিভারি রেকর্ডের ফল, কনফার্ম ও বুক'],
+  ['B-04', 'b', 'New order: product step', B04, 'B · নতুন অর্ডার: ৩ ধাপ, প্রোডাক্ট পিকার গ্রিড, নিচে মোট'],
+  ['B-05', 'b', 'Add product (price pad)', B05, 'B · প্রোডাক্ট যোগ: ছবিগুলো ডিজাইন, বড় দাম + নম্বর প্যাড, সাইজ চিপ'],
+  ['B-06', 'b', 'Notification shade', B06, 'B · নোটিফিকেশন শেড: নতুন অর্ডার (ছবিসহ), লিট্রো সাপোর্ট চ্যাট, পেমেন্ট'],
+  ['S-01', 'a', 'App icon', S01, 'S · অ্যাপ আইকন: adaptive, থিমড, নোটিফিকেশন আইকন'],
+  ['S-02', 'a', 'Splash', S02, 'S · স্প্ল্যাশ (Android 12+)'],
+  ['S-03', 'a', 'Widgets', S03, 'S · হোম স্ক্রিন উইজেট: আজকের অর্ডার, কনফার্ম/শিপ বাকি'],
+  ['S-04', 'a', 'Shortcuts', S04, 'S · আইকনে লং-প্রেস শর্টকাট'],
+  ['S-05', 'a', 'Share to Lytro', S05, 'S · গ্যালারি থেকে "Share to Lytro"']
+];
+const sel = document.getElementById('selScreen');
+sel.innerHTML = '<option value="all">All (17)</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
+function draw() {
+  const v = sel.value;
+  const list = v === 'all' ? SCREENS : SCREENS.filter(s => s[0] === v);
+  document.getElementById('stage').innerHTML = list.map(([id, d, t, fn, cap]) => `<div class="cell"><div class="device" data-id="${id}"><div class="phone dir-${d}">${fn()}</div></div><div class="cap"><b>${id}</b> · ${cap}</div></div>`).join('');
+}
+sel.onchange = draw;
+const hash = location.hash.slice(1);
+if (hash && SCREENS.some(s => s[0] === hash)) sel.value = hash;
+draw();
+</script>
+</body>
+</html>
