@@ -98,6 +98,7 @@ export function MetaAppSettings(): React.JSX.Element {
             </div>
             <label className={LINE}>
               <b className="text-[14px]">{t('metaApp.showTo')}</b>
+              <span className="text-[13px] text-fg-muted">{t('metaApp.showToHint')}</span>
               <select
                 className={INPUT.replace('font-mono ', '')}
                 value={visibility}
@@ -111,10 +112,10 @@ export function MetaAppSettings(): React.JSX.Element {
                 <option value="listed">{t('metaApp.listed')}</option>
                 <option value="all">{t('metaApp.all')}</option>
               </select>
-              <span className="text-[13px] text-fg-muted">{t('metaApp.showToHint')}</span>
             </label>
             <div className={LINE}>
               <b className="text-[14px]">{t('metaApp.shops')}</b>
+              <span className="text-[13px] text-fg-muted">{t('metaApp.shopsHint')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {shops.map((link) => (
                   <button
@@ -150,7 +151,6 @@ export function MetaAppSettings(): React.JSX.Element {
                   {t('metaApp.add')}
                 </Button>
               </form>
-              <span className="text-[13px] text-fg-muted">{t('metaApp.shopsHint')}</span>
             </div>
           </ConsoleCard>
           <ConsoleCard className="p-0!">
@@ -184,9 +184,11 @@ export function MetaAppSettings(): React.JSX.Element {
                 }}
               >
                 <b className="text-[14px]">{t(label)}</b>
+                <span className="text-[13px] text-fg-muted">{t(hint)}</span>
                 <div className="flex gap-2">
                   <input
                     className={INPUT}
+                    aria-label={t(label)}
                     value={current}
                     inputMode="numeric"
                     onChange={(event) => {
@@ -197,13 +199,12 @@ export function MetaAppSettings(): React.JSX.Element {
                     {t('metaApp.save')}
                   </Button>
                 </div>
-                <span className="text-[13px] text-fg-muted">{t(hint)}</span>
               </form>
             ))}
             <div className={LINE}>
               <b className="text-[14px]">{t('metaApp.secret')}</b>
-              <span className="font-mono text-[13px]">META_APP_SECRET · meta.env</span>
               <span className="text-[13px] text-fg-muted">{t('metaApp.secretHint')}</span>
+              <span className="font-mono text-[13px]">META_APP_SECRET · meta.env</span>
             </div>
             <div className={`${LINE} flex-row flex-wrap items-center`}>
               <Button
