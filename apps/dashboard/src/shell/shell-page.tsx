@@ -29,6 +29,11 @@ interface ShellPageProps {
    * a row for each, or one card for a page with several (বিজ্ঞাপন ও ফিড). Nothing shows while no part has a file.
    */
   tutorials?: TutorialScreen;
+  /**
+   * A card right under the title, above the tutorial videos and the section chips, where the drawing puts one: the sample
+   * products' note on Products (ONBOARDING-FLOW-DESIGN §7.2, the sketch's `oe-products`).
+   */
+  underTitle?: ReactNode;
   children: ReactNode;
 }
 
@@ -43,6 +48,7 @@ export function ShellPage({
   titleInHeader = false,
   tutorials,
   banner,
+  underTitle,
   children,
 }: ShellPageProps): React.JSX.Element {
   const { t } = useTranslation('shell');
@@ -65,6 +71,7 @@ export function ShellPage({
           {title ?? (screen?.title ? t(screen.title) : tenant.shopName)}
         </PageTitle>
       )}
+      {underTitle}
       {tutorials === TutorialScreen.AdsFeed ? <TutorialsCard screen={tutorials} /> : null}
       {tutorials && tutorials !== TutorialScreen.AdsFeed ? (
         <ScreenTutorials screen={tutorials} />

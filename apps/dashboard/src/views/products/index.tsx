@@ -5,6 +5,7 @@ import { Permission, TenantState, TutorialScreen } from '@lytronix/validators';
 import { useCategories, useProductList, useProductRoom } from '@/api/catalogue';
 import { BalanceNote } from '@/components/balance-note';
 import { ErrorBanner, LoadFailed } from '@/components/error-banner';
+import { SamplesCard } from '@/components/samples-card';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/classes';
@@ -157,7 +158,12 @@ export function ProductsView({
   }
 
   return (
-    <ShellPage actions={addProduct(true)} tutorials={TutorialScreen.Products}>
+    <ShellPage
+      actions={addProduct(true)}
+      tutorials={TutorialScreen.Products}
+      // ONBOARDING-FLOW-DESIGN §7.2 (`oe-products`): the samples are never in this list, and the card says so.
+      underTitle={<SamplesCard />}
+    >
       {mayManage && short ? (
         <BalanceNote id="product-balance" short={short} what={shell('bgWhatProduct')} />
       ) : null}

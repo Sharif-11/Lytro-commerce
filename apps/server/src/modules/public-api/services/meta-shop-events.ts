@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type MetaBrowserEventInput, QueueName } from '@lytronix/validators';
+import { isSampleId, type MetaBrowserEventInput, QueueName } from '@lytronix/validators';
 import { type HttpRequest, headerValue } from '../../../common/http';
 import { ClientIp } from '../../../common/client-ip';
 import { StorefrontShopper } from '../../../common/storefront-shopper';
@@ -57,8 +57,13 @@ export class MetaShopEvents {
     };
   }
 
-  /** MO-1: the server copy of a shopper's browser event, queued for a shop that sends server events; else nothing. */
+  /**
+   * MO-1: the server copy of a shopper's browser event, queued for a shop that sends server events; else nothing. An
+   * event naming a sample product (ONBOARDING-FLOW-DESIGN §7.2: a cart kept from the seller's preview) tells Meta
+   * nothing: the samples are never the shop's.
+   */
   async copy(tenantId: string, input: MetaBrowserEventInput, shopper: ShopperMatch): Promise<void> {
+    if (input.contents.some((item) => isSampleId(item.id))) return;
     const job: MetaShopJob = {
       kind: 'browser',
       tenantId,

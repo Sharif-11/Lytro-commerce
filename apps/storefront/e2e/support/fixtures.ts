@@ -93,6 +93,11 @@ export interface ShopFixture {
   draft?: PublicStorefrontDesign;
   /** OFFERS-PLAN: the shop's public offers (running or ended), each with the product IDs it holds. */
   offers?: (PublicOffer & { productIds: string[] })[];
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.2: the sample set the server says its seller's preview shows (null once removed); absent
+   * for a shop whose server knows no preview at all.
+   */
+  samples?: string | null;
 }
 
 /** An order as the mocked server was sent it. */

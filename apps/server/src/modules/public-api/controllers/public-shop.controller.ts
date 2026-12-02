@@ -18,6 +18,7 @@ import {
   type MetaBrowserEventInput,
   metaBrowserEventSchema,
   publicShopQuerySchema,
+  SAMPLE_PREVIEW_HEADER,
   visitBeaconSchema,
   type VisitBeaconInput,
 } from '@lytronix/validators';
@@ -27,7 +28,7 @@ import { VisitCounter, type VisitAnswer } from '../../visits/services/visit-coun
 import { liveBrandSchema } from '../../../common/dto/brand.dto';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 import { publicStorefrontSchema } from '../../../common/dto/storefront.dto';
-import type { HttpResponse } from '../../../common/http';
+import { headerValue, type HttpResponse } from '../../../common/http';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { PublicApiRoute, ServedWhilePaused } from '../../../common/decorators/public-api';
 import { contactHidden, storefrontPaused } from '../../fair-use/services/fair-use-rules';
@@ -208,7 +209,10 @@ export class PublicShopController {
   ): Promise<{ ok: true }> {
     const shop = request.apiShop;
     if (!shop) throw new Error('the public key guard names the shop');
-    // OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop that takes no order has no cart to tell of.
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview tells Meta nothing, whatever it holds (the storefront sends
+    // none from it; this holds whatever the caller). OPERATOR-CREATED-SHOPS-PLAN CS-10: a shop that takes no order has
+    // no cart to tell of.
+    if (headerValue(request.headers[SAMPLE_PREVIEW_HEADER]) !== undefined) return { ok: true };
     if (!(await this.createdShops.flags(shop.row.id)).ordersPaused) {
       await this.metaEvents.copy(shop.row.id, body, this.metaEvents.shopperOf(request));
     }

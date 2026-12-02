@@ -3,6 +3,8 @@ import { CreatedShopsService } from './services/created-shops.service';
 import { CREATED_SHOPS_STORE } from './tokens';
 import { DrizzleCreatedShopsStore } from '../../database/adapters/created-shops.adapter';
 import { TutorialsModule } from '../tutorials/tutorials.module';
+import { SamplesModule } from '../samples/samples.module';
+import { SamplesController } from './controllers/samples.controller';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditModule } from '../audit/audit.module';
@@ -166,6 +168,8 @@ import { NoticesModule } from '../notices/notices.module';
 // is Phase 2's actual plan/term/invoice logic module (PHASE-2-PLAN.md's architecture table), not an HTTP layer.
 @Module({
   imports: [
+    // ONBOARDING-FLOW-DESIGN §7.2: শপটা দেখুন's preview link, and removing the sample products.
+    SamplesModule,
     // D9-32: a shop's settings drop the pages Cloudflare keeps.
     EdgeCacheModule,
     NotificationsModule,
@@ -263,6 +267,7 @@ import { NoticesModule } from '../notices/notices.module';
     ShopSettingsController,
     BrandController,
     StorefrontDesignController,
+    SamplesController,
     ShopDomainController,
     ApiKeysController,
     AdTrackingController,

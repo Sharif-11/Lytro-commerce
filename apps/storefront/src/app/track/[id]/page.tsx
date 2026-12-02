@@ -4,7 +4,7 @@ import { withBusyMetadata, withBusyPage } from '@/components/busy-page';
 import { loadTrackFrame, TrackFrame, withShopPhone } from '@/components/order/track-frame';
 import { TrackingRefused, TrackingView } from '@/components/order/tracking-view';
 import { OfflinePage } from '@/components/pages';
-import { loadShopPageWhilePaused as loadShopPage, storefrontApi } from '@/lib/storefront';
+import { loadShopPageWhilePaused as loadShopPage, loadTracked } from '@/lib/storefront';
 
 // ORD-17, SFT-08: an order at a stable address for its tracking ID. Read fresh on every request and kept by no shared
 // cache; it never holds the customer's address or phone.
@@ -31,7 +31,8 @@ export default withBusyPage(async function TrackedOrderPage({ params }: Props) {
   if (page.state === 'missing') notFound();
   const trackingId = decodeURIComponent(id).toUpperCase();
   const [read, frame] = await Promise.all([
-    storefrontApi.track(page.shop, page.shopper, trackingId),
+    // ONBOARDING-FLOW-DESIGN §7.2: in a seller's preview, an order of samples alone (never saved) tracks as a real one.
+    loadTracked(page, trackingId),
     loadTrackFrame(page),
   ]);
   const framed = read.kind === 'found' ? withShopPhone(page, read.order.shopPhone) : page;

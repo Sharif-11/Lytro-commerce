@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { OpenedBeacon } from '@/components/opened-beacon';
+import { PreviewShown } from '@/components/preview-shown';
 import { ServiceWorker } from '@/components/service-worker';
 import { ShopPixel } from '@/components/shop-pixel';
 import { VisitorCookie } from '@/components/visitor-cookie';
@@ -28,8 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     // PYG-23: a paused storefront's page says noindex itself, with no index tag of the frame's beside it.
     ...(page.info.paused === true ? { robots: null } : {}),
-    // OPERATOR-CREATED-SHOPS-PLAN CS-9: a shop Lytro created stays out of search until its seller first signs in.
-    ...(page.info.paused !== true && page.info.hiddenFromSearch === true
+    // OPERATOR-CREATED-SHOPS-PLAN CS-9: a shop Lytro created stays out of search until its seller first signs in; and
+    // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview of their shop, with its samples, is never indexed.
+    ...(page.info.paused !== true &&
+    (page.info.hiddenFromSearch === true || page.shopper.preview !== undefined)
       ? { robots: { index: false, follow: false } }
       : {}),
     icons: {
@@ -61,7 +64,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {page?.state === 'open' ? <VisitorCookie /> : null}
         {pixelId ? <ShopPixel /> : null}
         {/* VISIT-COUNTER-PLAN VC-1: after the visitor's mark, so the first page is counted as theirs. */}
-        {page?.state === 'open' ? <VisitBeacon /> : null}
+        {/* ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview, samples and all, is never a visit. */}
+        {page?.state === 'open' && page.shopper.preview === undefined ? <VisitBeacon /> : null}
+        {/* §7.6: the dashboard's tour shows the seller's preview once it has drawn. */}
+        {page?.state === 'open' && page.shopper.preview !== undefined ? <PreviewShown /> : null}
         {page?.state === 'open' && page.info.countsOpens === true ? <OpenedBeacon /> : null}
       </body>
     </html>

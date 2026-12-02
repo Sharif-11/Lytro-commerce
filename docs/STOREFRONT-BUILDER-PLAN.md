@@ -448,7 +448,8 @@ page, the shop's icon). The server's merged as #388.
      editor from 1024 px (phone or desktop width, scaled to fit) and over the whole screen on a phone. **The owner's
      narrow exception to SEC-04 (2026-11-18, "Allow one narrow exception (Recommended)"):** Caddy lets only
      `app.<domain>` frame a shop's `/preview` (`frame-ancestors`, no `X-Frame-Options`), every other page of every host
-     still refuses framing, and the dashboard's policy frames nothing but `https://*.<domain>`. A shop on its own domain
+     still refuses framing (widened 2026-12-02 for the seller's own preview in the first-visit tour alone,
+     ONBOARDING-FLOW-DESIGN §7.6), and the dashboard's policy frames nothing but `https://*.<domain>`. A shop on its own domain
      previews at its Lytro address, which the storefront doesn't redirect for `/preview`. The link is asked for again
      before its 30 minutes end.
    - **Trying a theme never touches the draft:** the gallery shows it over the draft through the preview's

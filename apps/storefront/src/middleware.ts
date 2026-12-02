@@ -13,6 +13,7 @@ import { figuresLine, PageServer } from '@/lib/edge/page-server';
 import { connectPageCache, RedisPageStore } from '@/lib/edge/page-store';
 import { StorefrontEnvironment } from '@/lib/env';
 import { PREVIEW_PATH, STOREFRONT_PATH_HEADER, STOREFRONT_QUERY_HEADER } from '@/lib/request-path';
+import { PREVIEW_ANSWER_HEADERS, PREVIEW_COOKIE } from '@/lib/samples/preview-cookie';
 import { DIRECT, VISIT_PATH, type VisitBeaconBody } from '@/lib/visits/visit-beacon';
 
 // Puts each request's path and query where the pages can read them (lib/request-path.ts). A page every shopper of its
@@ -90,6 +91,13 @@ export async function middleware(request: NextRequest): Promise<Response> {
   const response = NextResponse.next({ request: { headers } });
   // STOREFRONT-BUILDER-PLAN SB-12: a draft's preview is for the one who opened the link, never kept by any cache.
   if (request.nextUrl.pathname === PREVIEW_PATH) response.headers.set('cache-control', 'no-store');
+  // ONBOARDING-FLOW-DESIGN §7.2: the seller's preview with its sample products -- drawn for them alone above (never the
+  // edge's render or the page cache's copy), kept by no browser, edge or service worker, and never indexed.
+  if (request.cookies.get(PREVIEW_COOKIE) !== undefined) {
+    for (const [name, value] of Object.entries(PREVIEW_ANSWER_HEADERS)) {
+      response.headers.set(name, value);
+    }
+  }
   return response;
 }
 

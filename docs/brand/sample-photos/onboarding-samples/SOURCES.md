@@ -1,6 +1,8 @@
 # Onboarding sample products: photo sources
 
-Borrowed from bonikai.shop for the sample-product preview sketch (the owner, 2026-11-30: "you can borrow photos from bonikai.shop different shops"). Chosen with no watermark, shop logo or shop name on the photo; product labels may show. Names and prices in the sketch are ours, not the source shop’s. Any photo can be swapped by replacing its file.
+Borrowed from bonikai.shop for the sample-product preview (the owner, 2026-11-30: "you can borrow photos from bonikai.shop different shops"). Chosen with no watermark, shop logo or shop name on the photo; product labels may show. Names, prices and descriptions are ours, not the source shop’s.
+
+Each photo is here for the sketches and, byte for byte, in `apps/storefront/public/samples/<same path>`, which the storefront serves to the seller's preview (PR B). To swap one, replace both files and its row below. To add one, put it in both places, add its row, and name it on a product or category in `packages/validators/src/common/sample-products.ts` (a data-only change; `packages/validators/test/sample-products.spec.ts` fails if a named photo isn't served).
 
 | File | Sample name | Source page | Source shop |
 |---|---|---|---|

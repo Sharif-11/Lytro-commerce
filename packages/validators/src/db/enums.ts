@@ -2138,3 +2138,11 @@ export const SPENT_LEDGER_TYPES: readonly LedgerEntryType[] = [
 export const SHOP_DAY_BACKFILL_DAYS = 7;
 // D8-10: how many shops a top-consumers report lists.
 export const TOP_CONSUMERS_LIMIT = 20;
+
+// ONBOARDING-FLOW-DESIGN §7.2, §7.3 (the owner, 2026-11-30): a shop's sample products in its seller's preview. Shown
+// from the day a new shop is made until its seller removes them; removed, they never come back. A shop made before
+// they shipped has neither (null): it never gets them.
+export enum SampleProductsState {
+  Shown = 'shown',
+  Removed = 'removed',
+}

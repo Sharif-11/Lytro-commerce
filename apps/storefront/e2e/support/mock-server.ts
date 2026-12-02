@@ -8,6 +8,12 @@ import {
   PaymentSessionState,
   StockState,
 } from '@lytronix/validators/enums';
+import {
+  sampleOfVariant,
+  sampleProductId,
+  sampleSetOf,
+  type SampleSet,
+} from '@lytronix/validators';
 import type {
   DeliveryEstimate,
   DeliveryZoneView,
@@ -18,6 +24,7 @@ import type {
   TrackedOrder,
 } from '../../src/lib/api/storefront-api';
 import { lineImageOf } from '../../src/lib/product/designs';
+import { sampleCard, sampleProduct } from '../../src/lib/samples/sample-catalogue';
 import {
   CODE,
   type ProductFixture,
@@ -35,13 +42,17 @@ import {
 export const MOCK_PORT = Number(process.env['E2E_MOCK_PORT'] ?? 4181);
 export const STOREFRONT_PORT = Number(process.env['E2E_STOREFRONT_PORT'] ?? 4180);
 /** D9-33: a second storefront, with the page cache's Redis (REDIS_TEST_URL), for e2e/page-cache.spec.ts alone. */
-export const PAGE_CACHE_PORT = 4182;
+export const PAGE_CACHE_PORT = Number(process.env['E2E_PAGE_CACHE_PORT'] ?? 4182);
 
 // STOREFRONT-BUILDER-PLAN: the builder sketch's sample photos, served as a media host would, so a designed home is drawn
 // with the sketch's own pictures (fixtures' `builderPhoto`).
 const BUILDER_PHOTOS = resolve(__dirname, '../../../../docs/brand/sample-photos/builder');
 /** SB-12: the preview token the mock answers with the shop's draft; any other is refused as ended. */
 export const GOOD_PREVIEW = 'good-preview-token';
+/** ONBOARDING-FLOW-DESIGN §7.2: the dashboard's link the mock trades for a browser's preview token; any other has ended. */
+export const GOOD_SAMPLE_LINK = 'good-sample-link';
+/** The browser's preview token the mock hands out for a shop, and takes back on its calls. */
+export const sampleTokenOf = (slug: string) => `preview-${slug}`;
 
 interface ShopState {
   fixture: ShopFixture;
@@ -59,6 +70,10 @@ interface ShopState {
   shopperRequests: number;
   /** OPERATOR-CREATED-SHOPS-PLAN CS-11: the shop's counted openings. */
   opens?: number;
+  /** §7.2: the orders of samples alone a preview placed, answered and never saved. */
+  sampleOrders?: number;
+  /** §7.2: every path called with a preview token, as the server would have been asked. */
+  previewCalls?: string[];
   /** MO-1: each browser event the storefront passed on for the server to copy, with the shopper's browser headers. */
   metaEvents?: { body: unknown; userAgent: string | null; page: string | null }[];
   /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told, as it told it. */
@@ -365,6 +380,66 @@ function zoneOf(
     return zones.find((row) => row.kind === kind);
   }
   return zones.find((row) => row.id === fixture.thanaZones[body.locationId ?? 0]);
+}
+
+/** §7.2: the shop's preview set, when this call carries the preview token its server would take. */
+function previewSet(state: ShopState, request: IncomingMessage): SampleSet | null {
+  const token = request.headers['x-lytro-preview'];
+  if (token !== sampleTokenOf(state.fixture.slug)) return null;
+  return sampleSetOf(state.fixture.samples ?? null);
+}
+
+/** The shop with its preview's samples as products, for the estimate and the order to price them as the server does. */
+function withSamples(fixture: ShopFixture, set: SampleSet | null): ShopFixture {
+  if (set === null) return fixture;
+  const now = Date.now();
+  const samples = set.products.map((each): ProductFixture => {
+    const product = sampleProduct(set, sampleProductId(each.key), 'en');
+    if (product === null) throw new Error(`no sample ${each.key}`);
+    return { product, card: sampleCard(set, each, 'en', now) };
+  });
+  return { ...fixture, products: [...fixture.products, ...samples] };
+}
+
+const TRACKING_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/**
+ * §7.2: an order in a seller's preview, as the server takes it -- the same limits; its sample lines dropped when it holds
+ * the shop's own too; and, of samples alone, answered as a placed order and never saved (nothing to track, no order).
+ */
+function placeInPreview(
+  state: ShopState,
+  set: SampleSet,
+  request: IncomingMessage,
+  response: ServerResponse,
+  body: OrderBody,
+): void {
+  const own = body.items.filter((item) => sampleOfVariant(set, item.variantId) === null);
+  if (own.length > 0) {
+    place(state, request, response, { ...body, items: own });
+    return;
+  }
+  state.sampleOrders = (state.sampleOrders ?? 0) + 1;
+  const made = trackedFrom(withSamples(state.fixture, set), body);
+  let trackingId = '';
+  while (trackingId.length < 8) {
+    trackingId += TRACKING_ALPHABET.charAt(Math.floor(Math.random() * TRACKING_ALPHABET.length));
+  }
+  send(response, 201, {
+    orderNumber: `261201-${String(1000 + Math.floor(Math.random() * 9000))}`,
+    trackingId,
+    status: made.status,
+    createdAt: new Date().toISOString(),
+    items: made.items,
+    subtotal: made.subtotal,
+    deliveryCharge: made.deliveryCharge,
+    discount: made.discount,
+    grandTotal: made.grandTotal,
+    codAmount: made.codAmount,
+    taxes: made.taxes,
+    purchaseEventId: `purchase.${trackingId}`,
+    payment: null,
+  });
 }
 
 function place(
@@ -759,6 +834,34 @@ async function publicApi(
   const { fixture } = state;
   const path = url.pathname;
   if (refuse(fixture, path, response)) return;
+  if (typeof request.headers['x-lytro-preview'] === 'string') {
+    state.previewCalls = [...(state.previewCalls ?? []), path];
+  }
+  // ONBOARDING-FLOW-DESIGN §7.2: the storefront trades the dashboard's link, then asks on each request what it opens.
+  if (path === '/v1/shop/preview') {
+    if (fixture.samples === undefined) {
+      fail(response, 404, 'not_found');
+      return;
+    }
+    if (request.method === 'POST') {
+      const { link } = (await readBody(request)) as { link?: string };
+      if (link !== GOOD_SAMPLE_LINK) {
+        fail(response, 404, 'not_found');
+        return;
+      }
+      send(response, 200, {
+        token: sampleTokenOf(fixture.slug),
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+      return;
+    }
+    if (request.headers['x-lytro-preview'] !== sampleTokenOf(fixture.slug)) {
+      fail(response, 404, 'not_found');
+      return;
+    }
+    send(response, 200, { samples: fixture.samples });
+    return;
+  }
   const shopperPath = /^\/v1\/shopper\/(.+)$/.exec(path)?.[1];
   if (shopperPath) {
     await shopperApi(state, shopperPath, url, request, response);
@@ -869,12 +972,15 @@ async function publicApi(
   }
   if (path === '/v1/delivery-estimate' && request.method === 'POST') {
     const body = (await readBody(request)) as Parameters<typeof estimate>[1];
-    send(response, 200, estimate(fixture, body));
+    // §7.2: a preview's samples priced as any product, by the same rule.
+    send(response, 200, estimate(withSamples(fixture, previewSet(state, request)), body));
     return;
   }
   if (path === '/v1/orders' && request.method === 'POST') {
     const body = (await readBody(request)) as OrderBody;
-    place(state, request, response, body);
+    const set = previewSet(state, request);
+    if (set === null) place(state, request, response, body);
+    else placeInPreview(state, set, request, response, body);
     return;
   }
   const tracking = /^\/v1\/track\/(.+)$/.exec(path);
@@ -943,6 +1049,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       shopperRequests: state?.shopperRequests ?? 0,
       shoppers: state?.fixture.shoppers ?? [],
       opens: state?.opens ?? 0,
+      sampleOrders: state?.sampleOrders ?? 0,
+      previewCalls: state?.previewCalls ?? [],
       metaEvents: state?.metaEvents ?? [],
       visits: state?.visits ?? [],
     });

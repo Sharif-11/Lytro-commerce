@@ -19,7 +19,8 @@ export function EdgeMark({
 }) {
   if (page.shopper.forEdge !== true) return null;
   const mark: Mark =
-    page.savingPaused || keepPrivate === true
+    // ONBOARDING-FLOW-DESIGN §7.2: a seller's preview is theirs alone (it is never drawn for the edge besides).
+    page.savingPaused || keepPrivate === true || page.shopper.preview !== undefined
       ? { kind: 'private' }
       : {
           kind: 'tags',
