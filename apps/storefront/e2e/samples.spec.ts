@@ -85,6 +85,8 @@ async function shopperPage(browser: Browser): Promise<Page> {
 }
 
 const SAMPLE_WORDS = /স্যাম্পল|নমুনা|sample/i;
+// MO-1: a shop that has its own Meta Pixel.
+const PIXEL = '1234567890';
 
 test.describe("the seller's preview with the sample products", () => {
   test('shows the samples on the home, a sample category and a sample page, kept by no one and never indexed', async ({
@@ -295,6 +297,65 @@ test.describe("the seller's preview with the sample products", () => {
     expect(await page.locator('body').innerText()).not.toMatch(SAMPLE_WORDS);
     expect((await shop.sent()).orders).toHaveLength(0);
     expect((await shop.sent()).sampleOrders).toBe(1);
+  });
+
+  // MORE-ORDERS-PLAN MO-1 (#464) puts the shop's Pixel on every page; never on the seller's preview (§7.2).
+  test("loads no shop Pixel in the seller's preview and tells Meta nothing, where a shopper's visit does", async ({
+    page,
+    browser,
+  }) => {
+    const shop = await openShop(page, (language) => {
+      const made = newShop('clothing')(language);
+      return { ...made, info: { ...(made.info as ShopFixture['info']), metaPixelId: PIXEL } };
+    });
+    let loaded = 0;
+    await page.route('https://connect.facebook.net/**', (route) => {
+      loaded += 1;
+      return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    });
+    await openPreview(page, shop);
+    await page.goto(shop.url(`/p/${HOODIE}`));
+    await page.getByRole('button', { name: 'Add to cart' }).first().click();
+    await page.goto(shop.url('/checkout'));
+    await fillOrderForm(page);
+    await page.getByRole('button', { name: 'Place order · cash on delivery' }).click();
+    await page.waitForURL('**/order/*');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3_500);
+    expect(loaded).toBe(0);
+    expect(await page.evaluate(() => 'fbq' in window)).toBe(false);
+    expect(await page.locator('body').getAttribute('data-meta-pixel')).toBeNull();
+    // A cart event sent from the preview anyway is never passed on to be copied.
+    const told = await page.evaluate(async (id) => {
+      const answer = await fetch('/api/meta-event', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          event: 'AddToCart',
+          eventId: 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e',
+          contents: [{ id, quantity: 1 }],
+          value: 890,
+          numItems: 1,
+        }),
+      });
+      return answer.status;
+    }, sampleVariantId('clothing-kids-hoodie'));
+    expect(told).toBe(204);
+    const sent = await shop.sent();
+    expect(sent.metaEvents).toEqual([]);
+    expect(sent.orders).toHaveLength(0);
+    expect(sent.sampleOrders).toBe(1);
+
+    // The same shop for a shopper: its Pixel loads, so the preview's quiet is the preview's own.
+    const shopper = await shopperPage(browser);
+    let shopperLoaded = 0;
+    await shopper.route('https://connect.facebook.net/**', (route) => {
+      shopperLoaded += 1;
+      return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    });
+    await shopper.goto(shop.url('/'));
+    await expect.poll(() => shopperLoaded, { timeout: 10_000 }).toBeGreaterThan(0);
+    await shopper.context().close();
   });
 
   test("a mixed cart orders only the shop's own line; the sample line drops away unsaid", async ({

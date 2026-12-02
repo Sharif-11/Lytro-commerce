@@ -354,7 +354,7 @@ sample: the normal order-placed screen, nothing saved.
   mobiles, grocery, food, books, pharmacy, home décor), a skipped type and "other" show the mixed set until the owner
   adds photos for theirs (KNOWN-GAPS §154). Photos are served from the storefront's own files
   (`apps/storefront/public/samples/`), so a release carries them with no upload step.
-- **Who gets them:** `control.tenants.sample_products` (migration 0161): `shown` for every shop made from this release
+- **Who gets them:** `control.tenants.sample_products` (migration 0162): `shown` for every shop made from this release
   on (sign-up and the console's created shops), `removed` after স্যাম্পল প্রোডাক্ট সরান, null for every older shop.
 - **The preview:** শপটা দেখুন asks the server for a link good for 10 minutes, tied to the dashboard session; the shop's
   own host trades it for an http-only cookie (`preview-lytro-shopper`, a day), and the server checks on every request
@@ -367,6 +367,13 @@ sample: the normal order-placed screen, nothing saved.
 - **Ordering:** the server prices samples by the order's own rules; an order of samples alone answers like a real one
   and saves nothing, and the browser keeps it an hour (an http-only cookie) for its order-placed and tracking pages.
   The same per-minute order limits apply first.
+- **Meta hears nothing of the samples** (with MORE-ORDERS-PLAN's shop Pixel on every page, #464):
+  - A preview page loads no shop Pixel and tells it nothing: no PageView, ViewContent, AddToCart or any other event,
+    and the storefront passes no cart event on from it.
+  - The server copies no cart event that comes with a preview token or names a sample.
+  - An order of samples alone queues no Purchase and keeps no buyer match, and nothing is saved for later news. A mixed
+    cart's real order names only the shop's own lines in its Purchase and its news.
+  - Lytro's own `ShopReady` counts only the shop's own products, never the samples.
 
 ### 7.4 Product edit and the product page (owner, 2026-11-30)
 

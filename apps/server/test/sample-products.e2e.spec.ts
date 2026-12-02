@@ -4,6 +4,7 @@ import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DatabaseConnector, ShopReadinessRepository } from '@lytronix/db';
 import {
   SAMPLE_PREVIEW_HEADER,
   SAMPLE_SETS,
@@ -13,8 +14,11 @@ import {
 import { AppModule } from '../src/app/app.module';
 import { ClientIp } from '../src/common/client-ip';
 import { headerValue, type HttpRequest } from '../src/common/http';
+import type { MetaShopJob } from '../src/modules/meta-signals/types/meta-signals';
 import type { OrderNotifier, PlacedOrderNotice } from '../src/modules/orders/ports/order-notifier';
 import { ORDER_NOTIFIER } from '../src/modules/orders/tokens';
+import { MetaPurchaseSender } from '../src/modules/public-api/services/meta-purchase-sender';
+import { MetaShopEventSender } from '../src/modules/public-api/services/meta-shop-event-sender';
 import type {
   MetaConversions,
   MetaServerEvent,
@@ -70,6 +74,7 @@ class MetaCapture implements MetaConversions {
 let app: INestApplication;
 let port: number;
 let admin: pg.Client;
+let adminUrl = '';
 const texts = new SmsCapture();
 const notices = new NoticeCapture();
 const meta = new MetaCapture();
@@ -81,6 +86,7 @@ beforeAll(async () => {
   process.env['OTP_SECRET'] = 'sample-products-e2e-otp-secret-0123456789ab';
   process.env['PLATFORM_DOMAIN'] = 'localhost';
   process.env['STOREFRONT_SECRET'] = SECRET;
+  adminUrl = urls.adminDbUrl;
   admin = new pg.Client({ connectionString: urls.adminDbUrl });
   await admin.connect();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -521,5 +527,170 @@ describeIfDatabase('the seller-only sample products (ONBOARDING-FLOW-DESIGN §7.
       { host: 'localhost', 'x-lytro-shop': shop.slug },
     );
     expect(refused.status).toBe(401);
+  });
+});
+
+// MORE-ORDERS-PLAN MO-1, MO-2 (#464) beside ONBOARDING-FLOW-DESIGN §7.2: a shop that tells Meta of its orders and carts
+// still tells it nothing of the samples -- no Purchase, order news or cart copy from the seller's preview, no sample line
+// in a real order's events, and no ShopReady for a shop whose only products are the samples.
+describeIfDatabase('the samples tell Meta nothing (MO-1, MO-2)', () => {
+  // What the storefront's own server passes on of the shopper's browser, as Meta matches them.
+  const BROWSER = {
+    'x-lytro-visitor': 'AbCdEfGhIjKlMnOpQrStUv',
+    'x-lytro-shopper-ua': 'Mozilla/5.0 (Linux; Android 14)',
+    'x-lytro-fbp': 'fb.1.1764560000000.1234567890',
+    'x-lytro-fbc': 'fb.1.1764560000000.IwAR0abcdef',
+    'x-lytro-page': 'https://shop.example/p/hoodie',
+  };
+  const SAMPLE_ID = /5a3c0000-0000-4000-/i;
+
+  /** A new shop, with its samples, that sends its orders and carts to its own Meta pixel. */
+  async function sendingShop(prefix: string): Promise<ShopClient> {
+    const shop = await openShop(port, texts, prefix);
+    const set = await shop.put('/ad-tracking', {
+      metaPixelId: '1234567890',
+      conversionsApiToken: 'EAAB-test-token-value',
+    });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    return shop;
+  }
+
+  async function jobsOf(tenantId: string): Promise<{ queue: string; payload: string }[]> {
+    const { rows } = await admin.query<{ queue_name: string; payload: unknown }>(
+      `SELECT queue_name, payload FROM control.job_outbox WHERE payload::text LIKE '%' || $1 || '%' ORDER BY id`,
+      [tenantId],
+    );
+    return rows.map((row) => ({ queue: row.queue_name, payload: JSON.stringify(row.payload) }));
+  }
+
+  async function matchesOf(tenantId: string): Promise<number> {
+    const { rows } = await admin.query<{ count: string }>(
+      'SELECT count(*) AS count FROM control.meta_order_matches WHERE tenant_id = $1',
+      [tenantId],
+    );
+    return Number(rows[0]?.count ?? 0);
+  }
+
+  it('a sample-only order queues no Purchase, keeps no match and sends no event', async () => {
+    const shop = await sendingShop('sp-meta');
+    await setBusinessType(shop, 'clothing');
+    const storefront = await storefrontOf(shop);
+    const token = await previewOf(shop, storefront);
+    const before = await jobsOf(shop.tenantId);
+    const made = await call(
+      storefront,
+      'POST',
+      '/v1/orders',
+      shopperForm([{ variantId: sampleVariantId(HOODIE), quantity: 2 }]),
+      { ...BROWSER, [SAMPLE_PREVIEW_HEADER]: token, 'idempotency-key': randomUUID() },
+    );
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect(await ordersIn(shop.tenantId)).toBe(0);
+    expect(await jobsOf(shop.tenantId)).toEqual(before);
+    expect(await matchesOf(shop.tenantId)).toBe(0);
+    expect(meta.sent).toEqual([]);
+  });
+
+  it("a mixed cart's real order names only the shop's own line, in its Purchase and its news", async () => {
+    const shop = await sendingShop('sp-meta-mix');
+    await setBusinessType(shop, 'clothing');
+    const storefront = await storefrontOf(shop);
+    const token = await previewOf(shop, storefront);
+    const lamp = await product(shop, 'Lamp', 300);
+    const made = await call(
+      storefront,
+      'POST',
+      '/v1/orders',
+      shopperForm([
+        { variantId: sampleVariantId(HOODIE), quantity: 1 },
+        { variantId: lamp.variantId, quantity: 1 },
+      ]),
+      { ...BROWSER, [SAMPLE_PREVIEW_HEADER]: token, 'idempotency-key': randomUUID() },
+    );
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const { trackingId } = made.body as { trackingId: string };
+    const { rows } = await admin.query<{ id: string }>(
+      'SELECT id FROM tenant.orders WHERE tracking_id = $1',
+      [trackingId],
+    );
+    const orderId = rows[0]?.id ?? '';
+    const confirmed = await shop.post(`/orders/${orderId}/calls`, { outcome: 'confirmed' });
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+
+    const jobs = await jobsOf(shop.tenantId);
+    expect(jobs.map((job) => job.queue)).toEqual(
+      expect.arrayContaining(['meta_purchase', 'meta_shop_event']),
+    );
+    for (const job of jobs) expect(job.payload).not.toMatch(SAMPLE_ID);
+    await app.get(MetaPurchaseSender).send({ tenantId: shop.tenantId, orderId });
+    for (const job of jobs.filter((each) => each.queue === 'meta_shop_event')) {
+      await app.get(MetaShopEventSender).send(JSON.parse(job.payload) as MetaShopJob);
+    }
+    const events = meta.sent.flat();
+    expect(events.map((event) => event.event_name)).toEqual(['Purchase', 'OrderConfirmed']);
+    expect(events[0]?.custom_data).toMatchObject({
+      num_items: 1,
+      contents: [{ id: lamp.variantId, quantity: 1 }],
+    });
+    expect(JSON.stringify(events)).not.toMatch(SAMPLE_ID);
+  });
+
+  it("copies no cart event from the seller's preview, nor one that names a sample", async () => {
+    const shop = await sendingShop('sp-meta-cart');
+    const storefront = await storefrontOf(shop);
+    const token = await previewOf(shop, storefront);
+    const lamp = await product(shop, 'Lamp', 300);
+    const cart = (id: string) => ({
+      event: 'AddToCart',
+      eventId: randomUUID(),
+      contents: [{ id, quantity: 1 }],
+      value: 300,
+      numItems: 1,
+    });
+    const before = (await jobsOf(shop.tenantId)).length;
+    // From the preview, even the shop's own product: nothing.
+    const fromPreview = await call(
+      storefront,
+      'POST',
+      '/v1/shop/meta-events',
+      cart(lamp.variantId),
+      {
+        ...BROWSER,
+        [SAMPLE_PREVIEW_HEADER]: token,
+      },
+    );
+    expect(fromPreview.status, JSON.stringify(fromPreview.body)).toBe(200);
+    // A sample, from a cart kept after the preview ended: nothing.
+    const sample = await call(
+      storefront,
+      'POST',
+      '/v1/shop/meta-events',
+      cart(sampleVariantId(HOODIE)),
+      BROWSER,
+    );
+    expect(sample.status, JSON.stringify(sample.body)).toBe(200);
+    expect((await jobsOf(shop.tenantId)).length).toBe(before);
+    // A shopper's own cart with the shop's product is copied, so the two above were held back, not lost.
+    const shopper = await call(
+      storefront,
+      'POST',
+      '/v1/shop/meta-events',
+      cart(lamp.variantId),
+      BROWSER,
+    );
+    expect(shopper.status).toBe(200);
+    expect((await jobsOf(shop.tenantId)).length).toBe(before + 1);
+  });
+
+  it('a shop whose only products are the samples is not ready for ShopReady', async () => {
+    const shop = await openShop(port, texts, 'sp-ready');
+    await setBusinessType(shop, 'clothing');
+    const handle = new DatabaseConnector().connect(adminUrl);
+    try {
+      const readiness = new ShopReadinessRepository();
+      expect(await readiness.readyWithin(handle.db, shop.tenantId)).toBe(false);
+    } finally {
+      await handle.close();
+    }
   });
 });
