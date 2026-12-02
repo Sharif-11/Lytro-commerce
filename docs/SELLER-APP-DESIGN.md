@@ -10,7 +10,7 @@
   is locked.
 - **Wave 1 is finished in this style** (C-32…C-102, §7a): every order state and action, the courier pickers and
   errors, printing, payments in full, pay-as-you-go fair use, the Home variants, the banners and the app's states.
-  Waves 2 to 4 come next.
+- **Waves 2 to 4 are drawn too** (D-01…D-38, E-01…E-22, F-01…F-36; §7b–§7d), from the code.
 - **Sketch:** `docs/brand/lytro-seller-app-v2.html`.
 - **Pictures, at 2x:** `Desktop/Lytro screenshots/seller-app-v2/`.
 
@@ -530,6 +530,29 @@ From the current code (`views/sales`, `billing`, `plan`, `usage`, `addons`, `not
 **My reading:** money screens never move money in the app without the seller's tap on the amount; a wallet payment
 always shows "ভেরিফাই হচ্ছে" until Lytro checks it, and nothing about the shop stops meanwhile.
 
+## 7d. Wave 4: the menu and every setting (F-01…F-36)
+
+From the current code (`views/menu`, `team`, `settings`, `couriers`, `payment-methods`, `sms`, `notifications`,
+`fraud-checks`, `tax`, `storefront`, `design`, `delivery`, `categories`, `domain`, `listener`, `api-keys`, `export`,
+`tutorials`, `account`) and, for Facebook connect, its open PR #470 (`docs/facebook-connect`, PR 1), drawn
+2026-12-03.
+
+| Group | Screens | What they show |
+|---|---|---|
+| Menu and team | F-01…F-06 | the মেনু hub (running the shop, settings, help, you); settings grouped; the team with seats (the owner counts); adding staff with a temporary password; a role's permissions; seats full |
+| Shop, couriers, money | F-07…F-11 | shop details with the WhatsApp one-tap (এই নম্বরেই কি WhatsApp?; the link can't change yet); couriers (Steadfast default, Pathao with its store, RedX to connect); connecting one by pasting its token; payment methods (bKash and Nagad, checked by the listener phone or by hand); adding an account |
+| SMS and notices | F-12…F-17 | SMS (the name, the monthly cap, customer and owner events); the log (delivered, not delivered and refunded); the SMS name with a one-part preview; which notices come where (bell, push, email; the sound row opens S-07); the fake-order check (on tap by default); tax |
+| Facebook ও Meta | F-18…F-21 | connect (four things in one tap: page, Pixel, server events, catalogue; admin only; we never read the profile or messages); the progress steps; connected (each part's state, disconnect); the advanced fold (Pixel ID, Conversions API token, the feed link) |
+| Storefront | F-22…F-27 | the storefront (link, on/off, design, themes, domain); five themes; the design editor's sections (drag to order, switch off, add); a section (the hero banner); brand identity (colour, font, logo); publish |
+| Catalogue set-up and links | F-28…F-33 | delivery zones (home area, charges, check an address); categories, attributes and option sets; the own domain (two A records, waiting and checked); the listener phone (paired phones, the app's download); API keys (shown once; this month's requests); export (orders, products, customers or payments as CSV) |
+| Help and you | F-34…F-36 | video tutorials (11 Bangla episodes, watched ticks) and one playing 9:16 in the app; the account (name, password, লগইনের উপায় as O-26, email, language, sign out everywhere) |
+
+**Already drawn, not repeated:** লিট্রো চ্যাট is C-31, লগইনের উপায় is O-26 and O-27, the notification sounds are
+S-07, and the optional phone prompt on SMS is O-25.
+
+**My reading:** Facebook connect follows PR #470 as drawn today; once it merges, its built words replace these. The
+app opens Facebook's own login for the connect, like the sign-in (O-04).
+
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
 **Platform:**
@@ -576,4 +599,4 @@ always shows "ভেরিফাই হচ্ছে" until Lytro checks it, and 
 2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
 3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
 
-**Next:** Wave 4 in this style (menu and settings), from the code.
+**Every wave is now drawn** in this style: O, C (Wave 1), D (Wave 2), E (Wave 3) and F (Wave 4). Next is the build, SA.3 onwards.

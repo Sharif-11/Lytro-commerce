@@ -2473,6 +2473,225 @@ function E22() {
   <div style="padding:10px 16px"><span class="btn o" style="width:100%">মেয়াদ শেষগুলো লস হিসেবে বাদ দিন</span></div>`);
 }
 
+// ================= F: WAVE 4 -- the menu and every setting (2026-12-03) =================
+const setRow = (icn, t, s = '', right = '') => `<div class="li" style="padding:9px 16px"><div class="lead" style="background:var(--surface-low);color:#006b63">${typeof icn === 'string' && P[icn] ? ic(icn, 's') : icn}</div><div class="tx"><div class="h" style="font-size:15px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div>${right || ic('chev', 's', 'color:#3a4644')}</div>`;
+const grp = (t) => `<div style="padding:14px 20px 4px;font-size:13px;font-weight:700;color:#3a4644">${t}</div>`;
+const swRow = (t, s, on) => `<div class="li" style="padding:9px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div>${msw(on)}</div>`;
+const tagS = (l, bg = '#dcf2dc', fg = '#14521a') => `<span class="st" style="background:${bg};color:${fg}">${l}</span>`;
+
+// F-01 the menu hub
+function F01() {
+  return `${sbar()}<div class="scroll">${bar('মেনু', { back: false, acts: [ic('search')] })}
+  <div class="card" style="margin:0 16px 4px;padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:14px;background:#0e6b66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">ম</div><div style="flex:1"><div style="font-size:16px;font-weight:700">মেঘ ফ্যাশন</div><div class="muted" style="font-size:12.5px">রুমানা আক্তার · মালিক · Growth</div></div><span class="tbtn">বদলান</span></div>
+  ${grp('শপ চালানো')}${setRow('person', 'টিম', '<span class="num">3</span>টির মধ্যে <span class="num">3</span>টি সিট')}${setRow('clock', 'অ্যাক্টিভিটি')}${setRow('receipt', 'বিলিং', 'Growth · <span class="num">70</span> দিন বাকি')}${setRow('flash', 'ইউজেজ ও অ্যাড-অন')}${setRow('bell', 'Lytro-র নোটিশ', '', tagS('<span class="num">2</span>', '#ba1a1a', '#fff'))}
+  ${grp('সেটিংস')}${setRow('tune', 'সেটিংস', 'শপ, কুরিয়ার, পেমেন্ট, SMS, স্টোরফ্রন্ট…')}${setRow(fb(20), 'Facebook ও Meta', 'কানেক্ট করা নেই')}
+  ${grp('সাহায্য')}${setRow('chat', 'লিট্রো চ্যাট', 'সাধারণত কয়েক মিনিটে উত্তর')}${setRow('play', 'ভিডিও টিউটোরিয়াল', '<span class="num">11</span>টি পর্ব')}${setRow('call', 'Lytro সাপোর্ট', 'এখন খোলা')}
+  ${grp('আপনি')}${setRow('person', 'অ্যাকাউন্ট', 'নাম, ফোন, পাসওয়ার্ড, লগইনের উপায়')}${setRow('logout', 'লগআউট', '', '')}</div>${nav(4)}${gbar()}`;
+}
+// F-02 settings
+function F02() {
+  return `${pageBar('সেটিংস')}${grp('শপ')}${setRow('store', 'শপের তথ্য', 'নাম, ফোন, WhatsApp, ঠিকানা')}${setRow('spark', 'ব্র্যান্ড আইডেন্টিটি', 'রং, ফন্ট, লোগো')}${setRow('truck', 'ডেলিভারি', 'ঢাকার ভেতরে <span class="num">৳70</span> · বাইরে <span class="num">৳130</span>')}${setRow('box', 'ক্যাটাগরি, অ্যাট্রিবিউট, অপশন সেট')}
+  ${grp('অর্ডার ও টাকা')}${setRow('truck', 'কুরিয়ার', 'Steadfast · ডিফল্ট')}${setRow('pay', 'পেমেন্ট মেথড', 'bKash, Nagad')}${setRow('sms', 'SMS', 'অর্ডারের SMS, নাম, মাসিক লিমিট')}${setRow('bell', 'নোটিফিকেশন', 'বেল, পুশ আর ইমেইল')}${setRow('shield', 'ফেক অর্ডার চেক', 'অর্ডারের ফোন নম্বর চেক')}${setRow('receipt', 'ট্যাক্স')}
+  ${grp('দোকান আর সংযোগ')}${setRow('store', 'স্টোরফ্রন্ট', 'চালু · ডিজাইন, থিম')}${setRow('link', 'নিজের ডোমেইন')}${setRow(fb(20), 'Facebook ও Meta')}${setRow('call', 'লিসেনার ফোন', '<span class="num">1</span>টি ফোন · অনলাইন')}${setRow('apps', 'API কী')}${setRow('download', 'ডেটা এক্সপোর্ট')}</div>${gbar()}`;
+}
+// F-03 team
+function F03() {
+  const m = (n, r, s, owner) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36;font-weight:700">${n[0]}</div><div class="tx"><div class="h">${n}</div><div class="s">${s}</div></div>${tagS(r, owner ? '#cde8e3' : '#e8efed', owner ? '#06201c' : '#3a4644')}</div>`;
+  return menuPage('টিম', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted"><span class="num">3</span>টির মধ্যে <span class="num">3</span>টি সিট ব্যবহার হচ্ছে (মালিকসহ)</div>
+  ${m('রুমানা আক্তার', 'মালিক', '<span class="num">01711234567</span>', true)}${m('নাসির উদ্দিন', 'ম্যানেজার', '<span class="num">01812345678</span> · আজ সক্রিয়')}${m('শিমু আক্তার', 'প্যাকার', '<span class="num">01912345678</span> · <span class="num">2</span> দিন আগে')}
+  <div style="display:flex;gap:8px;padding:8px 16px"><span class="btn sm o">রোল</span></div>`, efab('স্টাফ যোগ', 40, 'add'));
+}
+// F-04 add a staff member
+function F04() {
+  return sheetOn(F03(), `${shT('স্টাফ যোগ', 'তিনি ফোন নম্বর আর এই অস্থায়ী পাসওয়ার্ডে লগইন করবেন, তারপর নিজের পাসওয়ার্ড দেবেন।')}${tfw('নাম', 'শিমু আক্তার', false, '#fff')}${tfw('ফোন নম্বর', '<span class="num">01912345678</span>', false, '#fff')}
+   <div class="li" style="margin:0 16px 12px;padding:8px 14px;border-radius:12px;background:var(--surface-low)"><div class="tx"><div class="muted" style="font-size:12px">রোল</div><div class="h">প্যাকার</div></div>${ic('expand', 's', 'color:#3a4644')}</div>
+   ${tfw('অস্থায়ী পাসওয়ার্ড', '<span style="font-family:Roboto">meghPack42</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('স্টাফ যোগ করুন')}</div>`);
+}
+// F-05 roles
+function F05() {
+  return menuPage('রোল: প্যাকার', `<div style="padding:0 20px 8px;font-size:13px" class="muted">এই রোলের <span class="num">1</span> জন · মালিকের সব অনুমতি থাকে</div>
+  ${grp('অর্ডার')}${swRow('অর্ডার দেখা', '', true)}${swRow('কনফার্ম আর এডিট', '', false)}${swRow('কুরিয়ার বুক আর লেবেল প্রিন্ট', '', true)}${grp('প্রোডাক্ট')}${swRow('প্রোডাক্ট এডিট', '', false)}${swRow('খরচ আর লাভ দেখা', '', false)}${grp('টাকা')}${swRow('পেমেন্ট ভেরিফাই', '', false)}${swRow('টপ-আপ আর বিলিং', '', false)}`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
+}
+// F-06 seats full
+function F06() { return dlgOn(F03(), 'সব সিট ফুল', 'সব সিট ফুল। কাউকে ইনঅ্যাক্টিভ করুন, বা একটা সিট অ্যাড-অন নিন (<span class="num">৳149</span>/মাস)।', `${fB('সিট অ্যাড-অন দেখুন')}${tB('ঠিক আছে')}`); }
+// F-07 shop details, with the WhatsApp one-tap
+function F07() {
+  return menuPage('শপের তথ্য', `${tfw('শপের নাম', 'মেঘ ফ্যাশন', false, 'var(--surface)')}
+  <div style="margin:0 16px 14px;padding:10px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px"><div class="muted" style="font-size:12px">শপের লিংক</div><b style="font-family:Roboto">megh-fashion.lytro.app</b><div class="muted" style="font-size:12px">লিংক এখন বদলানো যায় না</div></div>
+  ${tfw('ফোন নম্বর', '<span class="num">01711234567</span>', false, 'var(--surface)')}
+  <div style="margin:0 16px 14px;padding:12px;border-radius:14px;background:#eef8f1"><div style="display:flex;gap:8px;align-items:center;font-size:14.5px;font-weight:700">${wa(20)}WhatsApp যোগ করুন</div><div style="font-size:13px;margin-top:4px">ক্রেতারা শপ থেকে সরাসরি মেসেজ দিতে পারবেন। এই নম্বরেই কি WhatsApp? <b class="num">01711234567</b></div><div style="display:flex;gap:8px;margin-top:8px"><span class="btn sm f">হ্যাঁ, এটাই</span><span class="btn sm o">অন্য নম্বর</span></div></div>
+  ${tfw('ঠিকানা', 'মিরপুর ১০, ঢাকা', false, 'var(--surface)')}${tfw('ফেসবুক পেজের লিংক', '<span style="font-family:Roboto">facebook.com/meghfashion</span>', false, 'var(--surface)')}`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
+}
+// F-08 couriers
+function F08() {
+  const c = (n, s, st, act) => `<div class="card" style="margin:0 16px 10px;padding:12px 14px;display:flex;gap:12px;align-items:center"><div class="lead" style="background:#dde8ff;color:#0b3a7a">${ic('truck', 's')}</div><div style="flex:1"><div style="font-size:15.5px;font-weight:700;display:flex;gap:6px;align-items:center">${n}${st}</div><div class="s" style="font-size:12.5px;color:var(--on-surface-var)">${s}</div></div>${act}</div>`;
+  return menuPage('কুরিয়ার', `<div style="padding:0 20px 10px;font-size:13.5px" class="muted">কানেক্ট করলে অর্ডার থেকে এক ট্যাপে বুক, আর পার্সেলের খবর নিজে থেকে আসে।</div>
+  ${c('Steadfast', 'API কী দিয়ে কানেক্টেড · <span class="num">2</span> দিন আগে', tagS('ডিফল্ট', '#cde8e3', '#06201c'), ic('chev', 's', 'color:#3a4644'))}${c('Pathao', 'স্টোর: মেঘ ফ্যাশন মিরপুর', tagS('কানেক্টেড'), ic('chev', 's', 'color:#3a4644'))}${c('RedX', 'কানেক্ট করা নেই', '', '<span class="btn sm am">কানেক্ট</span>')}`);
+}
+// F-09 connect a courier
+function F09() {
+  return sheetOn(F08(), `${shT('RedX কানেক্ট করুন', 'RedX প্যানেল › Developer API থেকে টোকেন কপি করে এখানে পেস্ট করুন।')}${tfw('API টোকেন', '<span style="font-family:Roboto">eyJhbGciOi…</span>', true, '#fff')}<div style="padding:0 20px 12px;font-size:12.5px" class="muted">টোকেন শুধু চেক করে রাখা হয়; কখনো দেখানো হয় না।</div><div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('কানেক্ট করুন')}${tB('কীভাবে পাবেন: ভিডিও দেখুন')}</div>`);
+}
+// F-10 payment methods
+function F10() {
+  const p = (m, n, s, st) => `<div class="li" style="padding:10px 16px">${wl(m)}<div class="tx"><div class="h">${n}</div><div class="s">${s}</div></div>${st}</div>`;
+  return menuPage('পেমেন্ট মেথড', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">কাস্টমার চেকআউটে আর পেমেন্ট লিংকে এগুলো দেখবেন।</div>
+  ${p('bKash', 'bKash পার্সোনাল', '<span class="num">01711234567</span> · লিসেনার ফোনে চেক', tagS('অ্যাক্টিভ'))}${p('Nagad', 'Nagad পার্সোনাল', '<span class="num">01711234567</span> · হাতে চেক', tagS('অ্যাক্টিভ'))}${p('ব্যাংক', 'ব্যাংক ট্রান্সফার', 'ডাচ-বাংলা · অ্যাকাউন্ট নেই', '<span class="btn sm o">যোগ</span>')}
+  ${nt('<span class="num">1</span>টি ফোন পেয়ার করা আছে। bKash-এর SMS মিলিয়ে নিজে থেকে ভেরিফাই হয়।', 'ok', 'check')}`, efab('অ্যাকাউন্ট যোগ', 40));
+}
+// F-11 add a payment account
+function F11() {
+  return sheetOn(F10(), `${shT('অ্যাকাউন্ট যোগ')}<div style="display:flex;gap:8px;padding:0 16px 12px">${['bKash', 'Nagad', 'Rocket', 'Upay'].map((m, i) => `<span class="chip ${i === 2 ? 'on' : ''}" style="height:36px">${i === 2 ? ic('check', 'xs') : ''}${m}</span>`).join('')}</div>
+   ${segs(['পার্সোনাল', 'মার্চেন্ট', 'এজেন্ট'], 0)}${tfw('নম্বর', '<span class="num">01711234567</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+// F-12 SMS
+function F12() {
+  return `${sbar()}<div class="scroll">${bar('SMS')}<div style="display:flex;gap:4px;padding:0 16px 8px;border-bottom:1px solid var(--outline-var)">${['সেটিংস', 'লগ', 'রিপোর্ট'].map((t, i) => `<span style="flex:1;text-align:center;padding:10px 0;font-size:14.5px;font-weight:600;${i === 0 ? 'color:#006b63;box-shadow:inset 0 -3px 0 #006b63' : 'color:#3a4644'}">${t}</span>`).join('')}</div>
+  <div style="padding:10px 20px 4px;font-size:13px;line-height:1.5" class="muted">অর্ডারের খবর কাস্টমারকে SMS-এ যায়, আপনার শপের নামে। প্রতি <span class="num">67</span> অক্ষরে এক পার্ট, পার্ট <span class="num">৳0.55</span>।</div>
+  ${setRow('edit', 'SMS-এর নাম', 'প্রতিটি SMS শুরু হয় "মেঘ ফ্যাশন:" দিয়ে')}${setRow('flash', 'মাসিক লিমিট', '<span class="num">৳300</span> · এ মাসে <span class="num">৳84</span> খরচ')}
+  <div style="padding:12px 16px 2px;font-size:16px;font-weight:700">কাস্টমারকে</div>${swRow('অর্ডার পেয়েছি', 'অর্ডার তৈরি হলেই', true)}${swRow('অর্ডার পাঠানো হয়েছে', 'শিপ করলে, বা কুরিয়ার পার্সেল নিলে', true)}${swRow('ডেলিভারি হয়েছে', 'ডেলিভারি হলে', false)}
+  <div style="padding:12px 16px 2px;font-size:16px;font-weight:700">আপনাকে</div>${swRow('নতুন অর্ডার এসেছে', 'মালিকের ফোনে, <span class="num">01711234567</span>', true)}</div>${gbar()}`;
+}
+// F-13 SMS log
+function F13() {
+  const l = (to, t, st, tm) => `<div class="li" style="padding:9px 16px;align-items:flex-start"><div class="tx"><div style="display:flex;justify-content:space-between"><span class="h num" style="font-size:14.5px">${to}</span><span class="muted" style="font-size:12px">${tm}</span></div><div style="font-size:13px;color:var(--on-surface-var);line-height:1.4">${t}</div><div style="margin-top:3px">${st}</div></div></div>`;
+  return menuPage('SMS লগ', `${l('01711234567', 'মেঘ ফ্যাশন: আপনার অর্ডার #261203-0007 পেয়েছি। মোট ৳1,970।', tagS('পৌঁছেছে') + ' <span class="muted" style="font-size:12px">· <span class="num">1</span> পার্ট</span>', '<span class="num">10:41</span>')}${l('01812345678', 'মেঘ ফ্যাশন: অর্ডার #261202-0018 পাঠানো হয়েছে। ট্র্যাক: …', tagS('পৌঁছেছে') + ' <span class="muted" style="font-size:12px">· <span class="num">2</span> পার্ট</span>', 'গতকাল')}${l('01555123456', 'মেঘ ফ্যাশন: আপনার অর্ডার #261202-0011 পেয়েছি…', tagS('পৌঁছায়নি', '#ffdad6', '#7a1a12') + ' <span class="muted" style="font-size:12px">· টাকা ফেরত</span>', 'গতকাল')}`);
+}
+// F-14 the SMS name
+function F14() { return sheetOn(F12(), `${shT('SMS-এর নাম', 'ছোট নামে বেশি SMS এক পার্টে আঁটে, তাই খরচ কম। খালি রাখলে শপের নাম থাকবে।')}${tfw('নাম', 'মেঘ', true, '#fff')}<div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px">মেঘ: আপনার অর্ডার #<span class="num">261203-0007</span> পেয়েছি। মোট <span class="num">৳1,970</span>।<div class="muted" style="font-size:12px;margin-top:2px"><span class="num">1</span> পার্ট · <span class="num">৳0.55</span></div></div><div style="padding:0 16px">${amberBtn('সেভ করুন')}</div>`); }
+// F-15 which notices come where
+function F15() {
+  const h = `<div style="display:flex;padding:6px 20px;font-size:12px;font-weight:700;color:#3a4644"><span style="flex:1"></span><span style="width:52px;text-align:center">বেল</span><span style="width:52px;text-align:center">পুশ</span><span style="width:52px;text-align:center">ইমেইল</span></div>`;
+  const r = (t, a, b, c) => `<div style="display:flex;align-items:center;padding:8px 20px;font-size:14.5px"><span style="flex:1">${t}</span>${[a, b, c].map(v => `<span style="width:52px;display:flex;justify-content:center">${cbx(v)}</span>`).join('')}</div>`;
+  return menuPage('নোটিফিকেশন', `${setRow('bell', 'সাউন্ড আর এই ফোন', 'নতুন অর্ডার: লিট্রোর অর্ডার টোন · চালু')}${grp('কোন খবর কোথায় আসবে')}${h}${r('নতুন অর্ডার', true, true, false)}${r('পেমেন্ট', true, true, false)}${r('কুরিয়ার', true, false, false)}${r('স্টক কম', true, false, false)}${r('অ্যাকাউন্ট আর প্ল্যান', true, true, true)}
+  <div style="padding:10px 20px;font-size:12.5px" class="muted">Lytro-র নিজের নোটিশ সবসময় আসে; বন্ধ করা যায় না।</div>`);
+}
+// F-16 fraud check
+function F16() {
+  return menuPage('ফেক অর্ডার চেক', `<div style="padding:0 20px 10px;font-size:13.5px;line-height:1.5" class="muted">অর্ডারের ফোন নম্বর আগে কোথায় কেমন ডেলিভারি নিয়েছে, তা দেখায়। চেক অর্ডারে ট্যাপ করলে চলে, নিজে থেকে নয়।</div>
+  ${swRow('প্রতিটা নতুন অর্ডারে নিজে চেক', 'বন্ধ থাকলে অর্ডারে "এই নম্বর চেক করুন" চাপলে চলবে', false)}${setRow('truck', 'Steadfast-এর রেকর্ড', 'কানেক্টেড · ফ্রি')}${setRow('store', 'আপনার শপের আগের অর্ডার', 'সবসময় · ফ্রি')}
+  <div style="padding:8px 20px;font-size:12.5px" class="muted">প্রতি চেক ব্যালেন্স থেকে কাটে না।</div>`);
+}
+// F-17 tax
+function F17() {
+  return menuPage('ট্যাক্স', `${swRow('দামে ট্যাক্স ধরা আছে', 'কাস্টমার যে দাম দেখেন, তার মধ্যেই ট্যাক্স', true)}${grp('ট্যাক্স ক্লাস')}${setRow('receipt', 'স্ট্যান্ডার্ড VAT', '<span class="num">5%</span> · <span class="num">18</span>টি প্রোডাক্ট')}${setRow('receipt', 'ছাড়প্রাপ্ত', '<span class="num">0%</span> · বই')}`, efab('ক্লাস যোগ', 40));
+}
+// F-18 Facebook ও Meta: connect
+function F18() {
+  const w = (icn, t, s) => `<div style="display:flex;gap:12px;padding:8px 20px"><div class="lead" style="background:#e8f1ff;color:#0b2a63">${ic(icn, 's')}</div><div><div style="font-size:15px;font-weight:700">${t}</div><div class="muted" style="font-size:12.5px">${s}</div></div></div>`;
+  return menuPage('Facebook ও Meta', `<div style="display:flex;gap:12px;align-items:center;padding:0 20px 8px">${fb(36)}<div style="font-size:19px;font-weight:700">Facebook কানেক্ট করুন</div></div>
+  <div style="padding:0 20px 8px;font-size:13.5px;line-height:1.5" class="muted">এক চাপে চারটা জিনিস ঠিক হয়ে যাবে — কোনো আইডি বা টোকেন কপি-পেস্ট লাগবে না।</div>
+  ${w('store', 'ফেসবুক পেজ', 'পেজের পোস্ট থেকে প্রোডাক্ট আনা যাবে')}${w('flash', 'পিক্সেল', 'কে কোন প্রোডাক্ট দেখল, কার্টে নিল — ফেসবুক জানবে')}${w('shield', 'সার্ভার ইভেন্ট', 'পিক্সেল ব্লক থাকলেও অর্ডার, কনফার্ম, ডেলিভারির খবর যাবে')}${w('box', 'ক্যাটালগ', 'সব প্রোডাক্ট বিজ্ঞাপনের জন্য তৈরি; দাম আর স্টক নিজে আপডেট হয়')}
+  <div style="padding:6px 16px"><span class="btn" style="width:100%;background:#0866FF;color:#fff">${fb(20).replace('fill:#0866FF', 'fill:#fff')}Facebook দিয়ে কানেক্ট করুন</span></div>
+  <div style="padding:4px 20px 8px;font-size:12.5px;line-height:1.45" class="muted">আপনি পেজের অ্যাডমিন হলে কাজ করবে। আমরা আপনার প্রোফাইল বা মেসেজ পড়ি না।</div>
+  <div class="li" style="margin:0 16px;padding:8px 14px;border-radius:12px;background:var(--surface-low)"><div class="tx"><div class="h" style="font-size:15px">নিজে দিন (অ্যাডভান্সড)</div><div class="s">পিক্সেল আইডি, Conversions API টোকেন আর ক্যাটালগ ফিড লিংক</div></div>${ic('expand', 's', 'color:#3a4644')}</div>`);
+}
+// F-19 connecting
+function F19() {
+  const s = (t, st) => `<div style="display:flex;gap:12px;align-items:center;padding:9px 20px">${st === 'done' ? `<span style="width:24px;height:24px;border-radius:50%;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 'xs')}</span>` : st === 'now' ? '<span style="width:22px;height:22px;border-radius:50%;border:3px solid #cde8e3;border-top-color:#006b63"></span>' : '<span style="width:22px;height:22px;border-radius:50%;border:2px solid #bcc9c5"></span>'}<span style="font-size:15px;${st === 'wait' ? 'color:#3a4644' : 'font-weight:600'}">${t}</span></div>`;
+  return menuPage('Facebook ও Meta', `<div style="text-align:center;padding:24px 24px 10px"><div style="font-size:20px;font-weight:700">সব ঠিক করা হচ্ছে…</div><div class="muted" style="font-size:14px;margin-top:4px"><span class="num">10</span> সেকেন্ডের মতো লাগে। পেজ বন্ধ করলেও চলবে।</div></div>
+  ${s('পিক্সেল আর সার্ভার ইভেন্ট', 'done')}${s('ক্যাটালগে লিট্রোর ফিড (প্রতি ঘণ্টায়)', 'done')}${s('পিক্সেলের সাথে ক্যাটালগ জোড়া', 'now')}${s('পেজ সেভ', 'wait')}`);
+}
+// F-20 connected
+function F20() {
+  const r = (t, s, tag) => `<div class="li" style="padding:9px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div>${tag}</div>`;
+  return menuPage('Facebook ও Meta', `<div class="card" style="margin:0 16px 10px;padding:12px 14px;display:flex;gap:12px;align-items:center">${fb(32)}<div style="flex:1"><div style="font-size:16px;font-weight:700">মেঘ ফ্যাশন</div><div class="muted" style="font-size:12.5px">ফেসবুক পেজ · কানেক্ট হয়েছে <span class="num">3</span> ডিসেম্বর</div></div><span class="tbtn" style="font-size:13px">ফেসবুকে দেখুন</span></div>
+  ${r('পিক্সেল', 'ব্রাউজার থেকে ইভেন্ট যাচ্ছে', tagS('চালু'))}${r('সার্ভার ইভেন্ট', 'বিজনেসের নিজের চাবি দিয়ে যাচ্ছে', tagS('চালু'))}${r('ক্যাটালগ', 'লিট্রোর ফিড প্রতি ঘণ্টায় পড়ে · পিক্সেলের সাথে জোড়া', tagS('চালু'))}${r('পেজের পোস্ট', 'পেজের পোস্ট পড়ার অনুমতি আছে', tagS('চালু'))}
+  <div style="padding:10px 16px"><span class="btn o" style="width:100%;color:#ba1a1a;border-color:#ba1a1a">ডিসকানেক্ট</span></div>`);
+}
+// F-21 the advanced fold
+function F21() {
+  return menuPage('নিজে দিন (অ্যাডভান্সড)', `<div style="padding:0 20px 10px;font-size:13.5px" class="muted">Facebook কানেক্ট করলে এগুলো নিজে বসে যায়। নিজে বসাতে চাইলে এখানে দিন।</div>
+  ${tfw('পিক্সেল আইডি', '<span class="num">1234567890123456</span>', false, 'var(--surface)')}${tfw('Conversions API টোকেন', '<span style="font-family:Roboto">EAAG••••••••••••</span>', false, 'var(--surface)')}
+  <div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">ক্যাটালগ ফিড লিংক</div><div style="display:flex;gap:8px;align-items:center"><span style="flex:1;font:13.5px Roboto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">megh-fashion.lytro.app/feed/meta.xml</span><span class="tbtn">কপি</span></div></div>
+  <div style="padding:0 20px;font-size:12.5px;line-height:1.45" class="muted">Commerce Manager-এ এই লিংক দিলে প্রোডাক্টগুলো Facebook ও Instagram শপে আপনাআপনি আসে, প্রতি ভ্যারিয়েন্ট আলাদা।</div>`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
+}
+// F-22 storefront
+function F22() {
+  return menuPage('স্টোরফ্রন্ট', `<div class="card" style="margin:0 16px 10px;padding:12px 14px"><div class="muted" style="font-size:12px">আপনার দোকানের লিংক</div><div style="font:600 16px Roboto">megh-fashion.lytro.app</div><div style="display:flex;gap:8px;margin-top:8px"><span class="btn sm o">কপি</span><span class="btn sm o">দোকানটা দেখুন</span></div></div>
+  ${swRow('দোকান চালু', 'বন্ধ করলে কাস্টমার "শপটা এখন খোলা নেই" দেখবেন', true)}${setRow('spark', 'ডিজাইন', 'থিম: উৎসব · শেষ পাবলিশ আজ')}${setRow('image', 'থিম বাছাই', '<span class="num">5</span>টি থিম')}${setRow('link', 'নিজের ডোমেইন', 'meghfashion.com · অপেক্ষায়')}`);
+}
+// F-23 themes
+function F23() {
+  const t = (n, bg, ac, on) => `<div style="border-radius:16px;overflow:hidden;background:#fff;${on ? 'box-shadow:0 0 0 2.5px #006b63' : 'box-shadow:0 1px 3px rgba(0,0,0,.12)'}"><div style="height:120px;background:${bg};position:relative"><div style="position:absolute;left:10px;right:10px;top:10px;height:10px;border-radius:5px;background:rgba(255,255,255,.6)"></div><div style="position:absolute;left:10px;bottom:10px;width:60px;height:18px;border-radius:9px;background:${ac}"></div></div><div style="padding:8px 10px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between">${n}${on ? ic('check', 's', 'color:#006b63') : ''}</div></div>`;
+  return menuPage('থিম বাছাই', `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px">${t('উৎসব', 'linear-gradient(160deg,#16213e,#3b4a7a)', '#f2a516', true)}${t('সাদামাটা', 'linear-gradient(160deg,#f5f2ec,#e6dfd2)', '#2b2b2b')}${t('বাজার', 'linear-gradient(160deg,#b8321b,#e2683c)', '#fff')}${t('সবুজ', 'linear-gradient(160deg,#0a5953,#17a89e)', '#f2a516')}${t('মিনিমাল', 'linear-gradient(160deg,#ffffff,#eeeeee)', '#111')}</div>
+  <div style="padding:10px 20px;font-size:12.5px" class="muted">থিম বদলালে আপনার লেখা আর ছবি থাকে; শুধু চেহারা বদলায়।</div>`, footBar(`<span class="btn o" style="flex:1">প্রিভিউ</span><span class="btn am" style="flex:1.3">এই থিম নিন</span>`));
+}
+// F-24 the design editor
+function F24() {
+  const s = (t, sub, on = true) => `<div class="li" style="padding:9px 16px"><span style="color:#6a7875;font-size:18px;width:18px">⋮⋮</span><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${sub}</div></div>${msw(on)}</div>`;
+  return menuPage('ডিজাইন', `<div style="padding:0 20px 8px;font-size:13px" class="muted">ধরে টেনে সাজান · চাপলে এডিট</div>${setRow('image', 'লোগো ও আইকন', 'মেঘ ফ্যাশন · বৃত্ত লোগো')}${s('ঘোষণা বার', 'ক্যাশ অন ডেলিভারি · সারাদেশে ডেলিভারি')}${s('বড় ব্যানার', 'উৎসবের নতুন পোশাক · <span class="num">3</span>টি স্লাইড')}${s('ক্যাটাগরি অনুযায়ী কিনুন', '<span class="num">4</span>টি ক্যাটাগরি')}${s('নতুন প্রোডাক্ট', 'সারি · <span class="num">8</span>টি')}${s('কাস্টমারের কথা', '<span class="num">3</span>টি রিভিউ', false)}${s('আমাদের কথা', 'শপের গল্প')}
+  <div style="padding:8px 16px"><span class="btn sm o">${ic('add', 'xs')}সেকশন যোগ</span></div>`, footBar(`<span class="btn o" style="flex:1">প্রিভিউ</span><span class="btn am" style="flex:1.3">পাবলিশ করুন</span>`));
+}
+// F-25 a section: the hero banner
+function F25() {
+  return sheetOn(F24(), `${shT('বড় ব্যানার · স্লাইড <span class="num">1</span>')}<div style="margin:0 16px 12px;height:120px;border-radius:14px;background:url('sample-photos/builder/fashion-4-wide.jpg') center/cover;position:relative"><span class="btn sm" style="position:absolute;right:8px;bottom:8px;background:#fff">${ic('camera', 'xs')}বদলান</span></div>${tfw('শিরোনাম', 'উৎসবের নতুন পোশাক', false, '#fff')}${tfw('ছোট লেখা', 'পাঞ্জাবি, শাড়ি আর কুর্তি', false, '#fff')}${tfw('বাটন', 'কালেকশন দেখুন → পাঞ্জাবি', false, '#fff')}<div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
+}
+// F-26 brand identity
+function F26() {
+  const sw = (c, on) => `<span style="width:40px;height:40px;border-radius:50%;background:${c};${on ? 'box-shadow:0 0 0 3px #fff,0 0 0 5px #006b63' : ''}"></span>`;
+  return menuPage('ব্র্যান্ড আইডেন্টিটি', `<div style="padding:0 20px 6px;font-size:14px;font-weight:700">রং</div><div style="display:flex;gap:12px;padding:4px 20px 14px">${sw('#16213e', true)}${sw('#b8321b')}${sw('#0a5953')}${sw('#6b2d5c')}${sw('#2b2b2b')}<span style="width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--outline);display:flex;align-items:center;justify-content:center">${ic('add', 's')}</span></div>
+  <div style="padding:0 20px 6px;font-size:14px;font-weight:700">ফন্ট</div><div style="display:flex;gap:8px;padding:0 16px 14px"><span class="chip on">${ic('check', 'xs')}হিন্দ শিলিগুড়ি</span><span class="chip">নোটো সেরিফ</span><span class="chip">বালু দা</span></div>
+  ${setRow('image', 'লোগো ও আইকন', 'দোকানের উপরে আর ফোনের অ্যাপ আইকনে')}${nt('আপনার রং, ফন্ট আর লোগো স্টোরফ্রন্ট, লেবেল আর SMS-এ। ব্র্যান্ড অ্যাড-অন চালু।', 'ok', 'check')}`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
+}
+// F-27 publish
+function F27() { return dlgOn(F24(), 'পাবলিশ করবেন?', 'কাস্টমার এখনই নতুন ডিজাইন দেখবেন। আগের ডিজাইন ফিরিয়ে আনা যাবে।', `${fB('পাবলিশ করুন')}${tB('আরও এডিট')}`); }
+// F-28 delivery
+function F28() {
+  const z = (n, s, c) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('truck', 's')}</div><div class="tx"><div class="h">${n}</div><div class="s">${s}</div></div><span class="num" style="font-weight:700">${c}</span></div>`;
+  return menuPage('ডেলিভারি', `<div class="li" style="margin:0 16px 8px;padding:8px 14px;border-radius:12px;background:var(--surface-low)"><div class="tx"><div class="muted" style="font-size:12px">দোকানের এলাকা</div><div class="h">ঢাকা</div></div>${ic('chev', 's', 'color:#3a4644')}</div>
+  ${z('ঢাকার ভেতরে', 'ঢাকা সিটির সব থানা · <span class="num">1</span>–<span class="num">2</span> দিন', '৳70')}${z('ঢাকার বাইরে', 'বাকি সব জেলা · <span class="num">3</span>–<span class="num">5</span> দিন', '৳130')}${z('সাভার ও গাজীপুর', '<span class="num">6</span>টি থানা', '৳100')}
+  <div style="padding:8px 16px"><span class="btn sm o">${ic('pin', 'xs')}ঠিকানা চেক করুন</span></div>`, efab('জোন যোগ', 40));
+}
+// F-29 categories, attributes, option sets
+function F29() {
+  const c = (n, k) => `<div class="li" style="padding:9px 16px"><span style="color:#6a7875;font-size:18px;width:18px">⋮⋮</span><div class="tx"><div class="h" style="font-size:15px">${n}</div><div class="s"><span class="num">${k}</span>টি প্রোডাক্ট</div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+  return menuPage('ক্যাটাগরি', `${segs(['ক্যাটাগরি', 'অ্যাট্রিবিউট', 'অপশন সেট'], 0)}${c('শাড়ি', 8)}${c('কুর্তি', 6)}${c('পাঞ্জাবি', 5)}${c('শার্ট', 5)}<div style="padding:8px 20px;font-size:12.5px" class="muted">দোকানে এই ক্রমেই দেখাবে। খালি ক্যাটাগরি দোকানে দেখায় না।</div>`, efab('ক্যাটাগরি যোগ', 40));
+}
+// F-30 own domain (A records)
+function F30() {
+  const rec = (t, h, v) => `<div style="display:grid;grid-template-columns:44px 60px 1fr;gap:6px;padding:8px 12px;border-bottom:1px solid var(--outline-var);font:13.5px Roboto"><b>${t}</b><span>${h}</span><span>${v}</span></div>`;
+  return menuPage('নিজের ডোমেইন', `${tfw('ডোমেইন', '<span style="font-family:Roboto">meghfashion.com</span>', false, 'var(--surface)')}
+  ${nt('ডোমেইনের DNS-এ এই রেকর্ডগুলো দিন। ঠিক হলে নিজে থেকে চালু হবে, কয়েক মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে।', 'calm', 'info')}
+  <div style="margin:0 16px 12px;border-radius:12px;background:#fff;overflow:hidden">${rec('A', '@', '169.40.116.71')}${rec('A', 'www', '169.40.116.71')}</div>
+  <div style="display:flex;gap:8px;align-items:center;padding:0 20px;font-size:13.5px;color:#8a5a00">${ic('clock', 's')}রেকর্ডের অপেক্ষায় · <span class="num">5</span> মিনিট আগে চেক হয়েছে</div>`, footBar(`<span class="btn o" style="flex:1">ডোমেইন সরান</span><span class="btn am" style="flex:1.3">${ic('refresh', 's')}এখনই চেক করুন</span>`));
+}
+// F-31 the listener phone
+function F31() {
+  return menuPage('লিসেনার ফোন', `<div style="padding:0 20px 8px;font-size:13.5px;line-height:1.5" class="muted">শপের bKash নম্বরের SIM যে ফোনে আছে, সেই ফোনে Lytro Listener অ্যাপ চালালে পেমেন্ট SMS নিজে মেলে। <span class="num">2</span>টির মধ্যে <span class="num">1</span>টি ফোন পেয়ার করা আছে।</div>
+  <div class="card" style="margin:0 16px 10px;padding:12px 14px;display:flex;gap:12px;align-items:center"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('call', 's')}</div><div style="flex:1"><div style="font-size:15px;font-weight:700">Redmi Note 11</div><div style="font-size:12.5px;color:#14521a">অনলাইন · আজ <span class="num">14</span>টি রিসিট</div></div><span class="tbtn" style="color:#ba1a1a">ক্যানসেল</span></div>
+  <div class="card tonal" style="margin:0 16px;padding:12px 14px"><b>Lytro Listener অ্যাপ</b><div style="font-size:12.5px;color:var(--on-surface-var);margin-top:2px">Play Store-এ নেই, Lytro থেকে সরাসরি নিন। শুধু Android ফোনে। ভার্সন <span class="num">1.0.0</span></div><div style="margin-top:8px"><span class="btn sm o">${ic('download', 'xs')}Android-এর জন্য ডাউনলোড</span></div></div>`, footBar(`<span class="btn am" style="flex:1">ফোন পেয়ার করুন</span>`));
+}
+// F-32 API keys
+function F32() {
+  const k = (n, s, used) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:var(--surface-low);color:#006b63">${ic('lock', 's')}</div><div class="tx"><div class="h" style="font-size:15px">${n}</div><div class="s">${s}</div></div><span class="muted" style="font-size:12.5px">${used}</span></div>`;
+  return menuPage('API কী', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">আপনার ওয়েবসাইট বা অ্যাপ থেকে অর্ডার পাঠাতে। কী একবারই দেখানো হয়।</div>${k('ওয়েবসাইট', '<span style="font-family:Roboto">lyt_live_…7f3a</span> · অর্ডার লেখা', 'আজ')}${k('ল্যান্ডিং পেজ', '<span style="font-family:Roboto">lyt_live_…c21d</span> · অর্ডার লেখা', '<span class="num">3</span> দিন আগে')}
+  ${nt('এ মাসে <span class="num">1,240</span> রিকোয়েস্ট · <span class="num">10,000</span>-এর মধ্যে', 'calm', 'flash')}`, efab('কী তৈরি করুন', 40));
+}
+// F-33 export
+function F33() {
+  return menuPage('ডেটা এক্সপোর্ট', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">CSV ফাইল, Excel-এ খোলে। বড় ফাইল তৈরি হলে নোটিফিকেশন আসবে।</div>${opt(true, 'অর্ডার', 'আইটেম, কাস্টমার আর পেমেন্টসহ')}${opt(false, 'প্রোডাক্ট ও স্টক')}${opt(false, 'কাস্টমার')}${opt(false, 'পেমেন্ট')}
+  <div style="display:flex;gap:10px;padding:4px 16px 0"><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">থেকে</div><div style="font-weight:600"><span class="num">1</span> নভেম্বর</div></div><div style="flex:1;padding:8px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">পর্যন্ত</div><div style="font-weight:600">আজ</div></div></div>`, footBar(`<span class="btn am" style="flex:1">${ic('download', 's')}এক্সপোর্ট করুন</span>`));
+}
+// F-34 video tutorials
+function F34() {
+  const v = (n, t, len, seen) => `<div style="display:flex;gap:12px;padding:8px 16px;align-items:center"><div style="width:62px;height:92px;border-radius:12px;background:linear-gradient(160deg,#0a5953,#17a89e);position:relative;flex:none;display:flex;align-items:center;justify-content:center;color:#fff">${ic('play', 's')}<span class="num" style="position:absolute;bottom:4px;right:5px;font-size:10.5px">${len}</span></div><div style="flex:1"><div class="muted" style="font-size:12px">পর্ব ${n}</div><div style="font-size:15px;font-weight:700;line-height:1.35">${t}</div>${seen ? `<div style="font-size:12px;color:#14521a;margin-top:2px">${ic('check', 'xs')} দেখা হয়েছে</div>` : ''}</div></div>`;
+  return menuPage('ভিডিও টিউটোরিয়াল', `<div style="padding:0 20px 6px;font-size:13px" class="muted">ছোট বাংলা ভিডিও, ফোনেই দেখুন</div>${v('১', 'লিট্রোতে শপ খোলা', '২:০৫', true)}${v('২', 'শপটা সাজানো', '২:৪০', true)}${v('৩', 'কীভাবে প্রোডাক্ট যোগ করবেন', '৩:১২')}${v('৪', 'অর্ডার কনফার্ম আর কুরিয়ার', '২:৫৫')}`);
+}
+// F-35 a tutorial playing, 9:16
+function F35() {
+  return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0a5953,#063b37)"></div>${sbar(true)}
+ <div style="position:absolute;top:36px;left:4px;right:4px;display:flex;color:#fff"><span class="ibtn" style="color:#fff">${ic('close')}</span><span style="flex:1"></span><span class="ibtn" style="color:#fff">${ic('share')}</span></div>
+ <div style="position:absolute;top:140px;left:60px;right:60px;height:420px;border-radius:24px;background:url('sample-photos/builder/fashion-6-tall.jpg') center/cover;box-shadow:0 10px 30px rgba(0,0,0,.35)"></div>
+ <div style="position:absolute;left:20px;right:20px;bottom:56px;color:#fff"><div style="font-size:12.5px;opacity:.85">পর্ব ৩</div><div style="font-size:18px;font-weight:700">কীভাবে প্রোডাক্ট যোগ করবেন</div><div style="height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:12px"><i style="display:block;width:38%;height:4px;border-radius:2px;background:#f2a516"></i></div><div style="display:flex;justify-content:space-between;font:12px Roboto;margin-top:4px;opacity:.9"><span>1:13</span><span>3:12</span></div></div>${gbar(true)}`;
+}
+// F-36 your account
+function F36() {
+  return menuPage('অ্যাকাউন্ট', `<div style="display:flex;gap:12px;align-items:center;padding:0 20px 12px"><div style="width:56px;height:56px;border-radius:50%;background:#7a5af5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700">র</div><div><div style="font-size:18px;font-weight:700">রুমানা আক্তার</div><div class="muted num" style="font-size:13px">01711234567</div></div></div>
+  ${setRow('edit', 'নাম')}${setRow('lock', 'পাসওয়ার্ড', 'দেওয়া আছে · বদলান')}${setRow('person', 'লগইনের উপায়', 'ফোন, Google')}${setRow('sms', 'ইমেইল', '<span style="font-family:Roboto">rumana.megh@gmail.com</span>')}${setRow('apps', 'ভাষা', 'বাংলা')}
+  <div style="padding:12px 16px"><span class="btn o" style="width:100%">সব ডিভাইস থেকে লগআউট</span></div>`);
+}
+
 // ---------- registry ----------
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
@@ -2664,6 +2883,42 @@ const SCREENS = [
   ['E-20', 'h', 'suppliers', E20, 'E · সাপ্লায়ার'],
   ['E-21', 'h', 'stock-value', E21, 'E · স্টকের দাম ও লোকসান'],
   ['E-22', 'h', 'expiring', E22, 'E · এক্সপায়ার হচ্ছে'],
+  ['F-01', 'h', 'menu', F01, 'F · মেনু'],
+  ['F-02', 'h', 'settings', F02, 'F · সেটিংস'],
+  ['F-03', 'h', 'team', F03, 'F · টিম'],
+  ['F-04', 'h', 'staff-add', F04, 'F · স্টাফ যোগ'],
+  ['F-05', 'h', 'role', F05, 'F · রোল আর অনুমতি'],
+  ['F-06', 'h', 'seats-full', F06, 'F · সব সিট ফুল'],
+  ['F-07', 'h', 'shop-details', F07, 'F · শপের তথ্য: WhatsApp এক ট্যাপে'],
+  ['F-08', 'h', 'couriers', F08, 'F · কুরিয়ার'],
+  ['F-09', 'h', 'courier-connect', F09, 'F · কুরিয়ার কানেক্ট'],
+  ['F-10', 'h', 'payment-methods', F10, 'F · পেমেন্ট মেথড'],
+  ['F-11', 'h', 'payment-account-add', F11, 'F · পেমেন্ট অ্যাকাউন্ট যোগ'],
+  ['F-12', 'h', 'sms', F12, 'F · SMS সেটিংস'],
+  ['F-13', 'h', 'sms-log', F13, 'F · SMS লগ'],
+  ['F-14', 'h', 'sms-name', F14, 'F · SMS-এর নাম'],
+  ['F-15', 'h', 'notification-prefs', F15, 'F · কোন খবর কোথায়'],
+  ['F-16', 'h', 'fraud-check', F16, 'F · ফেক অর্ডার চেক'],
+  ['F-17', 'h', 'tax', F17, 'F · ট্যাক্স'],
+  ['F-18', 'h', 'facebook-connect', F18, 'F · Facebook ও Meta: কানেক্ট'],
+  ['F-19', 'h', 'facebook-connecting', F19, 'F · সব ঠিক করা হচ্ছে'],
+  ['F-20', 'h', 'facebook-connected', F20, 'F · Facebook কানেক্টেড'],
+  ['F-21', 'h', 'facebook-advanced', F21, 'F · নিজে দিন (অ্যাডভান্সড)'],
+  ['F-22', 'h', 'storefront', F22, 'F · স্টোরফ্রন্ট'],
+  ['F-23', 'h', 'themes', F23, 'F · থিম বাছাই'],
+  ['F-24', 'h', 'design-editor', F24, 'F · ডিজাইন: সেকশন'],
+  ['F-25', 'h', 'design-section', F25, 'F · একটা সেকশন: বড় ব্যানার'],
+  ['F-26', 'h', 'brand', F26, 'F · ব্র্যান্ড আইডেন্টিটি'],
+  ['F-27', 'h', 'publish', F27, 'F · পাবলিশ'],
+  ['F-28', 'h', 'delivery', F28, 'F · ডেলিভারি জোন'],
+  ['F-29', 'h', 'categories', F29, 'F · ক্যাটাগরি, অ্যাট্রিবিউট, অপশন সেট'],
+  ['F-30', 'h', 'domain', F30, 'F · নিজের ডোমেইন: A রেকর্ড'],
+  ['F-31', 'h', 'listener', F31, 'F · লিসেনার ফোন'],
+  ['F-32', 'h', 'api-keys', F32, 'F · API কী'],
+  ['F-33', 'h', 'export', F33, 'F · ডেটা এক্সপোর্ট'],
+  ['F-34', 'h', 'tutorials', F34, 'F · ভিডিও টিউটোরিয়াল'],
+  ['F-35', 'h', 'tutorial-play', F35, 'F · টিউটোরিয়াল চলছে (9:16)'],
+  ['F-36', 'h', 'account', F36, 'F · অ্যাকাউন্ট'],
   ['A-01', 'a', 'Home', A01, 'A · Home: আজকের কাজ, আজকের হিসাব, নতুন অর্ডার ব্যানার, এক্সটেন্ডেড FAB'],
   ['A-02', 'a', 'Orders', A02, 'A · অর্ডার: ফিল্টার চিপ, পুল-টু-রিফ্রেশ, ডানে সোয়াইপ = কনফার্ম, বামে = কল, আনডু স্ন্যাকবার'],
   ['A-03', 'a', 'Order detail', A03, 'A · অর্ডারের পাতা: কাস্টমার, ডেলিভারি রেকর্ড ট্যাপে, প্রোডাক্টের ছবি, COD, নিচে অ্যাকশন বার'],
