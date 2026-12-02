@@ -12,7 +12,7 @@ function hostOf(url: string): string {
  */
 export function handoverMessage(handover: Handover): string {
   return [
-    `আসসালামু আলাইকুম! আপনার পেজের জন্য Lytro-তে একটা অনলাইন শপ বানিয়ে রেখেছি: ${hostOf(handover.shopUrl)}`,
+    `আসসালামু আলাইকুম! আপনার পেজের জন্য লিট্রো-তে একটা অনলাইন শপ বানিয়ে রেখেছি: ${hostOf(handover.shopUrl)}`,
     '',
     `সাইন ইন করুন: ${hostOf(handover.dashboardUrl)}`,
     `ফোন: ${phoneShown(handover.phone)}`,

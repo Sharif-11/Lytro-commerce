@@ -76,11 +76,7 @@ export function NewShopPanel({
       pending={create.isPending}
       error={problems.banner}
       canSubmit={
-        shopName.trim() !== '' &&
-        address.trim() !== '' &&
-        phone.trim() !== '' &&
-        chosenPlan !== '' &&
-        chosenType !== ''
+        shopName.trim() !== '' && address.trim() !== '' && chosenPlan !== '' && chosenType !== ''
       }
       onSubmit={() => {
         create.mutate(
@@ -88,7 +84,8 @@ export function NewShopPanel({
             shopName,
             address,
             businessType: chosenType,
-            phone,
+            // CS-13: left empty, the seller's phone is given at hand-over.
+            phone: phone.trim() === '' ? null : phone,
             planId: chosenPlan,
             planDays,
             ordersPaused,

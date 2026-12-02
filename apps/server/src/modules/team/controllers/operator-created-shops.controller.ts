@@ -6,13 +6,21 @@ import {
   Inject,
   Param,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
-import { createdShopCreateSchema, type CreatedShopCreateInput } from '@lytronix/validators';
+import {
+  createdShopCreateSchema,
+  createdShopHandoverSchema,
+  createdShopPhoneSchema,
+  type CreatedShopCreateInput,
+  type CreatedShopHandoverInput,
+  type CreatedShopPhoneInput,
+} from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import { ResponseMessage } from '../../../common/decorators/response-message';
@@ -30,6 +38,8 @@ import {
 } from '../services/created-shops.service';
 
 class CreatedShopCreateDto extends createZodDto(createdShopCreateSchema) {}
+class CreatedShopHandoverDto extends createZodDto(createdShopHandoverSchema) {}
+class CreatedShopPhoneDto extends createZodDto(createdShopPhoneSchema) {}
 
 const createdShopSchema = z.object({
   tenantId: z.string(),
@@ -143,10 +153,38 @@ export class OperatorCreatedShopsController {
     summary:
       "Makes the seller's temporary password now, replacing any earlier one, shown only in this answer; before the seller's first sign-in only (CS-7)",
   })
+  @ApiBody({ type: CreatedShopHandoverDto })
   @ZodResponse({ type: HandoverDto })
-  handover(@Param('id') id: string, @Req() request: OperatorSessionRequest): Promise<Handover> {
+  handover(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(CreatedShopHandoverDto.schema)) body: CreatedShopHandoverInput,
+    @Req() request: OperatorSessionRequest,
+  ): Promise<Handover> {
     return this.shops.handover(
       this.idOf(id),
+      body.phone,
+      this.operatorOf(request),
+      this.clientIp.resolve(request),
+    );
+  }
+
+  @Put(':id/phone')
+  @HttpCode(200)
+  @ResponseMessage('SellerPhoneSaved')
+  @ApiOperation({
+    summary:
+      "Gives or changes the seller's phone before their first sign-in, refusing a number that already has a Lytro account; a temporary password already made stays good (CS-13)",
+  })
+  @ApiBody({ type: CreatedShopPhoneDto })
+  @ZodResponse({ type: CreatedShopDto })
+  changePhone(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(CreatedShopPhoneDto.schema)) body: CreatedShopPhoneInput,
+    @Req() request: OperatorSessionRequest,
+  ): Promise<CreatedShopView> {
+    return this.shops.changePhone(
+      this.idOf(id),
+      body.phone,
       this.operatorOf(request),
       this.clientIp.resolve(request),
     );

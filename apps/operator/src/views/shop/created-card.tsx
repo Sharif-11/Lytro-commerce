@@ -66,6 +66,12 @@ export function CreatedCard({
           <SafeguardsText shop={shop} />
         </KeyValue>
       )}
+      {shop.phone === null && !signed ? (
+        <KeyValue label={t('cs.sellerPhone')}>
+          <StatusChip tone="warn">{t('cs.phoneNotGiven')}</StatusChip>
+          <span className="ml-1.5 text-[13px] text-fg-muted">{t('cs.phoneBeforeHandover')}</span>
+        </KeyValue>
+      ) : null}
       <KeyValue label={t('cs.linkOpened')}>{t('cs.times', { n: shop.linkOpens })}</KeyValue>
       {linking ? (
         <div className="flex items-center gap-2 rounded-[8px] bg-info-soft px-2.5 py-2 text-[13px]">
@@ -120,6 +126,7 @@ export function CreatedCard({
         <HandoverPanel
           shopId={shop.tenantId}
           shopName={shop.shopName}
+          phone={shop.phone}
           onClose={() => {
             setHanding(false);
           }}
