@@ -8900,9 +8900,12 @@ SCREENS['ux-shop-contact-bad'] = { ...SCREENS.shopdetails, toast: null, sheet: n
 const WA_OWNER = '01711234567';
 const waAsk = () => `<div class="card" style="gap:10px;padding:12px 14px;background:var(--info-soft);border-color:transparent"><span style="font-size:15px">${L('এই নম্বরেই কি WhatsApp?', 'Is this number on WhatsApp?')} <b class="num">${WA_OWNER}</b></span><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('p sm', L('হ্যাঁ, এটাই', 'Yes, this one'))}${btn('o sm', L('অন্য নম্বর', 'Another number'))}</div></div>`;
 SCREENS['wa-prefill'] = { ...SCREENS.shopdetails, toast: null, sheet: null, render: () => {
-  const h = uxShop(false);
+  // Phones as the built page shows them (the owner, 2026-11-25): one run of digits, no +880 and no spaces.
+  const h0 = uxShop(false);
+  const support = field(t('supportPhone'), '1711 234 567', { pre: '+880' });
+  const h = h0.split(uxMust(h0, support, 'the support phone field')).join(field(t('supportPhone'), '01711234567'));
   const filled = field(t('uxWaL'), '1711 234 567', { pre: '+880', help: t('uxWaH') });
-  return h.split(uxMust(h, filled, 'the WhatsApp field')).join(field(t('uxWaL'), '', { pre: '+880', help: t('uxWaH') }) + waAsk());
+  return h.split(uxMust(h, filled, 'the WhatsApp field')).join(field(t('uxWaL'), null, { ph: '01XXXXXXXXX', help: t('uxWaH') }) + waAsk());
 } };
 SCREENS['wa-home-step'] = { ...SCREENS.home, shop: 'new', render: () => {
   const h = SCREENS.home.render();
