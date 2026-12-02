@@ -152,6 +152,10 @@ export interface PresetView {
   key: string;
   labelBn: string;
   labelEn: string;
+  /** PST-04: the type's own batch switch, whatever its tracking default (`defaults` leaves it out when untracked). */
+  keepsBatches: boolean;
+  /** PST-04: the type's own serial-number switch, likewise. */
+  keepsSerials: boolean;
   defaults: PresetDefaults;
 }
 
