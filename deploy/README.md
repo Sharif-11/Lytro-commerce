@@ -19,6 +19,7 @@ design; this is the procedure.
 | `scripts/lytro-ssh`                                              | The one command GitHub's deploy key may run on the server                                                                                                                                              |
 | `scripts/deploy.sh`                                              | One deploy: pull, dump, migrate, replace each process in turn                                                                                                                                          |
 | `scripts/firebase-key.sh`                                        | Lytro's Firebase key into `firebase.env`, for the seller app's push (SA.1)                                                                                                                             |
+| `scripts/meta-secret.sh`                                         | Lytro's Meta app secret into `meta.env`, for Facebook connect (FC-40)                                                                                                                                  |
 | `scripts/outside-check.sh`                                       | Every host checked from outside, after each deploy                                                                                                                                                     |
 
 ## What you need first
@@ -156,6 +157,41 @@ nothing to phones; the browsers' push goes on as before. The key is a secret: it
    `fcm_key_not_json`, `fcm_key_fields`), and nothing when push is on.
 
 A new key replaces the old the same way (step 2 to 4); delete the old one in Firebase afterwards.
+
+### Facebook connect (Meta app, FC-40)
+
+Optional until Meta's review passes (FACEBOOK-CONNECT-PLAN §9). Without the secret, or with the console's switch off,
+no shop sees "Facebook দিয়ে কানেক্ট করুন" and the hand-typed Pixel cards work as before. The app secret is a secret:
+it never goes in a chat, the repository or the database.
+
+1. **Business Verification** of the Lytro portfolio (business.facebook.com → Settings → Business info). The legal
+   name matches the trade licence exactly. It is the slowest step; testers can connect without it.
+2. **The app** (developers.facebook.com → My apps): a **Business**-type app owned by the Lytro portfolio. Add the
+   **Facebook Login for Business** and **Meta Business Extension** products. Under **App settings → Basic**: App domains
+   `lytro.app`, the privacy policy `https://lytro.app/privacy`, the terms `https://lytro.app/terms`, and **Data
+   deletion → Data deletion callback URL** `https://api.lytro.app/v1/meta/data-deletion`.
+3. **Facebook Login for Business → Settings:** Valid OAuth redirect URIs `https://app.lytro.app/auth/meta` (staging:
+   its own `app.` host), and **Deauthorize callback URL** `https://api.lytro.app/v1/meta/deauthorize`.
+4. **Facebook Login for Business → Configurations → Create:** the Meta Business Extension variation, a
+   **System-user access token**, the assets Page, Pixel (dataset) and Catalog, and the permissions
+   `manage_business_extension`, `business_management`, `catalog_management`, `pages_show_list`, `pages_read_engagement`
+   (`ads_management` only when Lytro runs ads). Copy the **configuration ID**.
+5. **App roles → Testers:** the owner and the pilot sellers (up to 50 before verification). Each accepts the invite at
+   developers.facebook.com/requests. Until App Review passes, only people with a role on the app can connect.
+6. **On the server:** `sudo bash /opt/lytro/state/current/scripts/meta-secret.sh`, then paste the secret from **App
+   settings → Basic → App secret → Show** at the prompt (nothing shows). It writes `/opt/lytro/env/meta.env` and prints
+   only the path. **Remake `api-1`, `api-2` and `worker`** ("Day to day" below), or deploy again.
+7. **The console → Settings → Meta app:** the App ID and the configuration ID, the pilot sellers' shop links under
+   "শুধু এই শপগুলো", then **"যাচাই করুন"**: `ok` means the ID and the secret belong together (`no_secret`,
+   `no_app_id`, `refused`, `unreachable` otherwise). The switch starts on "শুধু এই শপগুলো".
+8. **The privacy policy's new version** (the Facebook page paragraph): the console → Settings → Privacy version →
+   `2026-12-03`, once this release is live.
+9. **After testing in Development mode:** screencasts from the working build for **App Review** (each permission in
+   use) and the Meta Business Extension's **Integration Review**, then Tech Provider access verification. Once they
+   pass, the app goes **Live** and the console's switch goes to "সব শপ".
+
+A new secret (App settings → Basic → Reset) replaces the old the same way (step 6). Deleting `meta.env` and remaking
+the three turns connect off; connected shops keep their Pixel and feed, and their server events stop until it's back.
 
 ## 6. The first deploy
 
@@ -312,7 +348,7 @@ only on the server: JSON lines in its journal, kept 14 days (`journalctl CONTAIN
   exit
   ```
   `--wait` returns once each is healthy. The worker reads `server.env` too: for a setting it uses, do the same for
-  `worker`. `firebase.env` (the seller app's push) is read by all three.
+  `worker`. `firebase.env` (the seller app's push) and `meta.env` (Facebook connect) are read by all three.
 - **Rolling back:** re-run an earlier commit's Deploy workflow (Actions → Deploy → that run → Re-run all jobs). It
   deploys that commit's images again. Migrations only ever add, so the older code runs on the newer database.
 - **The dumps before each deploy:** `/opt/lytro/backups/pre-deploy/`, the last five, for a quick rollback on the server.

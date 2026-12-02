@@ -2497,7 +2497,7 @@
     "configIdHint": "অ্যাপের Facebook Login for Business সেটিং থেকে। খালি থাকলে কানেক্ট বন্ধ।",
     "save": "সেভ",
     "secret": "অ্যাপ সিক্রেট",
-    "secretHint": "এখানে কখনো লেখা হয় না, দেখায়ও না; সার্ভারের server.env-এ থাকে।",
+    "secretHint": "এখানে কখনো লেখা হয় না, দেখায়ও না; সার্ভারের meta.env-এ থাকে (deploy/scripts/meta-secret.sh)।",
     "check": "অ্যাপ যাচাই করুন",
     "code": {
       "ok": "ঠিক আছে",

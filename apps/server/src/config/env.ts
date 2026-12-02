@@ -238,7 +238,8 @@ const envSchema = z.object({
   // Where the provider sends the browser back to; the callback address is this base plus the provider route.
   OAUTH_CALLBACK_BASE: z.string().min(1).default('http://localhost:3000'),
   // FACEBOOK-CONNECT-PLAN FC-40: the secret of Lytro's Meta app (its ID is a platform setting). Unset, Facebook connect
-  // is off for every shop and nothing else changes; never printed, never stored in the database.
+  // is off for every shop and nothing else changes; never printed, never stored in the database. On a server, meta.env
+  // holds it (deploy/scripts/meta-secret.sh).
   META_APP_SECRET: z.string().trim().min(1).optional(),
   // The Graph API version Facebook connect calls.
   META_GRAPH_VERSION: z

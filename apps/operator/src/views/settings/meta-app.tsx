@@ -202,7 +202,7 @@ export function MetaAppSettings(): React.JSX.Element {
             ))}
             <div className={LINE}>
               <b className="text-[14px]">{t('metaApp.secret')}</b>
-              <span className="font-mono text-[13px]">META_APP_SECRET · server.env</span>
+              <span className="font-mono text-[13px]">META_APP_SECRET · meta.env</span>
               <span className="text-[13px] text-fg-muted">{t('metaApp.secretHint')}</span>
             </div>
             <div className={`${LINE} flex-row flex-wrap items-center`}>

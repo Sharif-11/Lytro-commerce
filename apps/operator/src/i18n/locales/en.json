@@ -2497,7 +2497,7 @@
     "configIdHint": "From the app's Facebook Login for Business settings. Empty switches connect off.",
     "save": "Save",
     "secret": "App secret",
-    "secretHint": "Never typed here and never shown; the server's server.env holds it.",
+    "secretHint": "Never typed here and never shown; the server's meta.env holds it (deploy/scripts/meta-secret.sh).",
     "check": "Check the app",
     "code": {
       "ok": "OK",
