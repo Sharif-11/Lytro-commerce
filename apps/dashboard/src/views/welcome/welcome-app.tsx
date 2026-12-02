@@ -98,7 +98,12 @@ export function WelcomeApp(): React.JSX.Element | null {
       phase={phase === 'install' ? 'none' : phase}
       top="installed"
       onTurnOn={async () => {
-        setAnswer(await push.turnOn());
+        try {
+          setAnswer(await push.turnOn());
+        } catch {
+          // The browser took the answer but couldn't subscribe (no push service): the app is installed all the same.
+          setAnswer('unsupported');
+        }
       }}
       onLater={() => {
         tour.afterInstall();

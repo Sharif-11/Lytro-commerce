@@ -32,7 +32,11 @@ export function WelcomeNotify(): React.JSX.Element | null {
       top="iphone"
       support={false}
       onTurnOn={async () => {
-        await push.turnOn();
+        try {
+          await push.turnOn();
+        } catch {
+          // Asked, but no subscription could be made: Settings' switch can try again later.
+        }
         home();
       }}
       onLater={home}
