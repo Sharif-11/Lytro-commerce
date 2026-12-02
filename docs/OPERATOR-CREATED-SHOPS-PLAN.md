@@ -232,3 +232,5 @@ The smallest safe change:
    - deleting a shop that never had a phone;
    - isolation and field-labels for the hand-over body's new field;
    - the console specs for the `np-*` states.
+
+**Approved by the owner 2026-12-02 ("approved"):** the np-* sketch, phone change in hand-over step 2 until the first sign-in, and লিট্রো in PhoneHasLytroAccount and the hand-over message.
