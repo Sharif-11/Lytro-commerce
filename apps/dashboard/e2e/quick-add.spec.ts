@@ -166,9 +166,8 @@ test('oe-more: the stock is optional; left empty, the product is saved counting 
   await openQuickMore(page);
   await expect(main(page).getByRole('heading', { name: 'Stock (optional)' })).toBeVisible();
   await expect(stockBox(page)).toHaveAttribute('placeholder', 'Empty: no limit');
-  await expect(main(page)).toContainText(
-    'Left empty, the product never shows out of stock and takes every order. A number starts the count.',
-  );
+  // Batch 4 (the owner, 2026-12-02: "no need"): no hint under the count; left empty, it stays untracked.
+  await expect(main(page)).not.toContainText('Left empty, the product never shows out of stock');
   // অর্ডার পেলে বানাই left the form (the owner, 2026-11-30: the UI only).
   await expect(main(page).getByRole('switch', { name: /Made to order/ })).toHaveCount(0);
   await expectAccessible(page);

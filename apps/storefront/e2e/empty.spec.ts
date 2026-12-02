@@ -103,9 +103,11 @@ test.describe('a shop with no product yet (em-home-empty)', () => {
     const shop = await openShop(page, NO_PRODUCTS);
     await page.goto(shop.url('/new'));
     await expect(page.getByRole('heading', { name: 'New collection coming soon' })).toBeVisible();
-    // The empty page's own button (the floating icon has the same name, outside the page's card).
+    // The empty page's own button, which says it in words (the floating icon has the same name, no words).
     await expect(
-      page.locator('.sb-em-card').getByRole('link', { name: 'Message on WhatsApp' }),
+      page
+        .getByRole('link', { name: 'Message on WhatsApp' })
+        .filter({ hasText: 'Message on WhatsApp' }),
     ).toBeVisible();
     await expect(page.getByRole('link', { name: 'In stock only' })).toHaveCount(0);
     await expect(page.getByText('Nothing found')).toHaveCount(0);
