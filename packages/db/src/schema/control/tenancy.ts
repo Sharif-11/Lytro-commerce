@@ -37,9 +37,9 @@ export const tenants = control.table(
     id: uuid('id').primaryKey().defaultRandom(),
     // TEN-15: one live tenant per owner identity -- unique among tenants not yet deleted (the partial index
     // below), so an owner whose shop was deleted can open a new one on the same identity (LIF-21).
-    ownerIdentityId: uuid('owner_identity_id')
-      .notNull()
-      .references(() => subscriberIdentities.id),
+    // OPERATOR-CREATED-SHOPS-PLAN CS-13 (the owner, 2026-12-02): null only for a shop Lytro created without its
+    // seller's phone, until the hand-over gives it one; every other shop has its owner's identity from the start.
+    ownerIdentityId: uuid('owner_identity_id').references(() => subscriberIdentities.id),
     subscriberId: uuid('subscriber_id')
       .notNull()
       .references(() => subscribers.id),

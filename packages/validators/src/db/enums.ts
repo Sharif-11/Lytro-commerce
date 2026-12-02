@@ -229,6 +229,8 @@ export enum AuditAction {
   ShopCreatedByLytro = 'shop_created_by_lytro',
   SetupModeOpened = 'setup_mode_opened',
   ShopHandedOver = 'shop_handed_over',
+  // CS-13 (the owner, 2026-12-02): Lytro gave or changed the seller's phone before the first sign-in (never the number).
+  SellerPhoneSet = 'seller_phone_set',
   // TRL-07: a system-caused lifecycle transition (the trial-end job, later the grace/read-only/locked
   // cascade too) -- D2-5 puts these on the tenant's own log only, so the owner sees why, with no platform
   // audit mirror (an operator can already see tenant state directly).
@@ -732,6 +734,7 @@ export enum PlatformAuditAction {
   ShopCreatedByLytro = 'shop_created_by_lytro',
   SetupModeOpened = 'setup_mode_opened',
   ShopHandedOver = 'shop_handed_over',
+  SellerPhoneSet = 'seller_phone_set',
   // PLN-11: a per-tenant limit override, set or removed.
   PlanLimitOverrideSet = 'plan_limit_override_set',
   PlanLimitOverrideRemoved = 'plan_limit_override_removed',

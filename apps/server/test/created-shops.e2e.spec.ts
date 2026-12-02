@@ -10,7 +10,7 @@ import { AppModule } from '../src/app/app.module';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase } from './support/database';
-import { cookieFrom, getJson, postJson, sendExact, type HttpResult } from './support/http';
+import { cookieFrom, getJson, postJson, putJson, sendExact, type HttpResult } from './support/http';
 import { errorOf, fieldsOf, openShop } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
 
@@ -65,11 +65,15 @@ interface CreatedShop {
 }
 
 async function makeShop(
-  overrides: Partial<{ phone: string; ordersPaused: boolean; hiddenFromSearch: boolean }> = {},
-): Promise<{ result: HttpResult; shop: CreatedShop; phone: string }> {
+  overrides: Partial<{
+    phone: string | null;
+    ordersPaused: boolean;
+    hiddenFromSearch: boolean;
+  }> = {},
+): Promise<{ result: HttpResult; shop: CreatedShop; phone: string | null }> {
   const options = (await getJson(port, '/operator/created-shops/options', operator))
     .body as Options;
-  const phone = overrides.phone ?? texts.freshPhone();
+  const phone = overrides.phone === undefined ? texts.freshPhone() : overrides.phone;
   const slug = `nodi-${randomUUID().replace(/-/g, '').slice(0, 8)}`;
   const result = await postJson(
     port,
@@ -380,5 +384,170 @@ describeIfDatabase('shops Lytro creates for a seller (OPERATOR-CREATED-SHOPS-PLA
     expect(late.status).toBe(409);
     const order = await placeOrder(shop.slug);
     expect(errorOf(order).details['ordersPaused']).toBeUndefined();
+  });
+
+  describe('without the seller’s phone (CS-13, the owner 2026-12-02)', () => {
+    const ownerIdentity = async (tenantId: string): Promise<string | null> =>
+      (
+        await admin.query<{ owner_identity_id: string | null }>(
+          'SELECT owner_identity_id FROM control.tenants WHERE id = $1',
+          [tenantId],
+        )
+      ).rows[0]?.owner_identity_id ?? null;
+
+    it('makes the shop with no phone: no owner identity, setup mode and the shop work, nobody can sign in', async () => {
+      const { result, shop } = await makeShop({ phone: null });
+      expect(result.status, JSON.stringify(result.body)).toBe(201);
+      expect(shop.phone).toBeNull();
+      expect(await ownerIdentity(shop.tenantId)).toBeNull();
+      const owner = await admin.query<{ phone: string | null }>(
+        'SELECT phone FROM tenant.users WHERE tenant_id = $1 AND is_owner',
+        [shop.tenantId],
+      );
+      expect(owner.rows[0]?.phone).toBeNull();
+      // Setup mode, as with a phone.
+      const setup = await enterSetup(shop.tenantId);
+      expect(setup.result.status, JSON.stringify(setup.result.body)).toBe(200);
+      // The shop's own pages are served (its storefront key works).
+      expect((await storefrontKey(shop.slug)).key).not.toBe('');
+      // The list says so: no phone.
+      const list = (await getJson(port, '/operator/created-shops', operator)).body as {
+        shops: CreatedShop[];
+      };
+      expect(list.shops.find((each) => each.tenantId === shop.tenantId)?.phone).toBeNull();
+    });
+
+    it('asks for the phone first at hand-over, then saves it with the password in one go', async () => {
+      const { shop } = await makeShop({ phone: null });
+      const bare = await postJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/handover`,
+        {},
+        operator,
+      );
+      expect(bare.status).toBe(400);
+      expect(fieldsOf(bare)['phone']).toBeDefined();
+      // Nothing was made by the refusal.
+      const before = (await getJson(port, `/operator/created-shops/${shop.tenantId}`, operator))
+        .body as CreatedShop;
+      expect(before.handedOverAt).toBeNull();
+
+      const phone = texts.freshPhone();
+      const typed = `${phone.slice(0, 5)} ${phone.slice(5)}`;
+      const handover = await postJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/handover`,
+        { phone: typed },
+        operator,
+      );
+      expect(handover.status, JSON.stringify(handover.body)).toBe(200);
+      const made = handover.body as { phone: string; password: string };
+      // Saved in its one form, digits together.
+      expect(made.phone).toBe(phone);
+      expect(await ownerIdentity(shop.tenantId)).not.toBeNull();
+      const owner = await admin.query<{ phone: string | null }>(
+        'SELECT phone FROM tenant.users WHERE tenant_id = $1 AND is_owner',
+        [shop.tenantId],
+      );
+      expect(owner.rows[0]?.phone).toBe(phone);
+      // Audited without the number.
+      const audit = await admin.query<{ summary: unknown }>(
+        "SELECT summary FROM tenant.activity_log WHERE tenant_id = $1 AND action = 'seller_phone_set'",
+        [shop.tenantId],
+      );
+      expect(audit.rows).toHaveLength(1);
+      expect(JSON.stringify(audit.rows[0]?.summary)).not.toContain(phone);
+      // Re-opened, the hand-over needs no phone any more.
+      const again = await postJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/handover`,
+        {},
+        operator,
+      );
+      expect(again.status, JSON.stringify(again.body)).toBe(200);
+      expect((again.body as { phone: string }).phone).toBe(phone);
+      // The seller signs in with the phone and the newest password.
+      const signedIn = await postJson(
+        port,
+        '/auth/signin',
+        { phone, password: (again.body as { password: string }).password },
+        { host: 'localhost' },
+      );
+      expect(signedIn.status, JSON.stringify(signedIn.body)).toBe(200);
+    });
+
+    it('refuses a phone that already has a Lytro account, at hand-over and on "বদলান", leaving nothing made', async () => {
+      const seller = await openShop(port, texts, 'taken');
+      const { rows } = await admin.query<{ value: string }>(
+        "SELECT value FROM control.subscriber_identities WHERE kind = 'phone' AND subscriber_id = (SELECT subscriber_id FROM control.tenants WHERE id = $1)",
+        [seller.tenantId],
+      );
+      const taken = rows[0]?.value ?? '';
+      const { shop } = await makeShop({ phone: null });
+      const handover = await postJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/handover`,
+        { phone: taken },
+        operator,
+      );
+      expect(handover.status).toBe(400);
+      expect(fieldsOf(handover)['phone']).toBeDefined();
+      expect(await ownerIdentity(shop.tenantId)).toBeNull();
+      const view = (await getJson(port, `/operator/created-shops/${shop.tenantId}`, operator))
+        .body as CreatedShop;
+      expect(view.handedOverAt).toBeNull();
+      const change = await putJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/phone`,
+        { phone: taken },
+        operator,
+      );
+      expect(change.status).toBe(400);
+      expect(fieldsOf(change)['phone']).toBeDefined();
+    });
+
+    it('"বদলান" changes the phone before the first sign-in and keeps the password already made', async () => {
+      const { shop, phone } = await makeShop();
+      const handover = await postJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/handover`,
+        {},
+        operator,
+      );
+      const password = (handover.body as { password: string }).password;
+      const next = texts.freshPhone();
+      const change = await putJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/phone`,
+        { phone: next },
+        operator,
+      );
+      expect(change.status, JSON.stringify(change.body)).toBe(200);
+      expect((change.body as CreatedShop).phone).toBe(next);
+      // The old number no longer signs in; the new one does, with the password already sent.
+      const old = await postJson(port, '/auth/signin', { phone, password }, { host: 'localhost' });
+      expect(old.status).not.toBe(200);
+      const signedIn = await postJson(
+        port,
+        '/auth/signin',
+        { phone: next, password },
+        { host: 'localhost' },
+      );
+      expect(signedIn.status, JSON.stringify(signedIn.body)).toBe(200);
+      // After the first sign-in, the console can no longer change it.
+      const late = await putJson(
+        port,
+        `/operator/created-shops/${shop.tenantId}/phone`,
+        { phone: texts.freshPhone() },
+        operator,
+      );
+      expect(late.status).toBe(409);
+    });
+
+    it('refuses a number that is not a Bangladeshi mobile', async () => {
+      const { result } = await makeShop({ phone: '12345' });
+      expect(result.status).toBe(400);
+      expect(fieldsOf(result)['phone']).toBeDefined();
+    });
   });
 });

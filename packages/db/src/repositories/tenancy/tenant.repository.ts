@@ -1160,7 +1160,8 @@ export interface PlanSnapshotRow {
 
 /** A new shop on its trial (D3, TRL-03): it holds the Trial plan's snapshot, as a purchase holds its plan's (PLN-05). */
 export interface NewTenantValues {
-  ownerIdentityId: string;
+  /** Null only for a shop Lytro created without its seller's phone (OPERATOR-CREATED-SHOPS-PLAN CS-13). */
+  ownerIdentityId: string | null;
   subscriberId: string;
   shopName: string;
   slug: string;

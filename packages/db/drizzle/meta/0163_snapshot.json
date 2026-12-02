@@ -1,5 +1,5 @@
 {
-  "id": "e1b2cd3c-2039-4856-a548-ecb9a298c34b",
+  "id": "15297f00-2cd3-4acf-ba60-7967e9059a1d",
   "prevId": "f1501f48-d7e8-4e3e-9be3-aea5d1464686",
   "version": "7",
   "dialect": "postgresql",
@@ -1049,7 +1049,7 @@
           "name": "owner_identity_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "subscriber_id": {
           "name": "subscriber_id",

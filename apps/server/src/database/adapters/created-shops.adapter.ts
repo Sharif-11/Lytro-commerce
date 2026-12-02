@@ -6,6 +6,7 @@ import {
   SessionRepository,
   TenantRepository,
   TransactionRunner,
+  UserRepository,
   type CreatedShopRow,
   type InsertOperatorCreatedShop,
   type SpentSetupLink,
@@ -105,6 +106,7 @@ export class DrizzleCreatedShopsStore implements CreatedShopsStore {
     @Inject(TransactionRunner) private readonly transactions: TransactionRunner,
     @Inject(CreatedShopRepository) private readonly shops: CreatedShopRepository,
     @Inject(AccountRepository) private readonly accounts: AccountRepository,
+    @Inject(UserRepository) private readonly users: UserRepository,
   ) {}
 
   run<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
@@ -117,17 +119,43 @@ export class DrizzleCreatedShopsStore implements CreatedShopsStore {
 
   async insertAccount(
     tx: Transaction,
-    phone: string,
-  ): Promise<{ subscriberId: string; identityId: string }> {
+    phone: string | null,
+  ): Promise<{ subscriberId: string; identityId: string | null }> {
     const subscriberId = await this.accounts.insertSubscriber(tx);
-    // Unverified until the seller signs in by code (the staff onboarding rule), so it is only a label till then.
-    const identityId = await this.accounts.insertIdentity(tx, {
+    if (phone === null) return { subscriberId, identityId: null };
+    return { subscriberId, identityId: await this.insertPhone(tx, subscriberId, phone) };
+  }
+
+  ownerPhoneOf(
+    tx: Transaction,
+    tenantId: string,
+  ): Promise<{ subscriberId: string; identityId: string | null; phone: string | null } | null> {
+    return this.shops.ownerPhoneOf(tx, tenantId);
+  }
+
+  async setOwnerPhone(
+    tx: Transaction,
+    tenantId: string,
+    owner: { subscriberId: string; identityId: string | null },
+    phone: string,
+  ): Promise<void> {
+    if (owner.identityId === null) {
+      const identityId = await this.insertPhone(tx, owner.subscriberId, phone);
+      await this.shops.setOwnerIdentity(tx, tenantId, identityId);
+    } else {
+      await this.shops.replacePhone(tx, owner.identityId, phone);
+    }
+    await this.users.setOwnerPhone(tx, tenantId, phone);
+  }
+
+  /** Unverified until the seller signs in by code (the staff onboarding rule), so it is only a label till then. */
+  private insertPhone(tx: Transaction, subscriberId: string, phone: string): Promise<string> {
+    return this.accounts.insertIdentity(tx, {
       subscriberId,
       kind: IdentityKind.Phone,
       value: phone,
       verifiedAt: null,
     });
-    return { subscriberId, identityId };
   }
 
   insert(tx: Transaction, values: InsertOperatorCreatedShop): Promise<void> {

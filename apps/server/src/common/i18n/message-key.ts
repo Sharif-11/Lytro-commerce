@@ -138,6 +138,9 @@ export const MESSAGE_KEYS = [
   'SetupModeEnded',
   'HandoverWelcomeRetrieved',
   'PhoneHasLytroAccount',
+  // CS-13: a shop made without its seller's phone needs it before the hand-over; "বদলান" saves a new one.
+  'SellerPhoneFirst',
+  'SellerPhoneSaved',
   'SellerAlreadySignedIn',
   'SetupLinkInvalid',
   'OwnerOnlyInSetupMode',

@@ -22,18 +22,29 @@ export const CREATED_SHOP_PLAN_DAYS = [30, 60] as const;
 export const CREATED_SHOP_PLAN_DAYS_MAX = 366;
 
 // POST /operator/created-shops (CS-1, CS-2, CS-9, CS-10): the form. No password is made now; the two safeguards are on
-// unless the operator turns one off.
+// unless the operator turns one off. CS-13 (the owner, 2026-12-02: "i can create shop without seller's phone"): the
+// seller's phone may be left out (null) and given at hand-over.
 export const createdShopCreateSchema = z.object({
   shopName: z.string().trim().min(1).max(NAME_MAX_LENGTH),
   address: z.string().trim().min(1).max(SLUG_MAX_LENGTH),
   businessType: z.string().trim().min(1).max(40),
-  phone: phoneField,
+  phone: phoneField.nullable(),
   planId: z.guid(),
   planDays: z.number().int().min(1).max(CREATED_SHOP_PLAN_DAYS_MAX),
   ordersPaused: z.boolean(),
   hiddenFromSearch: z.boolean(),
 });
 export type CreatedShopCreateInput = z.infer<typeof createdShopCreateSchema>;
+
+// POST /operator/created-shops/:id/handover (CS-7, CS-13): the seller's phone, needed only when the shop was created
+// without one; it is saved with the temporary password in one go.
+export const createdShopHandoverSchema = z.object({ phone: phoneField.optional() });
+export type CreatedShopHandoverInput = z.infer<typeof createdShopHandoverSchema>;
+
+// PUT /operator/created-shops/:id/phone (CS-13): "বদলান" -- the seller's phone, changed before their first sign-in; a
+// temporary password already made stays good.
+export const createdShopPhoneSchema = z.object({ phone: phoneField });
+export type CreatedShopPhoneInput = z.infer<typeof createdShopPhoneSchema>;
 
 // POST /setup/enter (CS-3): the one-time link's code, spent to open a setup session in the dashboard.
 export const setupEnterSchema = z.object({ code: z.string().trim().min(20).max(100) });
