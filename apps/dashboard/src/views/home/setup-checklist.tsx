@@ -95,16 +95,18 @@ function Item({
 /**
  * Small-fixes batch 4 (the owner, 2026-12-02; sketch `wa-home-step`): "WhatsApp যোগ করুন", first of the later group.
  * While the shop has none, the owner's own phone is offered with one tap; "অন্য নম্বর" opens Shop details to type it.
- * Done once the shop has a WhatsApp. The checklist is the owner's, who may manage settings.
+ * Gone once the shop has a WhatsApp. The checklist is the owner's, who may manage settings.
  */
-function WhatsAppStep({ checklist }: { checklist: Checklist }): React.JSX.Element {
+function WhatsAppStep({ checklist }: { checklist: Checklist }): React.JSX.Element | null {
   const { t } = useTranslation('home');
   const { slug } = useShell();
   const navigate = useNavigate();
-  if (checklist.whatsapp || !checklist.whatsappOffer) {
+  // Once the shop has its WhatsApp the step has done its job and leaves the list, as the sketch's Home draws it.
+  if (checklist.whatsapp) return null;
+  if (!checklist.whatsappOffer) {
     return (
       <Item
-        done={checklist.whatsapp}
+        done={false}
         label={t('ckWhatsapp')}
         detail={t('ckWhatsappD')}
         to="/$shop/settings/shop"
