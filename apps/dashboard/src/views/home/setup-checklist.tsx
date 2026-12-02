@@ -50,6 +50,8 @@ interface ItemProps {
   /** §7.49a: the video that explains the step, its chip shown while it is open and Home has its videos. */
   video?: TutorialKey;
   videos?: ReturnType<typeof useHomeVideos>;
+  /** A mark before the arrow (Facebook's f on its step). */
+  mark?: ReactNode;
 }
 
 /** One item (the prototype's `ck`): its tick, its name (muted once done) and what it says; a way there while open. */
@@ -61,6 +63,7 @@ function Item({
   href,
   video,
   videos = null,
+  mark,
 }: ItemProps): React.JSX.Element {
   const { slug } = useShell();
   const open = !done && (to !== undefined || href !== undefined);
@@ -74,6 +77,7 @@ function Item({
         {detail ? <span className={`${LINE} text-[14px] text-fg-muted`}>{detail}</span> : null}
         {!done && video ? <StepVideoChip tutorialKey={video} four={videos} /> : null}
       </span>
+      {mark}
       {open ? <Icon name="right" /> : null}
     </>
   );
@@ -96,7 +100,7 @@ function Item({
 
 /**
  * FACEBOOK-CONNECT-PLAN FC-1 (sketch `fc-home`): "Facebook কানেক্ট করুন" while it is offered to the shop and the shop
- * has no connection yet; it opens Settings › Facebook ও Meta.
+ * has no connection yet, last of the first group with Facebook's f; it opens Settings › Facebook ও Meta.
  */
 function FacebookStep(): React.JSX.Element | null {
   const { t } = useTranslation('home');
@@ -108,6 +112,16 @@ function FacebookStep(): React.JSX.Element | null {
       label={t('ckFacebook')}
       detail={t('ckFacebookD')}
       to="/$shop/settings/meta"
+      mark={
+        <span
+          aria-hidden="true"
+          className="flex size-6 flex-none items-center justify-center rounded-[7px] bg-[#1877F2] text-white"
+        >
+          <svg viewBox="0 0 24 24" width={16} height={16} fill="currentColor">
+            <path d="M13.6 21v-7.2h2.5l.4-3h-2.9V9c0-.9.3-1.5 1.5-1.5h1.5V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z" />
+          </svg>
+        </span>
+      }
     />
   );
 }
@@ -226,11 +240,11 @@ export function SetupChecklist({
           videos={videos}
         />
         <Item done={checklist.wallet} label={t('ckWallet')} to="/$shop/settings/payment-methods" />
+        <FacebookStep />
         <div className="bg-neutral-50 px-4 pt-3 pb-1 text-[13px] font-semibold text-fg-muted">
           {t('setupLater')}
         </div>
         <WhatsAppStep checklist={checklist} />
-        <FacebookStep />
         <Item
           done={(couriers.data?.length ?? 0) > 0}
           label={t('ckCourier')}

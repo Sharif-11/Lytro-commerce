@@ -56,7 +56,10 @@ export function MetaView(): React.JSX.Element {
   const offered =
     (connection.data?.available ?? false) ||
     (connection.data?.connection !== null && connection.data?.connection !== undefined);
-  const showManual = !offered || advanced;
+  // Sketch `fc-meta-connected`, `fc-expired`: a shop with a connection sees no fold; a connected one sees the feed link
+  // Lytro added to its catalogue.
+  const linked = connection.data?.connection ?? null;
+  const showManual = !offered || (advanced && !linked);
   const returned =
     search.fbcode && search.fbstate ? { code: search.fbcode, state: search.fbstate } : null;
 
@@ -107,21 +110,40 @@ export function MetaView(): React.JSX.Element {
               });
             }}
           />
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface px-4 py-3 text-left"
-            aria-expanded={advanced}
-            onClick={() => {
-              setAdvanced((open) => !open);
-            }}
-          >
-            <Icon name="settings" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <b className="text-[15px]">{t('fcAdvanced')}</b>
-              <span className="text-[14px] text-fg-muted">{t('fcAdvancedD')}</span>
-            </span>
-            <Icon name={advanced ? 'down' : 'right'} />
-          </button>
+          {linked && linked.status !== 'ended' && feed.data ? (
+            <Card className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[16px] font-semibold">{t('fcFeedTitle')}</h3>
+                <StatusTag tone="ok">{t('fcFeedAdded')}</StatusTag>
+              </div>
+              <p className="text-[14px] text-fg-muted">{t('fcFeedP')}</p>
+              <Field
+                label={t('fcFeedTitle')}
+                className="[&>label]:sr-only [&_input]:text-[13px] [&_input]:text-ellipsis"
+                name="connectedFeedUrl"
+                readOnly
+                value={feed.data.url.replace(/^https?:\/\//, '')}
+                suffix={<CopyButton text={feed.data.url} />}
+              />
+            </Card>
+          ) : null}
+          {linked ? null : (
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface px-4 py-3 text-left"
+              aria-expanded={advanced}
+              onClick={() => {
+                setAdvanced((open) => !open);
+              }}
+            >
+              <Icon name="settings" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="text-[15px]">{t('fcAdvanced')}</b>
+                <span className="text-[14px] text-fg-muted">{t('fcAdvancedD')}</span>
+              </span>
+              <Icon name={advanced ? 'down' : 'right'} />
+            </button>
+          )}
         </div>
       ) : null}
       {showManual ? (

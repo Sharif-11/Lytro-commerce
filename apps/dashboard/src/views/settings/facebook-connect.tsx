@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Sheet } from '@/components/ui/sheet';
 import { StatusTag } from '@/components/ui/status-tag';
-import { formatDayMonthYear } from '@/lib/dates';
+import { formatLongDate } from '@/lib/dates';
 
 /** FC-1: Meta's code and state, handed over by /auth/meta in the page's address. */
 export interface MetaReturn {
@@ -23,11 +23,17 @@ export interface MetaReturn {
 }
 
 const WHAT: readonly [IconName, string, string][] = [
-  ['globe', 'fcWPage', 'fcWPageD'],
-  ['activity', 'fcWPixel', 'fcWPixelD'],
-  ['shield', 'fcWSrv', 'fcWSrvD'],
-  ['layers', 'fcWCat', 'fcWCatD'],
+  ['fbPage', 'fcWPage', 'fcWPageD'],
+  ['fbPixel', 'fcWPixel', 'fcWPixelD'],
+  ['fbServer', 'fcWSrv', 'fcWSrvD'],
+  ['fbCatalogue', 'fcWCat', 'fcWCatD'],
 ];
+
+/**
+ * The sketch's `.fc-fbgo`, with the f, for every button that opens Meta's window: Facebook's own pressed-button blue
+ * (#166FE5), a shade under the sketch's #1877F2, so white text on it passes contrast (4.7:1; #1877F2 gives 4.2:1).
+ */
+const FB_BUTTON = 'border-[#166FE5]! bg-[#166FE5]! text-white! gap-2';
 
 /** The last four digits of a Pixel ID, as the replace confirm names it. */
 function shortPixel(id: string): string {
@@ -166,8 +172,8 @@ export function FacebookConnectCard({
         <ul className="flex flex-col gap-3">
           {WHAT.map(([icon, head, detail]) => (
             <li key={head} className="flex items-start gap-3">
-              <span className="mt-0.5 flex size-8 flex-none items-center justify-center rounded-full bg-neutral-100">
-                <Icon name={icon} />
+              <span className="flex size-[34px] flex-none items-center justify-center rounded-[10px] bg-neutral-50">
+                <Icon name={icon} size={18} />
               </span>
               <span className="flex flex-col">
                 <b className="text-[15px]">{t(head)}</b>
@@ -178,12 +184,14 @@ export function FacebookConnectCard({
         </ul>
         <Button
           wide
+          className={FB_BUTTON}
           busy={start.isPending}
           onClick={() => {
             if (page.manualPixelId) setReplacing(true);
             else open();
           }}
         >
+          <FacebookF />
           {t('fcGo')}
         </Button>
         <p className="flex items-start gap-1.5 text-[13px] text-fg-muted">
@@ -211,15 +219,23 @@ export function FacebookConnectCard({
   );
 }
 
+/** Facebook's f, in the colour of its text. */
+function FacebookF({ size = 18 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true">
+      <path d="M13.6 21v-7.2h2.5l.4-3h-2.9V9c0-.9.3-1.5 1.5-1.5h1.5V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z" />
+    </svg>
+  );
+}
+
+/** The sketch's `.fc-fbmark`: the f on Meta's blue, a rounded square. */
 function FacebookMark(): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
-      className="flex size-11 flex-none items-center justify-center rounded-full bg-[#1877F2] text-white"
+      className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-[#1877F2] text-white"
     >
-      <svg viewBox="0 0 24 24" className="size-6" fill="currentColor">
-        <path d="M13.6 21v-7.2h2.5l.4-3h-2.9V9c0-.9.3-1.5 1.5-1.5h1.5V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z" />
-      </svg>
+      <FacebookF size={26} />
     </span>
   );
 }
@@ -311,9 +327,10 @@ function Connected({
   busy: boolean;
   onLeave: () => void;
 }): React.JSX.Element {
-  const { t } = useTranslation('menu');
+  const { t, i18n } = useTranslation('menu');
   const ended = connection.status === 'ended';
   const posts = connection.steps.page === 'done';
+  const initial = (connection.pageName ?? 'f').trim().charAt(0).toUpperCase();
   return (
     <Card className={['flex flex-col gap-4', ended ? 'opacity-80' : ''].join(' ')}>
       <div className="flex items-center gap-3">
@@ -321,16 +338,21 @@ function Connected({
           <img
             src={connection.pagePictureUrl}
             alt=""
-            className="size-11 rounded-full object-cover"
+            className="size-12 rounded-full object-cover"
           />
         ) : (
-          <FacebookMark />
+          <span
+            aria-hidden="true"
+            className="flex size-12 flex-none items-center justify-center rounded-full bg-primary text-[18px] font-bold text-white"
+          >
+            {initial}
+          </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col">
           <b className="truncate text-[16px]">{connection.pageName ?? t('fcPageFallback')}</b>
           <span className="text-[14px] text-fg-muted">
             {connection.connectedAt
-              ? t('fcConnectedOn', { date: formatDayMonthYear(connection.connectedAt) })
+              ? t('fcConnectedOn', { date: formatLongDate(connection.connectedAt, i18n.language) })
               : t('fcPageFallback')}
           </span>
         </span>
@@ -348,8 +370,9 @@ function Connected({
           </a>
         ) : null}
       </div>
-      <ul className="flex flex-col divide-y divide-line">
+      <ul className="flex flex-col divide-y divide-line rounded-[10px] border border-line">
         <Row
+          icon="fbPixel"
           label={t('fcWPixel')}
           value={
             connection.pixelId ? `${connection.pixelId} · ${t('fcPixelGoing')}` : t('fcMissing')
@@ -357,11 +380,13 @@ function Connected({
           state={connection.pixelId ? 'ok' : 'warn'}
         />
         <Row
+          icon="fbServer"
           label={t('fcWSrv')}
           value={ended ? t('fcSrvStopped') : t('fcSrvGoing')}
           state={ended ? 'off' : connection.pixelId ? 'ok' : 'warn'}
         />
         <Row
+          icon="fbCatalogue"
           label={t('fcWCat')}
           value={
             connection.catalogId ? (ended ? t('fcCatKeeps') : t('fcCatHourly')) : t('fcMissing')
@@ -369,13 +394,15 @@ function Connected({
           state={connection.catalogId ? 'ok' : 'warn'}
         />
         <Row
+          icon="fbPage"
           label={t('fcWPosts')}
           value={ended ? t('fcPostsOff') : posts ? t('fcPostsReady') : t('fcPostsNotAllowed')}
           state={ended ? 'off' : posts ? 'ok' : 'warn'}
         />
       </ul>
       {ended ? (
-        <Button wide busy={busy} onClick={onAgain}>
+        <Button wide className={FB_BUTTON} busy={busy} onClick={onAgain}>
+          <FacebookF />
           {t('fcAgain')}
         </Button>
       ) : (
@@ -394,25 +421,31 @@ function Connected({
   );
 }
 
+/** The sketch's `.fc-r`: an icon, what it is and how it goes, and a tick or a tag. */
 function Row({
+  icon,
   label,
   value,
   state,
 }: {
+  icon: IconName;
   label: string;
   value: string;
   state: 'ok' | 'warn' | 'off';
 }): React.JSX.Element {
   const { t } = useTranslation('menu');
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex items-center gap-2.5 px-3 py-2.5">
+      <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-neutral-50">
+        <Icon name={icon} size={18} />
+      </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="text-[15px]">{label}</b>
-        <span className="truncate text-[14px] text-fg-muted">{value}</span>
+        <span className="text-[14px] break-words text-fg-muted">{value}</span>
       </span>
       {state === 'ok' ? (
-        <span className="text-success">
-          <Icon name="check" />
+        <span className="flex size-6 flex-none items-center justify-center rounded-full bg-success-soft text-success">
+          <Icon name="check" size={16} />
         </span>
       ) : state === 'warn' ? (
         <StatusTag tone="warn">{t('fcMissingTag')}</StatusTag>
