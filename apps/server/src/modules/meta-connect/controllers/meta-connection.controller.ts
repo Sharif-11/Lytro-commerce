@@ -113,7 +113,8 @@ export class MetaConnectionController {
     return this.context.setupOperatorId() !== undefined;
   }
 
+  /** FC-1: the person, by their account (an owner's own session has no staff user). */
   private userIdOf(request: DashboardRequest): string {
-    return this.request.actorOf(request).userId ?? '';
+    return request.session?.subscriberId ?? '';
   }
 }

@@ -17,8 +17,12 @@ export interface MetaAppConfig {
   secretSet: boolean;
 }
 
-const text = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+// A digits-only setting may read back as a number (the jsonb column parses it again); Meta's app and configuration IDs are
+// within a safe integer, so it reads back exactly.
+const text = (value: unknown): string | null => {
+  if (typeof value === 'number') return Number.isSafeInteger(value) ? String(value) : null;
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+};
 
 /**
  * FACEBOOK-CONNECT-PLAN FC-40: Lytro's Meta app -- its ID and Business Login's configuration ID (platform settings the
