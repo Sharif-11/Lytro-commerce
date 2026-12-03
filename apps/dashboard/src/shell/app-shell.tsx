@@ -31,6 +31,7 @@ import { LeadTo } from './lead-to';
 import { NetBar } from './net-bar';
 import { Splash } from './splash';
 import { useShopManifest } from './use-shop-manifest';
+import { useIphoneAppNotify } from '@/views/welcome/iphone-app-notify';
 import { NotificationAlerts } from '@/views/notifications/notification-alerts';
 import { ChatLauncher } from '@/views/chat/chat-launcher';
 import { TutorialPlayerProvider } from '@/views/tutorials/player-context';
@@ -220,6 +221,8 @@ function ShellFrame({ slug, me, tenant, children }: ShellFrameProps): React.JSX.
   const [plusOpen, setPlusOpen] = useState(false);
   const [recordTitle, setRecordTitle] = useState<string | null>(null);
   useShopManifest(slug);
+  // ONBOARDING-FLOW-DESIGN §7.7, K on an iPhone: the home-screen app's first opening asks once for order notifications.
+  useIphoneAppNotify(slug);
 
   // §9: a deep link to a section this person may not open lands on Home, with a word on why.
   const allowed = screen ? mayOpen(screen, viewer) : true;

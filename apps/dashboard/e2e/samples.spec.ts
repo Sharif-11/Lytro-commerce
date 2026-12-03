@@ -63,11 +63,58 @@ test('a new shop: the card on Home after the own-shop card, and শপটা দ
   }
 });
 
-test('the first landing’s link card opens the preview too', async ({ page }) => {
-  await open(page, '/products/new?first=1', NEW_SHOP);
-  await expect(main(page).getByRole('link', { name: 'শপটা দেখুন' }).first()).toHaveAttribute(
-    'href',
-    PREVIEW,
+// ONBOARDING-FLOW-DESIGN §7.10 (the owner, 2026-12-03: "When anyone land on product add screen all samples are
+// deleted automatically"): the add form takes them away once, silently, by the same DELETE /samples -- the first
+// landing or any visit -- for someone who may manage products, never in a Lytro setup session.
+test('opening the add form takes the samples away once, and Home’s card is gone after', async ({
+  page,
+}) => {
+  const log = await open(page, '/products/new?first=1', NEW_SHOP);
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await expect
+    .poll(
+      () => log.calls.filter((call) => call.method === 'DELETE' && call.path === '/samples').length,
+    )
+    .toBe(1);
+  // No question sheet: the form is the form.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goto(`/${SLUG}/products/new`);
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await page.goto(`/${SLUG}`);
+  await expect(main(page).getByText('শপ দেখাতে কিছু স্যাম্পল প্রোডাক্ট দেওয়া আছে')).toHaveCount(0);
+  expect(
+    log.calls.filter((call) => call.method === 'DELETE' && call.path === '/samples'),
+  ).toHaveLength(1);
+});
+
+test('the add form never takes them in a setup session, for staff who may not manage products, or once gone', async ({
+  page,
+}) => {
+  const setup = await open(page, '/products/new', {
+    ...NEW_SHOP,
+    setup: { operator: 'Rahim', endsAt: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(setup.calls.some((call) => call.method === 'DELETE' && call.path === '/samples')).toBe(
+    false,
+  );
+
+  const staff = await open(page, '/products', {
+    ...NEW_SHOP,
+    isOwner: false,
+    permissions: ['products:read'],
+  });
+  await expect(samplesCard(page)).toBeVisible();
+  expect(staff.calls.some((call) => call.method === 'DELETE' && call.path === '/samples')).toBe(
+    false,
+  );
+
+  const gone = await open(page, '/products/new', DAY_ONE);
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(gone.calls.some((call) => call.method === 'DELETE' && call.path === '/samples')).toBe(
+    false,
   );
 });
 

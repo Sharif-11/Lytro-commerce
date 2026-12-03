@@ -8,6 +8,7 @@ import { BareFrame, OnboardingFrame, Spinner } from '@/components/onboarding/fra
 import { RowList, RowText, rowClass } from '@/components/ui/list-row';
 import { ShopMark } from '@/components/ui/shop-mark';
 import { appConfig } from '@/lib/app-config';
+import { afterSignIn } from '@/session/after-sign-in';
 
 /**
  * TEN-31, TEN-15: the landing after any sign-in. `/me` lists the shops the person may open: one opens at once,
@@ -23,6 +24,18 @@ export function Shops(): React.JSX.Element {
 
   useEffect(() => {
     if (!shops) return;
+    // ONBOARDING-FLOW-DESIGN §7.7: a hand-off Chrome couldn't trade led here through the sign-in; it lands where the link
+    // was for, in a shop this person has.
+    const kept = afterSignIn.take();
+    const keptShop = kept ? shops.find((shop) => shop.slug === kept.slug) : undefined;
+    if (kept && keptShop) {
+      if (kept.to === 'install') {
+        void navigate({ to: '/$shop/welcome/app', params: { shop: keptShop.slug }, replace: true });
+      } else {
+        void navigate({ to: '/$shop', params: { shop: keptShop.slug }, replace: true });
+      }
+      return;
+    }
     if (only) void navigate({ to: '/$shop', params: { shop: only.slug }, replace: true });
     else if (shops.length === 0) void navigate({ to: '/create-shop', replace: true });
   }, [shops, only, navigate]);

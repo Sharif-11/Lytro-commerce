@@ -177,11 +177,21 @@ test('Home without the head (staff, an order, the card folded): no videos, no ch
   await expect(page.getByRole('button', { name: /^ভিডিও · / })).toHaveCount(0);
 });
 
-test('the first landing stays quick add: the welcome, then the row for part 3 (tv-first-landing)', async ({
+test('the first landing is quick add with the row for part 3 right under the title (§7.9, oe-first)', async ({
   page,
 }) => {
   await open(page, '/products/new?first=1', { ...DAY_ONE, tutorials: drawnTutorials([]) });
   const row = page.getByText(ROW_PART_3);
   await expect(row).toBeVisible();
   await expect(page.getByText(ROW_PART_3)).toHaveCount(1);
+  // No link card before it any more (the owner, 2026-12-03).
+  await expect(page.getByRole('main').getByText('আপনার শপ', { exact: true })).toHaveCount(0);
+});
+
+test('the first landing with no tutorial published is the form right under the title', async ({
+  page,
+}) => {
+  await open(page, '/products/new?first=1', DAY_ONE);
+  await expect(page.getByRole('main').getByLabel('নাম', { exact: true })).toBeVisible();
+  await expect(page.getByText(ROW_PART_3)).toHaveCount(0);
 });

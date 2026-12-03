@@ -463,46 +463,20 @@ test('editing a saved product shows no share sheet', async ({ page }) => {
   await expect(savedSheet(page)).toHaveCount(0);
 });
 
-test('oe-first: a brand-new shop lands here with its link in bold, Copy and See your shop, once', async ({
+test('oe-first: a brand-new shop lands on the add form as any visit shows it, with no link card (§7.9)', async ({
   page,
 }) => {
-  const log = await open(page, '/products/new?first=1', DAY_ONE);
-  const card = main(page).getByText('Your shop', { exact: true });
-  await expect(card).toBeVisible();
-  await expect(main(page).getByText('megh.lytro.app', { exact: true })).toBeVisible();
-  await expect(main(page).getByRole('link', { name: 'See your shop' })).toHaveAttribute(
-    'href',
-    'https://megh.lytro.app',
-  );
-  // Right after the title, above the card's photos.
-  const cardTop = (await card.boundingBox())?.y ?? Infinity;
-  const photosTop = (await main(page).getByText('Photos · Video').boundingBox())?.y ?? -Infinity;
-  expect(cardTop).toBeLessThan(photosTop);
-  // No welcome line any more, and no Later.
-  await expect(main(page).getByText('Your shop is ready!', { exact: false })).toHaveCount(0);
-  await expect(main(page).getByRole('button', { name: 'Later' })).toHaveCount(0);
-  // The address drops ?first=1, so Back or a reload doesn't bring it again.
+  await open(page, '/products/new?first=1', DAY_ONE);
+  await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
+  // ONBOARDING-FLOW-DESIGN §7.9 (the owner, 2026-12-03): the link card, Copy, See your shop and the install row were
+  // redundant after the tour; the part-3 tutorial heads the form instead (tutorials.spec.ts), Home keeps the card.
+  await expect(main(page).getByText('Your shop', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByRole('link', { name: 'See your shop' })).toHaveCount(0);
+  await expect(main(page).getByText('Install the app', { exact: true })).toHaveCount(0);
+  // The address drops ?first=1, so older links keep working and Back or a reload is the plain form.
   await expect(page).toHaveURL(`/${SLUG}/products/new`);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
-
-  await main(page).getByRole('button', { name: 'Copy', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
-  // VISIT-COUNTER-PLAN §5: the copy carries Lytro's copy tag; the address shown stays as drawn.
-  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
-    'https://megh.lytro.app/?s=copy',
-  ]);
-  await expect
-    .poll(
-      () =>
-        log.calls.filter((call) => call.method === 'POST' && call.path === '/home/link-shared')
-          .length,
-    )
-    .toBe(1);
-
-  await page.goto(`/${SLUG}/products/new`);
-  await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
-  await expect(card).toHaveCount(0);
 });
 
 test("pq-saved: the shop's link under the product's, each copied or shared ticking the checklist's link step", async ({

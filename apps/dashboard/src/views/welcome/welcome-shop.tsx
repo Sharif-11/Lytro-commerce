@@ -8,20 +8,21 @@ import { initialOf } from '@/lib/initial';
 import { samplePreviewHref } from '@/lib/sample-preview';
 import { WELCOME_LOAD_MS } from '@/lib/welcome';
 import { useShell } from '@/shell/shell-context';
-import { useWelcomeGate, welcomeGoClass } from './welcome-gate';
+import { useTourSteps, useWelcomeGate, welcomeGoClass } from './welcome-gate';
 import { WelcomeBar, WelcomeLine } from './welcome-parts';
 
 /**
  * ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02; the sketch's `oe-first-shop` and `oe-first-shop-2`, PNGs 03a and
  * 03c): the seller's own shop, full screen inside the dashboard, as only they see it -- the samples drawn in, the
  * theme its type starts on -- with a bar fixed at the bottom. First (`logo` false) it leads to the logo; after the logo
- * (`logo` true) the same shop, now wearing it, leads to the product form. On a computer the shop shows inside a phone,
+ * (`logo` true) the same shop, now wearing it, leads to the install step (§7.7), Lytro's support step (§7.8) or the
+ * product form, whichever comes next for this browser. On a computer the shop shows inside a phone,
  * as most shoppers see it (the owner, 2026-12-02).
  *
  * The shop is the storefront's own signed preview, framed from the shop's Lytro address. It shows its name until the
  * preview says it has drawn (SAMPLE_PREVIEW_SHOWN, from the shop's own address and this frame only): a frame's load
  * alone proves nothing, since an error page loads too. One that can't be opened, or hasn't drawn within
- * WELCOME_LOAD_MS, sends the seller on to the product form, as today's first landing, saying nothing.
+ * WELCOME_LOAD_MS, sends the seller on through the tour's next step, saying nothing (§7.7 case I).
  */
 export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | null {
   const { t } = useTranslation('onboarding');
@@ -34,14 +35,15 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
   const [drawn, setDrawn] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
+  const tour = useTourSteps();
+  const { afterShop, ready } = tour;
+  const left = useRef(false);
+  // §7.7, §7.8: a shop that can't be shown goes on as the logo skipped would: the install step, then support, then add.
   const toProductForm = useCallback(() => {
-    void navigate({
-      to: '/$shop/products/new',
-      params: { shop: slug },
-      search: { first: 1 },
-      replace: true,
-    });
-  }, [navigate, slug]);
+    if (left.current) return;
+    left.current = true;
+    afterShop(true);
+  }, [afterShop]);
 
   useEffect(() => {
     if (src === null && link.data) {
@@ -61,8 +63,8 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
     };
   }, [src]);
   useEffect(() => {
-    if (allowed && link.isError) toProductForm();
-  }, [allowed, link.isError, toProductForm]);
+    if (allowed && ready && link.isError) toProductForm();
+  }, [allowed, link.isError, ready, toProductForm]);
   useEffect(() => {
     if (!allowed || drawn) return undefined;
     const wait = window.setTimeout(toProductForm, WELCOME_LOAD_MS);
@@ -107,19 +109,20 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
       <WelcomeBar>
         {logo ? (
           <>
-            <WelcomeLine lead={t('wcDoneLead')} line={t('wcDoneLine')} />
+            {/* §7.7, §7.8 (`oe-app-done`, PNGs 01 and 13): on to the install step where it shows, else Lytro's
+                support step, else (no support number) the product form as before. */}
+            <WelcomeLine
+              lead={t('wcDoneLead')}
+              line={tour.install ? t('wcDoneApp') : tour.support ? t('wcOneMore') : t('wcDoneLine')}
+            />
             <button
               type="button"
               className={welcomeGoClass()}
               onClick={() => {
-                void navigate({
-                  to: '/$shop/products/new',
-                  params: { shop: slug },
-                  search: { first: 1 },
-                });
+                tour.afterShop();
               }}
             >
-              {t('wcAdd')}
+              {tour.install ? t('wcInstallGo') : tour.support ? t('wcOn') : t('wcAdd')}
             </button>
           </>
         ) : (

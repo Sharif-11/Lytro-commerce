@@ -6,7 +6,7 @@ import { SkipTenant } from '../../../common/decorators/skip-tenant';
 import { AllowPendingPassword } from '../../../common/decorators/allow-pending-password';
 import { ResponseMessage } from '../../../common/decorators/response-message';
 import { OkDto } from '../../../common/dto/ok.dto';
-import { type HttpRequest, type HttpResponse } from '../../../common/http';
+import { headerValue, type HttpRequest, type HttpResponse } from '../../../common/http';
 import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import {
   ForgotPasswordDto,
@@ -19,6 +19,7 @@ import {
   VerifySigninCodeDto,
 } from '../dto/auth.dto';
 import { CodeIssuedDto, PhoneSignedInBodyDto, SignedInBodyDto } from '../dto/auth-response.dto';
+import { HandedOffBodyDto, HandOffRedeemDto } from '../dto/hand-off.dto';
 import { OwnAccountGuard } from '../guards/own-account.guard';
 import { SessionGuard } from '../guards/session.guard';
 import type { SessionRecord } from '../ports/session-store';
@@ -34,6 +35,8 @@ import type { NextStep } from '../types/signed-in';
 import { SessionService } from '../services/session.service';
 import type { CodeIssued } from '../types/code-issued';
 import { SetupRefused } from '../../../common/decorators/setup-refused';
+import type { HandOffTarget } from '@lytronix/validators';
+import { SignInHandOff } from '../services/sign-in-hand-off';
 
 interface SignedInBody {
   next: NextStep;
@@ -43,6 +46,12 @@ interface SignedInBody {
 
 interface PhoneSignedInBody extends SignedInBody {
   suggestPassword: boolean;
+}
+
+/** ONBOARDING-FLOW-DESIGN §7.7: a hand-off traded; the shop and where Chrome lands. */
+interface HandedOffBody extends SignedInBody {
+  slug: string;
+  to: HandOffTarget;
 }
 
 // Sign-in runs before any shop exists on the platform host, so these routes skip the tenant check (TEN-7a).
@@ -60,6 +69,7 @@ export class AuthController {
     @Inject(ClientIp) private readonly clientIp: ClientIp,
     @Inject(HumanCheck) private readonly humanCheck: HumanCheck,
     @Inject(AdVisitReader) private readonly adVisits: AdVisitReader,
+    @Inject(SignInHandOff) private readonly handOff: SignInHandOff,
   ) {}
 
   @Post('phone/code')
@@ -247,6 +257,35 @@ export class AuthController {
     const result = await this.forgot.verify(body.phone, body.code, this.clientIp.context(request));
     response.setHeader('Set-Cookie', result.cookie);
     return { next: result.next, tenantId: result.tenantId, csrfToken: result.csrfToken };
+  }
+
+  // ONBOARDING-FLOW-DESIGN §7.7: Chrome, opened from an in-app browser on a one-time link, trades it for a session of
+  // its own. A POST from the dashboard's own page only: the link's GET is a page and never spends it. Every refusal is
+  // the plain sign-in answer.
+  @Post('hand-off')
+  @HttpCode(200)
+  @ResponseMessage('SignedIn')
+  @ApiOperation({ summary: 'Trade a one-time hand-off link for a session in this browser' })
+  @ApiBody({ type: HandOffRedeemDto })
+  @ZodResponse({ type: HandedOffBodyDto })
+  async redeemHandOff(
+    @Body(new ZodValidationPipe(HandOffRedeemDto.schema)) body: HandOffRedeemDto,
+    @Req() request: HttpRequest,
+    @Res({ passthrough: true }) response: HttpResponse,
+  ): Promise<HandedOffBody> {
+    const result = await this.handOff.redeem(
+      body.token,
+      { origin: headerValue(request.headers.origin), host: headerValue(request.headers.host) },
+      this.clientIp.context(request),
+    );
+    response.setHeader('Set-Cookie', result.cookie);
+    return {
+      next: 'dashboard',
+      tenantId: result.tenantId,
+      csrfToken: result.csrfToken,
+      slug: result.slug,
+      to: result.to,
+    };
   }
 
   // The account's own password; a staff member's is POST auth/staff/password (TEN-31).
