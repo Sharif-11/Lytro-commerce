@@ -22,8 +22,11 @@ import { createdAt, tenant } from '../shared';
 // FACEBOOK-CONNECT-PLAN FC-20 to FC-37, FC-80 (the owner, 2026-12-02): imports of a shop's own Facebook page posts, and
 // one record per post, so nothing is imported twice. Held to their shop by row-level security.
 
-/** FC-26: what one import did, kept on the run for its summary. */
+/** FC-21, FC-64: where an import's listing is, and since when it waits for a top-up; the summary counts its posts. */
 export interface FacebookImportCounts {
+  listed?: boolean;
+  cursor?: string | null;
+  pausedAt?: string;
   read?: number;
   live?: number;
   drafts?: number;
@@ -52,7 +55,7 @@ export const facebookImportRuns = tenant.table(
     // FC-64: "AI ছাড়া বাকিগুলো আনুন" -- the rest of this run is read by the rules, free.
     withoutAi: boolean('without_ai').notNull().default(false),
     counts: jsonb('counts').$type<FacebookImportCounts>().notNull().default({}),
-    startedAt: createdAt(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     undoneAt: timestamp('undone_at', { withTimezone: true }),
   },

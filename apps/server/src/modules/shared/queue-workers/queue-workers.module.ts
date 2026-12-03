@@ -36,11 +36,13 @@ import { DomainCheckTickWorker } from './services/domain-check-tick-worker';
 import { IdempotencyPurgeTickWorker } from './services/idempotency-purge-tick-worker';
 import { PublicApiModule } from '../../public-api/public-api.module';
 import { CardFactsTickWorker } from './services/card-facts-tick-worker';
+import { FacebookImportWorker } from './services/facebook-import-worker';
 import { MetaPurchaseWorker } from './services/meta-purchase-worker';
 import { PlatformAdsModule } from '../../platform-ads/platform-ads.module';
 import { PlatformAdWorker } from './services/platform-ad-worker';
 import { MetaShopEventWorker } from './services/meta-shop-event-worker';
 import { MetaConnectTickWorker } from './services/meta-connect-tick-worker';
+import { FacebookImportModule } from '../../facebook-import/facebook-import.module';
 import { MetaConnectModule } from '../../meta-connect/meta-connect.module';
 import { MetaSignalsModule } from '../../meta-signals/meta-signals.module';
 import { SmsEventsModule } from '../../sms-events/sms-events.module';
@@ -82,6 +84,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
 @Module({
   imports: [
     MetaConnectModule,
+    // FACEBOOK-CONNECT-PLAN PR 2: the import job and its video attach.
+    FacebookImportModule,
     PaymentSessionsModule,
     ListenerModule,
     ListenerReceiptsModule,
@@ -138,6 +142,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     UsageNoticeWorker,
     PackAutoBuyWorker,
     MetaPurchaseWorker,
+    FacebookImportWorker,
     PlatformAdWorker,
     MetaShopEventWorker,
     MetaConnectTickWorker,

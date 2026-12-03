@@ -51,6 +51,8 @@
     "listener_volume_flagged": "A listener phone was flagged for sending too many messages",
     "listener_test_mode_started": "Test mode was switched on from a listener phone",
     "media_deleted": "{{actor}} deleted a photo",
+    "facebook_import_started": "{{actor}} started bringing products from the Facebook page",
+    "facebook_import_undone": "{{actor}} undid an import from the Facebook page",
     "meta_connected": "{{actor}} connected Facebook",
     "meta_connection_ended": "The Facebook connection ended",
     "meta_disconnected": "{{actor}} disconnected Facebook",

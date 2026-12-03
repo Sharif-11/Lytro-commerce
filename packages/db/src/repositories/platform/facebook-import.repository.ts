@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 import {
   aiImportCalls,
   facebookImportRuns,
@@ -407,8 +407,8 @@ export class FacebookImportRepository {
     return Number(row?.bdt ?? '0');
   }
 
-  /** FC-44: per shop since a moment -- posts read, real cost, and what was charged from where. */
-  spendSince(db: Executor, since: Date): Promise<AiImportSpendRow[]> {
+  /** FC-44: per shop in a span -- posts read, real cost, and what was charged from where. */
+  spendSince(db: Executor, since: Date, until: Date): Promise<AiImportSpendRow[]> {
     return db
       .select({
         tenantId: aiImportCalls.tenantId,
@@ -419,7 +419,7 @@ export class FacebookImportRepository {
         fromBalanceBdt: sql<string>`coalesce(sum(${aiImportCalls.chargedBdt}) filter (where ${aiImportCalls.chargedFrom} = 'balance'), 0)::text`,
       })
       .from(aiImportCalls)
-      .where(gte(aiImportCalls.createdAt, since))
+      .where(and(gte(aiImportCalls.createdAt, since), lt(aiImportCalls.createdAt, until)))
       .groupBy(aiImportCalls.tenantId);
   }
 }

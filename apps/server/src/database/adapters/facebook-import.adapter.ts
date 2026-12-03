@@ -202,7 +202,7 @@ export class DrizzleFacebookImportStore implements FacebookImportStore {
     return this.imports.runSpend(tx, tenantId, runId);
   }
 
-  spendSince(tx: Transaction, since: Date): Promise<AiImportSpendRow[]> {
-    return this.imports.spendSince(tx, since);
+  spendSince(tx: Transaction, since: Date, until: Date): Promise<AiImportSpendRow[]> {
+    return this.imports.spendSince(tx, since, until);
   }
 }

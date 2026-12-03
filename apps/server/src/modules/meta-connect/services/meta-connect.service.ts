@@ -267,6 +267,13 @@ export class MetaConnectService {
     return live.length;
   }
 
+  /** FC-10: a Graph call refused the page's key (code 190) during an import: the connection ends. */
+  async keyEnded(tenantId: string): Promise<void> {
+    const row = await this.store.run((tx) => this.store.find(tx, tenantId));
+    if (row?.status === 'active' || row?.status === 'setting_up')
+      await this.end(tenantId, 'expired');
+  }
+
   /** FC-41: the console's read-only card. */
   async forOperator(tenantId: string): Promise<OperatorMetaConnectionView> {
     const row = await this.store.run((tx) => this.store.find(tx, tenantId));

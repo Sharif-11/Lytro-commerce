@@ -335,6 +335,23 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /meta-connection/finish': 'finishes only with a state made for the session shop and person',
   'POST /meta-connection/retry': "retries only the session shop's own setup steps",
   'DELETE /meta-connection': "disconnects only the session shop's own connection",
+  // FACEBOOK-CONNECT-PLAN FC-20 to FC-37 (PR 2), checked in test/facebook-import.e2e.spec.ts: the session shop's own
+  // imports, post records and drafts, under row-level security; another shop's import or post answers 404.
+  'GET /facebook-import': "shows only the session shop's own imports and drafts",
+  'GET /facebook-import/estimate': "reads only the session shop's own connected page",
+  'POST /facebook-import': "starts an import of the session shop's own page only",
+  'GET /facebook-import/drafts': "lists only the session shop's own drafts",
+  'GET /facebook-import/products': "lists only the session shop's own products from its page",
+  'GET /facebook-import/products/:productId':
+    "another shop's product shows no marks, as one that never was",
+  'POST /facebook-import/posts/:postId/price': "another shop's post answers 404",
+  'POST /facebook-import/posts/:postId/product': "another shop's post answers 404",
+  'GET /facebook-import/runs/:runId': "another shop's import answers 404",
+  'GET /facebook-import/runs/:runId/skipped': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/resume': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/without-ai': "another shop's import answers 404",
+  'GET /facebook-import/runs/:runId/undo': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/undo': "another shop's import answers 404",
   'PUT /ad-tracking': "sets only the session shop's own ad tracking",
   'DELETE /ad-tracking': "removes only the session shop's own ad tracking",
   'GET /catalog-feed': "shows only the session shop's own feed link",

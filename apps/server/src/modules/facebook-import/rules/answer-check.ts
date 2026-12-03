@@ -168,11 +168,20 @@ export function checkPost(
     aiFields: [...new Set(aiFields)],
   };
 
-  let draftReason: FacebookDraftReason | null = null;
-  if (rulePrices.length > 1) draftReason = 'two_prices';
-  else if (answer.price === null && answer.photoPrice !== null) draftReason = 'photo_price';
-  else if (answer.price === null) draftReason = 'no_price';
-  else if (answer.name === null) draftReason = 'no_name';
-  else if (!autoPublish) draftReason = 'auto_off';
-  return { answer, draftReason };
+  return { answer, draftReason: draftReasonOf(answer, autoPublish) };
+}
+
+/**
+ * FC-24, FC-25, FC-72: live only with one price quoted from the words and a good name, with auto-publish on; two
+ * prices, a price on a photo alone, none, or no name make a hidden draft, saying why.
+ */
+export function draftReasonOf(
+  answer: Pick<FacebookPostAnswer, 'price' | 'prices' | 'photoPrice' | 'name'>,
+  autoPublish: boolean,
+): FacebookDraftReason | null {
+  if (answer.prices.length > 1) return 'two_prices';
+  if (answer.price === null && answer.photoPrice !== null) return 'photo_price';
+  if (answer.price === null) return 'no_price';
+  if (answer.name === null) return 'no_name';
+  return autoPublish ? null : 'auto_off';
 }

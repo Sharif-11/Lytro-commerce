@@ -108,7 +108,10 @@ export type FacebookImportPriceInput = z.infer<typeof facebookImportPriceSchema>
 const moneyAmount = z.number().nonnegative().max(1_000_000);
 export const aiImportSettingsSchema = z.object({
   enabled: z.boolean(),
-  model: z.string().trim().min(1).max(80),
+  model: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,63}$/),
   usdPerMillionIn: moneyAmount,
   usdPerMillionOut: moneyAmount,
   bdtPerUsd: z.number().positive().max(10_000),
@@ -116,3 +119,171 @@ export const aiImportSettingsSchema = z.object({
   monthlyCapUsd: moneyAmount,
 });
 export type AiImportSettingsInput = z.infer<typeof aiImportSettingsSchema>;
+
+// GET shop/facebook-import/estimate (FC-20, FC-65): what an import of this period would bring and cost.
+export const facebookImportEstimateQuerySchema = z.object({
+  periodDays: z.coerce
+    .number()
+    .int()
+    .refine((days) => (FACEBOOK_IMPORT_PERIODS as readonly number[]).includes(days)),
+});
+
+/** A photo as the import's screens show it: its id and links. */
+export interface FacebookImportImage {
+  id: string;
+  urls: { main: string; thumbnail: string };
+}
+
+/** FC-26, FC-67: an import as its progress and summary show it. */
+export interface FacebookImportRunView {
+  id: string;
+  status: FacebookImportRunStatus;
+  // FC-64, FC-32: `balance`, `storage` or `connection` while it waits.
+  pausedReason: string | null;
+  withoutAi: boolean;
+  periodDays: number;
+  autoPublish: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+  undoneAt: string | null;
+  counts: {
+    read: number;
+    products: number;
+    live: number;
+    drafts: number;
+    skipped: number;
+    duplicates: number;
+    failed: number;
+    waiting: number;
+  };
+  spend: { aiRead: number; chargedBdt: string; fromAllowanceBdt: string; fromBalanceBdt: string };
+  liveProducts: {
+    productId: string;
+    name: string;
+    price: string;
+    image: FacebookImportImage | null;
+  }[];
+  // FC-28: undo stays while any of its products or drafts remain.
+  undoable: boolean;
+}
+
+/** FC-20, FC-62, FC-63: the import card and start sheet. */
+export interface FacebookImportPageView {
+  connected: boolean;
+  pageName: string | null;
+  ai: {
+    on: boolean;
+    priceBdt: string;
+    monthlyBdt: string | null;
+    freeLeftBdt: string;
+    trialPosts: number | null;
+    trialPostsLeft: number | null;
+    payAsYouGo: boolean;
+  };
+  current: FacebookImportRunView | null;
+  drafts: number;
+}
+
+/** FC-20, FC-65: the start sheet's estimate. */
+export interface FacebookImportEstimateView {
+  posts: number;
+  photos: number;
+  videos: number;
+  storageBytes: number;
+  storageLeftBytes: number | null;
+  aiPosts: number;
+  spend: { totalBdt: string; fromFreeBdt: string; fromBalanceBdt: string };
+}
+
+/** FC-27: one draft in the price flow. */
+export interface FacebookDraftView {
+  postId: string;
+  runId: string | null;
+  reason: FacebookDraftReason | null;
+  name: string | null;
+  price: string | null;
+  prices: string[];
+  photoPrice: string | null;
+  sizes: string[];
+  designs: string[];
+  message: string;
+  permalink: string | null;
+  image: FacebookImportImage | null;
+  aiFields: string[];
+}
+
+/** FC-22, FC-55: one post left out, with its reason. */
+export interface FacebookSkippedView {
+  postId: string;
+  reason: FacebookSkipReason | null;
+  notProductReason: string | null;
+  message: string;
+  permalink: string | null;
+}
+
+/** FC-28: what an undo will do, for its confirm sheet. */
+export interface FacebookUndoPreview {
+  deleting: number;
+  keptWithOrders: { productId: string; name: string }[];
+  edited: number;
+  bytes: number;
+}
+
+/** FC-28: what an undo did. */
+export interface FacebookUndoResult {
+  deleted: number;
+  bytes: number;
+  kept: { productId: string; name: string }[];
+}
+
+/** FC-35, FC-37: a product made from a post, and the fields still holding the AI's value. */
+export interface FacebookProductMarks {
+  fromFacebook: boolean;
+  permalink: string | null;
+  aiFields: string[];
+}
+
+/** FC-42, FC-65: the console's AI import settings, with this month's spend against the cap. */
+export interface AiImportSettingsView {
+  enabled: boolean;
+  provider: string;
+  model: string;
+  usdPerMillionIn: number;
+  usdPerMillionOut: number;
+  bdtPerUsd: number;
+  priceBdt: number;
+  monthlyCapUsd: number;
+  spentThisMonthUsd: number;
+}
+
+// GET console reports/ai-import (FC-44): one month, Asia/Dhaka.
+export const aiImportReportQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+});
+
+/** FC-44: the spend report, per shop for one month. */
+export interface AiImportReportView {
+  month: string;
+  capUsd: number;
+  rows: {
+    tenantId: string;
+    shopName: string;
+    slug: string;
+    planName: string | null;
+    posts: number;
+    costUsd: string;
+    costBdt: string;
+    fromAllowanceBdt: string;
+    fromBalanceBdt: string;
+  }[];
+  totals: {
+    posts: number;
+    costUsd: string;
+    costBdt: string;
+    fromAllowanceBdt: string;
+    fromBalanceBdt: string;
+  };
+}

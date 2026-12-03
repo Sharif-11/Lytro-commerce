@@ -97,7 +97,7 @@ export interface FacebookImportStore {
   spentUsdSince(tx: Transaction, since: Date): Promise<number>;
   allowanceUsedSince(tx: Transaction, tenantId: string, since: Date): Promise<number>;
   runSpend(tx: Transaction, tenantId: string, runId: string): Promise<RunSpend>;
-  spendSince(tx: Transaction, since: Date): Promise<AiImportSpendRow[]>;
+  spendSince(tx: Transaction, since: Date, until: Date): Promise<AiImportSpendRow[]>;
 }
 
 /** FC-26, FC-67: what one import's AI reads came to. */

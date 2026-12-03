@@ -51,6 +51,8 @@
     "listener_volume_flagged": "অনেক বেশি মেসেজ পাঠানোয় একটা লিসেনার ফোন ফ্ল্যাগ হয়েছে",
     "listener_test_mode_started": "একটা লিসেনার ফোন থেকে টেস্ট মোড চালু হয়েছে",
     "media_deleted": "{{actor}} একটা ছবি ডিলিট করেছেন",
+    "facebook_import_started": "{{actor}} ফেসবুক পেজ থেকে প্রোডাক্ট আনা শুরু করেছেন",
+    "facebook_import_undone": "{{actor}} ফেসবুক পেজ থেকে আনা একটা ইমপোর্ট বাতিল করেছেন",
     "meta_connected": "{{actor}} Facebook কানেক্ট করেছেন",
     "meta_connection_ended": "ফেসবুকের সংযোগ শেষ হয়েছে",
     "meta_disconnected": "{{actor}} Facebook ডিসকানেক্ট করেছেন",
