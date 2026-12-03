@@ -51,6 +51,9 @@ const DELIVERY_WORDS = /ডেলিভারি|ডেলিভারী|delive
 const PRICE_BEFORE = /(৳|দাম|মূল্য|মুল্য|price|প্রাইস|রেট|rate)[\s:=\-–]*$/i;
 const PRICE_AFTER = /^\s*(৳|টাকা|tk\b|taka|\/-|bdt)/i;
 const SIZE_WORDS = /সাইজ|size/i;
+// §5 step 2: a price phrase in a name line -- "দাম ১২০০ টাকা", "৳950", "1250/-".
+const PRICE_PHRASE =
+  /(?:দাম|মূল্য|মুল্য|price|প্রাইস|রেট|rate)?[\s:=\-–]*৳?\s*\d[\d,]*(?:\.\d+)?\s*(?:৳|টাকা|tk|taka|\/-|bdt)?/giu;
 const ORDER_LINE = /ইনবক্স|inbox|মেসেজ দিন|message|কল করুন|call|whatsapp|হোয়াটসঅ্যাপ/i;
 
 /** A post as the pre-filter sees it. */
@@ -226,6 +229,17 @@ export function nameOf(message: string): string | null {
       continue;
     if (GENERIC_OPENERS.some((opener) => lower === opener.toLowerCase())) continue;
     return isUsableName(line) ? cutToLength(line) : null;
+  }
+  // §5 step 2: a post whose only words-line is "name + price" is named by that line with the price phrase removed.
+  for (const raw of message.split('\n')) {
+    const notName =
+      priceCandidates(raw).length === 0 ||
+      SIZE_WORDS.test(raw) ||
+      DELIVERY_WORDS.test(raw) ||
+      ORDER_LINE.test(raw);
+    if (notName) continue;
+    const line = stripped(normaliseDigits(raw).replace(PRICE_PHRASE, ' '));
+    if (line !== '' && isUsableName(line)) return cutToLength(line);
   }
   return null;
 }

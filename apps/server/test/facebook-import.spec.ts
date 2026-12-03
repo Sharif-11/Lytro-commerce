@@ -91,6 +91,7 @@ describe('the rules read a post (§5)', () => {
 
   it('names the product from its first line, and describes it without phones, links or the inbox line', () => {
     expect(nameOf(GEORGETTE)).toBe('জর্জেট থ্রি-পিস');
+    expect(nameOf('লিনেন পাঞ্জাবি দাম ১২০০ টাকা')).toBe('লিনেন পাঞ্জাবি');
     const description = descriptionOf(GEORGETTE);
     expect(description).not.toContain('01711234567');
     expect(description).not.toContain('ইনবক্স');

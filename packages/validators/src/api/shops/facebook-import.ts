@@ -111,6 +111,7 @@ export const aiImportSettingsSchema = z.object({
   model: z
     .string()
     .trim()
+    .max(64)
     .regex(/^[a-z0-9][a-z0-9.-]{1,63}$/),
   usdPerMillionIn: moneyAmount,
   usdPerMillionOut: moneyAmount,
@@ -260,6 +261,7 @@ export interface AiImportSettingsView {
 export const aiImportReportQuerySchema = z.object({
   month: z
     .string()
+    .max(7)
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });

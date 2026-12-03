@@ -21,7 +21,7 @@ import { TenantCache } from '../src/modules/tenancy/services/tenant-cache';
 import { MetaConnectService } from '../src/modules/meta-connect/services/meta-connect.service';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
-import { prepareTestDatabase } from './support/database';
+import { prepareTestDatabase, seedBalance } from './support/database';
 import { MemoryStorage } from './support/memory-storage';
 import { errorOf, openShop, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
@@ -497,11 +497,15 @@ describeIfDatabase('Facebook import (FACEBOOK-CONNECT-PLAN PR 2)', () => {
     const paused = await finished(paid, runId);
     expect(paused.status).toBe('paused');
     expect(paused.pausedReason).toBe('balance');
-    expect(paused.counts.live).toBe(1);
+    const why = JSON.stringify({
+      counts: paused.counts,
+      drafts: (await paid.get('/facebook-import/drafts')).body,
+      calls: await calls(paid.tenantId),
+    });
+    expect(paused.counts.live, why).toBe(1);
 
-    await admin.query("UPDATE control.tenants SET balance_amount = '0.50' WHERE id = $1", [
-      paid.tenantId,
-    ]);
+    // A top-up lands (a balance changes only through a ledger entry).
+    await seedBalance(admin, paid.tenantId, '0.50');
     const resumed = await paid.post(`/facebook-import/runs/${runId}/resume`, {});
     expect(resumed.status, JSON.stringify(resumed.body)).toBe(200);
     const pausedAgain = await finished(paid, runId);
