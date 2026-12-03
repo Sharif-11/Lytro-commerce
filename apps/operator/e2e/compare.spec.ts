@@ -11,6 +11,7 @@ import { LIVE_CHAT_PAIRS } from './compare-live-chat';
 import { CREATED_SHOP_PAIRS } from './compare-created-shops';
 import { TUTORIAL_PAIRS } from './compare-tutorials';
 import { VISIT_PAIRS } from './compare-visits';
+import { FACEBOOK_CONNECT_PAIRS } from './compare-facebook-connect';
 import { retiringCouriers } from './support/courier-mock';
 import { phase7Changes, phase7RateHistory, phase7Rates } from './support/notice-mock';
 import {
@@ -941,6 +942,8 @@ const PAIRS: Pair[] = [
   ...CREATED_SHOP_PAIRS,
   // VISIT-COUNTER-PLAN VC-10: the shop list's visits and a shop's visits card.
   ...VISIT_PAIRS,
+  // FACEBOOK-CONNECT-PLAN FC-40, FC-41: Settings › Meta app and the shop page's Facebook card.
+  ...FACEBOOK_CONNECT_PAIRS,
 ];
 
 const DEVICES: Device[] = ['phone', 'desktop', 'tablet'];

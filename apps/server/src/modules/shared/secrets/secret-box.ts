@@ -19,6 +19,8 @@ export enum SecretPurpose {
   CourierMessages = 'courier_messages',
   // §107 (Slice 9.4): a wallet account's token, shared through Redis by every process.
   GatewayToken = 'gateway_token',
+  // FACEBOOK-CONNECT-PLAN FC-4: a shop's Facebook business key (a system-user token) from Meta Business Extension.
+  MetaBusinessToken = 'meta_business_token',
 }
 
 /** The key new values are sealed with, and the one before it while values are moved over (32 bytes each). */

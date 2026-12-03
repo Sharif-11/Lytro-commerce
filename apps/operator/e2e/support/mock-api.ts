@@ -103,6 +103,10 @@ export interface ConsoleState
   tutorials?: TutorialsMockState;
   /** OPERATOR-CREATED-SHOPS-PLAN: the shops Lytro created, as the sketch draws them unless a test gives others. */
   createdShops?: CreatedShopsMockState;
+  /** FACEBOOK-CONNECT-PLAN FC-40: what "Check the app" answers ('ok' unless a test gives another code). */
+  metaCheck?: string;
+  /** FC-41: each shop's Facebook connection by shop id, as GET /operator/meta/tenants/:id answers; none unless given. */
+  metaConnections?: Record<string, Record<string, unknown>>;
   /** Whether the browser starts signed in. */
   signedIn?: boolean;
   /** Whether the account has confirmed its authenticator; otherwise a first sign-in enrols. */
@@ -376,6 +380,9 @@ function consoleAnswer(
     return { refused: [refuse.status, refuse.code, refuse.message] };
   }
   if (path === '/operator/recent-changes') return { data: state.changes };
+  if (path === '/operator/meta/check') return { data: { code: state.metaCheck } };
+  const metaShop = /^\/operator\/meta\/tenants\/([^/]+)$/.exec(path);
+  if (metaShop) return { data: { connection: state.metaConnections[metaShop[1] ?? ''] ?? null } };
   if (path === '/operator/reports/payg-fair-use') return { data: PAYG_REPORT };
   if (path === '/operator/payment-queue') return { data: state.payments };
   const queued = /^\/operator\/payment-queue\/([^/]+)\/(approve|credit|reject)$/.exec(path);
@@ -620,6 +627,8 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
     meFails: null,
     expired: false,
     holdMe: Promise.resolve(),
+    metaCheck: 'ok',
+    metaConnections: {},
     ...given,
   };
   // The courier routes change what they hold; a test's own copy keeps one test's changes out of the next.

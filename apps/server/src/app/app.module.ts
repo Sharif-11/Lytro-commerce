@@ -21,6 +21,7 @@ import { SecretsModule } from '../modules/shared/secrets/secrets.module';
 import { QueueWorkersModule } from '../modules/shared/queue-workers/queue-workers.module';
 import { PaymentPageModule } from '../modules/payment-page/payment-page.module';
 import { TeamModule } from '../modules/team/team.module';
+import { MetaConnectModule } from '../modules/meta-connect/meta-connect.module';
 import { ShopAppModule } from '../modules/shop-app/shop-app.module';
 import { LiveChatModule } from '../modules/live-chat/live-chat.module';
 import { IdentityModule } from '../modules/identity/identity.module';
@@ -55,6 +56,7 @@ const jobImports = runsJobs(serverRoleOf(process.env)) ? [QueueWorkersModule] : 
     IdentityModule,
     OperatorModule,
     TeamModule,
+    MetaConnectModule,
     PaymentPageModule,
     ShopAppModule,
     LiveChatModule,

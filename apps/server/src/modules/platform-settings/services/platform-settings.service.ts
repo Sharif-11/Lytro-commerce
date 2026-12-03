@@ -10,6 +10,8 @@ import {
   OrderLimitMode,
   PaygFairUseMode,
   appVersionField,
+  META_CONNECT_VISIBILITIES,
+  metaIdField,
   cloudflarePricesSchema,
   CLOUDFLARE_BILLING_DAY_MAX,
   DEGRADED_FACTOR_MAX,
@@ -159,6 +161,14 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
     'The YouTube playlist Menu › Tutorials links to at its end; empty for no link (OPERATOR-CONSOLE-DESIGN §10h).',
   [PlatformSettingKey.SellerAppMinVersion]:
     'The oldest seller app version still served, as 1.2.3; an older app shows only its Update screen (SA-16).',
+  [PlatformSettingKey.MetaAppId]:
+    "Lytro's Meta app ID for Facebook connect; empty switches connect off (FC-40).",
+  [PlatformSettingKey.MetaLoginConfigId]:
+    'The Business Login configuration ID Meta Business Extension opens with; empty switches connect off (FC-40).',
+  [PlatformSettingKey.MetaConnectVisibility]:
+    'Who sees Facebook connect: off, listed (only the shops below) or all (FC-40).',
+  [PlatformSettingKey.MetaConnectShops]:
+    'The shop links that see Facebook connect while it is listed (FC-40).',
 };
 
 // A positive-int check, the only shape any key needs today; slice 7 extends this map, not a switch, as more
@@ -166,6 +176,16 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
 const isPositiveInt = (value: unknown): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 const isAppVersion = (value: unknown): boolean => appVersionField.safeParse(value).success;
+// FC-40: Meta's IDs are digits; an empty one switches Facebook connect off.
+const isMetaIdOrCleared = (value: unknown): boolean =>
+  value === '' || metaIdField.safeParse(value).success;
+const isMetaConnectVisibility = (value: unknown): boolean =>
+  (META_CONNECT_VISIBILITIES as readonly unknown[]).includes(value);
+// FC-40: the shops that see it while listed, by their links; at most 200.
+const isShopLinkList = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= 200 &&
+  value.every((each) => typeof each === 'string' && /^[a-z0-9-]{1,63}$/.test(each));
 // LEG-01 (Slice 9.8): only a version whose text is published, so sign-up never records one that has none.
 const isTermsVersion = (value: unknown): boolean => isPublishedTermsVersion(value);
 const isPrivacyVersion = (value: unknown): boolean => isPublishedPrivacyVersion(value);
@@ -283,6 +303,10 @@ const VALIDATORS: Record<PlatformSettingKey, (value: unknown) => boolean> = {
   [PlatformSettingKey.ChatMessagesPerMinute]: isPositiveInt,
   [PlatformSettingKey.TutorialsPlaylistUrl]: isPlaylistOrCleared,
   [PlatformSettingKey.SellerAppMinVersion]: isAppVersion,
+  [PlatformSettingKey.MetaAppId]: isMetaIdOrCleared,
+  [PlatformSettingKey.MetaLoginConfigId]: isMetaIdOrCleared,
+  [PlatformSettingKey.MetaConnectVisibility]: isMetaConnectVisibility,
+  [PlatformSettingKey.MetaConnectShops]: isShopLinkList,
 };
 
 // D8-77: the help line's two hours, each checked against the other.
