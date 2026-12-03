@@ -273,9 +273,13 @@ screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
 - **A number on another account** (O-29): refused only once its code is right, as built: "একটা নম্বর একটা অ্যাকাউন্টেই
   থাকতে পারে। আপনার আরেকটা নম্বর দিন।" with only **অন্য নম্বর দিন**. No account merge, and no switching to that
   account from inside a shop.
-- **Settings → SMS** (O-25): the "আপনাকে" card says "মালিকের ফোনে যায়। আপনার এখনো কোনো ফোন নম্বর নেই, তাই এগুলো বন্ধ
-  আছে।" with **ফোন নম্বর দিন**; tapping one of its switches opens the same sheet. Added, "নতুন অর্ডার" SMS turns on
-  ("ফোন নম্বর যোগ হয়েছে। “নতুন অর্ডার” চালু হলো।") and the others keep their defaults.
+- **Settings → SMS** (owner only; O-25): the "আপনাকে" card says "মালিকের ফোনে যায়। আপনার এখনো কোনো ফোন নম্বর নেই, তাই
+  এগুলো বন্ধ আছে।" with **ফোন নম্বর দিন**; tapping one of its switches opens the same sheet (O-30). Added (O-31), the
+  owner's phone shows, "নতুন অর্ডার" SMS turns on ("ফোন নম্বর যোগ হয়েছে। "নতুন অর্ডার" SMS চালু হলো।", PR #472's
+  `p37PhoneAdded`) and the others keep their defaults. From Home the toast is `ckPhoneAdded` (O-28).
+- **What the server does** (PR #472, head 1ea8c3f5): sign-in never asks verify-phone; the owner identity is the sign-up
+  identity and `ownerPhone` is null; a phone verified later (`/me/identities/verify`) becomes the owner's SMS phone in
+  their live shops and turns the new-order SMS on.
 - **Payments (TVR-01, kept):** with no verified owner phone, the shop offers shoppers cash on delivery only, until a
   phone is added. Payment methods (F-10) shows the built line "আপনার ফোন নম্বর ভেরিফাই করা নেই, তাই কাস্টমার অনলাইনে
   পে করতে পারবে না।" with **ভেরিফাই করুন**; bKash, Nagad and bank are greyed. The verify sheet (F-11) is the built one
@@ -452,6 +456,8 @@ The code wins over any sketch: screens take the built content and wording. This 
 | O-28 | Added: the row goes, a toast says where new-order SMS goes |
 | O-29 | A number on another account: only অন্য নম্বর দিন |
 | O-25 | Settings → SMS: no phone, so off; ফোন নম্বর দিন |
+| O-30 | Settings → SMS: a switch opens the phone sheet |
+| O-31 | Added from Settings → SMS: "নতুন অর্ডার" SMS on |
 | O-26 | Settings → লগইনের উপায়, with a refused add |
 | O-27 | The last way can't go |
 

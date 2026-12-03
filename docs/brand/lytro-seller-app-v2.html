@@ -2670,7 +2670,7 @@ function O24() {
  <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:62">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd().replace('class="kbd"', 'class="kbd" style="z-index:61"')}${gbar()}`;
 }
 
-// O-25 · Settings → SMS: turning on the owner's order SMS without a phone asks for it first
+// O-25 · Settings → SMS (owner only): no phone, so the owner's SMS are off; ফোন নম্বর দিন or any of its switches opens the sheet
 function O25() {
   const row = (t, s, on, extra = '') => `<div class="li" style="align-items:flex-start"><div class="tx"><div class="h">${t}</div><div class="s">${s}</div>${extra}</div>${msw(on)}</div>`;
   return `${sbar()}<div class="scroll">${bar('SMS')}
@@ -2699,6 +2699,17 @@ function O29() {
   <div style="padding:0 24px 16px;font-size:13px;color:#ba1a1a;line-height:1.45">একটা নম্বর একটা অ্যাকাউন্টেই থাকতে পারে। আপনার আরেকটা নম্বর দিন।</div>
   <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">${amberBtn('অন্য নম্বর দিন')}<span class="btn" style="width:100%;color:#006b63">বন্ধ করুন</span></div>
  </div>${gbar()}`;
+}
+
+// O-30 · Settings → SMS (owner only): with no phone, tapping one of the switches opens the same phone sheet (#472)
+function O30() { return phoneSheet(O25()); }
+
+// O-31 · added from Settings → SMS: the owner's phone shows and "নতুন অর্ডার" SMS turns on (#472 p37PhoneAdded)
+function O31() {
+  let h = O25();
+  h = h.replace(/<div style="margin:4px 16px 4px;padding:10px 12px;[^]*?ফোন নম্বর দিন<\/span><\/div><\/div>/, '<div style="padding:0 16px 4px;font-size:13px" class="muted">মালিকের ফোনে, <span class="num">01711234567</span>। স্টাফ এগুলো বেলে পান।</div>');
+  h = h.replace(msw(false), msw(true));
+  return h + '<div style="position:absolute;left:12px;right:12px;bottom:40px;background:#2b3231;color:#eef3f2;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.4;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.25)">ফোন নম্বর যোগ হয়েছে। "নতুন অর্ডার" SMS চালু হলো।</div>';
 }
 
 // O-26 · Settings → লগইনের উপায়: phone, email, Google, Facebook; a refused add says the built words
@@ -2758,7 +2769,9 @@ const SCREENS = [
   ['O-24', 'h', 'phone-step-code', O24, 'O · ফোন নম্বর দিন: SMS কোড'],
   ['O-28', 'h', 'phone-step-added', O28, 'O · ফোন নম্বর যোগ হয়েছে: সারি চলে যায়'],
   ['O-29', 'h', 'phone-step-taken', O29, 'O · নম্বর অন্য অ্যাকাউন্টে: শুধু অন্য নম্বর দিন'],
-  ['O-25', 'h', 'settings-sms-phone-prompt', O25, 'O · সেটিংস → SMS: ফোন নেই, তাই বন্ধ; ফোন নম্বর দিন'],
+  ['O-25', 'h', 'settings-sms-phone-prompt', O25, 'O · সেটিংস → SMS (শুধু মালিক): ফোন নেই, তাই বন্ধ; ফোন নম্বর দিন বা যেকোনো সুইচ শিট খোলে'],
+  ['O-30', 'h', 'settings-sms-switch-sheet', O30, 'O · সেটিংস → SMS: সুইচ চাপলে ফোন নম্বরের শিট'],
+  ['O-31', 'h', 'settings-sms-phone-added', O31, 'O · যোগ হয়েছে: “নতুন অর্ডার” SMS চালু'],
   ['O-26', 'h', 'settings-sign-in-ways', O26, 'O · সেটিংস → লগইনের উপায়: ফোন, ইমেইল, Google, Facebook; যোগ করা না গেলে বিল্ট কথা'],
   ['O-27', 'h', 'sign-in-ways-last-one', O27, 'O · শেষ উপায়টা সরানো যায় না'],
   ['C-01', 'h', 'splash', C01, 'C · স্প্ল্যাশ'],
