@@ -9,7 +9,8 @@ import { mockOnboarding, STARTER, TWELVE_MONTHS, typeCode } from './support/onbo
 
 const PHONE = '+8801711234567';
 
-test('asks an owner verified by Google for a phone before Create shop, keeping what they brought', async ({
+// TENANT-DASHBOARD-DESIGN §7.35 (the owner, 2026-12-03): no phone step after Google, Facebook or email.
+test('takes an owner verified by Google straight to Create shop, keeping what they brought', async ({
   page,
 }) => {
   const log = await mockOnboarding(page, { language: 'en', signedIn: true, noPhone: 'google' });
@@ -19,17 +20,28 @@ test('asks an owner verified by Google for a phone before Create shop, keeping w
       JSON.stringify({ shop: 'megh', planId: null, termId: null }),
     );
   });
-  // Every way in leads here while there's no phone, with no skip.
   await page.goto('/shops');
-  await expect(page).toHaveURL('/verify-phone');
-  await page.goto('/create-shop');
-  await expect(page).toHaveURL('/verify-phone');
+  await expect(page).toHaveURL('/create-shop');
+  await expect(page.getByText('Your shop link will be megh.lytro.app')).toBeVisible();
+  expect(log.calls.filter((call) => call.path === '/me/identities/code')).toHaveLength(0);
+});
+
+test('the old phone step, still reached with an old answer, says the same and goes on to Create shop', async ({
+  page,
+}) => {
+  const log = await mockOnboarding(page, { language: 'en', signedIn: true, noPhone: 'google' });
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      'lytro.sign-up-intent',
+      JSON.stringify({ shop: 'megh', planId: null, termId: null }),
+    );
+  });
+  await page.goto('/verify-phone');
   await expect(page.getByRole('heading', { name: 'Add your phone number' })).toBeVisible();
   await expect(page.getByText("You're signed in with Google.", { exact: false })).toBeVisible();
   await expect(page.getByText('The code is free.', { exact: false })).toBeVisible();
   await expect(page.getByText('Your link: megh.lytro.app')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to sign-in' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0);
 
   await page.getByLabel('Phone number').fill('12');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -58,7 +70,9 @@ test('asks an owner verified by Google for a phone before Create shop, keeping w
   });
 });
 
-test('signs in by Google with no phone and lands on the phone step', async ({ page }) => {
+test('signs in by Google with no phone, and even an old phone-step answer lands on Create shop', async ({
+  page,
+}) => {
   await mockOnboarding(page, { language: 'en', noPhone: 'google' });
   await page.route('**/api/v1/auth/oauth/google/callback**', (route) =>
     route.fulfill({
@@ -73,7 +87,7 @@ test('signs in by Google with no phone and lands on the phone step', async ({ pa
     }),
   );
   await page.goto('/auth/oauth/google/callback?code=c&state=s');
-  await expect(page).toHaveURL('/verify-phone');
+  await expect(page).toHaveURL('/create-shop');
 });
 
 test('names the way they signed up, and the step is accessible', async ({ page }) => {

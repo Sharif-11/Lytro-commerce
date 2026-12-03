@@ -186,6 +186,14 @@ export class SmsSettingsService {
     };
   }
 
+  /**
+   * TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): the owner's phone just arrived, so "নতুন অর্ডার" goes to it -- on, as it
+   * is by default since MO-5, whatever the switch said while there was no phone to send to.
+   */
+  async newOrdersToOwner(tenantId: string): Promise<void> {
+    await this.store.changeSettings(tenantId, { events: { [SmsEvent.NewOrderAlert]: true } });
+  }
+
   async update(tenantId: string, input: SmsSettingsUpdateInput): Promise<SmsSettingsView> {
     await this.store.changeSettings(tenantId, {
       events: input.events,

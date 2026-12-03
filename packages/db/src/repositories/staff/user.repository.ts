@@ -288,6 +288,40 @@ export class UserRepository {
   }
 
   /**
+   * TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): an owner who signed up with no phone verified one, so each live shop
+   * they own whose owner row has no phone takes it for the owner's SMS. A shop whose staff already use that number
+   * keeps none, since a number is one person's in a shop (STF-04). The shops that took it.
+   */
+  async setMissingOwnerPhoneOfSubscriber(
+    tx: Transaction,
+    subscriberId: string,
+    phone: string,
+  ): Promise<string[]> {
+    const shops = await tx
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(and(eq(tenants.subscriberId, subscriberId), isNull(tenants.deletedAt)));
+    const changed: string[] = [];
+    for (const shop of shops) {
+      await this.transactions.setTenantContext(tx, shop.id);
+      const rows = await tx
+        .update(users)
+        .set({ phone })
+        .where(
+          and(
+            eq(users.tenantId, shop.id),
+            eq(users.isOwner, true),
+            isNull(users.phone),
+            sql`NOT EXISTS (SELECT 1 FROM tenant.users other WHERE other.tenant_id = ${shop.id} AND other.phone = ${phone} AND NOT other.is_owner)`,
+          ),
+        )
+        .returning({ id: users.id });
+      if (rows.length > 0) changed.push(shop.id);
+    }
+    return changed;
+  }
+
+  /**
    * NTF-06 (Slice 7.3): a person's own email changed, so every live shop they own writes its notices to the new one
    * (null when they no longer have one). A shop whose staff already use that address keeps the old one, since an
    * address is one person's in a shop (STF-04). How many shops changed.

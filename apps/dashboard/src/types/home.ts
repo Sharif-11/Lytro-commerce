@@ -51,6 +51,8 @@ export interface HomeView {
     /** Batch 4: the shop has its WhatsApp; while it has none, the owner's phone to offer with one tap. */
     whatsapp: boolean;
     whatsappOffer: string | null;
+    /** §7.35 (2026-12-03): the owner has a phone for their SMS; without one, the checklist asks for it. */
+    ownerPhone: boolean;
   } | null;
   /** §7.49a: the set-up card's videos for the owner -- the next one large, one line once the four are watched, or none. */
   tutorialsHead: TutorialsHead | null;

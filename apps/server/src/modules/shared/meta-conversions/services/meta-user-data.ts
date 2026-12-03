@@ -6,6 +6,11 @@ export function metaHash(value: string): string {
 }
 
 /** Meta's phone form: the country code and number, digits only -- 8801712345678 for 01712345678. */
+/** Meta's email form: trimmed and lowercased before hashing. */
+export function metaEmailOf(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 export function metaPhoneOf(localPhone: string): string {
   return `88${localPhone.replace(/\D/g, '')}`;
 }

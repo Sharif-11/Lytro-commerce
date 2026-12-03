@@ -18,8 +18,21 @@ import { bangladeshiPhone } from '@/lib/phone';
  * The owner's phone, from the banner on Payment methods (TVR-01; the prototype's `sh-pm33-phone`, `sh-pm33-code`,
  * `sh-pm33-taken`): the number, its code, and a number on another account refused, offering another. The code is
  * Lytro's cost. Resend once its wait is over, as Add an email has, since a lost text would otherwise end the step.
+ * TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): Home's checklist and SMS settings open the same sheet for an owner who
+ * signed up with no phone, its title and lead naming the SMS (`np-home-phone`, `np-sms-phone`); `onAdded` tells
+ * them once the number is on the account.
  */
-export function PhoneSheet({ onClose }: { onClose: () => void }): React.JSX.Element {
+export function PhoneSheet({
+  onClose,
+  title,
+  lead,
+  onAdded,
+}: {
+  onClose: () => void;
+  title?: string;
+  lead?: string;
+  onAdded?: () => void;
+}): React.JSX.Element {
   const { t } = useTranslation('menu');
   const { t: words } = useTranslation('onboarding');
   const errorText = useErrorText();
@@ -73,7 +86,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }): React.JSX.Elem
     return (
       <Sheet
         open
-        title={t('pmPhoneTitle')}
+        title={title ?? t('pmPhoneTitle')}
         onClose={onClose}
         footer={
           <Button wide onClick={startAgain}>
@@ -113,6 +126,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }): React.JSX.Elem
                   {
                     onSuccess: () => {
                       void queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_QUERY_KEY });
+                      onAdded?.();
                       onClose();
                     },
                     onError: (error) => {
@@ -158,7 +172,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }): React.JSX.Elem
   return (
     <Sheet
       open
-      title={t('pmPhoneTitle')}
+      title={title ?? t('pmPhoneTitle')}
       onClose={onClose}
       footer={
         <Button wide busy={request.isPending} onClick={submitPhone}>
@@ -166,7 +180,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }): React.JSX.Elem
         </Button>
       }
     >
-      <p className="text-[14px] text-fg-muted">{t('pmPhoneLead')}</p>
+      <p className="text-[14px] text-fg-muted">{lead ?? t('pmPhoneLead')}</p>
       <Field
         label={words('phoneLabel')}
         name="phone"

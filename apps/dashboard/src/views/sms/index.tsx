@@ -1,10 +1,18 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatTaka, formatTakaExact } from '@lytronix/ui';
 import { Permission, SmsLogStatus } from '@lytronix/validators';
 import { useBalance } from '@/api/balance';
-import { useSaveSmsSettings, useSmsLog, useSmsReport, useSmsSettings } from '@/api/sms';
+import { HOME_QUERY_KEY } from '@/api/home';
+import {
+  SMS_QUERY_KEY,
+  useSaveSmsSettings,
+  useSmsLog,
+  useSmsReport,
+  useSmsSettings,
+} from '@/api/sms';
 import { ErrorBanner } from '@/components/error-banner';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -25,6 +33,7 @@ import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import type { SmsEventSetting, SmsLogRow, SmsSettings } from '@/types/sms';
 import { AlwaysOn } from '@/views/notifications/prefs';
+import { PhoneSheet } from '@/views/payment-methods/phone-sheet';
 import { CapSheet, NameSheet, SmsSample, TemplateSheet } from './sheets';
 import { BLOCKED_WORDS, EVENT_WORDS, LOG_KIND_WORDS } from './sms-words';
 
@@ -148,7 +157,11 @@ const ESSENTIAL_WORDS: Readonly<Record<string, readonly [string, string]>> = {
 };
 
 type Open =
-  { kind: 'template'; setting: SmsEventSetting } | { kind: 'name' } | { kind: 'cap' } | null;
+  | { kind: 'template'; setting: SmsEventSetting }
+  | { kind: 'name' }
+  | { kind: 'cap' }
+  | { kind: 'phone' }
+  | null;
 
 /** The Settings tab (Part 37's `p37-sms`). */
 function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element {
@@ -173,6 +186,10 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
     anyOn && balance.data ? Number(balance.data.amount) < Number(settings.rate) : false;
   const allCustomerOff = toShopper.every((each) => !each.on);
   const toOwner = settings.events.filter((each) => each.recipient === 'owner');
+  // TENANT-DASHBOARD-DESIGN §7.35 (the owner, 2026-12-03; sketch `np-sms`): an owner who signed up with no phone sees
+  // their own SMS off, with the way to give the number; a switch tapped there asks for it too. Staff read the line.
+  const queryClient = useQueryClient();
+  const askPhone = settings.ownerPhone === null && viewer.isOwner && !readOnly;
   const openCap = (): void => {
     setOpen({ kind: 'cap' });
   };
@@ -202,6 +219,22 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
       }}
     />
   );
+  const ownerRow = (setting: SmsEventSetting): React.JSX.Element =>
+    askPhone ? (
+      <EventRow
+        key={setting.event}
+        setting={{ ...setting, on: false }}
+        readOnly={false}
+        onOpen={() => {
+          setOpen({ kind: 'template', setting });
+        }}
+        onSwitch={() => {
+          setOpen({ kind: 'phone' });
+        }}
+      />
+    ) : (
+      row(setting)
+    );
   const raise = readOnly ? undefined : (
     <button type="button" className="text-primary" onClick={openCap}>
       {t('p37RaiseCap')}
@@ -245,10 +278,26 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
           <Group
             title={t('p37ToYou')}
             hint={
-              settings.ownerPhone ? t('p37ToYouD', { p: settings.ownerPhone }) : t('p37ToYouDNone')
+              settings.ownerPhone
+                ? t('p37ToYouD', { p: settings.ownerPhone })
+                : askPhone
+                  ? t('p37ToYouDNoPhone')
+                  : t('p37ToYouDNone')
             }
           >
-            {toOwner.map(row)}
+            {askPhone ? (
+              <div className="px-4 pb-2.5">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setOpen({ kind: 'phone' });
+                  }}
+                >
+                  {t('p37AddPhone')}
+                </Button>
+              </div>
+            ) : null}
+            {toOwner.map(ownerRow)}
           </Group>
           <Group title={t('p37Always')} hint={t('p37AlwaysD')} foot={t('p37EsSignin')}>
             {settings.essentials.map((essential) => {
@@ -375,6 +424,20 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
           cycleEnd={cycleEnd}
           onClose={() => {
             setOpen(null);
+          }}
+        />
+      ) : null}
+      {open?.kind === 'phone' ? (
+        <PhoneSheet
+          title={t('npPhoneTitle')}
+          lead={t('npPhoneLead')}
+          onClose={() => {
+            setOpen(null);
+          }}
+          onAdded={() => {
+            void queryClient.invalidateQueries({ queryKey: SMS_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: HOME_QUERY_KEY });
+            showToast(t('p37PhoneAdded'));
           }}
         />
       ) : null}

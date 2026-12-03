@@ -2014,7 +2014,7 @@ Slices 5.1 to 5.7.
   (`pm33-unreadable`, WAL-12).
 - **Staff who can view** (`pm33-staff`, WAL-07): the numbers, the chips, on or off and how money is taken, with no controls
   and a line saying only the owner can change these. The keys show only as the Automated and Test chips.
-- **The owner's phone at sign-up** (AUTH-28 as amended 2026-10-31, TVR-01): someone verified by Google, Facebook or email is
+- **The owner's phone at sign-up** (AUTH-28 as amended 2026-10-31, TVR-01; replaced 2026-12-03, see "No phone after a Google, Facebook or email sign-up" below): someone verified by Google, Facebook or email is
   asked for a phone before Create shop, with no skip (`ob33-phone`, `ob33-code`); Lytro pays for the code, and the page says
   it costs them nothing. It keeps a claimed address and a picked plan, as the steps around it do. A number on another
   account is refused, offering another number or to sign in with that one (`ob33-taken`). A phone sign-up never sees this.
@@ -2035,6 +2035,46 @@ Slices 5.1 to 5.7.
   limit; and "add an account first" on keys with no account to receive the money. An account taking automated payments
   returns the wallet to the listener when deleted, as removing its keys does. Pair a phone waits for part 4, so that line
   stands alone. A Facebook account that gives a phone isn't told Facebook is its only way back in (AUTH-27).
+- **No phone after a Google, Facebook or email sign-up** (the owner, 2026-12-03: "after social signup seller does not need to
+  enter phone number, its too lengthy"; asked about email sign-up, "no" to keeping the step there; "yes" to asking for the
+  phone later, optional). This replaces the phone step above (`ob33-phone`, `ob33-code`, `ob33-taken` stay in the prototype
+  as history). The sketch is the prototype's `np-*` screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`.
+  The owner approved the sketch on 2026-12-03 ("ok") with three answers: TVR-01 stays, so a shop whose owner has
+  no phone offers cash on delivery only and the checklist row keeps its second line; a number on another account gets
+  only "অন্য নম্বর দিন", with no merge and no switching; and no warning line on Home when nothing can tell the owner
+  of a new order (dropped from the sketch).
+  - **Sign-up:** Google, Facebook or email → create shop → password (the Facebook-only note stays, AUTH-27) → what you sell
+    → the tour. A phone sign-up is unchanged. `/verify-phone` stays only as an old address and goes on to create shop.
+  - **An account that stopped at the phone step before** (verified by a provider, no shop, no phone) goes straight to
+    create shop at its next sign-in.
+  - **Shops that exist today** all have an owner phone (the step was required): nothing changes for them. Staff sign-in is
+    unchanged.
+  - **Home's checklist** (`np-home`): "ফোন নম্বর দিন — অর্ডারের SMS পেতে", with "কাস্টমারও তখন বিকাশ-নগদে পে করতে পারবে"
+    under it, the last item of the first group, shown only to an owner with no phone and gone once one is added. It
+    counts in the checklist's total while it shows. It opens the sheet Payment methods already uses (`sh-pm33-phone`),
+    its lead now naming the SMS (`np-home-phone`, `np-home-code`); added, a toast says new-order SMS goes there
+    (`np-home-done`). Operator-made shops with no phone (#468) get the same step.
+  - **A number on another account** (`np-home-taken`): refused only once its code is right, as built; it says so plainly
+    and offers another number. No account merge, and no switching to that account from inside a shop.
+  - **SMS settings** (`np-sms`): the "to you" card says the owner has no phone yet, its SMS are off, and "ফোন নম্বর দিন"
+    opens the same sheet; tapping one of its switches opens it too. Added (`np-sms-done`), "নতুন অর্ডার" SMS turns on (it
+    is on by default since #464) and the others keep their defaults.
+  - **Payments** (TVR-01, unchanged): a shop whose owner has no verified phone offers shoppers no online payment method,
+    cash on delivery only, until a phone is added. Payment methods keeps its own banner and sheet (`pm33-nophone`).
+  - **Order and account notices** that go by SMS to the owner (new order, trial and PAYG notices, the shop-ready text)
+    go nowhere without a phone: the bell and push carry them, and email where the account has one. Production's mail
+    outbox has never sent a message yet, so email is unproven; this PR builds no email.
+  - **Recovery** (AUTH-27): sign in again with the same Google, Facebook or email; a phone added later is a further way back.
+  - **New-shop limit** (AUTH-09, TEN-15): one shop per verified identity and one per internet connection in 90 days, as
+    today. An owner with no phone is counted by the account's oldest identity, the Google, Facebook or email it signed
+    up with (as built: sessions don't record which provider opened them, and the sign-up identity never changes); the
+    per-connection limit stays the main guard, so new Google accounts from the same connection can't open more trials.
+  - **Meta's registration event** (MKT-02) carries the owner's email instead of a phone when there is none.
+  - **Server changes the build makes:** shop creation stops refusing with `VerifyPhoneToContinue`; the shop's owner
+    identity is the sign-in identity (`owner_identity_id`, nullable since #468) and its owner phone null until one is
+    added; the new-shop limit takes that identity; sign-in's `next` never answers `verify-phone`; `/me`'s `needsPhone`
+    stays in the answer, always false (the seller app reads `/me`); SMS to the owner is skipped, not failed, with no
+    phone; a phone verified later becomes the owner's phone for SMS and turns on the new-order SMS.
 
 ### 7.36 The Phase 4 close-out's small screens
 

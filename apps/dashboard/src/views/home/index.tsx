@@ -11,7 +11,7 @@ import { useErrorText } from '@/hooks/use-error-text';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
-import { doneOf, FIRST_GROUP } from './checklist';
+import { doneOf, totalOf } from './checklist';
 import { FairUseCard } from './fair-use-card';
 import { HandoverWelcome } from './handover-welcome';
 import { JobQueue } from './job-queue';
@@ -38,7 +38,7 @@ export function Home(): React.JSX.Element {
   const [opened, setOpened] = useState(false);
   const data = home.data;
   const checklist = data?.checklist ?? null;
-  const complete = checklist !== null && doneOf(checklist) === FIRST_GROUP;
+  const complete = checklist !== null && doneOf(checklist) === totalOf(checklist);
 
   return (
     <ShellPage title={null}>
