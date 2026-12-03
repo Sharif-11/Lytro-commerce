@@ -158,16 +158,13 @@ async function signUp(page: Page, preset: Preset): Promise<void> {
   await expect(page.getByRole('heading', { name: 'আপনার শপের লোগো দিন' })).toBeVisible();
   await expectPlainWords(page);
   await page.getByRole('button', { name: 'পরে করব' }).click();
-  // Then its first product, not Home (§7.4b), headed by its link in bold with কপি and শপটা দেখুন (§7.2, `oe-first`),
-  // where the welcome line was.
+  // Then its first product, not Home (§7.4b). This browser installs nothing (§7.7: not a phone's) and this server has no
+  // support WhatsApp set (§7.8), so the logo's পরে করব lands right there. The first landing is the add form as any visit
+  // shows it, with no link card (§7.9), and opening it takes the samples away (§7.10).
   await expect(page).toHaveURL(`/${preset.slug}/products/new`);
-  await expect(main(page).getByText('আপনার শপ', { exact: true })).toBeVisible();
-  await expect(main(page).getByText(new RegExp(`^${preset.slug}\\.`))).toBeVisible();
-  await expect(main(page).getByRole('button', { name: 'কপি', exact: true })).toBeVisible();
-  await expect(main(page).getByRole('link', { name: 'শপটা দেখুন' })).toHaveAttribute(
-    'href',
-    new RegExp(`^https://${preset.slug}\\.`),
-  );
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  await expect(main(page).getByText('আপনার শপ', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByRole('link', { name: 'শপটা দেখুন' })).toHaveCount(0);
   await expectPlainWords(page);
 }
 

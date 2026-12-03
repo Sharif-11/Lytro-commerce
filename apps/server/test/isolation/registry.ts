@@ -328,6 +328,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'GET /public/track/:trackingId': "another shop's order, by its tracking ID, is not_found",
   // Phase 3 Slice 9b, checked in test/ad-tracking-feed.e2e.spec.ts.
   'GET /ad-tracking': "shows only the session shop's own ad tracking",
+  // FACEBOOK-CONNECT-PLAN FC-1 to FC-14: the session shop's own Facebook connection; Meta's state is bound to the shop
+  // and the person, so another shop's state is refused (test/meta-connect.e2e.spec.ts).
+  'GET /meta-connection': "shows only the session shop's own Facebook connection",
+  'POST /meta-connection/start': "opens Meta's window for the session shop only",
+  'POST /meta-connection/finish': 'finishes only with a state made for the session shop and person',
+  'POST /meta-connection/retry': "retries only the session shop's own setup steps",
+  'DELETE /meta-connection': "disconnects only the session shop's own connection",
   'PUT /ad-tracking': "sets only the session shop's own ad tracking",
   'DELETE /ad-tracking': "removes only the session shop's own ad tracking",
   'GET /catalog-feed': "shows only the session shop's own feed link",
@@ -355,6 +362,10 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // ONBOARDING-FLOW-DESIGN §7.2 (PR B), checked in test/sample-products.e2e.spec.ts: a preview opens only the shop its
   // link or token was made for, and only while the session that asked for it lasts and belongs to that shop; another
   // shop's link or token answers 404, as one that never was, and another shop's sample variant prices nothing.
+  // ONBOARDING-FLOW-DESIGN §7.7, checked in test/hand-off.e2e.spec.ts: a link opens only the session person in the shop the
+  // call names; another shop's slug answers 404. Its trade (POST /auth/hand-off, a platform route) opens nothing for
+  // another shop's, a used, an expired or a made-up token -- the plain sign-in answer, never a 200.
+  'POST /hand-off': 'links only the session person in the named shop; another shop answers 404',
   'POST /samples/preview': "a link opens only the session shop's own preview, for that session",
   'DELETE /samples': "removes only the session shop's own sample products",
   'POST /public/shop/preview': "another shop's link answers not_found, as an ended one",

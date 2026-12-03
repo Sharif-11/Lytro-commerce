@@ -40,6 +40,8 @@ import { MetaPurchaseWorker } from './services/meta-purchase-worker';
 import { PlatformAdsModule } from '../../platform-ads/platform-ads.module';
 import { PlatformAdWorker } from './services/platform-ad-worker';
 import { MetaShopEventWorker } from './services/meta-shop-event-worker';
+import { MetaConnectTickWorker } from './services/meta-connect-tick-worker';
+import { MetaConnectModule } from '../../meta-connect/meta-connect.module';
 import { MetaSignalsModule } from '../../meta-signals/meta-signals.module';
 import { SmsEventsModule } from '../../sms-events/sms-events.module';
 import { SmsEventWorker } from './services/sms-event-worker';
@@ -79,6 +81,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
 // since BillingModule doesn't re-export it, even though it imports it for its own internal use.
 @Module({
   imports: [
+    MetaConnectModule,
     PaymentSessionsModule,
     ListenerModule,
     ListenerReceiptsModule,
@@ -137,6 +140,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     MetaPurchaseWorker,
     PlatformAdWorker,
     MetaShopEventWorker,
+    MetaConnectTickWorker,
     CardFactsTickWorker,
     DomainCheckTickWorker,
     IdempotencyPurgeTickWorker,

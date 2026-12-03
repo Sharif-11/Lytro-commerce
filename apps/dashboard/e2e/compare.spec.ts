@@ -18,7 +18,6 @@ import { drawnTutorials } from './support/tutorials';
 import {
   BILLING_STAFF,
   inFacebookOnAndroid,
-  inFacebookOnAnIphone,
   offerInstall,
   onAndroid,
   onAnIphone,
@@ -79,6 +78,7 @@ import { P88_CAT_PAIRS } from './compare-p88-cat';
 import { p40Pairs } from './compare-p40-designs';
 import { createdShopPairs } from './compare-created-shops';
 import { pdSharePairs } from './compare-pd-share';
+import { facebookConnectPairs } from './compare-facebook-connect';
 import { p88HelpPairs } from './compare-p88-help';
 import { P88_MONEY } from './compare-p88-money';
 import { DRAWN_BELL } from './support/phase7';
@@ -5245,15 +5245,8 @@ function menuPairs(): Pair[] {
     one('menu-staff', '/menu', { state: BILLING_STAFF }),
     one('menu-install', '/menu', { then: offerInstall }),
     one('menu-install-ios', '/menu', { before: onAnIphone }),
-    // TENANT-DASHBOARD-DESIGN §7.1a: the install row on the first landing and Home, as each browser shows it.
-    one('app-first', '/products/new?first=1', { shop: NEW_SHOP, then: offerInstall }),
-    one('app-first-fb', '/products/new?first=1', { shop: NEW_SHOP, before: inFacebookOnAndroid }),
-    one('app-first-ios', '/products/new?first=1', { shop: NEW_SHOP, before: onAnIphone }),
-    one('app-first-ios-fb', '/products/new?first=1', {
-      shop: NEW_SHOP,
-      before: inFacebookOnAnIphone,
-    }),
-    one('app-first-other', '/products/new?first=1', { shop: NEW_SHOP, before: onAndroid }),
+    // TENANT-DASHBOARD-DESIGN §7.1a: the install row on Home, as each browser shows it. Its first-landing pairs
+    // (`app-first*`) went with ONBOARDING-FLOW-DESIGN §7.9: the first landing has no link card or row any more.
     one('app-home', '', { shop: NEW_SHOP, before: onAndroid, then: offerInstall }),
     one('app-home-fb', '', { shop: NEW_SHOP, before: inFacebookOnAndroid }),
     one('activity', '/activity'),
@@ -5990,10 +5983,6 @@ function tutorialPairs(): Pair[] {
     one('tv-menu', '/menu', { state: drawn }),
     one('tv-list', '/tutorials', { state: drawn }),
     one('tv-list', '/tutorials', { state: drawn }, 'phone', 'en'),
-    one('tv-first-landing', '/products/new?first=1', {
-      shop: { drawn: 'new', state: { ...DAY_ONE, tutorials: drawnTutorials([]) } },
-      then: offerInstall,
-    }),
     one('tv-home-new', '', { shop: home([]), before: onAndroid, then: offerInstall }),
     one('tv-home-new', '', { shop: home([]) }, 'desktop'),
     one('tv-home-half', '', { shop: home(four.slice(0, 2)) }),
@@ -6029,7 +6018,10 @@ function oeProductPairs(): Pair[] {
     await scrollTo(page.getByRole('main'), /^স্টক/);
   };
   return [
-    one('oe-first', '/products/new?first=1', { shop: newShop, then: offerInstall }),
+    // §7.9 (the owner, 2026-12-03): the part-3 tutorial under the title, no link card.
+    one('oe-first', '/products/new?first=1', {
+      shop: { drawn: 'new', state: { ...newShop.state, tutorials: drawnTutorials([]) } },
+    }),
     one('oe-more', '/products/new', { shop: newShop, then: openMore }),
     one('oe-saved', '/products/new', {
       shop: newShop,
@@ -6103,6 +6095,9 @@ const P40: Pair[] = p40Pairs();
 // §7.4c: the product list's share sheet and the seller's product page.
 const PD_SHARE: Pair[] = pdSharePairs();
 
+/** FACEBOOK-CONNECT-PLAN FC-1 to FC-11: the connect card, its states, the advanced fold and Home's step (`fc-*`). */
+const FACEBOOK_CONNECT: Pair[] = facebookConnectPairs();
+
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
   await within
@@ -6137,6 +6132,7 @@ test.describe('the built shell beside the prototype', () => {
     ...OE_PRODUCT,
     ...OE_SAMPLES,
     ...CREATED_SHOPS,
+    ...FACEBOOK_CONNECT,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.

@@ -49,6 +49,16 @@ beforeAll(async () => {
       ),
     ],
   );
+  // FACEBOOK-CONNECT-PLAN FC-3: a shop's Meta business key, kept in a control table and bound to the shop.
+  await admin.query(
+    `INSERT INTO control.meta_connections (tenant_id, external_business_id, token_sealed, status)
+     VALUES ($1, $2, $3, 'active')`,
+    [
+      shopId,
+      `lytro-${shopId}`,
+      sealedBefore.seal('meta-business-key', SecretPurpose.MetaBusinessToken, shopId),
+    ],
+  );
   await admin.query(
     `INSERT INTO control.platform_gateway_accounts (method, number, credentials, sandbox)
      VALUES ('bkash', '01700000000', $1, true)`,
@@ -74,6 +84,7 @@ describeIfDatabase('sealing every stored value again after a key change (Slice 9
     });
     expect(of('tenant.courier_connections.message_secrets')?.resealed).toBe(1);
     expect(of('control.platform_gateway_accounts.credentials')?.resealed).toBe(1);
+    expect(of('control.meta_connections.token_sealed')?.resealed).toBe(1);
 
     // The new key alone now opens each, bound to its owner as before.
     const connection = await admin.query<{ credentials: Buffer; message_secrets: Buffer }>(
@@ -99,6 +110,18 @@ describeIfDatabase('sealing every stored value again after a key change (Slice 9
         'lytro',
       ),
     ).toBe('{"appKey":"k"}');
+    // A Meta business key still opens after the key change, so the shop's server events keep going.
+    const meta = await admin.query<{ token_sealed: Buffer }>(
+      `SELECT token_sealed FROM control.meta_connections WHERE tenant_id = $1`,
+      [shopId],
+    );
+    expect(
+      after.open(
+        meta.rows[0]?.token_sealed ?? Buffer.alloc(0),
+        SecretPurpose.MetaBusinessToken,
+        shopId,
+      ),
+    ).toBe('meta-business-key');
 
     const again = await new SealedValuesReseal(app, changing).run();
     expect(again.reduce((sum, count) => sum + count.resealed, 0)).toBe(0);
