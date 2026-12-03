@@ -23,7 +23,7 @@ export const handOffRequestSchema = z.object({ to: handOffTargetSchema });
 export type HandOffRequest = z.infer<typeof handOffRequestSchema>;
 
 export const handOffLinkSchema = z.object({
-  token: z.string(),
+  token: z.string().min(20).max(200),
   expiresInSeconds: z.number().int(),
 });
 export type HandOffLink = z.infer<typeof handOffLinkSchema>;
