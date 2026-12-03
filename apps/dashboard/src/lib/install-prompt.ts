@@ -3,7 +3,12 @@ import { useSyncExternalStore } from 'react';
 /** The browser's offer to install a page as an app (Chrome's `beforeinstallprompt`). */
 interface InstallOfferEvent extends Event {
   prompt: () => Promise<void>;
+  /** How the person answered the dialog, once they have. */
+  userChoice?: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
+
+/** ONBOARDING-FLOW-DESIGN §7.7: how the install dialog was answered; `none` when there was no offer to show. */
+export type InstallAnswer = 'accepted' | 'dismissed' | 'none';
 
 /**
  * TEN-17: the browser's offer to install the shop's dashboard as an app. The offer comes once, early, often before the
@@ -41,6 +46,20 @@ class InstallOffers {
     void offer?.prompt();
   }
 
+  /**
+   * §7.7: the dialog, and how it was answered. The offer is spent either way: a dismissed one leaves the ⋮ menu's way
+   * (`menu`), as Chrome won't offer again for a while.
+   */
+  async ask(): Promise<InstallAnswer> {
+    const offer = this.offer;
+    this.offer = null;
+    this.changed();
+    if (!offer) return 'none';
+    await offer.prompt();
+    const choice = await offer.userChoice;
+    return choice?.outcome ?? 'accepted';
+  }
+
   private changed(): void {
     for (const listener of this.listeners) listener();
   }
@@ -57,6 +76,16 @@ const IPHONE = /iPhone|iPad|iPod/;
 // Facebook's, Messenger's and Instagram's own browsers, where a seller from the ad signs up (FB_IAB/FBAV on Android,
 // FBAN/FBIOS on an iPhone).
 const IN_APP = /FB_IAB|FBAV|FBAN|FBIOS|Instagram/;
+
+/** §7.8: Facebook's, Messenger's or Instagram's own browser, where a downloaded file doesn't reliably open. */
+export function inAppBrowser(userAgent: string): boolean {
+  return IN_APP.test(userAgent);
+}
+
+/** Whether this page runs as the installed app, opened from its icon. */
+export function runsInstalled(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches;
+}
 
 /** An iPhone or iPad browser, which never offers to install: the page says how instead, unless it already runs installed. */
 export function onIphoneBrowser(navigator: Navigator, standalone: boolean): boolean {

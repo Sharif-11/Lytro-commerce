@@ -362,6 +362,10 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // ONBOARDING-FLOW-DESIGN §7.2 (PR B), checked in test/sample-products.e2e.spec.ts: a preview opens only the shop its
   // link or token was made for, and only while the session that asked for it lasts and belongs to that shop; another
   // shop's link or token answers 404, as one that never was, and another shop's sample variant prices nothing.
+  // ONBOARDING-FLOW-DESIGN §7.7, checked in test/hand-off.e2e.spec.ts: a link opens only the session person in the shop the
+  // call names; another shop's slug answers 404. Its trade (POST /auth/hand-off, a platform route) opens nothing for
+  // another shop's, a used, an expired or a made-up token -- the plain sign-in answer, never a 200.
+  'POST /hand-off': 'links only the session person in the named shop; another shop answers 404',
   'POST /samples/preview': "a link opens only the session shop's own preview, for that session",
   'DELETE /samples': "removes only the session shop's own sample products",
   'POST /public/shop/preview': "another shop's link answers not_found, as an ended one",

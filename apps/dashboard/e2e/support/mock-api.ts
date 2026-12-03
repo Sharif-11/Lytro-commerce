@@ -251,6 +251,8 @@ export interface ShopState {
    * default, as for every shop made before them. DELETE /samples turns it off.
    */
   sampleProducts?: boolean;
+  /** ONBOARDING-FLOW-DESIGN §7.7: Chrome's trade of a hand-off link; it trades unless a test says the link is spent. */
+  handOff?: 'trades' | 'refused';
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -480,6 +482,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     setup: null,
     fairUse: null,
     sampleProducts: false,
+    handOff: 'trades',
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -809,6 +812,27 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
     if (method === 'DELETE' && path === '/samples') {
       state.sampleProducts = false;
       return ok({ ok: true });
+    }
+    // ONBOARDING-FLOW-DESIGN §7.7: the signed-in hand-off -- a one-time link asked for in Facebook's browser, and
+    // Chrome's trade of it (refused when the test says the link is used or too old).
+    if (method === 'POST' && path === '/hand-off') {
+      return ok({ token: 'hand-off-token-0123456789abcdefghij', expiresInSeconds: 120 });
+    }
+    if (method === 'POST' && path === '/auth/hand-off') {
+      if (state.handOff === 'refused') {
+        return route.fulfill({
+          status: 401,
+          contentType: 'application/json',
+          body: refusal('unauthenticated', 'চালিয়ে যেতে লগইন করুন।'),
+        });
+      }
+      return ok({
+        next: 'dashboard',
+        tenantId: 't-megh',
+        csrfToken: 'csrf-from-hand-off',
+        slug: SLUG,
+        to: String(body?.['to'] ?? 'install') === 'home' ? 'home' : 'install',
+      });
     }
     // §7.49: the tutorial videos and this person's marks.
     const tutorialsSaid = tutorialsAnswer((state.tutorials ??= noTutorials()), method, path, body);

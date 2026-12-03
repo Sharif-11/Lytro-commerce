@@ -45,6 +45,11 @@ import { LegalAcceptance } from './services/legal-acceptance';
 import { OauthService } from './services/oauth.service';
 import { MeController } from './controllers/me.controller';
 import { ShopsController } from './controllers/shops.controller';
+import { HandOffController } from './controllers/hand-off.controller';
+import { SignInHandOff } from './services/sign-in-hand-off';
+import { MemoryHandOffStore, RedisHandOffStore } from './stores/hand-off-stores';
+import type { Redis } from 'ioredis';
+import { LIMITS_REDIS } from '../shared/limits/tokens';
 import { ClientIp } from '../../common/client-ip';
 import { DashboardGuard } from './guards/dashboard.guard';
 import { OwnAccountGuard } from './guards/own-account.guard';
@@ -77,6 +82,7 @@ import {
   CHALLENGE_STORE,
   CODE_SMS_PER_IP,
   FACEBOOK_PROVIDER,
+  HAND_OFF_STORE,
   GOOGLE_PROVIDER,
   OAUTH_PROVIDERS,
   OAUTH_STATE_STORE,
@@ -134,6 +140,7 @@ import {
     MeController,
     OauthController,
     IdentitiesController,
+    HandOffController,
   ],
   providers: [
     LegalAcceptance,
@@ -258,6 +265,14 @@ import {
     ShopCreationService,
     EmailFormat,
     EmailSigninService,
+    // ONBOARDING-FLOW-DESIGN §7.7: the signed-in hand-off to Chrome; its grants in the shared Redis, or memory without it.
+    {
+      provide: HAND_OFF_STORE,
+      inject: [LIMITS_REDIS],
+      useFactory: (redis: Redis | null) =>
+        redis === null ? new MemoryHandOffStore() : new RedisHandOffStore(redis),
+    },
+    SignInHandOff,
   ],
   // The session and dashboard gates, shared with the team routes (staff) so those routes apply the same rules.
   exports: [
