@@ -33,6 +33,14 @@ export const ID_TARGETS: readonly { path: RegExp; table?: string; sql?: string }
   { path: /\/option-sets\/:id$/, table: 'tenant.option_sets' },
   { path: /\/couriers\/payouts\/:id$/, table: 'tenant.courier_payouts' },
   { path: /\/orders\/picker\/:productId$/, table: 'tenant.products' },
+  // FACEBOOK-CONNECT-PLAN PR 2: an imported product's Facebook note, and one page import with its skipped list and undo.
+  { path: /\/facebook-import\/products\/:productId$/, table: 'tenant.products' },
+  { path: /\/facebook-import\/runs\/:runId$/, table: 'tenant.facebook_import_runs' },
+  // A post's record is keyed by the shop and Facebook's own post ID, not a uuid of its own.
+  {
+    path: /\/facebook-import\/posts\/:postId$/,
+    sql: `SELECT fb_post_id AS id FROM tenant.facebook_posts WHERE tenant_id = $1 ORDER BY fb_post_id`,
+  },
   { path: /\/fraud-checks\/orders\/:orderId$/, table: 'tenant.orders' },
   { path: /\/orders\/:id$/, table: 'tenant.orders' },
   { path: /\/products\/:id\/batches\/:batchId$/, table: 'tenant.stock_batches' },
@@ -241,6 +249,18 @@ export class EveryKind {
        INSERT INTO control.chat_photos (tenant_id, message_id, position, object_key, content_type, bytes)
        SELECT $1, id, 0, $2, 'image/png', 9 FROM message`,
       [tenantId, chatPhotoKey],
+    );
+    // FACEBOOK-CONNECT-PLAN PR 2: a finished page import, a post of it waiting for a price and one left out, so the
+    // import's routes are called with this shop's own run and posts.
+    await admin.query(
+      `WITH run AS (
+         INSERT INTO tenant.facebook_import_runs (tenant_id, period_days, auto_publish, status, finished_at)
+         VALUES ($1, 90, true, 'done', now()) RETURNING id
+       )
+       INSERT INTO tenant.facebook_posts (tenant_id, fb_post_id, run_id, status, draft_reason, skip_reason, message)
+       SELECT $1, $2 || '_' || v.n, run.id, v.status, v.draft, v.skip, 'A post.'
+       FROM run, (VALUES (1, 'draft', 'no_price', NULL), (2, 'skipped', NULL, 'notice')) AS v (n, status, draft, skip)`,
+      [tenantId, `page${tenantId.slice(0, 8)}`],
     );
     this.storage.evidence.set(
       chatPhotoKey,

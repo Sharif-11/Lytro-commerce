@@ -235,12 +235,15 @@ export class FacebookImportService {
 
   /** FC-32 ("আবার শুরু"), FC-64: a stopped or paused import goes on. */
   async resume(tenantId: string, runId: string): Promise<FacebookImportRunView> {
+    // SEC-02: an import that isn't the shop's is not found, before anything else is said of it.
+    await this.findRun(tenantId, runId);
     await this.requireAccess(tenantId);
     return this.goOn(tenantId, runId, {});
   }
 
   /** FC-64 ("AI ছাড়া বাকিগুলো আনুন"): the rest of a paused import read by the rules, free. */
   async withoutAi(tenantId: string, runId: string): Promise<FacebookImportRunView> {
+    await this.findRun(tenantId, runId);
     await this.requireAccess(tenantId);
     return this.goOn(tenantId, runId, { withoutAi: true });
   }
@@ -424,6 +427,8 @@ export class FacebookImportService {
 
   /** FC-35, FC-37: whether a product came from a post, and which fields still hold the AI's value. */
   async marks(tenantId: string, productId: string): Promise<FacebookProductMarks> {
+    // SEC-02: a product that isn't the shop's is not found, as one that never was.
+    const product = await this.products.get(tenantId, productId);
     const post = await this.store.run(tenantId, (tx) =>
       this.store.byProduct(tx, tenantId, productId),
     );
@@ -431,7 +436,6 @@ export class FacebookImportService {
     const answer = post.aiResult;
     if (!answer || answer.aiFields.length === 0)
       return { fromFacebook: true, permalink: post.permalink, aiFields: [] };
-    const product = await this.products.get(tenantId, productId);
     const still = answer.aiFields.filter((field) => {
       switch (field) {
         case 'name':
