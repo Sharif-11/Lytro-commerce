@@ -472,3 +472,13 @@ The privacy policy's one line ("সাবস্ক্রিপশন ও ব্�
 ### A.5 Code that formats a balance amount (each `money()` on a balance amount, charge or rate → the credits formatter)
 
 `views/balance/` (balance-card, rates-card, statement, top-up-sheet, index), `views/home/now-tiles.tsx`, `shell/balance-pill.tsx`, `views/addons/` (buy-sheet, pack-sheet, addon-row, index), `views/orders/` (book-sheet, ship-sheet, read-message, order-page), `views/product/quick-add.tsx` and `more-settings.tsx`, `views/sms/` (index, sms-line), `views/usage/` (index, per-use-card, usage-parts), `views/fraud/` (fraud-card, rule), `views/plan/` (plan-page, upgrade-sheet, how-to-pay-sheet), `views/billing/` (payment-banner, payment-detail), `views/payment-methods/index.tsx`, `views/create-shop/index.tsx`, `views/unavailable/index.tsx`. `views/home/fair-use-card.tsx`, `views/plan/payg-page.tsx` and `views/orders/order-access.tsx` / `order-locked-line.tsx` are fair use, dormant.
+
+**APPROVED by the owner 2026-12-03 ("all are ok"):** all 8 recommendations:
+1. name বেসিক;
+2. top-up credits may pay a bigger plan, with "প্ল্যানে দেওয়া যাবে Y ক্রেডিট পর্যন্ত" on that sheet only;
+3. hold the cancel while a renewal payment is being checked;
+4. upgrade proration counts only the platform-fee part;
+5. the app tab stays ওয়ালেট;
+6. the console says ক্রেডিট;
+7. the terms + lytro.app wording approved;
+8. Basic starts at 25 products, 1 seat, 250 MB (the owner can change them in the console).
