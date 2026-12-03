@@ -107,11 +107,13 @@ test('a new shop’s owner sees the shop with the samples, puts the logo on it, 
   await expect(frame(page)).toHaveAttribute('src', PREVIEW);
   await expect(opening(page)).toHaveCount(0);
   await expect(page.getByText('লোগোসহ আপনার শপ।', { exact: true })).toBeVisible();
-  await expect(page.getByText('এবার আপনার নিজের প্রোডাক্ট দিন।')).toBeVisible();
+  // §7.7, §7.8: no install step on this browser (not a phone), so on to Lytro's support number.
+  await expect(page.getByText('আর একটা ছোট ধাপ, তারপর প্রোডাক্ট।')).toBeVisible();
 
-  // Step 4: the product form, as built.
-  await page.getByRole('button', { name: 'প্রোডাক্ট যোগ করুন →' }).click();
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  // Step 4: Lytro's support number (§7.8).
+  await page.getByRole('button', { name: 'এগিয়ে যান →' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
+  await expect(page.getByRole('heading', { name: 'লিট্রো সাপোর্ট নম্বর সেভ করুন' })).toBeVisible();
 
   // Back goes one step at a time: the shop with the logo, the logo, the first shop.
   await page.goBack();
@@ -122,17 +124,51 @@ test('a new shop’s owner sees the shop with the samples, puts the logo on it, 
   await page.goBack();
   await expect(page).toHaveURL(`/${SLUG}/welcome`);
   await expect(page.getByText('আপনার শপ এমন দেখাবে।', { exact: true })).toBeVisible();
+
+  // Step 5: the product form, as built; it takes the samples away (§7.10), so the tour is over and Back lands Home.
+  await page.goForward();
+  await page.goForward();
+  await page.goForward();
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect
+    .poll(
+      () => log.calls.filter((call) => call.method === 'DELETE' && call.path === '/samples').length,
+    )
+    .toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(`/${SLUG}`);
 });
 
-test('পরে করব goes straight to quick add with nothing saved, and Back returns to the logo', async ({
+test('পরে করব skips the shop with its logo for the next step, with nothing saved, and Back returns to the logo', async ({
   page,
 }) => {
   const log = await open(page, '/welcome/logo');
   await page.getByRole('button', { name: 'পরে করব' }).click();
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  // §7.7 case H: the install step where it shows (not on this browser), else the support step.
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
   expect(log.calls.some((call) => call.path === '/shop-settings/logo')).toBe(false);
   await page.goBack();
   await expect(page).toHaveURL(`/${SLUG}/welcome/logo`);
+});
+
+test('with no support WhatsApp set, the tour ends on the product form as before', async ({
+  page,
+}) => {
+  await open(page, '/welcome/done', {
+    ...NEW_SHOP,
+    helpLine: { whatsapp: null, phone: '01700000000', opensHour: 9, closesHour: 22 },
+  });
+  await expect(page.getByText('এবার আপনার নিজের প্রোডাক্ট দিন।')).toBeVisible();
+  await page.getByRole('button', { name: 'প্রোডাক্ট যোগ করুন →' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  // The support step's own address sends on too.
+  await open(page, '/welcome/support', {
+    ...NEW_SHOP,
+    helpLine: { whatsapp: null, phone: '01700000000', opensHour: 9, closesHour: 22 },
+  });
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
 });
 
 test('লোগো বেছে নিন opens the picker, and a file that is not a picture is turned away', async ({
@@ -170,7 +206,7 @@ test('while the shop opens it shows the shop’s name, the bar works, and only t
 });
 
 for (const how of ['silent', 'fails'] as const) {
-  test(`a shop that ${how === 'fails' ? 'fails to load' : 'never draws'} goes on to quick add after 10 seconds, saying nothing`, async ({
+  test(`a shop that ${how === 'fails' ? 'fails to load' : 'never draws'} goes on through the tour after 10 seconds, saying nothing`, async ({
     page,
   }) => {
     await page.clock.install();
@@ -179,12 +215,13 @@ for (const how of ['silent', 'fails'] as const) {
     await page.clock.fastForward(9_000);
     await expect(page).toHaveURL(`/${SLUG}/welcome`);
     await page.clock.fastForward(1_500);
-    await expect(page).toHaveURL(`/${SLUG}/products/new`);
+    // §7.7 case I: the next step for this browser -- here the support step.
+    await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
 
-test('a preview link the server can’t make goes on to quick add, with no frame', async ({
+test('a preview link the server can’t make goes on through the tour, with no frame', async ({
   page,
 }) => {
   await page.clock.install();
@@ -202,37 +239,39 @@ test('a preview link the server can’t make goes on to quick add, with no frame
   });
   await expect(opening(page)).toBeVisible();
   // The read is tried again a few times, as every read is, then the seller goes on.
-  for (let second = 0; second < 11 && !page.url().endsWith('/products/new'); second += 1) {
+  for (let second = 0; second < 11 && !page.url().endsWith('/welcome/support'); second += 1) {
     await page.clock.fastForward(1_000);
     await page.waitForTimeout(50);
   }
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
   expect(log.calls.some((call) => call.path === '/samples/preview')).toBe(true);
   await expect(frame(page)).toHaveCount(0);
 });
 
-test('the tour is the owner’s, for a shop with the samples on its Lytro address; anyone else goes where they did', async ({
+test('the tour is the owner’s, for a shop with the samples on its Lytro address; anyone else goes Home', async ({
   page,
 }) => {
-  // No samples (an older shop, or removed): quick add, today's first landing.
-  await open(page, '/welcome', { ...NEW_SHOP, sampleProducts: false });
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
-  await open(page, '/welcome/logo', { ...NEW_SHOP, sampleProducts: false });
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  // No samples (removed by the add form, §7.10, or an older shop): the tour is over, Home -- Back from the form lands
+  // there rather than bouncing forward. Set-up never sends such a shop into the tour.
+  for (const step of ['/welcome', '/welcome/logo', '/welcome/app', '/welcome/support']) {
+    await open(page, step, { ...NEW_SHOP, sampleProducts: false });
+    await expect(page).toHaveURL(`/${SLUG}`);
+  }
   // A shop whose own domain already serves.
   await open(page, '/welcome', {
     ...NEW_SHOP,
     domain: { allowed: true, domain: drawnDomain('active') },
   });
-  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect(page).toHaveURL(`/${SLUG}`);
   // Staff: Home.
-  const log = await open(page, '/welcome/done', {
+  await open(page, '/welcome/done', {
     ...NEW_SHOP,
     isOwner: false,
     permissions: ['products:read'],
   });
   await expect(page).toHaveURL(`/${SLUG}`);
-  expect(log.calls.some((call) => call.path === '/samples/preview')).toBe(false);
+  // The tour never framed the shop for them (Home's own শপটা দেখুন may ask for its preview link, as it does for anyone).
+  await expect(frame(page)).toHaveCount(0);
 });
 
 test('set-up sends a shop with the samples to its shop once, and one without to quick add', async ({

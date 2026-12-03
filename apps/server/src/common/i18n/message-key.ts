@@ -641,6 +641,7 @@ export const MESSAGE_KEYS = [
   'StorefrontPreviewEnded',
   // ONBOARDING-FLOW-DESIGN §7.2 (PR B): the seller's preview with its sample products, and removing them.
   'SamplePreviewLinkMade',
+  'HandOffLinkMade',
   'SamplePreviewOpened',
   'SamplePreviewRead',
   'SamplePreviewEnded',

@@ -351,6 +351,7 @@ describeIfDatabase('route inventory against the application (SEC-02)', () => {
       'POST /domain/check',
       'POST /exports',
       'POST /fraud-checks',
+      'POST /hand-off',
       'POST /home/link-shared',
       'POST /listener/devices/:id/revoke',
       'POST /listener/pairing-codes',

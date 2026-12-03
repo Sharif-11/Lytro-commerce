@@ -6,14 +6,15 @@ import { Icon } from '@/components/icon';
 import { useErrorText } from '@/hooks/use-error-text';
 import { isImageFile, UploadRefused } from '@/lib/media-upload';
 import { useShell } from '@/shell/shell-context';
-import { useWelcomeGate, welcomeGoClass } from './welcome-gate';
+import { useTourSteps, useWelcomeGate, welcomeGoClass } from './welcome-gate';
 import { WelcomeBar } from './welcome-parts';
 
 /**
  * ONBOARDING-FLOW-DESIGN §7.6 (the owner, 2026-12-02: "only logo upload only for now"; the sketch's `oe-first-logo` and
  * `oe-first-logo-set`, PNG 03b): the shop's logo, uploaded right here by the same rules as Settings and Home's card (a
  * JPEG, PNG or WebP picture, the operator's size limit; the shop's app icon follows it while it has none of its own).
- * Optional: পরে করব goes straight to the product form (the owner's answer), with nothing to show yet. Once there is a
+ * Optional: পরে করব skips the shop-with-logo step (nothing to show yet) for the install step, the support step or the
+ * product form (§7.7 case H; the owner's answer was the product form, before those steps). Once there is a
  * logo, the one button shows the shop wearing it. On a computer the step is a card in the middle.
  */
 export function WelcomeLogo(): React.JSX.Element | null {
@@ -23,6 +24,7 @@ export function WelcomeLogo(): React.JSX.Element | null {
   const navigate = useNavigate();
   const { slug, tenant } = useShell();
   const allowed = useWelcomeGate();
+  const tour = useTourSteps();
   const setLogo = useSetLogo();
   const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,11 +134,9 @@ export function WelcomeLogo(): React.JSX.Element | null {
               type="button"
               className="h-11 flex-none border-0 bg-transparent text-[16px] font-semibold text-[#0e6b66]"
               onClick={() => {
-                void navigate({
-                  to: '/$shop/products/new',
-                  params: { shop: slug },
-                  search: { first: 1 },
-                });
+                // §7.7, §7.8 (case H): with no logo there's nothing new to see, so on to the install step, the
+                // support step or the product form.
+                tour.afterShop();
               }}
             >
               {t('wcLater')}

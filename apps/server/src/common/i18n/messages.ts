@@ -2000,6 +2000,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     bn: 'এই প্রিভিউ লিংকের মেয়াদ শেষ। এডিটর থেকে আবার প্রিভিউ খুলুন।',
   },
   SamplePreviewLinkMade: { en: 'Preview ready.', bn: 'প্রিভিউ তৈরি।' },
+  HandOffLinkMade: { en: 'Link ready.', bn: 'লিংক তৈরি।' },
   SamplePreviewOpened: { en: 'Preview opened.', bn: 'প্রিভিউ খুলেছে।' },
   SamplePreviewRead: { en: 'Preview read.', bn: 'প্রিভিউ পাওয়া গেছে।' },
   SamplePreviewEnded: {

@@ -9,6 +9,7 @@ export * from './api/identity/me-language';
 export * from './api/auth/auth-code';
 export * from './api/auth/auth-password';
 export * from './api/auth/auth-identities';
+export * from './api/auth/auth-hand-off';
 export * from './api/shops/shops-create';
 export * from './api/shops/shop-settings';
 export * from './api/shops/shop-domain';

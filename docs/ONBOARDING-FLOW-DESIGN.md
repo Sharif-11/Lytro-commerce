@@ -503,3 +503,244 @@ are.
 Everything else is built as the readings above say: the owner alone; no samples or a #459 shop keeps today's landing;
 the logo by Settings' rules; Back one step at a time; set-up sends a shop there once; a load that fails, or takes more
 than 10 seconds, goes to the product form.
+
+### 7.7 The app on the phone, then the product form (the owner, 2026-12-02; approved and built)
+
+The owner, 2026-12-02: "after uploading logo and seeing his site preview with logo the seller is asked to install the
+app then he lands to add product page". The tour gains one step on a phone, between the shop with its logo (§7.6 step 3)
+and the product form: the shop's own app put on the phone, then its order notifications turned on.
+
+**Why.** Sellers don't come back, and when an order comes they don't hear of it. On production (2026-12-02), every
+seller was sent one SMS after the sign-in code. No seller has push on: there are 0 subscriptions. Nayvella's ৳870 order
+sat 6 days, its notice never read. An app on the home screen brings them back in one tap, and its notifications tell them
+of each order.
+
+**What "the app" is.** The shop's dashboard, installed from the browser: named "<shop> Admin", with the shop's logo (or
+letter) and a gear as its icon (TEN-17). The phone shows the name cut short, e.g. "মেঘ Admin". The native Lytro app
+(Expo) isn't released; when it is, this step points to the store instead.
+
+This replaces the owner's 2026-11-26 choice of a box only. The install row (TENANT-DASHBOARD-DESIGN §7.1a) stays on Home
+and in the sheet after the first product. The first landing no longer has it at all (§7.9).
+
+- **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-app-done` and `#oe-app-*`.
+- **PNGs:** 01 to 13 in Desktop/Lytro screenshots/welcome-app/, at 390×844 in Bangla. 13 is a computer at 1280×800.
+  §7.8 adds 14 to 17, and redrew 05, 06, 07 and 13 (their last button now leads to the support step).
+
+**The flow on a phone**
+
+1. **The shop with its logo** (§7.6 step 3, PNG 01). Only its bar changes, where the install step will show:
+   - **The line:** **লোগোসহ আপনার শপ।** এবার শপের অ্যাপটা ফোনে নিন।
+   - **The button:** **অ্যাপ ইনস্টল করুন →**
+   - **Where the step won't show,** the bar leads to the support step (§7.8): **লোগোসহ আপনার শপ।** আর একটা ছোট
+     ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (PNG 13). Without a support number it stays as built (**প্রোডাক্ট যোগ করুন →**).
+     That is: a computer, an iPhone
+     inside Facebook's browser, or the app already open from its icon.
+2. **The install step** (`/<slug>/welcome/app`, PNGs 02–12). Full screen like the logo step: the shop's name, a title, one
+   line, a picture, and the bar with the action and **পরে করব**. How it installs follows the browser (cases A–E).
+3. **Order notifications** (case K, PNGs 04–06), right after the app is on the phone.
+4. **Lytro's support number** (§7.8), then **the product form,** as built (`?first=1`).
+
+**Every case, and my reading**
+
+| Case | Where | What the seller sees | PNG |
+|---|---|---|---|
+| **A** | Android Chrome, Chrome offers to install | **আপনার শপের অ্যাপ ইনস্টল করুন** · "ফোনের হোম স্ক্রিন থেকে এক ট্যাপে শপ খুলবেন, অর্ডার দেখবেন।" · a home screen with the shop's icon · "Play Store লাগবে না, ফোনে জায়গাও প্রায় লাগে না।" · **ইনস্টল করুন** / **পরে করব**. ইনস্টল করুন opens Chrome's own question (Install app, in Chrome's English). **Install** → K. **Cancel** → the same screen as B, since Chrome's offer is spent. | 02, 03 |
+| **B** | Android, no offer yet (Chrome before its offer, or after Cancel), or another Android browser | The same title, then "দুই ধাপে হয়ে যাবে:" with two pictured steps: "১. উপরে ডানে ⋮ চাপুন" and "২. Install app চাপুন, তারপর Install" (small: "কোনো ফোনে লেখা থাকে Add to Home screen") · **করেছি →** / **পরে করব**. If Chrome's offer arrives while it shows, the screen becomes A. করেছি → K. | 08 |
+| **C** | iPhone, Safari | The same title, two pictured steps: "১. নিচে Share চাপুন" (small: "নতুন iPhone-এ আগে ⋯ চাপুন, তারপর Share") and "২. Add to Home Screen চাপুন, তারপর Add" · a note: "অ্যাপটা প্রথমবার খুললে আপনার ফোন নম্বর দিয়ে একবার সাইন ইন করবেন। পাসওয়ার্ড না থাকলেও SMS কোডে হবে।" · **করেছি →** / **পরে করব** → the product form. An iPhone's home-screen app keeps its own sign-in, apart from Safari's, so it asks once. Its notifications come there (K on iPhone). | 09 |
+| **D** | Android, inside Facebook's, Messenger's or Instagram's browser (15 of 26 real sign-ups) | **অ্যাপ ইনস্টল করতে Chrome-এ খুলুন** · "Facebook-এর ভেতর থেকে অ্যাপ ইনস্টল হয় না।" · Facebook → Chrome picture · note: "Chrome-এ আপনি সাইন ইন করাই থাকবেন, নম্বর বা পাসওয়ার্ড আবার লাগবে না।" · **Chrome-এ খুলুন** / **পরে করব**. Chrome-এ খুলুন carries a one-time signed-in hand-off (below) and opens Chrome on this same step, signed in. That screen shows Chrome's address bar and the line "Chrome-এ খুলেছে ✓ আপনি সাইন ইন করা আছেন". Chrome offers to install a new site only after a tap and some time, so it starts as B and becomes A when the offer comes. পরে করব → the product form, still in Facebook's browser. **A failed hand-off** (used, too old, or refused): Chrome opens the normal sign-in, and after it the seller lands on this step. Without Chrome, the phone's own browser opens the same link (the intent's fallback) and the hand-off works there too. | 11, 12 |
+| **E** | iPhone, inside Facebook's browser | **Skipped.** An iPhone page can't open Safari for the seller, and Safari would start signed out. Step 3's bar stays **প্রোডাক্ট যোগ করুন →**. Home's install row keeps its "⋯ → Safari-তে খুলুন" words. | — |
+| **F** | A computer, an iPad that says it is a computer, or any browser that isn't a phone | **Skipped** (the owner's answer 3). Step 3's bar stays as built. | 13 |
+| **G** | Already installed and opened from its icon | **Skipped.** | — |
+| **H** | **পরে করব** on the logo step | Goes to the install step where it shows, else the product form, which is today's target. With no logo, the icon is the shop's letter with the gear. | — |
+| **I** | The shop preview fails or takes over 10 seconds (§7.6) | Goes to the install step where it shows, else the product form. | — |
+| **J** | The product form reached from the install step | **Moot since §7.9:** the first landing has no link card and no install row, wherever it is reached from. Home's row and the after-first-product sheet stay as built, until installed or closed. | — |
+| **K** | Right after the app is on the phone: A's Install, or B's or D's করেছি | **অ্যাপ ইনস্টল হয়েছে ✓** · **অর্ডার এলেই ফোনে জানুন** · "নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।" · a sample notification, worded as the server words it today (**নতুন অর্ডার 261203-0001** · রুমানা আক্তার · ৳1,850 · স্টোরফ্রন্ট) · "পরের ধাপে ফোন জানতে চাইবে, Allow চাপবেন।" · **চালু করুন** / **পরে করব**. চালু করুন asks the browser and subscribes this device (lib/push.ts, NTF-02). The answer leads to K-on or K-blocked. পরে করব → the product form. | 04 |
+| **K-on** | Allowed | **নোটিফিকেশন চালু হয়েছে ✓** · **অর্ডার এলেই ফোনে জানবেন** · "নতুন অর্ডার এলে ফোনে এমন খবর আসবে, অ্যাপ বন্ধ থাকলেও।" · the sample · bar: **সব রেডি।** আর একটা ছোট ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (to §7.8; without a support number: এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →**) | 05 |
+| **K-blocked** | Blocked or "Don't allow", now or before | **নোটিফিকেশন বন্ধ রইল** · **অর্ডার দেখতে অ্যাপ খুলবেন** · "নতুন অর্ডার ফোনে জানানো যাবে না। অ্যাপ খুললে অর্ডার দেখবেন।" · note: "পরে চালু করতে: মেনু → সেটিংস → নোটিফিকেশন" (that page already explains the browser's own setting) · **এগিয়ে যান →** (without a support number: **প্রোডাক্ট যোগ করুন →**) | 06 |
+| **K-none** | Notifications can't work there: the browser can't take them, or the server has no push key | No question. **ইনস্টল হয়েছে ✓** · **অ্যাপ আপনার ফোনে** · "এখন থেকে হোম স্ক্রিনের আইকন থেকে খুলবেন।" · the home screen with the icon ringed · bar: **অ্যাপ রেডি।** আর একটা ছোট ধাপ, তারপর প্রোডাক্ট। **এগিয়ে যান →** (without a support number: এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →**) | 07 |
+| **K on iPhone** | The home-screen app's first opening, after its one sign-in | iPhones show notifications only in a home-screen app. Once per device, a full-screen K with the line **হোম স্ক্রিনের অ্যাপ থেকে খুলেছেন ✓**. চালু করুন or পরে করব → the shop's Home. It is not shown again once answered. | 10 |
+| **Already on** | This device is already subscribed | K is skipped; the step goes on to the product form. | — |
+
+**Further readings**
+
+- **Who:** the owner of a new shop with samples, in the tour, as §7.6. Staff never see it. #459 hand-overs and shops
+  without samples keep today's landing.
+- **Back:** from the product form to the install step, and from it to the shop with its logo. K is a state of the
+  install step: Back leaves it for the step before. A reload shows the install step again, as the browser now allows.
+- **Shown once,** as the tour is. Leaving half way is fine: Home's install row stays until installed or closed.
+- **Nothing is counted or shown to shoppers,** and there are no technical words on screen. Chrome's own question and
+  the phone's Allow prompt are the phone's, in its own words.
+
+**The signed-in hand-off to Chrome (case D)**
+
+Today **Chrome-এ খুলুন** opens Chrome signed out: Facebook's browser keeps its own sign-in. Many sellers skipped the
+password (PR A), so they would be stuck. The hand-off carries the sign-in across, once. My reading of its rules:
+
+- **Issued** only to a signed-in seller, for their own shop, by a session request. The page asks for it only in an
+  in-app browser, but the server doesn't trust that: any session may ask, under the same rules.
+- **Single use,** and it **expires in 2 minutes**.
+- **Bound** to that user and that shop. It lands on that shop's install step, never another path.
+- **Kept hashed,** like a session token; the link holds the only copy.
+- **Creates a fresh session in Chrome.** The in-app browser's session stays, and both show in the seller's signed-in
+  devices. The new session's sign-in method is "hand-off".
+- **Redeemed by a POST from the dashboard's own page,** never by the link's GET. A link checker or preview that fetches
+  the address can't spend it.
+- **Rate-limited:** 5 an hour per user, and the API's usual limits per address.
+- **Logged** in the shop's activity log as a sign-in, by hand-off, with the address.
+- **Never accepted on a custom domain:** the dashboard lives on `app.<domain>` only. A redeem from any other origin is
+  refused.
+- **Isolation (SEC-02):** another shop's token, a used one, an expired one or a made-up one all get the same answer: no
+  session, and the normal sign-in page. Never a 200 with a session, and never a word on which one it was. The issuing
+  route is tenant-scoped like every other: another shop's slug is a 404, and it goes in the isolation registry.
+- **Home's install row** could use the same hand-off for its Chrome-এ খুলুন, landing on Home: today it lands signed out.
+  This is my reading, beyond the owner's words, and the owner hasn't answered it yet: the hand-off is built to be reused
+  (its `to` is `install` or `home`), but Home's row is not wired to it.
+
+**As built (the build notes, approved 2026-12-03)**
+
+- **Dashboard:**
+  - the route `/$shop/welcome/app` and its view, using `installWayOf` and the `appinstalled` event;
+  - K by `lib/push.ts` (its states: `unset`/`unsupported` → K-none, `blocked` → K-blocked, `on` → skip);
+  - step 3's bar and the logo step's পরে করব choose the next step by the same rule;
+  - the first landing as §7.9 has it (no link card, no install row);
+  - the iPhone's one-time K in the home-screen app;
+  - the hand-off page (`/auth/hand-off`, under the dashboard's reserved `auth`), which POSTs the token, then opens the step.
+- **Server:**
+  - the grants in the shared Redis, under the token's SHA-256, set to expire with the link and taken with GETDEL, so
+    one token is good once across the API's processes; this process's memory where REDIS_URL isn't set (development,
+    the tests). No table and no migration: the two minutes clean up after themselves, and a grant Redis lost is a link
+    that falls back to the normal sign-in;
+  - `POST /hand-off` (session and CSRF, the named shop's membership, never in a Lytro setup session, five links an hour
+    per account) and `POST /auth/hand-off` (public; the dashboard's origin on the platform's host only, thirty trades
+    per address in ten minutes; the asking session must still be live and the person still in the shop);
+  - the sign-in method `hand_off` on the new session, and a sign-in in the shop's activity log;
+  - no migration.
+- **Tests:**
+  - `welcome.spec.ts`: every case above, and the PNGs' screens beside the sketch;
+  - a server e2e for the hand-off: single use, expiry, another shop, made-up, rate limit, the wrong origin, the GET
+    that can't spend it;
+  - the isolation registry and foreign-ids;
+  - the push states;
+  - the boot check of `dist/main.js`.
+
+**The owner's answers (2026-12-02: "follow your recommendation")**
+
+1. Facebook's, Messenger's and Instagram's browsers on Android: **Chrome-এ খুলুন with the signed-in hand-off** (D), not a
+   skip.
+2. Order notifications: **yes**, right after the install (K), and on an iPhone in the home-screen app's first opening.
+3. A computer: **skip** (F). No QR card.
+
+### 7.8 Lytro's support number, then the product form (the owner, 2026-12-03; approved and built)
+
+The owner, 2026-12-03: "i want my seller save my whatsapp number to reach me". The seller saves Lytro's support
+WhatsApp, so they can reach Lytro and Lytro's WhatsApp messages reach them. It is a small step at the very end of the
+tour, after the install step (§7.7) and before the product form, on every path that ends at the product form.
+
+- **Sketch:** `docs/brand/lytro-storefront-builder.html`, editor buttons `#oe-support`, `#oe-support-said` and
+  `#oe-support-fb`, on phone and desktop.
+- **PNGs:** 14 to 17 in Desktop/Lytro screenshots/welcome-app/. 17 is a computer at 1280×800.
+- **The number:** Lytro's help line WhatsApp, set in the console. It is the same number the Menu's Help and the error
+  ID's Send on WhatsApp use (`GET /help-line`, D8-67). The dashboard's `VITE_SUPPORT_WHATSAPP` is gone since Slice 8.8.
+  **No WhatsApp set** (or the help line can't be read): the step never shows, and every bar before it keeps its
+  approved words (**প্রোডাক্ট যোগ করুন →**). The sketch's 01711223344 stands in for it.
+
+**The screen** (PNG 14)
+
+- The shop's name, then the title **লিট্রো সাপোর্ট নম্বর সেভ করুন**.
+- The line: "কোনো সমস্যা হলে এই নম্বরে WhatsApp করবেন, আমরা সাহায্য করব।"
+- **The number card:** a green chat mark, "Lytro সাপোর্ট · WhatsApp", and the number in large type with its digits
+  together (01711223344). It is shown as a Bangladeshi number, as the help line keeps it.
+- **কন্টাক্ট সেভ করুন** (outline): a contact card (`.vcf`) made in the browser:
+  - `FN:Lytro সাপোর্ট`, `ORG:Lytro`, `TEL;TYPE=CELL:+8801711223344`, `URL:https://lytro.app`;
+  - the phone opens its own add-contact screen: Android through the downloaded card, iPhone at once.
+  - **The name:** "Lytro সাপোর্ট". It is found by typing "Lytro" in the phone's contacts, and reads as ours in Bangla. My
+    reading: keep it; "Lytro Support" would be no easier to find.
+- **What hello sends:** "হ্যালো বললে WhatsApp-এ এই লেখাটা যাবে:" over a bubble with the words. The words are "হ্যালো, আমি
+  <shop name> থেকে। আমার শপ: <shop address>", the address as the dashboard shows it (`megh.lytro.app`, or the shop's
+  own domain once it serves).
+- **The bar:** **WhatsApp-এ হ্যালো বলুন** (the main button, WhatsApp green) and **পরে করব**. The hello opens
+  `wa.me/8801711223344?text=…` in WhatsApp.
+- **After hello or the contact** (PNG 15): the one tapped shows ✓ (**WhatsApp-এ হ্যালো বলেছেন ✓** above the contact
+  button, or **কন্টাক্ট সেভ করুন ✓**), and the bar's one button is **প্রোডাক্ট যোগ করুন →**. The other stays usable.
+  We can't know whether WhatsApp sent the message or the contact was saved: the ✓ says the seller took the step.
+- **পরে করব** → the product form.
+
+**Every case, and my reading**
+
+| Case | What happens | PNG |
+|---|---|---|
+| A phone, any browser but Facebook's | As above. | 14, 15 |
+| Inside Facebook's, Messenger's or Instagram's browser | No কন্টাক্ট সেভ করুন: those browsers don't open downloaded files reliably. Hello stays; `wa.me` opens the WhatsApp app from there too. | 16 |
+| A computer | The number and the hello, which opens WhatsApp Web; no contact card. The bar: **যেকোনো দরকারে আমরা আছি।** হ্যালো বললে WhatsApp Web খুলবে। with **পরে করব** and **WhatsApp-এ হ্যালো বলুন**. After hello: **আমরা আছি।** এবার আপনার নিজের প্রোডাক্ট দিন। **প্রোডাক্ট যোগ করুন →** | 17 |
+| Reached from the install step's last state | Installed, notifications on, blocked, ⋮ or iPhone **করেছি**, or **পরে করব**. Those bars now say **এগিয়ে যান →** (§7.7: PNGs 05, 06, 07 redrawn). | — |
+| A computer, the logo's পরে করব, a failed or slow preview | The support step, then the product form. A computer's bar on the shop with its logo is **এগিয়ে যান →** (PNG 13). | 13 |
+| No support WhatsApp set | The step never shows; the bars keep **প্রোডাক্ট যোগ করুন →**. | — |
+| Back | From the product form to this step, and from it to the step before. | — |
+| Shown | Once, as the rest of the tour. The Menu's Help keeps the same number for later. | — |
+
+**What the build needs, technically (after approval)**
+
+- **The route:** `/$shop/welcome/support`, full screen like the tour's other steps. It uses the help line query
+  (`useHelpLine`), the shop's address (`useShopAddress`) and `bangladeshiPhone` for the `wa.me` and `TEL` forms.
+- **The next step, worked out once:** every bar before the product form asks one rule, "support step if a WhatsApp is
+  set, else the product form".
+- **The contact card:** a `Blob` of `text/vcard;charset=utf-8`, opened as a download named `Lytro-support.vcf`.
+- **Tests:** `welcome.spec.ts` for each case above, and its compare pairs beside the sketch. No server change.
+
+### 7.9 The first landing: the add-product tutorial, not the link (the owner, 2026-12-03; approved and built)
+
+The owner, 2026-12-03: "in product add screen the shop link and app install is redundant, remove instead give the
+tutorial". After the tour the seller has already seen the shop, its link and the app, so the first landing repeats them.
+
+- **Sketch:** `docs/brand/lytro-dashboard.html`, screen `oe-first`, redrawn from the built form.
+- **PNG:** 18-first-landing.png in Desktop/Lytro screenshots/welcome-app/, at the sketch's own phone frame (374×784),
+  in Bangla.
+- **Removed:** the shop's link card on the first landing (`products/new?first=1`), that is the address, কপি,
+  শপটা দেখুন and the install row inside it.
+- **In its place:** right under the title, part 3's tutorial row: "ভিডিও দেখুন: কীভাবে প্রোডাক্ট যোগ করবেন · পর্ব ৩ ·
+  ৩:১২ · আর দেখাবেন না". It is the same row every new product shows (§7.49). Production has 03-add-product published,
+  192 seconds.
+
+**Every case, and my reading**
+
+- **Every first landing,** tour or not: after the tour, a shop without samples, an operator-created shop's landing. The
+  first landing is now the add form as any visit shows it.
+- **No tutorial published,** or the seller chose আর দেখাবেন না: the form sits right under the title.
+- **Home is unchanged:** its link card, কপি, শপটা দেখুন and install row stay. So does the install push in the sheet
+  after the first product (`oe-saved`).
+- **Case J of §7.7 is moot:** there is no install row on the first landing to hide. The `?first=2` idea is dropped.
+  `?first=1` is still accepted and still drops from the address, so older links keep working.
+
+### 7.10 Opening the add form removes the sample products (the owner, 2026-12-03; approved and built)
+
+The owner, 2026-12-03: "When anyone land on product add screen all samples are deleted automatically". Today the
+samples stay until someone taps **স্যাম্পল প্রোডাক্ট সরান** on Home's or Products' samples card. That card calls
+`DELETE /samples`: `SamplePreviews.remove`, and the shop's samples go from Shown to Removed.
+
+Nothing on the form changes, so there is no new screen.
+
+**Every case, and my reading**
+
+- **When:** whenever `products/new` opens, on the first landing or any later visit, for someone who may manage products
+  (`products:manage`), while the shop still shows its samples (`sampleProducts` true). It calls the same
+  `DELETE /samples` once, silently, with no question sheet. Removing takes them for good, as the card does today.
+- **Never in the way:** the form opens at once and never waits for the call. A call that fails is not retried on that
+  visit; the next visit to the form tries again. Nothing is said to the seller either way.
+- **Not in setup mode:** an operator building a shop in the console's setup mode (#459) never removes them. The seller
+  gets the shop with its samples at hand-over.
+- **Not for a viewer without `products:manage`:** the server would refuse, so the dashboard doesn't call.
+- **After removal:**
+  - the seller's own shop preview shows no samples; it stays empty until the first product, as expected;
+  - Home's and Products' samples card goes, since `/me` says the samples are removed;
+  - **Back from the form into the tour:** the tour's steps belong to a shop that still shows samples. My reading: once
+    removed, any tour step sends its owner **Home**. Today the gate sends to the product form, which would bounce Back
+    straight forward again; Home is the clean way out. Set-up sends only a shop that shows samples into the tour, so
+    this changes nothing else.
+- **The samples card stays** for shops that haven't opened the add form yet, unchanged.
+- **Tests (dashboard):**
+  - landing on the add form with samples shown calls `DELETE /samples` once, and Home's card is then gone;
+  - no call in setup mode;
+  - no call for a viewer without `products:manage`;
+  - no call when the samples are already removed;
+  - Back into a tour step after removal lands Home.
+  The server route is already covered (`sample-products.e2e.spec.ts`).
