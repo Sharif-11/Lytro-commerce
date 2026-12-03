@@ -328,6 +328,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'GET /public/track/:trackingId': "another shop's order, by its tracking ID, is not_found",
   // Phase 3 Slice 9b, checked in test/ad-tracking-feed.e2e.spec.ts.
   'GET /ad-tracking': "shows only the session shop's own ad tracking",
+  // FACEBOOK-CONNECT-PLAN FC-1 to FC-14: the session shop's own Facebook connection; Meta's state is bound to the shop
+  // and the person, so another shop's state is refused (test/meta-connect.e2e.spec.ts).
+  'GET /meta-connection': "shows only the session shop's own Facebook connection",
+  'POST /meta-connection/start': "opens Meta's window for the session shop only",
+  'POST /meta-connection/finish': 'finishes only with a state made for the session shop and person',
+  'POST /meta-connection/retry': "retries only the session shop's own setup steps",
+  'DELETE /meta-connection': "disconnects only the session shop's own connection",
   'PUT /ad-tracking': "sets only the session shop's own ad tracking",
   'DELETE /ad-tracking': "removes only the session shop's own ad tracking",
   'GET /catalog-feed': "shows only the session shop's own feed link",

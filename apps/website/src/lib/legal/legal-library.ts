@@ -8,6 +8,8 @@ import privacy20261120bn from '@/content/legal/privacy/2026-11-20.bn.md';
 import privacy20261120en from '@/content/legal/privacy/2026-11-20.en.md';
 import privacy20261125bn from '@/content/legal/privacy/2026-11-25.bn.md';
 import privacy20261125en from '@/content/legal/privacy/2026-11-25.en.md';
+import privacy20261203bn from '@/content/legal/privacy/2026-12-03.bn.md';
+import privacy20261203en from '@/content/legal/privacy/2026-12-03.en.md';
 import terms20261120bn from '@/content/legal/terms/2026-11-20.bn.md';
 import terms20261120en from '@/content/legal/terms/2026-11-20.en.md';
 import type { Bilingual } from '@/lib/i18n/copy';
@@ -26,6 +28,8 @@ const privacy: Record<PrivacyVersion, Bilingual> = {
   '2026-11-20': { bn: privacy20261120bn, en: privacy20261120en },
   // MKT-01 to MKT-03 (2026-11-24): Lytro's own advertising measurement and its cookies.
   '2026-11-25': { bn: privacy20261125bn, en: privacy20261125en },
+  // FACEBOOK-CONNECT-PLAN §8 (2026-12-03): the Facebook page connection.
+  '2026-12-03': { bn: privacy20261203bn, en: privacy20261203en },
 };
 
 export class LegalLibrary {

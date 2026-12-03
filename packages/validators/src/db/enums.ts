@@ -373,6 +373,11 @@ export enum AuditAction {
   AdTrackingUpdated = 'ad_tracking_updated',
   AdTrackingRemoved = 'ad_tracking_removed',
   CatalogFeedRegenerated = 'catalog_feed_regenerated',
+  // FACEBOOK-CONNECT-PLAN FC-5, FC-11, FC-10: the shop's Facebook page connected in Meta's window, disconnected, or ended
+  // by Facebook (an expired key, Lytro removed in Facebook, Meta's data-deletion request). Never with a key.
+  MetaConnected = 'meta_connected',
+  MetaDisconnected = 'meta_disconnected',
+  MetaConnectionEnded = 'meta_connection_ended',
   // Phase 3 Slice 11.2: the shop's brand identity saved, and switched on or off (BRN-02).
   BrandSaved = 'brand_saved',
   BrandSwitchedOn = 'brand_switched_on',
@@ -532,6 +537,10 @@ export const MONEY_RELATED_AUDIT_ACTIONS: ReadonlySet<AuditAction> = new Set([
   // LND-17: so is the Conversions API token.
   AuditAction.AdTrackingUpdated,
   AuditAction.AdTrackingRemoved,
+  // FC-4: the connection holds the business's key.
+  AuditAction.MetaConnected,
+  AuditAction.MetaDisconnected,
+  AuditAction.MetaConnectionEnded,
   AuditAction.PasswordReset,
   AuditAction.PlanAssigned,
   AuditAction.PlanExtended,
@@ -631,6 +640,10 @@ export enum QueueName {
   MetaShopEvent = 'meta_shop_event',
   // MO-1: once a day, the order matches kept past their 45 days go.
   MetaMatchPurgeTick = 'meta_match_purge_tick',
+  // FACEBOOK-CONNECT-PLAN FC-10: once a day, each live Facebook connection's key checked; one that no longer works ends.
+  MetaConnectCheckTick = 'meta_connect_check_tick',
+  // FC-5: every 5 minutes, a connection's setup steps that failed are tried again, for its first hour.
+  MetaConnectRetryTick = 'meta_connect_retry_tick',
   // TEN-11 (Slice 13): every 10 minutes, each waiting domain's records looked for, and each active one's once a day.
   DomainCheckTick = 'domain_check_tick',
   // API-11, KNOWN-GAPS §106: once a day, every idempotency key past its 24 hours goes, with the reply stored for it.
@@ -1065,6 +1078,13 @@ export enum PlatformSettingKey {
   // SELLER-APP-PLAN SA-16: the oldest seller app version the server still serves, as 1.2.3; an older app shows only its
   // Update screen. GET /me carries it; with no value set, SELLER_APP_MIN_VERSION.
   SellerAppMinVersion = 'seller_app_min_version',
+  // FACEBOOK-CONNECT-PLAN FC-40: Lytro's Meta app (its ID, and Business Login's configuration ID for Meta Business
+  // Extension) and who sees "Facebook কানেক্ট করুন": off, only the listed shops (by link), or every shop. The app
+  // secret is META_APP_SECRET in server.env, never a setting.
+  MetaAppId = 'meta_app_id',
+  MetaLoginConfigId = 'meta_login_config_id',
+  MetaConnectVisibility = 'meta_connect_visibility',
+  MetaConnectShops = 'meta_connect_shops',
 }
 
 // PYG-30: pay-as-you-go fair use, off or on.

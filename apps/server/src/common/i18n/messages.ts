@@ -1677,6 +1677,62 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   AdTrackingRetrieved: { en: 'Ad tracking retrieved.', bn: 'অ্যাড ট্র্যাকিং পাওয়া গেছে।' },
   AdTrackingSaved: { en: 'Ad tracking saved.', bn: 'অ্যাড ট্র্যাকিং সেভ হয়েছে।' },
   AdTrackingRemoved: { en: 'Ad tracking removed.', bn: 'অ্যাড ট্র্যাকিং রিমুভ হয়েছে।' },
+  MetaConnectionRetrieved: {
+    en: 'Facebook connection retrieved.',
+    bn: 'ফেসবুক সংযোগ পাওয়া গেছে।',
+  },
+  MetaConnectReady: {
+    en: 'Facebook is ready to connect.',
+    bn: 'ফেসবুক কানেক্ট করার জন্য তৈরি।',
+  },
+  MetaConnected: {
+    en: 'Facebook connected.',
+    bn: 'ফেসবুক কানেক্ট হয়েছে।',
+  },
+  MetaDisconnected: {
+    en: 'Facebook disconnected.',
+    bn: 'ফেসবুক ডিসকানেক্ট হয়েছে।',
+  },
+  MetaAppChecked: {
+    en: 'The Meta app was checked.',
+    bn: 'Meta অ্যাপ যাচাই হয়েছে।',
+  },
+  MetaDataDeletionReceived: {
+    en: 'Your data deletion request was received.',
+    bn: 'আপনার ডেটা মোছার অনুরোধ পাওয়া গেছে।',
+  },
+  MetaConnectStateInvalid: {
+    en: 'Facebook\x27s answer has expired. Please connect again.',
+    bn: 'ফেসবুকের উত্তরের সময় শেষ। আবার কানেক্ট করুন।',
+  },
+  MetaNoPage: {
+    en: 'No Facebook page was found. Make a page, or ask the page\x27s admin to connect.',
+    bn: 'আপনার কোনো ফেসবুক পেজ পাওয়া যায়নি। পেজ বানান, বা পেজের অ্যাডমিনকে কানেক্ট করতে বলুন।',
+  },
+  MetaPageTaken: {
+    en: 'This page is already connected to another Lytro shop.',
+    bn: 'এই পেজ আগে থেকেই অন্য একটা লিট্রো শপে কানেক্ট করা আছে।',
+  },
+  MetaUnavailable: {
+    en: 'Facebook is not answering right now. Please try again in a little while.',
+    bn: 'ফেসবুক এখন উত্তর দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।',
+  },
+  MetaConnectSetupMode: {
+    en: 'Only the seller can connect their own Facebook.',
+    bn: 'নিজের ফেসবুক শুধু বিক্রেতা নিজে কানেক্ট করতে পারেন।',
+  },
+  MetaConnectShopInactive: {
+    en: 'The shop must be active before connecting Facebook.',
+    bn: 'ফেসবুক কানেক্ট করতে শপ চালু থাকতে হবে।',
+  },
+  MetaConnectOff: {
+    en: 'Facebook connect is not available for this shop yet.',
+    bn: 'এই শপের জন্য ফেসবুক কানেক্ট এখনো চালু হয়নি।',
+  },
+  MetaSignedRequestInvalid: {
+    en: 'The request could not be verified.',
+    bn: 'অনুরোধটি যাচাই করা যায়নি।',
+  },
   CatalogFeedRetrieved: {
     en: 'Catalog feed link retrieved.',
     bn: 'ক্যাটালগ ফিড লিংক পাওয়া গেছে।',
