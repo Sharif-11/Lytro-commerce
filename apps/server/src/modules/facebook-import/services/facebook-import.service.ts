@@ -128,9 +128,13 @@ export class FacebookImportService {
     let videos = 0;
     for (let page = 0; page < ESTIMATE_PAGES; page += 1) {
       const answer = await this.pagePosts.posts(access.pageId, access.token, since, next);
-      const known = await this.store.run(tenantId, async (tx) =>
-        Promise.all(answer.posts.map((post) => this.store.findPost(tx, tenantId, post.id))),
-      );
+      // In turn: the transaction's one connection runs one query at a time.
+      const known = await this.store.run(tenantId, async (tx) => {
+        const records = [];
+        for (const post of answer.posts)
+          records.push(await this.store.findPost(tx, tenantId, post.id));
+        return records;
+      });
       answer.posts.forEach((post, index) => {
         const record = known[index];
         if (record && record.status !== 'new' && record.status !== 'failed') return;

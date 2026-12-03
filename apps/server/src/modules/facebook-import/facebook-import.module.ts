@@ -11,6 +11,7 @@ import { MetaConnectModule } from '../meta-connect/meta-connect.module';
 import { OperatorModule } from '../operator/operator.module';
 import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
 import { OutsideCalls } from '../shared/outside-calls/services/outside-calls';
+import { QueueModule } from '../shared/queue/queue.module';
 import { StaffModule } from '../staff/staff.module';
 import { CatalogueRequest } from '../team/services/catalogue-request';
 import { ClientIp } from '../../common/client-ip';
@@ -45,6 +46,7 @@ const POST_AI_FETCH = Symbol('POST_AI_FETCH');
     MetaConnectModule,
     OperatorModule,
     PlatformSettingsModule,
+    QueueModule,
     StaffModule,
     TenancyModule,
     UsageWarningsModule,

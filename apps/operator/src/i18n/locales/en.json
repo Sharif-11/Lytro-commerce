@@ -370,7 +370,9 @@
     "essential_sms_monthly": "Essential SMS, monthly",
     "activity_retention_days": "Activity retention, days",
     "requests_monthly": "API requests, monthly",
-    "address_reads": "Address reads"
+    "address_reads": "Address reads",
+    "ai_import_monthly_bdt": "Free AI import every billing month (৳)",
+    "ai_import_posts_total": "Posts read with AI, in the whole trial"
   },
   "billingTerms": {
     "lead": "How long a plan can be bought for. A retired term stays on the invoices that used it.",
@@ -561,7 +563,8 @@
       "plain": "Until then, and on invoices paid from the balance, the invoice stays as it is today: no title, no VAT lines, no buyer block."
     },
     "chatLink": "Live chat",
-    "metaLink": "Meta app"
+    "metaLink": "Meta app",
+    "aiImportLink": "AI import"
   },
   "settingNames": {
     "meta_app_id": "Meta app ID",
@@ -2529,5 +2532,44 @@
       "disconnected": "Disconnected"
     },
     "readOnly": "Read-only. Support explains; it never acts in the seller's Facebook. Only the seller disconnects."
+  },
+  "aiImport": {
+    "title": "AI import",
+    "lead": "Gemini reads Facebook posts into products. Lytro checks every answer in code; the rules take over when the AI is off or over the cap.",
+    "switch": "AI import",
+    "switchHint": "Off: every import comes in by the rules (Design 1, 2…), free.",
+    "provider": "The AI",
+    "providerHint": "Gemini is wired today, as for reading addresses and the chat AI.",
+    "model": "Pinned model",
+    "modelHint": "Changing it reruns the golden test set first; the change ships only if it does no worse.",
+    "thinking": "Thinking",
+    "thinkingValue": "Off · temperature 0 · strict answer shape",
+    "thinkingHint": "Fixed, so answers stay the same for the same post.",
+    "costs": "Cost and price",
+    "in": "Gemini’s price, $ per million input tokens",
+    "out": "Gemini’s price, $ per million output tokens",
+    "ratesHint": "The real cost of each call is metered from Gemini’s own token counts × these.",
+    "bdtPerUsd": "Taka per dollar",
+    "bdtPerUsdHint": "For the reports in taka.",
+    "price": "Price per AI-read post",
+    "priceHint": "What a shop pays, after its plan’s free AI. A failed call, a retry and a re-import after undo are free.",
+    "cap": "Lytro’s monthly cap (US dollars)",
+    "capHint": "At the cap, every import falls back to the rules until the month turns; shops aren’t charged.",
+    "thisMonth": "This month: ${{spent}} of ${{cap}}",
+    "save": "Save",
+    "saved": "AI import settings saved.",
+    "report": "Spend report",
+    "reportTitle": "AI import spend",
+    "reportLead": "Per shop for a month: posts read by the AI, Lytro’s real cost, and what was charged.",
+    "month": "Month",
+    "shop": "Shop",
+    "plan": "Plan",
+    "posts": "Posts read",
+    "realCost": "Real cost",
+    "fromFree": "From free AI",
+    "fromBalance": "From balance",
+    "diff": "Income − cost",
+    "total": "Total",
+    "capUse": "This month’s cap: ${{spent}} of ${{cap}}"
   }
 }

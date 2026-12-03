@@ -1,3 +1,4 @@
+import { FacebookProductNote } from '@/views/products/facebook-import';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -77,7 +78,11 @@ export function ProductPage({ productId }: { productId: string }): React.JSX.Ele
       {product.isError ? (
         <p className="text-[15px] text-fg-muted">{t('notFound')}</p>
       ) : product.data ? (
-        <ProductView product={product.data} />
+        <>
+          {/* FACEBOOK-CONNECT-PLAN FC-35, FC-37 (`fc-product-ai`): its post, and the AI's suggestions still in place. */}
+          <FacebookProductNote productId={productId} />
+          <ProductView product={product.data} />
+        </>
       ) : (
         <p className="text-[15px] text-fg-muted">{shell('loading')}</p>
       )}

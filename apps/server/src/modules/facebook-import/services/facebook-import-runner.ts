@@ -423,7 +423,8 @@ export class FacebookImportRunner {
     const { shop, run, config } = context;
     const categories = await this.categories.list(shop.id);
     const postContext = { message: fresh.message, photoCount: photos.length, categories };
-    if (post.aiResult) {
+    // FC-66: an answer the AI gave before (an undo since) is used again, free; one the rules gave is read again.
+    if (post.aiResult && post.aiReadAt) {
       await this.spend.recordReused(
         {
           tenantId: shop.id,

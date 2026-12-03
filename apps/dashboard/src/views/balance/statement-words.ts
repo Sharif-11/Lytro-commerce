@@ -72,6 +72,9 @@ export function entryTitle(
     }
     case LedgerEntryType.Adjustment:
       return reference.reason ? `${word} · ${reference.reason}` : word;
+    // FACEBOOK-CONNECT-PLAN FC-67, FC-81: an AI-read Facebook post is "AI ইমপোর্ট", not the chat AI's reply.
+    case LedgerEntryType.Ai:
+      return reference.kind === 'facebook_import' ? t('aiImport') : word;
     case LedgerEntryType.OrderUnlock:
       return reference.step === 'phone'
         ? `${word} · ${t('unlockPhone')}`

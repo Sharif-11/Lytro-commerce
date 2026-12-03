@@ -194,6 +194,10 @@ export function Settings(): React.JSX.Element {
             <Link to="/settings/meta-app" className={chipClass(false)}>
               {t('settings.metaLink')} →
             </Link>
+            {/* FACEBOOK-CONNECT-PLAN FC-42: the AI that reads Facebook posts, its rates and Lytro's cap. */}
+            <Link to="/settings/ai-import" className={chipClass(false)}>
+              {t('settings.aiImportLink')} →
+            </Link>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4">{[1, 2].map(group)}</div>

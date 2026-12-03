@@ -28,6 +28,7 @@ import { ShellPage } from '@/shell/shell-page';
 import { CategoryFilterSheet, UNCATEGORIZED } from './category-filter-sheet';
 import { ProductLimitBanner } from './product-limit-banner';
 import { ProductShareSheet } from '@/components/product-share/product-share';
+import { FacebookImportCard } from './facebook-import';
 import { ProductRow } from './product-row';
 import { useCategoryName } from './product-words';
 
@@ -168,6 +169,8 @@ export function ProductsView({
         <BalanceNote id="product-balance" short={short} what={shell('bgWhatProduct')} />
       ) : null}
       {limitAsked && room.data?.full ? <ProductLimitBanner room={room.data} /> : null}
+      {/* FACEBOOK-CONNECT-PLAN FC-21, FC-26: an import's progress, pause or summary, above the list. */}
+      <FacebookImportCard />
       {list.isError ? <ErrorBanner error={list.error} /> : null}
       {newShop ? (
         <Card>
