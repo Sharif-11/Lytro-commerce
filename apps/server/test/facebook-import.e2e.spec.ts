@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
@@ -22,6 +23,7 @@ import { MetaConnectService } from '../src/modules/meta-connect/services/meta-co
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase, seedBalance } from './support/database';
+import { seedOrderFor } from './support/orders';
 import { MemoryStorage } from './support/memory-storage';
 import { errorOf, openShop, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
@@ -102,8 +104,14 @@ class FakeReader implements PostReader {
   answers: { word: string; answer: Partial<AiPostAnswer> }[] = [];
   calls: string[] = [];
 
+  // FC-66: posts whose read fails, by a word in their message.
+  failing = new Set<string>();
+
   read(input: PostReadInput): Promise<PostReadResult> {
     this.calls.push(input.message);
+    if ([...this.failing].some((word) => input.message.includes(word))) {
+      return Promise.reject(new Error('Gemini answered HTTP 503'));
+    }
     const scripted = this.answers.find((entry) => input.message.includes(entry.word));
     return Promise.resolve({
       answer: {
@@ -533,5 +541,203 @@ describeIfDatabase('Facebook import (FACEBOOK-CONNECT-PLAN PR 2)', () => {
     expect(ledger.rows).toHaveLength(1);
     expect(ledger.rows[0]?.amount).toBe('-0.50');
     expect(ledger.rows[0]?.reference).toMatchObject({ kind: 'facebook_import', runId });
+  });
+});
+
+describeIfDatabase('Facebook import: the cases of FACEBOOK-CONNECT-PLAN §6', () => {
+  /** A paid shop with its page connected, the plan's free ৳50 and room for products. */
+  async function paidShop(prefix: string, page: string): Promise<ShopClient> {
+    const shop = await openShop(port, texts, prefix);
+    connected.set(shop.tenantId, page);
+    await admin.query(
+      `UPDATE control.tenants SET state = 'active', period_start = now(),
+         plan_snapshot = coalesce(plan_snapshot, '{}'::jsonb) || '{"products": 100, "storage_mb": 500}'::jsonb
+       WHERE id = $1`,
+      [shop.tenantId],
+    );
+    app.get(TenantCache).invalidateTenant(shop.tenantId);
+    return shop;
+  }
+
+  async function start(shop: ShopClient, autoPublish = true): Promise<string> {
+    const started = await shop.post('/facebook-import', { periodDays: 30, autoPublish });
+    expect(started.status, JSON.stringify(started.body)).toBe(201);
+    return (started.body as RunView).id;
+  }
+
+  it('keeps a price read only from a photo as a prefilled draft, never live; two prices ask (FC-27, FC-72)', async () => {
+    const shop = await paidShop('fbq', 'page-prices');
+    await pages.add('page-prices', {
+      id: 'r-photo',
+      message: 'জামদানি শাড়ি\nইনবক্সে দাম জানুন',
+      createdAt: ago(1),
+      permalink: null,
+      isShare: false,
+      videoUrl: null,
+      photos: [31],
+    });
+    await pages.add('page-prices', {
+      id: 'r-two',
+      message: 'সুতি থ্রি-পিস\nরেগুলার ৳১২৫০ · অফার ৳৯৯০',
+      createdAt: ago(2),
+      permalink: null,
+      isShare: false,
+      videoUrl: null,
+      photos: [32],
+    });
+    reader.answers.push({ word: 'জামদানি', answer: { name: 'জামদানি শাড়ি', photoPrice: 2450 } });
+    reader.answers.push({
+      word: 'সুতি থ্রি-পিস',
+      answer: { name: 'সুতি থ্রি-পিস', price: 990, priceQuote: 'অফার ৳৯৯০' },
+    });
+    const run = await finished(shop, await start(shop));
+    expect(run.counts).toMatchObject({ live: 0, drafts: 2 });
+    const drafts = (await shop.get('/facebook-import/drafts')).body as {
+      postId: string;
+      reason: string;
+      price: string | null;
+      prices: string[];
+      photoPrice: string | null;
+      aiFields: string[];
+    }[];
+    const photo = drafts.find((draft) => draft.postId === 'r-photo');
+    expect(photo).toMatchObject({ reason: 'photo_price', price: null, photoPrice: '2450.00' });
+    expect(photo?.aiFields).toContain('price');
+    const two = drafts.find((draft) => draft.postId === 'r-two');
+    expect(two).toMatchObject({ reason: 'two_prices', price: null });
+    expect([...(two?.prices ?? [])].sort()).toEqual(['1250.00', '990.00']);
+    const products = await admin.query('SELECT 1 FROM tenant.products WHERE tenant_id = $1', [
+      shop.tenantId,
+    ]);
+    expect(products.rowCount).toBe(0);
+    // The seller's one tap on the photo's price makes it live.
+    const confirmed = await shop.post('/facebook-import/posts/r-photo/price', {
+      price: 2450,
+      name: 'জামদানি শাড়ি',
+    });
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(201);
+  });
+
+  it('undo keeps a product that has an order, and names it (FC-28)', async () => {
+    const shop = await paidShop('fbu', 'page-orders');
+    await pages.add('page-orders', {
+      id: 's-1',
+      message: 'খাদি পাঞ্জাবি দাম ১৪০০ টাকা',
+      createdAt: ago(1),
+      permalink: null,
+      isShare: false,
+      videoUrl: null,
+      photos: [41],
+    });
+    await pages.add('page-orders', {
+      id: 's-2',
+      message: 'লিনেন শার্ট দাম ৯৫০ টাকা',
+      createdAt: ago(2),
+      permalink: null,
+      isShare: false,
+      videoUrl: null,
+      photos: [42],
+    });
+    const runId = await start(shop);
+    const run = await finished(shop, runId);
+    expect(run.counts.live).toBe(2);
+    const ordered = run.liveProducts.find((product) => product.name === 'খাদি পাঞ্জাবি');
+    expect(ordered).toBeDefined();
+    const orderId = randomUUID();
+    const lineId = randomUUID();
+    await seedOrderFor(admin, shop.tenantId, orderId, [lineId]);
+    await admin.query('UPDATE tenant.order_lines SET product_id = $1 WHERE id = $2', [
+      ordered?.productId,
+      lineId,
+    ]);
+
+    const preview = (await shop.get(`/facebook-import/runs/${runId}/undo`)).body as {
+      deleting: number;
+      keptWithOrders: { productId: string }[];
+    };
+    expect(preview.deleting).toBe(1);
+    expect(preview.keptWithOrders.map((row) => row.productId)).toEqual([ordered?.productId]);
+    const undone = await shop.post(`/facebook-import/runs/${runId}/undo`, {});
+    expect(undone.status, JSON.stringify(undone.body)).toBe(200);
+    expect(undone.body).toMatchObject({
+      deleted: 1,
+      kept: [{ productId: ordered?.productId, name: 'খাদি পাঞ্জাবি' }],
+    });
+    const left = await admin.query<{ id: string }>(
+      'SELECT id FROM tenant.products WHERE tenant_id = $1',
+      [shop.tenantId],
+    );
+    expect(left.rows.map((row) => row.id)).toEqual([ordered?.productId]);
+    // Undo stays on the summary while a kept product remains.
+    expect((await shop.get(`/facebook-import/runs/${runId}`)).body).toMatchObject({
+      status: 'done',
+      undoable: true,
+    });
+  });
+
+  it('stops when storage is ফুল mid-import, keeping what it made; "আবার শুরু" goes on (FC-32)', async () => {
+    const shop = await paidShop('fbs', 'page-storage');
+    for (const [index, name] of ['এক', 'দুই', 'তিন', 'চার'].entries()) {
+      await pages.add('page-storage', {
+        id: `t-${String(index)}`,
+        message: `${name} নম্বর কুর্তি দাম ৮০০ টাকা`,
+        createdAt: ago(index + 1),
+        permalink: null,
+        isShare: false,
+        videoUrl: null,
+        photos: [50 + index],
+      });
+    }
+    const runId = await start(shop);
+    const runner = app.get(FacebookImportRunner);
+    // The listing, then the first few posts.
+    expect(await runner.step({ tenantId: shop.tenantId, runId })).toBe('continue');
+    expect(await runner.step({ tenantId: shop.tenantId, runId })).toBe('continue');
+    await admin.query(
+      `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"storage_mb": 0}'::jsonb WHERE id = $1`,
+      [shop.tenantId],
+    );
+    app.get(TenantCache).invalidateTenant(shop.tenantId);
+    expect(await runner.step({ tenantId: shop.tenantId, runId })).toBe('stop');
+    const stopped = (await shop.get(`/facebook-import/runs/${runId}`)).body as RunView;
+    expect(stopped).toMatchObject({ status: 'stopped', pausedReason: 'storage' });
+    expect(stopped.counts).toMatchObject({ live: 3, waiting: 1 });
+
+    await admin.query(
+      `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"storage_mb": 500}'::jsonb WHERE id = $1`,
+      [shop.tenantId],
+    );
+    app.get(TenantCache).invalidateTenant(shop.tenantId);
+    expect((await shop.post(`/facebook-import/runs/${runId}/resume`, {})).status).toBe(200);
+    const done = await finished(shop, runId);
+    expect(done).toMatchObject({ status: 'done', counts: { live: 4, waiting: 0 } });
+  });
+
+  it('reads a post by the rules, free, when its AI call keeps failing (FC-53, FC-66)', async () => {
+    const shop = await paidShop('fbf', 'page-failing');
+    await pages.add('page-failing', {
+      id: 'u-1',
+      message: 'ভাঙা লিংকের ব্যাগ দাম ১১০০ টাকা',
+      createdAt: ago(1),
+      permalink: null,
+      isShare: false,
+      videoUrl: null,
+      photos: [61],
+    });
+    reader.failing.add('ভাঙা লিংকের');
+    const runId = await start(shop);
+    const runner = app.get(FacebookImportRunner);
+    expect(await runner.step({ tenantId: shop.tenantId, runId })).toBe('continue');
+    // The job's first two tries fail and are retried; the third reads the post by the rules.
+    await expect(runner.step({ tenantId: shop.tenantId, runId })).rejects.toThrow('503');
+    await expect(runner.step({ tenantId: shop.tenantId, runId })).rejects.toThrow('503');
+    const run = await finished(shop, runId);
+    expect(run).toMatchObject({ status: 'done', counts: { live: 1 } });
+    expect(await calls(shop.tenantId)).toEqual([{ charged_from: 'failed', charged_bdt: '0.00' }]);
+    const ledger = await admin.query(
+      "SELECT 1 FROM tenant.balance_ledger WHERE tenant_id = $1 AND type = 'ai'",
+      [shop.tenantId],
+    );
+    expect(ledger.rowCount).toBe(0);
   });
 });

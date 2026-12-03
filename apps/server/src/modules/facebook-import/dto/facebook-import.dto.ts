@@ -84,6 +84,7 @@ export class FacebookImportPageDto extends createZodDto(
 export class FacebookImportEstimateDto extends createZodDto(
   z.object({
     posts: z.number(),
+    leftOut: z.number(),
     photos: z.number(),
     videos: z.number(),
     storageBytes: z.number(),

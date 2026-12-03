@@ -188,6 +188,8 @@ export interface FacebookImportPageView {
 /** FC-20, FC-65: the start sheet's estimate. */
 export interface FacebookImportEstimateView {
   posts: number;
+  // FC-22, FC-54: the posts the free pre-filter leaves out, with no AI.
+  leftOut: number;
   photos: number;
   videos: number;
   storageBytes: number;

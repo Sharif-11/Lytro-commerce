@@ -355,7 +355,10 @@
     "emptyHint": "বিক্রির জন্য প্ল্যান না থাকলে শপ কিছু কিনতে পারবে না।",
     "flagNames": {
       "live_chat": "Lytro-র সাথে লাইভ চ্যাট"
-    }
+    },
+    "aiImport": "AI ইমপোর্ট",
+    "aiMonthlyHint": "পোস্ট প্রতি ৳০.৫০ হলে ৳৫০ মানে ১০০টা পোস্ট। এর পরে প্রতিটা পোস্ট শপের ব্যালেন্স থেকে।",
+    "aiTrialHint": "ট্রায়ালের বাকি ইমপোর্ট AI ছাড়া, নিয়ম মেনে, ফ্রি।"
   },
   "limits": {
     "products": "প্রোডাক্ট",
@@ -371,7 +374,7 @@
     "activity_retention_days": "অ্যাক্টিভিটি রিটেনশন, দিন",
     "requests_monthly": "API রিকোয়েস্ট, মাসে",
     "address_reads": "ঠিকানা পড়া",
-    "ai_import_monthly_bdt": "প্রতি বিলিং মাসে ফ্রি AI ইমপোর্ট (৳)",
+    "ai_import_monthly_bdt": "প্রতি বিলিং মাসে ফ্রি AI (৳)",
     "ai_import_posts_total": "পুরো ট্রায়ালে AI দিয়ে পোস্ট"
   },
   "billingTerms": {
@@ -2570,6 +2573,9 @@
     "fromBalance": "ব্যালেন্স থেকে",
     "diff": "আয় − খরচ",
     "total": "মোট",
-    "capUse": "এই মাসের সীমা: ${{cap}}-এর ${{spent}}"
+    "capUse": "এই মাসের সীমা: ${{cap}}-এর ${{spent}}",
+    "rates": "Gemini-র দাম, প্রতি ১০ লাখ টোকেনে $",
+    "inShort": "ইনপুট",
+    "outShort": "আউটপুট"
   }
 }

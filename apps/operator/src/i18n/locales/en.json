@@ -355,7 +355,10 @@
     "emptyHint": "A shop can't buy anything until a plan is on sale.",
     "flagNames": {
       "live_chat": "Live chat with Lytro"
-    }
+    },
+    "aiImport": "AI import",
+    "aiMonthlyHint": "At ৳0.50 a post, ৳50 is 100 posts. After it, each post is charged to the shop’s balance.",
+    "aiTrialHint": "The rest of a trial import comes in without AI, by the rules, free."
   },
   "limits": {
     "products": "Products",
@@ -371,7 +374,7 @@
     "activity_retention_days": "Activity retention, days",
     "requests_monthly": "API requests, monthly",
     "address_reads": "Address reads",
-    "ai_import_monthly_bdt": "Free AI import every billing month (৳)",
+    "ai_import_monthly_bdt": "Free AI every billing month (৳)",
     "ai_import_posts_total": "Posts read with AI, in the whole trial"
   },
   "billingTerms": {
@@ -2570,6 +2573,9 @@
     "fromBalance": "From balance",
     "diff": "Income − cost",
     "total": "Total",
-    "capUse": "This month’s cap: ${{spent}} of ${{cap}}"
+    "capUse": "This month’s cap: ${{spent}} of ${{cap}}",
+    "rates": "Gemini’s price, $ per million tokens",
+    "inShort": "In",
+    "outShort": "Out"
   }
 }

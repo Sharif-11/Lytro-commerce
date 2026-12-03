@@ -124,6 +124,7 @@ export class FacebookImportService {
     const since = new Date(now.getTime() - periodDays * DAY_MS);
     let next: string | null = null;
     let posts = 0;
+    let leftOut = 0;
     let photos = 0;
     let videos = 0;
     for (let page = 0; page < ESTIMATE_PAGES; page += 1) {
@@ -144,7 +145,10 @@ export class FacebookImportService {
           hasVideo: post.videoUrl !== null,
           isShare: post.isShare,
         });
-        if (skip) return;
+        if (skip) {
+          leftOut += 1;
+          return;
+        }
         posts += 1;
         photos += post.photoUrls.length;
         if (post.videoUrl) videos += 1;
@@ -166,6 +170,7 @@ export class FacebookImportService {
     const usage = await this.mediaLibrary.usage(tenantId);
     return {
       posts,
+      leftOut,
       photos,
       videos,
       storageBytes: photos * PHOTO_BYTES + videos * VIDEO_BYTES,

@@ -25,6 +25,12 @@ import {
 import { accountWrite, OAUTH_PAGE, ownIdentities, type IdentityFixture } from './account';
 import { drawnKeys, keysWrite, type KeyFixture } from './api-keys';
 import { drawnMeta, metaAnswer, metaWrite, type MetaFixture } from './meta';
+import {
+  drawnImport,
+  facebookImportAnswer,
+  facebookImportWrite,
+  type FacebookImportFixture,
+} from './facebook-import';
 import { activityAnswer, drawnActivity, earlierActivity, type ActivityFixture } from './activity';
 import {
   drawnSettings,
@@ -204,6 +210,8 @@ export interface ShopState {
   keys?: KeyFixture[] | null;
   /** Facebook and Meta where it differs from the prototype's connected shop; the page's writes change it. */
   meta?: MetaFixture | null;
+  /** FACEBOOK-CONNECT-PLAN FC-20 to FC-67: the page import; left out, the shop has none (the card reads as never imported). */
+  facebookImport?: FacebookImportFixture | null;
   /** The shop's products and product limit where they differ from the prototype's (Slice 11.7a). */
   products?: ProductsFixture | null;
   /** Slice 11.11: the shop's zones and its extra charge per kg where they differ from the prototype's. */
@@ -463,6 +471,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     offers: null,
     keys: null,
     meta: null,
+    facebookImport: null,
     identities: null,
     paymentMethods: null,
     shopPayments: null,
@@ -667,6 +676,8 @@ export function shopAnswer(path: string, url: URL, state: Required<ShopState>): 
   if (path === '/api-keys/charges') return state.fairUse?.charges ?? { applies: false };
   const meta = metaAnswer(path, state.meta ?? drawnMeta());
   if (meta !== undefined) return meta;
+  const imported = facebookImportAnswer(path, state.facebookImport ?? drawnImport(null));
+  if (imported !== undefined) return imported;
   if (path === '/activity') {
     const activity = state.activity ?? {
       entries: drawnActivity(state.language),
@@ -1351,6 +1362,13 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       });
     }
     if (met) return ok(met.data);
+    const importWrite = facebookImportWrite(
+      method,
+      path,
+      request.postDataJSON() as unknown,
+      (state.facebookImport ??= drawnImport(null)),
+    );
+    if (importWrite) return ok(importWrite.data);
     const accounted = accountWrite(
       method,
       path,

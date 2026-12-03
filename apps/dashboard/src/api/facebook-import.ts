@@ -72,6 +72,16 @@ export function useContinueFacebookImport() {
   });
 }
 
+/** FC-26, FC-67: one import, for its summary opened from the balance list. */
+export function useFacebookImportRun(runId: string | null) {
+  return useQuery({
+    queryKey: [...FACEBOOK_IMPORT_QUERY_KEY, 'run', runId],
+    enabled: runId !== null,
+    queryFn: () =>
+      tenantSession.client.get<FacebookImportRunView>(`/facebook-import/runs/${runId ?? ''}`),
+  });
+}
+
 /** FC-27: the drafts waiting for a price. */
 export function useFacebookDrafts() {
   return useQuery({

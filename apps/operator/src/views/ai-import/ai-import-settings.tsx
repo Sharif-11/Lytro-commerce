@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@lytronix/api-client';
@@ -6,11 +6,14 @@ import { Button } from '@lytronix/ui';
 import { useAiImportSettings, useSaveAiImportSettings } from '@/api/ai-import';
 import { ConsoleCard, ConsolePage, PageTitle, SectionTitle } from '@/components/ui/console-page';
 import { LoadFailed } from '@/components/ui/load-failed';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 
-const LINE = 'flex flex-col gap-1.5 border-t border-line px-4 py-3';
+// The sketch's `ocLine`: what it is and its note on the left, its control on the right.
+const LINE = 'flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 first:border-t-0';
 const INPUT =
-  'h-10 w-full rounded-[10px] border border-line bg-field px-3 font-mono text-[14px] outline-none focus:border-primary';
+  'h-10 rounded-[10px] border border-line bg-field px-3 text-[14px] outline-none focus:border-primary';
+const NUM = `${INPUT} w-[88px] text-right font-mono`;
 
 interface Form {
   enabled: boolean;
@@ -21,6 +24,8 @@ interface Form {
   priceBdt: string;
   monthlyCapUsd: string;
 }
+
+type Amount = keyof Omit<Form, 'enabled' | 'model'>;
 
 /**
  * FACEBOOK-CONNECT-PLAN FC-42, FC-65 (the owner, 2026-12-02; sketch `fcc-ai-settings`): Settings › AI ইমপোর্ট -- the
@@ -40,8 +45,8 @@ export function AiImportSettingsView(): React.JSX.Element {
     setForm({
       enabled: data.enabled,
       model: data.model,
-      usdPerMillionIn: String(data.usdPerMillionIn),
-      usdPerMillionOut: String(data.usdPerMillionOut),
+      usdPerMillionIn: data.usdPerMillionIn.toFixed(2),
+      usdPerMillionOut: data.usdPerMillionOut.toFixed(2),
       bdtPerUsd: String(data.bdtPerUsd),
       priceBdt: data.priceBdt.toFixed(2),
       monthlyCapUsd: data.monthlyCapUsd.toFixed(2),
@@ -53,29 +58,18 @@ export function AiImportSettingsView(): React.JSX.Element {
     data && data.monthlyCapUsd > 0
       ? Math.min(100, (data.spentThisMonthUsd / data.monthlyCapUsd) * 100)
       : 0;
-  const field = (
-    key: keyof Omit<Form, 'enabled' | 'model'>,
-    label: string,
-    hint: string,
-    unit: string,
-  ) =>
-    form ? (
-      <label className={LINE}>
+
+  const line = (label: string, hint: string, control: ReactNode) => (
+    <div className={LINE}>
+      <span className="flex min-w-0 flex-1 basis-[260px] flex-col gap-0.5">
         <b className="text-[14px]">{t(label)}</b>
         <span className="text-[13px] text-fg-muted">{t(hint)}</span>
-        <span className="flex items-center gap-2">
-          <span className="text-[14px]">{unit}</span>
-          <input
-            className={INPUT}
-            inputMode="decimal"
-            value={form[key]}
-            onChange={(event) => {
-              setForm({ ...form, [key]: event.target.value });
-            }}
-          />
-        </span>
-      </label>
-    ) : null;
+      </span>
+      <span className="flex flex-none flex-wrap items-center justify-end gap-2 text-[13px] text-neutral-700">
+        {control}
+      </span>
+    </div>
+  );
 
   return (
     <ConsolePage>
@@ -113,57 +107,109 @@ export function AiImportSettingsView(): React.JSX.Element {
           }}
         >
           <ConsoleCard className="p-0!">
-            <label className="flex items-center gap-3 px-4 py-3">
-              <span className="flex flex-1 flex-col gap-1">
-                <b className="text-[14px]">{t('aiImport.switch')}</b>
-                <span className="text-[13px] text-fg-muted">{t('aiImport.switchHint')}</span>
-              </span>
-              <input
-                type="checkbox"
-                className="size-5"
+            {line(
+              'aiImport.switch',
+              'aiImport.switchHint',
+              <Switch
                 checked={form.enabled}
-                onChange={(event) => {
-                  setForm({ ...form, enabled: event.target.checked });
+                label={t('aiImport.switch')}
+                onChange={(enabled) => {
+                  setForm({ ...form, enabled });
                 }}
-              />
-            </label>
-            <div className={LINE}>
-              <b className="text-[14px]">{t('aiImport.provider')}</b>
-              <span className="text-[13px] text-fg-muted">{t('aiImport.providerHint')}</span>
-              <span className="text-[14px]">Gemini</span>
-            </div>
-            <label className={LINE}>
-              <b className="text-[14px]">{t('aiImport.model')}</b>
-              <span className="text-[13px] text-fg-muted">{t('aiImport.modelHint')}</span>
+              />,
+            )}
+            {line(
+              'aiImport.provider',
+              'aiImport.providerHint',
+              <select className={INPUT} aria-label={t('aiImport.provider')} value="gemini" disabled>
+                <option value="gemini">Gemini</option>
+              </select>,
+            )}
+            {line(
+              'aiImport.model',
+              'aiImport.modelHint',
               <input
-                className={INPUT}
+                className={`${INPUT} w-56 font-mono`}
+                aria-label={t('aiImport.model')}
                 value={form.model}
                 onChange={(event) => {
                   setForm({ ...form, model: event.target.value });
                 }}
-              />
-            </label>
-            <div className={LINE}>
-              <b className="text-[14px]">{t('aiImport.thinking')}</b>
-              <span className="text-[14px]">{t('aiImport.thinkingValue')}</span>
-              <span className="text-[13px] text-fg-muted">{t('aiImport.thinkingHint')}</span>
-            </div>
+              />,
+            )}
+            {line(
+              'aiImport.thinking',
+              'aiImport.thinkingHint',
+              <span className="text-[14px] font-semibold text-fg">
+                {t('aiImport.thinkingValue')}
+              </span>,
+            )}
           </ConsoleCard>
           <ConsoleCard className="p-0!">
-            <div className="px-4 pt-4 pb-2">
+            <div className="px-4 pt-4 pb-1">
               <SectionTitle>{t('aiImport.costs')}</SectionTitle>
             </div>
-            {field('usdPerMillionIn', 'aiImport.in', 'aiImport.ratesHint', '$')}
-            {field('usdPerMillionOut', 'aiImport.out', 'aiImport.ratesHint', '$')}
-            {field('bdtPerUsd', 'aiImport.bdtPerUsd', 'aiImport.bdtPerUsdHint', '৳')}
-            {field('priceBdt', 'aiImport.price', 'aiImport.priceHint', '৳')}
-            {field('monthlyCapUsd', 'aiImport.cap', 'aiImport.capHint', '$')}
+            {line(
+              'aiImport.rates',
+              'aiImport.ratesHint',
+              <>
+                <span>{t('aiImport.inShort')}</span>
+                <Amount
+                  form={form}
+                  name="usdPerMillionIn"
+                  label={t('aiImport.in')}
+                  unit="$"
+                  set={setForm}
+                />
+                <span>{t('aiImport.outShort')}</span>
+                <Amount
+                  form={form}
+                  name="usdPerMillionOut"
+                  label={t('aiImport.out')}
+                  unit="$"
+                  set={setForm}
+                />
+              </>,
+            )}
+            {line(
+              'aiImport.bdtPerUsd',
+              'aiImport.bdtPerUsdHint',
+              <Amount
+                form={form}
+                name="bdtPerUsd"
+                label={t('aiImport.bdtPerUsd')}
+                unit="৳"
+                set={setForm}
+              />,
+            )}
+            {line(
+              'aiImport.price',
+              'aiImport.priceHint',
+              <Amount
+                form={form}
+                name="priceBdt"
+                label={t('aiImport.price')}
+                unit="৳"
+                set={setForm}
+              />,
+            )}
+            {line(
+              'aiImport.cap',
+              'aiImport.capHint',
+              <Amount
+                form={form}
+                name="monthlyCapUsd"
+                label={t('aiImport.cap')}
+                unit="$"
+                set={setForm}
+              />,
+            )}
             {data ? (
-              <div className={LINE}>
-                <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
+              <div className="flex flex-wrap items-center gap-3 px-4 pb-3 text-[13px] text-neutral-700">
+                <div className="h-2 w-[220px] overflow-hidden rounded-[4px] bg-neutral-100">
                   <i className="block h-full bg-primary" style={{ width: `${String(used)}%` }} />
                 </div>
-                <span className="text-[13px] text-fg-muted">
+                <span>
                   {t('aiImport.thisMonth', {
                     spent: data.spentThisMonthUsd.toFixed(2),
                     cap: data.monthlyCapUsd.toFixed(2),
@@ -171,7 +217,7 @@ export function AiImportSettingsView(): React.JSX.Element {
                 </span>
               </div>
             ) : null}
-            <div className={`${LINE} flex-row flex-wrap items-center gap-2`}>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
               <Button type="submit" small fit loading={save.isPending}>
                 {t('aiImport.save')}
               </Button>
@@ -183,5 +229,35 @@ export function AiImportSettingsView(): React.JSX.Element {
         </form>
       ) : null}
     </ConsolePage>
+  );
+}
+
+/** The sketch's `.oc-numw`: the unit, then the amount, right-aligned. */
+function Amount({
+  form,
+  name,
+  label,
+  unit,
+  set,
+}: {
+  form: Form;
+  name: Amount;
+  label: string;
+  unit: string;
+  set: (form: Form) => void;
+}): React.JSX.Element {
+  return (
+    <span className="inline-flex items-center gap-2 text-[14px] text-neutral-700">
+      <span>{unit}</span>
+      <input
+        className={NUM}
+        aria-label={label}
+        inputMode="decimal"
+        value={form[name]}
+        onChange={(event) => {
+          set({ ...form, [name]: event.target.value });
+        }}
+      />
+    </span>
   );
 }
