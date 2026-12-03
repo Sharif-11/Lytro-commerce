@@ -123,9 +123,34 @@ describe("queuing Lytro's own events (MKT-02, MKT-04, MKT-06)", () => {
         tenantId: 'shop-1',
         subscriberId: 'sub-1',
         phone: '01712345678',
+        email: null,
         visit: null,
       }),
     ).resolves.toBeUndefined();
+  });
+
+  // TENANT-DASHBOARD-DESIGN §7.35 (the owner, 2026-12-03): a shop whose owner signed up with no phone.
+  it("tells of a shop made with no phone by its owner's email, and of one with a phone by the phone alone", async () => {
+    const { events, queued } = eventsWith(ON);
+    await events.shopCreatedWithin(tx, {
+      tenantId: 'shop-1',
+      subscriberId: 'sub-1',
+      phone: null,
+      email: ' Owner@Example.com ',
+      visit: null,
+    });
+    await events.shopCreatedWithin(tx, {
+      tenantId: 'shop-2',
+      subscriberId: 'sub-2',
+      phone: '01712345678',
+      email: 'owner@example.com',
+      visit: null,
+    });
+    expect(queued.map((each) => [each.payload.hashedPhone, each.payload.hashedEmail])).toEqual([
+      [null, sha('owner@example.com')],
+      [sha('8801712345678'), null],
+    ]);
+    expect(JSON.stringify(queued)).not.toContain('owner@example.com');
   });
 });
 
@@ -186,6 +211,18 @@ describe('an event as Meta takes it (MKT-02, MKT-03)', () => {
         // MO-1 (the owner, 2026-12-01): every event names the country.
         country: [sha('bd')],
       },
+    });
+  });
+
+  it('a registration with no phone carries the hashed email', () => {
+    const event = platformEventOf(
+      job({ hashedPhone: null, hashedEmail: sha('owner@example.com'), visit: null }),
+      null,
+    );
+    expect(event.user_data).toEqual({
+      em: [sha('owner@example.com')],
+      external_id: [sha('sub-1')],
+      country: [sha('bd')],
     });
   });
 

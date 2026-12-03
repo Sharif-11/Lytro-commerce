@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Transaction } from '@lytronix/db';
 import type { CreateShopInput } from '@lytronix/validators';
 import { ServerFieldProblemCode } from '@lytronix/validators';
 import { ApiError, FieldsError } from '../../../common/api-error';
@@ -22,8 +23,10 @@ import type { AdVisit } from '../../platform-ads/types/platform-ad';
 const ADDRESS_TRIES = 3;
 
 /**
- * The create-shop step (AUTH-10, AUTH-11, AUTH-28, D13). It needs the owner's verified phone, whatever they signed up
- * with (TVR-01). An owner whose shop was deleted comes back here and opens a new one (LIF-21), bringing the old shop's
+ * The create-shop step (AUTH-10, AUTH-11, AUTH-28, D13). Since 2026-12-03 (TENANT-DASHBOARD-DESIGN §7.35, the owner:
+ * "after social signup seller does not need to enter phone number, its too lengthy"; email too) it needs no phone: an
+ * owner who signed up with Google, Facebook or email opens the shop with none, and its online payments wait for one
+ * (TVR-01). An owner whose shop was deleted comes back here and opens a new one (LIF-21), bringing the old shop's
  * balance along.
  */
 @Injectable()
@@ -83,32 +86,32 @@ export class ShopCreationService {
         throw new ApiError('conflict', 'ShopAlreadyExists', {});
       }
       const phone = await this.gateway.findPhoneIdentityOf(tx, session.subscriberId);
-      // AUTH-28 (amended 2026-10-31): someone verified by Google, Facebook or email gives a phone first.
-      if (phone === null) {
-        throw new ApiError('forbidden', 'VerifyPhoneToContinue', { next: 'verify-phone' });
-      }
       const email = await this.gateway.findEmailIdentityOf(tx, session.subscriberId);
-      await this.trialLimiter.refuseIfTooMany(tx, phone.id, ip);
+      // AUTH-09 as amended 2026-12-03: the shop is counted by the owner's phone, else by the account's sign-up identity
+      // (its Google, Facebook or email); the limit per internet connection stays the main guard.
+      const identityId = phone?.id ?? (await this.signUpIdentityOf(tx, session.subscriberId));
+      await this.trialLimiter.refuseIfTooMany(tx, identityId, ip);
       // LEG-01: staff an owner added first see the entry screen's line on their way to a shop of their own.
       await this.gateway.recordAcceptance(tx, session.subscriberId, await this.acceptance.now());
       const created = await this.tenants.createTrialShop(tx, {
-        identityId: phone.id,
+        identityId,
         subscriberId: session.subscriberId,
         shopName,
         slug: address,
-        ownerPhone: phone.phone,
+        ownerPhone: phone?.phone ?? null,
         ownerEmail: email?.email ?? null,
         ownerName,
         dashboardUrl: this.settings.dashboardUrl(address),
       });
       await this.sessions.attachTenant(tx, session.id, created.tenantId);
-      await this.trialLimiter.record(tx, phone.id, ip);
+      await this.trialLimiter.record(tx, identityId, ip);
       await this.balance.carryOverFromDeletedShops(tx, session.subscriberId, created.tenantId);
       // MKT-02: the shop made is Lytro's registration (Meta's CompleteRegistration).
       await this.ads.shopCreatedWithin(tx, {
         tenantId: created.tenantId,
         subscriberId: session.subscriberId,
-        phone: phone.phone,
+        phone: phone?.phone ?? null,
+        email: email?.email ?? null,
         visit,
       });
       return { tenantId: created.tenantId, messages: created.messages };
@@ -116,6 +119,14 @@ export class ShopCreationService {
 
     await this.messaging.dispatch(messages);
     return { tenantId, address, shopUrl: this.settings.shopUrl(address), next: 'set-password' };
+  }
+
+  /** AUTH-09 as amended 2026-12-03: the account's oldest identity, the one it signed up with. */
+  private async signUpIdentityOf(tx: Transaction, subscriberId: string): Promise<string> {
+    const [first] = await this.gateway.listIdentities(tx, subscriberId);
+    // Every account is made with its first way in, so one with none is a broken row, not a sign-up.
+    if (first === undefined) throw new Error('an account with no identity cannot open a shop');
+    return first.id;
   }
 
   /**

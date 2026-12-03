@@ -78,6 +78,8 @@ export class TenantService {
       email: request.ownerEmail,
       name: request.ownerName,
     });
+    // TENANT-DASHBOARD-DESIGN §7.35: an owner with no phone gets no shop-ready SMS; the dashboard is already open.
+    if (request.ownerPhone === null) return { tenantId, messages: [] };
     const ready = await this.messaging.queueShopReady(
       tx,
       request.ownerPhone,
@@ -95,9 +97,8 @@ export class TenantService {
    */
   async createShopForSeller(
     tx: Transaction,
-    request: Omit<TrialShopRequest, 'dashboardUrl' | 'identityId' | 'ownerPhone'> & {
+    request: Omit<TrialShopRequest, 'dashboardUrl' | 'identityId'> & {
       identityId: string | null;
-      ownerPhone: string | null;
     },
   ): Promise<string> {
     const plan = await this.store.findTrialPlan(tx);

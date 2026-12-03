@@ -108,6 +108,9 @@
   "csWelcomeShare": "Share your shop link",
   "ckWhatsapp": "Add WhatsApp",
   "ckWhatsappD": "Shoppers can message you straight from the shop.",
+  "ckPhone": "Add your phone number — for order SMS",
+  "ckPhoneD": "Customers can then pay by bKash and Nagad too",
+  "ckPhoneAdded": "Phone number added. New-order SMS goes to it.",
   "ckFacebook": "Connect Facebook",
   "ckFacebookD": "Page, Pixel and catalogue in one tap"
 }

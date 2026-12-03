@@ -10,3 +10,11 @@ export const FIRST_GROUP = SETUP_FIRST_GROUP;
 export function doneOf(checklist: Checklist): number {
   return setupDoneOf(checklist);
 }
+
+/**
+ * The first group's total as the card counts it: TENANT-DASHBOARD-DESIGN §7.35 (the owner, 2026-12-03) adds the
+ * owner's phone while they have none, so the card stays open until it is given.
+ */
+export function totalOf(checklist: Checklist): number {
+  return FIRST_GROUP + (checklist.ownerPhone ? 0 : 1);
+}

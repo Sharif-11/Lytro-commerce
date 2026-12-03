@@ -3,7 +3,11 @@ import type { Transaction } from '@lytronix/db';
 import { QueueName } from '@lytronix/validators';
 import type { JobQueue } from '../../shared/queue/ports/job-queue';
 import { JOB_QUEUE } from '../../shared/queue/tokens';
-import { metaHash, metaPhoneOf } from '../../shared/meta-conversions/services/meta-user-data';
+import {
+  metaEmailOf,
+  metaHash,
+  metaPhoneOf,
+} from '../../shared/meta-conversions/services/meta-user-data';
 import type { PlatformAdStore } from '../ports/platform-ad-store';
 import { PLATFORM_AD_SETTINGS, PLATFORM_AD_STORE } from '../tokens';
 import { type AdVisit, PlatformAdEvent, type PlatformAdJob } from '../types/platform-ad';
@@ -44,16 +48,27 @@ export class PlatformAdEvents {
     });
   }
 
-  /** `CompleteRegistration`: the account made its shop. */
+  /**
+   * `CompleteRegistration`: the account made its shop. An owner who signed up with Google, Facebook or email and gave
+   * no phone (TENANT-DASHBOARD-DESIGN §7.35, the owner 2026-12-03) is told of by their email instead, when they have one.
+   */
   async shopCreatedWithin(
     tx: Transaction,
-    shop: { tenantId: string; subscriberId: string; phone: string; visit: AdVisit | null },
+    shop: {
+      tenantId: string;
+      subscriberId: string;
+      phone: string | null;
+      email: string | null;
+      visit: AdVisit | null;
+    },
   ): Promise<void> {
     await this.queueWithin(tx, null, {
       event: PlatformAdEvent.CompleteRegistration,
       eventId: `registration-${shop.tenantId}`,
       tenantId: shop.tenantId,
-      hashedPhone: metaHash(metaPhoneOf(shop.phone)),
+      hashedPhone: shop.phone !== null ? metaHash(metaPhoneOf(shop.phone)) : null,
+      hashedEmail:
+        shop.phone === null && shop.email !== null ? metaHash(metaEmailOf(shop.email)) : null,
       hashedExternalId: metaHash(shop.subscriberId),
       visit: shop.visit,
       value: null,

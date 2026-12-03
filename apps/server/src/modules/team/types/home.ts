@@ -28,6 +28,11 @@ export interface SetupChecklist {
   /** Batch 4 (the owner, 2026-12-02): the shop has its WhatsApp, and while it has none, the owner's phone to offer. */
   whatsapp: boolean;
   whatsappOffer: string | null;
+  /**
+   * TENANT-DASHBOARD-DESIGN §7.35 (the owner, 2026-12-03): the owner has a phone for their SMS. An owner who signed up
+   * with Google, Facebook or email has none until they give one, and Home's checklist asks for it.
+   */
+  ownerPhone: boolean;
 }
 
 /**

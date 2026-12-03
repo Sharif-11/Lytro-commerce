@@ -2066,9 +2066,9 @@ Slices 5.1 to 5.7.
     outbox has never sent a message yet, so email is unproven; this PR builds no email.
   - **Recovery** (AUTH-27): sign in again with the same Google, Facebook or email; a phone added later is a further way back.
   - **New-shop limit** (AUTH-09, TEN-15): one shop per verified identity and one per internet connection in 90 days, as
-    today. An owner with no phone is counted by the identity the session signed in with (Google, Facebook or email),
-    else the account's oldest identity; the per-connection limit stays the main guard, so new Google accounts from the
-    same connection can't open more trials.
+    today. An owner with no phone is counted by the account's oldest identity, the Google, Facebook or email it signed
+    up with (as built: sessions don't record which provider opened them, and the sign-up identity never changes); the
+    per-connection limit stays the main guard, so new Google accounts from the same connection can't open more trials.
   - **Meta's registration event** (MKT-02) carries the owner's email instead of a phone when there is none.
   - **Server changes the build makes:** shop creation stops refusing with `VerifyPhoneToContinue`; the shop's owner
     identity is the sign-in identity (`owner_identity_id`, nullable since #468) and its owner phone null until one is

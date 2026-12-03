@@ -1,5 +1,5 @@
 import { IdentityKind, type TenantState } from '@lytronix/validators';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Executor } from '../../transactions';
 import { subscriberIdentities, subscribers, tenants } from '../../schema';
 
@@ -175,14 +175,18 @@ export class AccountRepository {
     db: Executor,
     subscriberId: string,
   ): Promise<{ id: string; kind: IdentityKind; value: string }[]> {
-    return db
-      .select({
-        id: subscriberIdentities.id,
-        kind: subscriberIdentities.kind,
-        value: subscriberIdentities.value,
-      })
-      .from(subscriberIdentities)
-      .where(eq(subscriberIdentities.subscriberId, subscriberId));
+    return (
+      db
+        .select({
+          id: subscriberIdentities.id,
+          kind: subscriberIdentities.kind,
+          value: subscriberIdentities.value,
+        })
+        .from(subscriberIdentities)
+        .where(eq(subscriberIdentities.subscriberId, subscriberId))
+        // TENANT-DASHBOARD-DESIGN §7.35: oldest first, so the first is the account's sign-up identity.
+        .orderBy(asc(subscriberIdentities.createdAt), asc(subscriberIdentities.id))
+    );
   }
 
   /** Removes one identity of a subscriber. Refused when it is the identity that owns a shop (TEN-15). */

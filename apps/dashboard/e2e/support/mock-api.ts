@@ -218,6 +218,11 @@ export interface ShopState {
   paymentsToVerify?: number;
   /** GET /home's checklist with no wallet on, as a new shop has. */
   walletOff?: boolean;
+  /**
+   * TENANT-DASHBOARD-DESIGN §7.35: an owner who signed up with Google, Facebook or email and gave no phone yet. A verified
+   * phone (POST /me/identities/verify) gives them one, as the server does.
+   */
+  noOwnerPhone?: boolean;
   /** GET /home's stock part; null when the person may not see stock. */
   stock?: { low: number; out: number } | null;
   /** Slice 4.8a: the shop's orders; the day Part 29 draws unless a test gives its own. */
@@ -354,6 +359,8 @@ const READY = {
   // Batch 4: the drawn shops have their WhatsApp; a test that wants the one-tap step says so.
   whatsapp: true,
   whatsappOffer: null,
+  // §7.35: the drawn owners have a phone; a test of an owner who signed up with none says so (`noOwnerPhone`).
+  ownerPhone: true,
 };
 
 function home(state: Required<ShopState>): unknown {
@@ -368,7 +375,9 @@ function home(state: Required<ShopState>): unknown {
     staffWithoutPassword: 0,
     fastSpendAlertedAt: null,
     // The checklist is the owner's alone (SUP-01).
-    checklist: state.isOwner ? { ...READY, wallet: !state.walletOff } : null,
+    checklist: state.isOwner
+      ? { ...READY, wallet: !state.walletOff, ownerPhone: !state.noOwnerPhone }
+      : null,
     // Slice 4.8b: the orders' jobs, for someone who may read orders.
     orders:
       state.isOwner || state.permissions.includes('orders:read')
@@ -457,6 +466,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     shopPayments: null,
     paymentsToVerify: 0,
     walletOff: false,
+    noOwnerPhone: false,
     products: null,
     delivery: null,
     orders: null,
@@ -1332,7 +1342,15 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       });
     }
     if (accounted) {
-      if (path === '/me/identities/verify') paymentMethods.ownerPhoneVerified = true;
+      if (path === '/me/identities/verify') {
+        paymentMethods.ownerPhoneVerified = true;
+        // §7.35: the owner's phone arrives in their shop, its new-order SMS on.
+        if (state.noOwnerPhone) {
+          state.noOwnerPhone = false;
+          const sms = (state.phase7.sms ??= {});
+          sms.ownerPhone = '+8801711234567';
+        }
+      }
       return ok(accounted.data);
     }
     if (method === 'POST' && path.startsWith('/billing/')) return ok({ ok: true });

@@ -11,9 +11,9 @@ type Navigate = ReturnType<typeof useNavigate>;
  */
 export function navigateForNextStep(navigate: Navigate, next: NextStep): void {
   switch (next) {
+    // AUTH-28 as amended 2026-12-03 (TENANT-DASHBOARD-DESIGN §7.35): the server no longer asks for a phone before
+    // the shop; an old answer naming the phone step goes on to Create shop.
     case 'verify-phone':
-      void navigate({ to: '/verify-phone' });
-      return;
     case 'create-shop':
       void navigate({ to: '/create-shop' });
       return;

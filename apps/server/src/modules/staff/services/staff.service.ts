@@ -134,6 +134,16 @@ export class StaffService {
     );
   }
 
+  /**
+   * TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): an owner who signed up with no phone verified one, so every live shop
+   * they own that has no owner phone takes it for the owner's SMS. The shops that took it.
+   */
+  followOwnerPhone(subscriberId: string, phone: string): Promise<string[]> {
+    return this.store.runAcrossShops((tx) =>
+      this.store.setMissingOwnerPhoneOfSubscriber(tx, subscriberId, phone),
+    );
+  }
+
   /** LIF-18/24, PYG-21: the owner's own contact, for a platform-sent notice. */
   ownerContact(tenantId: string): Promise<OwnerContact | null> {
     return this.store.run(tenantId, (tx) => this.ownerContactIn(tx, tenantId));

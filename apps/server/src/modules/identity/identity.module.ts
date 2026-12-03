@@ -1,5 +1,6 @@
 import { EdgeCacheModule } from '../shared/edge-cache/edge-cache.module';
 import { VisitsModule } from '../visits/visits.module';
+import { SmsEventsModule } from '../sms-events/sms-events.module';
 import { DrizzleCreatedShopGate } from '../../database/adapters/created-shops.adapter';
 import { SetupController } from './controllers/setup.controller';
 import { HandoverSteps } from './services/handover-steps';
@@ -123,6 +124,8 @@ import {
     EdgeCacheModule,
     // VISIT-COUNTER-PLAN §4: /me sets the browser's member marker.
     VisitsModule,
+    // TENANT-DASHBOARD-DESIGN §7.35: an owner's phone given later turns their shops' new-order SMS on.
+    SmsEventsModule,
   ],
   controllers: [
     AuthController,

@@ -108,11 +108,12 @@ describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
     expect((await get('/auth/oauth/twitter/start')).status).toBe(404);
   });
 
-  it('signs a new Google account in with no password, and asks it for a phone', async () => {
+  it('signs a new Google account in with no password, straight to Create shop', async () => {
     const state = await startFlow('google');
     const response = await callback('google', 'ok-alice', state);
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ next: 'verify-phone', recovery: null });
+    // AUTH-28 as amended 2026-12-03 (the owner): no phone step after a Google or Facebook sign-up.
+    expect(response.body).toMatchObject({ next: 'create-shop', recovery: null });
     expect(response.headers['set-cookie']).toBeDefined();
 
     const account = await admin.query<{
@@ -160,7 +161,7 @@ describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
     const state = await startFlow('facebook');
     const response = await callback('facebook', 'noemail-dave', state);
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ next: 'verify-phone', recovery: 'facebook-only' });
+    expect(response.body).toMatchObject({ next: 'create-shop', recovery: 'facebook-only' });
   });
 
   it('does not repeat the Facebook-only notice on a later sign-in', async () => {
@@ -179,8 +180,8 @@ describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
     );
   });
 
-  // AUTH-28 (amended 2026-10-31), TVR-01: a phone for every owner, so the shop can take payments.
-  it('asks an account made through Google for a phone until it has one, then opens its shop', async () => {
+  // AUTH-28 as amended 2026-12-03 (TENANT-DASHBOARD-DESIGN §7.35): no phone before the shop; TVR-01 still waits for one.
+  it('opens the shop of an account made through Google with no phone, and takes the phone given later', async () => {
     const state = await startFlow('google');
     const signed = await callback('google', 'ok-shopowner', state);
     const cookie = cookieFrom(signed);
@@ -190,14 +191,28 @@ describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
     const needsPhone = async (): Promise<unknown> =>
       ((await getJson(port, '/me', headers)).body as { needsPhone: unknown }).needsPhone;
 
-    expect(await needsPhone()).toBe(true);
-    const refused = await postJson(port, '/shops', shopInput, headers);
-    expect(refused.status).toBe(403);
-    expect(refused.body).toMatchObject({ error: { details: { next: 'verify-phone' } } });
-
-    // Leaving and coming back still asks.
-    const again = await callback('google', 'ok-shopowner', await startFlow('google'));
-    expect(again.body).toMatchObject({ next: 'verify-phone' });
+    expect(await needsPhone()).toBe(false);
+    const textsBefore = sms.sent.length;
+    const response = await postJson(port, '/shops', shopInput, headers);
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ next: 'set-password' });
+    // No phone, so no shop-ready text; the shop is counted by the Google account it signed up with.
+    expect(sms.sent.length).toBe(textsBefore);
+    const owner = await admin.query<{ kind: string; value: string }>(
+      `SELECT identity.kind::text AS kind, identity.value FROM control.tenants shop
+       JOIN control.subscriber_identities identity ON identity.id = shop.owner_identity_id
+       WHERE shop.slug = 'oauth-shop'`,
+    );
+    expect(owner.rows[0]).toEqual({ kind: 'google', value: 'google-shopowner' });
+    const ownerPhone = async (): Promise<string | null | undefined> =>
+      (
+        await admin.query<{ phone: string | null }>(
+          `SELECT users.phone FROM tenant.users users
+           JOIN control.tenants shop ON shop.id = users.tenant_id
+           WHERE shop.slug = 'oauth-shop' AND users.is_owner`,
+        )
+      ).rows[0]?.phone;
+    expect(await ownerPhone()).toBeNull();
 
     const phone = sms.freshPhone();
     await postJson(port, '/me/identities/code', { kind: 'phone', value: phone }, headers);
@@ -208,21 +223,7 @@ describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
       headers,
     );
     expect(added.status).toBe(200);
-    expect(await needsPhone()).toBe(false);
-
-    const nextTime = await callback('google', 'ok-shopowner', await startFlow('google'));
-    expect(nextTime.body).toMatchObject({ next: 'create-shop' });
-
-    const response = await postJson(port, '/shops', shopInput, headers);
-    expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({ next: 'set-password' });
-    // The owner's phone is what payments and the trial limit go by.
-    const owner = await admin.query<{ value: string }>(
-      `SELECT identity.value FROM control.tenants shop
-       JOIN control.subscriber_identities identity ON identity.id = shop.owner_identity_id
-       WHERE shop.slug = 'oauth-shop'`,
-    );
-    expect(owner.rows[0]?.value).toBe(phone);
+    expect(await ownerPhone()).toBe(phone);
     expect(await needsPhone()).toBe(false);
   });
 });
