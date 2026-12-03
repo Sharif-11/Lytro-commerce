@@ -29,6 +29,8 @@ export interface PlatformAdJob {
   eventTime: number;
   tenantId: string | null;
   hashedPhone: string | null;
+  /** TENANT-DASHBOARD-DESIGN §7.35: the owner's hashed email, only when a shop's owner signed up with no phone. */
+  hashedEmail?: string | null;
   hashedExternalId: string | null;
   visit: AdVisit | null;
   /** Subscribe's amount, in taka. */

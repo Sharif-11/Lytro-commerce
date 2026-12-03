@@ -89,7 +89,8 @@ describeIfDatabase('sign-in by emailed code (AUTH-08, AUTH-12)', () => {
     await post('/auth/email/code', { email });
     const response = await verify(email, mail.codeFor(email));
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ next: 'verify-phone', tenantId: null });
+    // AUTH-28 as amended 2026-12-03: no phone step, straight to Create shop.
+    expect(response.body).toMatchObject({ next: 'create-shop', tenantId: null });
     expect(cookieFrom(response)).toContain('lytronix_session=');
     // LEG-01: signing up by email accepts them as a phone does.
     const account = await admin.query(
@@ -152,47 +153,63 @@ describeIfDatabase('sign-in by emailed code (AUTH-08, AUTH-12)', () => {
   });
 });
 
-describeIfDatabase('an owner who signed up by email (AUTH-10, AUTH-28, TVR-01)', () => {
-  it('gives a phone before the shop, then opens it with both, the shop-ready notice by text', async () => {
-    const email = freshEmail();
-    await post('/auth/email/code', { email });
-    const signedIn = await verify(email, mail.codeFor(email));
-    const session = signedIn.body as { csrfToken: string };
-    const cookie = cookieFrom(signedIn);
-    const headers = { host: 'localhost', cookie, 'x-csrf-token': session.csrfToken };
-    const shopInput = { ownerName: 'Email Owner', shopName: 'Email Then Phone Shop' };
+describeIfDatabase(
+  'an owner who signed up by email (AUTH-10, AUTH-28 as amended 2026-12-03, TVR-01)',
+  () => {
+    it("opens the shop with no phone; a phone given later becomes the owner's, its new-order SMS on", async () => {
+      const email = freshEmail();
+      await post('/auth/email/code', { email });
+      const signedIn = await verify(email, mail.codeFor(email));
+      const session = signedIn.body as { csrfToken: string };
+      const cookie = cookieFrom(signedIn);
+      const headers = { host: 'localhost', cookie, 'x-csrf-token': session.csrfToken };
+      const shopInput = { ownerName: 'Email Owner', shopName: 'Email Then Phone Shop' };
+      const textsBefore = sms.sent.length;
 
-    const refused = await post('/shops', shopInput, headers);
-    expect(refused.status).toBe(403);
-    expect(refused.body).toMatchObject({ error: { details: { next: 'verify-phone' } } });
+      const shop = await post('/shops', shopInput, headers);
+      expect(shop.status).toBe(201);
+      expect(shop.body).toMatchObject({ address: 'email-then-phone-shop', next: 'set-password' });
+      // No phone, no shop-ready text; the shop is counted by the email it signed up with.
+      expect(sms.sent.length).toBe(textsBefore);
+      const shopRow = await admin.query<{ kind: string; value: string }>(
+        `SELECT identity.kind::text AS kind, identity.value FROM control.tenants shop
+       JOIN control.subscriber_identities identity ON identity.id = shop.owner_identity_id
+       WHERE shop.slug = 'email-then-phone-shop'`,
+      );
+      expect(shopRow.rows[0]).toEqual({ kind: 'email', value: email });
+      const before = await admin.query<{ phone: string | null; email: string | null }>(
+        'SELECT phone, email FROM tenant.users WHERE is_owner AND email = $1',
+        [email],
+      );
+      expect(before.rows[0]).toEqual({ phone: null, email });
 
-    const phone = sms.freshPhone();
-    expect(
-      (await post('/me/identities/code', { kind: 'phone', value: phone }, headers)).status,
-    ).toBe(200);
-    const added = await post(
-      '/me/identities/verify',
-      { kind: 'phone', value: phone, code: sms.codeFor(phone) },
-      headers,
-    );
-    expect(added.status).toBe(200);
+      const phone = sms.freshPhone();
+      expect(
+        (await post('/me/identities/code', { kind: 'phone', value: phone }, headers)).status,
+      ).toBe(200);
+      const added = await post(
+        '/me/identities/verify',
+        { kind: 'phone', value: phone, code: sms.codeFor(phone) },
+        headers,
+      );
+      expect(added.status).toBe(200);
 
-    const shop = await post('/shops', shopInput, headers);
-    expect(shop.status).toBe(201);
-    expect(shop.body).toMatchObject({ address: 'email-then-phone-shop', next: 'set-password' });
-
-    const owner = await admin.query<{ phone: string | null; email: string | null }>(
-      'SELECT phone, email FROM tenant.users WHERE is_owner AND email = $1',
-      [email],
-    );
-    expect(owner.rows[0]).toEqual({ phone, email });
-
-    expect(
-      sms.sent.some((m) => m.toPhone === phone && m.body.includes('email-then-phone-shop')),
-    ).toBe(true);
-    expect(mail.sent.some((m) => m.to === email && m.subject === 'Your shop is ready')).toBe(false);
-  });
-});
+      const owner = await admin.query<{ phone: string | null; email: string | null }>(
+        'SELECT phone, email FROM tenant.users WHERE is_owner AND email = $1',
+        [email],
+      );
+      expect(owner.rows[0]).toEqual({ phone, email });
+      const settings = await admin.query<{ on: boolean | null }>(
+        `SELECT (settings.events ->> 'new_order_alert')::boolean AS on FROM tenant.sms_settings settings
+       JOIN control.tenants shop ON shop.id = settings.tenant_id WHERE shop.slug = 'email-then-phone-shop'`,
+      );
+      expect(settings.rows[0]?.on).toBe(true);
+      expect(mail.sent.some((m) => m.to === email && m.subject === 'Your shop is ready')).toBe(
+        false,
+      );
+    });
+  },
+);
 
 describeIfDatabase('resetting a password by emailed code (AUTH-27)', () => {
   it('gives the same reply for a known and an unknown address, and sends a reset code only to the known one', async () => {

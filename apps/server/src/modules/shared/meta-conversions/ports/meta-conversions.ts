@@ -4,6 +4,8 @@
  */
 export interface MetaUserData {
   ph?: string[];
+  /** TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): the owner's hashed email, when a shop's owner has no phone. */
+  em?: string[];
   ct?: string[];
   /** MO-1 (the owner, 2026-12-01): the hashed two-letter country, `bd`, on every event. */
   country?: string[];

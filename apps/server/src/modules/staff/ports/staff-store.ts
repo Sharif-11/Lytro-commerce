@@ -86,6 +86,12 @@ export interface StaffStore {
     subscriberId: string,
     email: string | null,
   ): Promise<number>;
+  /** TENANT-DASHBOARD-DESIGN §7.35: an owner's phone verified later fills their live shops' owner rows that have none. */
+  setMissingOwnerPhoneOfSubscriber(
+    tx: Transaction,
+    subscriberId: string,
+    phone: string,
+  ): Promise<string[]>;
   /** TEN-31, AUTH-31: the shop a person is active staff in, and their staff row there, found across shops. */
   findStaffShop(tx: Transaction, subscriberId: string): Promise<StaffShop | null>;
 }

@@ -17,6 +17,7 @@ import type { OauthAttached } from '../types/oauth';
 import { PhoneNumberFormat } from './phone-number-format';
 import { SignInLockout } from './sign-in-lockout';
 import { SIGNUP_GATEWAY } from '../tokens';
+import { SmsSettingsService } from '../../sms-events/services/sms-settings.service';
 import { StaffService } from '../../staff/services/staff.service';
 import type { SignupGateway } from '../ports/signup-gateway';
 import type { CodeIssued } from '../types/code-issued';
@@ -33,6 +34,7 @@ export class IdentitiesService {
     @Inject(EmailFormat) private readonly emailFormat: EmailFormat,
     @Inject(OauthService) private readonly oauth: OauthService,
     @Inject(StaffService) private readonly staff: StaffService,
+    @Inject(SmsSettingsService) private readonly sms: SmsSettingsService,
   ) {}
 
   list(subscriberId: string): Promise<{ id: string; kind: IdentityKind; value: string }[]> {
@@ -113,6 +115,12 @@ export class IdentitiesService {
     }
     // NTF-06 (Slice 7.3): the shops this person owns send their notices to the email just added.
     if (kind === 'email') await this.staff.followOwnerEmail(subscriberId, target.destination);
+    // TENANT-DASHBOARD-DESIGN §7.35 (2026-12-03): an owner who signed up with no phone gave one: their shops' owner SMS
+    // go to it, the new-order SMS on.
+    if (kind === 'phone') {
+      const shops = await this.staff.followOwnerPhone(subscriberId, target.destination);
+      for (const tenantId of shops) await this.sms.newOrdersToOwner(tenantId);
+    }
     return { attached: target.identityKind };
   }
 

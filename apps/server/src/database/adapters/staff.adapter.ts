@@ -214,6 +214,14 @@ export class DrizzleStaffStore implements StaffStore {
     return this.users.setOwnerEmailOfSubscriber(tx, subscriberId, email);
   }
 
+  setMissingOwnerPhoneOfSubscriber(
+    tx: Transaction,
+    subscriberId: string,
+    phone: string,
+  ): Promise<string[]> {
+    return this.users.setMissingOwnerPhoneOfSubscriber(tx, subscriberId, phone);
+  }
+
   findStaffShop(tx: Transaction, subscriberId: string): Promise<StaffShop | null> {
     return this.users.findStaffShop(tx, subscriberId);
   }

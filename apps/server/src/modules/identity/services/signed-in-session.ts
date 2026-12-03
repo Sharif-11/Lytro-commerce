@@ -34,7 +34,6 @@ export class SignedInSession {
     const staffShop = owned ? null : await this.staff.staffShopOfIn(tx, values.subscriberId);
     const staffTenantId = staffShop?.active === true ? staffShop.tenantId : null;
     const tenantId = owned?.id ?? staffTenantId;
-    const hasPhone = (await this.gateway.findPhoneIdentityOf(tx, values.subscriberId)) !== null;
     // OPERATOR-CREATED-SHOPS-PLAN CS-6, CS-8: a shop Lytro created becomes the seller's at their first sign-in, and every
     // sign-in leads through the welcome, the terms and their own password until the terms are taken.
     const handoverOwed =
@@ -48,7 +47,7 @@ export class SignedInSession {
       context: values.context,
     });
     return {
-      next: this.nextStep(mustSetPassword, owned, staffTenantId !== null, hasPhone),
+      next: this.nextStep(mustSetPassword, owned, staffTenantId !== null),
       tenantId,
       cookie: opened.cookie,
       csrfToken: opened.csrfToken,
@@ -59,14 +58,13 @@ export class SignedInSession {
     mustSetPassword: boolean,
     owned: OwnedTenant | null,
     worksInShop: boolean,
-    hasPhone: boolean,
   ): NextStep {
     if (mustSetPassword) return 'set-password';
     if (owned === null) {
       if (worksInShop) return 'dashboard';
-      // AUTH-28 (amended 2026-10-31), TVR-01: a phone for every owner, before Create shop. A deleted shop's owner
-      // is never `owned` either, and opens a new one the same way (LIF-21).
-      return hasPhone ? 'create-shop' : 'verify-phone';
+      // AUTH-28 as amended 2026-12-03 (TENANT-DASHBOARD-DESIGN §7.35): no phone step before Create shop, whatever the
+      // account signed up with. A deleted shop's owner is never `owned` either, and opens a new one the same way (LIF-21).
+      return 'create-shop';
     }
     if (owned.suspendedAt !== null) return 'unavailable';
     if (owned.state === TenantState.Locked || owned.state === TenantState.Archived)

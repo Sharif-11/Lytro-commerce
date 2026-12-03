@@ -20,6 +20,7 @@ export function platformEventOf(job: PlatformAdJob, ownerPhone: string | null): 
   const visit = job.visit;
   const userData: MetaUserData = {
     ...(phone !== null ? { ph: [phone] } : {}),
+    ...(job.hashedEmail ? { em: [job.hashedEmail] } : {}),
     ...(job.hashedExternalId !== null ? { external_id: [job.hashedExternalId] } : {}),
     ...(visit?.ip ? { client_ip_address: visit.ip } : {}),
     ...(visit?.userAgent ? { client_user_agent: visit.userAgent } : {}),

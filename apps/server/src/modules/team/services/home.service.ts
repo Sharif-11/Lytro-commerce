@@ -184,7 +184,7 @@ export class HomeService {
     firstProduct: boolean,
     now: Date,
   ): Promise<SetupChecklist> {
-    const [delivery, logo, linkShared, keys, wallet, phones, smsEvents, whatsapp] =
+    const [delivery, logo, linkShared, keys, wallet, phones, smsEvents, whatsapp, owner] =
       await Promise.all([
         this.zones.settings(tenantId),
         this.media.logoOf(tenantId),
@@ -194,6 +194,7 @@ export class HomeService {
         this.phones.list(tenantId),
         this.smsSettings.eventsChosen(tenantId),
         this.whatsappOffer.of(tenantId),
+        this.staff.ownerContact(tenantId),
       ]);
     const inside = delivery.zones.find((zone) => zone.isHome);
     const outside = delivery.zones.find((zone) => zone.isFallback);
@@ -211,6 +212,7 @@ export class HomeService {
       listenerPhone: phones.active > 0,
       whatsapp: whatsapp.set,
       whatsappOffer: whatsapp.offer,
+      ownerPhone: Boolean(owner?.phone),
       apiKey: keys.some(
         (key) =>
           key.revokedAt === null &&

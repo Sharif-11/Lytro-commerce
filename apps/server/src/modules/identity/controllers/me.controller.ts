@@ -34,7 +34,6 @@ import type { ImageView } from '../../../common/media-links';
 import { MediaService } from '../../media/services/media.service';
 import { MailService } from '../../shared/mail/services/mail.service';
 import { StaffService } from '../../staff/services/staff.service';
-import { IdentitiesService } from '../services/identities.service';
 import { HandoverSteps } from '../services/handover-steps';
 import { SellerAppVersion } from '../services/seller-app-version';
 import { ShopMemberships, type ShopListing } from '../services/shop-memberships';
@@ -155,7 +154,6 @@ export class MeController {
     @Inject(TenantService) private readonly tenants: TenantService,
     @Inject(BillingTermsService) private readonly terms: BillingTermsService,
     @Inject(LifecycleService) private readonly lifecycle: LifecycleService,
-    @Inject(IdentitiesService) private readonly identities: IdentitiesService,
     @Inject(MailService) private readonly mail: MailService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
     @Inject(RateService) private readonly rates: RateService,
@@ -197,10 +195,9 @@ export class MeController {
       tenant === null && isOwner && subscriberId !== null
         ? await this.tenants.hasDeletedShop(subscriberId)
         : false;
-    const needsPhone =
-      tenant === null && shops.length === 0 && isOwner && !staffSignIn && subscriberId !== null
-        ? !(await this.identities.hasPhone(subscriberId))
-        : false;
+    // AUTH-28 as amended 2026-12-03 (TENANT-DASHBOARD-DESIGN §7.35): no account is sent to give a phone before its
+    // shop any more. The field stays, always false, for the dashboards and the seller app already reading it.
+    const needsPhone = false;
     return {
       subscriber: { id: request.session?.subscriberId ?? '' },
       isOwner,

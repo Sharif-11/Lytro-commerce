@@ -1,11 +1,9 @@
 import { useState, type SyntheticEvent } from 'react';
-import { Navigate, useNavigate } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { NAME_MAX_LENGTH, usableShopAddress } from '@lytronix/validators';
 import { ApiClientError } from '@lytronix/api-client';
 import { useCreateShop } from '@/api/auth';
-import { ME_QUERY_KEY, useMe } from '@/api/me';
+import { useMe } from '@/api/me';
 import { useAddressCheck } from '@/api/shop-setup';
 import { ErrorBanner } from '@/components/error-banner';
 import { OnboardingFrame } from '@/components/onboarding/frame';
@@ -32,13 +30,11 @@ function fourDigits(): string {
  * and asked about as the owner pauses: a taken or reserved one shows the server's next free one. The line under the
  * name shows it as it will be; the server keeps that link, or quietly takes the next free one if it went meanwhile. A
  * refusal keeps everything typed (AUTH-30); an owner whose earlier shop was deleted is told its balance comes along
- * (LIF-21). An account with no phone gives one first (AUTH-28, TVR-01).
+ * (LIF-21). Since 2026-12-03 an account with no phone opens its shop without one (TENANT-DASHBOARD-DESIGN §7.35).
  */
 export function CreateShop(): React.JSX.Element {
   const { t } = useTranslation('onboarding');
   const me = useMe();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const claimed = signUpIntent.read().shop;
   const [digits] = useState(fourDigits);
   const [shopName, setShopName] = useState('');
@@ -62,25 +58,12 @@ export function CreateShop(): React.JSX.Element {
     if (ownerName.trim() === '') errors.ownerName = t('required');
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
-    create.mutate(
-      { ownerName: ownerName.trim(), shopName: shopName.trim(), address: shown },
-      {
-        onError: (error) => {
-          // The phone step was left by another way in: the server sends them back to it.
-          if (error instanceof ApiClientError && error.details.next === 'verify-phone') {
-            void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY, exact: true });
-            void navigate({ to: '/verify-phone' });
-          }
-        },
-      },
-    );
+    create.mutate({ ownerName: ownerName.trim(), shopName: shopName.trim(), address: shown });
   }
 
   const failure = create.error instanceof ApiClientError ? create.error : null;
   const refused = failure?.code === 'rate_limited' || failure?.code === 'forbidden';
   const otherFailure = create.isError && !refused;
-
-  if (me.data?.needsPhone) return <Navigate to="/verify-phone" replace />;
 
   return (
     <OnboardingFrame step={1} title={t('csTitle')} lead={t('csLead')}>
