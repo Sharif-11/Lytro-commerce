@@ -144,12 +144,22 @@ Nothing pulses except the order tone (§4).
 
 ## 3. Onboarding (app)
 
-**Source:** the web onboarding approved by the owner, built and sketched by the other session (feat/welcome-app-install;
-`docs/ONBOARDING-FLOW-DESIGN.md` §7, PNGs in `Desktop/Lytro screenshots/welcome-app/`). The web tour is on main (#465,
-#469).
+**Source:** the web onboarding as merged on main: the tour #471 (1347d81c), on top of #465 and #469
+(`docs/ONBOARDING-FLOW-DESIGN.md` §7; `apps/dashboard/src/views/welcome/*`, `views/set-up`, `views/product`
+(`samples-leave.ts`), `lib/welcome.ts` for the contact card; the words in `i18n/locales/onboarding/bn.json`: `cs*`,
+`pw*`, `su*`, `wc*`, `wn*`, `ws*`). Checked against main on 2026-12-03; where the web's words change later, the app
+takes the change. The app draws the same steps the Android way.
 
-**The details follow the other session's PR once it merges.** Where the web's words change, the app takes the change.
-The app draws the same steps the Android way.
+**Checked against main, 2026-12-03:**
+- The shop preview's frame is titled **আপনার শপ** (`wcShopFrame`) on both the samples step and the logo step (O-08,
+  O-10).
+- The shop-type step's button is the built **সেভ করে ড্যাশবোর্ডে যান** (`suSubmit`), though the tour follows (O-07).
+- O-10's "আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।" is app words: the web has one step there (`wcOneMore`), because its
+  notification question rides on the install step the app skips.
+- The notification step (`wn*`), the support step (`ws*`, the hello `wsHello` sent through wa.me) and the contact card
+  (`FN:Lytro সাপোর্ট`, `ORG:Lytro`, the phone, `URL`) match O-11…O-18 word for word.
+- The first landing has the tutorial row and no link card; opening the add form removes the samples once and silently,
+  for someone who may manage products, never in a Lytro setup session (`useSamplesLeaveOnAdd`).
 
 **Owner decisions, 2026-12-03 (both apps):**
 - No sign-up except the phone one asks for a phone. That covers Google, Facebook and email. The web follows the same,
@@ -168,7 +178,7 @@ The app draws the same steps the Android way.
 | Google / Facebook (`auth/oauth/$provider`) | Google: Android's own account sheet (Credential Manager), one tap. Facebook: the Facebook app if installed, else a Custom Tab; back in Lytro, "লগইন হচ্ছে…" | O-03, O-04 |
 | Create shop: শপের নাম + আপনার নাম, the live link line | The same. After Google or Facebook, আপনার নাম comes from the profile and the shop name starts empty. A line offers a known seller the way back: "…-এ কোনো শপ নেই। আগে থেকে শপ আছে? ফোন নম্বর দিয়ে লগইন করুন". | O-05 |
 | Password, optional (পরে করব); the Facebook-only note | The same, with the built note for a Facebook-only account | O-06 |
-| মূলত কী বিক্রি করেন? (এখন বাদ দিন) | The same tiles | O-07 |
+| মূলত কী বিক্রি করেন? (এখন বাদ দিন) | The same tiles; the built button সেভ করে ড্যাশবোর্ডে যান | O-07 |
 | The shop with its samples (আপনার শপ এমন দেখাবে…) | Full screen, inside the app, marked প্রিভিউ; samples tagged স্যাম্পল | O-08 |
 | The logo (লোগো বেছে নিন / পরে করব) | Camera or gallery | O-09 |
 | The shop with its logo | The same; the bar says "আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।" | O-10 |
@@ -422,7 +432,7 @@ The code wins over any sketch: screens take the built content and wording. This 
 | O-05 | Create shop after Google: name from the profile; the way back for a known seller |
 | O-06 | Password, with the Facebook-only note |
 | O-07 | মূলত কী বিক্রি করেন? |
-| O-08 | আপনার শপ তৈরি! The shop with its samples |
+| O-08 | The shop with its samples (frame: আপনার শপ) |
 | O-09 | The logo: camera or gallery |
 | O-10 | The shop with its logo |
 | O-11 | অর্ডার এলেই ফোনে জানুন |

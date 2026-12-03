@@ -2466,7 +2466,7 @@ function O07() {
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px">
    ${t('store', 'পোশাক', true)}${t('box', 'জুতা ও ব্যাগ')}${t('spark', 'কসমেটিক্স')}${t('flash', 'ইলেকট্রনিক্স')}${t('call', 'মোবাইল ও গ্যাজেট')}${t('box', 'মুদি')}${t('store', 'খাবার ও বেকারি')}${t('orders', 'বই ও স্টেশনারি')}${t('shield', 'ফার্মেসি')}${t('home', 'হোম ও ডেকোর')}
   </div>
- </div>${oFoot(amberBtn('সেভ করে এগিয়ে যান'), 'এখন বাদ দিন')}${gbar()}`;
+ </div>${oFoot(amberBtn('সেভ করে ড্যাশবোর্ডে যান'), 'এখন বাদ দিন')}${gbar()}`;
 }
 
 const preview = (withLogo, foot, footBtn, title) => `${sbar()}<div class="scroll" style="background:#fff">
@@ -2483,7 +2483,7 @@ const preview = (withLogo, foot, footBtn, title) => `${sbar()}<div class="scroll
   <div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">${foot}</div>${footBtn}</div>${gbar()}`;
 
 // O-08 · the shop with its samples
-function O08() { return preview(false, '<b>আপনার শপ এমন দেখাবে।</b> স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।', amberBtn('লোগো দিন →'), 'আপনার শপ তৈরি!'); }
+function O08() { return preview(false, '<b>আপনার শপ এমন দেখাবে।</b> স্যাম্পল প্রোডাক্টগুলো শুধু আপনি দেখছেন, কাস্টমার দেখেন না।', amberBtn('লোগো দিন →'), 'আপনার শপ'); }
 
 // O-09 · logo, camera or gallery
 function O09() {
@@ -2496,7 +2496,7 @@ function O09() {
 }
 
 // O-10 · the shop with its logo
-function O10() { return preview(true, '<b>লোগোসহ আপনার শপ।</b> আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।', amberBtn('এগিয়ে যান →'), 'লোগোসহ আপনার শপ'); }
+function O10() { return preview(true, '<b>লোগোসহ আপনার শপ।</b> আর দুইটা ছোট ধাপ, তারপর প্রোডাক্ট।', amberBtn('এগিয়ে যান →'), 'আপনার শপ'); }
 
 const ntfCard = () => `<div style="margin:18px 20px 0;border-radius:20px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:#3a4644"><span style="width:20px;height:20px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(12)}</span>Lytro · মেঘ ফ্যাশন · এখন</div><div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1"><div style="font-size:15px;font-weight:700">নতুন অর্ডার <span class="num">261203-0001</span></div><div style="font-size:13px;color:#2f3a39">রুমানা আক্তার · <span class="num">৳1,850</span> · স্টোরফ্রন্ট</div></div>${img('fashion-4.jpg', 46, 46, 10)}</div></div>`;
 
