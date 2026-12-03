@@ -12610,6 +12610,151 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 @container (min-width: 640px){ .fc-two{grid-template-columns:1fr 1fr} }
 </style>`);
 /* ---------- end of Facebook import with AI (sketch) ---------- */
+/* ---------- ৳99 prepaid plan "বেসিক" + credits (PREPAID-PLAN.md, sketch 2026-12-03) ---------- */
+/* Example values only (PP-2): total ৳99, Lytro's fee ৳50, so the plan gives 4,900 credits.
+   Credits (CR-1..CR-7): 1 taka = 100 credits. The seller sees ONE number, the total credits; the two pots behind it
+   (prepaid, top-up) are never shown, except the prepaid credits a missed renewal would cancel (CR-7, the owner
+   confirmed 2026-12-03). Story used on every screen: 10,000 topped up, 4,900 from December's Basic payment, then
+   spent 1,000 + 2,000 + 50 + 55, so the total is 11,795, of which 1,795 are prepaid (cancelled if not renewed). */
+const PP = { total: 99, fee: 50, credit: 49 };
+S.pp99Credits = ['ক্রেডিট', 'Credits'];
+const CR = (tk) => Math.round(tk * 100);
+const crN = (tk) => CR(tk).toLocaleString('en-US');
+const crW = () => L('ক্রেডিট', 'credits');
+const cr = (tk) => `${crN(tk)} ${crW()}`;
+const ppWords = (h) => h.split(`<div class="lb">${t('stBalance')}</div><div class="v num">${money(412.5, true)}</div>`).join(`<div class="lb">${t('pp99Credits')}</div><div class="v num">${crN(117.95)}</div>`)
+  .split(`>${t('secBalance')}<`).join(`>${t('pp99Credits')}<`)
+  .split(`>${t('jobTopup', { n: 500 })}<`).join(`>${L(`৳500 টপ-আপ (${cr(500)}) চেক হচ্ছে`, `৳500 top-up (${cr(500)}) being checked`)}<`);
+const ppBasicCard = (action, cur) => `<div class="plancard pp99-card ${cur ? 'cur' : ''}"><span class="pp99-new">${L('নতুন', 'New')}</span><div class="pn">${L('বেসিক', 'Basic')}</div><div class="pp num">${money(PP.total)}<small>${t('perMonth')}</small></div>
+  <div class="pp99-credit">${ic('plus')}<span>${L(`প্রতি মাসে ${cr(PP.credit)} পাবেন`, `You get ${cr(PP.credit)} every month`)}</span></div>
+  <ul><li>${L(`শিপ করা অর্ডারে 1.5% (কমপক্ষে ${cr(20)})`, `1.5% of a shipped order (at least ${cr(20)})`)}</li><li>${L(`নতুন প্রোডাক্টে ${cr(10)}`, `${cr(10)} per new product`)}</li><li>${t('lProducts', { n: 25 })}</li><li>${t('lSeats', { n: 1 })}</li></ul>${action}</div>`;
+const ppCards = (o = {}) => {
+  const take = (n, go) => btn('p sm w', L(`${n} নিন`, `Take ${n}`), `onclick="go('${go || 'paysheet'}')"`);
+  const here = `<div class="st info" style="justify-content:center;height:36px;font-size:14px">${t('youAreHere')}</div>`;
+  return `<div>${sechead(t('changePlan'))}<div class="hscroll" style="margin-top:12px">
+    ${ppBasicCard(o.cur === 'Basic' ? here : take(L('বেসিক', 'Basic'), 'pp99-pay'), o.cur === 'Basic')}
+    ${planCard('Starter', 349, ['lProducts:150', 'lOrders:300', 'lSeats:2', 'lStorage:2 GB'], o.cur === 'Basic' ? btn('a sm w', t('upgradeDue', { n: 329 }), "onclick=\"go('pp99-upgrade')\"") : take('Starter'))}
+    ${planCard('Growth', 649, ['lProducts:1,000', 'lOrders:1,500', 'lSeats:4', 'lStorage:4 GB'], o.cur === 'Basic' ? btn('a sm w', t('upgradeDue', { n: 629 })) : take('Growth'))}
+    ${planCard('Pro', 999, ['lProducts:∞', 'lOrders:∞', 'lSeats:10', 'lStorage:10 GB'], o.cur === 'Basic' ? btn('a sm w', t('upgradeDue', { n: 979 })) : take('Pro'))}
+  </div></div>`;
+};
+const ppPlanPage = (o = {}) => {
+  const trial = o.state === 'trial'; const ro = o.state === 'readonly'; const basic = o.state === 'basic';
+  const badge = ro ? `<span class="st bad">${L('রিড-অনলি', 'Read-only')}</span>` : trial ? `<span class="st info">${L('ট্রায়াল', 'Trial')}</span>` : `<span class="st ok">${t('active')}</span>`;
+  const head = `<div class="card" style="background:var(--primary-soft);border-color:var(--teal-200)"><div class="sechead"><span class="hint">${t('yourPlan')}</span>${badge}</div><h2 style="font-size:24px;font-weight:700;margin:2px 0 12px">${trial ? L('ট্রায়াল', 'Trial') : ro ? L('কোনো প্ল্যান নেই', 'No plan') : L('বেসিক · মাসিক', 'Basic · monthly')}</h2>
+    <div class="stats tight">${trial ? stat(L('ট্রায়ালের দিন বাকি', 'Trial days left'), 3, L('তারপর একটা প্ল্যান লাগবে', 'then a plan is needed')) : ro ? stat(L('শপ', 'Shop'), L('বন্ধ', 'Off'), L('স্টোরফ্রন্ট অফলাইন', 'storefront offline')) : stat(t('daysLeft'), 30, '3 Jan')}${stat(t('nextPay'), trial || ro ? '—' : money(PP.total), basic ? '3 Jan' : '')}${basic ? stat(L('ক্রেডিট', 'Credits'), crN(149), '') : ''}</div>
+    <div class="actions" style="margin-top:14px">${basic ? btn('a', t('renewFor', { n: PP.total }), "onclick=\"go('pp99-pay')\"") : btn('a', L('একটা প্ল্যান নিন', 'Pick a plan'), "onclick=\"go('pp99-pay')\"")}${btn('g', t('seeInvoices'), "onclick=\"go('invoices')\"")}</div>
+    ${basic ? `<p class="hint" style="margin:12px 0 0">${L('বেসিকের দাম সবসময় বিকাশ/নগদে দিতে হয়, ক্রেডিট দিয়ে নয়।', 'Basic is always paid by bKash/Nagad, never with credits.')}</p>` : ''}</div>`;
+  const banners = ro ? banner('bad', L('শপ রিড-অনলি, স্টোরফ্রন্ট বন্ধ। একটা প্ল্যান নিলেই আবার চালু হবে, সব ডেটা আছে।', 'The shop is read-only and the storefront is offline. Take a plan and it is back at once; all data is kept.')) : '';
+  return ppWords(`${title('secPlan')}${secChips('money', 'plan')}${banners}<div style="display:flex;flex-direction:column;gap:16px">${head}${ppCards({ cur: basic ? 'Basic' : null })}</div>`);
+};
+SCREENS['pp99-plan-trial'] = { ...SCREENS.plan, render: () => ppPlanPage({ state: 'trial' }) };
+SCREENS['pp99-pay'] = { ...SCREENS.plan, base: 'pp99-plan-trial', render: () => ppPlanPage({ state: 'trial' }), sheet: () => sheet(L(`বেসিক নিন · ${money(PP.total)}`, `Take Basic · ${money(PP.total)}`),
+  `${kv(L('বেসিক · ১ মাস', 'Basic · 1 month'), money(PP.total))}${kv(L('লিট্রো-র ফি', 'Lytro’s fee'), money(PP.fee))}${kv(L('আপনি পাবেন', 'You get'), `<span style="color:var(--success)">+${cr(PP.credit)}</span>`, 'total')}
+  <div class="pp99-note">${ic('info')}<span>${L(`${cr(PP.credit)} দিয়ে SMS, অর্ডার আর প্রোডাক্টের ফি, AI ইমপোর্ট চলবে (1 টাকা = 100 ক্রেডিট)। এই ক্রেডিট ফেরতযোগ্য নয়, প্ল্যানের দাম এটা দিয়ে দেওয়া যায় না, আর সময়মতো রিনিউ না করলে বাতিল হয়।`, `${cr(PP.credit)} pay for SMS, order and product fees and AI import (1 taka = 100 credits). These credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew in time.`)}</span></div>
+  <div class="card flush list"><div class="row" style="min-height:52px"><span class="radio on"></span><span class="body"><span class="l1" style="font-size:15px">${t('psPage')}</span><span class="l2">${t('psPageSub')}</span></span></div></div>${walletLogos()}
+  <p class="hint">${L('বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না।', 'Basic can’t be paid with credits.')}</p>`, btn('a', t('coGoPay', { a: money(PP.total) }), "onclick=\"go('pp99-paid')\"")) };
+SCREENS['pp99-paid'] = { ...SCREENS.plan, render: () => ppPlanPage({ state: 'basic' }), toast: () => `${ic('check')} ${L(`পেমেন্ট পাওয়া গেছে। ${cr(PP.credit)} যোগ হয়েছে।`, `Payment received. ${cr(PP.credit)} added.`)}` };
+SCREENS['pp99-readonly'] = { ...SCREENS.plan, render: () => ppPlanPage({ state: 'readonly' }) };
+/* Paying a plan with credits: only top-up credits can (A2). The one place the seller is told so (question 3). */
+SCREENS['pp99-upgrade'] = { ...SCREENS.plan, base: 'pp99-paid', render: () => ppPlanPage({ state: 'basic' }), sheet: () => sheet(L('Starter-এ যান', 'Move to Starter'),
+  `${kv(L('Starter · ১ মাস', 'Starter · 1 month'), money(349))}${kv(L('বেসিকের বাকি 12 দিনের ফি', 'Basic’s fee for the 12 days left'), `<span style="color:var(--success)">−${money(20)}</span>`)}${kv(t('amountDue'), money(329), 'total')}
+  <div class="card flush list"><div class="row" style="min-height:52px"><span class="radio on"></span><span class="body"><span class="l1" style="font-size:15px">${t('psPage')}</span><span class="l2">${t('psPageSub')}</span></span></div>
+  <div class="row" style="min-height:52px;opacity:.55"><span class="radio"></span><span class="body"><span class="l1" style="font-size:15px">${L(`ক্রেডিট দিয়ে · ${cr(329)}`, `With credits · ${cr(329)}`)}</span><span class="l2">${L(`প্ল্যানে দেওয়া যাবে ${cr(100)} পর্যন্ত`, `Up to ${cr(100)} can pay for a plan`)}</span></span></div></div>
+  <p class="hint">${L('বেসিকের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না।', 'Credits that came with Basic can’t pay for a plan.')}<br>${L('এখনই চালু হবে। Starter-এ অর্ডার আর প্রোডাক্টের ফি নেই। আপনার ক্রেডিট থেকে যাবে।', 'Starts now. Starter has no order or product fees. Your credits stay.')}</p>
+  ${walletLogos()}`, btn('a', t('coGoPay', { a: money(329) }), "onclick=\"go('plan')\"")) };
+/* The credit page: one number. The history shows each charge once, even one that drew on both pots. */
+const ppRow = (kind, l1, l2, tk, after, time) => { const up = tk > 0; const cut = kind === 'cancel';
+  const tone = up ? 'background:var(--success-soft);color:var(--success)' : cut ? 'background:var(--danger-soft);color:var(--danger)' : 'background:var(--n100);color:var(--n700)';
+  return `<div class="row" style="min-height:56px"><span class="lead" style="${tone}">${ic(kind === 'sms' ? 'sms' : up ? 'plus' : cut ? 'alert' : kind === 'ai' ? 'message' : 'percent')}</span><span class="body"><span class="l1" style="font-size:15px">${l1}</span><span class="l2 num">${l2 ? l2 + ' · ' : ''}${time}</span></span><span class="trail"><span class="amt num" style="color:${up ? 'var(--success)' : cut ? 'var(--danger)' : 'inherit'}">${up ? '+' : '−'}${Math.abs(CR(tk)).toLocaleString('en-US')}</span><span class="time num">${L(`বাকি ${crN(after)}`, `left ${crN(after)}`)}</span></span></div>`; };
+const PP_ROWS = () => [
+  ppRow('sms', L('SMS · নতুন অর্ডার', 'SMS · new order'), L('1 পার্ট', '1 part'), -0.55, 117.95, L('21 ডিসে. 12:01', '21 Dec 12:01')),
+  ppRow('ai', L('AI · মেসেজ থেকে ঠিকানা পড়া', 'AI · address read from a message'), '', -0.5, 118.5, L('21 ডিসে. 11:40', '21 Dec 11:40')),
+  ppRow('fee', L('অর্ডার ফি · #261220-0004', 'Order fee · #261220-0004'), '1.5%', -20, 119, L('20 ডিসে. 18:40', '20 Dec 18:40')),
+  ppRow('fee', L('প্রোডাক্ট ফি · চিকনকারি কুর্তি', 'Product fee · Chikankari kurti'), '', -10, 139, L('10 ডিসে. 12:05', '10 Dec 12:05')),
+  ppRow('topup', L('বেসিক · ডিসেম্বর', 'Basic · December'), L('৳99 পেমেন্ট', '৳99 payment'), 49, 149, L('3 ডিসে. 10:12', '3 Dec 10:12')),
+  ppRow('topup', L('ক্রেডিট টপ-আপ · bKash', 'Credit top-up · bKash'), '৳100', 100, 100, L('25 নভে. 16:10', '25 Nov 16:10')),
+];
+const ppCreditPage = (o = {}) => {
+  const ro = !!o.cancelled; const total = ro ? 100 : 117.95;
+  const head = `<div class="card"><div class="sechead"><span class="hint">${L('আপনার ক্রেডিট', 'Your credits')}</span>${ro ? `<span class="st neu">${t('frozen')}</span>` : ''}</div>
+    <div class="num pp99-big">${crN(total)}<small>${crW()}</small></div><p class="hint" style="margin:0 0 12px">${L('1 টাকা = 100 ক্রেডিট', '1 taka = 100 credits')}</p>
+    ${ro ? `<p class="hint">${L('শপ বন্ধ থাকায় ক্রেডিট আটকে আছে। প্ল্যান নিলে আবার চলবে।', 'Credits are frozen while the shop is closed. They work again with a plan.')}</p>` : `<div class="actions">${btn('a', L('ক্রেডিট টপ-আপ', 'Top up credits'), "onclick=\"go('pp99-topup')\"")}</div>`}</div>`;
+  const rates = `<div class="card"><h3>${t('rates')}</h3><div style="margin-top:4px">${kv(L('SMS, প্রতি পার্ট', 'SMS, a part'), cr(0.55))}${kv(L('AI মেসেজ পড়া', 'AI message read'), cr(0.5))}${kv(L('অর্ডার ফি (শিপ বা বুক হলে)', 'Order fee (shipped or booked)'), L(`1.5%, কমপক্ষে ${crN(20)}`, `1.5%, at least ${crN(20)}`))}${kv(L('নতুন প্রোডাক্ট', 'New product'), cr(10))}${kv(L('পেমেন্ট ভেরিফাই (লিসেনার)', 'Payment check (listener)'), '0.10%')}</div><p class="hint" style="margin-top:8px">${L('শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট: ৳1,850-এর 1.5% = 2,775 ক্রেডিট।', 'Percentage fees are counted to the paisa, so always whole credits: 1.5% of ৳1,850 = 2,775 credits.')}</p></div>`;
+  const rows = ro ? [ppRow('cancel', L('প্রিপেইড ক্রেডিট বাতিল', 'Prepaid credits cancelled'), L('রিনিউ হয়নি', 'not renewed'), -17.95, 100, L('7 জানু. 00:00', '7 Jan 00:00')), ...PP_ROWS()] : PP_ROWS();
+  const bn = ro ? banner('bad', L('বেসিক রিনিউ হয়নি, তাই শপ রিড-অনলি আর 1,795 প্রিপেইড ক্রেডিট বাতিল হয়েছে। বাকি ক্রেডিট আছে, প্ল্যান নিলে আবার চলবে।', 'Basic was not renewed, so the shop is read-only and 1,795 prepaid credits were cancelled. The rest are kept and work again with a plan.'), L('প্ল্যান নিন', 'Take a plan'), 'pp99-plan-trial') : '';
+  return `${title('pp99Credits')}${secChips('money', 'balance').split(`>${t('secBalance')}<`).join(`>${t('pp99Credits')}<`)}${bn}<div class="two"><div style="display:flex;flex-direction:column;gap:16px">${head}
+    <div class="card flush"><div style="padding:16px 16px 8px" class="sechead"><h2>${L('হিসাব', 'History')}</h2></div><div class="list">${rows.join('')}</div></div></div><div>${rates}</div></div>`;
+};
+const PP_CREDIT = { ...SCREENS.balance, title: 'pp99Credits', path: '/balance' };
+SCREENS['pp99-credit'] = { ...PP_CREDIT, render: () => ppCreditPage() };
+SCREENS['pp99-credit-cancelled'] = { ...PP_CREDIT, render: () => ppCreditPage({ cancelled: true }) };
+SCREENS['pp99-topup'] = { ...PP_CREDIT, base: 'pp99-credit', render: () => ppCreditPage(), sheet: () => sheet(L('ক্রেডিট টপ-আপ', 'Top up credits'),
+  `<div class="steps"><i class="on"></i> ${t('amount')} <i></i> ${t('psPage')}</div>${field(L('কত টাকার টপ-আপ', 'How much, in taka'), '50', { pre: '৳', help: L(`কমপক্ষে ৳10 (${cr(10)}), সর্বোচ্চ ৳2,000 (${cr(2000)})`, `At least ৳10 (${cr(10)}), at most ৳2,000 (${cr(2000)})`) })}
+  <div class="pp99-tu">${[10, 20, 50, 100].map((n) => `<span class="pp99-tuc ${n === 50 ? 'on' : ''}"><b class="num">৳${n}</b><small class="num">${crN(n)}</small></span>`).join('')}</div>
+  <div class="pp99-credit">${ic('plus')}<span>${L(`৳50 টপ-আপ = ${cr(50)}`, `A ৳50 top-up = ${cr(50)}`)}</span></div>${walletLogos()}
+  <p class="hint">${L('পেমেন্ট ভেরিফাই হলে ক্রেডিট যোগ হবে। টপ-আপ করা ক্রেডিটের মেয়াদ নেই; ক্রেডিট ফেরতযোগ্য নয়।', 'Credits are added once the payment is verified. Topped-up credits never expire; credits are non-refundable.')}</p>`, btn('a', L('৳50 পাঠান', 'Send ৳50'), "onclick=\"go('pp99-credit')\"")) };
+/* A fee line where it is charged: booking a courier for the ৳3,470 order (1.5% = ৳52.05 = 5,205 credits). */
+const ppFeeSheet = (low) => sheet(L('কুরিয়ারে বুক করুন', 'Book the courier'),
+  `${kv(L('অর্ডারের মোট', 'Order total'), money(3470))}${kv(L('লিট্রো ফি · 1.5% (কমপক্ষে 2,000)', 'Lytro fee · 1.5% (at least 2,000)'), cr(52.05))}${low ? kv(L('আপনার ক্রেডিট', 'Your credits'), `<span style="color:var(--danger)">${cr(12.5)}</span>`, 'total') : kv(L('বুক করার পর ক্রেডিট', 'Credits after booking'), `${crN(117.95)} → ${crN(117.95 - 52.05)}`, 'total')}
+  ${low ? `<div class="banner bad">${ic('alert')}<span class="b">${L(`এই অর্ডারের ফি দেওয়ার মতো ক্রেডিট নেই: লাগবে ${cr(52.05)}, আছে ${cr(12.5)}। অর্ডারে কোনো পরিবর্তন হয়নি।`, `Not enough credits for this order's fee: it needs ${cr(52.05)} and you have ${cr(12.5)}. Nothing changed on the order.`)}</span></div>` : ''}`,
+  low ? btn('a', L('ক্রেডিট টপ-আপ', 'Top up credits'), "onclick=\"go('pp99-topup')\"") : btn('a', L('বুক করুন', 'Book'), "onclick=\"go('order')\""));
+SCREENS['pp99-fee-book'] = { ...SCREENS.order, base: 'order', sheet: () => ppFeeSheet(false) };
+SCREENS['pp99-fee-low'] = { ...SCREENS.order, base: 'order', sheet: () => ppFeeSheet(true) };
+/* Home: the trial reminders, the Basic renewal reminders (with the prepaid credits a lapse cancels), and the pill. */
+const PP_CANCEL = 17.95;
+const ppHome = (kind) => function () {
+  const h = SCREENS.home.render.call(this);
+  const b = kind === 'd25' ? banner('warn', L(`ট্রায়াল 5 দিন পর শেষ হবে (24 ডিসেম্বর)। শপ চালু রাখতে একটা প্ল্যান নিন। বেসিক মাসে ৳99, প্রতি মাসে ${cr(PP.credit)} পাবেন।`, `Your trial ends in 5 days (24 December). Take a plan to keep the shop running: Basic is ৳99 a month and gives ${cr(PP.credit)} every month.`), L('প্ল্যান দেখুন', 'See plans'), 'pp99-plan-trial')
+    : kind === 'd29' ? banner('warn', L('ট্রায়াল আগামীকাল শেষ হবে। শপ চালু রাখতে আজই একটা প্ল্যান নিন। বেসিক মাসে ৳99।', 'Your trial ends tomorrow. Take a plan today to keep the shop running: Basic is ৳99 a month.'), L('প্ল্যান দেখুন', 'See plans'), 'pp99-plan-trial')
+    : kind === 'renew3' ? banner('warn', L(`বেসিক 3 দিন পর শেষ হবে (3 জানুয়ারি)। রিনিউ না করলে ${cr(PP_CANCEL)} বাতিল হবে।`, `Basic ends in 3 days (3 January). If you don't renew, ${cr(PP_CANCEL)} will be cancelled.`), L('৳99-এ রিনিউ', 'Renew for ৳99'), 'pp99-pay')
+    : kind === 'basicGrace' ? banner('bad', L(`বেসিকের মেয়াদ শেষ। 6 জানুয়ারির মধ্যে রিনিউ করুন, নইলে শপ রিড-অনলি হবে আর ${cr(PP_CANCEL)} বাতিল হবে।`, `Basic has ended. Renew by 6 January, or the shop becomes read-only and ${cr(PP_CANCEL)} are cancelled.`), L('৳99-এ রিনিউ', 'Renew for ৳99'), 'pp99-pay')
+    : banner('bad', L('ট্রায়াল শেষ। 3 দিনের মধ্যে একটা প্ল্যান নিন, নইলে শপ রিড-অনলি হবে আর স্টোরফ্রন্ট বন্ধ থাকবে।', 'Your trial has ended. Take a plan within 3 days, or the shop becomes read-only and the storefront goes offline.'), L('প্ল্যান নিন', 'Take a plan'), 'pp99-plan-trial');
+  const at = h.indexOf('</div>', h.indexOf('class="ttl"')); return ppWords(at > 0 ? h.slice(0, at + 6) + b + h.slice(at + 6) : b + h);
+};
+SCREENS['pp99-home-day25'] = { ...SCREENS.home, render: ppHome('d25') };
+SCREENS['pp99-home-day29'] = { ...SCREENS.home, render: ppHome('d29') };
+SCREENS['pp99-home-grace'] = { ...SCREENS.home, render: ppHome('grace') };
+SCREENS['pp99-home-renew'] = { ...SCREENS.home, bbal: true, pp99pill: 'hidden', render: ppHome('renew3') };
+SCREENS['pp99-home-basic-grace'] = { ...SCREENS.home, bbal: true, pp99pill: 'hidden', render: ppHome('basicGrace') };
+SCREENS['pp99-home-pill'] = { ...SCREENS.home, bbal: true, pp99pill: 'shown', render: function () { return ppWords(SCREENS.home.render.call(this)); } };
+/* The top-bar pill (bb-*), in credits: "ক্রেডিট দেখুন", and once tapped the number with the word. */
+const ppPill = (h, scr) => (!scr || !scr.pp99pill ? h : h.replace(/<button class="bb-pill([^"]*)"[^>]*>[\s\S]*?<\/button>/g, (m, cls) => scr.pp99pill === 'shown'
+  ? `<button class="bb-pill${cls} on pp99-on" aria-label="${crN(117.95)} ${crW()}"><span class="num">${crN(117.95)}</span><span class="pp99-tk">${crW()}</span></button>`
+  : `<button class="bb-pill${cls}" aria-label="${L('ক্রেডিট দেখুন', 'See credits')}"><span class="bb-tk pp99-tk">${ic('banknote', 14)}</span><span>${L('ক্রেডিট দেখুন', 'See credits')}</span></button>`));
+const _appbarPP = appbar; appbar = (scr) => ppPill(_appbarPP(scr), scr);
+const _headerPP = header; header = (scr) => ppPill(_headerPP(scr), scr);
+/* The renewal reminder in the bell (in-app; the same words go by push, SMS and email, as BIL-14's reminders do). */
+const PP_NT = () => [
+  { i: 'calendar', c: 'warn', t: L('বেসিক 3 দিন পর শেষ হবে', 'Basic ends in 3 days'), s: L(`3 জানুয়ারির মধ্যে ৳99-এ রিনিউ করুন। রিনিউ না করলে ${cr(PP_CANCEL)} বাতিল হবে।`, `Renew for ৳99 by 3 January. If you don't renew, ${cr(PP_CANCEL)} will be cancelled.`), tm: 't0905', go: 'pp99-pay', u: 1 },
+  { i: 'orders', c: 'info', t: L('নতুন অর্ডার 261231-0007', 'New order 261231-0007'), s: L('নুসরাত জাহান · ৳1,450 · স্টোরফ্রন্ট', 'Nusrat Jahan · 1,450 TK · storefront'), tm: 't1016', go: 'order', u: 1 },
+  { i: 'calendar', c: 'info', t: L('বেসিক 7 দিন পর শেষ হবে', 'Basic ends in 7 days'), s: L(`3 জানুয়ারির মধ্যে ৳99-এ রিনিউ করুন। রিনিউ না করলে ${cr(PP_CANCEL)} বাতিল হবে।`, `Renew for ৳99 by 3 January. If you don't renew, ${cr(PP_CANCEL)} will be cancelled.`), tm: 't5d', go: 'pp99-pay', u: 0, old: 1 },
+];
+SCREENS['pp99-bell'] = { ...SCREENS.home, base: 'pp99-home-renew', bbal: true, pp99pill: 'hidden', bell37: 2, render: ppHome('renew3'), sheet: () => { const N = PP_NT();
+  return `<div class="scrim top" onclick="go('pp99-home-renew')"><div class="npop" onclick="event.stopPropagation()">
+    <div class="nh"><h2>${t('ntTitle')}<span class="st info">${t('ntNew', { n: 2 })}</span></h2><button class="lnk">${t('ntMarkAll')}</button><button class="ib" aria-label="${t('ntSettings')}">${ic('settings')}</button></div>
+    <div class="nb"><div class="grp">${t('ntToday')}</div>${N.filter((n) => !n.old).map((n) => p37Nrow(n, n.u)).join('')}<div class="grp">${t('ntEarlier')}</div>${N.filter((n) => n.old).map((n) => p37Nrow(n, 0)).join('')}</div>
+    <div class="nf"><a href="#" class="lnk" onclick="return false">${t('ntSeeAll')}</a><span class="hint">${t('p37BellKept')}</span></div></div></div>`; } };
+document.head.insertAdjacentHTML('beforeend', `<style>
+.pp99-card{position:relative;border-color:var(--teal-200)}
+.pp99-new{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 8px}
+.pp99-credit{display:flex;gap:6px;align-items:flex-start;background:var(--success-soft);color:var(--success);border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:13px;font-weight:600}
+.pp99-credit svg.i{width:14px;height:14px;flex:none;margin-top:2px}
+.pp99-note{display:flex;gap:8px;align-items:flex-start;background:var(--n50);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px;color:var(--n700)}
+.pp99-note svg.i{flex:none;margin-top:2px}
+.pp99-big{font-size:36px;font-weight:600;letter-spacing:-.02em;margin:4px 0 2px;display:flex;align-items:baseline;gap:8px}
+.pp99-big small{font-size:16px;font-weight:600;color:var(--n700);letter-spacing:0}
+.pp99-tu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}
+.pp99-tuc{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);border-radius:10px;padding:8px 4px;background:var(--surface)}
+.pp99-tuc b{font-size:15px}
+.pp99-tuc small{font-size:12px;color:var(--n700)}
+.pp99-tuc.on{border-color:var(--primary);background:var(--primary-soft)}
+.pp99-tk{font-size:12px;font-weight:600}
+.bb-pill.pp99-on{gap:5px;padding-right:12px}
+.bb-pill.pp99-on .pp99-tk{color:var(--n700)}
+</style>`);
+/* ---------- end of ৳99 prepaid plan (sketch) ---------- */
+
 </script>
 </body>
 </html>
