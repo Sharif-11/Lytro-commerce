@@ -16,6 +16,7 @@ export * from './api/shops/shop-domain';
 export * from './api/shops/storefront-design';
 export * from './api/shops/sample-products';
 export * from './api/shops/meta-connect';
+export * from './api/shops/facebook-import';
 export * from './api/catalogue';
 export * from './api/delivery/delivery-zone';
 export * from './api/inventory/stock';

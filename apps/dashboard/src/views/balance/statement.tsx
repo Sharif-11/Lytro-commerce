@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { downloadLedger, useLedger } from '@/api/balance';
 import { ErrorBanner } from '@/components/error-banner';
@@ -13,13 +14,17 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { Taka } from '@/components/ui/taka';
 import { useDownload } from '@/hooks/use-download';
 import { dayLabel, formatDayMonthYear, formatTime, groupByDay } from '@/lib/dates';
+import { readLedgerReference } from '@/lib/ledger-reference';
 import { signedTaka } from '@/lib/money';
+import { useShell } from '@/shell/shell-context';
 import type { LedgerEntry } from '@/types/balance';
 import type { BillingPayment } from '@/types/billing';
 import {
   entryDetail,
   entryIcon,
   entryTitle,
+  foldAiImports,
+  isAiImport,
   paymentIdOf,
   STATEMENT_CHIPS,
 } from './statement-words';
@@ -34,8 +39,11 @@ function Entry({
   payment: BillingPayment | undefined;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('money');
+  const { slug } = useShell();
   const credit = Number(entry.amount) > 0;
-  return (
+  const ai = isAiImport(entry);
+  const run = ai ? readLedgerReference(entry.reference).runId : undefined;
+  const row = (
     <div className="flex min-h-14 items-center gap-3 px-4 py-3">
       <span
         className={[
@@ -43,7 +51,7 @@ function Entry({
           credit ? 'bg-success-soft text-success' : 'bg-neutral-100 text-neutral-700',
         ].join(' ')}
       >
-        <Icon name={entryIcon(entry)} />
+        <Icon name={ai ? 'sparkle' : entryIcon(entry)} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-medium">
@@ -62,6 +70,14 @@ function Entry({
         </span>
       </span>
     </div>
+  );
+  // FC-67: the import's line opens its summary.
+  return run ? (
+    <Link to="/$shop/products" params={{ shop: slug }} search={{ fbRun: run }} className="block">
+      {row}
+    </Link>
+  ) : (
+    row
   );
 }
 
@@ -85,7 +101,7 @@ export function Statement({
   const types = STATEMENT_CHIPS.find((each) => each.key === chip)?.types ?? [];
   const filters = { types, dateFrom: dates.from || undefined, dateTo: dates.to || undefined };
   const ledger = useLedger(filters);
-  const entries = (ledger.data?.pages ?? []).flatMap((page) => page.entries);
+  const entries = foldAiImports((ledger.data?.pages ?? []).flatMap((page) => page.entries));
   const paymentOf = (entry: LedgerEntry): BillingPayment | undefined => {
     const id = paymentIdOf(entry);
     return id ? payments.find((payment) => payment.id === id) : undefined;

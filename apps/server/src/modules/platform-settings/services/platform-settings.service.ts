@@ -169,12 +169,31 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
     'Who sees Facebook connect: off, listed (only the shops below) or all (FC-40).',
   [PlatformSettingKey.MetaConnectShops]:
     'The shop links that see Facebook connect while it is listed (FC-40).',
+  [PlatformSettingKey.AiImportEnabled]:
+    'Whether the AI reads Facebook posts on import; off, the free rules read them (FC-42).',
+  [PlatformSettingKey.AiImportProvider]: 'The AI that reads Facebook posts on import (FC-42).',
+  [PlatformSettingKey.AiImportModel]:
+    'The pinned model that reads Facebook posts on import (FC-42).',
+  [PlatformSettingKey.AiImportUsdPerMillionIn]:
+    "The AI's price per million input tokens, in US dollars, for Lytro's own cost report (FC-60).",
+  [PlatformSettingKey.AiImportUsdPerMillionOut]:
+    "The AI's price per million output tokens (thinking included), in US dollars (FC-60).",
+  [PlatformSettingKey.AiImportBdtPerUsd]: 'Taka per US dollar, for the AI cost report (FC-60).',
+  [PlatformSettingKey.AiImportPriceBdt]:
+    'What a seller pays for each Facebook post the AI reads, in taka (FC-61).',
+  [PlatformSettingKey.AiImportMonthlyCapUsd]:
+    "Lytro's monthly cap on AI import spend for every shop together, in US dollars; past it the rules read (FC-65).",
 };
 
 // A positive-int check, the only shape any key needs today; slice 7 extends this map, not a switch, as more
 // keys with different value shapes arrive (avoids an exhaustive switch with only one real case for now).
 const isPositiveInt = (value: unknown): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
+// FACEBOOK-CONNECT-PLAN FC-42: an on/off switch, and an amount of money (zero allowed, or above zero).
+const isBoolean = (value: unknown): boolean => typeof value === 'boolean';
+const isMoneyAmount = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1_000_000;
+const isPositiveMoney = (value: unknown): boolean => isMoneyAmount(value) && (value as number) > 0;
 const isAppVersion = (value: unknown): boolean => appVersionField.safeParse(value).success;
 // FC-40: Meta's IDs are digits; an empty one switches Facebook connect off.
 const isMetaIdOrCleared = (value: unknown): boolean =>
@@ -307,6 +326,14 @@ const VALIDATORS: Record<PlatformSettingKey, (value: unknown) => boolean> = {
   [PlatformSettingKey.MetaLoginConfigId]: isMetaIdOrCleared,
   [PlatformSettingKey.MetaConnectVisibility]: isMetaConnectVisibility,
   [PlatformSettingKey.MetaConnectShops]: isShopLinkList,
+  [PlatformSettingKey.AiImportEnabled]: isBoolean,
+  [PlatformSettingKey.AiImportProvider]: isAiProvider,
+  [PlatformSettingKey.AiImportModel]: isModelName,
+  [PlatformSettingKey.AiImportUsdPerMillionIn]: isMoneyAmount,
+  [PlatformSettingKey.AiImportUsdPerMillionOut]: isMoneyAmount,
+  [PlatformSettingKey.AiImportBdtPerUsd]: isPositiveMoney,
+  [PlatformSettingKey.AiImportPriceBdt]: isMoneyAmount,
+  [PlatformSettingKey.AiImportMonthlyCapUsd]: isMoneyAmount,
 };
 
 // D8-77: the help line's two hours, each checked against the other.

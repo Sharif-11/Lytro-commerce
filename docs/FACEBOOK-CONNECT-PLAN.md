@@ -175,6 +175,11 @@ These were checked on 2026-12-02. Every "confirm" item gets tested in Developmen
 | FC-77 | **Quality:**<br>• a **golden test set** of real posts (with the owner's consent, kept as test fixtures) reruns on **every prompt or model change**; a change ships only if it does no worse;<br>• Lytro **counts how often sellers edit each AI field** (name, price, sizes, designs, category), so the owner sees where the AI is weak. | Owner |
 | FC-78 | **The worked example** (§FC-29): জর্জেট থ্রি-পিস, 4 photos (লাল front/back, নীল front/back), "দাম ১৮৫০ টাকা", "সাইজ M L XL" → one product, **2 designs (লাল: ছবি ১, ২; নীল: ছবি ৩, ৪) × 3 sizes = 6 variants**, ৳1,850 from the quote "দাম ১৮৫০ টাকা", live by itself (`fc-product-ai`). | Owner |
 
+**Follow-up after PR 2 (the coordinator, 2026-12-03):** FC-77's **golden test set** (real posts, rerun on every prompt or model
+change) and its **count of seller edits per AI field** are not in PR 2. They need real posts from Development-mode
+testing with the owner's consent. They come as their own PR once those posts exist, and the console's "নির্দিষ্ট মডেল"
+note about the golden set stays a promise until then. FC-78's worked example is covered by PR 2's server tests.
+
 **Console**
 
 | ID | Decision | Who |

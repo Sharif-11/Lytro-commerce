@@ -87,6 +87,13 @@ const ICONS = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" />
     </>
   ),
+  // FACEBOOK-CONNECT-PLAN FC-37: the sketch's fcSpark, the AI's mark.
+  sparkle: (
+    <>
+      <path d="M12 4.5l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" />
+      <path d="M18.5 15l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+    </>
+  ),
   fbPage: (
     <>
       <path d="M5 21V4" />

@@ -27,6 +27,7 @@ const NAMES: Readonly<Record<UsageMetric, Bilingual<string>>> = {
   [UsageMetric.OrdersTotal]: { bn: 'অর্ডার', en: 'orders handled' },
   [UsageMetric.OrdersDaily]: { bn: 'আজকের অর্ডার', en: 'orders handled today' },
   [UsageMetric.SmsSpend]: { bn: 'SMS খরচ', en: 'SMS spend' },
+  [UsageMetric.AiImportSpend]: { bn: 'AI ইমপোর্টের ফ্রি টাকা', en: 'free AI import taka' },
 };
 
 // What stops for shoppers when a metric that serves them is used up (RTE-03).

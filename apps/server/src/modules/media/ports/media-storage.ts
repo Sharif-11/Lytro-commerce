@@ -32,6 +32,11 @@ export interface MediaStorage {
   /** STO-09: the uploaded file written to a local path, streamed, for a video; false when nothing was uploaded. */
   saveUpload(key: string, path: string): Promise<boolean>;
   removeUpload(key: string): Promise<void>;
+  /**
+   * FACEBOOK-CONNECT-PLAN FC-31: a file the server itself fetched (a Facebook post's photo or video), written where a
+   * browser's upload would land, so the same processing reads it.
+   */
+  putUpload(key: string, body: Buffer, contentType: string): Promise<void>;
   /** A processed object, under its shop's prefix, cached for as long as its content-hashed name stays the same. */
   putMedia(key: string, body: Buffer, contentType: string): Promise<void>;
   /** TEN-17: a processed object read back by the server itself (no shopper bandwidth), or null when it is gone. */

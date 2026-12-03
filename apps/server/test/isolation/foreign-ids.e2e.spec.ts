@@ -52,6 +52,8 @@ type Body = Readonly<Record<string, unknown>>;
  */
 const BODIES: Readonly<Record<string, Body | ((by: Caller) => Body)>> = {
   'PATCH /addons/mine/:id': { renews: false },
+  // FACEBOOK-CONNECT-PLAN FC-27: a draft's price and name.
+  'POST /facebook-import/posts/:postId/price': { price: 500, name: 'Walk kurti' },
   'PATCH /listener/devices/:id': { name: 'Counter phone' },
   'PATCH /offers/:id': { name: 'Eid sale' },
   'PATCH /orders/:id': { notes: 'Leave at the gate' },

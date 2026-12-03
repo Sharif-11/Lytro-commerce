@@ -28,6 +28,7 @@ import { ShellPage } from '@/shell/shell-page';
 import { CategoryFilterSheet, UNCATEGORIZED } from './category-filter-sheet';
 import { ProductLimitBanner } from './product-limit-banner';
 import { ProductShareSheet } from '@/components/product-share/product-share';
+import { FacebookImportCard } from './facebook-import';
 import { ProductRow } from './product-row';
 import { useCategoryName } from './product-words';
 
@@ -41,6 +42,8 @@ interface ProductsViewProps {
   categoryId: string | null;
   /** Add product was asked for at the limit (Part 13's `products-limit-now`). */
   limitAsked: boolean;
+  /** FC-67: an import whose summary opens, from the balance list. */
+  importRunId?: string | null;
 }
 
 /**
@@ -53,6 +56,7 @@ export function ProductsView({
   segment,
   categoryId,
   limitAsked,
+  importRunId = null,
 }: ProductsViewProps): React.JSX.Element {
   const { t } = useTranslation('shop');
   const { t: shell } = useTranslation('shell');
@@ -168,6 +172,8 @@ export function ProductsView({
         <BalanceNote id="product-balance" short={short} what={shell('bgWhatProduct')} />
       ) : null}
       {limitAsked && room.data?.full ? <ProductLimitBanner room={room.data} /> : null}
+      {/* FACEBOOK-CONNECT-PLAN FC-21, FC-26: an import's progress, pause or summary, above the list. */}
+      <FacebookImportCard openRunId={importRunId} />
       {list.isError ? <ErrorBanner error={list.error} /> : null}
       {newShop ? (
         <Card>

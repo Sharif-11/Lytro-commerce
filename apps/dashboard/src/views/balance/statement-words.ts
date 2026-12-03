@@ -72,6 +72,11 @@ export function entryTitle(
     }
     case LedgerEntryType.Adjustment:
       return reference.reason ? `${word} · ${reference.reason}` : word;
+    // FACEBOOK-CONNECT-PLAN FC-67, FC-81: an import's AI-read posts are one line, "AI ইমপোর্ট · ২০টা পোস্ট".
+    case LedgerEntryType.Ai:
+      return reference.kind === 'facebook_import'
+        ? t('aiImportPosts', { count: Number(entry.units ?? '1') })
+        : word;
     case LedgerEntryType.OrderUnlock:
       return reference.step === 'phone'
         ? `${word} · ${t('unlockPhone')}`
@@ -85,11 +90,44 @@ export function entryTitle(
 
 /** A row's second line: units at the rate when it was a metered charge ("2 × ৳0.55"), then the time. */
 export function entryDetail(entry: LedgerEntry, t: T, time: string): string {
+  // FC-67 (sketch `fc-balance`): "ফেসবুক পেজ থেকে · ২০ × ৳০.৫০ · 14:40".
+  if (isAiImport(entry) && entry.units !== null && entry.rateUsed !== null) {
+    return `${t('aiImportFrom', { units: formatRate(entry.units), rate: formatTakaExact(entry.rateUsed) })} · ${time}`;
+  }
   const units =
     entry.units !== null && entry.rateUsed !== null
       ? t('unitsAtRate', { units: formatRate(entry.units), rate: formatTakaExact(entry.rateUsed) })
       : null;
   return units ? `${units} · ${time}` : time;
+}
+
+/** FC-67: an AI-read Facebook post's charge. */
+export function isAiImport(entry: LedgerEntry): boolean {
+  return (
+    entry.type === LedgerEntryType.Ai &&
+    readLedgerReference(entry.reference).kind === 'facebook_import'
+  );
+}
+
+/**
+ * FACEBOOK-CONNECT-PLAN FC-67 (the sketch's `fc-balance`): the balance list shows one import's AI charges as one line --
+ * their sum, how many posts, the rate, and the balance after the newest. Rows are newest first; an import's rows that sit
+ * together fold into the first of them.
+ */
+export function foldAiImports(entries: readonly LedgerEntry[]): LedgerEntry[] {
+  const folded: LedgerEntry[] = [];
+  for (const entry of entries) {
+    const last = folded.at(-1);
+    const run = isAiImport(entry) ? readLedgerReference(entry.reference).runId : undefined;
+    if (last && run && isAiImport(last) && readLedgerReference(last.reference).runId === run) {
+      const amount = (Number(last.amount) + Number(entry.amount)).toFixed(2);
+      const units = String(Number(last.units ?? '1') + Number(entry.units ?? '1'));
+      folded[folded.length - 1] = { ...last, amount, units };
+      continue;
+    }
+    folded.push(entry);
+  }
+  return folded;
 }
 
 /** The payment a ledger row came from, by the id its reference carries. */

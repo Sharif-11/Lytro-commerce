@@ -27,6 +27,10 @@ export const planLimitsSchema = z.object({
   // from its creation date). A public key has no per-minute figure of its own: one visitor is held by RTE-06, and a
   // shop-wide count would refuse a busy shop's real shoppers (KNOWN-GAPS §82).
   requests_monthly: unlimitedInt(),
+  // FACEBOOK-CONNECT-PLAN FC-62, FC-63, FC-83 (the owner, 2026-12-02): the taka of AI import a plan gives free each
+  // billing month (paid plans ৳50), and the AI-read posts it gives in all (Trial 1); past them the rules read free.
+  ai_import_monthly_bdt: unlimitedInt(),
+  ai_import_posts_total: unlimitedInt(),
   // How many days an activity log entry is kept before the retention job purges it (AUD-06). A retention
   // period, not a usage cap -- PLN-19's "unlimited" concept does not apply here, so this stays non-nullable.
   activity_retention_days: z.number().int().positive().optional(),
@@ -55,6 +59,10 @@ export const LIMIT_WHEN_UNSET: Readonly<Record<UsageLimitKey, number | null>> = 
   essential_sms_monthly: null,
   // The Trial plan's figure (2.1), until the operator sets the plan's own.
   requests_monthly: 20_000,
+  // FC-62: every paid plan's ৳50 a month, until the operator sets a plan's own; FC-63: a trial's one post is the shop
+  // state's rule (ai-import-allowance.ts), so a plan without the key gives no post cap of its own.
+  ai_import_monthly_bdt: 50,
+  ai_import_posts_total: null,
 };
 
 /**

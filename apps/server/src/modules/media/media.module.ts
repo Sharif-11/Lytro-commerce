@@ -92,6 +92,8 @@ function mediaStorage(env: Env, outside: OutsideCalls): MediaStorage {
     MediaProcessor,
     MediaDeleter,
     MediaReconciler,
+    // FACEBOOK-CONNECT-PLAN FC-31: an import downloads a post's media within the same size limits.
+    MediaLimits,
     // For the day-60 deletion (LIF-19).
     MediaEraser,
     // For payment screenshots (D8-47), which live in the same store.

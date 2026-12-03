@@ -8,6 +8,9 @@ export interface LedgerReference {
   step?: string;
   fromTenantId?: string;
   toTenantId?: string;
+  /** FACEBOOK-CONNECT-PLAN FC-81: what an `ai` charge was for (`facebook_import`), and that import. */
+  kind?: string;
+  runId?: string;
 }
 
 function stringField(record: Record<string, unknown>, key: string): string | undefined {
@@ -27,5 +30,7 @@ export function readLedgerReference(reference: unknown): LedgerReference {
     step: stringField(record, 'step'),
     fromTenantId: stringField(record, 'fromTenantId'),
     toTenantId: stringField(record, 'toTenantId'),
+    kind: stringField(record, 'kind'),
+    runId: stringField(record, 'runId'),
   };
 }

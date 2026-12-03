@@ -46,6 +46,9 @@ function limitsFrom(drafts: Record<LimitKey, LimitDraft>): PlanLimits {
   return limits;
 }
 
+// FACEBOOK-CONNECT-PLAN FC-43: the AI import's limits, in their own block.
+const AI_LIMITS: readonly LimitKey[] = ['ai_import_monthly_bdt', 'ai_import_posts_total'];
+
 /** OPERATOR-CONSOLE-DESIGN §6: one panel to make a plan or save its next version. */
 export function PlanEditor({
   plan,
@@ -213,7 +216,7 @@ export function PlanEditor({
       <div className="h-px bg-line" />
       <h3 className="text-[15px] font-semibold">{t('plans.limits')}</h3>
       <div className="flex flex-col rounded-lg border border-line">
-        {LIMIT_KEYS.map((key) => {
+        {LIMIT_KEYS.filter((key) => !AI_LIMITS.includes(key)).map((key) => {
           const label = t(limitLabelKey(key));
           const draft = drafts[key];
           return (
@@ -251,6 +254,36 @@ export function PlanEditor({
             </div>
           );
         })}
+      </div>
+      {/* FACEBOOK-CONNECT-PLAN FC-43 (sketch `fcc-plan-ai`, `fcc-plan-ai-trial`): a paid plan's free AI taka each billing
+          month; the trial's posts read with AI in all. */}
+      <h3 className="text-[15px] font-semibold">{t('plans.aiImport')}</h3>
+      <div className="flex flex-col rounded-lg border border-line">
+        {(() => {
+          const key: LimitKey = plan?.trial ? 'ai_import_posts_total' : 'ai_import_monthly_bdt';
+          const label = t(limitLabelKey(key));
+          return (
+            <div className="flex min-h-12 items-center gap-3 px-3 py-2">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[14px] font-medium">{label}</span>
+                <span className="text-[13px] text-fg-muted">
+                  {t(plan?.trial ? 'plans.aiTrialHint' : 'plans.aiMonthlyHint')}
+                </span>
+              </span>
+              <input
+                aria-label={label}
+                name={`limit-${key}`}
+                inputMode="numeric"
+                placeholder={plan?.trial ? '1' : '50'}
+                value={drafts[key].value}
+                onChange={(event) => {
+                  setLimit(key, { value: event.target.value });
+                }}
+                className={`${INLINE_FIELD} mono w-[120px] text-right`}
+              />
+            </div>
+          );
+        })()}
       </div>
       <h3 className="text-[15px] font-semibold">{t('plans.features')}</h3>
       <TagLine>
