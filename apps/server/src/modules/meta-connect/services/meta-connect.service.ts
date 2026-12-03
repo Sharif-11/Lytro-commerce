@@ -413,6 +413,19 @@ export class MetaConnectService {
     }
   }
 
+  /**
+   * FACEBOOK-CONNECT-PLAN FC-20, FC-9: the page an import reads and the business key that reads it -- only for a live
+   * connection that holds page reading. Null otherwise: the import is off until the seller connects or allows it.
+   */
+  async pageAccess(tenantId: string): Promise<{ pageId: string; token: string } | null> {
+    const row = await this.store.run((tx) => this.store.find(tx, tenantId));
+    if (!row || row.status !== 'active' || !row.pageId || !row.scopes.includes(POST_READING)) {
+      return null;
+    }
+    const token = this.tokenOf(row);
+    return token ? { pageId: row.pageId, token } : null;
+  }
+
   private tokenOf(row: SelectMetaConnection): string | null {
     return row.tokenSealed
       ? this.box.open(row.tokenSealed, SecretPurpose.MetaBusinessToken, row.tenantId)

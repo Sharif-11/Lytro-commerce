@@ -17,6 +17,8 @@ const METRIC_LIMITS: Readonly<
   [UsageMetric.OrdersMonthly]: { key: 'orders_handled_monthly', unit: 1 },
   [UsageMetric.OrdersTotal]: { key: 'orders_total', unit: 1 },
   [UsageMetric.OrdersDaily]: { key: 'orders_handled_daily', unit: 1 },
+  // FACEBOOK-CONNECT-PLAN FC-62, FC-83: the plan's free AI import taka each billing month.
+  [UsageMetric.AiImportSpend]: { key: 'ai_import_monthly_bdt', unit: 1 },
 };
 
 /** LIM-02: the limit a metric is judged against, and how many of the metric's units one of the limit's is. */

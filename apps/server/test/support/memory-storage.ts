@@ -45,6 +45,12 @@ export class MemoryStorage implements MediaStorage {
     return 200;
   }
 
+  putUpload(key: string, body: Buffer): Promise<void> {
+    if (this.down) return Promise.reject(new StorageUnavailable());
+    this.uploads.set(key, body);
+    return Promise.resolve();
+  }
+
   readUpload(key: string): Promise<Buffer | null> {
     if (this.down) return Promise.reject(new StorageUnavailable());
     return Promise.resolve(this.uploads.get(key) ?? null);

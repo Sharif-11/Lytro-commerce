@@ -376,6 +376,10 @@ export enum AuditAction {
   MetaConnected = 'meta_connected',
   MetaDisconnected = 'meta_disconnected',
   MetaConnectionEnded = 'meta_connection_ended',
+  // FACEBOOK-CONNECT-PLAN FC-20, FC-28: an import from the shop's Facebook page started, and one undone (its products
+  // deleted). Never with the page's key.
+  FacebookImportStarted = 'facebook_import_started',
+  FacebookImportUndone = 'facebook_import_undone',
   // Phase 3 Slice 11.2: the shop's brand identity saved, and switched on or off (BRN-02).
   BrandSaved = 'brand_saved',
   BrandSwitchedOn = 'brand_switched_on',
@@ -642,6 +646,10 @@ export enum QueueName {
   MetaConnectCheckTick = 'meta_connect_check_tick',
   // FC-5: every 5 minutes, a connection's setup steps that failed are tried again, for its first hour.
   MetaConnectRetryTick = 'meta_connect_retry_tick',
+  // FACEBOOK-CONNECT-PLAN FC-21: one Facebook post read (the free pre-filter, the AI, the checks) and made a product or
+  // a draft, a few at a time per shop; and an imported product's video attached once its 720p copy is ready (FC-31).
+  FacebookImportPost = 'facebook_import_post',
+  FacebookImportVideo = 'facebook_import_video',
   // TEN-11 (Slice 13): every 10 minutes, each waiting domain's records looked for, and each active one's once a day.
   DomainCheckTick = 'domain_check_tick',
   // API-11, KNOWN-GAPS §106: once a day, every idempotency key past its 24 hours goes, with the reply stored for it.
@@ -960,6 +968,8 @@ export enum UsageMetric {
   OrdersDaily = 'orders_daily',
   // SMS-13 (Slice 7.2): the month's SMS event spend, in taka, against the cap the owner set; warned at 80% only.
   SmsSpend = 'sms_spend',
+  // FACEBOOK-CONNECT-PLAN FC-62, FC-83: the billing month's AI import spend, in taka, against the plan's free amount.
+  AiImportSpend = 'ai_import_spend',
 }
 
 // LIF-26: every platform-wide editable value that isn't a per-use rate (those are RateKey above). Add a key
@@ -1083,6 +1093,17 @@ export enum PlatformSettingKey {
   MetaLoginConfigId = 'meta_login_config_id',
   MetaConnectVisibility = 'meta_connect_visibility',
   MetaConnectShops = 'meta_connect_shops',
+  // FACEBOOK-CONNECT-PLAN FC-42 (the owner, 2026-12-02): the AI that reads Facebook posts -- on or off, its provider and
+  // pinned model, Gemini's $ per million input and output tokens, taka per $, the fixed price a seller pays per AI-read
+  // post (FC-61), and Lytro's own monthly $ cap for every shop together (FC-65).
+  AiImportEnabled = 'ai_import_enabled',
+  AiImportProvider = 'ai_import_provider',
+  AiImportModel = 'ai_import_model',
+  AiImportUsdPerMillionIn = 'ai_import_usd_per_million_in',
+  AiImportUsdPerMillionOut = 'ai_import_usd_per_million_out',
+  AiImportBdtPerUsd = 'ai_import_bdt_per_usd',
+  AiImportPriceBdt = 'ai_import_price_bdt',
+  AiImportMonthlyCapUsd = 'ai_import_monthly_cap_usd',
 }
 
 // PYG-30: pay-as-you-go fair use, off or on.

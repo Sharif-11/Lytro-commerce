@@ -119,6 +119,23 @@ export class S3MediaStorage implements MediaStorage {
     }
   }
 
+  async putUpload(key: string, body: Buffer, contentType: string): Promise<void> {
+    try {
+      await this.stored(this.settings.uploadsBucket, () =>
+        this.processor.send(
+          new PutObjectCommand({
+            Bucket: this.settings.uploadsBucket,
+            Key: key,
+            Body: body,
+            ContentType: contentType,
+          }),
+        ),
+      );
+    } catch (error) {
+      throw this.unavailable(error);
+    }
+  }
+
   async removeUpload(key: string): Promise<void> {
     try {
       await this.stored(this.settings.uploadsBucket, () =>
