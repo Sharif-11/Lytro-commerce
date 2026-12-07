@@ -619,9 +619,8 @@ Both paths work for every app, so the design doesn't depend on the answer.
    - a read costs **only when it finds something** (PLN-20, ORD-34), with the web's same pack and balance lines (BalanceNote / use-balance-gate);
    - no money words reach shoppers.
    - With the ৳99 Basic plan the unit becomes **credits** (1 ৳ = 100 credits), so these lines switch to the credit wording when that plan ships.
-7. **A shared screenshot is attached to the order** as the customer's chosen item, a reference photo; it is NOT read (SH-14).
-   - **Needs server work:** orders can't hold an attachment today. There's no media column or table on orders or order lines; only plan payments keep a screenshot.
-   - **For the owner's decision:** attach (new server work: an order media link, its storage count and its purge), or drop the attachment and keep only the "copy the text" line.
+7. **A shared screenshot is NOT read and NOT attached** (the owner chose option (b), 2026-12-07). New order shows exactly one line, "মেসেজের লেখাটা কপি করে 'মেসেজ পেস্ট করুন' চাপুন।", plus the highlighted paste button (SH-14).
+   - **Later options, not planned:** attaching the screenshot to the order. That is server work, because orders can't hold an attachment today: there's no media column or table on orders or order lines.
 8. **No image reading.** Reading an order from a screenshot (Gemini vision) is a future option only. Bonik markets "screenshot to order in 3 seconds"; not planned here.
 9. **Gallery photos → a new product** follows the existing rules (SH-15, SH-16):
    - each photo is a design ("ডিজাইন ১…");
@@ -642,7 +641,7 @@ Both paths work for every app, so the design doesn't depend on the answer.
 | Nothing found | SH-06 | The web's words "মেসেজে বসানোর মতো কিছু পাওয়া যায়নি। কোনো টাকা কাটা হয়নি।" The message stays; fill by hand |
 | No reads left, no balance | SH-07 | The web's no-balance words with টপ-আপ / 200টি পড়া. Fields stay empty and the message is kept |
 | Offline | SH-08 | The message is kept; "আবার পড়ুন" when online. Nothing charged |
-| A screenshot to New order | SH-14 | Attached, not read (needs server work, rule 7), plus the copy-the-text line and the paste button |
+| A screenshot to New order | SH-14 | Not read, not attached (option b): only "মেসেজের লেখাটা কপি করে 'মেসেজ পেস্ট করুন' চাপুন।" and the paste button |
 | Photos to New product | SH-15 | The source line, photos as designs, price first, then save |
 | Over 50 photos, or a video | SH-16 | The first 50 (PRODUCT_IMAGES_MAX) are kept, with a snackbar saying so. A video goes to the video slot |
 | Staff without permission | SH-17 | "প্রোডাক্ট যোগ করার অনুমতি নেই … মালিককে বলুন।" Nothing is kept. The same pattern applies to New order without `orders:manage` |
@@ -657,11 +656,11 @@ Both paths work for every app, so the design doesn't depend on the answer.
   - an Expo config plugin for the filters and shortcuts. This is native, so it ships in an app release, not an update.
 - **Server:** the existing `POST /orders/read-address` (text only), the existing customer lookup by phone, and the fraud-check card.
 - **Products:** the media upload already used by D-06/D-07.
-- **Only if the owner approves the attachment (rule 7):** an order media link with its storage count and purge, plus SEC-02 entries.
+- **Nothing for screenshots:** option (b) was chosen, so there is no attachment and no image reading in this build.
 
 **Open questions for the owner:**
 1. **Phone screenshots of the long-press menus** on their sellers' phones: Messenger, Messenger Lite, Facebook Lite, WhatsApp, WhatsApp Business. This confirms which apps show Share for text. Both paths are designed either way.
-2. **The screenshot attachment (rule 7):** build the server part, or keep only the copy-the-text line?
+2. ~~The screenshot attachment~~: **decided 2026-12-07, option (b):** no attachment and no image reading now; both are later options.
 
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
@@ -709,6 +708,6 @@ Both paths work for every app, so the design doesn't depend on the answer.
 2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
 3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
 
-**Share to Lytro (§7e, SH-01…SH-18, 2026-12-07)** awaits the owner's look: two open questions (long-press menus; the screenshot attachment, which needs server work).
+**Share to Lytro (§7e, SH-01…SH-18, 2026-12-07)** was **APPROVED by the owner 2026-12-07** with option (b) for screenshots. One question remains open: the long-press menus.
 
 **Every wave is now drawn** in this style: O, C (Wave 1), D (Wave 2), E (Wave 3) and F (Wave 4). Next is the build, SA.3 onwards.

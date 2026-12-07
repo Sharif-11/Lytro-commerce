@@ -2860,13 +2860,10 @@ function SH13() {
    <div style="padding:0 20px 10px;font-size:12.5px" class="muted">ঠিকানা কয়েকটা মেসেজে থাকলে একে একে পেস্ট করুন; সব একসাথে পড়া হবে।</div>
    <div style="padding:4px 16px 0">${amberBtn('বুঝেছি')}</div>`);
 }
-// SH-14 a chat screenshot shared to "নতুন অর্ডার": attached to the order as the customer's chosen item, not read
+// SH-14 a chat screenshot shared to "নতুন অর্ডার": not read, not attached (owner chose option b): one line + the paste button
 function SH14() {
-  return noSheet(1, `<div style="margin:12px 16px 0;border-radius:16px;background:var(--surface-low);padding:10px;display:flex;gap:12px;align-items:center">
-   <div style="width:64px;height:96px;border-radius:10px;background:#ece5dd;box-shadow:0 0 0 1px #d6d0c8 inset;display:flex;flex-direction:column;gap:4px;padding:6px;flex:none"><i style="display:block;height:10px;border-radius:4px;background:#fff;width:80%"></i><i style="display:block;height:10px;border-radius:4px;background:#dcf8c6;width:70%;margin-left:auto"></i>${img('fashion-5.jpg', 40, 40, 6)}</div>
-   <div style="flex:1"><div style="font-size:14px;font-weight:700">কাস্টমারের পাঠানো ছবি</div><div style="font-size:12.5px;line-height:1.45;color:var(--on-surface-var)">অর্ডারের সাথে থাকবে, যেন বোঝা যায় কোনটা চেয়েছেন।</div></div><span class="ibtn">${ic('close', 's')}</span></div>
-  ${shBanner('#eef1f0', '#24302e', 'info', 'ছবি থেকে এখনো পড়া যায় না। মেসেজের লেখাটা কপি করে "মেসেজ পেস্ট করুন" চাপুন।')}
-  ${shPaste()}${shEmpty}`, shFoot);
+  return noSheet(1, `${shBanner('#eef1f0', '#24302e', 'info', "মেসেজের লেখাটা কপি করে 'মেসেজ পেস্ট করুন' চাপুন।")}
+  ${shPaste(true)}${shEmpty}`, shFoot);
 }
 // SH-15 photos shared to "নতুন প্রোডাক্ট": each photo a design, price first
 function SH15() {
@@ -3161,7 +3158,7 @@ const SCREENS = [
   ['SH-11', 'h', 'paste-append', SH11, 'SH · ঠিকানা দুই মেসেজে: দ্বিতীয়টা যোগ হয়, সব আবার পড়া'],
   ['SH-12', 'h', 'shortcut-from-message', SH12, 'SH · আইকনে লং-প্রেস: "মেসেজ থেকে নতুন অর্ডার" সবার উপরে'],
   ['SH-13', 'h', 'share-first-tip', SH13, 'SH · প্রথমবারের টিপ: Messenger কপি-পেস্ট, WhatsApp/SMS শেয়ার'],
-  ['SH-14', 'h', 'share-screenshot-order', SH14, 'SH · চ্যাটের স্ক্রিনশট: অর্ডারে ছবি হিসেবে থাকে, পড়া হয় না (সার্ভারের কাজ বাকি)'],
+  ['SH-14', 'h', 'share-screenshot-order', SH14, 'SH · চ্যাটের স্ক্রিনশট: শুধু কপি-পেস্টের লাইন আর পেস্ট বাটন'],
   ['SH-15', 'h', 'share-photos-product', SH15, 'SH · ছবি থেকে নতুন প্রোডাক্ট: প্রতিটি ছবি ডিজাইন, আগে দাম'],
   ['SH-16', 'h', 'share-photos-limit-video', SH16, 'SH · ৫০টির বেশি ছবি ও একটি ভিডিও: প্রথম ৫০টি, ভিডিও ভিডিওর ঘরে'],
   ['SH-17', 'h', 'share-no-permission', SH17, 'SH · স্টাফের অনুমতি নেই: স্পষ্ট না'],
