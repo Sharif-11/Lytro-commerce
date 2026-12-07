@@ -4,11 +4,12 @@ import {
   PlanPaymentKind,
   TenantState,
 } from '@lytronix/validators';
-import { daysUntil, formatTaka, formatTakaExact } from '@lytronix/ui';
+import { daysUntil, formatTaka } from '@lytronix/ui';
 import type { IconName } from '@/components/icon';
 import { allows, type Viewer } from '@/shell/hubs';
 import type { HomeView } from '@/types/home';
 import type { MeTenant } from '@/types/me';
+import { credits } from '@/lib/money';
 
 // TRL-08, BIL-14: a trial or a plan ending this soon joins the queue.
 const ENDING_SOON_DAYS = 7;
@@ -44,6 +45,8 @@ interface JobContext {
   viewer: Viewer;
   tenant: MeTenant;
   now?: number;
+  /** PREPAID-PLAN CR-3: the language credits are written in. */
+  language?: string;
 }
 
 /**
@@ -52,7 +55,7 @@ interface JobContext {
  * being checked, a low balance, the trial or the plan ending within a week, staff without a password. Each row shows
  * only when there is something to do and the person may see it (GET /home's parts are null otherwise; STF-11).
  */
-export function jobsOf(home: HomeView, { t, viewer, tenant, now }: JobContext): Job[] {
+export function jobsOf(home: HomeView, { t, viewer, tenant, now, language }: JobContext): Job[] {
   const jobs: Job[] = [];
   const short = home.stock?.short ?? 0;
   if (short > 0) {
@@ -178,7 +181,7 @@ export function jobsOf(home: HomeView, { t, viewer, tenant, now }: JobContext): 
     });
   }
   if (home.balance?.low) {
-    const amount = formatTakaExact(home.balance.amount);
+    const amount = credits(home.balance.amount, language ?? 'bn');
     jobs.push({
       key: 'balance',
       tone: 'red',

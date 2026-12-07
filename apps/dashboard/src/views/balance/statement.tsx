@@ -15,7 +15,7 @@ import { Taka } from '@/components/ui/taka';
 import { useDownload } from '@/hooks/use-download';
 import { dayLabel, formatDayMonthYear, formatTime, groupByDay } from '@/lib/dates';
 import { readLedgerReference } from '@/lib/ledger-reference';
-import { signedTaka } from '@/lib/money';
+import { credits } from '@/lib/money';
 import { useShell } from '@/shell/shell-context';
 import type { LedgerEntry } from '@/types/balance';
 import type { BillingPayment } from '@/types/billing';
@@ -66,7 +66,7 @@ function Entry({
           <Taka amount={entry.amount} plus />
         </span>
         <span className="num text-[13px] text-fg-subtle sm:min-w-[60px]">
-          {t('after', { amount: signedTaka(entry.balanceAfter) })}
+          {t('after', { amount: credits(entry.balanceAfter, i18n.language) })}
         </span>
       </span>
     </div>
