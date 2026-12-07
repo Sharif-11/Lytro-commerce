@@ -78,6 +78,8 @@ interface ShopState {
   metaEvents?: { body: unknown; userAgent: string | null; page: string | null }[];
   /** VISIT-COUNTER-PLAN VC-1: each page view the storefront told, as it told it. */
   visits?: Record<string, unknown>[];
+  /** MORE-ORDERS-PLAN MO-4: each order form draft the storefront told, as it told it. */
+  drafts?: Record<string, unknown>[];
 }
 
 /** VISIT-COUNTER-PLAN §4: the one link marker this server takes as the shop's own. */
@@ -904,6 +906,13 @@ async function publicApi(
     send(response, 200, { counted: !self, self });
     return;
   }
+  // MORE-ORDERS-PLAN MO-4: an order form as the shopper left it, kept as told.
+  if (path === '/v1/shop/order-drafts' && request.method === 'POST') {
+    const body = (await readBody(request)) as Record<string, unknown>;
+    state.drafts = [...(state.drafts ?? []), body];
+    send(response, 200, { ok: true });
+    return;
+  }
   if (path === '/v1/shop/opened' && request.method === 'POST') {
     if (fixture.info.countsOpens === true) state.opens = (state.opens ?? 0) + 1;
     send(response, 200, { ok: true });
@@ -1053,6 +1062,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       previewCalls: state?.previewCalls ?? [],
       metaEvents: state?.metaEvents ?? [],
       visits: state?.visits ?? [],
+      drafts: state?.drafts ?? [],
     });
     return;
   }
