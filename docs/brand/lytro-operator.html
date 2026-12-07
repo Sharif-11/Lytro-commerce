@@ -5009,6 +5009,99 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fcc-limin{width:90px;text-align:right}
 </style>`);
 /* ---------- end of Facebook import with AI: the console (sketch) ---------- */
+/* ---------- Trust first (the owner, 2026-12-07; docs/TRUST-FIRST-PAYMENTS.md) ----------
+   A plan, renewal, upgrade or add-on paid by a method on the listener or manual way turns on when the seller types the
+   TrxID. The queue still holds it: approving only marks it verified and issues the invoice; rejecting undoes it at once
+   and names what stops. Top-ups and methods on automatic are not trusted. Phones show their digits together. */
+const TF_G = 'Trust first (sketch 2026-12-07)';
+const TF_PAYMENTS = () => [
+  { ...PAYMENTS[0], trustedAt: '2026-10-21T11:40:00+06:00' },
+  PAYMENTS[1],
+  PAYMENTS[2],
+  { ...PAYMENTS[3], trustedAt: '2026-10-21T12:31:00+06:00' },
+  { ...PAYMENTS[4], trustedAt: '2026-10-21T09:30:00+06:00' },
+  { id: 'pay-9111', tenantId: 'ten-0051', kind: 'addon', planId: null, termId: null, amount: 99, credit: 99, status: 'pending', sender: '01722667788', trx: 'NGD8M2C5V1', quotedAt: '2026-10-21T10:02:00+06:00', createdAt: '2026-10-21T10:05:00+06:00', wallet: 'Nagad', trustedAt: '2026-10-21T10:05:00+06:00' },
+  PAYMENTS[5],
+];
+const tfKind = (p) => (p.kind === 'addon' ? oL('Add-on', 'অ্যাড-অন') : kindLabel(p.kind));
+const tfStatus = (p) => (p.trustedAt
+  ? st(p.status === 'needs_review' ? 'warn' : 'ok', p.status === 'needs_review' ? oL('On · needs review', 'চালু · রিভিউ লাগবে') : oL('On · not checked', 'চালু · যাচাই বাকি'))
+  : payStatus(p));
+function tfRows(list) {
+  const cols = [
+    { k: 'shop', label: t('c_shop'), w: 'minmax(170px,1.5fr)', cls: 'main' },
+    { k: 'kind', label: t('c_kind'), w: 'minmax(120px,1fr)' },
+    { k: 'amount', label: t('c_amount'), w: '110px', cls: 'r' },
+    { k: 'sender', label: `${t('c_sender')} · ${t('c_trx')}`, w: '150px' },
+    { k: 'age', label: t('c_age'), w: '80px' },
+    { k: 'status', label: t('c_status'), w: '150px' },
+    { k: 'acts', label: '', w: '170px', cls: 'acts' },
+  ];
+  const rows = list.map((p) => {
+    const ten = tenantOf(p.tenantId); const plan = p.planId ? planOf(p.planId) : null; const term = p.termId ? termOf(p.termId) : null;
+    const what = p.kind === 'addon' ? oL('500 more products ×1', 'আরও 500 প্রোডাক্ট ×1') : plan ? `${plan.name} · ${termLabel(term)}` : t('q_credit', { a: money(p.credit) });
+    const rej = { purchase: 'tf-reject-purchase', renewal: 'tf-reject-renewal', upgrade: 'tf-reject-upgrade', addon: 'tf-reject-addon' }[p.kind] || 'queue-reject';
+    return { on: `go('${p.trustedAt ? 'tf-approve' : 'queue-payment'}')`, cells: {
+      shop: `<div>${ten.name}</div><div style="font-size:12px;color:var(--subtle);font-weight:400">${ten.slug}.lytro.app</div>`,
+      kind: `<div>${tfKind(p)}</div><div style="font-size:12px;color:var(--subtle)">${what}</div>`,
+      amount: `<span class="money">${money(p.credit)}</span>${p.credit !== p.amount ? `<div style="font-size:12px;color:var(--warning)">${t('c_quoted').toLowerCase()} ${money(p.amount)}</div>` : ''}`,
+      sender: `<span class="mono">${p.sender.replace(/\s/g, '')}</span><div class="mono" style="font-size:12px;color:var(--subtle)">${p.trx}${p.wallet ? ` · ${p.wallet}` : ''}</div>`,
+      age: `<span class="num">${ago(p.createdAt)}</span>`,
+      status: tfStatus(p),
+      acts: `${btn(t('approve'), 'primary sm', `event.stopPropagation();go('${p.trustedAt ? 'tf-approve' : 'queue-approve'}')`)}${btn(t('reject'), 'ghost sm', `event.stopPropagation();go('${p.trustedAt ? rej : 'queue-reject'}')`)}`,
+    } };
+  });
+  return table(cols, rows, emptyBox(t('q_empty'), t('q_empty_hint'), 'queue'));
+}
+function tfStats(list) {
+  const review = list.filter((p) => p.status === 'needs_review');
+  const on = list.filter((p) => p.trustedAt);
+  const taka = list.reduce((a, p) => a + Number(p.credit), 0);
+  const oldest = list.reduce((a, p) => (new Date(p.createdAt) < new Date(a.createdAt) ? p : a));
+  return `<div class="stats">
+    <div class="stat ${review.length ? 'flag' : ''}"><span class="k">${t('st_review')}</span><span class="v ${review.length ? 'warn' : ''}">${review.length}</span><span class="d">${t('q_review_why', { q: money(review[0].amount), s: money(review[0].credit) })}</span></div>
+    <div class="stat"><span class="k">${oL('Turned on, not checked', 'চালু করা আছে')}</span><span class="v">${on.length}</span><span class="d">${oL('On for the seller already; no time limit', 'বিক্রেতার জন্য চালু; সময়সীমা নেই')}</span></div>
+    <div class="stat"><span class="k">${t('st_taka')}</span><span class="v">${money(taka)}</span><span class="d">${t('n_payments', { n: list.length })}</span></div>
+    <div class="stat"><span class="k">${t('st_oldest')}</span><span class="v">${ago(oldest.createdAt)}</span><span class="d">${tenantOf(oldest.tenantId).name}</span></div>
+  </div>`;
+}
+function tfQueue() {
+  const list = [...TF_PAYMENTS()].sort((a, b) => (a.status === 'needs_review' ? -1 : 1) - (b.status === 'needs_review' ? -1 : 1));
+  const count = (k) => list.filter((p) => p.kind === k).length;
+  return `
+  <div class="ttl"><div><h1>${t('queue')}</h1><div class="sub">${oL('Wallet payments waiting to be matched. A plan, renewal, upgrade or add-on on the listener or manual way is already on for the seller: approving confirms it, rejecting undoes it at once. Top-ups are credited only when you approve.', 'মেলানোর অপেক্ষায় থাকা ওয়ালেট পেমেন্ট। লিসেনার বা ম্যানুয়াল যাচাইয়ের প্ল্যান, রিনিউ, আপগ্রেড বা অ্যাড-অন বিক্রেতার জন্য আগেই চালু: অ্যাপ্রুভ করলে কনফার্ম হয়, রিজেক্ট করলে সাথে সাথে আগের মতো হয়। টপ-আপ জমা হয় শুধু অ্যাপ্রুভ করলে।')}</div></div></div>
+  ${tfStats(list)}
+  <div class="chips"><span class="chip on">${t('all')} <span class="c">${list.length}</span></span><span class="chip">${oL('Turned on', 'চালু করা আছে')} <span class="c">${list.filter((p) => p.trustedAt).length}</span></span>${['purchase', 'renewal', 'upgrade', 'top_up'].map((k) => `<span class="chip">${t(k)} <span class="c">${count(k)}</span></span>`).join('')}<span class="chip">${oL('Add-on', 'অ্যাড-অন')} <span class="c">${count('addon')}</span></span><span class="chip" style="margin-left:auto">${I.flag}${t('review_only')}</span></div>
+  ${tfRows(list)}`;
+}
+const tfBase = { base: 'tf-queue', nav: 'queue', group: TF_G, url: 'admin.lytro.app/queue', bandTitle: 'queue', render: tfQueue };
+def('tf-queue', { ...tfBase, base: undefined, label: 'Payment queue · turned on, not checked yet' });
+/* Approving a trusted payment: nothing turns on again; the payment is verified and its invoice issued. */
+const TFP = () => TF_PAYMENTS().find((p) => p.id === 'pay-9108');
+def('tf-approve', { ...tfBase, label: '· approve a trusted payment (sheet)', url: 'admin.lytro.app/queue/pay-9108', sheet: () => { const p = TFP(); const ten = tenantOf(p.tenantId);
+  return sheet(t('ap_title'), `${ten.name} · ${money(p.credit)}`, `
+    ${consequence(oL(`<b>${ten.name}</b> is already on <b>Growth</b> for 6 months, since 21 Oct at 9:30 am, when the seller typed the TrxID. Approving marks the payment verified and issues the invoice; nothing else changes.`, `<b>${ten.name}</b> 21 অক্টোবর সকাল 9:30 থেকে, বিক্রেতা TrxID দেওয়ার পর থেকেই, 6 মাসের জন্য <b>Growth</b>-এ আছে। অ্যাপ্রুভ করলে পেমেন্ট ভেরিফাইড হবে আর ইনভয়েস তৈরি হবে; আর কিছু বদলাবে না।`), 'ok')}
+    <div class="kv"><span class="k">${t('c_trx')}</span><span class="v mono">${p.trx}</span><span class="k">${t('c_sender')}</span><span class="v mono">${p.sender.replace(/\s/g, '')} · ${p.wallet}</span></div>`,
+    `${btn(t('cancel'), 'ghost', "go('tf-queue')")}${btn(t('ap_btn', { a: money(p.credit) }), 'primary', "go('tf-queue')")}`, { row: true, close: 'tf-queue' }); } });
+/* Rejecting a trusted payment says exactly what stops, above the note the seller reads (the built panel's note field). */
+const tfReject = (id, html) => () => { const p = TF_PAYMENTS().find((x) => x.id === id); const ten = tenantOf(p.tenantId);
+  return sheet(t('rj_title'), `${ten.name} · ${money(p.credit)} · ${p.trx}`, `${consequence(html(ten), 'danger')}${field(t('rj_note'), textarea('', t('rj_ph')), t('reason_help'))}`, `${btn(t('cancel'), 'ghost', "go('tf-queue')")}${btn(t('rj_btn'), 'danger', "go('tf-queue')")}`, { row: true, close: 'tf-queue' }); };
+def('tf-reject-purchase', { ...tfBase, label: '· reject: a trial shop\u2019s first plan (sheet)', url: 'admin.lytro.app/queue/pay-9108', sheet: tfReject('pay-9108', (ten) => oL(`The plan this payment turned on stops now. <b>${ten.name}</b> goes back to its <b>trial, until 9 Nov</b>. No invoice was issued, so nothing is taken back.`, `এই পেমেন্টে চালু হওয়া প্ল্যান এখনই বন্ধ হবে। <b>${ten.name}</b> ফিরে যাবে <b>ট্রায়ালে, 9 নভেম্বর পর্যন্ত</b>। কোনো ইনভয়েস হয়নি, তাই কিছু ফেরত নিতে হবে না।`)) });
+def('tf-reject-renewal', { ...tfBase, label: '· reject: a renewal (sheet)', url: 'admin.lytro.app/queue/pay-9101', sheet: tfReject('pay-9101', (ten) => oL(`The month this renewal added is taken back. The period ends again on <b>19 Oct</b>, which has passed, so <b>${ten.name}</b> is back in <b>grace</b> at once.`, `এই রিনিউয়ে যোগ হওয়া মাস ফেরত যাবে। মেয়াদ আবার <b>19 অক্টোবর</b> শেষ, যা পার হয়ে গেছে, তাই <b>${ten.name}</b> সাথে সাথে আবার <b>গ্রেস পিরিয়ডে</b> যাবে।`)) });
+def('tf-reject-upgrade', { ...tfBase, label: '· reject: an upgrade (sheet)', url: 'admin.lytro.app/queue/pay-9107', sheet: tfReject('pay-9107', (ten) => oL(`<b>${ten.name}</b> goes back from <b>Pro</b> to <b>Growth</b>, with its period to <b>1 Dec</b>. Nothing is deleted; the shop\u2019s limits are Growth\u2019s again.`, `<b>${ten.name}</b> <b>Pro</b> থেকে আবার <b>Growth</b>-এ ফিরবে, মেয়াদ <b>1 ডিসেম্বর</b> পর্যন্ত। কিছু ডিলিট হবে না; শপের লিমিট আবার Growth-এর মতো হবে।`)) });
+def('tf-reject-addon', { ...tfBase, label: '· reject: an add-on (sheet)', url: 'admin.lytro.app/queue/pay-9111', sheet: tfReject('pay-9111', (ten) => oL(`The add-on <b>500 more products</b> turns off now for <b>${ten.name}</b>. Nothing is deleted; the product limit is the plan\u2019s own again.`, `<b>${ten.name}</b>-এর <b>আরও 500 প্রোডাক্ট</b> অ্যাড-অন এখনই বন্ধ হবে। কিছু ডিলিট হবে না; প্রোডাক্টের লিমিট আবার প্ল্যানের নিজের মতো হবে।`)) });
+/* The switch, first in Settings' first group. */
+const tfSettings = () => {
+  const h = settingsPage();
+  const at = '<div class="card flush" style="margin-top:8px"><div class="list">';
+  if (!h.includes(at)) throw new Error('trust first: the settings layout changed');
+  const row = `<div class="row" style="flex-wrap:wrap;gap:8px 12px"><span class="body"><span class="l1">${oL('Turn on first, check after', 'আগে চালু, পরে যাচাই')}</span><span class="l2" style="white-space:normal">${oL('Only for payments checked by the listener or by hand: a plan, renewal, upgrade or add-on turns on when the seller types the TrxID, and rejecting it puts the shop back at once. Methods on automatic verify at once anyway. Top-ups always wait for the check.', 'শুধু লিসেনার আর ম্যানুয়াল যাচাইয়ের পেমেন্টে প্রযোজ্য: প্ল্যান, রিনিউ, আপগ্রেড বা অ্যাড-অন TrxID দিলেই চালু হয়, আর রিজেক্ট করলে শপ সাথে সাথে আগের মতো হয়। অটোমেটিক মেথড এমনিতেই সাথে সাথে ভেরিফাই হয়। টপ-আপ সবসময় যাচাইয়ের পরে যোগ হয়।')}</span></span>${sw(true, oL('On', 'চালু'))}</div>`;
+  return h.replace(at, at + row);
+};
+def('tf-settings', { nav: 'settings', group: TF_G, label: 'Settings · the switch: turn on first, check after', url: 'admin.lytro.app/settings', bandTitle: 'settings', render: tfSettings });
+(function initTf() { const h = location.hash.replace('#', ''); if (h && h.startsWith('tf-') && SCREENS[h]) { ST.screen = h; const sel = document.getElementById('selScreen'); if (sel) sel.value = h; } })();
+/* ---------- end of Trust first (sketch) ---------- */
+
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};
   for (const [id, s] of Object.entries(SCREENS)) (groups[s.group] = groups[s.group] || []).push([id, s.label]);
