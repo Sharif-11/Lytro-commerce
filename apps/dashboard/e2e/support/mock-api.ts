@@ -141,7 +141,7 @@ export interface MoneyState {
   /** BIL-19: the shop's payments to Lytro, newest first; the prototype's list when left out. */
   payments?: PaymentFixture[];
   /** GET /home's rejected or lapsed payment, for Home's row and the Billing chip's count. */
-  needing?: { id: string; kind: string; amount: string; state: string } | null;
+  needing?: { id: string; kind: string; amount: string; state: string; trusted?: boolean } | null;
   /** BAL-14: the statement's entries, newest first; the prototype's when left out. */
   ledger?: unknown[];
   /** LIF-16: the owner's export requests, newest first. */

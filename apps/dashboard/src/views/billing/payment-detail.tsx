@@ -482,7 +482,8 @@ export function PaymentDetail({ payment }: { payment: BillingPayment }): React.J
           </div>
         ) : null}
       </Card>
-      {payment.state === BillingPaymentState.Checking ? (
+      {payment.state === BillingPaymentState.Checking && !trusted ? (
+        // TRUST-FIRST-PAYMENTS (sketch D2): a payment on already needs no screenshot to be believed.
         <ScreenshotCard payment={payment} mayAct={mayAct} />
       ) : null}
       <Card>

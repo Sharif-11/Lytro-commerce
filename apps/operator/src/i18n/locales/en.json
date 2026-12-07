@@ -189,7 +189,22 @@
     "shotNote": "A screenshot is the seller's word, not the money. Match the TrxID against the statement.",
     "shotTitle": "Screenshot · {{trx}}",
     "copyNote": "Shown from Lytro's server; your browser keeps no copy.",
-    "shotOpen": "Open"
+    "shotOpen": "Open",
+    "trustOn": "On · not checked",
+    "trustReview": "On · needs review",
+    "trustSms": "On · SMS not found",
+    "trustOnChip": "Turned on",
+    "trustSmsChip": "SMS not found",
+    "trustSmsNote": "Lytro's phone was online but saw no SMS for these within 15 minutes. The plan stays on. Check the wallet statement: approve if the money is there, reject if not. An SMS that arrives later verifies it by itself.",
+    "trustApprove": "<b>{{shop}}</b> is already on <b>{{plan}}</b>, since {{since}}, when the seller typed the TrxID. Approving marks the payment verified and issues the invoice; nothing else changes.",
+    "trustApproveAddon": "The add-on is already on, since {{since}}, when the seller typed the TrxID. Approving marks the payment verified and issues the invoice; nothing else changes.",
+    "trustRejectTrial": "The plan this payment turned on stops now. <b>{{shop}}</b> goes back to its <b>trial, until {{until}}</b>. No invoice was issued, so nothing is taken back.",
+    "trustRejectPlan": "The plan this payment turned on stops now. <b>{{shop}}</b> goes back to how it stood: <b>{{state}}</b>. No invoice was issued.",
+    "trustRejectRenewal": "The month this renewal added is taken back. The period ends again on <b>{{until}}</b>.",
+    "trustRejectRenewalEnded": "The month this renewal added is taken back. The period ends again on <b>{{until}}</b>, which has passed, so <b>{{shop}}</b> is back in <b>{{state}}</b> at once.",
+    "trustRejectUpgrade": "<b>{{shop}}</b> goes back from <b>{{from}}</b> to <b>{{to}}</b>, with its period to <b>{{until}}</b>. Nothing is deleted; the shop's limits are {{to}}'s again.",
+    "trustRejectAddon": "The add-on <b>{{name}}</b> turns off now for <b>{{shop}}</b>. Nothing is deleted; the limit is the plan's own again.",
+    "trustCredit": "This payment turned the plan or add-on on at its TrxID: it goes back first, as a rejection would."
   },
   "manual": {
     "lead": "Payments that reached Lytro outside the normal flow, recorded by hand. An entry is never changed: a reversal corrects it.",
@@ -567,7 +582,12 @@
     },
     "chatLink": "Live chat",
     "metaLink": "Meta app",
-    "aiImportLink": "AI import"
+    "aiImportLink": "AI import",
+    "onOff": {
+      "true": "On",
+      "false": "Off"
+    },
+    "trustFirstHelp": "Only for payments checked by the listener or by hand: a plan, renewal, upgrade or add-on turns on when the seller types the TrxID, and rejecting it puts the shop back at once. Methods on automatic verify at once anyway. Top-ups always wait for the check."
   },
   "settingNames": {
     "meta_app_id": "Meta app ID",
@@ -631,7 +651,8 @@
     "chat_busy_minutes": "Busy line after",
     "chat_history_days": "Keep messages",
     "chat_photo_days": "Keep photos",
-    "chat_messages_per_minute": "Messages per person"
+    "chat_messages_per_minute": "Messages per person",
+    "trust_first_payments": "Turn on first, check after"
   },
   "wallets": {
     "lead": "How shops can pay Lytro for plans, add-ons and top-ups, and how each payment is confirmed. Shops see only the methods turned on here.",
@@ -1196,7 +1217,11 @@
     "oldest": "Oldest waiting",
     "nothing": "Nothing waiting",
     "payments_one": "{{count}} payment",
-    "payments_other": "{{count}} payments"
+    "payments_other": "{{count}} payments",
+    "trustOn": "Turned on, not checked",
+    "trustOnDetail": "On for the seller already; no time limit",
+    "trustSms": "SMS not found",
+    "trustSmsDetail": "Phone online, no SMS in 15 minutes"
   },
   "reviewReasons": {
     "amount": "The amount isn't what was quoted.",
@@ -2577,5 +2602,18 @@
     "rates": "Gemini’s price, $ per million tokens",
     "inShort": "In",
     "outShort": "Out"
+  },
+  "trustFirst": {
+    "title": "Turn on first, check after",
+    "on": "On for this shop",
+    "off": "Off for this shop",
+    "onWhy": "A plan, renewal, upgrade or add-on this shop pays for by a method on the listener or manual way turns on when the seller types the TrxID.",
+    "offWhy": "A payment was rejected on {{d}} ({{a}} {{kind}}, TrxID {{trx}}: “{{note}}”). Until you turn it back on, this shop’s plan, renewal, upgrade and add-on payments wait for your check.",
+    "restoredOn": "Turned back on on {{d}}. Another rejection turns it off again.",
+    "restore": "Turn back on",
+    "confirmTitle": "Turn it back on for {{shop}}?",
+    "confirmLead": "{{shop}}’s next plan, renewal, upgrade or add-on payment turns on as soon as the seller types the TrxID. Another rejection turns it off again.",
+    "reason": "Reason",
+    "restored": "Turned back on for {{shop}}."
   }
 }
