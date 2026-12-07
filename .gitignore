@@ -21,3 +21,10 @@ playwright-report/
 
 # Vite leaves its bundled config behind when a build stops part-way.
 *.timestamp-*.mjs
+
+# The seller app (apps/seller-app): Expo's generated native projects and bundles, and the owner's Firebase file (SA-8).
+apps/seller-app/android/
+apps/seller-app/ios/
+apps/seller-app/.expo/
+apps/seller-app/dist-bundle/
+apps/seller-app/google-services.json

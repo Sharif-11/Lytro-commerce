@@ -1,0 +1,235 @@
+import NetInfo from '@react-native-community/netinfo';
+import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { APP_VERSION } from './config';
+import { hubOfPath } from './lib/hubs';
+import { isOlderThan } from './lib/version';
+import { t } from './i18n';
+import {
+  askForPush,
+  makeChannels,
+  pathOfResponse,
+  pushPermission,
+  refreshBadge,
+  registerPhone,
+} from './push/push';
+import { NotifyScreen, ShopPickerScreen, UpdateScreen } from './screens/simple-screens';
+import { SignInScreen } from './screens/sign-in';
+import { session, type Me, type SignedIn } from './session/app-session';
+import { ShopTabs, type Target } from './shop-tabs';
+import { color, ui } from './ui/theme';
+import { WebScreen } from './web/web-screen';
+
+const NOTIFY_ASKED_KEY = 'lytro.notify-asked';
+
+type Phase =
+  | { kind: 'boot' }
+  | { kind: 'signed-out' }
+  | { kind: 'update' }
+  /** Sign-up's steps (create shop, password, the shop type, the tour) are the dashboard's own pages for now. */
+  | { kind: 'setting-up'; path: string }
+  | { kind: 'pick'; shops: Me['shops'] }
+  | { kind: 'notify'; slug: string }
+  | { kind: 'shop'; slug: string };
+
+/** A shop page the dashboard opens once sign-up and the tour are done: the app's tabs take over there. */
+function shopPathOf(path: string): string | null {
+  const match = /^\/([a-z0-9-]+)(?:\/(products|orders))?\/?(?:\?|$)/.exec(path);
+  if (!match?.[1]) return null;
+  return ['create-shop', 'set-up', 'set-password', 'shops', 'sign-in'].includes(match[1])
+    ? null
+    : match[1];
+}
+
+/**
+ * SELLER-APP-PLAN §5 SA.3, the app frame: sign-in, the shop and its five tabs, push, the lowest version (SA-16) and the
+ * offline bar (SA-17). Each tab is the dashboard's own page until its native screens land.
+ */
+export function App(): React.JSX.Element {
+  const [phase, setPhase] = useState<Phase>({ kind: 'boot' });
+  const [online, setOnline] = useState(true);
+  const [target, setTarget] = useState<Target | null>(null);
+
+  const openShop = useCallback(async (slug: string): Promise<void> => {
+    await session.chooseShop(slug);
+    void registerPhone(session);
+    void refreshBadge(session);
+    const asked = await SecureStore.getItemAsync(NOTIFY_ASKED_KEY);
+    if (asked === null && (await pushPermission()) === 'undetermined') {
+      setPhase({ kind: 'notify', slug });
+    } else {
+      setPhase({ kind: 'shop', slug });
+    }
+  }, []);
+
+  const boot = useCallback(async (): Promise<void> => {
+    await session.load();
+    await makeChannels();
+    if (session.csrfToken === null) {
+      setPhase({ kind: 'signed-out' });
+      return;
+    }
+    let me: Me | null;
+    try {
+      me = await session.me();
+    } catch {
+      // Offline: the last shop opens, and its pages say they are offline.
+      if (session.shopSlug !== null) setPhase({ kind: 'shop', slug: session.shopSlug });
+      else setPhase({ kind: 'signed-out' });
+      return;
+    }
+    if (me === null) {
+      await session.forget();
+      setPhase({ kind: 'signed-out' });
+      return;
+    }
+    if (isOlderThan(APP_VERSION, me.sellerApp?.minVersion)) {
+      setPhase({ kind: 'update' });
+      return;
+    }
+    const kept = me.shops.find((shop) => shop.slug === session.shopSlug);
+    if (kept) await openShop(kept.slug);
+    else if (me.shops.length === 1 && me.shops[0]) await openShop(me.shops[0].slug);
+    else if (me.shops.length === 0) setPhase({ kind: 'setting-up', path: '/create-shop' });
+    else setPhase({ kind: 'pick', shops: me.shops });
+  }, [openShop]);
+
+  const signedOut = useCallback(() => {
+    void session.forget().then(() => {
+      setPhase({ kind: 'signed-out' });
+    });
+  }, []);
+
+  useEffect(() => {
+    void boot();
+  }, [boot]);
+
+  useEffect(() => {
+    const off = NetInfo.addEventListener((state) => {
+      setOnline(state.isConnected !== false);
+    });
+    const foreground = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && session.csrfToken !== null) void refreshBadge(session);
+    });
+    return () => {
+      off();
+      foreground.remove();
+    };
+  }, []);
+
+  // SA-8: a tapped alert opens where it leads, in the tab it belongs to.
+  useEffect(() => {
+    const listener = Notifications.addNotificationResponseReceivedListener((response) => {
+      const path = pathOfResponse(response);
+      const slug = session.shopSlug;
+      if (path === null || slug === null) return;
+      setTarget({ hub: hubOfPath(slug, path) ?? 'home', path, at: Date.now() });
+    });
+    return () => {
+      listener.remove();
+    };
+  }, []);
+
+  const onSignedIn = (answer: SignedIn): void => {
+    if (answer.next === 'create-shop' || answer.next === 'verify-phone') {
+      setPhase({ kind: 'setting-up', path: '/create-shop' });
+    } else if (answer.next === 'set-password') {
+      setPhase({ kind: 'setting-up', path: '/set-password?required=true' });
+    } else {
+      setPhase({ kind: 'boot' });
+      void boot();
+    }
+  };
+
+  let screen: React.JSX.Element;
+  switch (phase.kind) {
+    case 'boot':
+      screen = (
+        <View style={styles.center}>
+          <ActivityIndicator color={color.primary} size="large" />
+        </View>
+      );
+      break;
+    case 'signed-out':
+      screen = <SignInScreen session={session} onSignedIn={onSignedIn} />;
+      break;
+    case 'update':
+      screen = <UpdateScreen />;
+      break;
+    case 'setting-up':
+      screen = (
+        <SafeAreaView style={ui.screen} edges={['top']}>
+          <WebScreen
+            session={session}
+            path={phase.path}
+            onSignedOut={signedOut}
+            onPath={(path) => {
+              const slug = shopPathOf(path);
+              if (slug !== null) void openShop(slug);
+            }}
+          />
+        </SafeAreaView>
+      );
+      break;
+    case 'pick':
+      screen = (
+        <ShopPickerScreen
+          shops={phase.shops}
+          onPick={(slug) => {
+            void openShop(slug);
+          }}
+        />
+      );
+      break;
+    case 'notify': {
+      const { slug } = phase;
+      const done = (): void => {
+        void SecureStore.setItemAsync(NOTIFY_ASKED_KEY, '1');
+        setPhase({ kind: 'shop', slug });
+      };
+      screen = (
+        <NotifyScreen
+          onTurnOn={() => {
+            void askForPush(session).finally(done);
+          }}
+          onLater={done}
+        />
+      );
+      break;
+    }
+    case 'shop':
+      screen = (
+        <SafeAreaView style={ui.screen} edges={['top']}>
+          <ShopTabs session={session} slug={phase.slug} target={target} onSignedOut={signedOut} />
+        </SafeAreaView>
+      );
+      break;
+  }
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      {online ? null : (
+        <SafeAreaView edges={['top']} style={styles.offline}>
+          <Text style={styles.offlineText}>{t('offline')}</Text>
+        </SafeAreaView>
+      )}
+      {screen}
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.surface,
+  },
+  offline: { backgroundColor: color.notice, paddingHorizontal: 16, paddingBottom: 8 },
+  offlineText: { fontSize: 14, color: color.onNotice },
+});

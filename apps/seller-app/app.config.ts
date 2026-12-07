@@ -1,0 +1,52 @@
+import { existsSync } from 'node:fs';
+import { env } from 'node:process';
+import type { ExpoConfig } from 'expo/config';
+
+// SELLER-APP-PLAN SA-14: the seller app "Lytro", app.lytro.seller. One build per environment: the host it talks to and
+// the Turnstile site key come from the build's environment, as the dashboard's do (VITE_*), so a staging build points
+// at staging. The Firebase file (SA-8) is the owner's and never committed: without it the app runs without push.
+// React Native's own types widen the environment's values to any, so each is read as text or nothing.
+function setting(name: string): string | undefined {
+  const value: unknown = env[name];
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+const host = (setting('LYTRO_APP_HOST') ?? 'https://app.lytro.app').replace(/\/+$/, '');
+const googleServices = setting('GOOGLE_SERVICES_JSON') ?? './google-services.json';
+
+const config: ExpoConfig = {
+  name: 'Lytro',
+  slug: 'lytro-seller',
+  version: '1.0.0',
+  orientation: 'portrait',
+  scheme: 'lytro',
+  userInterfaceStyle: 'light',
+  icon: './assets/icon.png',
+  android: {
+    package: 'app.lytro.seller',
+    versionCode: 1,
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0e7d74' },
+    permissions: ['POST_NOTIFICATIONS'],
+    ...(existsSync(googleServices) ? { googleServicesFile: googleServices } : {}),
+  },
+  plugins: [
+    'expo-secure-store',
+    'expo-localization',
+    [
+      'expo-notifications',
+      {
+        // SELLER-APP-DESIGN §4.2: Lytro's own tones, the sharp one for new orders only.
+        sounds: ['./assets/sounds/new_order.wav', './assets/sounds/payment.wav'],
+        color: '#0e7d74',
+      },
+    ],
+    // SA-19: Android 7 and up, the lowest the SDK allows.
+    ['expo-build-properties', { android: { minSdkVersion: 24 } }],
+  ],
+  extra: {
+    apiHost: host,
+    turnstileSiteKey: setting('LYTRO_TURNSTILE_SITE_KEY') ?? null,
+  },
+};
+
+export default config;

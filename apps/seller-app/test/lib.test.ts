@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { hubOfPath, hubPath } from '../src/lib/hubs';
+import { localPhone } from '../src/lib/phone';
+import { isOlderThan } from '../src/lib/version';
+import { readPageMessage, sessionScript, webLinkAction } from '../src/lib/web-links';
+import { PHONE_CHANNELS } from '../src/push/channels';
+
+describe('the lowest app version (SA-16)', () => {
+  it('blocks only an app older than the lowest one served', () => {
+    expect(isOlderThan('1.0.0', '1.0.1')).toBe(true);
+    expect(isOlderThan('1.2.0', '1.10.0')).toBe(true);
+    expect(isOlderThan('1.0.0', '1.0.0')).toBe(false);
+    expect(isOlderThan('2.0', '1.9.9')).toBe(false);
+    expect(isOlderThan('1.0.0', null)).toBe(false);
+    expect(isOlderThan('1.0.0', 'beta')).toBe(false);
+  });
+});
+
+describe('the sign-in phone', () => {
+  it('keeps 11 digits together, from any way it was typed', () => {
+    expect(localPhone('01711234567')).toBe('01711234567');
+    expect(localPhone('+8801711234567')).toBe('01711234567');
+    expect(localPhone('017 1123-4567')).toBe('01711234567');
+    expect(localPhone('0171123456')).toBeNull();
+    expect(localPhone('01211234567')).toBeNull();
+  });
+});
+
+describe('the tabs (SA-11)', () => {
+  it("opens each hub at the dashboard's own root", () => {
+    expect(hubPath('megh', 'home')).toBe('/megh');
+    expect(hubPath('megh', 'orders')).toBe('/megh/orders');
+    expect(hubPath('megh', 'money')).toBe('/megh/balance');
+  });
+
+  it("finds the tab a notification's link belongs to", () => {
+    expect(hubOfPath('megh', '/megh/orders/9f1c')).toBe('orders');
+    expect(hubOfPath('megh', '/megh?chat=open')).toBe('home');
+    expect(hubOfPath('megh', '/megh/products/new')).toBe('shop');
+    expect(hubOfPath('megh', '/megh/settings/sms')).toBe('menu');
+    expect(hubOfPath('megh', '/other/orders')).toBeNull();
+  });
+});
+
+describe('the web view (SA-3, SA-6)', () => {
+  const host = 'https://app.lytro.app';
+
+  it("keeps the dashboard's pages, hands sign-in back to the app, and opens the rest outside", () => {
+    expect(webLinkAction('https://app.lytro.app/megh/orders', host)).toBe('stay');
+    expect(webLinkAction('https://app.lytro.app/sign-in?next=x', host)).toBe('signed-out');
+    expect(webLinkAction('https://wa.me/8801711223344?text=hi', host)).toBe('outside');
+    expect(webLinkAction('https://megh.lytro.app/', host)).toBe('outside');
+    expect(webLinkAction('tel:01711223344', host)).toBe('outside');
+    expect(webLinkAction('about:blank', host)).toBe('stay');
+  });
+
+  it("hands the page the session's token and reads the page's own back", () => {
+    const script = sessionScript('tok"en');
+    expect(script).toContain('localStorage.setItem("lytro.tenant.csrf","tok\\"en")');
+    expect(sessionScript(null)).not.toContain('setItem');
+    expect(readPageMessage('{"type":"csrf","token":"abc"}')).toEqual({
+      type: 'csrf',
+      token: 'abc',
+    });
+    expect(readPageMessage('{"type":"csrf","token":5}')).toBeNull();
+    expect(readPageMessage('not json')).toBeNull();
+  });
+});
+
+describe('the Android channels (SELLER-APP-DESIGN §4.2)', () => {
+  it("names the server's four versioned ids, the sharp tone on new orders only", () => {
+    expect(PHONE_CHANNELS.map((channel) => channel.id)).toEqual([
+      'new_order_v1',
+      'payment_v1',
+      'lytro_chat_v1',
+      'other_v1',
+    ]);
+    expect(PHONE_CHANNELS.filter((channel) => channel.sound === 'new_order.wav')).toHaveLength(1);
+    expect(PHONE_CHANNELS.filter((channel) => channel.high).map((channel) => channel.id)).toEqual([
+      'new_order_v1',
+    ]);
+  });
+});
