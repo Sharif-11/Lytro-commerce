@@ -1,4 +1,4 @@
-import { PlanCardLines } from '@lytronix/validators';
+import { creditsOf, monthlyCreditOf, PlanCardLines } from '@lytronix/validators';
 import type { Plan, PlanCatalogue, PlatformRate } from '@/lib/api/plans-api';
 import { Copy } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
@@ -17,9 +17,34 @@ const text = {
     bn: 'আগে কাজ করে কিনা দেখুন, তারপর সিদ্ধান্ত নিন',
     en: 'See it work first, then decide',
   },
+  // PREPAID-PLAN §11 (the owner, 2026-12-03): the trial, then a plan from the cheapest monthly price.
   lead: {
-    bn: 'সব প্ল্যান একই ৩০ দিনের ট্রায়াল দিয়ে শুরু। প্ল্যান না নিলে এমনিতেই পে-অ্যাজ-ইউ-গো-তে থাকবেন।',
-    en: 'Every plan starts with the same 30-day trial. If you never pick a plan, you simply stay on pay-as-you-go.',
+    bn: 'সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু। তারপর মাসে {from} থেকে।',
+    en: 'Every plan starts with the same free 30-day trial. Then from {from} a month.',
+  },
+  leadPlain: {
+    bn: 'সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু।',
+    en: 'Every plan starts with the same free 30-day trial.',
+  },
+  // PP-2, CR-1: a plan whose price includes credits says how many it gives a month.
+  credit: {
+    bn: 'প্রতি মাসে {credits} ক্রেডিট পাবেন (১ টাকা = ১০০ ক্রেডিট)',
+    en: 'Includes {credits} credits every month (1 Taka = 100 credits)',
+  },
+  // PP-15: a plan that charges usage fees from credits says what they are.
+  usageFees: {
+    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে ১.৫% (কমপক্ষে ২,০০০ ক্রেডিট), নতুন প্রোডাক্টে ১,০০০ ক্রেডিট',
+    en: 'SMS and small fees from credits: 1.5% of a shipped order (at least 2,000 credits), 1,000 credits a new product',
+  },
+  // The same, from the rates as they stand (GET /rates), the minimum and product fee in credits (CR-1).
+  usageFeesRated: {
+    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে {pct} (কমপক্ষে {min} ক্রেডিট){product}',
+    en: 'SMS and small fees from credits: {pct} of a shipped order (at least {min} credits){product}',
+  },
+  usageProduct: { bn: ', নতুন প্রোডাক্টে {fee} ক্রেডিট', en: ', {fee} credits a new product' },
+  creditRules: {
+    bn: 'প্ল্যানের ক্রেডিট ফেরতযোগ্য নয়, প্ল্যানের দাম দেওয়া যায় না, রিনিউ না করলে বাতিল হয়',
+    en: "Plan credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew",
   },
   // PLN-21: the badge on the plan the operator marked as suggested.
   suggested: { bn: 'সাজেস্টেড প্ল্যান', en: 'Suggested plan' },
@@ -50,7 +75,8 @@ const text = {
 
 /** The pricing section's cards, pay-as-you-go first and then each plan for sale. */
 export interface PricingCardsView {
-  payg: PaygView;
+  /** PREPAID-PLAN PP-14: pay-as-you-go is retired, so always null. */
+  payg: PaygView | null;
   view: PricingView | null;
 }
 
@@ -84,17 +110,8 @@ export class PricingViewBuilder {
       ...(paygPlan ? [paygPlan] : []),
     ]);
 
-    const paygCard = this.lines.card(paygPlan, flags);
-    const payg: PaygView = {
-      name: this.copy.of(text.paygName),
-      description: this.copy.of(text.paygDescription),
-      price: formatTaka(0),
-      hot: paygPlan?.suggested === true,
-      lines: [...this.paygFees(rates).map((line) => ({ text: line, on: true })), ...paygCard.lines],
-      more: paygCard.more,
-      cta: this.copy.of(text.paygCta),
-      signInUrl: this.urls.signIn(),
-    };
+    // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card for it; Basic is a plan card like the others.
+    const payg: PaygView | null = null;
     if (!model || !defaultTermId || priced.length === 0) return { payg, view: null };
 
     const terms = model.terms.map((term) => ({
@@ -116,18 +133,58 @@ export class PricingViewBuilder {
         prices[item.term.id] = { total: formatTaka(item.price), monthly: formatTaka(item.monthly) };
         signInUrls[item.term.id] = this.urls.signIn({ planId: plan.id, termId: item.term.id });
       }
+      const card = this.lines.card(plan, flags);
+      const monthly = planTerms.find((p) => p.term.months === 1)?.price ?? null;
+      const credits = creditsOf(monthlyCreditOf(plan.platformFee ?? null, monthly));
+      const fees = plan.features?.['usage_fees'] === true;
       return {
         id: plan.id,
         name: plan.name,
         description: plan.description,
         hot: plan.suggested === true,
-        ...this.lines.card(plan, flags),
+        lines: [...(fees ? [{ text: this.usageFees(rates), on: true }] : []), ...card.lines],
+        more: [
+          ...card.more,
+          ...(credits > 0 ? [{ text: this.copy.of(text.creditRules), on: true }] : []),
+        ],
         prices,
         signInUrls,
+        credit:
+          credits > 0
+            ? this.copy.of(text.credit).replace('{credits}', this.copy.number(credits))
+            : null,
       };
     });
 
     return { payg, view: { terms, defaultTermId, plans } };
+  }
+
+  /** PP-15: what a plan that charges usage fees takes from credits, from the rates as they stand or in fixed words. */
+  usageFees(rates: readonly PlatformRate[] | null): string {
+    const pct = rateOf(rates, 'payg_order_fee_pct');
+    const min = rateOf(rates, 'payg_order_fee_min');
+    if (pct === null || min === null) return this.copy.of(text.usageFees);
+    const product = rateOf(rates, 'payg_product_fee') ?? 0;
+    return this.copy
+      .of(text.usageFeesRated)
+      .replace('{pct}', percent(pct))
+      .replace('{min}', this.copy.number(creditsOf(min)))
+      .replace(
+        '{product}',
+        product > 0
+          ? this.copy.of(text.usageProduct).replace('{fee}', this.copy.number(creditsOf(product)))
+          : '',
+      );
+  }
+
+  /** §11: the section's lead -- the trial, then a plan from the cheapest monthly price shown. */
+  lead(catalogue: PlanCatalogue | null): string {
+    const model = catalogue ? new PricingModel(catalogue) : null;
+    const monthly = (model?.plans ?? []).flatMap(({ terms }) =>
+      terms.filter((p) => p.term.months === 1).map((p) => p.price),
+    );
+    if (monthly.length === 0) return this.copy.of(text.leadPlain);
+    return this.copy.of(text.lead).replace('{from}', formatTaka(Math.min(...monthly)));
   }
 
   /** The badge on the highlighted card. */
@@ -191,7 +248,7 @@ export function Pricing({
         <span>{copy.of(text.eyebrow)}</span>
       </span>
       <h2>{copy.of(text.title)}</h2>
-      <p>{copy.of(text.lead)}</p>
+      <p>{builder.lead(catalogue)}</p>
     </>
   );
 

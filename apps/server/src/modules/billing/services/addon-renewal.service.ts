@@ -245,6 +245,13 @@ export class AddonRenewalService {
     );
   }
 
+  /** TRUST-FIRST-PAYMENTS: the add-ons a trusted payment switched on, for the invoice its check issues. */
+  async activeFor(tx: Transaction, paymentId: string): Promise<PaymentAddon[]> {
+    return (await this.store.listForPayments(tx, [paymentId])).filter(
+      (addon) => addon.status === AddonPurchaseStatus.Active,
+    );
+  }
+
   /** ADM-06, BIL-19: a payment turned down or cancelled activates nothing, so its add-ons are cancelled at once. */
   cancelFor(tx: Transaction, paymentId: string): Promise<void> {
     return this.store.cancelForPayment(tx, paymentId);
@@ -384,6 +391,8 @@ export class AddonRenewalService {
       type: LedgerEntryType.PlanPayment,
       amount: fromPaisa(toPaisa(payment.amount) - addons),
       reference,
+      // PREPAID-PLAN PP-10: a plan is paid from top-up credits only; prepaid credits are for usage, add-ons included.
+      topUpOnly: true,
     });
     if (addons > 0n) {
       await this.balance.charge(tx, {

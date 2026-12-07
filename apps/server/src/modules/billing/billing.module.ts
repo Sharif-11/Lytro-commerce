@@ -56,6 +56,8 @@ import { PaymentCancellationService } from './services/payment-cancellation.serv
 import { PaymentScreenshotsService } from './services/payment-screenshots.service';
 import { PaymentEvidenceModule } from '../payment-evidence/payment-evidence.module';
 import { PaymentQueueService } from './services/payment-queue.service';
+import { PlanStandings } from './services/plan-standings';
+import { TrustFirstPayments } from './services/trust-first.service';
 import { PlanInvoicingService } from './services/plan-invoicing.service';
 import { TopUpInvoicing } from './services/top-up-invoicing';
 import { PlanStarted } from './services/plan-started';
@@ -149,6 +151,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     DowngradeService,
     LifecycleService,
     PaymentQueueService,
+    PlanStandings,
+    TrustFirstPayments,
     PaymentCancellationService,
     PaymentScreenshotsService,
     BillingPricesService,
@@ -171,6 +175,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     DowngradeService,
     LifecycleService,
     PaymentQueueService,
+    PlanStandings,
+    TrustFirstPayments,
     AddonRenewalService,
     PaymentCancellationService,
     PaymentScreenshotsService,

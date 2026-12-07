@@ -592,9 +592,10 @@ password (PR A), so they would be stuck. The hand-off carries the sign-in across
 - **Isolation (SEC-02):** another shop's token, a used one, an expired one or a made-up one all get the same answer: no
   session, and the normal sign-in page. Never a 200 with a session, and never a word on which one it was. The issuing
   route is tenant-scoped like every other: another shop's slug is a 404, and it goes in the isolation registry.
-- **Home's install row** could use the same hand-off for its Chrome-এ খুলুন, landing on Home: today it lands signed out.
-  This is my reading, beyond the owner's words, and the owner hasn't answered it yet: the hand-off is built to be reused
-  (its `to` is `install` or `home`), but Home's row is not wired to it.
+- **Home's install row** uses the same hand-off for its Chrome-এ খুলুন, landing on Home signed in. The owner said yes on
+  2026-12-07 ("yes to 3 and 4"). Wherever the row shows (Home, and the sheet after the first product), the tap asks
+  for a link with `to: home` and opens Chrome on the hand-off page. A link that can't be had (a limit, no network)
+  opens Chrome at the plain address, as before, saying nothing. Nothing on the row changes.
 
 **As built (the build notes, approved 2026-12-03)**
 
@@ -744,3 +745,63 @@ Nothing on the form changes, so there is no new screen.
   - no call when the samples are already removed;
   - Back into a tour step after removal lands Home.
   The server route is already covered (`sample-products.e2e.spec.ts`).
+
+### 7.11 Where new sellers stop in the tour (the owner, 2026-12-07; data only, no screen)
+
+The owner, 2026-12-07: "yes to 3 and 4". Point 4: record which steps of the tour each new shop's owner reached and what
+they chose, so we can see where new sellers stop. The shop's activity log records saves only (a logo, a product), so a
+skipped step or a stop left no trace.
+
+**What is recorded:** one row per shop, person, step and choice, the first time only, in `tenant.tour_steps` (its own
+table, held to its shop by row-level security). It is never written to the activity log, so the seller's Activity feed
+stays as it is. The vocabulary is one list, `TOUR_STEP_CHOICES` in the validators:
+
+| Step | Choices |
+|---|---|
+| `shop` | `shown` (the shop with its samples drew), `preview_failed` (it couldn't be shown in time) |
+| `logo` | `shown`, `saved`, `later` |
+| `done` | `shown` (the shop wearing its logo drew) |
+| `install` | the way shown: `offer` (A), `menu` (B), `iphone` (C), `facebook` (D); or why it was skipped: `skipped_computer`, `skipped_installed`, `skipped_iphone_in_app` |
+| `install_result` | `installed` (Chrome says so), `chrome_cancel`, `done_tapped` (B's or C's করেছি), `later`, `handoff_opened` (D's Chrome-এ খুলুন) |
+| `notify` | `asked`, `allowed`, `blocked`, `later`, `unsupported`, `already_on` |
+| `support` | `shown`, `hello`, `contact`, `later`, `skipped_no_number` |
+| `first_landing` | `reached` |
+
+The first product saved is already in the activity log (`product_created`).
+
+**Every case, and my reading**
+
+- **The owner's steps only.** A staff member's mark and a Lytro setup session's mark (the console's setup mode) are taken
+  and recorded nothing: the tour is the owner's.
+- **Never in the tour's way.** The dashboard sends a mark and goes on; nothing waits for it, and a failed mark is
+  dropped. Each mark is sent once per page load, and the server keeps only the first anyway.
+- **Rate-limited:** a shop's marks past 60 a minute are taken and dropped, quietly.
+- **Isolation (SEC-02):** `POST /tour/steps` is tenant-scoped like every dashboard route; another shop's slug is a 404.
+- **No personal data:** a step's name and a choice's, the person's row in their own shop and the time. Nothing about
+  shoppers.
+- **Retention:** rows are a dozen per new shop and go with the shop. A purge after 180 days is a follow-up, not built.
+- **No screen yet.** The numbers are read with the query below; a console view can come later if the owner wants one.
+
+**The query** (read-only, on production):
+
+```sql
+-- Per step: how many shops created between the two dates reached each step and choice.
+SELECT s.step, s.choice, count(DISTINCT s.tenant_id) AS shops
+FROM tenant.tour_steps s
+JOIN control.tenants t ON t.id = s.tenant_id
+WHERE t.created_at >= '2026-12-08 00:00+06' AND t.created_at < '2026-12-15 00:00+06'
+GROUP BY 1, 2
+ORDER BY min(s.created_at - t.created_at), 1, 2;
+
+-- Per shop: the last step its owner reached, and when.
+SELECT DISTINCT ON (t.id) t.slug, (t.created_at AT TIME ZONE 'Asia/Dhaka')::date AS made,
+       s.step, s.choice, (s.created_at AT TIME ZONE 'Asia/Dhaka')::timestamp(0) AS at
+FROM control.tenants t
+JOIN tenant.tour_steps s ON s.tenant_id = t.id
+WHERE t.created_at >= '2026-12-08 00:00+06'
+ORDER BY t.id, s.created_at DESC;
+```
+
+**What the shopper funnel can reuse (অসম্পূর্ণ অর্ডার, later):** the pattern of one step/choice vocabulary in the
+validators and a small fire-and-forget mark from the page. Not this table: shoppers are anonymous and many, so their steps
+will likely be counted per shop and day in Redis, as the visit counter does.

@@ -11,6 +11,11 @@ export interface PlanRecord {
   features: Record<string, boolean>;
   /** PLN-21: the plan the pricing page highlights; at most one is. */
   suggested: boolean;
+  /**
+   * PREPAID-PLAN PP-2: Lytro's fee for a month, whole taka. The monthly credit is the 1-month price less it; null = the
+   * whole price, so the plan gives no credits.
+   */
+  platformFee: string | null;
   createdAt: Date;
 }
 
@@ -34,5 +39,6 @@ export interface PlanVersionRecord {
   forSale: boolean;
   limits: PlanLimits;
   features: Record<string, boolean>;
+  platformFee: string | null;
   recordedAt: Date;
 }

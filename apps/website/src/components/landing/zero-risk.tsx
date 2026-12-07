@@ -38,10 +38,11 @@ const promises: { title: Bilingual; body: Bilingual }[] = [
     },
   },
   {
-    title: { bn: 'ট্রায়াল শেষে তালা পড়ে না', en: 'Trial never locks you out' },
+    // PREPAID-PLAN §11: the trial needs no card; then a plan from the cheapest monthly price.
+    title: { bn: 'ট্রায়ালে কার্ড লাগে না', en: 'No card in the trial' },
     body: {
-      bn: '৩০ দিন পর সব ঠিক রেখেই পে-অ্যাজ-ইউ-গো-তে চলবেন।',
-      en: 'After 30 days you continue on pay-as-you-go with everything intact.',
+      bn: '৩০ দিন সব ফিচারসহ ফ্রি। তারপর শপ চালু রাখতে একটা প্ল্যান নিন, মাসে ৳১৪৯ থেকে।',
+      en: '30 days free with everything. Then pick a plan, from ৳149 a month, to keep the shop running.',
     },
   },
 ];

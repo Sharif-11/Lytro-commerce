@@ -18,6 +18,7 @@ import {
   type PageData,
   type PageScreen,
 } from './screens';
+import { dhakaDay } from '../../../common/i18n/dates';
 import { markOf, stepsOf, verbOf, walletName } from './wallets';
 import { PageWords, type PageLanguage } from './words';
 
@@ -525,6 +526,36 @@ class PageDrawing {
     </div>`;
   }
 
+  /** TRUST-FIRST-PAYMENTS (sketch P1, P2): what it is for, until when, and what was typed. */
+  private trustedRows(): (readonly [string, string])[] {
+    const until = this.session.trust?.until ?? null;
+    const label = this.session.orderNumber;
+    const what =
+      until === null
+        ? label
+        : this.words.of('tfUntil', { o: label, d: dhakaDay(until, this.words.language) });
+    return [[this.words.of('tfFor'), what], ...this.typedRows()];
+  }
+
+  /** TRUST-FIRST-PAYMENTS (sketch D1): the dashboard's word on return -- a plan, or an add-on, on and being checked. */
+  private trustedStatus(): string {
+    return this.session.trust?.what === 'addon' ? 'trusted-addon' : 'trusted';
+  }
+
+  /** TRUST-FIRST-PAYMENTS (sketch P3): a top-up is added to the balance only once checked (TF-D4). */
+  private toBalance(): boolean {
+    return this.session.trust?.what === 'top_up';
+  }
+
+  /** TRUST-FIRST-PAYMENTS (sketch P4, P5): why a plan or add-on waits for its check instead of turning on. */
+  private waitsLine(): SafeHtml | null {
+    const waits = this.session.trust?.waits ?? null;
+    if (waits === null) return null;
+    return html`<div class="note trustwhy">
+      ${this.words.of(waits === 'open' ? 'tfWaitOpen' : 'tfWaitRejected')}
+    </div>`;
+  }
+
   private typedRows(): (readonly [string, string])[] {
     const { submitted, method, amount } = this.session;
     const paidBy = submitted?.method ?? method;
@@ -613,6 +644,14 @@ class PageDrawing {
     return `${said} ${next}`.trim();
   }
 
+  /** TRUST-FIRST-PAYMENTS (sketch P6): a plan or add-on turned on at its TrxID went back when it was rejected. */
+  private trustedBackText(): string | null {
+    const trust = this.session.trust;
+    if (!trust?.on) return null;
+    const back = this.words.of(trust.what === 'addon' ? 'tfAddonBack' : 'tfPlanBack');
+    return `${back} ${this.words.of('rejectedCancelled')}`;
+  }
+
   private content(): HtmlPart {
     const words = this.words;
     const chosen = chosenMethodOf(this.data, this.ask);
@@ -641,16 +680,25 @@ class PageDrawing {
         return this.card(
           this.bigIcon('clock', 'sky'),
           words.of('lateT'),
-          words.of('lateP'),
-          waiting,
+          this.toBalance() ? words.of('tfTopUpP') : words.of('lateP'),
+          html`${this.waitsLine()}${waiting}`,
         );
       case 'manual':
         return this.card(
           this.bigIcon('user', 'sky'),
           words.of('manualT'),
-          words.of('manualP'),
-          waiting,
+          this.toBalance() ? words.of('tfTopUpP') : words.of('manualP'),
+          html`${this.waitsLine()}${waiting}`,
         );
+      case 'trusted': {
+        const addon = this.session.trust?.what === 'addon';
+        return this.card(
+          this.bigIcon('check', 'green'),
+          words.of(addon ? 'tfAddonT' : 'tfPlanT'),
+          words.of(addon ? 'tfAddonP' : 'tfPlanP'),
+          html`${this.details(this.trustedRows())}${this.fixLink()}`,
+        );
+      }
       case 'verified':
         return this.card(
           this.tick(),
@@ -697,7 +745,7 @@ class PageDrawing {
         return this.card(
           this.bigIcon('x', 'red'),
           words.of('rejectedT'),
-          this.rejectedText(),
+          this.trustedBackText() ?? this.rejectedText(),
           html`${this.details(this.typedRows())}${this.help()}`,
         );
       case 'expired':
@@ -792,6 +840,8 @@ class PageDrawing {
       case 'late':
       case 'manual':
         return back('checking', 'b-blue');
+      case 'trusted':
+        return back(this.trustedStatus(), 'b-blue');
       case 'review':
       case 'review-sender':
       case 'review-other':
@@ -830,6 +880,8 @@ class PageDrawing {
       case 'late':
       case 'manual':
         return this.topbar(null, returnAddressOf(this.data, 'checking'));
+      case 'trusted':
+        return this.topbar(null, returnAddressOf(this.data, this.trustedStatus()));
       case 'review':
       case 'review-sender':
       case 'review-other':

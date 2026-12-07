@@ -17,6 +17,7 @@ import { daysFromNow, formatDay } from '@/lib/format';
 import { ShopStateChip } from '@/views/shops/shop-state-chip';
 import { AccountCards } from './account-card';
 import { DeleteDataPanel, ExtendPanel, OwnerResetPanel } from './account-panels';
+import { TrustCard } from './trust-card';
 import { AddonsCards } from './addons-card';
 import { OverridesCard } from './overrides-card';
 import { ChatCard } from './chat-card';
@@ -267,6 +268,8 @@ export function Shop(): React.JSX.Element {
         onOpen={setList}
         afterFigures={<VisitsCard shopId={data.id} />}
       />
+      {/* TRUST-FIRST-PAYMENTS TF-D7 (sketch O11): whether its payments turn on at their TrxID, and turning it back on. */}
+      <TrustCard shopId={data.id} shopName={data.shopName} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PaymentsCard shop={data} />
         <PhonesCard shopId={data.id} />

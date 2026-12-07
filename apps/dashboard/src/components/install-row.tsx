@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAskHandOff } from '@/api/hand-off';
 import { DashboardAppIcon } from '@/components/app-icon';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/classes';
 import {
   closeInstallRow,
+  handOffChromeLink,
   inChromeLink,
   installOffers,
   installRowClosed,
@@ -33,6 +35,7 @@ export function InstallRow({
 }): React.JSX.Element | null {
   const { t } = useTranslation('home');
   const offered = useInstallOffer();
+  const handOff = useAskHandOff();
   const [closed, setClosed] = useState(() => push === undefined && installRowClosed());
   // Installed from Chrome's own menu, or the offer just used: gone for this visit (the next one opens installed).
   const [done, setDone] = useState(false);
@@ -73,6 +76,25 @@ export function InstallRow({
           <a
             className={`${buttonClass('primary', 'sm')} mt-2 self-start no-underline`}
             href={inChromeLink(window.location, `/${slug}`)}
+            onClick={(event) => {
+              // ONBOARDING-FLOW-DESIGN §7.7 (the owner, 2026-12-07): Chrome opens still signed in, on Home, by a
+              // one-time link; a link that can't be had opens the plain address, as before.
+              event.preventDefault();
+              if (handOff.isPending) return;
+              handOff.mutate('home', {
+                onSuccess: (link) => {
+                  window.location.href = handOffChromeLink(
+                    window.location,
+                    slug,
+                    'home',
+                    link.token,
+                  );
+                },
+                onError: () => {
+                  window.location.href = inChromeLink(window.location, `/${slug}`);
+                },
+              });
+            }}
           >
             {t('irOpenInChrome')}
           </a>

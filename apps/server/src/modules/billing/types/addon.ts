@@ -10,7 +10,7 @@ import type {
   PaymentAddonRow,
   RenewingAddonRow,
 } from '@lytronix/db';
-import type { AddonRenewal, UsageMetric } from '@lytronix/validators';
+import type { AddonRenewal, TenantState, UsageMetric } from '@lytronix/validators';
 import type { MessageKey } from '../../../common/i18n/message-key';
 import type { PlanPaymentRecord, QueuedPlanPayment } from '../../payments/types/plan-payment';
 import type { InvoiceRecord } from '../../payments/types/invoice';
@@ -114,4 +114,8 @@ export interface ShopAddons {
 }
 
 /** ADM-06: a payment waiting in the operator's queue, with its shop and the add-ons it pays for. */
-export type QueuedPayment = QueuedPlanPayment & { addons: PaymentAddon[] };
+export type QueuedPayment = QueuedPlanPayment & {
+  addons: PaymentAddon[];
+  /** TRUST-FIRST-PAYMENTS: the shop's standing a rejection would put back; null when it was not trusted. */
+  trustBefore: { state: TenantState; planId: string | null; periodEnd: string | null } | null;
+};

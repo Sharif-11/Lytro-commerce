@@ -189,7 +189,22 @@
     "shotNote": "A screenshot is the seller's word, not the money. Match the TrxID against the statement.",
     "shotTitle": "Screenshot · {{trx}}",
     "copyNote": "Shown from Lytro's server; your browser keeps no copy.",
-    "shotOpen": "Open"
+    "shotOpen": "Open",
+    "trustOn": "On · not checked",
+    "trustReview": "On · needs review",
+    "trustSms": "On · SMS not found",
+    "trustOnChip": "Turned on",
+    "trustSmsChip": "SMS not found",
+    "trustSmsNote": "Lytro's phone was online but saw no SMS for these within 15 minutes. The plan stays on. Check the wallet statement: approve if the money is there, reject if not. An SMS that arrives later verifies it by itself.",
+    "trustApprove": "<b>{{shop}}</b> is already on <b>{{plan}}</b>, since {{since}}, when the seller typed the TrxID. Approving marks the payment verified and issues the invoice; nothing else changes.",
+    "trustApproveAddon": "The add-on is already on, since {{since}}, when the seller typed the TrxID. Approving marks the payment verified and issues the invoice; nothing else changes.",
+    "trustRejectTrial": "The plan this payment turned on stops now. <b>{{shop}}</b> goes back to its <b>trial, until {{until}}</b>. No invoice was issued, so nothing is taken back.",
+    "trustRejectPlan": "The plan this payment turned on stops now. <b>{{shop}}</b> goes back to how it stood: <b>{{state}}</b>. No invoice was issued.",
+    "trustRejectRenewal": "The month this renewal added is taken back. The period ends again on <b>{{until}}</b>.",
+    "trustRejectRenewalEnded": "The month this renewal added is taken back. The period ends again on <b>{{until}}</b>, which has passed, so <b>{{shop}}</b> is back in <b>{{state}}</b> at once.",
+    "trustRejectUpgrade": "<b>{{shop}}</b> goes back from <b>{{from}}</b> to <b>{{to}}</b>, with its period to <b>{{until}}</b>. Nothing is deleted; the shop's limits are {{to}}'s again.",
+    "trustRejectAddon": "The add-on <b>{{name}}</b> turns off now for <b>{{shop}}</b>. Nothing is deleted; the limit is the plan's own again.",
+    "trustCredit": "This payment turned the plan or add-on on at its TrxID: it goes back first, as a rejection would."
   },
   "manual": {
     "lead": "Payments that reached Lytro outside the normal flow, recorded by hand. An entry is never changed: a reversal corrects it.",
@@ -309,6 +324,8 @@
     "cLimits": "Headline limits",
     "hidden": "hidden",
     "forSale": "For sale",
+    "platformFee": "Lytro's fee, per month (Taka)",
+    "platformFeeNote": "The monthly price less this fee becomes the seller's prepaid credits every month (1 Taka = 100 credits). A longer term gives the credits per month, its discount coming off the fee. Leave it empty for no credits.",
     "forSaleChip": "For sale",
     "notForSale": "not for sale",
     "suggested": "Suggested plan",
@@ -355,7 +372,10 @@
     "emptyHint": "A shop can't buy anything until a plan is on sale.",
     "flagNames": {
       "live_chat": "Live chat with Lytro"
-    }
+    },
+    "aiImport": "AI import",
+    "aiMonthlyHint": "At ৳0.50 a post, ৳50 is 100 posts. After it, each post is charged to the shop’s balance.",
+    "aiTrialHint": "The rest of a trial import comes in without AI, by the rules, free."
   },
   "limits": {
     "products": "Products",
@@ -370,7 +390,9 @@
     "essential_sms_monthly": "Essential SMS, monthly",
     "activity_retention_days": "Activity retention, days",
     "requests_monthly": "API requests, monthly",
-    "address_reads": "Address reads"
+    "address_reads": "Address reads",
+    "ai_import_monthly_bdt": "Free AI every billing month (৳)",
+    "ai_import_posts_total": "Posts read with AI, in the whole trial"
   },
   "billingTerms": {
     "lead": "How long a plan can be bought for. A retired term stays on the invoices that used it.",
@@ -561,7 +583,13 @@
       "plain": "Until then, and on invoices paid from the balance, the invoice stays as it is today: no title, no VAT lines, no buyer block."
     },
     "chatLink": "Live chat",
-    "metaLink": "Meta app"
+    "metaLink": "Meta app",
+    "aiImportLink": "AI import",
+    "onOff": {
+      "true": "On",
+      "false": "Off"
+    },
+    "trustFirstHelp": "Only for payments checked by the listener or by hand: a plan, renewal, upgrade or add-on turns on when the seller types the TrxID, and rejecting it puts the shop back at once. Methods on automatic verify at once anyway. Top-ups always wait for the check."
   },
   "settingNames": {
     "meta_app_id": "Meta app ID",
@@ -625,7 +653,8 @@
     "chat_busy_minutes": "Busy line after",
     "chat_history_days": "Keep messages",
     "chat_photo_days": "Keep photos",
-    "chat_messages_per_minute": "Messages per person"
+    "chat_messages_per_minute": "Messages per person",
+    "trust_first_payments": "Turn on first, check after"
   },
   "wallets": {
     "lead": "How shops can pay Lytro for plans, add-ons and top-ups, and how each payment is confirmed. Shops see only the methods turned on here.",
@@ -1190,7 +1219,11 @@
     "oldest": "Oldest waiting",
     "nothing": "Nothing waiting",
     "payments_one": "{{count}} payment",
-    "payments_other": "{{count}} payments"
+    "payments_other": "{{count}} payments",
+    "trustOn": "Turned on, not checked",
+    "trustOnDetail": "On for the seller already; no time limit",
+    "trustSms": "SMS not found",
+    "trustSmsDetail": "Phone online, no SMS in 15 minutes"
   },
   "reviewReasons": {
     "amount": "The amount isn't what was quoted.",
@@ -2529,5 +2562,60 @@
       "disconnected": "Disconnected"
     },
     "readOnly": "Read-only. Support explains; it never acts in the seller's Facebook. Only the seller disconnects."
+  },
+  "aiImport": {
+    "title": "AI import",
+    "lead": "Gemini reads Facebook posts into products. Lytro checks every answer in code; the rules take over when the AI is off or over the cap.",
+    "switch": "AI import",
+    "switchHint": "Off: every import comes in by the rules (Design 1, 2…), free.",
+    "provider": "The AI",
+    "providerHint": "Gemini is wired today, as for reading addresses and the chat AI.",
+    "model": "Pinned model",
+    "modelHint": "Changing it reruns the golden test set first; the change ships only if it does no worse.",
+    "thinking": "Thinking",
+    "thinkingValue": "Off · temperature 0 · strict answer shape",
+    "thinkingHint": "Fixed, so answers stay the same for the same post.",
+    "costs": "Cost and price",
+    "in": "Gemini’s price, $ per million input tokens",
+    "out": "Gemini’s price, $ per million output tokens",
+    "ratesHint": "The real cost of each call is metered from Gemini’s own token counts × these.",
+    "bdtPerUsd": "Taka per dollar",
+    "bdtPerUsdHint": "For the reports in taka.",
+    "price": "Price per AI-read post",
+    "priceHint": "What a shop pays, after its plan’s free AI. A failed call, a retry and a re-import after undo are free.",
+    "cap": "Lytro’s monthly cap (US dollars)",
+    "capHint": "At the cap, every import falls back to the rules until the month turns; shops aren’t charged.",
+    "thisMonth": "This month: ${{spent}} of ${{cap}}",
+    "save": "Save",
+    "saved": "AI import settings saved.",
+    "report": "Spend report",
+    "reportTitle": "AI import spend",
+    "reportLead": "Per shop for a month: posts read by the AI, Lytro’s real cost, and what was charged.",
+    "month": "Month",
+    "shop": "Shop",
+    "plan": "Plan",
+    "posts": "Posts read",
+    "realCost": "Real cost",
+    "fromFree": "From free AI",
+    "fromBalance": "From balance",
+    "diff": "Income − cost",
+    "total": "Total",
+    "capUse": "This month’s cap: ${{spent}} of ${{cap}}",
+    "rates": "Gemini’s price, $ per million tokens",
+    "inShort": "In",
+    "outShort": "Out"
+  },
+  "trustFirst": {
+    "title": "Turn on first, check after",
+    "on": "On for this shop",
+    "off": "Off for this shop",
+    "onWhy": "A plan, renewal, upgrade or add-on this shop pays for by a method on the listener or manual way turns on when the seller types the TrxID.",
+    "offWhy": "A payment was rejected on {{d}} ({{a}} {{kind}}, TrxID {{trx}}: “{{note}}”). Until you turn it back on, this shop’s plan, renewal, upgrade and add-on payments wait for your check.",
+    "restoredOn": "Turned back on on {{d}}. Another rejection turns it off again.",
+    "restore": "Turn back on",
+    "confirmTitle": "Turn it back on for {{shop}}?",
+    "confirmLead": "{{shop}}’s next plan, renewal, upgrade or add-on payment turns on as soon as the seller types the TrxID. Another rejection turns it off again.",
+    "reason": "Reason",
+    "restored": "Turned back on for {{shop}}."
   }
 }

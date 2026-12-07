@@ -11,7 +11,9 @@ import { LIVE_CHAT_PAIRS } from './compare-live-chat';
 import { CREATED_SHOP_PAIRS } from './compare-created-shops';
 import { TUTORIAL_PAIRS } from './compare-tutorials';
 import { VISIT_PAIRS } from './compare-visits';
+import { TRUST_FIRST_PAIRS } from './compare-trust-first';
 import { FACEBOOK_CONNECT_PAIRS } from './compare-facebook-connect';
+import { AI_IMPORT_PAIRS } from './compare-ai-import';
 import { retiringCouriers } from './support/courier-mock';
 import { phase7Changes, phase7RateHistory, phase7Rates } from './support/notice-mock';
 import {
@@ -944,6 +946,10 @@ const PAIRS: Pair[] = [
   ...VISIT_PAIRS,
   // FACEBOOK-CONNECT-PLAN FC-40, FC-41: Settings › Meta app and the shop page's Facebook card.
   ...FACEBOOK_CONNECT_PAIRS,
+  // FACEBOOK-CONNECT-PLAN FC-42 to FC-44: Settings › AI ইমপোর্ট, the plan editor's AI limits and the spend report.
+  ...AI_IMPORT_PAIRS,
+  // TRUST-FIRST-PAYMENTS (sketch O8, O7, O11): the queue, the switch and the shop page's trust card.
+  ...TRUST_FIRST_PAIRS,
 ];
 
 const DEVICES: Device[] = ['phone', 'desktop', 'tablet'];

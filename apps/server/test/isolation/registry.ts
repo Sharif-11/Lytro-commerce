@@ -70,6 +70,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'GET /tutorials': "shows the session person's own watched marks and hidden screens only",
   'POST /tutorials/:key/watched': "marks only the session person's own watch, in the session shop",
   'POST /tutorials/dismissals': "hides the screen's videos for the session person only",
+  // ONBOARDING-FLOW-DESIGN §7.11, checked in test/tour-steps.e2e.spec.ts: a mark lands only in the session shop, for its owner.
+  'POST /tour/steps':
+    "records only the session shop's own owner's tour step; another shop's slug answers 404",
   // The staff routes: a shop lists, adds and changes only its own staff. Checked in test/staff.e2e.spec.ts.
   'GET /staff': 'lists only the session shop staff and seats',
   'POST /staff': 'creates staff in the session shop only; seats are counted in that shop',
@@ -335,6 +338,23 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /meta-connection/finish': 'finishes only with a state made for the session shop and person',
   'POST /meta-connection/retry': "retries only the session shop's own setup steps",
   'DELETE /meta-connection': "disconnects only the session shop's own connection",
+  // FACEBOOK-CONNECT-PLAN FC-20 to FC-37 (PR 2), checked in test/facebook-import.e2e.spec.ts: the session shop's own
+  // imports, post records and drafts, under row-level security; another shop's import or post answers 404.
+  'GET /facebook-import': "shows only the session shop's own imports and drafts",
+  'GET /facebook-import/estimate': "reads only the session shop's own connected page",
+  'POST /facebook-import': "starts an import of the session shop's own page only",
+  'GET /facebook-import/drafts': "lists only the session shop's own drafts",
+  'GET /facebook-import/products': "lists only the session shop's own products from its page",
+  'GET /facebook-import/products/:productId':
+    "another shop's product shows no marks, as one that never was",
+  'POST /facebook-import/posts/:postId/price': "another shop's post answers 404",
+  'POST /facebook-import/posts/:postId/product': "another shop's post answers 404",
+  'GET /facebook-import/runs/:runId': "another shop's import answers 404",
+  'GET /facebook-import/runs/:runId/skipped': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/resume': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/without-ai': "another shop's import answers 404",
+  'GET /facebook-import/runs/:runId/undo': "another shop's import answers 404",
+  'POST /facebook-import/runs/:runId/undo': "another shop's import answers 404",
   'PUT /ad-tracking': "sets only the session shop's own ad tracking",
   'DELETE /ad-tracking': "removes only the session shop's own ad tracking",
   'GET /catalog-feed': "shows only the session shop's own feed link",

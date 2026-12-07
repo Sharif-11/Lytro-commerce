@@ -8,6 +8,7 @@ import {
   PAID_BY_METHODS,
   planLimitsSchema,
   PaymentMethod,
+  TenantState,
   coercedDateField,
   dateField,
 } from '@lytronix/validators';
@@ -51,6 +52,9 @@ export const planSchema = z.object({
   limits: planLimitsSchema,
   features: z.record(z.string(), z.boolean()),
   suggested: z.boolean(), // PLN-21
+  // PREPAID-PLAN PP-2: Lytro's fee for a month (taka); null = the whole price, no credits. The pricing page and the plan
+  // cards work the credit out from it and the 1-month price (plan-credits.ts).
+  platformFee: z.string().nullable(),
   createdAt: dateField(),
 });
 export class PlanDto extends createZodDto(planSchema) {}
@@ -85,6 +89,7 @@ export const planVersionSchema = z.object({
   forSale: z.boolean(),
   limits: planLimitsSchema,
   features: z.record(z.string(), z.boolean()),
+  platformFee: z.string().nullable(),
   recordedAt: dateField(),
 });
 export class PlanVersionListDto extends createZodDto(planVersionSchema.array()) {}
@@ -139,6 +144,9 @@ export const planPaymentSchema = z.object({
   note: z.string().nullable(),
   // BIL-19: on a cancelled request, who closed it -- the shop, or its newer request of the same kind.
   cancelReason: z.enum(PaymentCancelReason).nullable(),
+  // TRUST-FIRST-PAYMENTS: turned on at its TrxID, before its check. Optional: an idempotent reply cached before this field
+  // existed replays without it.
+  trustedAt: coercedDateField().nullable().optional(),
   createdAt: coercedDateField(),
 });
 export class PlanPaymentDto extends createZodDto(planPaymentSchema) {}
@@ -176,6 +184,16 @@ export const queuedPaymentSchema = planPaymentSchema.extend({
   reviewReason: z.enum(PaymentReviewReason).nullable(),
   // ADM-17, D8-15: the seller's screenshot, opened by `GET /operator/payment-queue/:id/evidence`.
   evidenceId: z.string().nullable(),
+  // TRUST-FIRST-PAYMENTS TF-D10: the listener's 15-minute flag; and what a trusted plan payment's rejection would put the
+  // shop back to (its state, plan and period end), so the reject panel can say it.
+  smsMissingAt: dateField().nullable(),
+  trustBefore: z
+    .object({
+      state: z.enum(TenantState),
+      planId: z.string().nullable(),
+      periodEnd: z.string().nullable(),
+    })
+    .nullable(),
 });
 export class QueuedPaymentListDto extends createZodDto(queuedPaymentSchema.array()) {}
 

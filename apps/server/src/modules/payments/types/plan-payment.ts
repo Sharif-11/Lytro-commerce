@@ -1,3 +1,4 @@
+import type { TrustedPayment } from '@lytronix/db';
 import type {
   BillingPaymentState,
   PaymentCancelReason,
@@ -18,6 +19,8 @@ export interface PlanPaymentRecord {
   billingTermId: string | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5/PP-8: the prepaid credits (taka) given when its money is checked -- never at a trusted TrxID. */
+  prepaidCredit: string;
   quotedAt: Date;
   status: PlanPaymentStatus;
   senderNumber: string | null;
@@ -48,6 +51,14 @@ export interface PlanPaymentRecord {
   gatewayUrl: string | null;
   gatewayResult: GatewayResult | null;
   test: boolean;
+  /**
+   * TRUST-FIRST-PAYMENTS: turned on at its TrxID, before its check; what it changed; when the check settled it; and the
+   * listener's 15-minute flag (TF-D10).
+   */
+  trustedAt: Date | null;
+  trust: TrustedPayment | null;
+  trustSettledAt: Date | null;
+  smsMissingAt: Date | null;
   createdAt: Date;
 }
 
@@ -83,6 +94,8 @@ export interface PaymentNeedingAttention {
   kind: PlanPaymentKind;
   amount: string;
   state: BillingPaymentState;
+  /** TRUST-FIRST-PAYMENTS: it was on before its check, so a rejection put the shop back. */
+  trusted: boolean;
 }
 
 /** ADM-06: a payment as the operator's queue reads it, with its shop and the wallet a receipt says it arrived on. */

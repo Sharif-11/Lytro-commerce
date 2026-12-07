@@ -159,12 +159,17 @@ export {
   TutorialRepository,
   type TutorialOldFiles,
 } from './repositories/platform/tutorial.repository';
+export { TourStepRepository } from './repositories/platform/tour-steps.repository';
 export { PlatformAdEventRepository } from './repositories/platform/platform-ad-events.repository';
 export {
   MetaOrderMatchRepository,
   type MetaOrderNews,
 } from './repositories/platform/meta-order-matches.repository';
 export { MetaConnectionRepository } from './repositories/platform/meta-connections.repository';
+export {
+  FacebookImportRepository,
+  type AiImportSpendRow,
+} from './repositories/platform/facebook-import.repository';
 export { ShopReadinessRepository } from './repositories/platform/shop-readiness.repository';
 export {
   ShopVisitRepository,

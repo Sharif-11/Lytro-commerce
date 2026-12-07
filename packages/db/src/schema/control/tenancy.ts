@@ -66,7 +66,12 @@ export const tenants = control.table(
     periodStart: timestamp('period_start', { withTimezone: true }),
     periodEnd: timestamp('period_end', { withTimezone: true }),
     balanceAmount: numeric('balance_amount', { precision: 12, scale: 2 }).notNull().default('0'),
+    // PREPAID-PLAN §10.3: the prepaid pot inside balance_amount (the total). Moved only by a ledger entry whose pot is
+    // 'prepaid' (the ledger's insert trigger); the top-up pot is balance_amount - prepaid_amount.
+    prepaidAmount: numeric('prepaid_amount', { precision: 12, scale: 2 }).notNull().default('0'),
     balanceFrozen: boolean('balance_frozen').notNull().default(false),
+    // TRUST-FIRST-PAYMENTS TF-D7: when Lytro turned trust first back on for this shop; only rejections after it count.
+    trustRestoredAt: timestamp('trust_restored_at', { withTimezone: true }),
     createdAt: createdAt(),
     suspendedAt: timestamp('suspended_at', { withTimezone: true }),
     suspendedReason: text('suspended_reason'),
@@ -165,6 +170,7 @@ export const tenants = control.table(
           .join(','),
       )})`,
     ),
+    check('tenants_prepaid_amount_check', sql`${t.prepaidAmount} >= 0`),
     check(
       'tenants_kyc_status_check',
       sql`${t.kycStatus} in (${sql.raw(

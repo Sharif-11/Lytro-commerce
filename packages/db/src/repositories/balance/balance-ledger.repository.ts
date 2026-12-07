@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
-import type { LedgerEntryType } from '@lytronix/validators';
+import { CreditPot, type LedgerEntryType } from '@lytronix/validators';
 import { balanceLedger, type InsertBalanceLedger, type SelectBalanceLedger } from '../../schema';
 import type { Transaction, TransactionRunner } from '../../transactions';
 
@@ -25,6 +25,49 @@ export class BalanceLedgerRepository {
     const [row] = await tx.insert(balanceLedger).values(values).returning();
     if (!row) throw new Error('insert returned no ledger row');
     return row;
+  }
+
+  /**
+   * PREPAID-PLAN §5.1: a charge's parts, one per pot it drew on -- the entry itself and, when it was split, the entry naming
+   * it as `splitOf` -- so a reversal gives each part back to the pot it came from.
+   */
+  async partsOf(
+    tx: Transaction,
+    tenantId: string,
+    entryId: number,
+  ): Promise<{ id: number; pot: SelectBalanceLedger['pot']; amount: string }[]> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    return tx
+      .select({ id: balanceLedger.id, pot: balanceLedger.pot, amount: balanceLedger.amount })
+      .from(balanceLedger)
+      .where(
+        and(
+          eq(balanceLedger.tenantId, tenantId),
+          sql`(${balanceLedger.id} = ${entryId} OR ${balanceLedger.reference}->>'splitOf' = ${String(entryId)})`,
+        ),
+      );
+  }
+
+  /** PREPAID-PLAN §5.1: whether the shop's prepaid credits were cancelled after this entry, so its prepaid part is gone. */
+  async prepaidCancelledAfter(
+    tx: Transaction,
+    tenantId: string,
+    entryId: number,
+  ): Promise<boolean> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const rows = await tx
+      .select({ id: balanceLedger.id })
+      .from(balanceLedger)
+      .where(
+        and(
+          eq(balanceLedger.tenantId, tenantId),
+          eq(balanceLedger.pot, CreditPot.Prepaid),
+          sql`${balanceLedger.id} > ${entryId}`,
+          sql`${balanceLedger.reference}->>'kind' = 'prepaid_cancelled'`,
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
   }
 
   /** What the shop's entries of these types came to since `since`, as a signed amount (a charge is negative). */

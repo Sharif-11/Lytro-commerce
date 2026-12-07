@@ -214,6 +214,8 @@ export class OrderFulfilment {
     shop: HandlingShop,
     order: OrderRecord,
   ): Promise<OrderFeeQuote | null> {
+    // PREPAID-PLAN PP-15: a plan that charges usage fees (Basic) holds the order fee exactly as pay-as-you-go did.
+    if (shop.usageFees) return this.payg.holdOrderFee(tx, shop.id, order.grandTotal);
     if (shop.state !== TenantState.PayAsYouGo) return null;
     if (!(await this.fairUse.isOn())) return this.payg.holdOrderFee(tx, shop.id, order.grandTotal);
     return order.source === OrderSource.Dashboard ? this.payg.holdBookingFee(tx, shop.id) : null;
@@ -799,7 +801,7 @@ export class OrderFulfilment {
     const passed = await this.quota.admitWithin(tx, shop, now);
     // PYG-02 as amended (PF-11): with fair use on, a manual tracking entry or a hand-over charges nothing -- only a
     // courier booked through Lytro does.
-    if (shop.state === TenantState.PayAsYouGo && !(await this.fairUse.isOn())) {
+    if (shop.usageFees || (shop.state === TenantState.PayAsYouGo && !(await this.fairUse.isOn()))) {
       await this.payg.chargeOrderFee(tx, shop.id, order.id, order.grandTotal);
     }
     return passed;

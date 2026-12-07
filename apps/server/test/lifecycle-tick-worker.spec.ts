@@ -6,6 +6,8 @@ import type { DowngradeService } from '../src/modules/billing/services/downgrade
 import type { LifecycleService } from '../src/modules/billing/services/lifecycle.service';
 import type { TrialLifecycleService } from '../src/modules/billing/services/trial-lifecycle.service';
 import type { PlanPaymentsService } from '../src/modules/payments/services/plan-payments.service';
+import type { ChatPush } from '../src/modules/live-chat/services/chat-push';
+import type { TrustSmsCheck } from '../src/modules/lytro-payments/services/trust-sms-check';
 import type { PgBossClient } from '../src/modules/shared/queue/services/pg-boss-client';
 
 // This worker is the one thing standing between TrialLifecycleService.convertExpiredTrials()/
@@ -57,6 +59,8 @@ describe('LifecycleTickWorker (D2-6)', () => {
       expireStalePending: () => Promise.resolve(0),
     } as unknown as PlanPaymentsService;
     const addons = { runTick: () => Promise.resolve({}) } as unknown as AddonLifecycleService;
+    const trustSms = { flagDue: () => Promise.resolve([]) } as unknown as TrustSmsCheck;
+    const operatorPush = { toOperators: () => Promise.resolve() } as unknown as ChatPush;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -64,6 +68,8 @@ describe('LifecycleTickWorker (D2-6)', () => {
       downgrade,
       planPayments,
       addons,
+      trustSms,
+      operatorPush,
     );
 
     await worker.onModuleInit();
@@ -112,6 +118,19 @@ describe('LifecycleTickWorker (D2-6)', () => {
         return Promise.resolve({});
       },
     } as unknown as AddonLifecycleService;
+    // TRUST-FIRST-PAYMENTS TF-D10: the listener's 15-minute check runs after the stale-quote sweep, one push per flag.
+    const trustSms = {
+      flagDue: () => {
+        order.push('trust-sms');
+        return Promise.resolve([{ title: 't', body: 'b', url: '/queue/p', tag: 'sms-missing-p' }]);
+      },
+    } as unknown as TrustSmsCheck;
+    const operatorPush = {
+      toOperators: () => {
+        order.push('operator-push');
+        return Promise.resolve();
+      },
+    } as unknown as ChatPush;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -119,6 +138,8 @@ describe('LifecycleTickWorker (D2-6)', () => {
       downgrade,
       planPayments,
       addons,
+      trustSms,
+      operatorPush,
     );
 
     await worker.onModuleInit();
@@ -130,6 +151,8 @@ describe('LifecycleTickWorker (D2-6)', () => {
       'downgrade-final-warnings',
       'lifecycle',
       'payment-sweep',
+      'trust-sms',
+      'operator-push',
       'addons',
     ]);
   });

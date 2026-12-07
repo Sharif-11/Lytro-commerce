@@ -4,6 +4,7 @@ import {
   ActorType,
   AuditAction,
   AuditResult,
+  CreditPot,
   LedgerEntryType,
   LOW_BALANCE_AMOUNT,
   PlatformActorType,
@@ -52,6 +53,11 @@ export interface ChargeInput {
   amount?: string;
   units?: string;
   rateUsed?: string;
+  /**
+   * PREPAID-PLAN PP-10: paying for a plan, which only top-up credits may do -- the prepaid pot is left alone and the top-up
+   * pot alone must cover it.
+   */
+  topUpOnly?: boolean;
 }
 
 export interface CreditInput {
@@ -60,6 +66,14 @@ export interface CreditInput {
   amount: string;
   reference?: unknown;
 }
+
+/** PREPAID-PLAN §10.3: the reference of the entry that cancels a shop's prepaid credits. */
+export const PREPAID_CANCELLED = 'prepaid_cancelled';
+/** PREPAID-PLAN PP-8: the reference kind of a plan payment's prepaid credits. */
+export const PLAN_CREDIT = 'plan_credit';
+
+/** Why a shop's prepaid credits were cancelled (PP-13, PP-17, §5.1). */
+export type PrepaidCancelReason = 'lapsed' | 'closed' | 'payment_reversed';
 
 /**
  * The balance ledger (BAL-01 to BAL-18): atomic charge/credit, freeze/unfreeze, statement reads, operator
@@ -83,6 +97,11 @@ export class BalanceService {
     return this.ledger.run(tenantId, work);
   }
 
+  /**
+   * BAL-02, PREPAID-PLAN PP-11: a charge, from the prepaid pot first and the top-up pot for the rest. A charge that draws on
+   * both is two entries in this transaction, the second naming the first as `splitOf`; the caller gets one entry for the
+   * whole charge (the first's id, the whole amount), so a reversal naming it gives each part back to its pot.
+   */
   async charge(tx: Transaction, input: ChargeInput): Promise<LedgerEntry> {
     const paisa = this.paisaOf(input);
     // BAL-02: an entry is a balance change. Nothing to charge is a caller's mistake, never an empty entry, and a
@@ -90,13 +109,120 @@ export class BalanceService {
     if (paisa <= 0n) {
       throw new Error('charge amount must be positive');
     }
-    return this.applyDelta(tx, input.tenantId, {
+    const floor = input.overdraftFloor ?? '0';
+    if (input.topUpOnly === true) {
+      return this.applyDelta(tx, input.tenantId, {
+        type: input.type,
+        signedAmount: fromPaisa(-paisa),
+        reference: input.reference,
+        units: input.units,
+        rateUsed: input.rateUsed,
+        overdraftFloor: floor,
+        pot: CreditPot.TopUp,
+        topUpOnly: true,
+      });
+    }
+    const balance = await this.tenants.lockBalanceForUpdate(tx, input.tenantId);
+    if (!balance) throw new Error('tenant not found');
+    const prepaidPaisa = toPaisa(balance.prepaid);
+    const fromPrepaid = prepaidPaisa < paisa ? (prepaidPaisa > 0n ? prepaidPaisa : 0n) : paisa;
+    const fromTopUp = paisa - fromPrepaid;
+    const whole = {
       type: input.type,
-      signedAmount: fromPaisa(-paisa),
       reference: input.reference,
       units: input.units,
       rateUsed: input.rateUsed,
-      overdraftFloor: input.overdraftFloor ?? '0',
+      overdraftFloor: floor,
+    };
+    if (fromTopUp === 0n) {
+      return this.applyDelta(tx, input.tenantId, {
+        ...whole,
+        signedAmount: fromPaisa(-paisa),
+        pot: CreditPot.Prepaid,
+      });
+    }
+    if (fromPrepaid === 0n) {
+      return this.applyDelta(tx, input.tenantId, {
+        ...whole,
+        signedAmount: fromPaisa(-paisa),
+        pot: CreditPot.TopUp,
+      });
+    }
+    // The floor is checked once, on the whole charge, before either part is written: a split never half-happens.
+    await this.assertCovers(tx, input.tenantId, balance.amount, paisa, floor);
+    const first = await this.applyDelta(tx, input.tenantId, {
+      ...whole,
+      signedAmount: fromPaisa(-fromPrepaid),
+      pot: CreditPot.Prepaid,
+      overdraftFloor: undefined,
+      quiet: true,
+    });
+    const second = await this.applyDelta(tx, input.tenantId, {
+      ...whole,
+      signedAmount: fromPaisa(-fromTopUp),
+      reference: { ...asObject(input.reference), splitOf: first.id },
+      pot: CreditPot.TopUp,
+      overdraftFloor: undefined,
+      quiet: true,
+    });
+    await this.checkLowBalanceCrossing(
+      tx,
+      input.tenantId,
+      toPaisa(balance.amount),
+      toPaisa(second.balanceAfter),
+      second.balanceAfter,
+    );
+    return {
+      ...second,
+      id: first.id,
+      amount: fromPaisa(-paisa),
+      reference: input.reference ?? null,
+    };
+  }
+
+  /**
+   * PREPAID-PLAN PP-8: a plan payment's prepaid credits, given when its money is checked, in the caller's transaction. They
+   * go to the prepaid pot, spent first and cancelled if the subscription lapses (PP-13).
+   */
+  creditPrepaid(
+    tx: Transaction,
+    input: { tenantId: string; amount: string; planPaymentId: string },
+  ): Promise<LedgerEntry> {
+    if (toPaisa(input.amount) <= 0n) throw new Error('prepaid credit must be positive');
+    return this.applyDelta(tx, input.tenantId, {
+      type: LedgerEntryType.TopUp,
+      signedAmount: input.amount,
+      reference: { kind: PLAN_CREDIT, planPaymentId: input.planPaymentId },
+      overdraftFloor: undefined,
+      evenIfFrozen: true,
+      pot: CreditPot.Prepaid,
+    });
+  }
+
+  /**
+   * PREPAID-PLAN PP-13, PP-17: the shop's prepaid credits left, cancelled in one entry -- at the end of grace, on closing the
+   * shop, or when the payment that gave them is reversed (`upTo`, never more than is left). Null when nothing is left.
+   */
+  async cancelPrepaid(
+    tx: Transaction,
+    tenantId: string,
+    reason: PrepaidCancelReason,
+    upTo?: string,
+  ): Promise<LedgerEntry | null> {
+    const balance = await this.tenants.lockBalanceForUpdate(tx, tenantId);
+    if (!balance) throw new Error('tenant not found');
+    const left = toPaisa(balance.prepaid);
+    const cap = upTo === undefined ? left : toPaisa(upTo);
+    const paisa = cap < left ? cap : left;
+    if (paisa <= 0n) return null;
+    return this.applyDelta(tx, tenantId, {
+      type: LedgerEntryType.Adjustment,
+      signedAmount: fromPaisa(-paisa),
+      reference: { kind: PREPAID_CANCELLED, reason },
+      overdraftFloor: undefined,
+      evenIfFrozen: true,
+      pot: CreditPot.Prepaid,
+      quiet: true,
     });
   }
 
@@ -116,10 +242,12 @@ export class BalanceService {
     return this.runStandalone(input.tenantId, (tx) => this.charge(tx, input));
   }
 
-  credit(tx: Transaction, input: CreditInput): Promise<LedgerEntry> {
+  async credit(tx: Transaction, input: CreditInput): Promise<LedgerEntry> {
     if (toPaisa(input.amount) <= 0n) {
       throw new Error('credit amount must be positive');
     }
+    const reverses = reversedEntryId(input);
+    if (reverses !== null) return this.reverse(tx, input, reverses);
     return this.applyDelta(tx, input.tenantId, {
       type: input.type,
       signedAmount: input.amount,
@@ -151,17 +279,29 @@ export class BalanceService {
     });
   }
 
-  /** BAL-17: an operator's correction. `amount` is signed; an empty reason is refused before any write. */
+  /**
+   * BAL-17: an operator's correction. `amount` is signed; an empty reason is refused before any write. PREPAID-PLAN §5.1: the
+   * operator picks the pot, top-up by default, so a goodwill credit stays the seller's; a prepaid pot never goes below zero.
+   */
   async adjustStandalone(input: {
     tenantId: string;
     amount: string;
     reason: string;
     operatorId: string;
+    pot?: CreditPot;
   }): Promise<LedgerEntry> {
     if (input.reason.trim().length === 0) {
       throw new FieldsError([{ field: 'reason', problem: FieldProblemCode.Required }]);
     }
+    const pot = input.pot ?? CreditPot.TopUp;
     const entry = await this.runStandalone(input.tenantId, async (tx) => {
+      if (pot === CreditPot.Prepaid) {
+        const balance = await this.tenants.lockBalanceForUpdate(tx, input.tenantId);
+        if (!balance) throw new Error('tenant not found');
+        if (toPaisa(balance.prepaid) + toPaisa(input.amount) < 0n) {
+          throw new FieldsError([{ field: 'amount', problem: FieldProblemCode.TooLarge }]);
+        }
+      }
       const applied = await this.applyDelta(tx, input.tenantId, {
         type: LedgerEntryType.Adjustment,
         signedAmount: input.amount,
@@ -169,6 +309,7 @@ export class BalanceService {
         // An operator adjustment is itself the authority for crossing BAL-10's floor; it is a correction, not an
         // ordinary spend, and never reversed automatically.
         overdraftFloor: undefined,
+        pot,
       });
       // AUD-08, ADM-04: the shop sees the correction in its own activity log as "Platform support", with the
       // reason, in the same transaction as the ledger entry.
@@ -191,7 +332,7 @@ export class BalanceService {
         targetId: input.tenantId,
         result: AuditResult.Success,
         ip: null,
-        summary: { amount: input.amount, reason: input.reason },
+        summary: { amount: input.amount, reason: input.reason, pot },
       });
       return applied;
     });
@@ -247,6 +388,7 @@ export class BalanceService {
       if (!row) throw new Error('tenant not found');
       return {
         amount: row.amount,
+        prepaid: row.prepaid,
         frozen: row.frozen,
         held: await this.ledger.feesHeld(tx, tenantId),
       };
@@ -307,6 +449,78 @@ export class BalanceService {
    * other change to it (migration 0055). Then fires the low-balance notice (BAL-13) if a threshold was crossed
    * downward. `signedAmount` is already signed — negative for a charge, positive for a credit.
    */
+  /**
+   * PREPAID-PLAN §5.1: a reversal gives each part of the charge back to the pot it came from; a prepaid part whose credits
+   * were cancelled since is not given back. A reversal naming no charge of this shop goes to the top-up pot, as before.
+   */
+  private async reverse(
+    tx: Transaction,
+    input: CreditInput,
+    reverses: number,
+  ): Promise<LedgerEntry> {
+    const parts = await this.ledger.partsOf(tx, input.tenantId, reverses);
+    const prepaidCharged = parts
+      .filter((p) => p.pot === CreditPot.Prepaid && toPaisa(p.amount) < 0n)
+      .reduce((sum, p) => sum - toPaisa(p.amount), 0n);
+    let owed = toPaisa(input.amount);
+    let toPrepaid = prepaidCharged < owed ? prepaidCharged : owed;
+    if (toPrepaid > 0n && (await this.ledger.prepaidCancelledAfter(tx, input.tenantId, reverses))) {
+      owed -= toPrepaid;
+      toPrepaid = 0n;
+    }
+    const toTopUp = owed - toPrepaid;
+    const base = { type: input.type, overdraftFloor: undefined };
+    let last: LedgerEntry | null = null;
+    if (toPrepaid > 0n) {
+      last = await this.applyDelta(tx, input.tenantId, {
+        ...base,
+        signedAmount: fromPaisa(toPrepaid),
+        reference: input.reference,
+        pot: CreditPot.Prepaid,
+      });
+    }
+    if (toTopUp > 0n) {
+      last = await this.applyDelta(tx, input.tenantId, {
+        ...base,
+        signedAmount: fromPaisa(toTopUp),
+        reference:
+          last === null ? input.reference : { ...asObject(input.reference), splitOf: last.id },
+        pot: CreditPot.TopUp,
+      });
+    }
+    if (last === null) {
+      // Everything owed was prepaid credit cancelled meanwhile: nothing comes back, and nothing is written (BAL-02).
+      const balance = await this.tenants.lockBalanceForUpdate(tx, input.tenantId);
+      if (!balance) throw new Error('tenant not found');
+      return {
+        id: reverses,
+        type: input.type,
+        amount: '0.00',
+        units: null,
+        rateUsed: null,
+        reference: input.reference ?? null,
+        balanceAfter: balance.amount,
+        pot: CreditPot.Prepaid,
+        createdAt: this.clock(),
+      };
+    }
+    return last;
+  }
+
+  /** BAL-10, WAL-21: the whole charge against the floor, less what open checkouts hold. */
+  private async assertCovers(
+    tx: Transaction,
+    tenantId: string,
+    amount: string,
+    paisa: bigint,
+    floor: string,
+  ): Promise<void> {
+    const held = toPaisa(await this.ledger.feesHeld(tx, tenantId));
+    if (toPaisa(amount) - paisa - held < toPaisa(floor)) {
+      throw new ApiError('quota_exceeded', 'InsufficientBalance', { balance: amount });
+    }
+  }
+
   private async applyDelta(
     tx: Transaction,
     tenantId: string,
@@ -318,6 +532,12 @@ export class BalanceService {
       rateUsed?: string;
       overdraftFloor?: string;
       evenIfFrozen?: boolean;
+      /** PREPAID-PLAN §10.3: the pot the entry moves; top-up when left out. */
+      pot?: CreditPot;
+      /** PP-10: the floor is checked on the top-up pot alone (paying a plan). */
+      topUpOnly?: boolean;
+      /** A split charge's part, or a cancel: the caller fires the low-balance check once, for the whole. */
+      quiet?: boolean;
     },
   ): Promise<LedgerEntry> {
     const balance = await this.tenants.lockBalanceForUpdate(tx, tenantId);
@@ -327,12 +547,16 @@ export class BalanceService {
     }
     const beforePaisa = toPaisa(balance.amount);
     const deltaPaisa = toPaisa(input.signedAmount);
-    const afterPaisa = beforePaisa + deltaPaisa;
+    const spendable =
+      input.topUpOnly === true ? beforePaisa - toPaisa(balance.prepaid) : beforePaisa;
+    const afterPaisa = spendable + deltaPaisa;
     // WAL-21 (Slice 5.7): what open checkouts hold can't be spent on anything else.
     const held =
       input.overdraftFloor === undefined ? 0n : toPaisa(await this.ledger.feesHeld(tx, tenantId));
     if (input.overdraftFloor !== undefined && afterPaisa - held < toPaisa(input.overdraftFloor)) {
-      throw new ApiError('quota_exceeded', 'InsufficientBalance', { balance: balance.amount });
+      throw new ApiError('quota_exceeded', 'InsufficientBalance', {
+        balance: fromPaisa(spendable),
+      });
     }
     const entry = await this.ledger.insert(tx, {
       tenantId,
@@ -341,10 +565,12 @@ export class BalanceService {
       units: input.units ?? null,
       rateUsed: input.rateUsed ?? null,
       reference: input.reference ?? null,
+      pot: input.pot ?? CreditPot.TopUp,
     });
     if (ACTIVITY_TYPES.has(input.type)) {
       await this.tenants.touchActivity(tx, tenantId, this.clock());
     }
+    if (input.quiet === true) return entry;
     await this.checkLowBalanceCrossing(
       tx,
       tenantId,
@@ -368,4 +594,23 @@ export class BalanceService {
       }
     }
   }
+}
+
+/** A reference as an object to add to; a reference that isn't one is kept under `was`. */
+function asObject(reference: unknown): Record<string, unknown> {
+  if (reference === null || reference === undefined) return {};
+  if (typeof reference === 'object' && !Array.isArray(reference)) {
+    return { ...(reference as Record<string, unknown>) };
+  }
+  return { was: reference };
+}
+
+/** PREPAID-PLAN §5.1: the charge a reversal names, when it names one (SMS-08's `reverses`). */
+function reversedEntryId(input: CreditInput): number | null {
+  if (input.type !== LedgerEntryType.Reversal) return null;
+  const reference = input.reference;
+  if (reference === null || typeof reference !== 'object') return null;
+  const reverses = (reference as { reverses?: unknown }).reverses;
+  const id = typeof reverses === 'string' ? Number(reverses) : reverses;
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
 }

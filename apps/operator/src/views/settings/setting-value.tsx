@@ -83,6 +83,9 @@ export function SettingValue({
       </span>
     );
   }
+  if (unit === 'onOff') {
+    return <span className="text-right font-semibold">{t(`settings.onOff.${plain}`)}</span>;
+  }
   if (unit === 'fairUse') {
     return (
       <span className="text-right font-semibold">

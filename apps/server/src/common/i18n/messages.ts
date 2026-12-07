@@ -116,6 +116,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'That rank is already used by a for-sale plan.',
     bn: 'এই র‍্যাংক আগে থেকেই সেলের জন্য উপলব্ধ একটি প্ল্যানে ব্যবহৃত আছে।',
   },
+  // PREPAID-PLAN PP-3: the plan editor's fee above the plan's 1-month price.
+  PlanFeeAboveTotal: {
+    en: "Lytro's fee can't be more than the plan's monthly price.",
+    bn: 'লিট্রো-র ফি প্ল্যানের মাসিক দামের বেশি হতে পারে না।',
+  },
   PlanInUse: {
     en: 'This plan is in use. Retire it instead of deleting it.',
     bn: 'এই প্ল্যানটি ব্যবহৃত হচ্ছে। ডিলিট না করে রিটায়ার করুন।',
@@ -409,6 +414,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     bn: 'শপের সেলস পাওয়া গেছে।',
   },
   PlanExtended: { en: 'Plan extended.', bn: 'প্ল্যানের মেয়াদ বাড়ানো হয়েছে।' },
+  ShopTrustRetrieved: { en: 'Trust first for this shop.', bn: 'এই শপের আগে চালু, পরে যাচাই।' },
+  TrustFirstRestored: {
+    en: 'Turned back on for this shop.',
+    bn: 'এই শপের জন্য আবার চালু হয়েছে।',
+  },
   NoPeriodToExtend: {
     en: 'This shop has no period to extend. Assign it a plan instead.',
     bn: 'এই শপের বাড়ানোর মতো কোনো মেয়াদ নেই। এর বদলে একটা প্ল্যান অ্যাসাইন করুন।',
@@ -1744,6 +1754,98 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   CatalogFeedUnreadable: {
     en: 'This feed link can no longer be shown. Make a new one; the old one keeps working until you do.',
     bn: 'এই ফিড লিংকটি আর দেখানো যাচ্ছে না। নতুন একটি লিংক তৈরি করুন; তার আগ পর্যন্ত পুরনো লিংক কাজ করবে।',
+  },
+  FacebookImportRetrieved: {
+    en: 'Facebook import retrieved.',
+    bn: 'ফেসবুক ইমপোর্ট পাওয়া গেছে।',
+  },
+  FacebookImportEstimated: {
+    en: 'The import was estimated.',
+    bn: 'ইমপোর্টের হিসাব করা হয়েছে।',
+  },
+  FacebookImportStarted: {
+    en: 'Bringing products from your page has started.',
+    bn: 'পেজ থেকে প্রোডাক্ট আনা শুরু হয়েছে।',
+  },
+  FacebookDraftsListed: {
+    en: 'Drafts retrieved.',
+    bn: 'খসড়াগুলো পাওয়া গেছে।',
+  },
+  FacebookProductsListed: {
+    en: 'Products from Facebook retrieved.',
+    bn: 'ফেসবুক থেকে আনা প্রোডাক্ট পাওয়া গেছে।',
+  },
+  FacebookProductMarksRetrieved: {
+    en: 'Product retrieved.',
+    bn: 'প্রোডাক্ট পাওয়া গেছে।',
+  },
+  FacebookDraftPriced: {
+    en: 'Saved. The product is in your shop.',
+    bn: 'সেভ হয়েছে। প্রোডাক্টটি শপে আছে।',
+  },
+  FacebookPostBroughtIn: {
+    en: 'The post came in as a draft.',
+    bn: 'পোস্টটি খসড়া হয়ে এসেছে।',
+  },
+  FacebookSkippedListed: {
+    en: 'Left-out posts retrieved.',
+    bn: 'বাদ যাওয়া পোস্ট পাওয়া গেছে।',
+  },
+  FacebookImportResumed: {
+    en: 'The import goes on.',
+    bn: 'ইমপোর্ট আবার চলছে।',
+  },
+  FacebookImportUndoDone: {
+    en: 'The import was undone.',
+    bn: 'ইমপোর্ট বাতিল হয়েছে।',
+  },
+  FacebookImportNotConnected: {
+    en: 'Connect your Facebook page, with reading posts allowed, to bring products from it.',
+    bn: 'পেজ থেকে প্রোডাক্ট আনতে ফেসবুক পেজ কানেক্ট করুন, পোস্ট পড়ার অনুমতিসহ।',
+  },
+  FacebookImportRunning: {
+    en: 'An import is already running. Wait for it to finish.',
+    bn: 'একটা ইমপোর্ট এখন চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন।',
+  },
+  FacebookImportShopInactive: {
+    en: 'Your shop is not active, so it can’t bring products in.',
+    bn: 'আপনার শপ চালু নেই, তাই প্রোডাক্ট আনা যাবে না।',
+  },
+  FacebookImportNotFound: {
+    en: 'Import not found.',
+    bn: 'ইমপোর্ট পাওয়া যায়নি।',
+  },
+  FacebookImportFinished: {
+    en: 'This import has already finished.',
+    bn: 'এই ইমপোর্ট আগেই শেষ হয়েছে।',
+  },
+  FacebookImportAlreadyUndone: {
+    en: 'This import was already undone.',
+    bn: 'এই ইমপোর্ট আগেই বাতিল হয়েছে।',
+  },
+  FacebookPostNotFound: {
+    en: 'Post not found.',
+    bn: 'পোস্ট পাওয়া যায়নি।',
+  },
+  FacebookPostNotDraft: {
+    en: 'This post is no longer a draft.',
+    bn: 'এই পোস্ট আর খসড়া নেই।',
+  },
+  FacebookPostNotSkipped: {
+    en: 'This post was not left out.',
+    bn: 'এই পোস্ট বাদ যায়নি।',
+  },
+  AiImportSettingsRetrieved: {
+    en: 'AI import settings retrieved.',
+    bn: 'AI ইমপোর্টের সেটিংস পাওয়া গেছে।',
+  },
+  AiImportSettingsSaved: {
+    en: 'AI import settings saved.',
+    bn: 'AI ইমপোর্টের সেটিংস সেভ হয়েছে।',
+  },
+  AiImportReportRetrieved: {
+    en: 'AI import spend retrieved.',
+    bn: 'AI ইমপোর্টের খরচ পাওয়া গেছে।',
   },
   ShopRetrieved: {
     en: 'Shop retrieved.',
@@ -3172,6 +3274,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   // TENANT-DASHBOARD-DESIGN §7.49, OPERATOR-CONSOLE-DESIGN §10h: the tutorial videos.
   TutorialsLoaded: { en: 'Tutorials loaded.', bn: 'টিউটোরিয়াল।' },
   TutorialWatched: { en: 'Marked as watched.', bn: 'দেখা হয়েছে।' },
+  TourStepNoted: { en: 'Noted.', bn: 'নোট করা হয়েছে।' },
   TutorialsDismissed: {
     en: 'The videos will not show on this screen again.',
     bn: 'এই স্ক্রিনে আর ভিডিও দেখাবে না।',

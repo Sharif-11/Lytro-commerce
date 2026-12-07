@@ -45,6 +45,24 @@ export class ChatPush {
 
   /** A shop wrote: every browser any of Lytro's people turned notifications on in. */
   async toLytro(shopName: string, preview: string, tenantId: string): Promise<void> {
+    await this.toOperators({
+      title: shopName,
+      body: preview,
+      url: `/inbox/${tenantId}`,
+      tag: `chat-${tenantId}`,
+    });
+  }
+
+  /**
+   * Every browser any of Lytro's people turned notifications on in: a chat, or a payment that needs a look
+   * (TRUST-FIRST-PAYMENTS TF-D10). Never throws: a push that can't go now is logged and dropped.
+   */
+  async toOperators(message: {
+    title: string;
+    body: string;
+    url: string;
+    tag: string;
+  }): Promise<void> {
     if (this.provider.publicKey === null) return;
     try {
       const subscriptions = await this.store.operatorSubscriptions(null);
@@ -57,13 +75,7 @@ export class ChatPush {
               p256dh: subscription.p256dh,
               auth: subscription.auth,
             },
-            {
-              title: shopName,
-              body: preview,
-              url: `/inbox/${tenantId}`,
-              tag: `chat-${tenantId}`,
-              id: null,
-            },
+            { ...message, id: null },
             { urgency: 'high', ttlSeconds: 6 * 60 * 60 },
           );
         } catch (error) {

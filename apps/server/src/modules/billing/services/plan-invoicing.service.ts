@@ -105,6 +105,7 @@ export class PlanInvoicingService {
         planSnapshot: plan.limits,
         amount: payment.amount,
         creditAmount: payment.creditAmount,
+        prepaidCredit: payment.prepaidCredit,
         billingTermLabel: term.labelEn,
         shopName: input.shopName,
         ownerName: owner?.name ?? null,

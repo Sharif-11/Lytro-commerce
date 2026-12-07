@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Sheet } from '@/components/ui/sheet';
 import { StatusTag } from '@/components/ui/status-tag';
 import { formatLongDate } from '@/lib/dates';
+import { FacebookImportStartSheet } from '@/views/products/facebook-import';
 
 /** FC-1: Meta's code and state, handed over by /auth/meta in the page's address. */
 export interface MetaReturn {
@@ -330,6 +331,8 @@ function Connected({
   const { t, i18n } = useTranslation('menu');
   const ended = connection.status === 'ended';
   const posts = connection.steps.page === 'done';
+  // FACEBOOK-CONNECT-PLAN FC-20: "পেজ থেকে প্রোডাক্ট আনুন" opens the start sheet.
+  const [importing, setImporting] = useState(false);
   const initial = (connection.pageName ?? 'f').trim().charAt(0).toUpperCase();
   return (
     <Card className={['flex flex-col gap-4', ended ? 'opacity-80' : ''].join(' ')}>
@@ -407,6 +410,17 @@ function Connected({
         </Button>
       ) : (
         <div className="flex flex-wrap gap-2">
+          <Button
+            tone={posts ? 'primary' : 'outline'}
+            className="gap-2"
+            disabled={!posts}
+            onClick={() => {
+              setImporting(true);
+            }}
+          >
+            <Icon name="fbPage" size={18} />
+            {t('fiImport')}
+          </Button>
           {!posts ? (
             <Button tone="outline" busy={busy} onClick={onAgain}>
               {t('fcAllow')}
@@ -417,6 +431,12 @@ function Connected({
           </Button>
         </div>
       )}
+      <FacebookImportStartSheet
+        open={importing}
+        onClose={() => {
+          setImporting(false);
+        }}
+      />
     </Card>
   );
 }

@@ -251,6 +251,13 @@ export class TenantService {
   }
 
   /** TRL-07: the plan a trial converts to at day 30 with no purchase. */
+  /** PREPAID-PLAN §7: whether this is the Trial plan -- a shop in grace on it has nothing to renew. */
+  async isTrialPlan(tx: Transaction, planId: string | null): Promise<boolean> {
+    if (planId === null) return false;
+    const trial = await this.store.findTrialPlan(tx);
+    return trial?.id === planId;
+  }
+
   findPayAsYouGoPlan(tx: Transaction): Promise<PlanSnapshotRow | null> {
     return this.store.findPayAsYouGoPlan(tx);
   }
@@ -272,6 +279,15 @@ export class TenantService {
 
   findBillingInfo(tx: Transaction, tenantId: string): Promise<BillingInfoRow | null> {
     return this.store.findBillingInfo(tx, tenantId);
+  }
+
+  /** TRUST-FIRST-PAYMENTS TF-D7: when Lytro last turned trust first back on for the shop, and doing it. */
+  trustRestoredAt(tx: Transaction, tenantId: string): Promise<Date | null> {
+    return this.store.trustRestoredAt(tx, tenantId);
+  }
+
+  restoreTrust(tx: Transaction, tenantId: string, at: Date): Promise<void> {
+    return this.store.restoreTrust(tx, tenantId, at);
   }
 
   /** ADM-04, D8-12: the shop's period ends later; `restore` brings a lapsed shop back to active. */

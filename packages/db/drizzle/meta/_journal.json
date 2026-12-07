@@ -1156,6 +1156,34 @@
       "when": 1796232500290,
       "tag": "0165_meta_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796286760517,
+      "tag": "0166_facebook_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1796648328015,
+      "tag": "0167_tour_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796654512146,
+      "tag": "0168_trust_first_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1796669734403,
+      "tag": "0169_prepaid_credits",
+      "breakpoints": true
     }
   ]
 }

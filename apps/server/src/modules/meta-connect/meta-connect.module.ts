@@ -38,6 +38,6 @@ import { META_CONNECTION_STORE, META_GRAPH } from './tokens';
     { provide: META_GRAPH, useClass: GraphMetaGraph },
     { provide: META_CONNECTION_STORE, useClass: DrizzleMetaConnectionStore },
   ],
-  exports: [MetaConnectService],
+  exports: [MetaConnectService, MetaConnectSettings],
 })
 export class MetaConnectModule {}

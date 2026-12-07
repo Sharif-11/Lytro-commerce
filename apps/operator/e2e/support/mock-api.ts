@@ -1,4 +1,6 @@
 import type { Page, Route } from '@playwright/test';
+import type { AiImportSettingsView } from '@lytronix/validators';
+import { drawnAiImportReport, drawnAiImportSettings } from './ai-import-mock';
 import {
   createdShopsAnswer,
   drawnCreatedShops,
@@ -107,6 +109,10 @@ export interface ConsoleState
   metaCheck?: string;
   /** FC-41: each shop's Facebook connection by shop id, as GET /operator/meta/tenants/:id answers; none unless given. */
   metaConnections?: Record<string, Record<string, unknown>>;
+  /** TRUST-FIRST-PAYMENTS TF-D7: each shop's trust, by shop id, as GET /operator/tenants/:id/trust-first answers; on unless given. */
+  shopTrust?: Record<string, Record<string, unknown>>;
+  /** FC-42: the AI import's settings, as the sketch draws them unless a test gives others. */
+  aiImport?: AiImportSettingsView;
   /** Whether the browser starts signed in. */
   signedIn?: boolean;
   /** Whether the account has confirmed its authenticator; otherwise a first sign-in enrols. */
@@ -381,6 +387,21 @@ function consoleAnswer(
   }
   if (path === '/operator/recent-changes') return { data: state.changes };
   if (path === '/operator/meta/check') return { data: { code: state.metaCheck } };
+  // FACEBOOK-CONNECT-PLAN FC-42, FC-44: the AI import's settings (a save answers what was sent) and its spend report.
+  if (path === '/operator/ai-import') {
+    if (method === 'PUT' && body) state.aiImport = { ...state.aiImport, ...(body as object) };
+    return { data: state.aiImport };
+  }
+  if (path === '/operator/ai-import/report') return { data: drawnAiImportReport() };
+  // TRUST-FIRST-PAYMENTS TF-D7: a shop's trust, and turning it back on (which answers it on).
+  const trust = /^\/operator\/tenants\/([^/]+)\/trust-first(\/restore)?$/.exec(path);
+  if (trust) {
+    const id = trust[1] ?? '';
+    if (trust[2]) {
+      state.shopTrust[id] = { on: true, rejected: null, restoredAt: new Date().toISOString() };
+    }
+    return { data: state.shopTrust[id] ?? { on: true, rejected: null, restoredAt: null } };
+  }
   const metaShop = /^\/operator\/meta\/tenants\/([^/]+)$/.exec(path);
   if (metaShop) return { data: { connection: state.metaConnections[metaShop[1] ?? ''] ?? null } };
   if (path === '/operator/reports/payg-fair-use') return { data: PAYG_REPORT };
@@ -629,6 +650,8 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
     holdMe: Promise.resolve(),
     metaCheck: 'ok',
     metaConnections: {},
+    shopTrust: {},
+    aiImport: drawnAiImportSettings(),
     ...given,
   };
   // The courier routes change what they hold; a test's own copy keeps one test's changes out of the next.

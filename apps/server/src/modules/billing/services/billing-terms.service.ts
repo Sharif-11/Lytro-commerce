@@ -123,6 +123,19 @@ export class BillingTermsService {
   }
 
   /** BIL-01: the price for one plan+term pair, or null if the operator never set one. */
+  /**
+   * PREPAID-PLAN PP-2: the plan's price for one month -- its price on the platform-wide, unretired 1-month term -- which its
+   * platform fee is taken from. Null when the plan has no such price (then it gives no credits).
+   */
+  async findMonthlyPrice(planId: string): Promise<string | null> {
+    const [terms, prices] = await Promise.all([this.listAll(), this.listPricesForPlan(planId)]);
+    const monthly = terms.find(
+      (t) => t.months === 1 && t.tenantId === null && t.retiredAt === null,
+    );
+    if (!monthly) return null;
+    return prices.find((p) => p.billingTermId === monthly.id)?.price ?? null;
+  }
+
   async findPrice(planId: string, billingTermId: string): Promise<string | null> {
     const prices = await this.listPricesForPlan(planId);
     return prices.find((p) => p.billingTermId === billingTermId)?.price ?? null;

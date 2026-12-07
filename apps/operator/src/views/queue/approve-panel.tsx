@@ -9,7 +9,7 @@ import { Consequence } from '@/components/ui/consequence';
 import { KeyValue, KeyValues } from '@/components/ui/key-values';
 import { MoneyField } from '@/components/ui/money-field';
 import { useToast } from '@/components/ui/use-toast';
-import { taka } from '@/lib/format';
+import { formatDay, taka } from '@/lib/format';
 import { amountOf } from '@/lib/payment-amounts';
 import type { QueuedPayment } from '@/types/operator';
 import { usePlanWords } from './use-plan-words';
@@ -73,7 +73,18 @@ export function ApprovePanel({
       onSubmit={submit}
     >
       <Consequence tone="ok">
-        {payment.kind === PlanPaymentKind.TopUp ? (
+        {payment.trustedAt ? (
+          // TRUST-FIRST-PAYMENTS (sketch O2): on already; approving only verifies it and issues the invoice.
+          payment.kind === PlanPaymentKind.Addon ? (
+            t('queue.trustApproveAddon', { since: formatDay(payment.trustedAt) })
+          ) : (
+            <Trans
+              i18nKey="queue.trustApprove"
+              values={{ shop, plan: plan?.name ?? '', since: formatDay(payment.trustedAt) }}
+              components={BOLD}
+            />
+          )
+        ) : payment.kind === PlanPaymentKind.TopUp ? (
           <Trans i18nKey="queue.approveTopUp" values={{ a: amount, shop }} components={BOLD} />
         ) : payment.kind === PlanPaymentKind.Addon ? (
           t('queue.addonActivates')

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, check, index, jsonb, numeric, uuid } from 'drizzle-orm/pg-core';
-import { enumTuple, LedgerEntryType } from '@lytronix/validators';
+import { bigserial, check, index, jsonb, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { CreditPot, enumTuple, LedgerEntryType } from '@lytronix/validators';
 import { createdAt, tenant } from '../shared';
 
 export const ledgerEntryType = tenant.enum(
@@ -22,6 +22,9 @@ export const balanceLedger = tenant.table(
     units: numeric('units', { precision: 10, scale: 2 }),
     rateUsed: numeric('rate_used', { precision: 12, scale: 4 }),
     reference: jsonb('reference'),
+    // PREPAID-PLAN §10.3: which pot the entry moved. Text + CHECK, never a pg enum, so an older release (which writes no
+    // pot) still inserts 'topup' and never reads a value it doesn't know.
+    pot: text('pot').$type<CreditPot>().notNull().default(CreditPot.TopUp),
     // Filled by the insert trigger from the locked balance; whatever the writer passes is overwritten.
     balanceAfter: numeric('balance_after', { precision: 12, scale: 2 }).notNull().default('0'),
     createdAt: createdAt(),
@@ -29,6 +32,14 @@ export const balanceLedger = tenant.table(
   (t) => [
     index('balance_ledger_tenant_created_idx').on(t.tenantId, t.createdAt),
     check('balance_ledger_amount_nonzero', sql`${t.amount} <> 0`),
+    check(
+      'balance_ledger_pot_check',
+      sql`${t.pot} in (${sql.raw(
+        Object.values(CreditPot)
+          .map((p) => `'${p}'`)
+          .join(','),
+      )})`,
+    ),
   ],
 );
 

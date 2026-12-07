@@ -1,3 +1,4 @@
+import { creditsOf, creditsText } from '@lytronix/validators';
 import type { Bilingual, MailWords } from '../../../common/i18n/bilingual';
 
 /**
@@ -228,21 +229,74 @@ export function retentionShrinkWords(input: {
 }
 
 /** BIL-14: the plan renews in this many days, or the shop is in its grace period (null). */
-export function renewalReminderWords(daysLeft: number | null): MailWords {
+export function renewalReminderWords(daysLeft: number | null, prepaidLeft = '0'): MailWords {
+  // PREPAID-PLAN PP-16 (the owner, 2026-12-03: "reminds them about their prepaid pot expire"): the credits a lapse cancels.
+  const losing = creditsOf(prepaidLeft) > 0;
+  const bnLoss = losing ? ` রিনিউ না করলে ${creditsText(prepaidLeft, 'bn')} বাতিল হবে।` : '';
+  const enLoss = losing
+    ? ` If you don't renew, ${creditsText(prepaidLeft, 'en')} will be cancelled.`
+    : '';
   return {
     bn: {
       subject: 'আপনার প্ল্যান শীঘ্রই রিনিউ হবে',
       body:
-        daysLeft === null
+        (daysLeft === null
           ? 'আপনার শপ গ্রেস পিরিয়ডে আছে। ড্যাশবোর্ড ব্যবহার করতে থাকতে এখনই প্ল্যান রিনিউ করুন।'
-          : `${String(daysLeft)} দিন পর আপনার প্ল্যান রিনিউ হবে। কোনো বাধা এড়াতে এখনই রিনিউ করুন।`,
+          : `${String(daysLeft)} দিন পর আপনার প্ল্যান রিনিউ হবে। কোনো বাধা এড়াতে এখনই রিনিউ করুন।`) +
+        bnLoss,
     },
     en: {
       subject: 'Your plan is renewing soon',
       body:
-        daysLeft === null
+        (daysLeft === null
           ? 'Your shop is in its grace period. Renew now to avoid losing access to your dashboard.'
-          : `Your plan renews in ${String(daysLeft)} day(s). Renew now to avoid any interruption.`,
+          : `Your plan renews in ${String(daysLeft)} day(s). Renew now to avoid any interruption.`) +
+        enLoss,
+    },
+  };
+}
+
+/**
+ * PREPAID-PLAN §7 (TRL-07 replaced): the trial ends in this many days and nothing was bought -- on day 25 and day 29 of a
+ * 30-day trial, whatever the fair-use switch.
+ */
+export function trialEndingWords(daysLeft: number): MailWords {
+  return {
+    bn: {
+      subject: `${String(daysLeft)} দিন পর ট্রায়াল শেষ`,
+      body: `${String(daysLeft)} দিন পর ট্রায়াল শেষ হবে। শপ চালু রাখতে একটা প্ল্যান নিন।`,
+    },
+    en: {
+      subject: `Your trial ends in ${String(daysLeft)} day(s)`,
+      body: `Your trial ends in ${String(daysLeft)} day(s). Choose a plan to keep your shop running.`,
+    },
+  };
+}
+
+/** PREPAID-PLAN §7: a trial that ended with no purchase is in grace -- each day of it. */
+export function trialGraceWords(): MailWords {
+  return {
+    bn: {
+      subject: 'ট্রায়াল শেষ',
+      body: 'ট্রায়াল শেষ। গ্রেস পিরিয়ডের মধ্যে একটা প্ল্যান নিন, নইলে শপ রিড-অনলি হবে আর স্টোরফ্রন্ট বন্ধ থাকবে।',
+    },
+    en: {
+      subject: 'Your trial has ended',
+      body: 'Your trial has ended. Choose a plan within the grace period, or the shop becomes read-only and the storefront goes offline.',
+    },
+  };
+}
+
+/** PREPAID-PLAN PP-17: the plan was not renewed, so the prepaid credits left were cancelled at the end of grace. */
+export function prepaidCancelledWords(cancelled: string): MailWords {
+  return {
+    bn: {
+      subject: 'প্রিপেইড ক্রেডিট বাতিল হয়েছে',
+      body: `প্ল্যান রিনিউ হয়নি, তাই শপ রিড-অনলি আর ${creditsText(cancelled, 'bn')} প্রিপেইড ক্রেডিট বাতিল হয়েছে। টপ-আপ করা ক্রেডিট আছে, প্ল্যান নিলে আবার চলবে।`,
+    },
+    en: {
+      subject: 'Your prepaid credits were cancelled',
+      body: `The plan wasn't renewed, so the shop is read-only and ${creditsText(cancelled, 'en')} of prepaid credits were cancelled. Your topped-up credits stay and work again with a plan.`,
     },
   };
 }
@@ -274,13 +328,13 @@ export function deletionWarningWords(daysLeft: number, deletesOn: string): MailW
     bn: {
       subject: 'আপনার শপ ডিলিট হওয়ার তারিখ ঠিক হয়েছে',
       body:
-        `প্ল্যান না কিনলে বা পে-অ্যাজ-ইউ-গো বেছে না নিলে ${deletesOn} তারিখে, ${String(daysLeft)} দিন পর, আপনার শপ ডিলিট হয়ে যাবে। তার আগে ` +
+        `প্ল্যান না কিনলে ${deletesOn} তারিখে, ${String(daysLeft)} দিন পর, আপনার শপ ডিলিট হয়ে যাবে। তার আগে ` +
         'ড্যাশবোর্ড থেকে আপনার ডেটা এক্সপোর্ট করে নিন।',
     },
     en: {
       subject: 'Your shop is scheduled for deletion',
       body:
-        `Your shop will be deleted on ${deletesOn}, in ${String(daysLeft)} day(s), unless you buy a plan or choose pay-as-you-go. ` +
+        `Your shop will be deleted on ${deletesOn}, in ${String(daysLeft)} day(s), unless you buy a plan. ` +
         'Export your data from the dashboard before then.',
     },
   };
@@ -366,6 +420,53 @@ export function planActiveWords(input: {
     en: {
       subject: 'Your plan is active',
       body: `Your ${planName} plan is active until ${until}. Invoice #${String(invoiceNumber)}, ${amount} TK.`,
+    },
+  };
+}
+
+/** TRUST-FIRST-PAYMENTS TF-D8: a payment turned on at its TrxID was found: what it bought stays on. */
+export function trustedPaymentVerifiedWords(amount: string, what: Bilingual<string>): MailWords {
+  return {
+    bn: {
+      subject: `৳${amount} পেমেন্ট কনফার্ম হয়েছে`,
+      body: `${what.bn} চালু থাকছে। ইনভয়েস বিলিংয়ে আছে।`,
+    },
+    en: {
+      subject: `${amount} TK payment confirmed`,
+      body: `${what.en} stays on. The invoice is in Billing.`,
+    },
+  };
+}
+
+/**
+ * TRUST-FIRST-PAYMENTS TF-01 to TF-08: a payment turned on at its TrxID was rejected: a plan went back to how it was
+ * (`back`, as "the trial, until 16 Nov"), or an add-on (`addon`) went off.
+ */
+export function trustedPaymentRejectedWords(
+  amount: string,
+  outcome: { back: Bilingual<string> | null } | { addon: Bilingual<string> },
+): MailWords {
+  if ('addon' in outcome) {
+    return {
+      bn: {
+        subject: `৳${amount} পেমেন্ট পাওয়া যায়নি`,
+        body: `"${outcome.addon.bn}" অ্যাড-অন বন্ধ হয়েছে। কারণ দেখে আবার পেমেন্ট করুন।`,
+      },
+      en: {
+        subject: `${amount} TK payment not found`,
+        body: `The "${outcome.addon.en}" add-on is off. See why and pay again.`,
+      },
+    };
+  }
+  const back = outcome.back;
+  return {
+    bn: {
+      subject: `৳${amount} পেমেন্ট পাওয়া যায়নি`,
+      body: `প্ল্যান আগের মতো হয়ে গেছে${back ? `: ${back.bn}` : ''}। কারণ দেখে আবার পেমেন্ট করুন।`,
+    },
+    en: {
+      subject: `${amount} TK payment not found`,
+      body: `The plan went back to how it was${back ? `: ${back.en}` : ''}. See why and pay again.`,
     },
   };
 }

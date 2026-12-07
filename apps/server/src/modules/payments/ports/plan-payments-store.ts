@@ -3,6 +3,7 @@ import type {
   TenantPaymentFilter,
   TenantPaymentRow,
   Transaction,
+  TrustedPayment,
 } from '@lytronix/db';
 import type {
   GatewayResult,
@@ -22,6 +23,8 @@ export interface NewPlanPaymentValues {
   billingTermId: string | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5: the prepaid credits (taka) the payment gives when its money is checked; 0 when none. */
+  prepaidCredit?: string;
   /** ADM-14: the operator's manual entry. */
   recordedByPlatform?: boolean;
 }
@@ -51,6 +54,9 @@ export interface PlanPaymentStatusValues {
   amountArrived?: string | null;
   reviewReason?: PaymentReviewReason | null;
   evidenceId?: string | null;
+  /** TRUST-FIRST-PAYMENTS: when a trusted payment's check settled it (the previous release's guard reads it). */
+  trustSettledAt?: Date | null;
+  smsMissingAt?: Date | null;
 }
 
 /** control.plan_payments / control.used_transaction_ids (D2-1, BIL-04 to BIL-07, BAL-03 to BAL-05). */
@@ -103,6 +109,17 @@ export interface PlanPaymentsStore {
     since: Date,
   ): Promise<PaymentNeedingAttentionRow | null>;
   setStatus(tx: Transaction, id: string, values: PlanPaymentStatusValues): Promise<void>;
+  /** TRUST-FIRST-PAYMENTS: turned on before its check (TF-D1), whether another is still open (TF-D3), the newest rejection
+   * since a day (TF-D6), and the listener's 15-minute check (TF-D10). */
+  setTrusted(tx: Transaction, id: string, trustedAt: Date, trust: TrustedPayment): Promise<void>;
+  hasOpenTrusted(tx: Transaction, tenantId: string, exceptId: string): Promise<boolean>;
+  lastRejectedSince(
+    tx: Transaction,
+    tenantId: string,
+    since: Date,
+  ): Promise<PlanPaymentRecord | null>;
+  smsCheckDue(tx: Transaction, before: Date): Promise<PlanPaymentRecord[]>;
+  flagSmsMissing(tx: Transaction, id: string, at: Date): Promise<boolean>;
   /** ADM-17, D8-15 (Slice 8.8): the seller's screenshot for a payment already sent; when it was sent. */
   setEvidence(tx: Transaction, id: string, evidenceId: string): Promise<Date>;
   /** ADM-06 (Slice 5.6): a receipt from Lytro's own phone holding this ID is used by this payment. */
@@ -130,7 +147,13 @@ export interface PlanPaymentsStore {
   creditInstead(
     tx: Transaction,
     id: string,
-    values: { kind: PlanPaymentKind; amount: string; verifiedBy: string | null; verifiedAt: Date },
+    values: {
+      kind: PlanPaymentKind;
+      amount: string;
+      verifiedBy: string | null;
+      verifiedAt: Date;
+      trustSettledAt?: Date | null;
+    },
   ): Promise<void>;
   /** BIL-07/BAL-05: true if this transaction ID has ever been used, by any tenant, including deleted ones. */
   transactionIdUsed(tx: Transaction, transactionId: string): Promise<boolean>;

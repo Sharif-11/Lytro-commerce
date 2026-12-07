@@ -262,6 +262,8 @@ html[lang="en"] .plan h3.bn-name{font-family:var(--f-display);letter-spacing:-.0
 .plan .who{font-size:.9375rem;color:var(--muted)}
 .plan .price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px} .plan .price b{font-family:var(--f-display);font-size:2.25rem;letter-spacing:-.03em;line-height:1} .plan .price span{color:var(--muted);font-size:.9375rem}
 .plan .price small{flex-basis:100%;font-family:var(--f-ui);color:var(--muted);font-size:.875rem}
+/* PREPAID-PLAN PP-2: the credits a plan's price includes, under the price (the pp99 pricing sketch). */
+.plan .credit{margin:-4px 0 0;font-size:.9375rem;font-weight:600;color:var(--brand-700,#0e6b66)}
 .plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9375rem} .plan li{display:flex;gap:9px;align-items:flex-start} .plan li svg{width:18px;height:18px;color:var(--teal-700);flex:none;margin-top:3px}
 .plan ul.more{gap:6px;color:var(--n700);padding-top:12px;border-top:1px dashed var(--line-strong)} .plan ul.more li svg{width:16px;height:16px;margin-top:4px}
 .plan li.no{color:var(--n700)} .plan li.no span{text-decoration:line-through;text-decoration-color:var(--n400)} .plan li.no svg{color:var(--n400)}

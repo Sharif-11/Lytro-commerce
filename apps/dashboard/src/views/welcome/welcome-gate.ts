@@ -1,7 +1,13 @@
 import { useCallback, useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useHelpLine } from '@/api/help-line';
-import { installWayOf, runsInstalled, useInstallOffer } from '@/lib/install-prompt';
+import { markTourStep } from '@/api/tour-steps';
+import {
+  installWayOf,
+  runsInstalled,
+  useInstallOffer,
+  type InstallWay,
+} from '@/lib/install-prompt';
 import { installStepShows, supportStepShows, takesWelcome } from '@/lib/welcome';
 import { useShell } from '@/shell/shell-context';
 
@@ -35,6 +41,14 @@ export function useWelcomeGate(): boolean {
   return allowed;
 }
 
+/** §7.11: why the install step doesn't show for this browser (§7.7 cases E, F, G). */
+export function installSkipOf(
+  way: InstallWay | null,
+): 'skipped_iphone_in_app' | 'skipped_installed' | 'skipped_computer' {
+  if (way === 'iphone-in-app') return 'skipped_iphone_in_app';
+  return runsInstalled() ? 'skipped_installed' : 'skipped_computer';
+}
+
 /** Where the tour goes after a step, by the same rule on every path (§7.7, §7.8). */
 export interface TourSteps {
   /** The install step shows for this browser (§7.7, cases A to G). */
@@ -56,7 +70,8 @@ export function useTourSteps(): TourSteps {
   const { slug } = useShell();
   const line = useHelpLine();
   const offered = useInstallOffer();
-  const install = installStepShows(installWayOf(navigator.userAgent, runsInstalled(), offered));
+  const way = installWayOf(navigator.userAgent, runsInstalled(), offered);
+  const install = installStepShows(way);
   const support = supportStepShows(line.data);
 
   const toProductForm = useCallback(
@@ -72,17 +87,27 @@ export function useTourSteps(): TourSteps {
   );
   const afterInstall = useCallback(
     (replace = false) => {
-      if (support) void navigate({ to: '/$shop/welcome/support', params: { shop: slug }, replace });
-      else toProductForm(replace);
+      if (support) {
+        void navigate({ to: '/$shop/welcome/support', params: { shop: slug }, replace });
+        return;
+      }
+      // §7.11: no help line WhatsApp, so no support step.
+      markTourStep('support', 'skipped_no_number');
+      toProductForm(replace);
     },
     [navigate, slug, support, toProductForm],
   );
   const afterShop = useCallback(
     (replace = false) => {
-      if (install) void navigate({ to: '/$shop/welcome/app', params: { shop: slug }, replace });
-      else afterInstall(replace);
+      if (install) {
+        void navigate({ to: '/$shop/welcome/app', params: { shop: slug }, replace });
+        return;
+      }
+      // §7.11: this browser skips the install step.
+      markTourStep('install', installSkipOf(way));
+      afterInstall(replace);
     },
-    [afterInstall, install, navigate, slug],
+    [afterInstall, install, navigate, slug, way],
   );
   return { install, support, ready: !line.isPending, afterShop, afterInstall, toProductForm };
 }

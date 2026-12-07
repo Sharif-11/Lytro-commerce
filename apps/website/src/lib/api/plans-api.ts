@@ -14,6 +14,11 @@ export interface Plan {
   /** PLN-21: the plan the operator marked for the pricing page to highlight; at most one. Absent from a server
       older than the mark, which reads as not suggested. */
   suggested?: boolean;
+  /**
+   * PREPAID-PLAN PP-2: Lytro's fee for a month; the plan's monthly credit is its 1-month price less it. Null or absent
+   * (a server older than the prepaid plan): the plan gives no credits.
+   */
+  platformFee?: string | null;
 }
 
 export interface BillingTerm {

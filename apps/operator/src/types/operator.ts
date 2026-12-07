@@ -68,6 +68,8 @@ export interface Plan {
   features: Record<string, boolean>;
   /** PLN-21: the plan the pricing page highlights; at most one is. */
   suggested: boolean;
+  /** PREPAID-PLAN PP-2: Lytro's fee a month; null = the whole price, no credits. Absent from an older server. */
+  platformFee?: string | null;
   createdAt: string;
 }
 
@@ -299,6 +301,27 @@ export interface QueuedPayment extends PlanPayment {
   reviewReason: PaymentReviewReason | null;
   /** ADM-17, D8-15: the seller's screenshot, opened by `GET /operator/payment-queue/:id/evidence`. */
   evidenceId: string | null;
+  /**
+   * TRUST-FIRST-PAYMENTS: on for the seller since its TrxID; the listener's 15-minute flag (TF-D10); and what a
+   * rejection would put the shop back to.
+   */
+  trustedAt?: string | null;
+  smsMissingAt?: string | null;
+  trustBefore?: { state: TenantState; planId: string | null; periodEnd: string | null } | null;
+}
+
+/** TRUST-FIRST-PAYMENTS TF-D6, TF-D7: whether a shop's payments turn on at their TrxID, and the rejection that stopped it. */
+export interface ShopTrust {
+  on: boolean;
+  rejected: {
+    id: string;
+    kind: PlanPaymentKind;
+    amount: string;
+    transactionId: string | null;
+    note: string | null;
+    rejectedAt: string;
+  } | null;
+  restoredAt: string | null;
 }
 
 /** `operatorShopSchema` in apps/server/src/modules/team/dto/operator-console.dto.ts. */

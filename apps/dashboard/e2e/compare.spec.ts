@@ -79,8 +79,10 @@ import { p40Pairs } from './compare-p40-designs';
 import { createdShopPairs } from './compare-created-shops';
 import { pdSharePairs } from './compare-pd-share';
 import { facebookConnectPairs } from './compare-facebook-connect';
+import { facebookImportPairs } from './compare-facebook-import';
 import { p88HelpPairs } from './compare-p88-help';
 import { P88_MONEY } from './compare-p88-money';
+import { trustFirstPairs } from './compare-trust-first';
 import { DRAWN_BELL } from './support/phase7';
 
 // TENANT-DASHBOARD-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame
@@ -6098,6 +6100,11 @@ const PD_SHARE: Pair[] = pdSharePairs();
 /** FACEBOOK-CONNECT-PLAN FC-1 to FC-11: the connect card, its states, the advanced fold and Home's step (`fc-*`). */
 const FACEBOOK_CONNECT: Pair[] = facebookConnectPairs();
 
+/** FACEBOOK-CONNECT-PLAN FC-20 to FC-67 (PR 2): the import's sheets, cards, price flow, left-out list, undo and balance line. */
+const FACEBOOK_IMPORT: Pair[] = facebookImportPairs();
+// TRUST-FIRST-PAYMENTS (sketch D1 to D8).
+const TRUST_FIRST: Pair[] = trustFirstPairs();
+
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
   await within
@@ -6133,6 +6140,8 @@ test.describe('the built shell beside the prototype', () => {
     ...OE_SAMPLES,
     ...CREATED_SHOPS,
     ...FACEBOOK_CONNECT,
+    ...FACEBOOK_IMPORT,
+    ...TRUST_FIRST,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.

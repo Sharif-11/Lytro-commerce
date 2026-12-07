@@ -25,6 +25,12 @@ import {
 import { accountWrite, OAUTH_PAGE, ownIdentities, type IdentityFixture } from './account';
 import { drawnKeys, keysWrite, type KeyFixture } from './api-keys';
 import { drawnMeta, metaAnswer, metaWrite, type MetaFixture } from './meta';
+import {
+  drawnImport,
+  facebookImportAnswer,
+  facebookImportWrite,
+  type FacebookImportFixture,
+} from './facebook-import';
 import { activityAnswer, drawnActivity, earlierActivity, type ActivityFixture } from './activity';
 import {
   drawnSettings,
@@ -135,7 +141,7 @@ export interface MoneyState {
   /** BIL-19: the shop's payments to Lytro, newest first; the prototype's list when left out. */
   payments?: PaymentFixture[];
   /** GET /home's rejected or lapsed payment, for Home's row and the Billing chip's count. */
-  needing?: { id: string; kind: string; amount: string; state: string } | null;
+  needing?: { id: string; kind: string; amount: string; state: string; trusted?: boolean } | null;
   /** BAL-14: the statement's entries, newest first; the prototype's when left out. */
   ledger?: unknown[];
   /** LIF-16: the owner's export requests, newest first. */
@@ -204,6 +210,8 @@ export interface ShopState {
   keys?: KeyFixture[] | null;
   /** Facebook and Meta where it differs from the prototype's connected shop; the page's writes change it. */
   meta?: MetaFixture | null;
+  /** FACEBOOK-CONNECT-PLAN FC-20 to FC-67: the page import; left out, the shop has none (the card reads as never imported). */
+  facebookImport?: FacebookImportFixture | null;
   /** The shop's products and product limit where they differ from the prototype's (Slice 11.7a). */
   products?: ProductsFixture | null;
   /** Slice 11.11: the shop's zones and its extra charge per kg where they differ from the prototype's. */
@@ -251,8 +259,13 @@ export interface ShopState {
    * default, as for every shop made before them. DELETE /samples turns it off.
    */
   sampleProducts?: boolean;
-  /** ONBOARDING-FLOW-DESIGN §7.7: Chrome's trade of a hand-off link; it trades unless a test says the link is spent. */
-  handOff?: 'trades' | 'refused';
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.7: Chrome's trade of a hand-off link; it trades unless a test says the link is spent.
+   * `unavailable`: asking for one fails (a limit, or no network).
+   */
+  handOff?: 'trades' | 'refused' | 'unavailable';
+  /** ONBOARDING-FLOW-DESIGN §7.11: the tour's step marks are taken, or fail -- the tour must go on all the same. */
+  tourSteps?: 'take' | 'fail';
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -463,6 +476,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     offers: null,
     keys: null,
     meta: null,
+    facebookImport: null,
     identities: null,
     paymentMethods: null,
     shopPayments: null,
@@ -483,6 +497,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     fairUse: null,
     sampleProducts: false,
     handOff: 'trades',
+    tourSteps: 'take',
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -667,6 +682,8 @@ export function shopAnswer(path: string, url: URL, state: Required<ShopState>): 
   if (path === '/api-keys/charges') return state.fairUse?.charges ?? { applies: false };
   const meta = metaAnswer(path, state.meta ?? drawnMeta());
   if (meta !== undefined) return meta;
+  const imported = facebookImportAnswer(path, state.facebookImport ?? drawnImport(null));
+  if (imported !== undefined) return imported;
   if (path === '/activity') {
     const activity = state.activity ?? {
       entries: drawnActivity(state.language),
@@ -816,7 +833,25 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
     // ONBOARDING-FLOW-DESIGN §7.7: the signed-in hand-off -- a one-time link asked for in Facebook's browser, and
     // Chrome's trade of it (refused when the test says the link is used or too old).
     if (method === 'POST' && path === '/hand-off') {
+      if (state.handOff === 'unavailable') {
+        return route.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: refusal('rate_limited', 'একটু পরে আবার চেষ্টা করুন।'),
+        });
+      }
       return ok({ token: 'hand-off-token-0123456789abcdefghij', expiresInSeconds: 120 });
+    }
+    // §7.11: the tour's step marks -- taken, or failing when a test says so.
+    if (method === 'POST' && path === '/tour/steps') {
+      if (state.tourSteps === 'fail') {
+        return route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: refusal('internal_error', 'কিছু একটা ঠিক হয়নি।'),
+        });
+      }
+      return ok({ ok: true });
     }
     if (method === 'POST' && path === '/auth/hand-off') {
       if (state.handOff === 'refused') {
@@ -1351,6 +1386,13 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       });
     }
     if (met) return ok(met.data);
+    const importWrite = facebookImportWrite(
+      method,
+      path,
+      request.postDataJSON() as unknown,
+      (state.facebookImport ??= drawnImport(null)),
+    );
+    if (importWrite) return ok(importWrite.data);
     const accounted = accountWrite(
       method,
       path,

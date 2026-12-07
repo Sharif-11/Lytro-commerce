@@ -7,6 +7,7 @@ import {
   PlanPaymentKind,
   PlanPaymentStatus,
   TenantState,
+  termCreditOf,
 } from '@lytronix/validators';
 import type { BillingInfoRow, Transaction } from '@lytronix/db';
 import { PlatformAdEvents } from '../../platform-ads/services/platform-ad-events';
@@ -22,6 +23,7 @@ import { TenantService } from '../../tenancy/services/tenant.service';
 import { CLOCK } from '../tokens';
 import type { AddonCarry } from '../types/addon';
 import type { BillingTermRecord } from '../types/billing-term';
+import type { PaymentAddon } from '../types/addon';
 import type { PlanRecord } from '../types/plan';
 import { AddonRenewalService, addonsTotal } from './addon-renewal.service';
 import { assertAmountSeen } from './amount-seen';
@@ -33,6 +35,16 @@ import { PlansService } from './plans.service';
 
 // BIL-09: a quote's price is held for 30 minutes.
 const QUOTE_HOLD_MS = HOUR_MS / 2;
+
+/** TRUST-FIRST-PAYMENTS: what turning a plan on gave the shop, for the invoice its check issues. */
+export interface PlanTurnedOn {
+  plan: PlanRecord;
+  term: BillingTermRecord;
+  periodStart: Date;
+  periodEnd: Date;
+  addons: PaymentAddon[];
+  shopName: string;
+}
 
 // The payments this service confirms: a plan bought or renewed -- never an upgrade, a top-up or an add-on, which each
 // have their own.
@@ -66,6 +78,8 @@ export interface PurchaseOffer {
   term: BillingTermRecord;
   /** The plan's price for the term. */
   price: string;
+  /** PREPAID-PLAN PP-2/PP-7: the prepaid credits (taka) the payment gives when checked; '0.00' for a plan with none. */
+  prepaidCredit: string;
   carries: AddonCarry[];
   /** The plan's price and the add-ons it carries. */
   amount: string;
@@ -127,6 +141,7 @@ export class PurchaseService {
           billingTermId,
           amount: offer.amount,
           creditAmount: '0',
+          prepaidCredit: offer.prepaidCredit,
         },
         now,
       );
@@ -169,11 +184,19 @@ export class PurchaseService {
       : [];
     // Where the period would end if paid now; written again from the period it lands in once it is paid.
     const periodEnd = info?.periodEnd;
+    // PREPAID-PLAN PP-2, PP-7 (the owner, 2026-12-07): the plan's monthly credit x the term's months, at the prices now.
+    const prepaidCredit = termCreditOf({
+      platformFee: plan.platformFee,
+      monthlyPrice: await this.terms.findMonthlyPrice(plan.id),
+      months: term.months,
+      termPrice: price,
+    });
     return {
       kind: isRenewal ? PlanPaymentKind.Renewal : PlanPaymentKind.Purchase,
       plan,
       term,
       price,
+      prepaidCredit,
       carries: carried,
       amount: fromPaisa(toPaisa(price) + addonsTotal(carried)),
       endsAt: addMonths(periodEnd && periodEnd > now ? periodEnd : now, term.months),
@@ -232,6 +255,14 @@ export class PurchaseService {
     now: Date,
     ip?: string | null,
   ): Promise<InvoiceRecord> {
+    return this.finish(tx, payment, await this.turnOn(tx, payment, now), ip);
+  }
+
+  /**
+   * TRUST-FIRST-PAYMENTS: the half of `activate` that turns the plan on -- its period, the shop opened, its add-ons -- with
+   * no invoice yet. A trusted payment runs it at its TrxID; its check runs `finishTrusted`.
+   */
+  async turnOn(tx: Transaction, payment: PlanPaymentRecord, now: Date): Promise<PlanTurnedOn> {
     if (!payment.planId || !payment.billingTermId) {
       throw new Error('a purchase/renewal payment is missing its plan or billing term');
     }
@@ -278,7 +309,49 @@ export class PurchaseService {
       start: periodStart,
       end: periodEnd,
     });
+    return { plan, term, periodStart, periodEnd, addons, shopName: info.shopName };
+  }
 
+  /** TRUST-FIRST-PAYMENTS: a trusted payment's check: the invoice for the period it was given at its TrxID, and the rest. */
+  async finishTrusted(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    after: { periodStart: string; periodEnd: string },
+    ip?: string | null,
+  ): Promise<InvoiceRecord> {
+    if (!payment.planId || !payment.billingTermId) {
+      throw new Error('a purchase/renewal payment is missing its plan or billing term');
+    }
+    const info = await this.tenants.findBillingInfo(tx, payment.tenantId);
+    if (!info) throw new Error('finishTrusted() called for a tenant with no billing info');
+    const on: PlanTurnedOn = {
+      plan: await this.plans.findById(payment.planId),
+      term: await this.terms.findById(payment.billingTermId),
+      periodStart: new Date(after.periodStart),
+      periodEnd: new Date(after.periodEnd),
+      addons: await this.renewals.activeFor(tx, payment.id),
+      shopName: info.shopName,
+    };
+    return this.finish(tx, payment, on, ip);
+  }
+
+  /** The half of `activate` that comes with the money's check: the invoice, the shop's log, Lytro's own ad event. */
+  private async finish(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    on: PlanTurnedOn,
+    ip?: string | null,
+  ): Promise<InvoiceRecord> {
+    const { plan, term, periodStart, periodEnd, addons } = on;
+    // PREPAID-PLAN PP-8, TF-D4: the plan's prepaid credits arrive with the money's check, never at a trusted TrxID -- so a
+    // trusted payment that is rejected has none to take back.
+    if (toPaisa(payment.prepaidCredit) > 0n) {
+      await this.balance.creditPrepaid(tx, {
+        tenantId: payment.tenantId,
+        amount: payment.prepaidCredit,
+        planPaymentId: payment.id,
+      });
+    }
     const invoice = await this.invoicing.issue(tx, {
       kind: payment.kind === PlanPaymentKind.Renewal ? InvoiceKind.Renewal : InvoiceKind.Purchase,
       payment,
@@ -287,7 +360,7 @@ export class PurchaseService {
       fullPrice: fromPaisa(toPaisa(payment.amount) - addonsTotal(addons)),
       periodStart,
       periodEnd,
-      shopName: info.shopName,
+      shopName: on.shopName,
       addons,
     });
 

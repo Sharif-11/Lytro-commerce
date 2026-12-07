@@ -55,6 +55,7 @@ export type PageScreen =
   | 'checking'
   | 'late'
   | 'manual'
+  | 'trusted'
   | 'verified'
   | 'verified-done'
   | 'paid'
@@ -107,9 +108,12 @@ export function screenOf(data: PageData, ask: PageAsk, now: Date): PageScreen {
       return openScreenOf(data, ask);
     case PaymentSessionState.Checking: {
       if (correcting) return 'change';
-      if (!session.listenerOnline) return 'manual';
       const typedAt = session.submitted?.submittedAt.getTime() ?? 0;
-      return now.getTime() - typedAt < VERIFICATION_WINDOW_MS ? 'checking' : 'late';
+      const ringing = session.listenerOnline && now.getTime() - typedAt < VERIFICATION_WINDOW_MS;
+      // TRUST-FIRST-PAYMENTS: on already -- after the listener's usual few seconds, the page says so (sketch P1, P2).
+      if (session.trust?.on) return ringing ? 'checking' : 'trusted';
+      if (!session.listenerOnline) return 'manual';
+      return ringing ? 'checking' : 'late';
     }
     case PaymentSessionState.NeedsReview:
       if (correcting) return 'change';
@@ -133,6 +137,7 @@ export const WAITING_SCREENS: ReadonlySet<PageScreen> = new Set<PageScreen>([
   'checking',
   'late',
   'manual',
+  'trusted',
   'review',
   'review-sender',
   'review-other',

@@ -56,6 +56,7 @@ export function CreditPanel({
       error={credit.isError ? errorMessage(credit.error, t) : null}
       onSubmit={submit}
     >
+      {payment.trustedAt ? <Consequence tone="danger">{t('queue.trustCredit')}</Consequence> : null}
       <Consequence>
         <Trans
           i18nKey="queue.creditConsequence"

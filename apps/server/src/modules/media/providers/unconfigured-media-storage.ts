@@ -27,6 +27,10 @@ export class UnconfiguredMediaStorage implements MediaStorage {
     return Promise.resolve();
   }
 
+  putUpload(): Promise<void> {
+    return Promise.reject(new StorageUnavailable());
+  }
+
   putMedia(): Promise<void> {
     return Promise.reject(new StorageUnavailable());
   }

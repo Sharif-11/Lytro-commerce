@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   numeric,
   text,
   timestamp,
@@ -21,6 +22,7 @@ import {
 } from '@lytronix/validators';
 import { control, createdAt } from '../shared';
 import { billingTerms } from './billing-terms';
+import type { ManualEntryBefore } from './manual-payment-entries';
 import { paymentEvidence } from './payment-evidence';
 import { plans } from './plans';
 import { tenants } from './tenancy';
@@ -42,6 +44,9 @@ export const planPayments = control.table(
     billingTermId: uuid('billing_term_id').references(() => billingTerms.id), // null for a top_up
     amount: numeric('amount', { precision: 10, scale: 2 }).notNull(), // BIL-09: the quoted price, held 30 min
     creditAmount: numeric('credit_amount', { precision: 10, scale: 2 }).notNull().default('0'),
+    // PREPAID-PLAN PP-5/PP-8: the prepaid credits (in taka) this payment adds when its money is checked -- worked out when it
+    // was quoted, from the plan's fee and the term. 0 for a plan with no credit, a top-up, an upgrade and an add-on.
+    prepaidCredit: numeric('prepaid_credit', { precision: 10, scale: 2 }).notNull().default('0'),
     quotedAt: timestamp('quoted_at', { withTimezone: true }).notNull().defaultNow(),
     status: text('status').$type<PlanPaymentStatus>().notNull().default(PlanPaymentStatus.Pending),
     senderNumber: text('sender_number'),
@@ -74,6 +79,13 @@ export const planPayments = control.table(
     gatewayUrl: text('gateway_url'),
     gatewayResult: text('gateway_result').$type<GatewayResult>(),
     test: boolean('test').notNull().default(false),
+    // TRUST-FIRST-PAYMENTS (the owner, 2026-12-07): turned on when the seller typed the TrxID, before its check (TF-D1); what
+    // the shop stood at before and what it was given, to confirm or undo it; when the check settled it, without which no
+    // release that doesn't know trust first may verify or reject it (the guard trigger); and the listener's 15-minute flag.
+    trustedAt: timestamp('trusted_at', { withTimezone: true }),
+    trust: jsonb('trust').$type<TrustedPayment>(),
+    trustSettledAt: timestamp('trust_settled_at', { withTimezone: true }),
+    smsMissingAt: timestamp('sms_missing_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -100,6 +112,17 @@ export const planPayments = control.table(
     index('plan_payments_tenant_quoted_idx').on(t.tenantId, t.quotedAt),
   ],
 );
+
+/**
+ * TRUST-FIRST-PAYMENTS §6: what a trusted payment changed. `before` is the shop as it stood (a manual entry's own shape, so
+ * one undo puts both back); `after` the plan and period it was given, null for an add-on bought on its own; and that add-on's
+ * purchase, null for a plan.
+ */
+export interface TrustedPayment {
+  before: ManualEntryBefore | null;
+  after: { planId: string; periodStart: string; periodEnd: string } | null;
+  addonPurchaseId: string | null;
+}
 
 export type SelectPlanPayment = typeof planPayments.$inferSelect;
 export type InsertPlanPayment = typeof planPayments.$inferInsert;

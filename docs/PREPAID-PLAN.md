@@ -1,6 +1,6 @@
 # The ৳99 prepaid plan and credits (replaces pay-as-you-go)
 
-**Status:** plan + sketch, awaiting the owner's approval. No code yet. It will be built after Facebook connect PR 2.
+**Status:** approved 2026-12-03 (all eight answers); **built** on `feat/basic-plan` (2026-12-07). Read §0 first: the owner's 2026-12-07 decisions change the numbers and make the fee + credit split apply to every plan. The rest of this document is the approved plan; where it says ৳99 / ৳50 / ৳49 / 4,900, read ৳149 / ৳99 / ৳50 / 5,000.
 
 **Sketch:**
 - Seller screens: `pp99-*` in `docs/brand/lytro-dashboard.html`.
@@ -8,6 +8,29 @@
 - The lytro.app pricing section: `docs/brand/lytro-landing-v2-pp99.html`. It is a copy of `lytro-landing-v2.html` with only the pricing, zero-risk and FAQ text changed, so the original's compare pairs stay true. Its other plans' prices are the old sketch's; the live page shows production prices.
 - PNGs: `Desktop/Lytro screenshots/prepaid-plan/`.
 - The existing balance screens in the sketches keep the word "ব্যালেন্স" (their compare pairs). Only the new `pp99-*` screens show credits. Appendix A lists every place the word changes in the code.
+
+## 0. The owner's decisions of 2026-12-07 (they override the numbers below)
+
+| # | Decision |
+|---|---|
+| D7-1 | **Basic is ৳149 a month: ৳99 platform fee + ৳50 of prepaid credits (5,000 credits).** "HERE THE PLAN PRICE IS 149 PER MONTH AND 99 TK AS PLATFORM FEE." Both stay settings: the console sets the price (the plan × term grid) and the platform fee (the plan editor). |
+| D7-2 | **Any plan can have a platform fee and credit** ("HERE ANY PLAN CAN HAVE A PLATFORM FEE AND CREDIT"): Basic, Starter, Growth, Pro, Pilot and any later plan. Stored as the plan's monthly `platform_fee` (null = the fee is the whole price, so no credits). The monthly credit = the 1-month price − the fee. |
+| D7-3 | **Starter, Growth and Pro start with ৳0 credit** and behave exactly as before, until the owner sets a fee in the console ("1,2,3: AS YOU SAY"). |
+| D7-4 | **Multi-month terms:** credit = monthly credit × months, all added when the payment is checked. Example: Basic 3 months = ৳150 = 15,000 credits. A term's credit is never more than its own price. |
+| D7-5 | **A term discount comes off the platform fee, never the credit.** (This replaces PP-7's "term fee = monthly fee × months".) |
+| D7-6 | **Trust first never trusts credits** (TRUST-FIRST-PAYMENTS TF-D4, the owner: top-ups not trusted). A plan payment on the listener or manual way turns the plan on at its TrxID, but its prepaid credits arrive only when its money is checked (listener match or operator approve). A trusted payment that is rejected therefore has no credits to take back. A payment checked at once (automatic checkout, from credits, an operator entry) credits at once. |
+| D7-7 | **An upgrade starts a new term of the new plan,** so it gives the new plan's credits for that term (never more than what it charges), at its check. Its credit for unused time counts only the fee part of the old payments (§5.1, invoices now record `prepaid_credit`). |
+
+**Cases (2026-12-07):**
+
+| Case | What happens |
+|---|---|
+| Basic bought by Nagad (manual), trust first on | Plan on at the TrxID; **no credits**. Approved → +5,000 prepaid credits and the invoice. Rejected → plan back as it was, no credits to take back. |
+| Basic 3 months (৳420) | Approved → +15,000 prepaid credits; the ৳270 rest is Lytro's fee. |
+| Growth with a ৳549 fee (price ৳649) | Each month gives ৳100 = 10,000 credits, exactly as Basic's do (pots, spend order, forfeit). |
+| Starter with no fee | No credits; nothing changes from before. |
+| Basic paid from credits | Refused: only top-up credits pay a plan, and the pay sheet offers the payment page (PP-10). |
+| A renewal sent in grace, still being checked when grace ends | The cancel waits; a later tick cancels if it is rejected or expires (§5.1). |
 
 ## 1. What the owner decided (2026-12-03)
 

@@ -11,19 +11,22 @@ export const Route = createFileRoute('/$shop/products')({
     seg: z.enum(PRODUCT_SEGMENTS).optional().catch(undefined),
     cat: z.string().min(1).optional().catch(undefined),
     limit: z.literal(true).optional().catch(undefined),
+    // FACEBOOK-CONNECT-PLAN FC-67: the balance list's "AI ইমপোর্ট" line opens that import's summary.
+    fbRun: z.string().min(1).optional().catch(undefined),
   }),
   staticData: { screen: { hub: 'shop', section: 'products', title: 'secProducts' } },
   component: ProductsRoute,
 });
 
 function ProductsRoute(): React.JSX.Element {
-  const { q, seg, cat, limit } = Route.useSearch();
+  const { q, seg, cat, limit, fbRun } = Route.useSearch();
   return (
     <ProductsView
       search={q ?? ''}
       segment={seg ?? 'all'}
       categoryId={cat ?? null}
       limitAsked={limit ?? false}
+      importRunId={fbRun ?? null}
     />
   );
 }
