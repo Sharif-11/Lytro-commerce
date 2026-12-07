@@ -27,6 +27,7 @@ import {
   SignupAttemptRepository,
   RequestErrorRepository,
   ChatRepository,
+  TourStepRepository,
   TutorialRepository,
   CreatedShopRepository,
   ShopVisitRepository,
@@ -152,6 +153,7 @@ import { PrimaryWatch } from './primary-watch';
     { provide: RequestErrorRepository, useFactory: () => new RequestErrorRepository() },
     { provide: ChatRepository, useFactory: () => new ChatRepository() },
     { provide: TutorialRepository, useFactory: () => new TutorialRepository() },
+    { provide: TourStepRepository, useFactory: () => new TourStepRepository() },
     {
       provide: CreatedShopRepository,
       inject: [TransactionRunner],
@@ -523,6 +525,7 @@ import { PrimaryWatch } from './primary-watch';
     ChatRepository,
     CreatedShopRepository,
     TutorialRepository,
+    TourStepRepository,
     ShopDayRepository,
     ShopVisitRepository,
     ReportsRepository,

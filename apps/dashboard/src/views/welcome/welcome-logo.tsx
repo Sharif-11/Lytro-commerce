@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSetLogo } from '@/api/shop-settings';
+import { markTourStep, useTourMark } from '@/api/tour-steps';
 import { Icon } from '@/components/icon';
 import { useErrorText } from '@/hooks/use-error-text';
 import { isImageFile, UploadRefused } from '@/lib/media-upload';
@@ -28,6 +29,7 @@ export function WelcomeLogo(): React.JSX.Element | null {
   const setLogo = useSetLogo();
   const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  useTourMark('logo', 'shown', allowed);
 
   if (!allowed) return null;
   const logo = tenant.logo;
@@ -41,6 +43,9 @@ export function WelcomeLogo(): React.JSX.Element | null {
     }
     setError(null);
     setLogo.mutate(file, {
+      onSuccess: () => {
+        markTourStep('logo', 'saved');
+      },
       onError: (failure) => {
         setError(failure instanceof UploadRefused ? menu('logoFailed') : errorText(failure));
       },
@@ -136,6 +141,7 @@ export function WelcomeLogo(): React.JSX.Element | null {
               onClick={() => {
                 // §7.7, §7.8 (case H): with no logo there's nothing new to see, so on to the install step, the
                 // support step or the product form.
+                markTourStep('logo', 'later');
                 tour.afterShop();
               }}
             >

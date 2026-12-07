@@ -14,6 +14,7 @@ import {
   type ProductFormField,
 } from '@lytronix/validators';
 import { useTaxClasses } from '@/api/tax-classes';
+import { useTourMark } from '@/api/tour-steps';
 import {
   useAddOptions,
   useAttributes,
@@ -163,6 +164,8 @@ export function ProductEditor({
   // ONBOARDING-FLOW-DESIGN §7.9: the first landing is the add form as any visit shows it; ?first=1 still drops from the
   // address, so older links keep working. §7.10: opening the add form takes the sample products away.
   useSamplesLeaveOnAdd(productId === null);
+  // §7.11: the tour's end reached (the tour sends ?first=1; the server records the shop's owner only).
+  useTourMark('first_landing', 'reached', first && productId === null);
   useEffect(() => {
     if (first) {
       void navigate({

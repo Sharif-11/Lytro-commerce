@@ -491,6 +491,9 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   // dashboard and the server, never typed.
   to: null,
   expiresInSeconds: null,
+  // ONBOARDING-FLOW-DESIGN §7.11: the tour step reached and the choice made at it, sent by the dashboard, never typed.
+  step: null,
+  choice: null,
   productIds: { en: 'Products', bn: 'প্রোডাক্ট' },
   // SB-9: the public product list's filter of products on sale.
   onSale: { en: 'On sale only', bn: 'শুধু ছাড়ের প্রোডাক্ট' },

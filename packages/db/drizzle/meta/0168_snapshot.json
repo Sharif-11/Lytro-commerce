@@ -1,6 +1,6 @@
 {
-  "id": "b8997359-31d2-4acd-8662-80dd0eb64d81",
-  "prevId": "7beb3cba-416a-4fa5-805c-73de7c234e24",
+  "id": "4d90f245-ad75-4ab9-b489-147b6376c60a",
+  "prevId": "940cae4e-c72e-452b-9e8b-95d1972cd5b0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22181,6 +22181,66 @@
         "tutorial_views_tenant_id_user_id_tutorial_key_pk": {
           "name": "tutorial_views_tenant_id_user_id_tutorial_key_pk",
           "columns": ["tenant_id", "user_id", "tutorial_key"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tenant.tour_steps": {
+      "name": "tour_steps",
+      "schema": "tenant",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "choice": {
+          "name": "choice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tour_steps_user_fk": {
+          "name": "tour_steps_user_fk",
+          "tableFrom": "tour_steps",
+          "tableTo": "users",
+          "schemaTo": "tenant",
+          "columnsFrom": ["tenant_id", "user_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tour_steps_tenant_id_user_id_step_choice_pk": {
+          "name": "tour_steps_tenant_id_user_id_step_choice_pk",
+          "columns": ["tenant_id", "user_id", "step", "choice"]
         }
       },
       "uniqueConstraints": {},

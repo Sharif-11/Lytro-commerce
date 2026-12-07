@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { HAND_OFF_PATH, type HandOffTarget } from '@lytronix/validators';
 
 /** The browser's offer to install a page as an app (Chrome's `beforeinstallprompt`). */
 interface InstallOfferEvent extends Event {
@@ -122,6 +123,20 @@ export function inChromeLink(location: Pick<Location, 'protocol' | 'host'>, path
   const scheme = location.protocol.replace(':', '');
   const fallback = encodeURIComponent(`${location.protocol}//${location.host}${path}`);
   return `intent://${location.host}${path}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+}
+
+/**
+ * ONBOARDING-FLOW-DESIGN §7.7: Chrome opened on the dashboard's hand-off page with a one-time link, landing `to` signed
+ * in; with no link, the same page opens the sign-in and lands there after.
+ */
+export function handOffChromeLink(
+  location: Pick<Location, 'protocol' | 'host'>,
+  slug: string,
+  to: HandOffTarget,
+  token: string | null,
+): string {
+  const words = new URLSearchParams({ ...(token ? { t: token } : {}), shop: slug, to });
+  return inChromeLink(location, `${HAND_OFF_PATH}?${words.toString()}`);
 }
 
 const ROW_CLOSED_KEY = 'lytro.install-row-closed';

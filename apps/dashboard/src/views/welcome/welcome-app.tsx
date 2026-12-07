@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
-import { HAND_OFF_PATH } from '@lytronix/validators';
 import { useAskHandOff } from '@/api/hand-off';
 import { usePushKey } from '@/api/notifications';
+import { markTourStep, useTourMark } from '@/api/tour-steps';
 import { appConfig } from '@/lib/app-config';
 import {
-  inChromeLink,
+  handOffChromeLink,
   installOffers,
   installWayOf,
   runsInstalled,
@@ -16,6 +16,7 @@ import {
 import { usePushDevice, type PushState } from '@/lib/push';
 import { useShell } from '@/shell/shell-context';
 import {
+  installSkipOf,
   useTourSteps,
   useWelcomeGate,
   welcomeGoClass,
@@ -60,6 +61,7 @@ export function WelcomeApp(): React.JSX.Element | null {
   // Chrome says so however it was installed -- its own dialog, or the ⋮ menu while this step shows.
   useEffect(() => {
     const done = (): void => {
+      markTourStep('install_result', 'installed');
       setInstalled(true);
     };
     window.addEventListener('appinstalled', done);
@@ -77,8 +79,16 @@ export function WelcomeApp(): React.JSX.Element | null {
   useEffect(() => {
     if (left.current || !ready || !(skipped || phase === 'wait-on')) return;
     left.current = true;
+    if (skipped) markTourStep('install', installSkipOf(way));
+    else markTourStep('notify', 'already_on');
     afterInstall(true);
-  }, [afterInstall, phase, ready, skipped]);
+  }, [afterInstall, phase, ready, skipped, way]);
+  // §7.11: K's question shown, and its answer.
+  useTourMark(
+    'notify',
+    notifyChoiceOf(phase) ?? 'asked',
+    allowed && notifyChoiceOf(phase) !== null,
+  );
 
   if (!allowed || skipped || phase === 'wait-on') return null;
   if (phase === 'install' && way !== null) {
@@ -106,6 +116,7 @@ export function WelcomeApp(): React.JSX.Element | null {
         }
       }}
       onLater={() => {
+        markTourStep('notify', 'later');
         tour.afterInstall();
       }}
       onDone={() => {
@@ -114,6 +125,24 @@ export function WelcomeApp(): React.JSX.Element | null {
       support={tour.support}
     />
   );
+}
+
+/** §7.11: what K's screen records for its phase; none while it reads the device or before the app is on the phone. */
+function notifyChoiceOf(
+  phase: Phase | 'wait-on',
+): 'asked' | 'allowed' | 'blocked' | 'unsupported' | null {
+  switch (phase) {
+    case 'ask':
+      return 'asked';
+    case 'on':
+      return 'allowed';
+    case 'off':
+      return 'blocked';
+    case 'none':
+      return 'unsupported';
+    default:
+      return null;
+  }
 }
 
 /** K's place once the app is on the phone: ask, its answer, nothing to ask, or still reading this device. */
@@ -306,6 +335,20 @@ function IphoneSteps(): React.JSX.Element {
   );
 }
 
+/** §7.11: the install step's way, as the tour records it. */
+function wayChoiceOf(
+  way: InstallWay,
+): 'offer' | 'menu' | 'iphone' | 'facebook' | 'skipped_iphone_in_app' {
+  switch (way) {
+    case 'open-in-chrome':
+      return 'facebook';
+    case 'iphone-in-app':
+      return 'skipped_iphone_in_app';
+    default:
+      return way;
+  }
+}
+
 /** The install step for this browser's way: A, B (and D's landing in Chrome), C, or D. */
 function InstallScreen({
   way,
@@ -321,7 +364,10 @@ function InstallScreen({
   const { t } = useTranslation('onboarding');
   const { slug } = useShell();
   const handOff = useAskHandOff();
+  // §7.11: the way this browser installs, shown.
+  useTourMark('install', wayChoiceOf(way));
   const later = (): void => {
+    markTourStep('install_result', 'later');
     tour.afterInstall();
   };
 
@@ -329,12 +375,7 @@ function InstallScreen({
     // D: Chrome opens on this step, signed in by a one-time link; a link that can't be had opens it at the sign-in,
     // which lands here after (§7.7).
     const toChrome = (token: string | null): void => {
-      const words = new URLSearchParams({
-        ...(token ? { t: token } : {}),
-        shop: slug,
-        to: 'install',
-      });
-      window.location.href = inChromeLink(window.location, `${HAND_OFF_PATH}?${words.toString()}`);
+      window.location.href = handOffChromeLink(window.location, slug, 'install', token);
     };
     return (
       <WelcomeScreen
@@ -344,6 +385,7 @@ function InstallScreen({
             go={t('waFbGo')}
             busy={handOff.isPending}
             onGo={() => {
+              markTourStep('install_result', 'handoff_opened');
               handOff.mutate('install', {
                 onSuccess: (link) => {
                   toChrome(link.token);
@@ -379,7 +421,16 @@ function InstallScreen({
     return (
       <WelcomeScreen
         testId="welcome-app"
-        bar={<Buttons go={t('waDone')} onGo={later} onLater={later} />}
+        bar={
+          <Buttons
+            go={t('waDone')}
+            onGo={() => {
+              markTourStep('install_result', 'done_tapped');
+              tour.afterInstall();
+            }}
+            onLater={later}
+          />
+        }
       >
         <WelcomeTitle>{t('waTitle')}</WelcomeTitle>
         <IphoneSteps />
@@ -397,7 +448,10 @@ function InstallScreen({
             onGo={() => {
               void installOffers.ask().then((answered) => {
                 // A dismissed dialog spends the offer: the screen turns into the ⋮ menu's steps (B) by itself.
-                if (answered === 'accepted') onInstalled();
+                if (answered === 'accepted') {
+                  markTourStep('install_result', 'installed');
+                  onInstalled();
+                } else markTourStep('install_result', 'chrome_cancel');
               });
             }}
             onLater={later}
@@ -417,7 +471,16 @@ function InstallScreen({
   return (
     <WelcomeScreen
       testId="welcome-app"
-      bar={<Buttons go={t('waDone')} onGo={onInstalled} onLater={later} />}
+      bar={
+        <Buttons
+          go={t('waDone')}
+          onGo={() => {
+            markTourStep('install_result', 'done_tapped');
+            onInstalled();
+          }}
+          onLater={later}
+        />
+      }
     >
       {handed ? <WelcomeState tone="ok">{t('waInChrome')}</WelcomeState> : null}
       <WelcomeTitle>{t('waTitle')}</WelcomeTitle>

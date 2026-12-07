@@ -3269,6 +3269,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
   // TENANT-DASHBOARD-DESIGN §7.49, OPERATOR-CONSOLE-DESIGN §10h: the tutorial videos.
   TutorialsLoaded: { en: 'Tutorials loaded.', bn: 'টিউটোরিয়াল।' },
   TutorialWatched: { en: 'Marked as watched.', bn: 'দেখা হয়েছে।' },
+  TourStepNoted: { en: 'Noted.', bn: 'নোট করা হয়েছে।' },
   TutorialsDismissed: {
     en: 'The videos will not show on this screen again.',
     bn: 'এই স্ক্রিনে আর ভিডিও দেখাবে না।',

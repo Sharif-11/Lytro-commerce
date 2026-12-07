@@ -259,8 +259,13 @@ export interface ShopState {
    * default, as for every shop made before them. DELETE /samples turns it off.
    */
   sampleProducts?: boolean;
-  /** ONBOARDING-FLOW-DESIGN §7.7: Chrome's trade of a hand-off link; it trades unless a test says the link is spent. */
-  handOff?: 'trades' | 'refused';
+  /**
+   * ONBOARDING-FLOW-DESIGN §7.7: Chrome's trade of a hand-off link; it trades unless a test says the link is spent.
+   * `unavailable`: asking for one fails (a limit, or no network).
+   */
+  handOff?: 'trades' | 'refused' | 'unavailable';
+  /** ONBOARDING-FLOW-DESIGN §7.11: the tour's step marks are taken, or fail -- the tour must go on all the same. */
+  tourSteps?: 'take' | 'fail';
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -492,6 +497,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     fairUse: null,
     sampleProducts: false,
     handOff: 'trades',
+    tourSteps: 'take',
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -827,7 +833,25 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
     // ONBOARDING-FLOW-DESIGN §7.7: the signed-in hand-off -- a one-time link asked for in Facebook's browser, and
     // Chrome's trade of it (refused when the test says the link is used or too old).
     if (method === 'POST' && path === '/hand-off') {
+      if (state.handOff === 'unavailable') {
+        return route.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: refusal('rate_limited', 'একটু পরে আবার চেষ্টা করুন।'),
+        });
+      }
       return ok({ token: 'hand-off-token-0123456789abcdefghij', expiresInSeconds: 120 });
+    }
+    // §7.11: the tour's step marks -- taken, or failing when a test says so.
+    if (method === 'POST' && path === '/tour/steps') {
+      if (state.tourSteps === 'fail') {
+        return route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: refusal('internal_error', 'কিছু একটা ঠিক হয়নি।'),
+        });
+      }
+      return ok({ ok: true });
     }
     if (method === 'POST' && path === '/auth/hand-off') {
       if (state.handOff === 'refused') {

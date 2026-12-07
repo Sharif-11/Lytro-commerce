@@ -85,6 +85,7 @@ export * from './api/platform/payment-method-types';
 export * from './api/platform/help-line';
 export * from './api/chat/live-chat';
 export * from './api/tutorials/tutorials';
+export * from './api/onboarding/tour-steps';
 export * from './api/visits/visits';
 export * from './api/platform/degraded-mode';
 export * from './edge-cache-tags';
