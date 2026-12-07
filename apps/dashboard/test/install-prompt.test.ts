@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   closeInstallRow,
   handOffChromeLink,
+  inAppBrowser,
   inChromeLink,
+  inSellerApp,
   installOffers,
   installRowClosed,
   installWayOf,
@@ -122,5 +124,18 @@ describe('how this browser installs the app (§7.1a)', () => {
     closeInstallRow();
     expect(installRowClosed()).toBe(true);
     window.localStorage.clear();
+  });
+});
+
+describe('inside the seller app (SELLER-APP-PLAN SA-3)', () => {
+  const app =
+    'Mozilla/5.0 (Linux; Android 14; SM-A146B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 LytroSellerApp/1.0.0';
+
+  it('knows the app by its name in the user agent, and adds contacts its own way', () => {
+    expect(inSellerApp(app)).toBe(true);
+    expect(inSellerApp('Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36')).toBe(
+      false,
+    );
+    expect(inAppBrowser(app)).toBe(true);
   });
 });

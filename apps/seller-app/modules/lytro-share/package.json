@@ -1,0 +1,7 @@
+{
+  "name": "lytro-share",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Share to Lytro (SELLER-APP-DESIGN §7e): what another app shared, the app's own links, and the Direct Share shortcuts.",
+  "main": "src/index.ts"
+}

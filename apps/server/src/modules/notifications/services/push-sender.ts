@@ -150,13 +150,16 @@ export class PushSender {
     }
     // SA-8: no Firebase key yet, so the phones' tokens wait.
     if (!this.phones.enabled) return result;
-    const phones = await this.store.run(tenantId, (tx) =>
-      this.store.phonesOf(tx, tenantId, userId),
-    );
+    const { phones, unread } = await this.store.run(tenantId, async (tx) => ({
+      phones: await this.store.phonesOf(tx, tenantId, userId),
+      unread: await this.store.unreadCount(tx, tenantId, userId),
+    }));
+    // SELLER-APP-DESIGN §4: the icon's count rides on the alert, so it is right while the app is closed.
+    const phoneOptions: PushOptions = { ...push.options, unread };
     for (const phone of phones) {
       await this.deliver(tenantId, result, {
         failures: phone.failures,
-        send: () => this.phones.send(phone.token, push.message, push.options),
+        send: () => this.phones.send(phone.token, push.message, phoneOptions),
         pushed: (tx, at) => this.store.markPhonePushed(tx, phone.id, at),
         failed: (tx) => this.store.markPhoneFailure(tx, phone.id),
         remove: (tx) => this.store.removePhoneById(tx, phone.id),

@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.lytro.share'
+version = '1.0.0'
+
+android {
+  namespace "app.lytro.share"
+}
+
+dependencies {
+  implementation "androidx.core:core:1.13.1"
+}

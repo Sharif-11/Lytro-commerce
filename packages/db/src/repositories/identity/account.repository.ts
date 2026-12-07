@@ -171,6 +171,16 @@ export class AccountRepository {
     return rows[0] ?? null;
   }
 
+  /** SELLER-APP-DESIGN §3.2: whether the account ever owned a shop, a deleted one included. */
+  async ownsAnyShopEver(db: Executor, subscriberId: string): Promise<boolean> {
+    const rows = await db
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(eq(tenants.subscriberId, subscriberId))
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async listIdentities(
     db: Executor,
     subscriberId: string,
