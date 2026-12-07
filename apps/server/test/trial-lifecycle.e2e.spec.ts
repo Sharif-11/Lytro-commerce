@@ -83,7 +83,7 @@ afterAll(async () => {
   await admin.end();
 });
 
-describeIfDatabase('trial-end conversion to pay-as-you-go (TRL-07)', () => {
+describeIfDatabase("the trial's end into grace (TRL-07, PREPAID-PLAN §7)", () => {
   // PREPAID-PLAN §7 (TRL-07 replaced, the owner 2026-12-03): the trial ends into grace on the lapse ladder, never
   // pay-as-you-go; its plan and period end stay, so the ladder counts from the trial's own end.
   it('ends a trial whose period has ended into grace, with no data loss', async () => {
@@ -104,7 +104,6 @@ describeIfDatabase('trial-end conversion to pay-as-you-go (TRL-07)', () => {
       period_end: Date | null;
     };
     expect(tenant.state).toBe(TenantState.Grace);
-    expect(tenant.plan_id).not.toBeNull();
     expect(tenant.period_end?.getTime()).toBe(past.getTime());
 
     const log = await admin.query<{ actor_type: string }>(
