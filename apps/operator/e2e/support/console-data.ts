@@ -1603,6 +1603,11 @@ export function drawnSettings(): Record<string, unknown>[] {
       'How many days a shop counts as new for the new-shop payment cap (TVR-04).',
     ),
     setting(
+      'trust_first_payments',
+      true as unknown as number,
+      'Whether a plan or add-on paid by a method on the listener or manual way turns on when the TrxID is typed (TF-D1).',
+    ),
+    setting(
       'listener_offline_minutes',
       30,
       'How many minutes after its last report a listener phone counts offline (LSN-03, VER-07).',

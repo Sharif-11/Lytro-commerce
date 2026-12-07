@@ -19,6 +19,8 @@
   "jobLow_one": "{{count}}টি প্রোডাক্টের স্টক কম বা শেষ",
   "jobLow_other": "{{count}}টি প্রোডাক্টের স্টক কম বা শেষ",
   "jobPayRejected": "{{amount}} পেমেন্ট রিজেক্ট হয়েছে · কারণ দেখুন",
+  "jobPayTrustedBack": "{{amount}} পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে",
+  "jobPayTrustedAddonBack": "{{amount}} পেমেন্ট পাওয়া যায়নি · অ্যাড-অন বন্ধ হয়েছে",
   "jobPayExpired": "{{amount}} পেমেন্টের রিকোয়েস্ট এক্সপায়ার হয়েছে · আবার পে করুন",
   "jobPlan_one": "প্ল্যান {{count}} দিনে শেষ",
   "jobPlan_other": "প্ল্যান {{count}} দিনে শেষ",

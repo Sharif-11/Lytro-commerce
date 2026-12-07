@@ -26,11 +26,11 @@ async function typeReason(page: Page): Promise<void> {
 const timeline = (page: Page) =>
   main(page).locator('section').filter({ hasText: 'What these numbers do' });
 
-test('shows all 51 in their seventeen groups, each saying what its number counts', async ({
+test('shows all 52 in their seventeen groups, each saying what its number counts', async ({
   page,
 }) => {
   await open(page);
-  await expect(main(page).getByRole('button', { name: /^Change:/ })).toHaveCount(51);
+  await expect(main(page).getByRole('button', { name: /^Change:/ })).toHaveCount(52);
   await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(17);
   await expect(main(page).locator('#settings-group-1')).toContainText('30 days');
   await expect(main(page).locator('#settings-group-1')).toContainText('৳50,000');
@@ -39,6 +39,8 @@ test('shows all 51 in their seventeen groups, each saying what its number counts
     'Allow, with a prompt to upgrade',
   );
   await expect(main(page).locator('#settings-group-4')).toContainText('120 a minute');
+  // TRUST-FIRST-PAYMENTS (sketch O7): the switch, with the online payments.
+  await expect(main(page).locator('#settings-group-5')).toContainText('Turn on first, check after');
   await expect(main(page).locator('#settings-group-6')).toContainText('1.0.0');
   await expect(main(page).locator('#settings-group-7')).toContainText('100 MB');
   await expect(main(page).locator('#settings-group-8')).toContainText('300 seconds');

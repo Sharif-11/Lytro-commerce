@@ -9,6 +9,7 @@ import {
   type SelectInvoice,
   type TenantPaymentFilter,
   type Transaction,
+  type TrustedPayment,
 } from '@lytronix/db';
 import { PaymentCancelReason, PlanPaymentKind } from '@lytronix/validators';
 import { UniqueViolation } from '../../common/errors/unique-violation';
@@ -207,7 +208,13 @@ export class DrizzlePlanPaymentsStore implements PlanPaymentsStore {
   creditInstead(
     tx: Transaction,
     id: string,
-    values: { kind: PlanPaymentKind; amount: string; verifiedBy: string | null; verifiedAt: Date },
+    values: {
+      kind: PlanPaymentKind;
+      amount: string;
+      verifiedBy: string | null;
+      verifiedAt: Date;
+      trustSettledAt?: Date | null;
+    },
   ) {
     return this.payments.creditInstead(tx, id, values);
   }
@@ -221,6 +228,26 @@ export class DrizzlePlanPaymentsStore implements PlanPaymentsStore {
       }
       throw error;
     }
+  }
+
+  setTrusted(tx: Transaction, id: string, trustedAt: Date, trust: TrustedPayment) {
+    return this.payments.setTrusted(tx, id, trustedAt, trust);
+  }
+
+  hasOpenTrusted(tx: Transaction, tenantId: string, exceptId: string) {
+    return this.payments.hasOpenTrusted(tx, tenantId, exceptId);
+  }
+
+  lastRejectedSince(tx: Transaction, tenantId: string, since: Date) {
+    return this.payments.lastRejectedSince(tx, tenantId, since);
+  }
+
+  smsCheckDue(tx: Transaction, before: Date) {
+    return this.payments.smsCheckDue(tx, before);
+  }
+
+  flagSmsMissing(tx: Transaction, id: string, at: Date) {
+    return this.payments.flagSmsMissing(tx, id, at);
   }
 
   setEvidence(tx: Transaction, id: string, evidenceId: string) {

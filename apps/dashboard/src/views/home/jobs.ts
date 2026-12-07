@@ -1,4 +1,9 @@
-import { BillingPaymentState, Permission, TenantState } from '@lytronix/validators';
+import {
+  BillingPaymentState,
+  Permission,
+  PlanPaymentKind,
+  TenantState,
+} from '@lytronix/validators';
 import { daysUntil, formatTaka, formatTakaExact } from '@lytronix/ui';
 import type { IconName } from '@/components/icon';
 import { allows, type Viewer } from '@/shell/hubs';
@@ -125,9 +130,17 @@ export function jobsOf(home: HomeView, { t, viewer, tenant, now }: JobContext): 
       key: 'paymentNeedingYou',
       tone: 'red',
       icon: 'banknote',
-      text: t(stuck.state === BillingPaymentState.Rejected ? 'jobPayRejected' : 'jobPayExpired', {
-        amount,
-      }),
+      // TRUST-FIRST-PAYMENTS (sketch D5): a payment turned on at its TrxID, rejected, put the shop back.
+      text: t(
+        stuck.state !== BillingPaymentState.Rejected
+          ? 'jobPayExpired'
+          : !stuck.trusted
+            ? 'jobPayRejected'
+            : stuck.kind === PlanPaymentKind.Addon
+              ? 'jobPayTrustedAddonBack'
+              : 'jobPayTrustedBack',
+        { amount },
+      ),
       count: null,
       to: '/$shop/plan',
       paymentId: stuck.id,

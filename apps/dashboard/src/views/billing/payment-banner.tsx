@@ -31,27 +31,32 @@ export function PaymentBanner({
   const { slug, viewer } = useShell();
   const amount = formatTaka(notice.payment.amount);
   const name = addonName(notice, i18n.language);
+  // TRUST-FIRST-PAYMENTS (sketch D3, D4, D6, D7): a plan or add-on turned on at its TrxID is on while it is checked, and
+  // a rejection put it back.
+  const trusted = Boolean(notice.payment.trustedAt);
   if (notice.state === 'checking') {
     const words = {
-      plan: () => t('plPendingNow', { amount }),
+      plan: () => (trusted ? t('plTrustedNow', { amount }) : t('plPendingNow', { amount })),
       topUp: () => t('tuPending', { amount }),
-      addon: () => t('aoChecking', { amount, name }),
+      addon: () =>
+        trusted ? t('aoTrustedOn', { amount, name }) : t('aoChecking', { amount, name }),
     };
     const shot =
       about !== 'addon' &&
+      !trusted &&
       !notice.payment.evidenceSentAt &&
       allows(viewer, [about === 'topUp' ? Permission.BalanceManage : Permission.PaymentsManage]);
     return (
       <Banner
         tone="info"
         action={
-          shot ? (
+          shot || (trusted && about === 'plan') ? (
             <Link
               to="/$shop/billing/$paymentId"
               params={{ shop: slug, paymentId: notice.payment.id }}
               className="text-primary"
             >
-              {t('p88money.pendingShot')}
+              {shot ? t('p88money.pendingShot') : t('blDetails')}
             </Link>
           ) : undefined
         }
@@ -62,9 +67,13 @@ export function PaymentBanner({
   }
   const note = notice.payment.note ?? '';
   const words = {
-    plan: () => t('plRejected', { amount, note }),
+    plan: () =>
+      trusted ? t('plTrustedBack', { amount, note }) : t('plRejected', { amount, note }),
     topUp: () => t('tuRejected', { amount, note }),
-    addon: () => t('aoRejected', { amount, name, note }),
+    addon: () =>
+      trusted
+        ? t('aoTrustedBack', { amount, name, note })
+        : t('aoRejected', { amount, name, note }),
   };
   return (
     <Banner

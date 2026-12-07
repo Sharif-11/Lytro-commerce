@@ -53,6 +53,8 @@ export const homeViewSchema = z.object({
       kind: z.string(),
       amount: z.string(),
       state: z.enum(BillingPaymentState),
+      // TRUST-FIRST-PAYMENTS: it was on before its check, so its rejection put the shop back.
+      trusted: z.boolean(),
     })
     .nullable(),
   staffWithoutPassword: z.number().nullable(),

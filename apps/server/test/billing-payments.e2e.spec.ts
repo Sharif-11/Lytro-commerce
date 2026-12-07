@@ -259,6 +259,8 @@ describeIfDatabase("a shop's payments to the platform (BIL-19)", () => {
       kind: 'top_up',
       amount: '500.00',
       state: 'rejected',
+      // TRUST-FIRST-PAYMENTS: never turned on before its check.
+      trusted: false,
     });
     const again = await quoteTopUp(shop);
     expect(await needing()).toBeNull();
@@ -272,6 +274,8 @@ describeIfDatabase("a shop's payments to the platform (BIL-19)", () => {
       kind: 'purchase',
       amount: forgotten.amount,
       state: 'expired',
+      // TRUST-FIRST-PAYMENTS: never turned on before its check.
+      trusted: false,
     });
     await quotePlan(shop);
     expect(await needing()).toBeNull();

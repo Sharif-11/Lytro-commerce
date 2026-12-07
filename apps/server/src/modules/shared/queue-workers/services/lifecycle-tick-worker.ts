@@ -4,6 +4,8 @@ import { AddonLifecycleService } from '../../../billing/services/addon-lifecycle
 import { DowngradeService } from '../../../billing/services/downgrade.service';
 import { LifecycleService } from '../../../billing/services/lifecycle.service';
 import { TrialLifecycleService } from '../../../billing/services/trial-lifecycle.service';
+import { ChatPush } from '../../../live-chat/services/chat-push';
+import { TrustSmsCheck } from '../../../lytro-payments/services/trust-sms-check';
 import { PlanPaymentsService } from '../../../payments/services/plan-payments.service';
 import { PgBossClient } from '../../queue/services/pg-boss-client';
 
@@ -29,6 +31,8 @@ export class LifecycleTickWorker implements OnModuleInit {
     @Inject(DowngradeService) private readonly downgrade: DowngradeService,
     @Inject(PlanPaymentsService) private readonly planPayments: PlanPaymentsService,
     @Inject(AddonLifecycleService) private readonly addons: AddonLifecycleService,
+    @Inject(TrustSmsCheck) private readonly trustSms: TrustSmsCheck,
+    @Inject(ChatPush) private readonly operatorPush: ChatPush,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -41,6 +45,9 @@ export class LifecycleTickWorker implements OnModuleInit {
       await this.downgrade.sendFinalWarnings(now);
       await this.lifecycle.runTick(now);
       await this.planPayments.expireStalePending(now);
+      // TRUST-FIRST-PAYMENTS TF-D10: a trusted payment the listener hasn't seen 15 minutes on is flagged, with one push.
+      for (const push of await this.trustSms.flagDue(now))
+        await this.operatorPush.toOperators(push);
       // PLN-14: after the plans' own renewals and lapses, and the quotes they expired.
       await this.addons.runTick(now);
     });

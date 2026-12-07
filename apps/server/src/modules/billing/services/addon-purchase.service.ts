@@ -63,7 +63,7 @@ import {
   type OwnPeriod,
 } from './addon-renewal.service';
 import { assertAmountHeld, assertAmountSeen } from './amount-seen';
-import { ADDON_NOT_TAKEN, addonPaymentToBalanceWords } from './billing-notice-words';
+import { ADDON_NOT_TAKEN, addonPaymentToBalanceWords, countedName } from './billing-notice-words';
 import { BillingTermsService } from './billing-terms.service';
 import { addonLine } from './plan-invoicing.service';
 import { ShopLimitsService } from './shop-limits.service';
@@ -415,11 +415,63 @@ export class AddonPurchaseService {
   ): Promise<InvoiceRecord | null> {
     const paying = await this.payingOf(tx, payment);
     const refusal = await this.refusalAt(paying, now);
-    const { purchase, addon, info } = paying;
-    if (refusal || !info) {
+    if (refusal || !paying.info) {
       await this.creditInstead(tx, payment, paying, refusal, ip);
       return null;
     }
+    return this.finish(
+      tx,
+      payment,
+      paying,
+      await this.turnOn(tx, payment, paying, now),
+      ip,
+      actorType,
+    );
+  }
+
+  /**
+   * TRUST-FIRST-PAYMENTS: whether a paid add-on can be taken now. One that can't turns into a balance credit at its check
+   * (PLN-14), and an unchecked credit is never trusted (TF-D4), so such a payment waits for its check.
+   */
+  async canTurnOn(tx: Transaction, payment: PlanPaymentRecord, now: Date): Promise<boolean> {
+    const paying = await this.payingOf(tx, payment);
+    return paying.info !== null && (await this.refusalAt(paying, now)) === null;
+  }
+
+  /** TRUST-FIRST-PAYMENTS: the add-on a payment buys, by name and count, as a notice names it. */
+  async nameOfPayment(tx: Transaction, payment: PlanPaymentRecord): Promise<Bilingual<string>> {
+    const { purchase, addon } = await this.payingOf(tx, payment);
+    return countedName({ bn: addon.labelBn, en: addon.labelEn }, purchase.quantity);
+  }
+
+  /** TRUST-FIRST-PAYMENTS: the half of `activate` that switches the add-on on, with no invoice yet; its id. */
+  async turnOnTrusted(tx: Transaction, payment: PlanPaymentRecord, now: Date): Promise<string> {
+    const paying = await this.payingOf(tx, payment);
+    await this.turnOn(tx, payment, paying, now);
+    return paying.purchase.id;
+  }
+
+  /** TRUST-FIRST-PAYMENTS: a trusted add-on's check: its invoice and the shop's log, for the window it was given. */
+  async finishTrusted(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    ip?: string | null,
+  ): Promise<InvoiceRecord | null> {
+    const paying = await this.payingOf(tx, payment);
+    const { startsAt, expiresAt } = paying.purchase;
+    if (!paying.info || startsAt === null) return null;
+    return this.finish(tx, payment, paying, { startsAt, expiresAt }, ip, ActorType.User);
+  }
+
+  /** The add-on's window: a renewal's own, else from now to the shop's period end, never shorter than quoted. */
+  private async turnOn(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    paying: Paying,
+    now: Date,
+  ): Promise<{ startsAt: Date; expiresAt: Date }> {
+    const { purchase, info } = paying;
+    if (!info) throw new Error('an add-on turned on for a shop with no billing info');
     // A renewal for another period keeps its own window; a fresh purchase runs from now to the shop's period end, or
     // its own 30 days, never shorter than quoted.
     const startsAt = purchase.startsAt ?? now;
@@ -431,6 +483,21 @@ export class AddonPurchaseService {
       expiresAt,
       paidFrom: paidByWallet ? 'wallet' : 'balance',
     });
+    return { startsAt, expiresAt };
+  }
+
+  /** The half of `activate` that comes with the money's check: the invoice and the shop's log. */
+  private async finish(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    paying: Paying,
+    window: { startsAt: Date; expiresAt: Date },
+    ip: string | null | undefined,
+    actorType: ActorType,
+  ): Promise<InvoiceRecord> {
+    const { purchase, addon, info } = paying;
+    const { startsAt, expiresAt } = window;
+    if (!info) throw new Error('an add-on finished for a shop with no billing info');
 
     const owner = await this.staff.ownerContactIn(tx, payment.tenantId);
     const invoice = await this.invoices.issue(

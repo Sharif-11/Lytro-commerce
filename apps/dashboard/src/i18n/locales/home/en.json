@@ -19,6 +19,8 @@
   "jobLow_one": "1 product low or out of stock",
   "jobLow_other": "{{count}} products low or out of stock",
   "jobPayRejected": "{{amount}} payment rejected · see why",
+  "jobPayTrustedBack": "{{amount}} payment not found · the plan is back as it was",
+  "jobPayTrustedAddonBack": "{{amount}} payment not found · the add-on is off",
   "jobPayExpired": "{{amount}} payment request lapsed · pay again",
   "jobPlan_one": "Plan ends in {{count}} day",
   "jobPlan_other": "Plan ends in {{count}} days",

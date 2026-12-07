@@ -144,6 +144,39 @@ const WORDS = {
   reportNote: ['কী হয়েছে, এক লাইনে লিখুন', 'What happened, in a line'],
   reportNeedsNote: ['কী হয়েছে তা লিখুন', 'Please say what happened'],
   sendReport: ['রিপোর্ট পাঠান', 'Send report'],
+  // TRUST-FIRST-PAYMENTS (sketch P1 to P6): only a shop paying Lytro sees these; a shopper's page never trusts.
+  tfPlanT: ['প্ল্যান চালু হয়েছে', 'Your plan is on'],
+  tfPlanP: [
+    'পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।',
+    'The payment is being checked. Once it matches there is nothing more to do. If no money is found, the plan goes back to how it was.',
+  ],
+  tfAddonT: ['অ্যাড-অন চালু হয়েছে', 'Your add-on is on'],
+  tfAddonP: [
+    'পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে অ্যাড-অন বন্ধ হয়ে যাবে।',
+    'The payment is being checked. Once it matches there is nothing more to do. If no money is found, the add-on turns off.',
+  ],
+  tfFor: ['যেটার জন্য', 'For'],
+  tfUntil: ['{o} · {d} পর্যন্ত', '{o} · until {d}'],
+  tfTopUpP: [
+    'যাচাই হলে ব্যালেন্সে যোগ হবে। এই পেজ বন্ধ করলেও হবে।',
+    'It is added to your balance once checked. You can close this page.',
+  ],
+  tfWaitOpen: [
+    'আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে, তাই এটা চেক হওয়ার পরে চালু হবে।',
+    'Another payment of yours is still being checked, so this one turns on after its check.',
+  ],
+  tfWaitRejected: [
+    'আগের একটা পেমেন্ট রিজেক্ট হয়েছিল, তাই এবার চেক হওয়ার পরে চালু হবে।',
+    'An earlier payment was rejected, so this one turns on after its check.',
+  ],
+  tfPlanBack: [
+    'এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।',
+    'No money arrived for this TrxID, so the plan went back to how it was.',
+  ],
+  tfAddonBack: [
+    'এই TrxID-র টাকা আসেনি, তাই অ্যাড-অন বন্ধ হয়ে গেছে।',
+    'No money arrived for this TrxID, so the add-on is off.',
+  ],
 } as const;
 
 export type WordKey = keyof typeof WORDS;

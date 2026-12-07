@@ -793,6 +793,8 @@ export enum PlatformAuditAction {
   PlanPaymentRejected = 'plan_payment_rejected',
   // BIL-06 (Slice 5.6, agreed 2026-11-03): money for a plan or add-on at the wrong amount, put on the balance instead.
   PlanPaymentCredited = 'plan_payment_credited',
+  // TRUST-FIRST-PAYMENTS TF-D7: the operator turning trust first back on for a shop a rejection had taken it from.
+  TrustFirstRestored = 'trust_first_restored',
   // ADM-14, ADM-15 (Phase 8 Slice 8.5): a payment the operator recorded outside the normal flow, and its reversal.
   ManualEntryRecorded = 'manual_entry_recorded',
   ManualEntryReversed = 'manual_entry_reversed',
@@ -1108,6 +1110,11 @@ export enum PlatformSettingKey {
   AiImportBdtPerUsd = 'ai_import_bdt_per_usd',
   AiImportPriceBdt = 'ai_import_price_bdt',
   AiImportMonthlyCapUsd = 'ai_import_monthly_cap_usd',
+  // TRUST-FIRST-PAYMENTS (the owner, 2026-12-07): a plan or add-on paid by a method on the listener or manual way turns on
+  // when the seller types the TrxID, before its check (TF-D1, TF-D5); on by default. And the day it started, set by its
+  // migration: only rejections from then on take a shop's trust away (TF-D6). Not shown among the console's settings.
+  TrustFirstPayments = 'trust_first_payments',
+  TrustFirstSince = 'trust_first_since',
 }
 
 // PYG-30: pay-as-you-go fair use, off or on.

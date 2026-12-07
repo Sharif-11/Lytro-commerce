@@ -50,6 +50,11 @@ export const extendPlanSchema = z.object({
 });
 export type ExtendPlanInput = z.infer<typeof extendPlanSchema>;
 
+// TRUST-FIRST-PAYMENTS TF-D7: POST /operator/tenants/:id/trust-first/restore -- turns trust first back on for a shop a
+// rejection took it from, with the operator's reason for the platform audit.
+export const restoreTrustSchema = z.object({ reason: operatorReason });
+export type RestoreTrustInput = z.infer<typeof restoreTrustSchema>;
+
 // ADM-04, D8-5: POST /operator/tenants/:id/owner-reset. `phone` is the number the owner gave the operator.
 export const ownerResetSchema = z.object({ phone: phoneField, reason: operatorReason });
 export type OwnerResetInput = z.infer<typeof ownerResetSchema>;

@@ -55,6 +55,16 @@ export interface PaymentPageSession extends PaymentOrderSummary {
     senderNumber: string | null;
     submittedAt: Date;
   } | null;
+  /**
+   * TRUST-FIRST-PAYMENTS (a shop paying Lytro only): what this payment buys; whether it turned on at its TrxID, and until
+   * when; or why it waits for its check instead. A shopper's page leaves it out.
+   */
+  trust?: {
+    what: 'plan' | 'addon' | 'top_up';
+    on: boolean;
+    until: Date | null;
+    waits: 'open' | 'rejected' | null;
+  };
 }
 
 /** ORD-17 (Slice 5.2): an unverified order's open payment, for its tracking page to send the shopper back to. */

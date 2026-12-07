@@ -151,8 +151,9 @@ export function timelineOf(payment: BillingPayment, t: T, invoice: Invoice | nul
       return [
         {
           key: 'checking',
-          text: t('blTlChecking'),
-          sub: t('blTlChecking2'),
+          // TRUST-FIRST-PAYMENTS (sketch D2): on already, and being matched.
+          text: payment.trustedAt ? t('blTlTrusted') : t('blTlChecking'),
+          sub: payment.trustedAt ? t('blTlTrusted2') : t('blTlChecking2'),
           at: null,
           now: true,
           dot: 'plain',
@@ -181,7 +182,8 @@ export function timelineOf(payment: BillingPayment, t: T, invoice: Invoice | nul
       return [
         {
           key: 'rejected',
-          text: t('blTlRejected'),
+          // TRUST-FIRST-PAYMENTS (sketch D8): what it had turned on went back.
+          text: payment.trustedAt ? t('blTlTrustedBack') : t('blTlRejected'),
           sub: payment.note ?? null,
           at: payment.verifiedAt,
           dot: 'bad',

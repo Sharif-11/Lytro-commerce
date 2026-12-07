@@ -1,6 +1,6 @@
 {
-  "id": "c7eac147-3623-4b0e-8455-ff39887f69ce",
-  "prevId": "940cae4e-c72e-452b-9e8b-95d1972cd5b0",
+  "id": "9019e261-0b44-4313-b88d-f824ffd8cebe",
+  "prevId": "4d90f245-ad75-4ab9-b489-147b6376c60a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1133,6 +1133,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "trust_restored_at": {
+          "name": "trust_restored_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4207,6 +4213,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "trusted_at": {
+          "name": "trusted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trust": {
+          "name": "trust",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trust_settled_at": {
+          "name": "trust_settled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sms_missing_at": {
+          "name": "sms_missing_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

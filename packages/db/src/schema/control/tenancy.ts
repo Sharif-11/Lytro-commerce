@@ -67,6 +67,8 @@ export const tenants = control.table(
     periodEnd: timestamp('period_end', { withTimezone: true }),
     balanceAmount: numeric('balance_amount', { precision: 12, scale: 2 }).notNull().default('0'),
     balanceFrozen: boolean('balance_frozen').notNull().default(false),
+    // TRUST-FIRST-PAYMENTS TF-D7: when Lytro turned trust first back on for this shop; only rejections after it count.
+    trustRestoredAt: timestamp('trust_restored_at', { withTimezone: true }),
     createdAt: createdAt(),
     suspendedAt: timestamp('suspended_at', { withTimezone: true }),
     suspendedReason: text('suspended_reason'),

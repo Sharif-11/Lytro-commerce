@@ -2,8 +2,21 @@ import type { ReactNode } from 'react';
 import { figureBox } from './figure-box';
 
 /** The stat strip: two across on a phone, four from 640 px. */
-export function Figures({ children }: { children: ReactNode }): React.JSX.Element {
-  return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{children}</div>;
+/** Four to a row; five when `five` (the payment queue with its "SMS পাওয়া যায়নি" figure up, sketch O8). */
+export function Figures({
+  children,
+  five = false,
+}: {
+  children: ReactNode;
+  five?: boolean;
+}): React.JSX.Element {
+  return (
+    <div
+      className={`grid grid-cols-2 gap-3 ${five ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'}`}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function FigureBody({

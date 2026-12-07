@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@lytronix/ui';
 import { PlanPaymentKind, PlanPaymentStatus } from '@lytronix/validators';
 import { usePaymentQueue } from '@/api/payment-queue';
+import { Banner } from '@/components/ui/banner';
 import { Chip, Chips } from '@/components/ui/chips';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsolePage, PageTitle } from '@/components/ui/console-page';
@@ -29,6 +30,20 @@ function needsReview(payment: QueuedPayment): boolean {
   return payment.status === PlanPaymentStatus.NeedsReview;
 }
 
+/** TRUST-FIRST-PAYMENTS: on for the seller since its TrxID, and the listener's 15-minute flag (sketch O1, O8). */
+function trusted(payment: QueuedPayment): boolean {
+  return Boolean(payment.trustedAt);
+}
+
+function smsMissing(payment: QueuedPayment): boolean {
+  return Boolean(payment.smsMissingAt);
+}
+
+/** Flagged first, then those needing review, then the rest (sketch O8). */
+function rank(payment: QueuedPayment): number {
+  return smsMissing(payment) ? 0 : needsReview(payment) ? 1 : 2;
+}
+
 /**
  * ADM-06, BIL-06 (OPERATOR-CONSOLE-DESIGN §4): payments Lytro's phones couldn't match, then those with no receipt yet.
  * Evidence on one row; Approve and Reject are the only buttons on it, and each opens its panel.
@@ -41,14 +56,18 @@ export function Queue(): React.JSX.Element {
   const { planOf, termOf } = usePlanWords();
   const [kind, setKind] = useState<PlanPaymentKind | null>(null);
   const [reviewOnly, setReviewOnly] = useState(false);
+  // TRUST-FIRST-PAYMENTS (sketch O8, O9): only those flagged "SMS পাওয়া যায়নি", or only those turned on.
+  const [flag, setFlag] = useState<'sms' | 'trusted' | null>(null);
 
   const all = queue.data ?? [];
   const rows = [...all]
     .filter(
       (payment) =>
-        (kind === null || payment.kind === kind) && (!reviewOnly || needsReview(payment)),
+        (kind === null || payment.kind === kind) &&
+        (!reviewOnly || needsReview(payment)) &&
+        (flag === null || (flag === 'sms' ? smsMissing(payment) : trusted(payment))),
     )
-    .sort((a, b) => Number(needsReview(b)) - Number(needsReview(a)));
+    .sort((a, b) => rank(a) - rank(b));
 
   function open(id: string, step?: 'approve' | 'reject'): void {
     void navigate({ to: '/queue/$id', params: { id }, search: step ? { step } : {} });
@@ -139,9 +158,17 @@ export function Queue(): React.JSX.Element {
     {
       key: 'status',
       label: t('queue.status'),
-      width: '120px',
+      width: '150px',
       cell: (payment) =>
-        needsReview(payment) ? (
+        smsMissing(payment) ? (
+          <StatusChip tone="bad">{t('queue.trustSms')}</StatusChip>
+        ) : trusted(payment) ? (
+          needsReview(payment) ? (
+            <StatusChip tone="warn">{t('queue.trustReview')}</StatusChip>
+          ) : (
+            <StatusChip tone="ok">{t('queue.trustOn')}</StatusChip>
+          )
+        ) : needsReview(payment) ? (
           <StatusChip tone="warn">{t('paymentStatuses.needs_review')}</StatusChip>
         ) : (
           <StatusChip tone="info">{t('paymentStatuses.pending')}</StatusChip>
@@ -198,13 +225,35 @@ export function Queue(): React.JSX.Element {
           <QueueFigures payments={queue.data} />
           <Chips>
             <Chip
-              on={kind === null}
+              on={kind === null && flag === null}
               count={all.length}
               onClick={() => {
                 setKind(null);
+                setFlag(null);
               }}
             >
               {t('queue.all')}
+            </Chip>
+            {all.some(smsMissing) ? (
+              <Chip
+                on={flag === 'sms'}
+                count={all.filter(smsMissing).length}
+                className={flag === 'sms' ? undefined : 'border-danger! text-danger!'}
+                onClick={() => {
+                  setFlag(flag === 'sms' ? null : 'sms');
+                }}
+              >
+                {t('queue.trustSmsChip')}
+              </Chip>
+            ) : null}
+            <Chip
+              on={flag === 'trusted'}
+              count={all.filter(trusted).length}
+              onClick={() => {
+                setFlag(flag === 'trusted' ? null : 'trusted');
+              }}
+            >
+              {t('queue.trustOnChip')}
             </Chip>
             {KINDS.map((each) => (
               <Chip
@@ -229,6 +278,11 @@ export function Queue(): React.JSX.Element {
               {t('queue.reviewOnly')}
             </Chip>
           </Chips>
+          {flag === 'sms' ? (
+            <Banner tone="warn" icon="warn">
+              {t('queue.trustSmsNote')}
+            </Banner>
+          ) : null}
           <DataTable
             columns={columns}
             rows={rows}

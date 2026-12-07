@@ -29,10 +29,16 @@ import { PlanStarted } from './plan-started';
 import { PlanInvoicingService } from './plan-invoicing.service';
 import { PlansService } from './plans.service';
 import { unusedPlanValue } from './plan-credit';
+import type { PlanTurnedOn } from './purchase.service';
 
 // UPG-07: a quote's price is held for 15 minutes (shorter than a purchase's 30, S-priority but the same
 // hold-then-expire shape as BIL-09 -- past the window the tenant re-quotes rather than silently re-pricing).
 const QUOTE_HOLD_MS = HOUR_MS / 4;
+
+/** TRUST-FIRST-PAYMENTS: what turning an upgrade on gave the shop, and the plan it left. */
+export interface UpgradeTurnedOn extends PlanTurnedOn {
+  oldPlanId: string | null;
+}
 
 /** UPG-06: an upgrade's quote, with the period it would run were it confirmed now. */
 export interface UpgradeQuote extends PlanPaymentRecord {
@@ -239,6 +245,16 @@ export class UpgradeService {
     now: Date,
     ip?: string | null,
   ): Promise<InvoiceRecord> {
+    return this.finish(tx, payment, await this.turnOn(tx, payment, now, ip), ip);
+  }
+
+  /** TRUST-FIRST-PAYMENTS: the half of `activate` that turns the bigger plan on, with no invoice yet. */
+  async turnOn(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    now: Date,
+    ip?: string | null,
+  ): Promise<UpgradeTurnedOn> {
     if (!payment.planId || !payment.billingTermId) {
       throw new Error('an upgrade payment is missing its plan or billing term');
     }
@@ -288,6 +304,46 @@ export class UpgradeService {
       });
     }
 
+    return { plan, term, periodStart, periodEnd, addons, shopName: info.shopName, oldPlanId };
+  }
+
+  /** TRUST-FIRST-PAYMENTS: a trusted upgrade's check: the invoice for the period it was given at its TrxID, and the rest. */
+  async finishTrusted(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    after: { periodStart: string; periodEnd: string },
+    oldPlanId: string | null,
+    ip?: string | null,
+  ): Promise<InvoiceRecord> {
+    if (!payment.planId || !payment.billingTermId) {
+      throw new Error('an upgrade payment is missing its plan or billing term');
+    }
+    const info = await this.tenants.findBillingInfo(tx, payment.tenantId);
+    if (!info) throw new Error('finishTrusted() called for a tenant with no billing info');
+    return this.finish(
+      tx,
+      payment,
+      {
+        plan: await this.plans.findById(payment.planId),
+        term: await this.terms.findById(payment.billingTermId),
+        periodStart: new Date(after.periodStart),
+        periodEnd: new Date(after.periodEnd),
+        addons: await this.renewals.activeFor(tx, payment.id),
+        shopName: info.shopName,
+        oldPlanId,
+      },
+      ip,
+    );
+  }
+
+  /** The half of `activate` that comes with the money's check: the invoice, the shop's log, Lytro's own ad event. */
+  private async finish(
+    tx: Transaction,
+    payment: PlanPaymentRecord,
+    on: UpgradeTurnedOn,
+    ip?: string | null,
+  ): Promise<InvoiceRecord> {
+    const { plan, term, periodStart, periodEnd, addons, oldPlanId } = on;
     const invoice = await this.invoicing.issue(tx, {
       kind: InvoiceKind.Upgrade,
       payment,
@@ -300,7 +356,7 @@ export class UpgradeService {
       ),
       periodStart,
       periodEnd,
-      shopName: info.shopName,
+      shopName: on.shopName,
       addons,
     });
 

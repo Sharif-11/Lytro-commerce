@@ -1065,3 +1065,9 @@ svg.i40 {
 .brandrow .logo .mono.lytro {
   background: #063b38;
 }
+
+/* TRUST-FIRST-PAYMENTS (sketch P4, P5): why a plan or add-on waits for its check, above what was typed. */
+.note.trustwhy {
+  margin-top: 4px;
+  text-align: left;
+}

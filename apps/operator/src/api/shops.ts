@@ -7,6 +7,7 @@ import type {
   OwnerResetInput,
   SalesBucket,
   SetPlanLimitOverrideInput,
+  RestoreTrustInput,
   SuspendTenantInput,
   TenantSort,
   TenantState,
@@ -22,6 +23,7 @@ import type {
   PlanLimitOverride,
   QueuedPayment,
   ShopAddons,
+  ShopTrust,
   TenantSummaryPage,
 } from '@/types/operator';
 import type {
@@ -309,6 +311,24 @@ export function useShopAudit(id: string, limit: number) {
         `/operator/audit?tenantId=${id}&limit=${String(limit)}`,
       ),
   });
+}
+
+/** TRUST-FIRST-PAYMENTS TF-D6: whether the shop's plan and add-on payments turn on at their TrxID. */
+export function useShopTrust(id: string) {
+  return useQuery({
+    queryKey: [...shopKey(id), 'trust-first'],
+    queryFn: () => operatorSession.client.get<ShopTrust>(`/operator/tenants/${id}/trust-first`),
+  });
+}
+
+/** TF-D7: trust first turned back on for the shop, with a reason for the platform audit. */
+export function useRestoreTrust() {
+  return useShopWrite(({ shopId, ...input }: RestoreTrustInput & { shopId: string }) =>
+    operatorSession.client.post<ShopTrust>(
+      `/operator/tenants/${shopId}/trust-first/restore`,
+      input,
+    ),
+  );
 }
 
 /** ADM-04, D8-12: whole days added to the period, free, with a reason. */
