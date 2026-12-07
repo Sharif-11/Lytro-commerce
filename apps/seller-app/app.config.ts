@@ -20,7 +20,6 @@ const config: ExpoConfig = {
   version: '1.0.0',
   orientation: 'portrait',
   scheme: 'lytro',
-  userInterfaceStyle: 'light',
   icon: './assets/icon.png',
   android: {
     package: 'app.lytro.seller',
@@ -40,6 +39,8 @@ const config: ExpoConfig = {
         color: '#0e7d74',
       },
     ],
+    // SELLER-APP-DESIGN §7e: shared text and photos, Direct Share, the icon's shortcuts.
+    './plugins/with-share-targets',
     // SA-19: Android 7 and up, the lowest the SDK allows.
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],
   ],

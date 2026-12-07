@@ -5,8 +5,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  onShare,
+  publishShareTargets,
+  takeLaunchShare,
+  type SharePayload,
+} from '../modules/lytro-share/src';
 import { APP_VERSION } from './config';
 import { hubOfPath } from './lib/hubs';
+import { shareRoute } from './lib/share-route';
 import { isOlderThan } from './lib/version';
 import { t } from './i18n';
 import {
@@ -53,6 +60,8 @@ export function App(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>({ kind: 'boot' });
   const [online, setOnline] = useState(true);
   const [target, setTarget] = useState<Target | null>(null);
+  // SH-18: a share waits through sign-in and opens once the shop does.
+  const [shared, setShared] = useState<SharePayload | null>(() => takeLaunchShare());
 
   const openShop = useCallback(async (slug: string): Promise<void> => {
     await session.chooseShop(slug);
@@ -120,6 +129,21 @@ export function App(): React.JSX.Element {
       foreground.remove();
     };
   }, []);
+
+  // SELLER-APP-DESIGN §7e: Direct Share's two targets, and a share that arrives while the app is open.
+  useEffect(() => {
+    publishShareTargets('নতুন অর্ডার', 'নতুন প্রোডাক্ট');
+    return onShare(setShared);
+  }, []);
+
+  const shopSlug = phase.kind === 'shop' ? phase.slug : null;
+  useEffect(() => {
+    if (shared === null || shopSlug === null) return;
+    const route = shareRoute(shopSlug, shared);
+    if (route) setTarget({ ...route, at: Date.now() });
+    // The text itself stays with the app for New order's own screen (PR B); the photos for the product form (PR C).
+    if (shared.kind !== 'text') setShared(null);
+  }, [shared, shopSlug]);
 
   // SA-8: a tapped alert opens where it leads, in the tab it belongs to.
   useEffect(() => {

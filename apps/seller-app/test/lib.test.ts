@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hubOfPath, hubPath } from '../src/lib/hubs';
 import { localPhone } from '../src/lib/phone';
 import { isOlderThan } from '../src/lib/version';
+import { shareRoute } from '../src/lib/share-route';
 import { readPageMessage, sessionScript, webLinkAction } from '../src/lib/web-links';
 import { PHONE_CHANNELS } from '../src/push/channels';
 
@@ -79,5 +80,25 @@ describe('the Android channels (SELLER-APP-DESIGN §4.2)', () => {
     expect(PHONE_CHANNELS.filter((channel) => channel.high).map((channel) => channel.id)).toEqual([
       'new_order_v1',
     ]);
+  });
+});
+
+describe('Share to Lytro (SELLER-APP-DESIGN §7e)', () => {
+  it('sends a message to New order, photos to a new product and shortcuts to their screens', () => {
+    expect(shareRoute('megh', { kind: 'text', text: 'নাম: রুমানা' })).toEqual({
+      hub: 'orders',
+      path: '/megh/orders/new',
+    });
+    expect(
+      shareRoute('megh', { kind: 'images', uris: ['content://x/1'], mime: 'image/jpeg' }),
+    ).toEqual({
+      hub: 'shop',
+      path: '/megh/products/new',
+    });
+    expect(shareRoute('megh', { kind: 'link', link: 'lytro://new-order?paste=1' })?.path).toBe(
+      '/megh/orders/new',
+    );
+    expect(shareRoute('megh', { kind: 'link', link: 'lytro://share-shop' })?.path).toBe('/megh');
+    expect(shareRoute('megh', { kind: 'link', link: 'lytro://elsewhere' })).toBeNull();
   });
 });

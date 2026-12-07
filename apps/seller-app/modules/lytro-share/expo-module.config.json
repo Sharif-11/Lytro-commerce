@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["app.lytro.share.LytroShareModule"]
+  }
+}
