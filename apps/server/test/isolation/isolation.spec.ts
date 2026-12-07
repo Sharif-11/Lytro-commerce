@@ -461,6 +461,7 @@ describeIfDatabase('route inventory against the application (SEC-02)', () => {
       'POST /storefront/design/publish',
       'POST /suppliers',
       'POST /tax-classes',
+      'POST /tour/steps',
       'POST /tutorials/:key/watched',
       'POST /tutorials/dismissals',
       'PUT /ad-tracking',

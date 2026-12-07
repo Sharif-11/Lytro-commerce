@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SAMPLE_PREVIEW_SHOWN } from '@lytronix/validators';
 import { useSamplePreviewLink } from '@/api/samples';
+import { markTourStep, useTourMark } from '@/api/tour-steps';
 import { appConfig } from '@/lib/app-config';
 import { initialOf } from '@/lib/initial';
 import { samplePreviewHref } from '@/lib/sample-preview';
@@ -42,8 +43,11 @@ export function WelcomeShop({ logo }: { logo: boolean }): React.JSX.Element | nu
   const toProductForm = useCallback(() => {
     if (left.current) return;
     left.current = true;
+    if (!logo) markTourStep('shop', 'preview_failed');
     afterShop(true);
-  }, [afterShop]);
+  }, [afterShop, logo]);
+  // §7.11: the shop seen, first with its samples, then wearing its logo.
+  useTourMark(logo ? 'done' : 'shop', 'shown', allowed && drawn);
 
   useEffect(() => {
     if (src === null && link.data) {

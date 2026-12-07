@@ -159,6 +159,7 @@ export {
   TutorialRepository,
   type TutorialOldFiles,
 } from './repositories/platform/tutorial.repository';
+export { TourStepRepository } from './repositories/platform/tour-steps.repository';
 export { PlatformAdEventRepository } from './repositories/platform/platform-ad-events.repository';
 export {
   MetaOrderMatchRepository,
