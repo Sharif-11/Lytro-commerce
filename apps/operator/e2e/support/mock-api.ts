@@ -109,6 +109,8 @@ export interface ConsoleState
   metaCheck?: string;
   /** FC-41: each shop's Facebook connection by shop id, as GET /operator/meta/tenants/:id answers; none unless given. */
   metaConnections?: Record<string, Record<string, unknown>>;
+  /** TRUST-FIRST-PAYMENTS TF-D7: each shop's trust, by shop id, as GET /operator/tenants/:id/trust-first answers; on unless given. */
+  shopTrust?: Record<string, Record<string, unknown>>;
   /** FC-42: the AI import's settings, as the sketch draws them unless a test gives others. */
   aiImport?: AiImportSettingsView;
   /** Whether the browser starts signed in. */
@@ -391,6 +393,15 @@ function consoleAnswer(
     return { data: state.aiImport };
   }
   if (path === '/operator/ai-import/report') return { data: drawnAiImportReport() };
+  // TRUST-FIRST-PAYMENTS TF-D7: a shop's trust, and turning it back on (which answers it on).
+  const trust = /^\/operator\/tenants\/([^/]+)\/trust-first(\/restore)?$/.exec(path);
+  if (trust) {
+    const id = trust[1] ?? '';
+    if (trust[2]) {
+      state.shopTrust[id] = { on: true, rejected: null, restoredAt: new Date().toISOString() };
+    }
+    return { data: state.shopTrust[id] ?? { on: true, rejected: null, restoredAt: null } };
+  }
   const metaShop = /^\/operator\/meta\/tenants\/([^/]+)$/.exec(path);
   if (metaShop) return { data: { connection: state.metaConnections[metaShop[1] ?? ''] ?? null } };
   if (path === '/operator/reports/payg-fair-use') return { data: PAYG_REPORT };
@@ -639,6 +650,7 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
     holdMe: Promise.resolve(),
     metaCheck: 'ok',
     metaConnections: {},
+    shopTrust: {},
     aiImport: drawnAiImportSettings(),
     ...given,
   };

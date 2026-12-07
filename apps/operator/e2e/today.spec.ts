@@ -4,9 +4,11 @@ import { mockApi } from './support/mock-api';
 
 // OPERATOR-CONSOLE-DESIGN §3: what needs a person, then what changed.
 
+// The queue's own figures. TRUST-FIRST-PAYMENTS (sketch O1): "Turned on, not checked" in Pending's place; none of
+// these payments is turned on yet.
 const FIGURES = [
   ['Needs review', '3', 'Quoted ৳449, ৳448 arrived'],
-  ['Pending', '4', 'No receipt yet'],
+  ['Turned on, not checked', '0', 'Nothing waiting'],
   ['Taka waiting', '৳13,032', '7 payments'],
   ['Oldest waiting', '17 h', 'Keya Boutique'],
 ];

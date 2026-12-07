@@ -58,7 +58,8 @@ function vatWordsFit(words: string, unit: SettingUnit, key: string): boolean {
 }
 
 /** What goes to the server: a number, the words typed, or the list a setting holds one to a line. */
-function valueToSend(words: string, unit: SettingUnit): number | string | string[] {
+function valueToSend(words: string, unit: SettingUnit): number | string | string[] | boolean {
+  if (unit === 'onOff') return words === 'true';
   if (unit === 'list') {
     return words
       .split('\n')
@@ -99,7 +100,7 @@ export function SettingEditor({
   rows?: readonly PlatformSetting[];
   onDraft: (words: string) => void;
   onCancel: () => void;
-  onSaved: (sent: number | string | string[]) => void;
+  onSaved: (sent: number | string | string[] | boolean) => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const update = useUpdateSetting();
@@ -215,6 +216,24 @@ export function SettingEditor({
               {t(`settings.orderLimit.${mode}`)}
             </option>
           ))}
+        </select>
+      </InlineForm>
+    );
+  }
+  if (unit === 'onOff') {
+    return (
+      <InlineForm {...shared} after={<div className={HELP}>{t('settings.trustFirstHelp')}</div>}>
+        <select
+          name="value"
+          aria-label={label}
+          value={words}
+          onChange={(event) => {
+            change(event.target.value);
+          }}
+          className={`${INLINE_FIELD} h-11 max-w-full`}
+        >
+          <option value="true">{t('settings.onOff.true')}</option>
+          <option value="false">{t('settings.onOff.false')}</option>
         </select>
       </InlineForm>
     );

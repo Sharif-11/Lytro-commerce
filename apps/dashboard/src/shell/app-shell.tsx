@@ -239,7 +239,11 @@ function ShellFrame({ slug, me, tenant, children }: ShellFrameProps): React.JSX.
   useEffect(() => {
     const address = new URL(window.location.href);
     if (!address.searchParams.has('session_id')) return;
-    if (address.searchParams.get('status') === 'verified') showToast(t('paidOnPage'));
+    const status = address.searchParams.get('status');
+    if (status === 'verified') showToast(t('paidOnPage'));
+    // TRUST-FIRST-PAYMENTS (sketch D1): a plan or add-on turned on at its TrxID, still being checked.
+    if (status === 'trusted') showToast(t('trustedOnPage'));
+    if (status === 'trusted-addon') showToast(t('trustedAddonOnPage'));
     for (const name of ['session_id', 'status', 'tracking_id']) address.searchParams.delete(name);
     window.history.replaceState(window.history.state, '', address.toString());
   }, [showToast, t]);

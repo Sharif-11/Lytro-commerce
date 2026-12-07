@@ -118,6 +118,14 @@ export class DrizzleTenantStore implements TenantStore {
     return this.tenants.findBillingInfo(tx, tenantId);
   }
 
+  trustRestoredAt(tx: Transaction, tenantId: string): Promise<Date | null> {
+    return this.tenants.trustRestoredAt(tx, tenantId);
+  }
+
+  restoreTrust(tx: Transaction, tenantId: string, at: Date): Promise<void> {
+    return this.tenants.restoreTrust(tx, tenantId, at);
+  }
+
   extendPeriod(
     tx: Transaction,
     tenantId: string,

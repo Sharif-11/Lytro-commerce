@@ -20,6 +20,7 @@ import { AddonPurchaseService } from './addon-purchase.service';
 import { AddonRenewalService } from './addon-renewal.service';
 import { PurchaseService } from './purchase.service';
 import { TopUpInvoicing } from './top-up-invoicing';
+import { TrustFirstPayments } from './trust-first.service';
 import { UpgradeService } from './upgrade.service';
 
 /**
@@ -42,6 +43,7 @@ export class PaymentQueueService {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(PlatformAuditService) private readonly platformAudit: PlatformAuditService,
     @Inject(CLOCK) private readonly clock: () => Date,
+    @Inject(TrustFirstPayments) private readonly trust: TrustFirstPayments,
   ) {}
 
   /**
@@ -51,7 +53,18 @@ export class PaymentQueueService {
   async listPending(kind?: PlanPaymentKind, tenantId?: string): Promise<QueuedPayment[]> {
     const pending = await this.payments.listPending(kind, tenantId);
     const addons = await this.renewals.forPayments(pending.map((payment) => payment.id));
-    return pending.map((payment) => ({ ...payment, addons: addons.get(payment.id) ?? [] }));
+    return pending.map((payment) => {
+      const before = payment.trust?.before?.standing ?? null;
+      return {
+        ...payment,
+        addons: addons.get(payment.id) ?? [],
+        // TRUST-FIRST-PAYMENTS: what rejecting it would put the shop back to, for the reject panel to say.
+        trustBefore:
+          payment.trustSettledAt === null && before !== null
+            ? { state: before.state, planId: before.planId, periodEnd: before.periodEnd }
+            : null,
+      };
+    });
   }
 
   /**
@@ -95,6 +108,26 @@ export class PaymentQueueService {
     // The shop's row, held as an extension, the lifecycle tick and a deletion hold it: the activation below works from the
     // shop as it stands, and none of them works from a period this payment moves.
     await this.tenants.lockBalanceForUpdate(tx, payment.tenantId);
+    // TRUST-FIRST-PAYMENTS TF-D8: turned on at its TrxID already: its check only issues the invoice and tells the seller.
+    if (payment.trustedAt !== null) {
+      await this.trust.confirmWithin(tx, payment, ip);
+      await this.platformAudit.recordWithin(tx, {
+        actorType: operatorId === null ? PlatformActorType.System : PlatformActorType.Operator,
+        actorId: operatorId,
+        action: PlatformAuditAction.PlanPaymentVerified,
+        targetType: 'plan_payment',
+        targetId: payment.id,
+        result: AuditResult.Success,
+        ip,
+        summary: {
+          kind: payment.kind,
+          amount: payment.amount,
+          tenantId: payment.tenantId,
+          trusted: true,
+        },
+      });
+      return payment;
+    }
     const shop = await this.tenants.findBillingInfo(tx, payment.tenantId);
     if (
       shop?.deletedAt != null &&
@@ -169,6 +202,11 @@ export class PaymentQueueService {
       if (!held) throw new ApiError('not_found', 'PlanPaymentNotFound', {});
       const arrived = amount ?? held.amountArrived;
       if (arrived === null) throw new ApiError('validation_error', 'PaymentAmountNeeded', {});
+      // TF-10: a trusted plan or add-on goes off first, while the row still names what it was trusted with.
+      if (held.trustedAt !== null && held.trustSettledAt === null) {
+        await this.tenants.lockBalanceForUpdate(tx, held.tenantId);
+        await this.trust.undoWithin(tx, held, now);
+      }
       const payment = await this.payments.creditInsteadWithin(
         tx,
         paymentId,
@@ -216,6 +254,12 @@ export class PaymentQueueService {
   ): Promise<PlanPaymentRecord> {
     const now = this.clock();
     return this.tenants.runStandalone(async (tx) => {
+      const held = await this.payments.findForUpdate(tx, paymentId);
+      // TRUST-FIRST-PAYMENTS TF-01 to TF-09, TF-20: what a trusted payment turned on goes off at once.
+      if (held && held.trustedAt !== null && held.trustSettledAt === null) {
+        await this.tenants.lockBalanceForUpdate(tx, held.tenantId);
+        await this.trust.undoWithin(tx, held, now);
+      }
       const payment = await this.payments.reject(tx, paymentId, operatorId, now, note);
       // PLN-14: a payment turned down activates nothing; the add-ons it carried are cancelled with it.
       await this.renewals.cancelFor(tx, payment.id);

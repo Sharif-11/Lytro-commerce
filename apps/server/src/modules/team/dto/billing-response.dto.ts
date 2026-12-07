@@ -8,6 +8,7 @@ import {
   PAID_BY_METHODS,
   planLimitsSchema,
   PaymentMethod,
+  TenantState,
   coercedDateField,
   dateField,
 } from '@lytronix/validators';
@@ -139,6 +140,9 @@ export const planPaymentSchema = z.object({
   note: z.string().nullable(),
   // BIL-19: on a cancelled request, who closed it -- the shop, or its newer request of the same kind.
   cancelReason: z.enum(PaymentCancelReason).nullable(),
+  // TRUST-FIRST-PAYMENTS: turned on at its TrxID, before its check. Optional: an idempotent reply cached before this field
+  // existed replays without it.
+  trustedAt: coercedDateField().nullable().optional(),
   createdAt: coercedDateField(),
 });
 export class PlanPaymentDto extends createZodDto(planPaymentSchema) {}
@@ -176,6 +180,16 @@ export const queuedPaymentSchema = planPaymentSchema.extend({
   reviewReason: z.enum(PaymentReviewReason).nullable(),
   // ADM-17, D8-15: the seller's screenshot, opened by `GET /operator/payment-queue/:id/evidence`.
   evidenceId: z.string().nullable(),
+  // TRUST-FIRST-PAYMENTS TF-D10: the listener's 15-minute flag; and what a trusted plan payment's rejection would put the
+  // shop back to (its state, plan and period end), so the reject panel can say it.
+  smsMissingAt: dateField().nullable(),
+  trustBefore: z
+    .object({
+      state: z.enum(TenantState),
+      planId: z.string().nullable(),
+      periodEnd: z.string().nullable(),
+    })
+    .nullable(),
 });
 export class QueuedPaymentListDto extends createZodDto(queuedPaymentSchema.array()) {}
 

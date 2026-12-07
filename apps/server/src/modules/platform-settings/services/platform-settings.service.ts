@@ -183,6 +183,10 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
     'What a seller pays for each Facebook post the AI reads, in taka (FC-61).',
   [PlatformSettingKey.AiImportMonthlyCapUsd]:
     "Lytro's monthly cap on AI import spend for every shop together, in US dollars; past it the rules read (FC-65).",
+  [PlatformSettingKey.TrustFirstPayments]:
+    'Whether a plan or add-on paid by a method on the listener or manual way turns on when the TrxID is typed (TF-D1).',
+  [PlatformSettingKey.TrustFirstSince]:
+    "The day trust first started: only rejections from then on take a shop's trust away (TF-D6).",
 };
 
 // A positive-int check, the only shape any key needs today; slice 7 extends this map, not a switch, as more
@@ -191,6 +195,8 @@ const isPositiveInt = (value: unknown): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 // FACEBOOK-CONNECT-PLAN FC-42: an on/off switch, and an amount of money (zero allowed, or above zero).
 const isBoolean = (value: unknown): boolean => typeof value === 'boolean';
+const isIsoDate = (value: unknown): boolean =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value)) && value.length <= 40;
 const isMoneyAmount = (value: unknown): boolean =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1_000_000;
 const isPositiveMoney = (value: unknown): boolean => isMoneyAmount(value) && (value as number) > 0;
@@ -334,6 +340,8 @@ const VALIDATORS: Record<PlatformSettingKey, (value: unknown) => boolean> = {
   [PlatformSettingKey.AiImportBdtPerUsd]: isPositiveMoney,
   [PlatformSettingKey.AiImportPriceBdt]: isMoneyAmount,
   [PlatformSettingKey.AiImportMonthlyCapUsd]: isMoneyAmount,
+  [PlatformSettingKey.TrustFirstPayments]: isBoolean,
+  [PlatformSettingKey.TrustFirstSince]: isIsoDate,
 };
 
 // D8-77: the help line's two hours, each checked against the other.

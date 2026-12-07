@@ -5,9 +5,11 @@ import {
   getTableColumns,
   gt,
   inArray,
+  gte,
   isNotNull,
   isNull,
   lt,
+  lte,
   ne,
   notExists,
   or,
@@ -22,6 +24,7 @@ import {
   planPayments,
   plans,
   usedTransactionIds,
+  type TrustedPayment,
   type SelectPlanPayment,
   type SelectUsedTransactionId,
   lytroListenerMessages,
@@ -80,6 +83,8 @@ export interface PaymentNeedingAttentionRow {
   amount: string;
   status: PlanPaymentStatus;
   transactionId: string | null;
+  /** TRUST-FIRST-PAYMENTS: turned on at its TrxID; a rejected one put the shop back (Home words it so). */
+  trustedAt: Date | null;
 }
 
 // BIL-19: each seller-facing state as the rows it covers -- the SQL twin of `billingPaymentStateOf`.
@@ -292,9 +297,91 @@ export class PlanPaymentsRepository {
       amountArrived?: string | null;
       reviewReason?: PaymentReviewReason | null;
       evidenceId?: string | null;
+      trustSettledAt?: Date | null;
+      smsMissingAt?: Date | null;
     },
   ): Promise<void> {
     await tx.update(planPayments).set(values).where(eq(planPayments.id, id));
+  }
+
+  /** TRUST-FIRST-PAYMENTS TF-D1: the payment turned on before its check, with what it changed. */
+  async setTrusted(
+    tx: Executor,
+    id: string,
+    trustedAt: Date,
+    trust: TrustedPayment,
+  ): Promise<void> {
+    await tx.update(planPayments).set({ trustedAt, trust }).where(eq(planPayments.id, id));
+  }
+
+  /** TF-D3: whether the shop has a trusted payment still waiting for its check, other than `exceptId`. */
+  async hasOpenTrusted(tx: Executor, tenantId: string, exceptId: string): Promise<boolean> {
+    const rows = await tx
+      .select({ id: planPayments.id })
+      .from(planPayments)
+      .where(
+        and(
+          eq(planPayments.tenantId, tenantId),
+          ne(planPayments.id, exceptId),
+          isNotNull(planPayments.trustedAt),
+          isNull(planPayments.trustSettledAt),
+          inArray(planPayments.status, [PlanPaymentStatus.Pending, PlanPaymentStatus.NeedsReview]),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  /** TF-D6: the shop's newest payment rejected at or after `since`; null when none was. */
+  async lastRejectedSince(
+    tx: Executor,
+    tenantId: string,
+    since: Date,
+  ): Promise<SelectPlanPayment | null> {
+    const rows = await tx
+      .select()
+      .from(planPayments)
+      .where(
+        and(
+          eq(planPayments.tenantId, tenantId),
+          eq(planPayments.status, PlanPaymentStatus.Rejected),
+          isNotNull(planPayments.verifiedAt),
+          gte(planPayments.verifiedAt, since),
+        ),
+      )
+      .orderBy(desc(planPayments.verifiedAt))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /**
+   * TF-D10: trusted payments still unchecked whose TrxID came at or before `before`, not yet flagged and on a wallet, for the
+   * listener's 15-minute check.
+   */
+  smsCheckDue(tx: Executor, before: Date): Promise<SelectPlanPayment[]> {
+    return tx
+      .select()
+      .from(planPayments)
+      .where(
+        and(
+          isNotNull(planPayments.trustedAt),
+          isNull(planPayments.trustSettledAt),
+          isNull(planPayments.smsMissingAt),
+          isNotNull(planPayments.payMethod),
+          inArray(planPayments.status, [PlanPaymentStatus.Pending, PlanPaymentStatus.NeedsReview]),
+          lte(planPayments.submittedAt, before),
+        ),
+      );
+  }
+
+  /** TF-D10: flags a payment "SMS পাওয়া যায়নি" once; false when another run already did. */
+  async flagSmsMissing(tx: Executor, id: string, at: Date): Promise<boolean> {
+    const rows = await tx
+      .update(planPayments)
+      .set({ smsMissingAt: at })
+      .where(and(eq(planPayments.id, id), isNull(planPayments.smsMissingAt)))
+      .returning({ id: planPayments.id });
+    return rows.length > 0;
   }
 
   /** ADM-17, D8-15 (Slice 8.8): the seller's screenshot for a payment already sent; when it was sent. */
@@ -409,7 +496,13 @@ export class PlanPaymentsRepository {
   async creditInstead(
     tx: Executor,
     id: string,
-    values: { kind: PlanPaymentKind; amount: string; verifiedBy: string | null; verifiedAt: Date },
+    values: {
+      kind: PlanPaymentKind;
+      amount: string;
+      verifiedBy: string | null;
+      verifiedAt: Date;
+      trustSettledAt?: Date | null;
+    },
   ): Promise<void> {
     await tx
       .update(planPayments)
@@ -492,6 +585,7 @@ export class PlanPaymentsRepository {
         amount: planPayments.amount,
         status: planPayments.status,
         transactionId: planPayments.transactionId,
+        trustedAt: planPayments.trustedAt,
       })
       .from(planPayments)
       .where(

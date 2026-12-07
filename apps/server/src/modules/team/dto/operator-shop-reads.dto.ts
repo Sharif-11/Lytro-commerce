@@ -89,3 +89,22 @@ export class PlanExtensionDto extends createZodDto(
 
 // ADM-04, D8-5 (Slice 8.3): whether the phone the owner gave replaced the account's.
 export class OwnerResetDoneDto extends createZodDto(z.object({ phoneChanged: z.boolean() })) {}
+
+// TRUST-FIRST-PAYMENTS TF-D6, TF-D7: whether trust first is on for the shop, the rejection that took it away (its kind,
+// amount, TrxID and the note the seller read), and when Lytro last turned it back on.
+export class ShopTrustDto extends createZodDto(
+  z.object({
+    on: z.boolean(),
+    rejected: z
+      .object({
+        id: z.string(),
+        kind: z.string(),
+        amount: z.string(),
+        transactionId: z.string().nullable(),
+        note: z.string().nullable(),
+        rejectedAt: dateField(),
+      })
+      .nullable(),
+    restoredAt: dateField().nullable(),
+  }),
+) {}
