@@ -19,7 +19,7 @@ A seller stays with Lytro when Lytro visibly brings them orders. This plan is ON
 - MO-1 to MO-3 were DECIDED by the owner on 2026-12-01 ("yes. all of the three").
 - MO-4 and MO-5 are the owner's own asks of the same day. Their details below are my recommendations, awaiting the owner.
 - **Dropped the same day:** the order "from an ad" chip, filter and Home card ("i think it is not a value added by lytro for seller"). No order columns are added for it.
-- **PR 2 (the owner, 2026-12-07: "start the sketch for PR 2"):** MO-4 comes back, redrawn on today's built screens, with MO-6, the funnel. Sketch on branch docs/incomplete-orders, awaiting the owner; questions under "PR 2 open questions" at the end.
+- **PR 2 (the owner, 2026-12-07: "start the sketch for PR 2"):** MO-4 comes back, redrawn on today's built screens, with MO-6, the funnel. Sketch on branch docs/incomplete-orders. The owner answered its six questions the same day ("PR 2 decisions" at the end). The build starts after PR 1 (the tour follow-ups) merges.
 
 ### THE CUT THAT WAS BUILT (the owner, 2026-12-01)
 
@@ -157,19 +157,21 @@ connect.
 - `mo2-*` in `docs/brand/lytro-dashboard.html`: Orders and Home are drawn on the compare-paired `orders` and `home` screens.
 - `mo2-landing` and `mo2-checkout` in `docs/brand/lytro-storefront.html`, on the compare-paired `oe-landing` and `oe-checkout`.
 - `mo2-vc-shop` in `docs/brand/lytro-operator.html`.
-- PNGs: `Desktop/Lytro screenshots/incomplete-orders/` 01–17.
+- PNGs: `Desktop/Lytro screenshots/incomplete-orders/` 01–13 and 15–17. 14, the push, was dropped with the push.
 - The 2026-12-01 `mo-*` screens stay as history.
 
-### What the shopper sees (`mo2-landing`, `mo2-checkout`)
+### What the shopper sees: nothing new (the owner, 2026-12-07)
 
-- **Under the phone field** on the product page's order form (and `/l/` links) and on the checkout, one line:
-  "অর্ডার শেষ না হলে শপ এই নম্বরে আপনাকে ফোন করতে পারে।" (open question PR2-2).
-  - On the checkout it sits under the existing "শপ এই নম্বরে কল করে অর্ডার কনফার্ম করবে".
-  - It is set in the field-help style at `--g700`, so it is readable, not faint.
-- **The privacy policy gets a matching line.** Per the Slice 9.8 terms rule, that is a NEW privacy version with notice.
-  - #473 added the 2026-12-04 version.
-  - The trust-first payments and ৳99-plan work may add terms or privacy versions too. Whoever merges second takes the
-    next version and date.
+- **No note on the order form or the checkout.** The owner doesn't want shoppers told.
+  - `mo2-landing` and `mo2-checkout` are today's built forms, unchanged.
+  - Checkout keeps its existing "শপ এই নম্বরে কল করে অর্ডার কনফার্ম করবে" line, as built.
+- **The disclosure is ONE low-key line in the privacy policy.** That makes a new privacy version, with notice as for any
+  version (the Slice 9.8 rule).
+  - bn: "অর্ডার ফর্মে দেওয়া তথ্য, যেমন ফোন নম্বর, অর্ডার শেষ না হলেও অর্ডারে সাহায্য করতে শপ সর্বোচ্চ ৭ দিন রাখতে পারে।"
+  - en: "Details given on the order form, such as the phone number, may be kept by the shop for up to 7 days to help with
+    the order, even if it isn't finished."
+  - #473 added the 2026-12-04 version. The trust-first payments and ৳99-plan work may add terms or privacy versions too;
+    whoever merges second takes the next version and date.
 
 ### What is kept: a draft
 
@@ -188,7 +190,7 @@ connect.
 - **Visible after 10 minutes.** A draft becomes "অসম্পূর্ণ", and visible to the seller, 10 minutes after its last change
   if no order followed. Before that, nobody sees it.
 - **A real order from the same phone at the same shop deletes every draft with that phone,** this visit's included.
-- **Kept 7 days**, then deleted by the nightly purge (open question PR2-1). "বাদ দিন" deletes it at once.
+- **Kept 7 days** (decided, the owner 2026-12-07), then deleted by the nightly purge. "বাদ দিন" deletes it at once.
 
 ### What the seller sees
 
@@ -211,23 +213,19 @@ connect.
 
   Then:
   - **কল করুন**: a `tel:` link.
-  - **WhatsApp**: `wa.me/88<phone>` with a short greeting the seller can edit, naming the shop and the product (open
-    question PR2-6).
+  - **WhatsApp**: `wa.me/88<phone>` with a short greeting the seller can edit, naming the shop and the product (decided).
   - **অর্ডার বানান**: a new order prefilled with the product, phone, name, delivery and address (`mo2-prefilled`,
     source dashboard). It is saved only when the seller taps create. Then the entry leaves the list (`mo2-made`).
   - **বাদ দিন**.
 
   A footnote reads "একই নম্বর থেকে আসল অর্ডার এলে এটা নিজেই সরে যায়।"
 - **Home** (`mo2-home`): a row in **আজকের কাজ**, right under "অর্ডার কনফার্ম করার অপেক্ষায়": "3টি অসম্পূর্ণ অর্ডার: ফোন করলে অর্ডার হতে পারে". It shows only when there are any.
-- **Push** (`mo2-push`): "2টি অসম্পূর্ণ অর্ডার: ফোন করলে অর্ডার হতে পারে".
-  - At most once an hour per shop, and only when new entries appeared since the last push.
-  - Goes to everyone who may see orders. A tap opens the list.
-  - **No SMS** (open question PR2-3).
+- **No push and no SMS** (the owner, 2026-12-07). The seller finds incomplete orders on Home and in Orders only.
 - **Staff who may only see orders** (`mo2-one-staff`):
   - they see the list and the entry, and may call or WhatsApp;
   - "অর্ডার বানান" and "বাদ দিন" need the orders-manage permission. In their place: "অর্ডার বানাতে বা বাদ দিতে
     অর্ডার সামলানোর অনুমতি লাগবে। মালিককে বলুন।"
-  - Staff without orders view see no chip, no Home row and no push.
+  - Staff without orders view see no chip and no Home row.
 
 ### Cases, with my reading
 
@@ -252,7 +250,7 @@ connect.
   - Pay-as-you-go fair use (#434), the only masking, is switched off on production and stays dormant under the Basic
     plan, so nothing is masked today.
   - If fair use were ever switched on, an incomplete entry's phone would follow the order rule: masked until unlocked,
-    same fee (open question PR2-5).
+    same fee (decided).
 - **Measuring it:** an order made with "অর্ডার বানান" records the conversion (`converted_order_id` on the incomplete
   row). MO-6's console line counts it.
 - **Language:** the seller's screens follow the seller's language; the shopper's note follows the shop's.
@@ -278,7 +276,7 @@ connect.
   - the existing `POST /orders` takes an optional `fromIncompleteId` (orders:manage), which removes the entry and
     records the conversion;
   - `GET /home` adds `incompleteCount`.
-- **Worker:** the push tick (every 10 minutes, at most once an hour per shop) and the nightly purge (7 days).
+- **Worker:** the nightly purge (7 days) only. There is no push tick.
 - **SEC-02:**
   - every `:id` route goes in `apps/server/test/isolation/registry.ts` and the isolation.spec list;
   - the previous-release walk's ID targets get a seeded incomplete row (#473's CI failed on a missing target);
@@ -340,7 +338,7 @@ counter (#463) knows visits; nothing knows the steps after.
 - **Who sees it:** the owner, and staff with orders view.
 - **This is the seller's first visits number.** The `vc-home` card marked LATER becomes this card.
 
-**Per-product funnel: not in this PR** (open question PR2-4). Step counts per product need a HyperLogLog per product per
+**Per-product funnel: not in this PR** (decided, the owner 2026-12-07). Step counts per product need a HyperLogLog per product per
 step, and at today's volumes they would be noise. The console already lists the most-viewed products.
 
 **Console** (`mo2-vc-shop`): the shop page's Visits card gains "শপে আসা থেকে অর্ডার · শেষ ১৪ দিন", with the same five
@@ -388,13 +386,15 @@ rows, and "এখন অসম্পূর্ণ অর্ডার: N · তা
 6. The note's wording: "অর্ডার শেষ না হলে শপ আপনাকে ফোন করতে পারে।" Approve or change.
 7. Incomplete-order push: at most one an hour per shop, no SMS. **Recommend:** as written.
 
-Questions 4, 6 and 7 above were MO-4's in 2026-12-01; PR 2's questions below replace them.
+Questions 4, 6 and 7 above were MO-4's in 2026-12-01; PR 2's decisions below replace them.
 
-## PR 2 open questions (2026-12-07, with recommendations)
+## PR 2 decisions (the owner, 2026-12-07)
 
-1. **How long incomplete orders are kept:** 7 days or 30? **Recommend 7:** a lead goes cold in a day or two, and keeping shoppers' numbers for less time is safer. (30 was mentioned in chat on 2026-12-07.)
-2. **The shopper's note under the phone:** "অর্ডার শেষ না হলে শপ এই নম্বরে আপনাকে ফোন করতে পারে।" Approve or change.
-3. **The push for new incomplete orders:** on, at most once an hour per shop, no SMS (**recommend**), or off.
-4. **A per-product funnel:** **recommend not now**, later once shops have the volume; the console already lists the most-viewed products.
-5. **Phone masking:** the full phone on every plan, like an order's phone (**recommend**; pay-as-you-go fair use stays dormant under the Basic plan).
-6. **The WhatsApp button's text:** a short greeting naming the shop and the product, editable before sending (**recommend**), or empty.
+1. **Incomplete orders are kept 7 days,** then purged.
+2. **No note on the shopper's order form or checkout.** One low-key line goes in the privacy policy instead (bn and en above, a new privacy version).
+3. **No push** (and no SMS) for incomplete orders. Only the Home row and the Orders list.
+4. **No per-product funnel now.**
+5. **The full phone on every plan,** like an order's phone.
+6. **WhatsApp opens with an editable ready greeting** naming the shop and the product.
+
+**Queue:** the build starts after PR 1 (the tour follow-ups, branch feat/tour-followups) merges.

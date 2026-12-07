@@ -2018,23 +2018,14 @@ const oeScroll = "var s=document.querySelector('#frame .scroll'),f=document.quer
 def('oe-landing', { group: OE_G, label: 'Product page form · address only, inside or outside (outside by default)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({}), landingBar(P[0])) });
 def('oe-landing-inside', { group: OE_G, label: '· inside picked: the charge follows', url: 'megh.lytro.app/l/cotton-panjabi', render: () => shell({ hdr: { minimal: true }, landing: true }, oeLanding({ zone: 'in' }), landingBar(P[0])) });
 def('oe-checkout', { group: OE_G, label: 'Checkout · the same choice and one address box', url: 'megh.lytro.app/checkout', render: () => shell(coHdr48(), oeCheckout()) });
-/* PR 2 sketch (2026-12-07; docs/MORE-ORDERS-PLAN.md MO-4): the honest note under the phone on today's built order forms
-   (oe-landing and oe-checkout are the compare-paired screens). A valid number not followed by an order in 10 minutes reaches
-   the shop as an incomplete order. */
+/* PR 2 sketch (2026-12-07; docs/MORE-ORDERS-PLAN.md MO-4): the owner chose NO note on the order form or checkout; the
+   disclosure is one line in the privacy policy. These are today's built forms (oe-landing, oe-checkout), unchanged: a valid
+   number not followed by an order in 10 minutes reaches the shop as an incomplete order. */
 const MO2_G = 'Incomplete orders · PR 2 (sketch 2026-12-07)';
-const MO2_NOTE = () => L('অর্ডার শেষ না হলে শপ এই নম্বরে আপনাকে ফোন করতে পারে।', 'If the order isn’t finished, the shop may call you on this number.');
-const mo2PhoneNote = (html) => {
-  const a = html.indexOf('placeholder="01XXXXXXXXX"');
-  if (a < 0) throw new Error('PR 2 sketch: no phone field on the form');
-  const end = html.indexOf('>', a) + 1;
-  const note = '<div class="help mo2-note" style="color:var(--g700)">' + MO2_NOTE() + '</div>';
-  if (html.startsWith('<div class="help">', end)) { const close = html.indexOf('</div>', end) + 6; return html.slice(0, close) + note + html.slice(close); }
-  return html.slice(0, end) + note + html.slice(end);
-};
 // Real sample photos in place of the drawing's letter tiles, for the pictures shown to the owner.
 const mo2Photos = (html) => { let n = 0; const pics = ['fashion-3', 'fashion-1', 'fashion-5', 'fashion-7']; const bg = (k) => 'background:url(sample-photos/builder/' + k + '.jpg) center/cover;color:transparent'; return html.replace('<div class="main"><span class="ph">', '<div class="main" style="' + bg(pics[0]) + '"><span class="ph" style="visibility:hidden">').replace(/<span class="th">/g, () => '<span class="th" style="' + bg(pics[n++ % pics.length]) + '">'); };
-def('mo2-landing', { group: MO2_G, label: 'Product page form · the note under the phone', url: 'megh.lytro.app/l/cotton-panjabi', render: () => mo2Photos(mo2PhoneNote(SCREENS['oe-landing'].render())) });
-def('mo2-checkout', { group: MO2_G, label: 'Checkout · the note under the phone', url: 'megh.lytro.app/checkout', render: () => mo2Photos(mo2PhoneNote(SCREENS['oe-checkout'].render())) });
+def('mo2-landing', { group: MO2_G, label: 'Product page form · unchanged, no note (the owner, 2026-12-07)', url: 'megh.lytro.app/l/cotton-panjabi', render: () => mo2Photos(SCREENS['oe-landing'].render()) });
+def('mo2-checkout', { group: MO2_G, label: 'Checkout · unchanged, no note (the owner, 2026-12-07)', url: 'megh.lytro.app/checkout', render: () => mo2Photos(SCREENS['oe-checkout'].render()) });
 def('oe-placed', { ...SCREENS['confirm-cod'], group: OE_G, label: 'Sample product ordered (seller’s preview) · the normal order-placed screen, nothing saved' });
 def('oe-search', { group: OE_G, label: 'Search · the box says প্রোডাক্ট খুঁজুন', url: 'megh.lytro.app/search', render: () => { const keep = S.search_ph; S.search_ph = ['প্রোডাক্ট খুঁজুন', 'Search products']; try { return shell({}, homePage(), searchOverlay()); } finally { S.search_ph = keep; } } });
 /* ---------- end of Onboarding ease (sketch) ---------- */
