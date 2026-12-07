@@ -2,6 +2,7 @@ import { Icon } from '@/components/ui/icon';
 import { Mark } from '@/components/ui/mark';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
+import { trialPromise, type StartingOffer } from '@/lib/pricing/starting-offer';
 
 const text = {
   eyebrow: { bn: 'ঝুঁকি শূন্য', en: 'Zero risk' },
@@ -15,7 +16,7 @@ const text = {
 } satisfies Record<string, Bilingual>;
 
 // Every line is true per the SRS: AUTH-28 (no card), PLN cancel from the dashboard, TEN isolation, TRL-07.
-const promises: { title: Bilingual; body: Bilingual }[] = [
+const promises: { title: Bilingual; body: Bilingual; live?: boolean }[] = [
   {
     title: { bn: 'শুরু করতে কার্ড লাগে না', en: 'No card to start' },
     body: {
@@ -38,17 +39,23 @@ const promises: { title: Bilingual; body: Bilingual }[] = [
     },
   },
   {
-    // PREPAID-PLAN §11: the trial needs no card; then a plan from the cheapest monthly price.
+    // PREPAID-PLAN §11: the trial needs no card; then a plan from the cheapest monthly price, read from the live plans
+    // (trialPromise in starting-offer.ts) -- this body is only the fallback key.
     title: { bn: 'ট্রায়ালে কার্ড লাগে না', en: 'No card in the trial' },
-    body: {
-      bn: '৩০ দিন সব ফিচারসহ ফ্রি। তারপর শপ চালু রাখতে একটা প্ল্যান নিন, মাসে ৳১৪৯ থেকে।',
-      en: '30 days free with everything. Then pick a plan, from ৳149 a month, to keep the shop running.',
-    },
+    body: { bn: '', en: '' },
+    live: true,
   },
 ];
 
 /** The sketch's pledge card: the heading and the trial seal, then the four promises, each with a marigold tick. */
-export function ZeroRisk({ language }: { language: Language }) {
+export function ZeroRisk({
+  language,
+  offer = null,
+}: {
+  language: Language;
+  /** PREPAID-PLAN §11: the cheapest plan's monthly price, from the live plans; null shows no figure. */
+  offer?: StartingOffer | null;
+}) {
   const copy = new Copy(language);
   return (
     <section className="sec" id="risk">
@@ -78,7 +85,7 @@ export function ZeroRisk({ language }: { language: Language }) {
                   <Icon name="check" size={22} strokeWidth={2.4} />
                 </span>
                 <h3>{copy.of(promise.title)}</h3>
-                <p>{copy.of(promise.body)}</p>
+                <p>{promise.live === true ? trialPromise(copy, offer) : copy.of(promise.body)}</p>
               </li>
             ))}
           </ol>

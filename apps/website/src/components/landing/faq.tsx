@@ -2,6 +2,7 @@ import { Icon } from '@/components/ui/icon';
 import { whatsappHref } from '@/lib/contact/help-line-words';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
+import { feeAnswer, type StartingOffer } from '@/lib/pricing/starting-offer';
 
 const text = {
   eyebrow: { bn: 'প্রশ্ন থাকতে পারে', en: 'Questions' },
@@ -19,14 +20,13 @@ const text = {
 
 // PAYG-FAIR-USE-PLAN (the sketch's `pf-site`): with fair use on, the answers that name pay-as-you-go's fees say the new
 // ones. Until then, the answers as they were.
-const items: { q: Bilingual; a: Bilingual; aFairUse?: Bilingual }[] = [
+const items: { q: Bilingual; a: Bilingual; aFairUse?: Bilingual; live?: boolean }[] = [
   {
-    // PREPAID-PLAN §11 (FAQ 01): pay-as-you-go is retired; after the trial a plan is paid monthly.
+    // PREPAID-PLAN §11 (FAQ 01): pay-as-you-go is retired; after the trial a plan is paid monthly. The answer is written
+    // from the live plans (`offer`, starting-offer.ts); this is only its key.
     q: { bn: 'মাসিক ফি দিতে হবে?', en: 'Do I have to pay a monthly fee?' },
-    a: {
-      bn: '৩০ দিনের ফ্রি ট্রায়ালের পর, হ্যাঁ: প্ল্যান মাসে ৳১৪৯ থেকে (বেসিক), তাতে প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন SMS আর ছোট ফি-র জন্য। Starter আর তার উপরের প্ল্যানে অর্ডারপ্রতি ফি নেই।',
-      en: 'After the free 30-day trial, yes: plans start at ৳149 a month (Basic), which includes 5,000 credits a month for SMS and small fees. Starter and above have no per-order fee.',
-    },
+    a: { bn: '', en: '' },
+    live: true,
   },
   {
     q: {
@@ -78,11 +78,14 @@ export function Faq({
   language,
   whatsapp,
   fairUse = false,
+  offer = null,
 }: {
   language: Language;
   whatsapp: string | null;
   /** PAYG-FAIR-USE-PLAN: fair use is on, as the rates say (`GET /rates` names the unlock's). */
   fairUse?: boolean;
+  /** PREPAID-PLAN §11: the cheapest plan's monthly price and credits, from the live plans; null shows no figures. */
+  offer?: StartingOffer | null;
 }) {
   const copy = new Copy(language);
   const lead =
@@ -115,7 +118,11 @@ export function Faq({
                 </span>
               </summary>
               <div className="a">
-                <p>{copy.of(fairUse ? (item.aFairUse ?? item.a) : item.a)}</p>
+                <p>
+                  {item.live === true
+                    ? feeAnswer(copy, offer)
+                    : copy.of(fairUse ? (item.aFairUse ?? item.a) : item.a)}
+                </p>
               </div>
             </details>
           ))}
