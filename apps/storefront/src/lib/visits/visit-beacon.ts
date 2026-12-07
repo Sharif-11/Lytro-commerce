@@ -1,4 +1,10 @@
-import { OPEN_MARKER_PARAM, SHARE_TAG_PARAM, type VisitSignals } from '@lytronix/validators';
+import {
+  OPEN_MARKER_PARAM,
+  SHARE_TAG_PARAM,
+  VISIT_STEPS,
+  type VisitSignals,
+  type VisitStep,
+} from '@lytronix/validators';
 
 // VISIT-COUNTER-PLAN VC-1, §5: what the shopper's browser tells its storefront of each page it shows, and how it keeps
 // the landing's signals for the visit, so a second page in the same tab counts where the visit came from.
@@ -17,6 +23,8 @@ export interface VisitBeaconBody {
   marker?: string;
   /** VC-7: sent only by the storefront's own server, for Facebook's link preview. */
   preview?: boolean;
+  /** MORE-ORDERS-PLAN MO-6: a step after the visit (the form opened, a phone given, confirm tapped), not a page view. */
+  step?: VisitStep;
 }
 
 /**
@@ -83,5 +91,8 @@ export function readBeaconBody(value: unknown): VisitBeaconBody | null {
     },
     ...(marker === null ? {} : { marker }),
     ...(body['preview'] === true ? { preview: true } : {}),
+    ...((VISIT_STEPS as readonly unknown[]).includes(body['step'])
+      ? { step: body['step'] as VisitStep }
+      : {}),
   };
 }

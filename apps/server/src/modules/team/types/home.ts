@@ -1,4 +1,4 @@
-import type { TutorialsHead } from '@lytronix/validators';
+import type { TutorialsHead, VisitChannel } from '@lytronix/validators';
 import type { OrderHomeView } from '../../orders/types/orders';
 import type { PaymentNeedingAttention } from '../../payments/types/plan-payment';
 
@@ -69,4 +69,24 @@ export interface HomeView {
    * are watched -- for the owner while the card is open and the shop has had no order; null otherwise.
    */
   tutorialsHead: TutorialsHead | null;
+  /** MORE-ORDERS-PLAN MO-4: the incomplete orders to call, one per phone -- orders:read. */
+  incompleteOrders: number | null;
+  /** MO-6: the funnel from visit to order, today and over 7 days, with the 7 days' main channel -- orders:read. */
+  funnel: HomeFunnel | null;
+}
+
+/** MO-6: one span's funnel: who opened the shop, the form, gave a phone, tapped confirm, and the orders placed. */
+export interface HomeFunnelFigures {
+  people: number;
+  form: number;
+  phone: number;
+  confirm: number;
+  orders: number;
+}
+
+/** MO-6: Home's card. */
+export interface HomeFunnel {
+  today: HomeFunnelFigures;
+  week: HomeFunnelFigures;
+  topChannel: VisitChannel | null;
 }

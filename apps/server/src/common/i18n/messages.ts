@@ -2097,6 +2097,22 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'That order was not found.',
     bn: 'অর্ডারটি পাওয়া যায়নি।',
   },
+  IncompleteOrderNotFound: {
+    en: 'That incomplete order was not found.',
+    bn: 'অসম্পূর্ণ অর্ডারটি পাওয়া যায়নি।',
+  },
+  IncompleteOrdersListed: {
+    en: 'Incomplete orders retrieved.',
+    bn: 'অসম্পূর্ণ অর্ডারগুলো পাওয়া গেছে।',
+  },
+  IncompleteOrderRetrieved: {
+    en: 'Incomplete order retrieved.',
+    bn: 'অসম্পূর্ণ অর্ডার পাওয়া গেছে।',
+  },
+  IncompleteOrderDismissed: {
+    en: 'Incomplete order dismissed.',
+    bn: 'অসম্পূর্ণ অর্ডার বাদ দেওয়া হয়েছে।',
+  },
   OrderLocked: {
     en: 'Open this order first: show its phone, then confirm it.',
     bn: 'আগে অর্ডারটি খুলুন: নম্বর দেখুন, তারপর কনফার্ম করুন।',

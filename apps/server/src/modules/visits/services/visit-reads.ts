@@ -6,7 +6,7 @@ import {
   type VisitPageKind,
 } from '@lytronix/validators';
 import { dhakaDate } from '../../../common/time';
-import type { VisitDaysStore } from '../ports/visit-days-store';
+import type { ShopVisitDayRow, VisitDaysStore } from '../ports/visit-days-store';
 import { emptyCounts, later, type VisitCounts, type VisitStore } from '../ports/visit-store';
 import { VISIT_DAYS_STORE, VISIT_STORE } from '../tokens';
 import { daysEnding } from './visit-days';
@@ -25,6 +25,24 @@ export interface ShopVisitSummary {
   lastVisitAt: Date | null;
 }
 
+/** MO-6: the funnel's people over some days: who opened the shop, then each step after; each day counted once a person. */
+export interface FunnelFigures {
+  people: number;
+  form: number;
+  phone: number;
+  confirm: number;
+}
+
+/** MO-6: Home's card -- today's funnel and the last 7 days', and where most of the 7 days' visits came from. */
+export interface ShopFunnel {
+  today: FunnelFigures;
+  week: FunnelFigures;
+  topChannel: VisitChannel | null;
+}
+
+/** MO-6: Home's card's days. */
+export const FUNNEL_DAYS = 7;
+
 /** VC-10: a shop's last 14 days on its console page, before its orders and products' names are added. */
 export interface ShopVisitFigures {
   from: string;
@@ -38,6 +56,8 @@ export interface ShopVisitFigures {
   channels: Record<VisitChannel, number>;
   kinds: Record<VisitPageKind, number>;
   products: { productId: string; views: number }[];
+  /** MO-6: the funnel over the same days. */
+  funnel: FunnelFigures;
 }
 
 const KIND_COLUMNS: Record<VisitPageKind, keyof DayRowCounts> = {
@@ -193,11 +213,68 @@ export class VisitReads {
       lastPreviewAt,
       channels,
       kinds,
+      funnel: await this.funnelOver(tenantId, days, rowOf),
       products: [...productViews]
         .map(([productId, views]) => ({ productId, views }))
         .sort((a, b) => b.views - a.views)
         .slice(0, TOP_PRODUCTS),
     };
+  }
+
+  /** MO-6: Home's card: today's funnel, the last 7 days', and the 7 days' main channel. */
+  async shopFunnel(tenantId: string, now: Date): Promise<ShopFunnel> {
+    const days = daysEnding(dhakaDate(now), FUNNEL_DAYS);
+    const from = days[0] ?? dhakaDate(now);
+    const today = days[days.length - 1] ?? from;
+    const [rows, live] = await Promise.all([
+      this.days.days(tenantId, from),
+      this.liveByDay(tenantId, days),
+    ]);
+    const rowOf = new Map(rows.map((row) => [row.day, row]));
+    const channels = new Map<VisitChannel, number>();
+    for (const day of days) {
+      const row = rowOf.get(day);
+      const waiting = live.get(day) ?? emptyCounts();
+      for (const channel of VISIT_CHANNELS) {
+        const n = (row?.[CHANNEL_COLUMNS[channel]] ?? 0) + (waiting.channels[channel] ?? 0);
+        channels.set(channel, (channels.get(channel) ?? 0) + n);
+      }
+    }
+    let topChannel: VisitChannel | null = null;
+    for (const [channel, n] of channels) {
+      if (n > 0 && (topChannel === null || n > (channels.get(topChannel) ?? 0)))
+        topChannel = channel;
+    }
+    const [todayFigures, week] = await Promise.all([
+      this.funnelOver(tenantId, [today], rowOf),
+      this.funnelOver(tenantId, days, rowOf),
+    ]);
+    return { today: todayFigures, week, topChannel };
+  }
+
+  /** MO-6: each day's people at each step -- its sketch, or its row where Redis has none -- summed over the days. */
+  private async funnelOver(
+    tenantId: string,
+    days: readonly string[],
+    rowOf: Map<string, ShopVisitDayRow>,
+  ): Promise<FunnelFigures> {
+    const sums: FunnelFigures = { people: 0, form: 0, phone: 0, confirm: 0 };
+    await Promise.all(
+      days.map(async (day) => {
+        const row = rowOf.get(day);
+        const [people, form, phone, confirm] = await Promise.all([
+          this.store.people(tenantId, [day]).catch(() => null),
+          this.store.stepPeople(tenantId, day, 'form').catch(() => null),
+          this.store.stepPeople(tenantId, day, 'phone').catch(() => null),
+          this.store.stepPeople(tenantId, day, 'confirm').catch(() => null),
+        ]);
+        sums.people += Math.max(people ?? 0, row?.people ?? 0);
+        sums.form += Math.max(form ?? 0, row?.formPeople ?? 0);
+        sums.phone += Math.max(phone ?? 0, row?.phonePeople ?? 0);
+        sums.confirm += Math.max(confirm ?? 0, row?.confirmPeople ?? 0);
+      }),
+    );
+    return sums;
   }
 
   /** The counts still waiting in Redis, day by day. */

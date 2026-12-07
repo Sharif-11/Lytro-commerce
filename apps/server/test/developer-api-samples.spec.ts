@@ -36,6 +36,7 @@ import {
   PublicPaymentMethodsDto,
 } from '../src/modules/public-api/controllers/public-payment-methods.controller';
 import {
+  OrderDraftDto,
   PublicShopController,
   PublicShopQueryDto,
   PublicShopViewDto,
@@ -94,6 +95,7 @@ const SHAPES: Readonly<Record<string, Shapes>> = {
   'shop-opened': { ok: 'Success', data: OkDto.schema },
   'shop-meta-events': { ok: 'Success', body: metaBrowserEventSchema, data: OkDto.schema },
   'shop-visits': { ok: 'Success', body: VisitBeaconDto.schema, data: VisitAnswerDto.schema },
+  'shop-order-drafts': { ok: 'Success', body: OrderDraftDto.schema, data: OkDto.schema },
   products: {
     ok: 'ProductsListed',
     query: PublicProductListQueryDto.schema,

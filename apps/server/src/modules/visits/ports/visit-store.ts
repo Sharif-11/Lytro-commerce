@@ -1,4 +1,4 @@
-import type { VisitChannel, VisitPageKind } from '@lytronix/validators';
+import type { VisitChannel, VisitPageKind, VisitStep } from '@lytronix/validators';
 
 /** One page view, or one Facebook preview, as the counter keeps it: no address, user agent or visitor of its own. */
 export interface VisitHit {
@@ -13,6 +13,14 @@ export interface VisitHit {
   at: Date;
   /** VC-7: Facebook fetched the page's preview; counted apart, never as a view. */
   preview: boolean;
+}
+
+/** MO-6: a step after the visit, by a person already hashed with the day's salt. */
+export interface VisitStepHit {
+  tenantId: string;
+  day: string;
+  step: VisitStep;
+  person: string;
 }
 
 /** A shop's day's counts not yet in the database, or one flush's share of them. */
@@ -57,6 +65,10 @@ export interface VisitStore {
   live(tenantIds: readonly string[], days: readonly string[]): Promise<Map<string, VisitCounts>>;
   /** The shops with views not yet flushed on any of the days. */
   liveShops(days: readonly string[]): Promise<Set<string>>;
+  /** MO-6: one person reached a step after the visit that day; waits for the flush like a visit. */
+  step(hit: VisitStepHit): Promise<void>;
+  /** MO-6: different people who reached the step that day; null when the store has no sketch to ask. */
+  stepPeople(tenantId: string, day: string, step: VisitStep): Promise<number | null>;
 }
 
 export function emptyCounts(): VisitCounts {

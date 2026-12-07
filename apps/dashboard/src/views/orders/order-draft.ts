@@ -1,6 +1,7 @@
 import {
   type DeliveryChoice,
   FulfilmentType,
+  type IncompleteOrderView,
   OrderStatus,
   PaymentMethod,
   type UpdateOrderInput,
@@ -218,6 +219,41 @@ export type LineWords = (
 ) => Pick<DraftLine, 'label' | 'choiceText' | 'modifierText'>;
 
 const UNSAID: LineWords = () => ({ label: '', choiceText: null, modifierText: null });
+
+/**
+ * MO-4 (`mo2-prefilled`): New order filled from an incomplete order -- its phone, name, address and items, each a new
+ * line the server prices now. It has inside or outside but no thana, so the thana is picked on the call.
+ */
+export function incompleteDraftOf(incomplete: IncompleteOrderView): OrderDraft {
+  return {
+    ...EMPTY_DRAFT,
+    phone: bangladeshiPhone.forField(incomplete.phone),
+    name: incomplete.name ?? '',
+    address: incomplete.address ?? '',
+    lines: incomplete.lines.map((line) => ({
+      productId: line.productId,
+      key: crypto.randomUUID(),
+      lineId: null,
+      variantId: line.variantId,
+      productName: line.productName,
+      label: line.label,
+      choiceText: null,
+      modifierText: null,
+      image: line.image,
+      combo: false,
+      base: line.price,
+      price: line.price,
+      byHand: null,
+      quantity: line.quantity,
+      available: null,
+      choices: null,
+      modifiers: null,
+      asked: null,
+      captured: [],
+      capturedEdited: false,
+    })),
+  };
+}
 
 /** Edit order's form as the order now is (ORD-11): its details, and each line kept at the price it was ordered at. */
 export function draftOf(order: Order, words: LineWords = UNSAID): OrderDraft {

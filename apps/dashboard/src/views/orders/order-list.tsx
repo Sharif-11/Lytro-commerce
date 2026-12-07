@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
@@ -59,12 +59,17 @@ export function OrderTabs({
   onTab,
   short = 0,
   onShort,
+  incomplete = 0,
+  onIncomplete,
 }: {
   filter: OrderFilter;
   onTab: (tab: OrderTab, reason?: CancelReason) => void;
   /** INV-25 (ORDERS-BEYOND-STOCK OB-11): how many orders still wait for stock. */
   short?: number;
   onShort?: () => void;
+  /** MORE-ORDERS-PLAN MO-4: the incomplete orders to call, right after To confirm while there are any. */
+  incomplete?: number;
+  onIncomplete?: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation('orders');
   const [more, setMore] = useState(false);
@@ -85,15 +90,22 @@ export function OrderTabs({
             {t('obs.chip')}
           </Chip>
         ) : null}
-        {ORDER_TABS.map((tab) => (
-          <TabChip
-            key={tab}
-            tab={tab}
-            on={filter.tab === tab}
-            onClick={() => {
-              onTab(tab);
-            }}
-          />
+        {ORDER_TABS.map((tab, index) => (
+          <Fragment key={tab}>
+            <TabChip
+              tab={tab}
+              on={filter.tab === tab}
+              onClick={() => {
+                onTab(tab);
+              }}
+            />
+            {index === 0 && onIncomplete && incomplete > 0 ? (
+              <Chip count={incomplete} onClick={onIncomplete}>
+                <Icon name="phone" size={16} />
+                {t('incChip')}
+              </Chip>
+            ) : null}
+          </Fragment>
         ))}
         <LookChip
           on={filter.tab === LOOK_TAB}

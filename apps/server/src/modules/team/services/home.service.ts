@@ -9,7 +9,7 @@ import {
   SETUP_FIRST_GROUP,
   setupDoneOf,
 } from '@lytronix/validators';
-import { usageCycleStart } from '../../../common/time';
+import { dhakaDate, dhakaDayStart, usageCycleStart } from '../../../common/time';
 import { BalanceService } from '../../balance/services/balance.service';
 import { toPaisa } from '../../balance/services/money';
 import { ShopLinkSharing } from '../../balance/services/shop-link-sharing';
@@ -20,7 +20,10 @@ import { ListenerDevices } from '../../listener/services/listener-devices';
 import { PaymentMethods } from '../../payment-methods/services/payment-methods';
 import { PaymentsList } from '../../payment-review/services/payments-list';
 import { StockService } from '../../inventory/services/stock.service';
+import { IncompleteOrders } from '../../orders/services/incomplete-orders';
 import { OrderService } from '../../orders/services/order.service';
+import { daysEnding } from '../../visits/services/visit-days';
+import { FUNNEL_DAYS, VisitReads } from '../../visits/services/visit-reads';
 import { SalesFigures } from '../../orders/services/sales-figures';
 import type { OrderHomeView } from '../../orders/types/orders';
 import { MediaService } from '../../media/services/media.service';
@@ -32,7 +35,7 @@ import { EssentialSmsUsageService } from '../../sms-usage/services/essential-sms
 import { StaffService } from '../../staff/services/staff.service';
 import type { TenantSummary } from '../../tenancy/types/tenant-summary';
 import { TutorialLibrary } from '../../tutorials/services/tutorial-library';
-import type { HomeView, SetupChecklist } from '../types/home';
+import type { HomeFunnel, HomeView, SetupChecklist } from '../types/home';
 import { WhatsAppOffer } from './whatsapp-offer';
 
 // BAL-03: a top-up's payment. BIL-04, PLN-14: a plan's, a renewal's, an upgrade's or an add-on's.
@@ -75,6 +78,8 @@ export class HomeService {
     @Inject(ListenerDevices) private readonly phones: ListenerDevices,
     @Inject(TutorialLibrary) private readonly tutorials: TutorialLibrary,
     @Inject(WhatsAppOffer) private readonly whatsappOffer: WhatsAppOffer,
+    @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
+    @Inject(VisitReads) private readonly visits: VisitReads,
   ) {}
 
   async view(tenant: TenantSummary, userId: string | null, now = new Date()): Promise<HomeView> {
@@ -126,6 +131,10 @@ export class HomeService {
       may(Permission.OrdersRead) ? this.orderFigures(tenant.id, now) : null,
       may(Permission.PaymentsRead) ? this.shopPayments.toVerifyCount(tenant.id) : null,
     ]);
+    // MORE-ORDERS-PLAN MO-4, MO-6: the incomplete orders to call and the funnel card, for whoever may read orders.
+    const [incompleteOrders, funnel] = may(Permission.OrdersRead)
+      ? await Promise.all([this.incomplete.count(tenant.id, now), this.funnelOf(tenant.id, now)])
+      : [null, null];
 
     const checklist =
       userId === null ? await this.checklist(tenant.id, (states?.total ?? 0) > 0, now) : null;
@@ -161,6 +170,8 @@ export class HomeService {
       tutorialsHead: checklist
         ? await this.tutorials.homeHead(tenant.id, setupDoneOf(checklist) === SETUP_FIRST_GROUP)
         : null,
+      incompleteOrders,
+      funnel,
     };
   }
 
@@ -171,6 +182,25 @@ export class HomeService {
       this.sales.sales(tenantId, { bucket: SalesBucket.Month }, false, now),
     ]);
     return { ...counts, monthSales: month.totals.revenue };
+  }
+
+  /** MO-6: the visits' funnel with the orders shoppers placed over the same spans; never in the way of Home. */
+  private async funnelOf(tenantId: string, now: Date): Promise<HomeFunnel | null> {
+    try {
+      const days = daysEnding(dhakaDate(now), FUNNEL_DAYS);
+      const [funnel, todayOrders, weekOrders] = await Promise.all([
+        this.visits.shopFunnel(tenantId, now),
+        this.orders.countShopperPlacedSince(tenantId, dhakaDayStart(dhakaDate(now))),
+        this.orders.countShopperPlacedSince(tenantId, dhakaDayStart(days[0] ?? dhakaDate(now))),
+      ]);
+      return {
+        today: { ...funnel.today, orders: todayOrders },
+        week: { ...funnel.week, orders: weekOrders },
+        topChannel: funnel.topChannel,
+      };
+    } catch {
+      return null;
+    }
   }
 
   /** SUP-01: a link of the shop's was copied or shared -- recorded once, for every device. */

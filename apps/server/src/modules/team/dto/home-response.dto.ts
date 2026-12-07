@@ -1,6 +1,20 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { BillingPaymentState, TutorialsHead, dateField } from '@lytronix/validators';
+import {
+  BillingPaymentState,
+  TutorialsHead,
+  VISIT_CHANNELS,
+  dateField,
+} from '@lytronix/validators';
+
+// MORE-ORDERS-PLAN MO-6: one span's funnel.
+const funnelFiguresSchema = z.object({
+  people: z.number().int(),
+  form: z.number().int(),
+  phone: z.number().int(),
+  confirm: z.number().int(),
+  orders: z.number().int(),
+});
 
 // BAL-03, BIL-04: submitted payments the operator is still checking.
 const beingCheckedSchema = z.object({ count: z.number(), amount: z.string() });
@@ -65,5 +79,15 @@ export const homeViewSchema = z.object({
     .nullable(),
   // §7.49a: the set-up card's videos, for the owner.
   tutorialsHead: z.enum(TutorialsHead).nullable(),
+  // MORE-ORDERS-PLAN MO-4: the incomplete orders to call.
+  incompleteOrders: z.number().int().nullable(),
+  // MO-6: the funnel from visit to order.
+  funnel: z
+    .object({
+      today: funnelFiguresSchema,
+      week: funnelFiguresSchema,
+      topChannel: z.enum(VISIT_CHANNELS).nullable(),
+    })
+    .nullable(),
 });
 export class HomeViewDto extends createZodDto(homeViewSchema) {}

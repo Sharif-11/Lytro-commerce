@@ -54,6 +54,7 @@ import { CustomerService } from '../../customers/services/customer.service';
 import { LocationService } from '../../delivery/services/location.service';
 import type { DeliveryPlace, ResolvedZoneView } from '../../delivery/types/delivery';
 import { ReservationService } from '../../inventory/services/reservation.service';
+import { IncompleteOrders } from './incomplete-orders';
 import { OrderCombos } from './order-combos';
 import { OrderAccessSteps } from './order-access-steps';
 import { OrderMask } from './order-mask';
@@ -162,6 +163,8 @@ export interface NewOrderSpec {
    * otherwise. A locked order makes no customer until its phone is shown (PF-27, CUS-01 amended).
    */
   access?: OrderAccess;
+  /** MORE-ORDERS-PLAN MO-4: the incomplete order this one was made from (অর্ডার বানান), marked with it. */
+  fromIncompleteId?: string | null;
 }
 
 /**
@@ -324,6 +327,7 @@ export class OrderService {
     @Inject(FraudCheckQueue) private readonly fraudChecks: FraudCheckQueue,
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
+    @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
   ) {}
 
   /**
@@ -375,6 +379,7 @@ export class OrderService {
         audited: {},
         shopper: false,
         onlinePayment: null,
+        fromIncompleteId: input.fromIncompleteId ?? null,
       });
       if (made.replayed) return made;
       const order =
@@ -528,6 +533,15 @@ export class OrderService {
         codAmount: order.codAmount,
       });
     }
+    // MORE-ORDERS-PLAN MO-4: an order from the phone settles its incomplete orders at the shop, with the order.
+    if (order.customerPhone !== null) {
+      await this.incomplete.settleWithin(
+        tx,
+        tenantId,
+        order.customerPhone,
+        spec.fromIncompleteId ? { id: spec.fromIncompleteId, orderId: order.id } : null,
+      );
+    }
     // MKT-02, MKT-04: a shop's first order makes it active for Lytro's own ads; told to Meta once, with the order.
     await this.platformAds.orderMadeWithin(tx, tenantId);
     await this.activity.record(
@@ -653,6 +667,13 @@ export class OrderService {
   }
 
   /** VISIT-COUNTER-PLAN VC-10: the orders placed since the moment, beside the shop's visits on the console's card. */
+  /** MORE-ORDERS-PLAN MO-6: the funnel's last step -- the orders shoppers placed themselves since the time. */
+  countShopperPlacedSince(tenantId: string, since: Date): Promise<number> {
+    return this.store.run(tenantId, (tx) =>
+      this.store.countShopperPlacedSince(tx, tenantId, since),
+    );
+  }
+
   countPlacedSince(tenantId: string, since: Date): Promise<number> {
     return this.store.run(tenantId, (tx) => this.store.countPlacedSince(tx, tenantId, since));
   }

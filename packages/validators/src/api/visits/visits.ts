@@ -183,6 +183,13 @@ export const OPEN_MARKER_SECONDS = 10 * 60;
 /** VC-5: how many days of figures are kept. */
 export const VISIT_DAYS_KEPT = 90;
 
+/**
+ * MORE-ORDERS-PLAN MO-6 (the owner, 2026-12-07): the steps after a visit, each counted once a person a day: the order form
+ * opened, a valid phone given, confirm tapped. Counted the visit counter's way -- Redis sketches, the hourly flush.
+ */
+export const VISIT_STEPS = ['form', 'phone', 'confirm'] as const;
+export type VisitStep = (typeof VISIT_STEPS)[number];
+
 // POST /v1/shop/visits (VC-1, VC-2): one page view as the storefront's own server tells it. The shop is the key's; the
 // channel is told by the storefront's server from the landing's signals and the browser's agent, which it never sends.
 export const visitBeaconSchema = z.object({
@@ -195,6 +202,8 @@ export const visitBeaconSchema = z.object({
   member: z.string().max(2000).optional(),
   // §4: a one-time link marker, sent once with the first page of a visit opened from the console or dashboard.
   marker: z.string().max(400).optional(),
+  // MO-6: a step after the visit, never a page view of its own.
+  step: z.enum(VISIT_STEPS).optional(),
 });
 export type VisitBeaconInput = z.infer<typeof visitBeaconSchema>;
 
