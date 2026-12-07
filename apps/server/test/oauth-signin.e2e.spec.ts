@@ -315,7 +315,17 @@ describeIfDatabase('adding Google to a signed-in account (AUTH-26)', () => {
 
     const other = await emailAccount();
     const refused = await attachGoogle(other, `ok-kept${id}`);
+    // AUTH-26: an account with another way in keeps its Google sign-in; the words stay neutral (§3.5).
     expect(refused.status).toBe(409);
-    expect((refused.body as { errors: { code: string } }).errors.code).toBe('conflict');
+    expect(refused.body).toMatchObject({ error: { code: 'conflict' } });
+    const holderIdentities = await getJson(port, '/me/identities', {
+      host: 'localhost',
+      cookie: holder.cookie,
+    });
+    expect(
+      (holderIdentities.body as { identities: { kind: string }[] }).identities
+        .map((i) => i.kind)
+        .sort(),
+    ).toEqual(['email', 'google']);
   });
 });
