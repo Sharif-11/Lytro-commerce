@@ -1,5 +1,6 @@
 import { formatTakaExact } from '@lytronix/ui';
 import { creditsText } from '@lytronix/validators';
+import i18n from '@/i18n';
 
 /** An amount in a line of text, its sign first, as the prototype writes it: "−৳85.85", "৳412.50". */
 export function signedTaka(amount: string | number): string {
@@ -20,4 +21,9 @@ export function signedCredits(amount: string | number, language: string): string
   const value = Number(amount);
   const sign = value < 0 ? '−' : value > 0 ? '+' : '';
   return `${sign}${credits(Math.abs(value), language)}`;
+}
+
+/** `credits` in the language the dashboard is showing now, for words built outside a component. */
+export function creditsNow(amount: string | number): string {
+  return credits(amount, i18n.language);
 }

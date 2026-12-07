@@ -39,7 +39,7 @@ import { Switch } from '@/components/ui/switch';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { formatDayMonth } from '@/lib/dates';
-import { signedTaka } from '@/lib/money';
+import { creditsNow } from '@/lib/money';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 
@@ -159,21 +159,21 @@ export function FacebookImportStartSheet({
                 <b>
                   {t('fiAiHead', {
                     count: found?.aiPosts ?? 0,
-                    amount: signedTaka(found?.spend.totalBdt ?? '0'),
+                    amount: creditsNow(found?.spend.totalBdt ?? '0'),
                   })}
                 </b>
                 <span className="text-[13px] text-neutral-700">
                   {ai.payAsYouGo
-                    ? t('fiAiPayg', { price: signedTaka(ai.priceBdt) })
+                    ? t('fiAiPayg', { price: creditsNow(ai.priceBdt) })
                     : found && Number(found.spend.fromBalanceBdt) > 0
                       ? t('fiAiPartFree', {
-                          free: signedTaka(ai.freeLeftBdt),
-                          amount: signedTaka(found.spend.fromBalanceBdt),
-                          price: signedTaka(ai.priceBdt),
+                          free: creditsNow(ai.freeLeftBdt),
+                          amount: creditsNow(found.spend.fromBalanceBdt),
+                          price: creditsNow(ai.priceBdt),
                         })
                       : t('fiAiFree', {
-                          free: signedTaka(ai.freeLeftBdt),
-                          price: signedTaka(ai.priceBdt),
+                          free: creditsNow(ai.freeLeftBdt),
+                          price: creditsNow(ai.priceBdt),
                         })}
                 </span>
                 {found && found.leftOut > 0 ? (
@@ -410,7 +410,7 @@ type T = ReturnType<typeof useTranslation<'menu'>>['t'];
 function progressSpend(t: T, run: FacebookImportRunView, page: FacebookImportPageView): string {
   if (page.ai.trialPosts !== null) return t('fiAiTrialLine', { count: run.spend.aiRead });
   const from = Number(run.spend.fromBalanceBdt) > 0 ? t('fiFromBalance') : t('fiFromFree');
-  const amount = signedTaka(run.spend.chargedBdt);
+  const amount = creditsNow(run.spend.chargedBdt);
   return run.status === 'running'
     ? t('fiAiSoFar', { amount, from })
     : t('fiAiSpent', { amount, from });
@@ -430,7 +430,7 @@ function spendLine(t: T, run: FacebookImportRunView, page: FacebookImportPageVie
   if (run.withoutAi && run.spend.aiRead === 0) return t('fiNoAi');
   const from = Number(run.spend.fromBalanceBdt) > 0 ? t('fiFromBalance') : t('fiFromFree');
   if (page.ai.trialPosts !== null) return t('fiAiTrialLine', { count: run.spend.aiRead });
-  return t('fiAiLine', { count: run.spend.aiRead, amount: signedTaka(run.spend.chargedBdt), from });
+  return t('fiAiLine', { count: run.spend.aiRead, amount: creditsNow(run.spend.chargedBdt), from });
 }
 
 /** FC-26 (sketch `fc-import-summary`): what the import made, then the price flow, the left-out list and the undo. */
@@ -526,7 +526,7 @@ function SummarySheet({
                 <span className="text-[13px] text-neutral-700">
                   {page.data.ai.trialPosts === null
                     ? t('fiSummaryFree', {
-                        free: signedTaka(page.data.ai.freeLeftBdt),
+                        free: creditsNow(page.data.ai.freeLeftBdt),
                         count: run.counts.skipped,
                       })
                     : t('fiSummaryFreeTrial', { count: run.counts.skipped })}
@@ -678,7 +678,7 @@ function UndoSheet({
             ) : null}
             <li>{t('fiUndoPostsNew')}</li>
             {Number(run.spend.chargedBdt) > 0 ? (
-              <li>{t('fiUndoNoRefund', { amount: signedTaka(run.spend.chargedBdt) })}</li>
+              <li>{t('fiUndoNoRefund', { amount: creditsNow(run.spend.chargedBdt) })}</li>
             ) : null}
           </ul>
           <p className="text-[14px] text-fg-muted">{t('fiUndoForever')}</p>
@@ -844,7 +844,7 @@ function DraftForm({
                     setAmount(each);
                   }}
                 >
-                  {signedTaka(each)}
+                  {creditsNow(each)}
                 </Chip>
               ))}
               <Chip
@@ -868,7 +868,7 @@ function DraftForm({
               <AiMark />
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <b className="num mr-auto text-[20px]">{signedTaka(draft.photoPrice)}</b>
+              <b className="num mr-auto text-[20px]">{creditsNow(draft.photoPrice)}</b>
               <Button
                 size="sm"
                 busy={busy}
