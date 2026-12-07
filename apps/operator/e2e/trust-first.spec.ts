@@ -1,41 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { drawnPayments, REVIEW_RENEWAL, UPGRADE } from './support/console-data';
+import { REVIEW_RENEWAL } from './support/console-data';
 import { mockApi, type ConsoleState } from './support/mock-api';
+import { trustedQueue, trustTakenAway } from './support/trust-first';
 
 // TRUST-FIRST-PAYMENTS (sketch O1 to O13): a payment on for the seller since its TrxID reads as such in the queue, with
 // the listener's flag, its figure and filter; approving says it only confirms; rejecting says what stops; the settings
 // switch; and the shop page's card that turns trust back on, with a reason. Each test runs on a phone and on a desktop.
-
-const MINUTE = 60 * 1000;
-const ago = (ms: number): string => new Date(Date.now() - ms).toISOString();
-
-/** The drawn queue with Sadia's renewal turned on and Arif's upgrade flagged "SMS not found". */
-function trustedQueue(): ConsoleState['payments'] {
-  return drawnPayments().map((each) =>
-    each.id === REVIEW_RENEWAL
-      ? {
-          ...each,
-          trustedAt: ago(30 * MINUTE),
-          trustBefore: {
-            state: 'grace',
-            planId: 'p-starter',
-            periodEnd: '2026-10-19T00:00:00+06:00',
-          },
-        }
-      : each.id === UPGRADE
-        ? {
-            ...each,
-            trustedAt: ago(30 * MINUTE),
-            smsMissingAt: ago(10 * MINUTE),
-            trustBefore: {
-              state: 'active',
-              planId: 'p-growth',
-              periodEnd: '2026-12-01T00:00:00+06:00',
-            },
-          }
-        : each,
-  );
-}
 
 async function open(page: Page, path: string, state: ConsoleState = {}) {
   const log = await mockApi(page, state);
@@ -80,20 +50,7 @@ test('a shop that lost trust can have it turned back on, with a reason (sketch O
   page,
 }) => {
   const log = await open(page, '/shops/ten-0001', {
-    shopTrust: {
-      'ten-0001': {
-        on: false,
-        rejected: {
-          id: 'pay-1',
-          kind: 'renewal',
-          amount: '449.00',
-          transactionId: 'BKH5X0P3Z9',
-          note: 'No money in the bKash statement',
-          rejectedAt: ago(60 * MINUTE),
-        },
-        restoredAt: null,
-      },
-    },
+    shopTrust: trustTakenAway(),
   });
   // The live chat card's select has an "Off for this shop" too: the card is read by its own words.
   await expect(page.getByText(/A payment was rejected on .* BKH5X0P3Z9/)).toBeVisible();

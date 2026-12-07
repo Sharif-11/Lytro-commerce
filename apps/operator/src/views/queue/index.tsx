@@ -238,7 +238,7 @@ export function Queue(): React.JSX.Element {
               <Chip
                 on={flag === 'sms'}
                 count={all.filter(smsMissing).length}
-                className={flag === 'sms' ? undefined : 'border-danger text-danger'}
+                className={flag === 'sms' ? undefined : 'border-danger! text-danger!'}
                 onClick={() => {
                   setFlag(flag === 'sms' ? null : 'sms');
                 }}

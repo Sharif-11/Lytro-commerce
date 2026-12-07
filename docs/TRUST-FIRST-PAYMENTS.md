@@ -11,8 +11,8 @@ it in the console's payment queue. With the phone offline or the owner away, a s
 for hours. Trust first turns the plan or add-on on the moment the seller submits the TrxID. The check that follows only
 confirms it. A rejection undoes it at once and puts the shop back exactly as it stood.
 
-Status: **sketch** (this document, and the screens listed in §8). It is a small addition: the sketch and the build go in
-ONE PR on `feat/trust-first-payments`, opened only after the owner approves the sketch.
+Status: **built** (the owner approved the sketch on 2026-12-07: "approve and start build"). The sketch and the build go in
+ONE PR on `feat/trust-first-payments`; §9 lists where the build departs from the sketch, and why.
 
 ## 1. Decided (the owner, 2026-12-07)
 
@@ -182,6 +182,23 @@ previous-release check must cover this; in practice, don't approve trusted payme
 
 None. The owner decided the last five on 2026-12-07 (TF-D6 to TF-D10).
 
+## 7a. How it was built
+
+- **Where trust happens:** on the payment page, after Lytro's phone had its chance at the TrxID (an SMS already there
+  verifies at once, TF-17). The dashboard's older direct wallet route carries no method, so no way, and is never trusted;
+  the dashboard no longer uses it for Lytro's own payments.
+- **Turning on and finishing:** purchase, upgrade and add-on activation are split in two. Trust runs the first half;
+  the check runs the second (the invoice, the shop's log, Lytro's own Meta event); the untrusted path runs both in order.
+- **Undo:** `PlanStandings` saves the shop's standing and puts it back, shared with the manual entries' reversal. An
+  add-on bought on its own is the payment's own purchase, so `renewals.undoFor` ends it as it ends a reversed entry's.
+- **TF-20:** when the plan moved on since (a balance payment, an extension, a downgrade), the newer standing is kept and
+  only the days this payment gave are taken off the period end, while the shop is still on the plan it bought.
+- **The 15-minute check:** on the lifecycle tick (every 5 minutes), so a payment is flagged 15 to 20 minutes after its
+  TrxID; one operator push through the console's own push (live chat's), never again for the same payment.
+- **The rollback guard:** migration 0167's trigger refuses any update that makes a trusted, unsettled payment `verified`
+  or `rejected` without also setting `trust_settled_at`, which only this release writes. The previous release's approve,
+  reject, credit-instead and listener match all fail on such a payment instead of turning it on twice or leaving it on.
+
 ## 8. Screens (sketch)
 
 PNGs in `Desktop/Lytro screenshots/trust-first/`: every screen in Bangla, and a few in English. The dashboard's embedded copy
@@ -222,4 +239,16 @@ The dashboard's sample is a trial shop (16 Nov trial end) buying its first Start
 | O13 | Console · shop page: turned back on (toast) | `tf-shop-trust-done` |
 
 The seller's "payment verified" notice (TF-D8) is in D9.
+
+## 9. Where the build departs from the sketch
+
+| Sketch | Built | Why |
+|---|---|---|
+| D2, D6, D8: "…আগের মতো হয়ে যাবে: ট্রায়াল, 16 নভেম্বর পর্যন্ত" | "…আগের মতো হয়ে যাবে।" without the date | The seller's Billing and Plan don't carry the standing before the payment; the plan card right below shows the trial and its days. The bell notice does name it ("ট্রায়াল, {date} পর্যন্ত"). |
+| D2: "Nagad · TrxID 9F2KQ7X1" | "TrxID 9F2KQ7X1" | The built Billing never names the wallet of a payment to Lytro (it is the same line for every payment). |
+| D6: the rejected banner's "আবার পেমেন্ট করুন" | the built banner's "বিস্তারিত" | The rejected banner on Plan already leads to Billing, where "আবার পেমেন্ট করুন" is; the plan card's own renew button is right below. |
+| D2: no screenshot card | the screenshot card is hidden for a trusted payment | As drawn: a payment already on needs no screenshot to be believed. |
+| O7: a switch drawn first in group 1 | an On/Off choice with a reason, in "Online payments" (group 5) | Every built setting is changed inline with a reason for the platform audit; the sketch itself noted the group. |
+| O1, O8: figures | "Pending" is replaced by "Turned on, not checked"; "SMS not found" shows only while one is flagged, five figures to a row then | As drawn. |
+
 
