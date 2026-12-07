@@ -763,7 +763,7 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-04 | Credit top-up: ৳10/20/50/100 = 1,000…10,000 credits; added only after the check | Basic PR |
 | G-05 | Plans during the trial: Basic first (৳149, "প্রতি মাসে 5,000 ক্রেডিট পাবেন"), Starter/Growth/Pro, terms; no pay-as-you-go card | Basic PR |
 | G-06 | Take Basic: ৳149 = ৳99 Lytro fee + 5,000 credits; can't be paid with credits; credit after the check | Basic PR |
-| G-07 | Basic for 3 months: ৳420, 15,000 credits; the discount comes off the fee only | Basic PR |
+| G-07 | Basic for 3 months: ৳420 (an example price, set in the console), 15,000 credits; the discount always comes off the fee, never the credit | Basic PR |
 | G-08 | Basic → Starter: pay with top-up credits only ("প্ল্যানে দেওয়া যাবে 10,000 ক্রেডিট পর্যন্ত"); plan credit never pays a plan | Basic PR |
 | G-09 | Billing: a trusted plan payment "চালু · চেক হচ্ছে"; Basic's credits arrive after the check | #475 (live) + Basic PR |
 | G-10 | Billing: rejected, "পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে"; no credit to take back | #475 (live) |
@@ -784,9 +784,9 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-25 | One incomplete order: where they stopped, where they came from; কল করুন / WhatsApp / অর্ডার বানান / বাদ দিন | #477 |
 | G-26 | The new order filled in from it | #477 |
 | G-27 | Home: the incomplete row + "গত 7 দিন: শপে আসা থেকে অর্ডার" funnel with its hint | #477 |
-| G-28 | Facebook import: start (period, auto-publish, estimate, AI line) | #473 + Meta live |
-| G-29 | Reading / paused for a top-up / without AI | #473 + Meta live |
-| G-30 | Import summary: live, needs a price, left out; undo link | #473 + Meta live |
+| G-28 | Facebook import: start (period, auto-publish, estimate). The AI line is in credits: "প্রতি মাসে 5,000 ক্রেডিট ফ্রি", "প্রতি পোস্ট 50 ক্রেডিট" | #473 + Meta live; the credit wording depends on the Basic PR |
+| G-29 | Reading / paused for a top-up / without AI | #473 + Meta live; Basic PR |
+| G-30 | Import summary: live, needs a price, left out; "AI দিয়ে 84টা · 4,200 ক্রেডিট খরচ (ফ্রি থেকে)"; undo link | #473 + Meta live; Basic PR |
 | G-31 | Give prices: "কোনটা দাম?", a price read from a photo needs one tap | #473 + Meta live |
 | G-32 | Left out: "এটা প্রোডাক্ট" | #473 + Meta live |
 | G-33 | Undo the import dialog | #473 + Meta live |
@@ -797,11 +797,15 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-38 | Invoices | — |
 | G-39 | Stock counts: past and running counts | — |
 
-### Open questions
+### Decisions (the billing owner, 2026-12-08)
 
-1. **Credits in the Facebook import's AI line:** today it reads "৳50 free a month" in taka. Under Basic, should it read in credits? Pending the peer.
-2. **The plan editor's per-plan fees:** Starter, Growth and Pro start at credit 0, so G-05 shows no credit line on them. Confirm that's how the app should show a plan with no fee.
-3. **Developers docs:** open in a browser tab (recommended), or a native page?
+1. **The Facebook import's AI line is in credits under Basic.** "৳50 free a month" becomes "প্রতি মাসে 5,000 ক্রেডিট ফ্রি", and ৳0.50 a post becomes "প্রতি পোস্ট 50 ক্রেডিট" (G-28, G-30). The AI allowance stays its own monthly free amount, separate from the plan's prepaid credit; only the unit changes. Digits stay Latin, as everywhere in the app.
+2. **Starter, Growth and Pro carry credit 0 and show no credit line** (G-05 as drawn). A line appears automatically if a credit is set in the console.
+3. **G-07's ৳420 is an example price.** The discount always comes off the fee; the credit stays 15,000.
+
+### Open question
+
+- **Developers docs:** open lytro.app/developers in a browser tab (recommended), or a native page?
 
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 

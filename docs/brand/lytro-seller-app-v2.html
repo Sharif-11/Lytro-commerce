@@ -2976,7 +2976,7 @@ function G06() {
 }
 // G-07 Basic for 3 months: credit × months, the discount comes off the fee
 function G07() {
-  return sheetOn(`${pageBar('প্ল্যান')}${segs(['1 মাস', '3 মাস', '6 মাস'], 1)}${DEP_BASIC}${gPlanCard('বেসিক · 3 মাস', '৳140', '<span class="num">৳420</span> একসাথে · ছাড় শুধু লিট্রো-র ফি থেকে, ক্রেডিট পুরোটাই', { isNew: true, credit: `3 মাসে ${G.cr('15,000')} পাবেন` })}</div>${gbar()}`,
+  return sheetOn(`${pageBar('প্ল্যান')}${segs(['1 মাস', '3 মাস', '6 মাস'], 1)}${DEP_BASIC}${gPlanCard('বেসিক · 3 মাস', '৳140', '<span class="num">৳420</span> একসাথে · ছাড় শুধু লিট্রো-র ফি থেকে, ক্রেডিট পুরোটাই', { isNew: true, credit: `3 মাসে ${G.cr('15,000')} পাবেন` })}${G.dep('দাম উদাহরণ: কনসোলে ঠিক হয়। ছাড় সবসময় লিট্রো-র ফি থেকে; ক্রেডিট সবসময় 15,000।')}</div>${gbar()}`,
    `${shT('বেসিক নিন · <span class="num">3</span> মাস')}<div style="padding:0 20px 8px">${kv('বেসিক · 3 মাস', '<span class="num">৳420</span>')}${kv('লিট্রো-র ফি', '<span class="num">৳270</span>')}${kv('আপনি পাবেন', G.cr('15,000'))}</div>
    <div style="padding:0 16px">${amberBtn('<span class="num">৳420</span> পেমেন্ট করুন')}</div>`);
 }
@@ -3116,20 +3116,20 @@ function G28() {
   ${sec('কত দিনের পোস্ট?')}${segs(['৩০ দিন', '৯০ দিন', '১ বছর'], 1)}
   <div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">নিশ্চিত প্রোডাক্ট নিজে থেকে চালু করুন</div><div class="s">পোস্টের লেখায় একটাই দাম আর ভালো নাম থাকলে সাথে সাথে শপে আসবে। বাকিগুলো খসড়ায় — শপে দেখাবে না।</div></div><i style="width:52px;height:32px;border-radius:16px;background:#006b63;flex:none;position:relative"><i style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#fff"></i></i></div>
   <div style="padding:6px 20px">${kv('আনুমানিক <span class="num">84</span>টা পোস্ট · <span class="num">310</span> MB', '')}${kv('আপনার স্টোরেজ বাকি', '<span class="num">1,640</span> MB')}</div>
-  ${nt('AI দিয়ে আনুমানিক <span class="num">84</span>টা পোস্ট · <span class="num">৳42</span> · এই মাসে ফ্রি বাকি <span class="num">৳50</span> — পুরোটা ফ্রি থেকে যাবে। প্রতি পোস্ট <span class="num">৳0.50</span>।', 'blue', 'spark')}
+  ${nt('AI দিয়ে আনুমানিক <span class="num">84</span>টা পোস্ট · <span class="num">4,200</span> ক্রেডিট · প্রতি মাসে <span class="num">5,000</span> ক্রেডিট ফ্রি — পুরোটা ফ্রি থেকে যাবে। প্রতি পোস্ট <span class="num">50</span> ক্রেডিট।', 'blue', 'spark')}${DEP_BASIC}
   <div style="padding:0 20px 8px;font-size:12.5px;line-height:1.5" class="muted">AI প্রতিটা রঙকে একটা ডিজাইন বানাবে; একই রঙের সামনে-পেছনের ছবি সেই ডিজাইনের ছবি হবে। একই প্রোডাক্টের বারবার পোস্ট একটা প্রোডাক্ট হবে।</div>`, footBar('<span class="btn am" style="flex:1">শুরু করুন</span>'));
 }
 // G-29 reading, and paused for a top-up
 function G29() {
   return menuPage('পেজ থেকে প্রোডাক্ট আনুন', `${DEP_FB}<div class="card" style="margin:0 16px 12px;padding:14px"><div style="font-size:16px;font-weight:700">AI পড়ছে… <span class="num">84</span>টার মধ্যে <span class="num">31</span>টা পোস্ট</div><div style="height:8px;border-radius:4px;background:var(--surface-low);margin-top:10px"><div style="height:8px;border-radius:4px;background:#006b63;width:37%"></div></div><div class="muted" style="font-size:13px;margin-top:8px">অন্য কাজ করতে পারেন — শেষ হলে জানাব।</div></div>
   <div class="card" style="margin:0 16px;padding:14px;background:#fff8e6;color:#4a3200"><div style="font-size:15px;font-weight:700">ইমপোর্ট থেমে আছে — টপ আপ দরকার</div><div style="font-size:13.5px;line-height:1.5;margin-top:4px">এই মাসের ফ্রি AI শেষ, ক্রেডিটও শেষ। বাকি <span class="num">53</span>টা পোস্ট অপেক্ষায় — টপ আপ করলে বাকিগুলো ইমপোর্ট হবে।</div>
-   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><span class="btn am" style="width:100%">টপ আপ করুন</span><span class="btn o" style="width:100%;background:#fff">AI ছাড়া বাকিগুলো আনুন (ফ্রি)</span></div><div style="font-size:12px;margin-top:8px">টপ আপ হলে নিজে থেকেই আবার শুরু হবে।</div></div>`);
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><span class="btn am" style="width:100%">টপ আপ করুন</span><span class="btn o" style="width:100%;background:#fff">AI ছাড়া বাকিগুলো আনুন (ফ্রি)</span></div><div style="font-size:12px;margin-top:8px">টপ আপ হলে নিজে থেকেই আবার শুরু হবে।</div></div><div style="height:10px"></div>${DEP_BASIC}`);
 }
 // G-30 the summary when it's done
 function G30() {
   return menuPage('ফেসবুক থেকে আনা শেষ', `${DEP_FB}<div style="padding:0 20px 8px"><div style="font-size:22px;font-weight:700">ফেসবুক থেকে: <span class="num">49</span>টা প্রোডাক্ট</div><div class="muted" style="font-size:14px;margin-top:4px"><span class="num">31</span>টা চালু · <span class="num">7</span>টায় দাম দরকার · <span class="num">11</span>টা বাদ</div></div>
   ${tile3([['চালু', '31'], ['দাম দরকার', '7'], ['বাদ', '11']])}
-  <div style="padding:0 20px">${kv('AI দিয়ে <span class="num">84</span>টা', '<span class="num">৳42</span> খরচ (ফ্রি থেকে)')}</div>
+  <div style="padding:0 20px">${kv('AI দিয়ে <span class="num">84</span>টা', '<span class="num">4,200</span> ক্রেডিট খরচ (ফ্রি থেকে)')}</div>${DEP_BASIC}
   ${nt('একই প্রোডাক্টের <span class="num">6</span>টা পুরনো পোস্ট ছিল — একসাথে করা হয়েছে।', 'calm', 'info')}
   <div style="padding:6px 16px;display:flex;flex-direction:column;gap:10px"><span class="btn am" style="width:100%">দাম দিন (<span class="num">7</span>)</span><span class="btn o" style="width:100%">কী কী বাদ গেছে দেখুন</span><span class="tbtn" style="text-align:center;color:#ba1a1a">এই ইমপোর্ট বাতিল করুন</span></div>`);
 }
