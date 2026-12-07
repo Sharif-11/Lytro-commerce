@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
@@ -18,7 +19,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { buttonClass } from '@/components/ui/classes';
-import { Chip, ChipRow } from '@/components/ui/chips';
+import { SearchField } from '@/components/ui/search-field';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Kv } from '@/components/ui/kv';
 import { SkeletonRows } from '@/components/ui/skeleton';
@@ -28,6 +29,8 @@ import { formatShortDay, formatTime } from '@/lib/dates';
 import { ShellPage } from '@/shell/shell-page';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
+import { OrderTabs } from './order-list';
+import { filterOf, searchOf } from './order-search';
 
 /** How long ago the shopper left it: minutes, hours, then the day and time. */
 function useAgo(): (iso: string | Date) => string {
@@ -39,6 +42,15 @@ function useAgo(): (iso: string | Date) => string {
     if (minutes < 24 * 60) return t('incAgoHour', { count: Math.floor(minutes / 60) });
     return `${formatShortDay(iso, i18n.language)}, ${formatTime(iso, i18n.language)}`;
   };
+}
+
+/** The search box over the list: a phone's digits, or a name. */
+function matches(order: IncompleteOrderView, typed: string): boolean {
+  const text = typed.trim().toLowerCase();
+  if (text === '') return true;
+  const digits = text.replace(/[^0-9]/g, '');
+  if (digits !== '' && order.phone.includes(digits)) return true;
+  return (order.name ?? '').toLowerCase().includes(text);
 }
 
 /** The entry's first line, with the rest of a checkout's lines said by count. */
@@ -64,27 +76,41 @@ export function IncompleteOrdersScreen({
   made: string | undefined;
 }): React.JSX.Element {
   const { t } = useTranslation('orders');
-  const { slug } = useShell();
+  const { slug, viewer } = useShell();
   const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
   const list = useIncompleteOrders();
-  const items = list.data?.items ?? [];
+  const all = list.data?.items ?? [];
+  const items = all.filter((order) => matches(order, typed));
   const shown = incompleteId ?? (made ? null : (items[0]?.id ?? null));
+  const mayManage = allows(viewer, [Permission.OrdersManage]);
 
+  // The Orders list's own search and tabs, with অসম্পূর্ণ the one open (`mo2-incomplete`).
   const listColumn = (
     <>
-      <ChipRow role="group">
-        <Chip
-          onClick={() => {
-            void navigate({ to: '/$shop/orders', params: { shop: slug } });
-          }}
-        >
-          {t('tabConfirm')}
-        </Chip>
-        <Chip on count={items.length}>
-          <Icon name="phone" size={16} />
-          {t('incChip')}
-        </Chip>
-      </ChipRow>
+      <div className="flex items-center gap-2">
+        <SearchField
+          value={typed}
+          onChange={setTyped}
+          placeholder={t('searchPh')}
+          label={t('searchPh')}
+        />
+      </div>
+      <OrderTabs
+        filter={filterOf({})}
+        onTab={(tab, reason) => {
+          void navigate({
+            to: '/$shop/orders',
+            params: { shop: slug },
+            search: searchOf({ ...filterOf({}), tab, reason }),
+          });
+        }}
+        incomplete={all.length}
+        incompleteOn
+        onIncomplete={() => {
+          void navigate({ to: '/$shop/orders/incomplete', params: { shop: slug } });
+        }}
+      />
       {list.isError ? <ErrorBanner error={list.error} /> : null}
       {items.length > 0 ? <p className="text-[14px] text-fg-muted">{t('incLead')}</p> : null}
       <Card flush>
@@ -104,7 +130,21 @@ export function IncompleteOrdersScreen({
   );
 
   return (
-    <ShellPage title={incompleteId ? null : undefined}>
+    <ShellPage
+      title={incompleteId ? null : undefined}
+      actions={
+        mayManage ? (
+          <Link
+            to="/$shop/orders/new"
+            params={{ shop: slug }}
+            className={buttonClass('primary', 'sm')}
+          >
+            <Icon name="plus" />
+            {t('newOrder')}
+          </Link>
+        ) : null
+      }
+    >
       {made ? (
         <Banner tone="info" icon="check">
           {t('incMade', { number: made })}

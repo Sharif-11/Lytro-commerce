@@ -12203,7 +12203,7 @@ const mo2OnHome = (self, o) => {
     if (b < 0) throw new Error('PR 2 sketch: the jobs list was not found on Home');
     h = h.slice(0, b + 9) + mo2Job() + h.slice(b + 9);
   }
-  const now = h.indexOf('<div><div class="sechead"><h2>' + L('এখন', 'Now') + '</h2>');
+  const now = h.indexOf('<div><div class="sechead"><h2>' + t('nowTitle') + '</h2>');
   if (now < 0) throw new Error('PR 2 sketch: the এখন section was not found on Home');
   return h.slice(0, now) + '<div>' + o.card + '</div>' + h.slice(now);
 };

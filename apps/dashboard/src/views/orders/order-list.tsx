@@ -61,6 +61,7 @@ export function OrderTabs({
   onShort,
   incomplete = 0,
   onIncomplete,
+  incompleteOn = false,
 }: {
   filter: OrderFilter;
   onTab: (tab: OrderTab, reason?: CancelReason) => void;
@@ -70,10 +71,12 @@ export function OrderTabs({
   /** MORE-ORDERS-PLAN MO-4: the incomplete orders to call, right after To confirm while there are any. */
   incomplete?: number;
   onIncomplete?: () => void;
+  /** MO-4: the incomplete orders are the list showing, so no tab of the orders is. */
+  incompleteOn?: boolean;
 }): React.JSX.Element {
   const { t } = useTranslation('orders');
   const [more, setMore] = useState(false);
-  const inMore = (MORE_TABS as readonly OrderTab[]).includes(filter.tab);
+  const inMore = !incompleteOn && (MORE_TABS as readonly OrderTab[]).includes(filter.tab);
   return (
     <>
       {/* Beside an order the column is narrow: the tabs wrap there (the prototype's `.split .list-col .chips`). */}
@@ -94,13 +97,13 @@ export function OrderTabs({
           <Fragment key={tab}>
             <TabChip
               tab={tab}
-              on={filter.tab === tab}
+              on={!incompleteOn && filter.tab === tab}
               onClick={() => {
                 onTab(tab);
               }}
             />
-            {index === 0 && onIncomplete && incomplete > 0 ? (
-              <Chip count={incomplete} onClick={onIncomplete}>
+            {index === 0 && onIncomplete && (incomplete > 0 || incompleteOn) ? (
+              <Chip on={incompleteOn} count={incomplete} onClick={onIncomplete}>
                 <Icon name="phone" size={16} />
                 {t('incChip')}
               </Chip>
@@ -108,7 +111,7 @@ export function OrderTabs({
           </Fragment>
         ))}
         <LookChip
-          on={filter.tab === LOOK_TAB}
+          on={!incompleteOn && filter.tab === LOOK_TAB}
           onClick={() => {
             onTab(LOOK_TAB);
           }}

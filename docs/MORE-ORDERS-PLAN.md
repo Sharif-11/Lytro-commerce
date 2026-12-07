@@ -19,7 +19,8 @@ A seller stays with Lytro when Lytro visibly brings them orders. This plan is ON
 - MO-1 to MO-3 were DECIDED by the owner on 2026-12-01 ("yes. all of the three").
 - MO-4 and MO-5 are the owner's own asks of the same day. Their details below are my recommendations, awaiting the owner.
 - **Dropped the same day:** the order "from an ad" chip, filter and Home card ("i think it is not a value added by lytro for seller"). No order columns are added for it.
-- **PR 2 (the owner, 2026-12-07: "start the sketch for PR 2"):** MO-4 comes back, redrawn on today's built screens, with MO-6, the funnel. Sketch on branch docs/incomplete-orders. The owner answered its six questions the same day ("PR 2 decisions" at the end). The build starts after PR 1 (the tour follow-ups) merges.
+- **PR 2 (the owner, 2026-12-07: "start the sketch for PR 2"):** MO-4 comes back, redrawn on today's built screens, with MO-6, the funnel. Sketch on branch docs/incomplete-orders. The owner answered its six questions the same day ("PR 2 decisions" at the end).
+- **PR 2 BUILT (2026-12-07), sketch and code in one PR on docs/incomplete-orders; not merged, not deployed.** See "PR 2 as built" at the end: migration `0169_incomplete_orders`, privacy version `2026-12-05`.
 
 ### THE CUT THAT WAS BUILT (the owner, 2026-12-01)
 
@@ -397,4 +398,15 @@ Questions 4, 6 and 7 above were MO-4's in 2026-12-01; PR 2's decisions below rep
 5. **The full phone on every plan,** like an order's phone.
 6. **WhatsApp opens with an editable ready greeting** naming the shop and the product.
 
-**Queue:** the build starts after PR 1 (the tour follow-ups, branch feat/tour-followups) merges.
+**Queue:** the build started 2026-12-07, after PR 1 (the tour follow-ups) merged.
+
+## PR 2 as built (2026-12-07)
+
+- **Migration `0169_incomplete_orders`** (expand only): `tenant.incomplete_orders`, row-level secured like every tenant table, one row per visit; and `form_people`, `phone_people`, `confirm_people` on `control.shop_visit_days`. Numbered after #475's 0168: whichever merges second renumbers.
+- **Privacy version `2026-12-05`:** the one line, bn and en, under "Your customers' information". No note on the form or checkout.
+- **The draft:** the storefront sends `POST /v1/shop/order-drafts` 2.5 s after typing rests, and only from the first valid phone. Never in a sample preview, a shop in setup mode, orders paused, or a browser the shop's own team marked. Limits: 20 a minute per shopper, 120 a minute per address, 1,000 an hour per shop, 5 drafts a day per phone.
+- **The list:** one per phone, after 10 minutes without an order, kept 7 days, then the daily purge at 04:55 Dhaka. An order placed from the same phone settles it inside the order's own transaction. Make the order sends `fromIncompleteId`, which settles that one too and counts it as made from the list. Dismiss removes all of that phone's.
+- **Who:** `orders:read` sees the list, the Home row and the funnel. `orders:manage` makes the order or dismisses it.
+- **The funnel:** HyperLogLog people per step (form, phone, confirm), like the visit counter, flushed hourly into the new columns. Orders are read from the orders table (shopper orders from the storefront and landing pages).
+- **Console:** the shop's Visits card adds the funnel over its 14 days and "Incomplete orders now: N · made into orders from the list: M".
+- **No new audit action** (dismiss and make are not audited), so Activity needs no new words.

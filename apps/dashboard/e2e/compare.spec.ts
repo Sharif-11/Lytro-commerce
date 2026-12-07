@@ -78,6 +78,7 @@ import { P88_CAT_PAIRS } from './compare-p88-cat';
 import { p40Pairs } from './compare-p40-designs';
 import { createdShopPairs } from './compare-created-shops';
 import { pdSharePairs } from './compare-pd-share';
+import { incompletePairs } from './compare-incomplete-orders';
 import { facebookConnectPairs } from './compare-facebook-connect';
 import { facebookImportPairs } from './compare-facebook-import';
 import { p88HelpPairs } from './compare-p88-help';
@@ -6096,6 +6097,9 @@ const P40: Pair[] = p40Pairs();
 // §7.4c: the product list's share sheet and the seller's product page.
 const PD_SHARE: Pair[] = pdSharePairs();
 
+/** MORE-ORDERS-PLAN MO-4, MO-6 (PR 2): incomplete orders and Home's funnel (`mo2-*`). */
+const INCOMPLETE: Pair[] = incompletePairs();
+
 /** FACEBOOK-CONNECT-PLAN FC-1 to FC-11: the connect card, its states, the advanced fold and Home's step (`fc-*`). */
 const FACEBOOK_CONNECT: Pair[] = facebookConnectPairs();
 
@@ -6138,6 +6142,7 @@ test.describe('the built shell beside the prototype', () => {
     ...CREATED_SHOPS,
     ...FACEBOOK_CONNECT,
     ...FACEBOOK_IMPORT,
+    ...INCOMPLETE,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.
