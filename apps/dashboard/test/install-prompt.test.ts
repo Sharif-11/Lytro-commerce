@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   closeInstallRow,
+  handOffChromeLink,
   inChromeLink,
   installOffers,
   installRowClosed,
@@ -99,6 +100,19 @@ describe('how this browser installs the app (§7.1a)', () => {
     expect(inChromeLink({ protocol: 'https:', host: 'app.lytro.app' }, '/megh')).toBe(
       'intent://app.lytro.app/megh#Intent;scheme=https;package=com.android.chrome;' +
         'S.browser_fallback_url=https%3A%2F%2Fapp.lytro.app%2Fmegh;end',
+    );
+  });
+
+  it('opens Chrome on the hand-off page with a one-time link, landing on Home or the install step (§7.7)', () => {
+    const at = { protocol: 'https:', host: 'app.lytro.app' };
+    const path = '/auth/hand-off?t=tok-0123456789abcdefghij&shop=megh&to=home';
+    expect(handOffChromeLink(at, 'megh', 'home', 'tok-0123456789abcdefghij')).toBe(
+      `intent://app.lytro.app${path}#Intent;scheme=https;package=com.android.chrome;` +
+        `S.browser_fallback_url=${encodeURIComponent(`https://app.lytro.app${path}`)};end`,
+    );
+    // No link to be had: the same page, which opens the sign-in and lands after it.
+    expect(handOffChromeLink(at, 'megh', 'install', null)).toContain(
+      'intent://app.lytro.app/auth/hand-off?shop=megh&to=install#Intent',
     );
   });
 

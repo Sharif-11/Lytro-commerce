@@ -102,6 +102,16 @@ async function offerAnswered(page: Page, outcome: 'accepted' | 'dismissed'): Pro
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
+/** §7.11: the tour's step marks sent so far, as step:choice, in order. */
+function marksOf(log: ApiLog): string[] {
+  return log.calls
+    .filter((call) => call.method === 'POST' && call.path === '/tour/steps')
+    .map((call) => {
+      const body = call.body as { step: string; choice: string };
+      return `${body.step}:${body.choice}`;
+    });
+}
+
 test.describe('the install step on a phone (§7.7)', () => {
   test.skip(({ isMobile }) => !isMobile, 'the install step is a phone’s');
 
@@ -135,6 +145,49 @@ test.describe('the install step on a phone (§7.7)', () => {
     await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
     await page.getByRole('button', { name: 'পরে করব' }).click();
     await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  });
+
+  test('tells Lytro the way shown, how the step ended and the notifications answer (§7.11)', async ({
+    page,
+  }) => {
+    await onAndroid(page);
+    await browserWithPush(page);
+    const log = await open(page, '/welcome/app', withPush());
+    await expect.poll(() => marksOf(log)).toEqual(['install:menu']);
+    await page.getByRole('button', { name: 'করেছি →' }).click();
+    await expect
+      .poll(() => marksOf(log))
+      .toEqual(['install:menu', 'install_result:done_tapped', 'notify:asked']);
+    await page.getByRole('button', { name: 'চালু করুন' }).click();
+    await expect(page.getByText('নোটিফিকেশন চালু হয়েছে ✓')).toBeVisible();
+    await expect
+      .poll(() => marksOf(log))
+      .toEqual(['install:menu', 'install_result:done_tapped', 'notify:asked', 'notify:allowed']);
+  });
+
+  test('Chrome’s offer turned down, then taken, and Facebook’s browser handing off, each say so (§7.11)', async ({
+    page,
+  }) => {
+    await onAndroid(page);
+    await browserWithPush(page);
+    const log = await open(page, '/welcome/app', withPush());
+    await offerAnswered(page, 'dismissed');
+    await page.getByRole('button', { name: 'ইনস্টল করুন', exact: true }).click();
+    await expect(page.getByText('দুই ধাপে হয়ে যাবে:')).toBeVisible();
+    await offerAnswered(page, 'accepted');
+    await page.getByRole('button', { name: 'ইনস্টল করুন', exact: true }).click();
+    await expect(heading(page, 'অর্ডার এলেই ফোনে জানুন')).toBeVisible();
+    await expect
+      .poll(() => marksOf(log))
+      .toEqual(
+        expect.arrayContaining([
+          'install:offer',
+          'install_result:chrome_cancel',
+          'install:menu',
+          'install_result:installed',
+          'notify:asked',
+        ]),
+      );
   });
 
   test('Chrome’s offer installs in one tap (A); turned down, the screen becomes the ⋮ steps', async ({
@@ -217,6 +270,7 @@ test.describe('the install step on a phone (§7.7)', () => {
     expect(log.calls.some((call) => call.path === '/hand-off')).toBe(false);
     await page.getByRole('button', { name: 'Chrome-এ খুলুন' }).click();
     await expect.poll(() => log.sent('POST', '/hand-off')).toEqual({ to: 'install' });
+    expect(marksOf(log)).toEqual(['install:facebook', 'install_result:handoff_opened']);
   });
 
   test('an iPhone inside Facebook’s browser skips the step (E)', async ({ page }) => {

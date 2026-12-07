@@ -153,6 +153,65 @@ test('পরে করব skips the shop with its logo for the next step, with n
   await expect(page).toHaveURL(`/${SLUG}/welcome/logo`);
 });
 
+/** §7.11: the tour's step marks sent so far, as step:choice, in order. */
+function marksOf(log: ApiLog): string[] {
+  return log.calls
+    .filter((call) => call.method === 'POST' && call.path === '/tour/steps')
+    .map((call) => {
+      const body = call.body as { step: string; choice: string };
+      return `${body.step}:${body.choice}`;
+    });
+}
+
+test('the tour tells Lytro each step its owner reached, once, and what they chose (§7.11)', async ({
+  page,
+}) => {
+  const log = await open(page, '/welcome');
+  await expect(page.getByText('আপনার শপ এমন দেখাবে।', { exact: true })).toBeVisible();
+  await expect.poll(() => marksOf(log)).toEqual(['shop:shown']);
+  await page.getByRole('button', { name: 'লোগো দিন →' }).click();
+  await expect.poll(() => marksOf(log)).toEqual(['shop:shown', 'logo:shown']);
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
+  // Not a phone: the install step is skipped, and said so; then Lytro's support number.
+  await expect
+    .poll(() => marksOf(log))
+    .toEqual([
+      'shop:shown',
+      'logo:shown',
+      'logo:later',
+      'install:skipped_computer',
+      'support:shown',
+    ]);
+  // Back to the logo and on again: nothing is told twice.
+  await page.goBack();
+  await expect(page).toHaveURL(`/${SLUG}/welcome/logo`);
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect
+    .poll(() => marksOf(log))
+    .toEqual([
+      'shop:shown',
+      'logo:shown',
+      'logo:later',
+      'install:skipped_computer',
+      'support:shown',
+      'support:later',
+      'first_landing:reached',
+    ]);
+});
+
+test('a mark that fails never holds the tour up (§7.11)', async ({ page }) => {
+  const log = await open(page, '/welcome', { ...NEW_SHOP, tourSteps: 'fail' });
+  await page.getByRole('button', { name: 'লোগো দিন →' }).click();
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/welcome/support`);
+  await page.getByRole('button', { name: 'পরে করব' }).click();
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  expect(marksOf(log).length).toBeGreaterThan(3);
+});
+
 test('with no support WhatsApp set, the tour ends on the product form as before', async ({
   page,
 }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHelpLine } from '@/api/help-line';
+import { markTourStep, useTourMark } from '@/api/tour-steps';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { appConfig } from '@/lib/app-config';
 import { inAppBrowser } from '@/lib/install-prompt';
@@ -93,8 +94,11 @@ export function WelcomeSupport(): React.JSX.Element | null {
   useEffect(() => {
     if (left.current || !allowed || !missing) return;
     left.current = true;
+    markTourStep('support', 'skipped_no_number');
     toProductForm(true);
   }, [allowed, missing, toProductForm]);
+  // §7.11: the support number shown.
+  useTourMark('support', 'shown', allowed && whatsapp !== null);
 
   if (!allowed || whatsapp === null) return null;
   const computer = !PHONE.test(navigator.userAgent);
@@ -107,6 +111,7 @@ export function WelcomeSupport(): React.JSX.Element | null {
       rel="noopener noreferrer"
       className={welcomeGoClass('whatsapp')}
       onClick={() => {
+        markTourStep('support', 'hello');
         setSaid(true);
       }}
     >
@@ -130,6 +135,7 @@ export function WelcomeSupport(): React.JSX.Element | null {
       type="button"
       className={welcomeSkipClass()}
       onClick={() => {
+        markTourStep('support', 'later');
         tour.toProductForm();
       }}
     >
@@ -184,6 +190,7 @@ export function WelcomeSupport(): React.JSX.Element | null {
           }`}
           onClick={() => {
             saveContact(whatsapp);
+            markTourStep('support', 'contact');
             setSaved(true);
           }}
         >
