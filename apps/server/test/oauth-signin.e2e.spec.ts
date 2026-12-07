@@ -253,4 +253,69 @@ describeIfDatabase('adding Google to a signed-in account (AUTH-26)', () => {
       (listed.body as { identities: { kind: string }[] }).identities.map((i) => i.kind).sort(),
     ).toEqual(['email', 'google']);
   });
+  // SELLER-APP-DESIGN §3.2: the app's Google door makes the account at the provider step, so a person who stops before
+  // Create shop leaves a forgotten account holding only that Google sign-in.
+  async function emailAccount(): Promise<{ cookie: string; csrfToken: string; email: string }> {
+    const email = `forgot.${Math.random().toString(36).slice(2, 10)}@example.com`;
+    await postJson(port, '/auth/email/code', { email });
+    const signed = await postJson(port, '/auth/email/verify', { email, code: mail.codeFor(email) });
+    return {
+      cookie: cookieFrom(signed),
+      csrfToken: (signed.body as { csrfToken: string }).csrfToken,
+      email,
+    };
+  }
+
+  async function attachGoogle(
+    who: { cookie: string; csrfToken: string },
+    code: string,
+  ): Promise<HttpResult> {
+    const started = await postJson(
+      port,
+      '/me/identities/oauth/google/start',
+      {},
+      { host: 'localhost', cookie: who.cookie, 'x-csrf-token': who.csrfToken },
+    );
+    const state = new URL((started.body as { url: string }).url).searchParams.get('state') ?? '';
+    return getJson(port, `/auth/oauth/google/callback?code=${code}&state=${state}`);
+  }
+
+  it('lets the account really used take a Google sign-in from a forgotten account that holds nothing else', async () => {
+    const id = Math.random().toString(36).slice(2, 10);
+    // The forgotten account: Google, then nothing (no shop, no other way in).
+    const first = await callback('google', `ok-forgot${id}`, await startFlow('google'));
+    expect(first.body).toMatchObject({ next: 'create-shop' });
+    const forgottenCookie = cookieFrom(first);
+
+    const real = await emailAccount();
+    const attached = await attachGoogle(real, `ok-forgot${id}`);
+    expect(attached.status).toBe(200);
+    expect(attached.body).toEqual({ attached: 'google' });
+
+    // The Google sign-in now opens the real account, and the forgotten account's session is over.
+    const again = await callback('google', `ok-forgot${id}`, await startFlow('google'));
+    const identities = await getJson(port, '/me/identities', {
+      host: 'localhost',
+      cookie: cookieFrom(again),
+    });
+    expect(
+      (identities.body as { identities: { kind: string }[] }).identities.map((i) => i.kind).sort(),
+    ).toEqual(['email', 'google']);
+    const ended = await getJson(port, '/me/identities', {
+      host: 'localhost',
+      cookie: forgottenCookie,
+    });
+    expect(ended.status).toBe(401);
+  });
+
+  it('still refuses a Google sign-in held by an account that has another way in', async () => {
+    const id = Math.random().toString(36).slice(2, 10);
+    const holder = await emailAccount();
+    expect((await attachGoogle(holder, `ok-kept${id}`)).body).toEqual({ attached: 'google' });
+
+    const other = await emailAccount();
+    const refused = await attachGoogle(other, `ok-kept${id}`);
+    expect(refused.status).toBe(409);
+    expect((refused.body as { errors: { code: string } }).errors.code).toBe('conflict');
+  });
 });

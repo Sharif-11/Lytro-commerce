@@ -26,6 +26,11 @@ export interface PushMessage {
 export interface PushOptions {
   urgency: 'high' | 'normal';
   ttlSeconds: number;
+  /**
+   * SELLER-APP-DESIGN §4 (the icon's count while the app is closed): the person's unread notices in the shop, sent to
+   * the seller app as Android's `notification_count`. Web push leaves it out.
+   */
+  unread?: number;
 }
 
 /**
