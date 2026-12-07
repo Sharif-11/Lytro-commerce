@@ -31,6 +31,7 @@ import { PAYMENT_PAGE_ORIGIN } from '../../payment-sessions/tokens';
 import type { PaymentPageSession } from '../../payment-sessions/types/payment-sessions';
 import { PlanPaymentsService } from '../../payments/services/plan-payments.service';
 import type { PlanPaymentRecord } from '../../payments/types/plan-payment';
+import { TrustFirstPayments } from '../../billing/services/trust-first.service';
 import { HelpLine } from '../../help-line/services/help-line';
 import { LytroPaymentMethods } from './lytro-payment-methods';
 
@@ -96,6 +97,7 @@ export class LytroPaymentPages {
     @Inject(PAYMENT_PAGE_ORIGIN) private readonly pageOrigin: string,
     @Inject(ENV) private readonly env: Env,
     @Inject(HelpLine) private readonly helpLine: HelpLine,
+    @Inject(TrustFirstPayments) private readonly trust: TrustFirstPayments,
   ) {}
 
   /**
@@ -190,6 +192,10 @@ export class LytroPaymentPages {
               submittedAt: payment.submittedAt,
             }
           : null,
+      trust: await this.trustOf(
+        payment,
+        methods.find((row) => row.method === payment.payMethod)?.way ?? null,
+      ),
     };
     const help = await this.helpLine.current();
     return {
@@ -231,6 +237,28 @@ export class LytroPaymentPages {
       return payment.id;
     });
     await this.receipts.afterSubmit(await this.payments.find(typed), now);
+    await this.trustAfterTyped(typed, now);
+  }
+
+  /**
+   * TRUST-FIRST-PAYMENTS TF-D1: once Lytro's phone had its chance -- an SMS already there verifies it at once (TF-17) -- a
+   * plan or add-on still waiting turns on now, unless something holds it back (TF-04 to TF-06, TF-16, TF-18).
+   */
+  private async trustAfterTyped(id: string, now: Date): Promise<void> {
+    const offered = await this.methods.offered();
+    await this.payments.run(async (tx) => {
+      const payment = await this.payments.findForUpdate(tx, id);
+      if (
+        !payment ||
+        payment.trustedAt !== null ||
+        payment.status !== PlanPaymentStatus.Pending ||
+        payment.transactionId === null
+      ) {
+        return;
+      }
+      const way = offered.find((row) => row.method === payment.payMethod)?.way ?? null;
+      await this.trust.trustWithin(tx, payment, way, now);
+    });
   }
 
   /** PAY-07 (agreed 2026-11-02): the ID corrected, until someone has decided. */
@@ -270,6 +298,42 @@ export class LytroPaymentPages {
     const payment = await this.payments.lockByPageRefWithin(tx, ref);
     if (!payment) throw new ApiError('not_found', 'PaymentNotFound', {});
     return payment;
+  }
+
+  /**
+   * TRUST-FIRST-PAYMENTS: what the page says of trust -- on, and until when; or why a plan or add-on still waiting was
+   * not turned on (another payment still being checked, TF-04; an earlier rejection, TF-05).
+   */
+  private async trustOf(
+    payment: PlanPaymentRecord,
+    way: PaymentWay | null,
+  ): Promise<PaymentPageSession['trust']> {
+    const what =
+      payment.kind === PlanPaymentKind.TopUp
+        ? 'top_up'
+        : payment.kind === PlanPaymentKind.Addon
+          ? 'addon'
+          : 'plan';
+    if (payment.trustedAt !== null) {
+      const until = payment.trust?.after?.periodEnd ?? null;
+      return { what, on: true, until: until === null ? null : new Date(until), waits: null };
+    }
+    if (
+      what === 'top_up' ||
+      payment.transactionId === null ||
+      payment.status !== PlanPaymentStatus.Pending
+    ) {
+      return { what, on: false, until: null, waits: null };
+    }
+    const reason = await this.payments.run((tx) =>
+      this.trust.refusalWithin(tx, payment, way, new Date()),
+    );
+    return {
+      what,
+      on: false,
+      until: null,
+      waits: reason === 'open' || reason === 'rejected' ? reason : null,
+    };
   }
 
   /** VER-07: Lytro's phones can confirm this payment: its way is the listener, or automatic paid by hand, with a phone online. */

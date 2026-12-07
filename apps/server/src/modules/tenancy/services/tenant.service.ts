@@ -274,6 +274,15 @@ export class TenantService {
     return this.store.findBillingInfo(tx, tenantId);
   }
 
+  /** TRUST-FIRST-PAYMENTS TF-D7: when Lytro last turned trust first back on for the shop, and doing it. */
+  trustRestoredAt(tx: Transaction, tenantId: string): Promise<Date | null> {
+    return this.store.trustRestoredAt(tx, tenantId);
+  }
+
+  restoreTrust(tx: Transaction, tenantId: string, at: Date): Promise<void> {
+    return this.store.restoreTrust(tx, tenantId, at);
+  }
+
   /** ADM-04, D8-12: the shop's period ends later; `restore` brings a lapsed shop back to active. */
   extendPeriod(
     tx: Transaction,

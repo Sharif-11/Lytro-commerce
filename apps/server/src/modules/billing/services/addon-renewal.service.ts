@@ -245,6 +245,13 @@ export class AddonRenewalService {
     );
   }
 
+  /** TRUST-FIRST-PAYMENTS: the add-ons a trusted payment switched on, for the invoice its check issues. */
+  async activeFor(tx: Transaction, paymentId: string): Promise<PaymentAddon[]> {
+    return (await this.store.listForPayments(tx, [paymentId])).filter(
+      (addon) => addon.status === AddonPurchaseStatus.Active,
+    );
+  }
+
   /** ADM-06, BIL-19: a payment turned down or cancelled activates nothing, so its add-ons are cancelled at once. */
   cancelFor(tx: Transaction, paymentId: string): Promise<void> {
     return this.store.cancelForPayment(tx, paymentId);

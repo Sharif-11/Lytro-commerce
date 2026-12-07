@@ -121,6 +121,8 @@ export const MESSAGE_KEYS = [
   'OperatorShopPaymentsWaitingListed',
   'OperatorShopSalesRetrieved',
   'PlanExtended',
+  'ShopTrustRetrieved',
+  'TrustFirstRestored',
   'NoPeriodToExtend',
   'ExtensionStillEnded',
   'OwnerSignInReset',
