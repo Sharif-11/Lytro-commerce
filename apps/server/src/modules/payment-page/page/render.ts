@@ -537,6 +537,11 @@ class PageDrawing {
     return [[this.words.of('tfFor'), what], ...this.typedRows()];
   }
 
+  /** TRUST-FIRST-PAYMENTS (sketch D1): the dashboard's word on return -- a plan, or an add-on, on and being checked. */
+  private trustedStatus(): string {
+    return this.session.trust?.what === 'addon' ? 'trusted-addon' : 'trusted';
+  }
+
   /** TRUST-FIRST-PAYMENTS (sketch P3): a top-up is added to the balance only once checked (TF-D4). */
   private toBalance(): boolean {
     return this.session.trust?.what === 'top_up';
@@ -834,8 +839,9 @@ class PageDrawing {
         return back('verified', 'b-blue');
       case 'late':
       case 'manual':
-      case 'trusted':
         return back('checking', 'b-blue');
+      case 'trusted':
+        return back(this.trustedStatus(), 'b-blue');
       case 'review':
       case 'review-sender':
       case 'review-other':
@@ -873,8 +879,9 @@ class PageDrawing {
       case 'checking':
       case 'late':
       case 'manual':
-      case 'trusted':
         return this.topbar(null, returnAddressOf(this.data, 'checking'));
+      case 'trusted':
+        return this.topbar(null, returnAddressOf(this.data, this.trustedStatus()));
       case 'review':
       case 'review-sender':
       case 'review-other':

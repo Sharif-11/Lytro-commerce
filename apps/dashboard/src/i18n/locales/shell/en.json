@@ -145,6 +145,8 @@
   "p37DaysAgo_other": "{{count}} days ago",
   "p37Window": "{{d}}, {{a}}–{{b}}",
   "paidOnPage": "Your payment went through.",
+  "trustedOnPage": "Your plan is on. The payment is being checked.",
+  "trustedAddonOnPage": "Your add-on is on. The payment is being checked.",
   "p88help": {
     "title": "Lytro support",
     "lead": "Stuck on setup, a payment or an order? Talk to a person, in Bangla or English.",

@@ -33,7 +33,7 @@ import { useShell } from '@/shell/shell-context';
 import type { BillingPayment, Invoice } from '@/types/billing';
 import { HowToPaySheet } from '@/views/plan/how-to-pay-sheet';
 import { explainsNoVat, type InvoiceVat, issuedOf, vatOf } from './invoice-vat';
-import { PaymentState } from './payment-row';
+import { isTrustedChecking, PaymentState } from './payment-row';
 import { ScreenshotCard } from './screenshot-card';
 import {
   forLine,
@@ -354,6 +354,7 @@ export function PaymentDetail({ payment }: { payment: BillingPayment }): React.J
       : null;
   const submitted =
     payment.submittedAt ?? (payment.method === 'balance' ? payment.verifiedAt : null);
+  const trusted = isTrustedChecking(payment);
 
   function payAgain(): void {
     if (topUp) {
@@ -433,19 +434,23 @@ export function PaymentDetail({ payment }: { payment: BillingPayment }): React.J
           <span className="text-[14px] text-fg-muted">
             {paymentName(payment, t, i18n.language)}
           </span>
-          <PaymentState state={payment.state} />
+          <PaymentState state={payment.state} trusted={trusted} />
         </div>
         <div className="num mt-1 mb-3 text-[32px] font-semibold tracking-[-0.02em]">
           {formatTaka(payment.amount)}
         </div>
         {payment.state === BillingPaymentState.Checking ? (
-          <p className="mb-3 text-[14px] text-fg-muted">{t('blCheckingLead')}</p>
+          <p className="mb-3 text-[14px] text-fg-muted">
+            {trusted ? t(planKind ? 'blTrustedLead' : 'blTrustedAddonLead') : t('blCheckingLead')}
+          </p>
         ) : payment.state === BillingPaymentState.Rejected ? (
           <>
             <Banner tone="bad">
               <b>{t('blNote')}:</b> {payment.note}
             </Banner>
-            <p className="my-3 text-[14px] text-fg-muted">{t('blRejectedLead')}</p>
+            <p className="my-3 text-[14px] text-fg-muted">
+              {payment.trustedAt ? t('blTrustedBackLead') : t('blRejectedLead')}
+            </p>
           </>
         ) : payment.state === BillingPaymentState.Expired ? (
           <p className="mb-3 text-[14px] text-fg-muted">{t('blExpiredLead')}</p>
@@ -467,6 +472,8 @@ export function PaymentDetail({ payment }: { payment: BillingPayment }): React.J
         />
         {payment.invoice ? (
           <Kv label={t('blInvoice')} value={invoiceNumber(payment.invoice.number, t)} />
+        ) : trusted ? (
+          <Kv label={t('blInvoice')} value={t('blInvoiceAfterCheck')} />
         ) : null}
         {actions ? <div className="mt-3.5 flex flex-wrap gap-2">{actions}</div> : null}
         {cancel.isError ? (
