@@ -583,6 +583,86 @@ S-07, and the optional phone prompt on SMS is O-25.
 **My reading:** Facebook connect follows PR #470 as drawn today; once it merges, its built words replace these. The
 app opens Facebook's own login for the connect, like the sign-in (O-04).
 
+## 7e. Share to Lytro and "মেসেজ পেস্ট করুন" (SH-01…SH-18, sketch 2026-12-07)
+
+**The owner, 2026-12-07:**
+- "IT IS A GOOD AND USEFUL FEATURE".
+- "MESSENGER HAS NO BUILT IN SHARE OPTION" for a text message.
+
+**The aim:** most orders start in a chat. Today the seller types each one into Lytro by hand, or doesn't use Lytro at all.
+- For a **message**, the seller **sends it to Lytro**, and New order is filled in by the existing reader (ORD-30…34).
+- For **photos**, the seller shares them, and a **new product** starts with them.
+- **No Meta approval is needed.** This is how chat orders reach Lytro before the Messenger inbox exists.
+
+**Which apps offer Share for a text message:**
+
+| App | Share for text? | Path in Lytro |
+|---|---|---|
+| Messenger | **No** (owner-confirmed 2026-12-07) | long-press → **কপি** → Lytro → **মেসেজ পেস্ট করুন** (SH-09), or the icon shortcut (SH-12) |
+| Messenger Lite, Facebook Lite | Not confirmed | design assumes copy → paste |
+| WhatsApp, WhatsApp Business | Not confirmed on the owner's phones (Android WhatsApp usually offers Share in the message menu) | Share → **Lytro · নতুন অর্ডার** (SH-01); else copy → paste |
+| SMS (Google Messages, Samsung) | Usually yes | Share → Lytro · নতুন অর্ডার |
+| Gallery, Facebook, WhatsApp **photos** | Yes | Share → **Lytro · নতুন প্রোডাক্ট** or **Lytro · নতুন অর্ডার** (SH-02) |
+
+Both paths work for every app, so the design doesn't depend on the answer.
+
+**Rules** (the design owner's, told to the owner 2026-12-03/04):
+1. **The share target** takes `text/plain` and `image/*`. An Android Direct Share shortcut, **"Lytro · নতুন অর্ডার"**, sits near the top of the share sheet (SH-01). Photos also get **"Lytro · নতুন প্রোডাক্ট"** (SH-02).
+2. **The clipboard is read ONLY when "মেসেজ পেস্ট করুন" is tapped,** never when the app opens. Android 12+ shows its own toast "Lytro আপনার ক্লিপবোর্ড থেকে পেস্ট করেছে" (SH-10), and reading on open would look like spying.
+3. **An address split over several messages:** each new share or paste **appends** to the same message box, and the whole box is read again (SH-11).
+4. **Not signed in:** sign in first. The shared message is still waiting on New order afterwards (SH-18).
+5. **After a read:**
+   - fields to check get the web's marigold edge and "দেখে নিন"; fields not in the message say "মেসেজে নেই" (ORD-30…34, Part 37's ReadMark);
+   - a phone that belongs to a past customer is recognised, with the delivery record (fraud check) one tap away (SH-04);
+   - **nothing is saved until the seller taps save.**
+6. **Cost:**
+   - a read costs **only when it finds something** (PLN-20, ORD-34), with the web's same pack and balance lines (BalanceNote / use-balance-gate);
+   - no money words reach shoppers.
+   - With the ৳99 Basic plan the unit becomes **credits** (1 ৳ = 100 credits), so these lines switch to the credit wording when that plan ships.
+7. **A shared screenshot is attached to the order** as the customer's chosen item, a reference photo; it is NOT read (SH-14).
+   - **Needs server work:** orders can't hold an attachment today. There's no media column or table on orders or order lines; only plan payments keep a screenshot.
+   - **For the owner's decision:** attach (new server work: an order media link, its storage count and its purge), or drop the attachment and keep only the "copy the text" line.
+8. **No image reading.** Reading an order from a screenshot (Gemini vision) is a future option only. Bonik markets "screenshot to order in 3 seconds"; not planned here.
+9. **Gallery photos → a new product** follows the existing rules (SH-15, SH-16):
+   - each photo is a design ("ডিজাইন ১…");
+   - photo × size = variant;
+   - same-design photos are grouped with the D-08 sheet.
+
+**Every case, and my reading:**
+
+| Case | Screen | Reading |
+|---|---|---|
+| A text shared from WhatsApp or SMS | SH-01 → SH-03 → SH-04 | New order opens on step 1 with the message box, reads it, and fills the six fields |
+| Messenger (no Share) | SH-09, SH-10 | "মেসেজ পেস্ট করুন" is the big first thing on New order. One tap reads the clipboard and the same read follows |
+| From the home screen | SH-12 | The icon's long-press shortcut "মেসেজ থেকে নতুন অর্ডার" opens New order with the paste button highlighted. It still reads only on tap |
+| First time | SH-13 | A one-time sheet with both paths, Messenger (copy) and WhatsApp/SMS (share), plus "ঠিকানা কয়েকটা মেসেজে থাকলে একে একে পেস্ট করুন" |
+| Two messages | SH-11 | Appended, then read again together. Each read that finds something counts once |
+| Several phone numbers | SH-05 | Pick the customer's; the other goes to the delivery note |
+| Past customer | SH-04 | A line under the phone: "আগের কাস্টমার · 3টি অর্ডার, 1টি ফেরত · ডেলিভারি রেকর্ড" |
+| Nothing found | SH-06 | The web's words "মেসেজে বসানোর মতো কিছু পাওয়া যায়নি। কোনো টাকা কাটা হয়নি।" The message stays; fill by hand |
+| No reads left, no balance | SH-07 | The web's no-balance words with টপ-আপ / 200টি পড়া. Fields stay empty and the message is kept |
+| Offline | SH-08 | The message is kept; "আবার পড়ুন" when online. Nothing charged |
+| A screenshot to New order | SH-14 | Attached, not read (needs server work, rule 7), plus the copy-the-text line and the paste button |
+| Photos to New product | SH-15 | The source line, photos as designs, price first, then save |
+| Over 50 photos, or a video | SH-16 | The first 50 (PRODUCT_IMAGES_MAX) are kept, with a snackbar saying so. A video goes to the video slot |
+| Staff without permission | SH-17 | "প্রোডাক্ট যোগ করার অনুমতি নেই … মালিককে বলুন।" Nothing is kept. The same pattern applies to New order without `orders:manage` |
+| Signed out | SH-18 | Sign in first; the share waits |
+| A long text | (web words) | Over 4,000 characters: the web's p37RdLong, "শুধু ঠিকানার অংশটুকু পেস্ট করুন" |
+| Too many reads in a minute | (web words) | The web's p37RdMinute; try again shortly |
+
+**What the build needs** (PR B for orders, PR C for products; no new server route):
+- **Android:**
+  - intent filters for `text/plain` and `image/*` (single and multiple), a Direct Share shortcut, and the static app shortcut "মেসেজ থেকে নতুন অর্ডার";
+  - the clipboard read in the paste button's handler only;
+  - an Expo config plugin for the filters and shortcuts. This is native, so it ships in an app release, not an update.
+- **Server:** the existing `POST /orders/read-address` (text only), the existing customer lookup by phone, and the fraud-check card.
+- **Products:** the media upload already used by D-06/D-07.
+- **Only if the owner approves the attachment (rule 7):** an order media link with its storage count and purge, plus SEC-02 entries.
+
+**Open questions for the owner:**
+1. **Phone screenshots of the long-press menus** on their sellers' phones: Messenger, Messenger Lite, Facebook Lite, WhatsApp, WhatsApp Business. This confirms which apps show Share for text. Both paths are designed either way.
+2. **The screenshot attachment (rule 7):** build the server part, or keep only the copy-the-text line?
+
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
 **Platform:**
@@ -628,5 +708,7 @@ app opens Facebook's own login for the connect, like the sign-in (O-04).
 1. **The door's order:** Google first, then the phone, then Facebook (§3.3).
 2. **The refused-account words:** the built "এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না…" (§3.5).
 3. **The forgotten Google account:** the server follow-up in §3.2 is listed, not built.
+
+**Share to Lytro (§7e, SH-01…SH-18, 2026-12-07)** awaits the owner's look: two open questions (long-press menus; the screenshot attachment, which needs server work).
 
 **Every wave is now drawn** in this style: O, C (Wave 1), D (Wave 2), E (Wave 3) and F (Wave 4). Next is the build, SA.3 onwards.
