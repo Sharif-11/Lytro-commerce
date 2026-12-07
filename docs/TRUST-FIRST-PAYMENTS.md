@@ -23,8 +23,15 @@ ONE PR on `feat/trust-first-payments`, opened only after the owner approves the 
 | TF-D3 | Abuse guard | **Yes.** One trusted payment at a time per shop, and a shop with an earlier rejected payment gets no trust: its payments wait for the check, as today. |
 | TF-D4 | A trusted top-up rejected after it was spent | **Top-ups are not trusted** (chosen over "take back all; the balance goes below zero"). A top-up, and later the ৳99 plan's ৳49 credit (`docs/PREPAID-PLAN.md` on the `docs/prepaid-plan` branch), waits for the check exactly as today. |
 | TF-D5 | Which verification ways | **Only a method on the listener or manual way** (the operator's per-method way from #337: automatic, listener, manual). A method on **automatic** verifies at once through its own checkout and never takes a trust step. When the owner switches bKash to automatic (with a trade license and Lytro's own bKash API keys), bKash payments stop being trusted by themselves; Nagad and bank transfer, still on listener or manual, keep trust first. |
+| TF-D6 | Which rejections take trust away (TF-05) | **Any rejection from launch day on, of any kind, top-ups included.** Rejections before trust first ships don't count, so no shop starts out distrusted. |
+| TF-D7 | A way to give trust back | **Yes:** a "আবার চালু করুন" (turn back on) button on the console's shop page, with a confirm step and a reason for the audit log. Another rejection after it takes trust away again. |
+| TF-D8 | The "payment verified" notice | **Yes:** the seller gets a bell notice (and push, once the app has it) when a trusted payment is verified. |
+| TF-D9 | A smaller amount typed (TF-06) | **Yes, no trust:** a seller who typed less than the price told us they paid less, so the payment waits for the check. |
+| TF-D10 | No SMS on the listener | **A flag, never an auto-stop.** A method on the listener way, Lytro's phone online, and no SMS matched within **15 minutes** of the TrxID: the payment is flagged **SMS পাওয়া যায়নি** in the console (its own chip, count and filter), and the owner gets **one** operator push for that payment. The plan stays on. A later match clears the flag and verifies the payment as usual. An offline phone raises no flag (TF-24). |
 
-My recommendations had been to leave out add-ons as well as top-ups, and a 72-hour limit; the owner chose otherwise.
+TF-D1 to TF-D5 came on 2026-12-07 with the first answers; TF-D6 to TF-D10 the same day ("follow your recommendation", and the
+SMS flag the owner added). My recommendations had been to leave out add-ons as well as top-ups, and a 72-hour limit; the
+owner chose otherwise.
 
 ## 2. The flow
 
@@ -42,6 +49,7 @@ seller pays (bKash / Nagad / bank), types the TrxID on pay.lytro.app
                    │
                    ├─ the listener matches the SMS, or the owner approves ──► verified; the invoice is issued; nothing else changes
                    ├─ the listener sees a different amount or sender ──► still on; it goes to the owner's review
+                   ├─ listener way, phone online, no SMS 15 minutes on ──► still on; flagged "SMS পাওয়া যায়নি"; one push to the owner
                    └─ the owner rejects (with a note) ──► the saved standing is put back at once; the seller is told
 ```
 
@@ -81,6 +89,11 @@ billing term, period start and end, state, and any scheduled downgrade.
 | TF-20 | The plan moved on before the rejection (another verified payment, an extension, a downgrade) | — | — | The newer standing is kept and only this payment's own part is taken back: the console shows what will change before the owner confirms (see §6) |
 | TF-21 | The console switch is turned off | Payments submitted after it wait for the check | — | Payments already trusted stay trusted until decided |
 | TF-22 | The owner approves a trusted payment twice | — | No second effect (approve is already once-only) | — |
+| TF-23 | Listener way, Lytro's phone online, no SMS matched 15 minutes after the TrxID | Stays on; flagged **SMS পাওয়া যায়নি**; one operator push to the owner | Approve as usual; the flag goes | Reject as usual |
+| TF-24 | Listener way, but Lytro's phone is offline (not seen lately) | Stays on; **no flag**, no push (the phone can't have seen the SMS) | The SMS matches when the phone is back, or the owner approves | Reject as usual |
+| TF-25 | The SMS arrives after the flag | The flag clears and the payment verifies by itself, as any match does | — | — |
+| TF-26 | Manual way (Nagad, bank today) | Stays on; no 15-minute flag (no phone reads it); the queue's "চালু করা আছে" count shows it | Approve | Reject |
+| TF-27 | The owner turns trust back on for a shop (TF-D7) | Its next payments are trusted again | — | A new rejection takes trust away again |
 
 ## 4. What the seller sees
 
@@ -91,7 +104,7 @@ billing term, period start and end, state, and any scheduled downgrade.
 | Billing (list chip, detail) | **চালু · চেক হচ্ছে**; the detail says it is on and what happens if no money is found | Today's **পেইড** with the invoice | Today's **রিজেক্টেড**, with "যা চালু হয়েছিল তা বন্ধ হয়েছে" |
 | Plan / Add-ons | A blue line: on, being checked | Nothing extra | A red banner with the owner's note and **আবার পেমেন্ট করুন** |
 | Home | Nothing (no action is needed) | Nothing | The red row in Home's queue (BIL-19), worded for what stopped |
-| Notification (bell, and push once the app has it) | — | "৳449 পেমেন্ট কনফার্ম হয়েছে। Starter চালু থাকছে।" | "৳449 পেমেন্ট পাওয়া যায়নি। প্ল্যান আগের মতো হয়ে গেছে।" |
+| Notification (bell, and push once the app has it) | — | "৳449 পেমেন্ট কনফার্ম হয়েছে। Starter চালু থাকছে।" (TF-D8) | "৳449 পেমেন্ট পাওয়া যায়নি। প্ল্যান আগের মতো হয়ে গেছে।" |
 
 Billing's existing chip says **চেক হচ্ছে**, so the trusted one adds **চালু** in front of it rather than a new word
 (যাচাই হচ্ছে in the chat was the same idea).
@@ -106,6 +119,11 @@ The rejected notice is new: today a rejection reaches the seller only through Ho
 - **Approve:** "Already on since …; approving marks it verified and issues the invoice. Nothing else changes."
 - **Reject:** a warning naming exactly what stops, per kind (§8, O3 to O6), above the note the seller will read.
 - **Credit to balance instead** (BIL-06): the same warning, plus "what arrived goes to the balance".
+- **SMS পাওয়া যায়নি** (TF-D10): its own red chip on the row ("চালু · SMS পাওয়া যায়নি"), a figure counting them and a
+  filter chip. The owner's operator push, once per payment: title "SMS পাওয়া যায়নি · {shop}", body "৳{amount} {wallet}
+  {kind}, TrxID {trx}। 15 মিনিটে লিসেনারে কোনো SMS মেলেনি। প্ল্যান চালু আছে; স্টেটমেন্ট দেখে অ্যাপ্রুভ বা রিজেক্ট করুন।"
+- **Shop page** (TF-D7): a card "আগে চালু, পরে যাচাই" saying whether it is on for this shop; when a rejection turned it
+  off, the rejection's date and note, and **আবার চালু করুন** with a confirm step and a reason.
 - **Settings:** a switch **আগে চালু, পরে যাচাই** (Turn on first, check after), on by default, described as
   "শুধু লিসেনার আর ম্যানুয়াল যাচাইয়ের পেমেন্টে প্রযোজ্য। টপ-আপ সবসময় যাচাইয়ের পরে যোগ হয়।"
 
@@ -139,11 +157,18 @@ Read on `origin/main` ea8deac8 (2026-12-03).
    the owner confirms.
 5. **The listener's later match** must only mark a trusted payment verified and issue its invoice, never activate twice.
 6. **Notifications:** new bell lines (and push, through SA.1's server push) for verified and rejected.
+7. **The 15-minute check (TF-D10):** a delayed job per trusted listener payment, queued at the TrxID for 15 minutes
+   later. It flags the payment only if it is still unmatched and Lytro's phone for that wallet was seen online over those
+   15 minutes, then sends the owner's operator push (`control.operator_push_subscriptions`, as live chat does) once.
+8. **Trust taken away and given back (TF-D6, TF-D7):** a shop is untrusted while it has a payment rejected after launch
+   day and after its last "turn back on". No new state: the launch day is a setting, the turn-back-on a timestamp.
 
 **Data (migration 0167 or later, expand-only):**
 - `control.plan_payments.trusted_at` (timestamptz, null): when it was turned on before its check.
 - `control.plan_payments.trusted_before` (jsonb, null): the saved standing, the same shape as a manual entry's `before`.
-- A platform setting `trust_first_payments` (boolean, true).
+- A platform setting `trust_first_payments` (boolean, true), and `trust_first_since` (the launch day, set when it ships).
+- `control.plan_payments.sms_missing_at` (timestamptz, null): when the 15-minute check flagged it (cleared by a match).
+- `control.tenants.trust_restored_at` (timestamptz, null) and who did it, through the audit log.
 - No new payment status: a trusted payment is `pending` or `needs_review` with `trusted_at` set. No new enum values.
 
 **Rollback trap:** the previous release doesn't know `trusted_at`. If production rolls back while a payment is trusted,
@@ -153,15 +178,9 @@ previous-release check must cover this; in practice, don't approve trusted payme
 **Balance below zero (checked for TF-D4):** the balance ledger has a floor at spend time (0055 guards, BAL-07/08/10), and
 `balance.takeBack` is used only by manual-entry reversals. With top-ups not trusted, nothing here changes.
 
-## 7. Open questions (my reading in brackets)
+## 7. Open questions
 
-1. **Which rejections take trust away (TF-05)?** [Any rejected payment from the day this ships, of any kind, including
-   a top-up. Rejections before it don't count, so no shop starts out distrusted.]
-2. **A way to give trust back?** [Yes: a "trust again" button on the console's shop page, for a seller whose rejection
-   was a typing mistake. Not drawn yet.]
-3. **The verified notification:** worth sending, or noise? [Send it: it tells the seller their payment really arrived,
-   and they paid with no proof in hand.]
-4. **TF-06:** a seller who typed a smaller amount gets no trust. [Agree: they told us they paid less.]
+None. The owner decided the last five on 2026-12-07 (TF-D6 to TF-D10).
 
 ## 8. Screens (sketch)
 
@@ -195,4 +214,12 @@ The dashboard's sample is a trial shop (16 Nov trial end) buying its first Start
 | O5 | Console · reject: an upgrade | `tf-reject-upgrade` |
 | O6 | Console · reject: an add-on | `tf-reject-addon` |
 | O7 | Console · settings: the switch (drawn first in the first group; the build may put it with the online-payment settings) | `tf-settings` |
+| O8 | Console · queue with a payment flagged "SMS পাওয়া যায়নি" (chip, figure, filter chip) | `tf-queue-nosms` |
+| O9 | Console · the same, filtered to "SMS পাওয়া যায়নি" | `tf-queue-nosms-only` |
+| O10 | The owner's phone · the operator push for that payment | `tf-push` |
+| O11 | Console · shop page: trust first off after a rejection, "আবার চালু করুন" | `tf-shop-trust` |
+| O12 | Console · shop page: the confirm step, with a reason | `tf-shop-trust-confirm` |
+| O13 | Console · shop page: turned back on (toast) | `tf-shop-trust-done` |
+
+The seller's "payment verified" notice (TF-D8) is in D9.
 

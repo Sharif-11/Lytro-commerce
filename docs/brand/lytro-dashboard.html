@@ -12699,7 +12699,7 @@ SCREENS['tf-addons-on'] = { ...SCREENS.addons, render: () => addonsPage10({
 SCREENS['tf-addons-rejected'] = { ...SCREENS.addons, render: () => addonsAfterWallet(banner('bad', t('tfAddonBack', { n: 99, a: t('aoProducts'), r: t('tfNoMoney') }), t('blDetails'), 'tf-billing-rejected'), false) };
 SCREENS['tf-home-rejected'] = { ...SCREENS.home, render: () => { const h = SCREENS.home.render(); const at = '<div class="card flush list" style="margin-top:8px">'; return h.split(tfMust(h, at, 'Home\'s queue card')).join(at + job('red', 'banknote', t('tfJobPlan', { n: 449 }), null, 'tf-plan-rejected')); } };
 /* Back on the trial: the plan page as a trial shop sees it, with the reason on top. */
-SCREENS['tf-plan-rejected'] = { ...SCREENS.plan, shop: 'new', render: () => planRender().replace(secChips('money', 'plan'), secChips('money', 'plan') + banner('bad', t('tfPlanBack', { n: 449, r: t('tfNoMoney') }), t('blPayAgain'), 'paysheet')) };
+SCREENS['tf-plan-rejected'] = { ...SCREENS.plan, shop: 'new', render: () => { const h0 = planRender(); if (!/\b9 Nov/.test(h0)) throw new Error('trust first: the trial card dates changed'); return h0.replace(/\b9 Nov/g, '16 Nov').replace(secChips('money', 'plan'), secChips('money', 'plan') + banner('bad', t('tfPlanBack', { n: 449, r: t('tfNoMoney') }), t('blPayAgain'), 'paysheet')); } };
 const TF_NT = () => ({
   ...P37_NT(),
   tfOk: { i: 'banknote', c: 'success', t: L('৳449 পেমেন্ট কনফার্ম হয়েছে', '449 TK payment confirmed'), s: L('Starter চালু থাকছে। ইনভয়েস বিলিংয়ে আছে।', 'Starter stays on. The invoice is in Billing.'), tm: 't1142', go: 'billing-paid' },
