@@ -33,6 +33,8 @@ export interface HomeView {
     kind: PlanPaymentKind;
     amount: string;
     state: BillingPaymentState;
+    /** TRUST-FIRST-PAYMENTS: it was on before its check, so its rejection put the shop back. */
+    trusted?: boolean;
   } | null;
   staffWithoutPassword: number | null;
   fastSpendAlertedAt: string | null;

@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { TenantPaymentFilter, TenantPaymentRow, Transaction } from '@lytronix/db';
+import type {
+  TenantPaymentFilter,
+  TenantPaymentRow,
+  Transaction,
+  TrustedPayment,
+} from '@lytronix/db';
 import {
   BillingPaymentState,
   billingPaymentStateOf,
@@ -243,6 +248,7 @@ export class PlanPaymentsService {
           kind: row.kind,
           amount: row.amount,
           state: billingPaymentStateOf(row.status, row.transactionId),
+          trusted: row.trustedAt !== null,
         }
       : null;
   }
@@ -371,11 +377,15 @@ export class PlanPaymentsService {
     }
     await this.store.markReceiptUsed(tx, payment.transactionId, id);
     const arrived = amountArrived ?? payment.amountArrived;
+    // TRUST-FIRST-PAYMENTS: a trusted payment's check settles it, in the same update its guard trigger reads.
+    const trustSettledAt = payment.trustedAt === null ? null : now;
     await this.store.setStatus(tx, id, {
       status: PlanPaymentStatus.Verified,
       verifiedBy: operatorId,
       verifiedAt: now,
       amountArrived: arrived,
+      trustSettledAt,
+      smsMissingAt: null,
     });
     return {
       ...payment,
@@ -383,6 +393,8 @@ export class PlanPaymentsService {
       verifiedBy: operatorId,
       verifiedAt: now,
       amountArrived: arrived,
+      trustSettledAt,
+      smsMissingAt: null,
     };
   }
 
@@ -414,6 +426,8 @@ export class PlanPaymentsService {
       status: PlanPaymentStatus.Pending,
       reviewReason: null,
       amountArrived: null,
+      // TRUST-FIRST-PAYMENTS TF-D10: a corrected TrxID gets its own 15 minutes before the listener's check flags it.
+      smsMissingAt: null,
     });
     try {
       await this.store.changeTyped(tx, id, values);
@@ -520,6 +534,8 @@ export class PlanPaymentsService {
       amount,
       verifiedBy: operatorId,
       verifiedAt: now,
+      // TRUST-FIRST-PAYMENTS: a trusted payment's check settles it (its guard trigger reads this); its caller undid it first.
+      trustSettledAt: payment.trustedAt === null ? null : now,
     });
     return {
       ...payment,
@@ -548,11 +564,13 @@ export class PlanPaymentsService {
       throw new ApiError('conflict', 'PlanPaymentNotPending', {});
     }
     await this.store.releaseReceipt(tx, id);
+    const trustSettledAt = payment.trustedAt === null ? null : now;
     await this.store.setStatus(tx, id, {
       status: PlanPaymentStatus.Rejected,
       verifiedBy: operatorId,
       verifiedAt: now,
       note,
+      trustSettledAt,
     });
     return {
       ...payment,
@@ -560,6 +578,7 @@ export class PlanPaymentsService {
       verifiedBy: operatorId,
       verifiedAt: now,
       note,
+      trustSettledAt,
     };
   }
 
@@ -577,6 +596,35 @@ export class PlanPaymentsService {
       verifiedAt: now,
       note,
     });
+  }
+
+  /** TRUST-FIRST-PAYMENTS TF-D1: turned on at its TrxID, with what it changed, for its check to confirm or undo. */
+  setTrustedWithin(tx: Transaction, id: string, at: Date, trust: TrustedPayment): Promise<void> {
+    return this.store.setTrusted(tx, id, at, trust);
+  }
+
+  /** TF-D3: the shop has another trusted payment still waiting for its check. */
+  hasOpenTrustedWithin(tx: Transaction, tenantId: string, exceptId: string): Promise<boolean> {
+    return this.store.hasOpenTrusted(tx, tenantId, exceptId);
+  }
+
+  /** TF-D6: the shop's newest payment rejected at or after `since`. */
+  lastRejectedSinceWithin(
+    tx: Transaction,
+    tenantId: string,
+    since: Date,
+  ): Promise<PlanPaymentRecord | null> {
+    return this.store.lastRejectedSince(tx, tenantId, since);
+  }
+
+  /** TF-D10: trusted payments still unchecked whose TrxID came at or before `before`, not yet flagged. */
+  smsCheckDue(before: Date): Promise<PlanPaymentRecord[]> {
+    return this.store.run((tx) => this.store.smsCheckDue(tx, before));
+  }
+
+  /** TF-D10: flags it "SMS পাওয়া যায়নি" once; false when it already was. */
+  flagSmsMissing(id: string, at: Date): Promise<boolean> {
+    return this.store.run((tx) => this.store.flagSmsMissing(tx, id, at));
   }
 
   /** BIL-08: paying from balance is atomic and instant -- no transaction ID, no operator in the loop. */

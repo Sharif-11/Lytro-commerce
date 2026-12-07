@@ -369,3 +369,50 @@ export function planActiveWords(input: {
     },
   };
 }
+
+/** TRUST-FIRST-PAYMENTS TF-D8: a payment turned on at its TrxID was found: what it bought stays on. */
+export function trustedPaymentVerifiedWords(amount: string, what: Bilingual<string>): MailWords {
+  return {
+    bn: {
+      subject: `৳${amount} পেমেন্ট কনফার্ম হয়েছে`,
+      body: `${what.bn} চালু থাকছে। ইনভয়েস বিলিংয়ে আছে।`,
+    },
+    en: {
+      subject: `${amount} TK payment confirmed`,
+      body: `${what.en} stays on. The invoice is in Billing.`,
+    },
+  };
+}
+
+/**
+ * TRUST-FIRST-PAYMENTS TF-01 to TF-08: a payment turned on at its TrxID was rejected: a plan went back to how it was
+ * (`back`, as "the trial, until 16 Nov"), or an add-on (`addon`) went off.
+ */
+export function trustedPaymentRejectedWords(
+  amount: string,
+  outcome: { back: Bilingual<string> | null } | { addon: Bilingual<string> },
+): MailWords {
+  if ('addon' in outcome) {
+    return {
+      bn: {
+        subject: `৳${amount} পেমেন্ট পাওয়া যায়নি`,
+        body: `"${outcome.addon.bn}" অ্যাড-অন বন্ধ হয়েছে। কারণ দেখে আবার পেমেন্ট করুন।`,
+      },
+      en: {
+        subject: `${amount} TK payment not found`,
+        body: `The "${outcome.addon.en}" add-on is off. See why and pay again.`,
+      },
+    };
+  }
+  const back = outcome.back;
+  return {
+    bn: {
+      subject: `৳${amount} পেমেন্ট পাওয়া যায়নি`,
+      body: `প্ল্যান আগের মতো হয়ে গেছে${back ? `: ${back.bn}` : ''}। কারণ দেখে আবার পেমেন্ট করুন।`,
+    },
+    en: {
+      subject: `${amount} TK payment not found`,
+      body: `The plan went back to how it was${back ? `: ${back.en}` : ''}. See why and pay again.`,
+    },
+  };
+}

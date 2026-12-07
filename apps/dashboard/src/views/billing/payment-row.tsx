@@ -44,10 +44,25 @@ const STATES: Record<BillingPaymentState, { tone: StatusTone; lead: string; word
   },
 };
 
-/** A payment's state chip. */
-export function PaymentState({ state }: { state: BillingPaymentState }): React.JSX.Element {
+/** TRUST-FIRST-PAYMENTS (sketch D2): turned on at its TrxID and still being checked. */
+export function isTrustedChecking(payment: BillingPayment): boolean {
+  return payment.state === BillingPaymentState.Checking && Boolean(payment.trustedAt);
+}
+
+/** A payment's state chip; a trusted one being checked reads "চালু · চেক হচ্ছে" (sketch D2). */
+export function PaymentState({
+  state,
+  trusted = false,
+}: {
+  state: BillingPaymentState;
+  trusted?: boolean;
+}): React.JSX.Element {
   const { t } = useTranslation('money');
-  return <StatusTag tone={STATES[state].tone}>{t(STATES[state].word)}</StatusTag>;
+  return (
+    <StatusTag tone={STATES[state].tone}>
+      {trusted ? t('blTrusted') : t(STATES[state].word)}
+    </StatusTag>
+  );
 }
 
 /**
@@ -64,6 +79,7 @@ export function PaymentRow({
   const { t, i18n } = useTranslation('money');
   const { slug } = useShell();
   const state = STATES[payment.state];
+  const trusted = isTrustedChecking(payment);
   const line = [
     formatDayMonthYear(payment.quotedAt),
     methodWords(payment, t),
@@ -85,7 +101,7 @@ export function PaymentRow({
       ].join(' ')}
     >
       <span
-        className={`flex size-10 flex-none items-center justify-center rounded-button ${state.lead}`}
+        className={`flex size-10 flex-none items-center justify-center rounded-button ${trusted ? 'bg-success-soft text-success' : state.lead}`}
       >
         <Icon name={payment.kind === PlanPaymentKind.TopUp ? 'plus' : 'banknote'} />
       </span>
@@ -103,7 +119,7 @@ export function PaymentRow({
       </span>
       <span className="flex flex-none flex-col items-end gap-1 text-right sm:flex-row sm:items-center sm:gap-4 lg:flex-col lg:items-end lg:gap-1">
         <span className="num text-[16px] font-semibold">{formatTaka(payment.amount)}</span>
-        <PaymentState state={payment.state} />
+        <PaymentState state={payment.state} trusted={trusted} />
       </span>
     </Link>
   );

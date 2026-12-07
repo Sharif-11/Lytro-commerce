@@ -199,6 +199,7 @@ body.embedded{background:var(--sky-50)}
       <optgroup label="Paying on the page"><option value="bkash">bKash · Send Money</option><option value="bkash-agent">bKash · agent (Cash Out)</option><option value="bkash-merchant">bKash · merchant (Payment)</option><option value="nagad">Nagad · Send Money</option><option value="rocket">Rocket · Send Money</option><option value="upay">Upay · Send Money</option><option value="bank">Bank transfer</option><option value="dup">bKash · duplicate TrxID error</option><option value="bad">bKash · a TrxID of the wrong shape</option><option value="copied">bKash · number copied (toast)</option></optgroup>
       <optgroup label="After verify"><option value="checking">Checking, listener online (12 s)</option><option value="checking-late">Checking, past 30 s</option><option value="manual">The shop checks (no phone, or by hand)</option><option value="change">Changing a typed TrxID</option><option value="verified">Verified, returning</option><option value="verified-done">Verified, a link with no shop to return to</option><option value="review">Needs review, the amount</option><option value="review-sender">Needs review, the sender</option><option value="review-other">Needs review, any other reason</option><option value="rejected">Rejected, no money found</option><option value="rejected-note">Rejected, with the shop's note</option><option value="expired">Expired</option><option value="paid">Already paid</option><option value="cancelled">Cancelled</option></optgroup>
       <optgroup label="Other"><option value="report">Report this page (sheet)</option><option value="report-other">Report, something else (sheet)</option><option value="reported">Report sent (toast)</option><option value="suspended">Page suspended</option><option value="missing">No such page</option></optgroup>
+      <optgroup label="Trust first · paying Lytro, open with ?payee=lytro (sketch 2026-12-07)"><option value="tf-plan">A plan: on, being checked</option><option value="tf-addon">An add-on: on, being checked</option><option value="tf-topup">A top-up: added only after the check</option><option value="tf-wait-open">Not trusted: another payment still being checked</option><option value="tf-wait-rejected">Not trusted: an earlier payment was rejected</option><option value="tf-rejected">A trusted plan rejected: back as it was</option></optgroup>
     </select>
   </label>
   <label>Device <span class="seg" id="segDevice"><button data-v="small">Small 320</button><button data-v="phone" class="on">Phone 390</button><button data-v="desktop">Desktop 1280</button></span></label>
@@ -291,6 +292,21 @@ if (CTX.platform) Object.assign(S, {
   backShop: ['ড্যাশবোর্ডে ফিরুন', 'BACK TO DASHBOARD'],
 });
 const SHOP = { name: ['মেঘ ফ্যাশন', 'Megh Fashion'], no: CTX.no, amount: CTX.amount };
+/* Trust first (sketch 2026-12-07, docs/TRUST-FIRST-PAYMENTS.md): a payment to Lytro on the listener or manual way turns the
+   plan or add-on on when the TrxID is typed; the check only confirms it, and a rejection puts the shop back. Top-ups wait. */
+Object.assign(S, {
+  tfPlanT: ['প্ল্যান চালু হয়েছে', 'Your plan is on'],
+  tfPlanP: ['পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।', 'The payment is being checked. Once it matches there is nothing more to do. If no money is found, the plan goes back to how it was.'],
+  tfAddonT: ['অ্যাড-অন চালু হয়েছে', 'Your add-on is on'],
+  tfAddonP: ['পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে অ্যাড-অন বন্ধ হয়ে যাবে।', 'The payment is being checked. Once it matches there is nothing more to do. If no money is found, the add-on turns off.'],
+  tfFor: ['যেটার জন্য', 'For'],
+  tfPlanFor: ['Starter · 1 মাস · 9 জানুয়ারি পর্যন্ত', 'Starter · 1 month · until 9 Jan'],
+  tfAddonFor: ['আরও 100 প্রোডাক্ট · 9 জানুয়ারি পর্যন্ত', '100 more products · until 9 Jan'],
+  tfTopUpP: ['যাচাই হলে ব্যালেন্সে যোগ হবে। এই পেজ বন্ধ করলেও হবে।', 'It is added to your balance once checked. You can close this page.'],
+  tfWaitOpen: ['আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে, তাই এটা চেক হওয়ার পরে চালু হবে।', 'Another payment of yours is still being checked, so this one turns on after its check.'],
+  tfWaitRejected: ['আগের একটা পেমেন্ট রিজেক্ট হয়েছিল, তাই এবার চেক হওয়ার পরে চালু হবে।', 'An earlier payment was rejected, so this one turns on after its check.'],
+  tfRejectedP: ['এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে। বিলিং থেকে আবার পে করতে পারবেন।', 'No money arrived for this TrxID, so the plan went back to how it was. You can pay again from Billing.'],
+});
 const ST = { device: 'phone', lang: CTX.lang, screen: CTX.screen, wallet: null };
 const LEFT = '29:40';
 const go = (s) => { ST.screen = s; const sel = document.getElementById('selScreen'); if (sel) sel.value = s; render(); };
@@ -419,6 +435,18 @@ const SC = {
   suspended: () => [scard(bigIcon('lock', 'var(--g100)', 'var(--g600)'), t('suspendedT'), '', '', true), null],
   missing: () => [scard(bigIcon('search', 'var(--g100)', 'var(--g600)'), t('missingT'), t('missingP'), '', true), null],
 };
+/* Trust first (sketch): the same cards the built page draws, with the amount each payment really is. */
+const tfRows = (amount, forKey, method) => det([[t('tfFor'), t(forKey)], [t('amount'), `${Number(amount).toLocaleString('en-US')} ৳`], [t('method'), method || 'bKash · Send Money'], [t('trx'), '9F2KQ7X1']]);
+const tfWhy = (key) => `<div class="note" style="margin-top:4px;text-align:left">${t(key)}</div>`;
+Object.assign(SC, {
+  'tf-plan': () => [scard(bigIcon('check', '#dcfce7', '#15803d'), t('tfPlanT'), t('tfPlanP'), tfRows(449, 'tfPlanFor', 'Nagad · Send Money') + fixId()), t('backShop'), 'var(--blue)'],
+  'tf-addon': () => [scard(bigIcon('check', '#dcfce7', '#15803d'), t('tfAddonT'), t('tfAddonP'), tfRows(99, 'tfAddonFor', 'Nagad · Send Money') + fixId()), t('backShop'), 'var(--blue)'],
+  'tf-topup': () => [scard(bigIcon('user', 'var(--sky-100)', 'var(--sky-900)'), t('manualT'), t('tfTopUpP'), det(trxRows()) + fixId()), t('backShop'), 'var(--blue)'],
+  'tf-wait-open': () => [scard(bigIcon('user', 'var(--sky-100)', 'var(--sky-900)'), t('manualT'), t('manualP'), tfWhy('tfWaitOpen') + tfRows(99, 'tfAddonFor', 'Nagad · Send Money') + fixId()), t('backShop'), 'var(--blue)'],
+  'tf-wait-rejected': () => [scard(bigIcon('user', 'var(--sky-100)', 'var(--sky-900)'), t('manualT'), t('manualP'), tfWhy('tfWaitRejected') + tfRows(449, 'tfPlanFor', 'Nagad · Send Money') + fixId()), t('backShop'), 'var(--blue)'],
+  'tf-rejected': () => [scard(bigIcon('x', '#fee2e2', '#b91c1c'), t('rejectedT'), t('tfRejectedP'), tfRows(449, 'tfPlanFor', 'Nagad · Send Money') + help()), t('backShop'), 'var(--blue)'],
+});
+Object.assign(ACT, { 'tf-plan': "payReturn('checking')", 'tf-addon': "payReturn('checking')", 'tf-topup': "payReturn('checking')", 'tf-wait-open': "payReturn('checking')", 'tf-wait-rejected': "payReturn('checking')", 'tf-rejected': "payReturn('failed')" });
 const sheetOf = (title, closeTo, body, foot) => `<div class="scrim" onclick="go('${closeTo}')"><div class="sheet" onclick="event.stopPropagation()"><div class="sh"><h2>${title}</h2><button aria-label="close" onclick="go('${closeTo}')">${ic('x', 22)}</button></div><div class="sb">${body}</div>${foot ? `<div class="sf">${foot}</div>` : ''}</div></div>`;
 const reportSheet = (picked) => sheetOf(t('reportTitle'), 'bkash', `${['r1', 'r2', 'r3', 'r4'].map((k) => `<div class="opt"><span class="radio ${k === picked ? 'on' : ''}"></span>${t(k)}</div>`).join('')}${picked === 'r4' ? `<div class="inp">${t('rNote')}</div>` : ''}`, `<button class="btn" onclick="go('reported')">${t('sendReport')}</button>`);
 const detailsSheet = () => sheetOf(t('detailsT'), 'pick', det([[t('orderNo'), CTX.ref], ...(CTX.platform ? [] : [[L('কটন পাঞ্জাবি · M', 'Cotton panjabi · M'), '× 1'], [L('শিফন হিজাব · কালো', 'Chiffon hijab · Black'), '× 2']]), [t('toPay'), `${Number(SHOP.amount).toLocaleString('en-US')} ৳`]]));

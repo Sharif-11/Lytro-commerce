@@ -32,7 +32,9 @@ export type SettingUnit =
   | 'vatText'
   // PAYG-FAIR-USE-PLAN (PYG-30): fair use's switch, off or on, and the API's free successful requests a cycle.
   | 'fairUse'
-  | 'requests';
+  | 'requests'
+  // TRUST-FIRST-PAYMENTS (sketch O7): a switch, on or off.
+  | 'onOff';
 
 export interface SettingShape {
   key: string;
@@ -84,6 +86,7 @@ export const SETTING_SHAPES: readonly SettingShape[] = [
   { key: PlatformSettingKey.PaymentSessionsPerShopPerMinute, group: 4, unit: 'perMinute' },
   { key: PlatformSettingKey.NewShopPaymentCapAmount, group: 5, unit: 'taka' },
   { key: PlatformSettingKey.NewShopPaymentCapDays, group: 5, unit: 'days' },
+  { key: PlatformSettingKey.TrustFirstPayments, group: 5, unit: 'onOff' },
   { key: PlatformSettingKey.ListenerOfflineMinutes, group: 6, unit: 'minutes' },
   { key: PlatformSettingKey.ListenerMinAppVersion, group: 6, unit: 'text' },
   { key: PlatformSettingKey.ListenerSenders, group: 6, unit: 'list' },

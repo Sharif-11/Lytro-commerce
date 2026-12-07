@@ -55,6 +55,8 @@ export interface PlanPayment {
   submittedAt?: string | null;
   note?: string | null;
   cancelReason?: PaymentCancelReason | null;
+  /** TRUST-FIRST-PAYMENTS: turned on at its TrxID, before its check. */
+  trustedAt?: string | null;
   createdAt: string;
 }
 

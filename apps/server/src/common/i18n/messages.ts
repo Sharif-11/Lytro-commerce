@@ -409,6 +409,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     bn: 'শপের সেলস পাওয়া গেছে।',
   },
   PlanExtended: { en: 'Plan extended.', bn: 'প্ল্যানের মেয়াদ বাড়ানো হয়েছে।' },
+  ShopTrustRetrieved: { en: 'Trust first for this shop.', bn: 'এই শপের আগে চালু, পরে যাচাই।' },
+  TrustFirstRestored: {
+    en: 'Turned back on for this shop.',
+    bn: 'এই শপের জন্য আবার চালু হয়েছে।',
+  },
   NoPeriodToExtend: {
     en: 'This shop has no period to extend. Assign it a plan instead.',
     bn: 'এই শপের বাড়ানোর মতো কোনো মেয়াদ নেই। এর বদলে একটা প্ল্যান অ্যাসাইন করুন।',

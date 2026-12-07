@@ -33,6 +33,7 @@ import { BalanceService } from '../../balance/services/balance.service';
 import { toPaisa } from '../../balance/services/money';
 import { TopUpService } from '../../balance/services/top-up.service';
 import { AddonRenewalService } from '../../billing/services/addon-renewal.service';
+import { PlanStandings } from '../../billing/services/plan-standings';
 import {
   manualEntryRecordedWords,
   manualEntryReversedWords,
@@ -114,6 +115,7 @@ export class ManualEntries {
     @Inject(AccountNotices) private readonly notices: AccountNotices,
     @Inject(PaymentEvidence) private readonly evidence: PaymentEvidence,
     @Inject(MANUAL_ENTRIES_CLOCK) private readonly clock: () => Date,
+    @Inject(PlanStandings) private readonly standings: PlanStandings,
   ) {}
 
   /** What the entry would be, so the operator sees the amount and the add-ons before saving. */
@@ -374,16 +376,7 @@ export class ManualEntries {
     payment: PlanPaymentRecord,
   ): Promise<void> {
     if (!entry.before) throw new Error('a plan entry has no record of the shop before it');
-    await this.renewals.undoFor(tx, payment.id);
-    await this.tenants.restorePlanStanding(tx, entry.tenantId, entry.before.standing);
-    const scheduled = entry.before.scheduled;
-    if (scheduled) {
-      await this.downgrade.restoreWithin(tx, entry.tenantId, {
-        kind: scheduled.kind,
-        targetPlanId: scheduled.targetPlanId,
-        effectiveAt: new Date(scheduled.effectiveAt),
-      });
-    }
+    await this.standings.putBack(tx, entry.tenantId, payment.id, entry.before);
     const invoice = await this.invoices.findForPaymentWithin(tx, payment.id);
     if (!invoice) throw new Error('a plan entry has no invoice to take back');
     await this.invoices.takeBackWithin(tx, invoice);
@@ -541,25 +534,12 @@ export class ManualEntries {
   }
 
   /** D8-48: the shop as it stands, held until the entry commits; a top-up changes no plan, so it keeps none. */
-  private async beforeOf(
+  private beforeOf(
     tx: Transaction,
     tenantId: string,
     kind: PlanPaymentKind,
   ): Promise<ManualEntryBefore | null> {
-    const standing = await this.tenants.planStanding(tx, tenantId);
-    if (!standing) throw new ApiError('not_found', 'ShopNotFound', {});
-    if (kind === PlanPaymentKind.TopUp) return null;
-    const scheduled = await this.downgrade.scheduledWithin(tx, tenantId);
-    return {
-      standing,
-      scheduled: scheduled
-        ? {
-            kind: scheduled.kind,
-            targetPlanId: scheduled.targetPlanId,
-            effectiveAt: scheduled.effectiveAt.toISOString(),
-          }
-        : null,
-    };
+    return this.standings.before(tx, tenantId, kind);
   }
 
   private async afterOf(

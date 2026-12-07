@@ -49,6 +49,6 @@ import { CHAT_CLOCK, CHAT_STORE } from './tokens';
     LiveChat,
     OperatorChatPush,
   ],
-  exports: [LiveChat, ChatFeature],
+  exports: [LiveChat, ChatFeature, ChatPush],
 })
 export class LiveChatModule {}

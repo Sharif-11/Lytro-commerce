@@ -1088,6 +1088,21 @@ export class TenantRepository {
     return rows[0] ?? null;
   }
 
+  /** TRUST-FIRST-PAYMENTS TF-D7: when Lytro last turned trust first back on for the shop; null when it never did. */
+  async trustRestoredAt(tx: Executor, id: string): Promise<Date | null> {
+    const rows = await tx
+      .select({ at: tenants.trustRestoredAt })
+      .from(tenants)
+      .where(eq(tenants.id, id))
+      .limit(1);
+    return rows[0]?.at ?? null;
+  }
+
+  /** TF-D7: turns trust first back on for the shop: only rejections after `at` count against it. */
+  async restoreTrust(tx: Executor, id: string, at: Date): Promise<void> {
+    await tx.update(tenants).set({ trustRestoredAt: at }).where(eq(tenants.id, id));
+  }
+
   /** PLN-15: the shop's auto-buy switch for request packs. */
   async setPackAutoBuy(
     tx: Executor,
