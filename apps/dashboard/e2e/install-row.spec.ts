@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY_ONE, mockApi, SLUG, type ShopState } from './support/mock-api';
+import { DAY_ONE, mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import {
   BILLING_STAFF,
   inFacebookOnAndroid,
@@ -16,10 +16,11 @@ import {
 // offers the app -- so every row case is Home's. And AUTH-12 amended: someone still signed in who opens the entry screen
 // goes to their shop.
 
-async function open(page: Page, path: string, state: ShopState = {}): Promise<void> {
-  await mockApi(page, { language: 'en', ...state });
+async function open(page: Page, path: string, state: ShopState = {}): Promise<ApiLog> {
+  const log = await mockApi(page, { language: 'en', ...state });
   await page.goto(`/${SLUG}${path}`);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeAttached();
+  return log;
 }
 
 const main = (page: Page) => page.getByRole('main');
@@ -68,6 +69,30 @@ test.describe('on a phone', () => {
         `S.browser_fallback_url=${encodeURIComponent(`http://${host}/${SLUG}`)};end`,
     );
     await expect(main(page).getByRole('button', { name: 'Install', exact: true })).toHaveCount(0);
+  });
+
+  test('Open in Chrome asks for a one-time link to Home first, so Chrome opens signed in (§7.7)', async ({
+    page,
+  }) => {
+    await inFacebookOnAndroid(page);
+    const log = await open(page, '', DAY_ONE);
+    // Asked for at the tap, never ahead of it.
+    expect(log.calls.some((call) => call.path === '/hand-off')).toBe(false);
+    await main(page).getByRole('link', { name: 'Open in Chrome' }).click();
+    await expect.poll(() => log.sent('POST', '/hand-off')).toEqual({ to: 'home' });
+  });
+
+  test("a link that can't be had still opens Chrome at the plain address, saying nothing (§7.7)", async ({
+    page,
+  }) => {
+    await inFacebookOnAndroid(page);
+    const log = await open(page, '', { ...DAY_ONE, handOff: 'unavailable' });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await main(page).getByRole('link', { name: 'Open in Chrome' }).click();
+    await expect.poll(() => log.sent('POST', '/hand-off')).toEqual({ to: 'home' });
+    expect(errors).toEqual([]);
+    await expect(main(page).getByText(/couldn|try again|আবার চেষ্টা/i)).toHaveCount(0);
   });
 
   test("an iPhone gets Apple's two taps, no button; closed, the row stays away on this device", async ({

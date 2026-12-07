@@ -1034,6 +1034,7 @@ export const MESSAGE_KEYS = [
   'ChatQuickRepliesFull',
   'TutorialsLoaded',
   'TutorialWatched',
+  'TourStepNoted',
   'TutorialsDismissed',
   'TutorialsListed',
   'TutorialPlaylistSaved',

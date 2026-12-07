@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { usePushKey } from '@/api/notifications';
+import { markTourStep, useTourMark } from '@/api/tour-steps';
 import { usePushDevice } from '@/lib/push';
 import { useShell } from '@/shell/shell-context';
 import { markIphoneAppAsked } from './iphone-app-notify';
@@ -25,6 +26,9 @@ export function WelcomeNotify(): React.JSX.Element | null {
     if (nothingToAsk) home();
   }, [home, nothingToAsk]);
 
+  // §7.11: the question shown here, in the iPhone's home-screen app.
+  useTourMark('notify', 'asked', push.state === 'off');
+
   if (push.state !== 'off') return null;
   return (
     <NotifyScreen
@@ -33,13 +37,21 @@ export function WelcomeNotify(): React.JSX.Element | null {
       support={false}
       onTurnOn={async () => {
         try {
-          await push.turnOn();
+          const answer = await push.turnOn();
+          markTourStep(
+            'notify',
+            answer === 'on' ? 'allowed' : answer === 'unsupported' ? 'unsupported' : 'blocked',
+          );
         } catch {
+          markTourStep('notify', 'unsupported');
           // Asked, but no subscription could be made: Settings' switch can try again later.
         }
         home();
       }}
-      onLater={home}
+      onLater={() => {
+        markTourStep('notify', 'later');
+        home();
+      }}
       onDone={home}
     />
   );

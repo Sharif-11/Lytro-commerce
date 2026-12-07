@@ -70,6 +70,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'GET /tutorials': "shows the session person's own watched marks and hidden screens only",
   'POST /tutorials/:key/watched': "marks only the session person's own watch, in the session shop",
   'POST /tutorials/dismissals': "hides the screen's videos for the session person only",
+  // ONBOARDING-FLOW-DESIGN §7.11, checked in test/tour-steps.e2e.spec.ts: a mark lands only in the session shop, for its owner.
+  'POST /tour/steps':
+    "records only the session shop's own owner's tour step; another shop's slug answers 404",
   // The staff routes: a shop lists, adds and changes only its own staff. Checked in test/staff.e2e.spec.ts.
   'GET /staff': 'lists only the session shop staff and seats',
   'POST /staff': 'creates staff in the session shop only; seats are counted in that shop',
