@@ -163,7 +163,7 @@ Read on `origin/main` ea8deac8 (2026-12-03).
 8. **Trust taken away and given back (TF-D6, TF-D7):** a shop is untrusted while it has a payment rejected after launch
    day and after its last "turn back on". No new state: the launch day is a setting, the turn-back-on a timestamp.
 
-**Data (migration 0167 or later, expand-only):**
+**Data (migration 0168 or later, expand-only):**
 - `control.plan_payments.trusted_at` (timestamptz, null): when it was turned on before its check.
 - `control.plan_payments.trusted_before` (jsonb, null): the saved standing, the same shape as a manual entry's `before`.
 - A platform setting `trust_first_payments` (boolean, true), and `trust_first_since` (the launch day, set when it ships).
@@ -195,7 +195,7 @@ None. The owner decided the last five on 2026-12-07 (TF-D6 to TF-D10).
   only the days this payment gave are taken off the period end, while the shop is still on the plan it bought.
 - **The 15-minute check:** on the lifecycle tick (every 5 minutes), so a payment is flagged 15 to 20 minutes after its
   TrxID; one operator push through the console's own push (live chat's), never again for the same payment.
-- **The rollback guard:** migration 0167's trigger refuses any update that makes a trusted, unsettled payment `verified`
+- **The rollback guard:** migration 0168's trigger refuses any update that makes a trusted, unsettled payment `verified`
   or `rejected` without also setting `trust_settled_at`, which only this release writes. The previous release's approve,
   reject, credit-instead and listener match all fail on such a payment instead of turning it on twice or leaving it on.
 
