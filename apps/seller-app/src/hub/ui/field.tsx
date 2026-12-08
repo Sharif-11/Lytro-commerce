@@ -30,9 +30,17 @@ export function Field(props: {
   help?: string;
   max?: number;
   labelBg?: string;
+  /** Before what is typed, as the sketch writes amounts (৳). */
+  prefix?: string;
+  /** Shown, never typed in (C-62's amount, which the server sets). */
+  readOnly?: boolean;
+  /** Drawn focused, as the sketch draws the field being filled. */
+  focused?: boolean;
+  boxStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
-  const [focused, setFocused] = useState(false);
+  const [typing, setFocused] = useState(false);
+  const focused = typing || props.focused === true;
   const check = props.mark === 'check';
   const edge = focused ? styles.focus : check ? styles.check : null;
   const label = (
@@ -72,10 +80,17 @@ export function Field(props: {
             styles.box,
             edge,
             props.multiline ? { minHeight: 76, alignItems: 'flex-start' } : null,
+            props.boxStyle,
           ]}
         >
           {label}
+          {props.prefix ? (
+            <T size={16} style={{ marginRight: 1 }}>
+              {props.prefix}
+            </T>
+          ) : null}
           <TextInput
+            editable={props.readOnly !== true}
             value={props.value}
             onChangeText={props.onChange}
             onFocus={() => {

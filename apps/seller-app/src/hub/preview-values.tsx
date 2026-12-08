@@ -186,7 +186,6 @@ export function OrderPreview(): React.JSX.Element {
         onCheck={nothing}
         onCopy={nothing}
         onSync={nothing}
-        onAddStock={nothing}
       />
       <View
         style={{

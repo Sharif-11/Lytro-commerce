@@ -237,8 +237,8 @@ const WORDS = {
   cancelOrderD: { bn: 'রাখা স্টক ফিরে যাবে', en: 'Its stock goes back' },
   onWeb: { bn: 'পুরো অর্ডারের পেজ', en: "The order's full page" },
   onWebD: {
-    bn: 'পেমেন্ট, ডেলিভারড, রিটার্ন, ডিলিট আর অন্য কাজ',
-    en: 'Payments, delivered, returns, delete and more',
+    bn: 'টাইমলাইন, SMS আর লেবেল প্রিন্ট',
+    en: 'Timeline, SMS and label printing',
   },
   waGreeting: {
     bn: 'আসসালামু আলাইকুম, {{shop}} থেকে বলছি। আপনার অর্ডার #{{n}}: {{items}}। মোট {{total}}।',
@@ -332,8 +332,8 @@ const WORDS = {
   },
   bookedToast: { bn: '{{c}}-এ বুক হয়েছে · {{k}}', en: 'Booked with {{c}} · {{k}}' },
   noCourier: {
-    bn: 'কোনো কুরিয়ার কানেক্ট করা নেই। পুরো অর্ডারের পেজ থেকে হাতে শিপ করুন।',
-    en: 'No courier connected. Ship by hand from the full order page.',
+    bn: 'কোনো কুরিয়ার কানেক্ট করা নেই। হাতে শিপ করুন।',
+    en: 'No courier connected. Ship by hand.',
   },
 
   // New order (C-25…C-27, SH-03…SH-14, G-26)
@@ -605,6 +605,336 @@ const WORDS = {
     en: 'The WhatsApp message starts like this',
   },
   helpHello: { bn: 'হ্যালো Lytro, আমার শপ {{l}}।', en: 'Hello Lytro, my shop is {{l}}.' },
+
+  // B2: payments on an order (C-61…C-65), the web's own lines (apps/dashboard orders locale)
+  m_cash_on_delivery: { bn: 'ক্যাশ অন ডেলিভারি', en: 'Cash on delivery' },
+  m_cash: { bn: 'ক্যাশ', en: 'Cash' },
+  m_bkash: { bn: 'bKash', en: 'bKash' },
+  m_nagad: { bn: 'Nagad', en: 'Nagad' },
+  m_rocket: { bn: 'Rocket', en: 'Rocket' },
+  m_upay: { bn: 'Upay', en: 'Upay' },
+  m_bank: { bn: 'ব্যাংক', en: 'Bank' },
+  recordTitle: { bn: 'পেমেন্ট রেকর্ড করুন', en: 'Record a payment' },
+  payMethod: { bn: 'কীভাবে পেলেন', en: 'How it came' },
+  payAmount: { bn: 'টাকা', en: 'Amount' },
+  payHelp: {
+    bn: 'ডিউ {{a}}। এর বেশি নেওয়া যাবে না।',
+    en: '{{a}} is due. More than that is refused.',
+  },
+  paySender: { bn: 'যে নম্বর থেকে পাঠিয়েছেন', en: 'Sent from' },
+  payReference: { bn: 'রেফারেন্স', en: 'Reference' },
+  save: { bn: 'সেভ করুন', en: 'Save' },
+  paidToast: { bn: '{{a}} {{m}} রেকর্ড হয়েছে', en: '{{a}} {{m}} recorded' },
+  paymentsT: { bn: 'পেমেন্ট', en: 'Payment' },
+  voidTitle: { bn: 'এই পেমেন্ট ভয়েড করবেন?', en: 'Void this payment?' },
+  voidHelp: {
+    bn: 'ভুল করে রেকর্ড হয়ে থাকলে ভয়েড করুন। অর্ডারে দাগ কেটে থেকে যাবে, আর হিসাবে গোনা হবে না।',
+    en: 'Void it if it was recorded by mistake. It stays on the order struck through, and stops counting.',
+  },
+  voidReason: { bn: 'কেন ভয়েড করছেন', en: 'Why you void it' },
+  voidIt: { bn: 'ভয়েড', en: 'Void' },
+  voided: { bn: 'ভয়েড: {{r}}', en: 'Voided: {{r}}' },
+  refundTitle: { bn: 'পেমেন্টটি রিফান্ডেড হিসেবে রাখবেন?', en: 'Mark this payment refunded?' },
+  refundText: {
+    bn: 'এটি শুধু রেকর্ড থাকে, Lytro কোনো টাকা পাঠায় না। টাকা আপনাকেই ফেরত দিতে হবে। {{a}} আবার অর্ডারের ডিউতে যোগ হবে।',
+    en: "This only keeps a record: Lytro sends no money, so you give it back yourself. {{a}} goes back on the order's due.",
+  },
+  refundNote: { bn: 'নোট', en: 'Note' },
+  refundPh: { bn: 'যেমন: bKash-এ ফেরত দেওয়া হয়েছে', en: 'For example: sent back by bKash' },
+  refundKeep: { bn: 'রাখুন', en: 'Keep it' },
+  refundGo: { bn: 'রিফান্ডেড মার্ক করুন', en: 'Mark refunded' },
+  refundIt: { bn: 'রিফান্ড', en: 'Refund' },
+  refundedLine: { bn: 'রিফান্ডেড: {{n}} · {{w}}, {{t}}', en: 'Refunded: {{n}} · {{w}}, {{t}}' },
+  noVoid: {
+    bn: 'নিজে থেকে ভেরিফাই হওয়া পেমেন্ট ভয়েড করা যায় না। টাকা ফেরত দিলে "রিফান্ড" দিন।',
+    en: "A payment verified automatically can't be voided. If you give the money back, mark it Refund.",
+  },
+  byListener: { bn: 'লিসেনার SMS মিলিয়েছে · {{t}}', en: 'The listener matched its SMS · {{t}}' },
+  byGateway: { bn: '{{w}} চেকআউটে পেমেন্ট · {{t}}', en: 'Paid at {{w}} checkout · {{t}}' },
+  payBy: { bn: '{{w}} রেকর্ড করেছেন · {{t}}', en: 'Recorded by {{w}} · {{t}}' },
+  trxIdOf: { bn: 'TrxID {{id}}', en: 'TrxID {{id}}' },
+  autoVerifiedTag: { bn: 'নিজে থেকে ভেরিফাইড', en: 'Verified automatically' },
+  linkSend: { bn: 'পেমেন্ট লিংক পাঠান', en: 'Send payment link' },
+  linkAdvance: { bn: 'অ্যাডভান্স', en: 'The advance' },
+  linkAll: { bn: 'পুরো ডিউ', en: "All that's due" },
+  linkOne: {
+    bn: 'এই লিংকে কাস্টমার {{a}} পে করতে পারবে।',
+    en: 'The customer can pay {{a}} with this link.',
+  },
+  linkMake: { bn: 'লিংক তৈরি করুন', en: 'Make the link' },
+  linkReady: { bn: 'লিংক তৈরি হয়েছে', en: 'Link ready' },
+  linkOpen: {
+    bn: 'লিংকটি 24 ঘণ্টা খোলা থাকবে। নতুন লিংক বানালে এটি আর কাজ করবে না।',
+    en: "It's open for 24 hours. Making a new link replaces this one.",
+  },
+  linkMessage: {
+    bn: 'আপনার অর্ডার #{{o}}-এর {{a}} পেমেন্ট করুন: {{u}}',
+    en: 'Please pay {{a}} for your order #{{o}}: {{u}}',
+  },
+  linkNoMethod: {
+    bn: 'কোনো পেমেন্ট মেথড চালু নেই, তাই লিংক বানানো যাবে না।',
+    en: "No payment method is on, so a link can't be made.",
+  },
+  whatsapp: { bn: 'WhatsApp', en: 'WhatsApp' },
+  share: { bn: 'শেয়ার', en: 'Share' },
+
+  // B2: delivered, hand over, returns and delete (C-58…C-60, C-66)
+  deliverTitle: { bn: 'ডেলিভারড মার্ক করবেন?', en: 'Mark it delivered?' },
+  deliverP: {
+    bn: 'কুরিয়ার {{a}} ক্যাশ অন ডেলিভারি নিয়েছেন, এটা পেমেন্ট হিসেবে রেকর্ড হবে',
+    en: 'The courier collected {{a}} cash on delivery; it is recorded as a payment',
+  },
+  deliverPaid: { bn: 'নেওয়ার মতো আর কোনো টাকা বাকি নেই।', en: 'Nothing is left to collect.' },
+  deliveredBtn: { bn: 'ডেলিভারড', en: 'Delivered' },
+  deliveredToast: {
+    bn: 'ডেলিভারড · {{a}} ক্যাশ অন ডেলিভারি রেকর্ড হয়েছে',
+    en: 'Delivered · {{a}} cash on delivery recorded',
+  },
+  deliveredPaidToast: { bn: 'ডেলিভারড · #{{n}}', en: 'Delivered · #{{n}}' },
+  markDelivered: { bn: 'ডেলিভারড মার্ক করুন', en: 'Mark delivered' },
+  handOverTitle: { bn: '{{n}}-কে দিয়ে দিচ্ছেন?', en: 'Handing it to {{n}}?' },
+  handOverTitleNone: { bn: 'দিয়ে দিচ্ছেন?', en: 'Handing it over?' },
+  handOverP: {
+    bn: '{{a}} ক্যাশ নিন। অর্ডার ডেলিভারড আর পেইড হবে।',
+    en: 'Take {{a}} in cash. The order becomes delivered and paid.',
+  },
+  handOverPaid: {
+    bn: 'নেওয়ার মতো টাকা বাকি নেই। অর্ডার ডেলিভারড হবে।',
+    en: 'Nothing is left to collect. The order becomes delivered.',
+  },
+  handOver: { bn: 'হ্যান্ড ওভার', en: 'Hand over' },
+  handedToast: { bn: 'ডেলিভারড · {{a}} ক্যাশ', en: 'Delivered · {{a}} Cash' },
+  handOverSerialHelp: {
+    bn: '{{a}} ক্যাশ নিন। যে IMEI দিচ্ছেন সেগুলো সিলেক্ট করুন।',
+    en: 'Take {{a}} in cash, and pick the IMEI of each unit you hand over.',
+  },
+  cancelWord: { bn: 'ক্যানসেল', en: 'Cancel' },
+  returnItems: { bn: 'আইটেম রিটার্ন', en: 'Return items' },
+  returnTitle: { bn: 'রিটার্ন নিন', en: 'Return items' },
+  returnHelp: {
+    bn: 'বিক্রিযোগ্য আইটেম স্টকে ফিরবে; নষ্টগুলো লস হিসেবে রেকর্ড হবে।',
+    en: 'Sellable items go back into stock; damaged ones are written off.',
+  },
+  takeBack: { bn: 'ফেরত নিন', en: 'Take them back' },
+  takeBackN: { bn: 'ফেরত নিন · {{n}}টি ফেরত', en: 'Take them back · {{n}}' },
+  backToast: { bn: '{{n}}টি আইটেম ফেরত নেওয়া হয়েছে', en: '{{n}} items taken back' },
+  sellable: { bn: 'বিক্রিযোগ্য', en: 'Sellable' },
+  damaged: { bn: 'নষ্ট', en: 'Damaged' },
+  sentN: { bn: '{{n}}টি পাঠানো হয়েছিল', en: '{{n}} sent' },
+  comboBack: { bn: 'কয়টা কম্বো ফেরত এসেছে', en: 'Combos that came back' },
+  comboWhole: {
+    bn: 'কম্বো পুরোটাই ফেরত আসে। ভেতরের কোনো আইটেম নষ্ট হলে টিক দিন।',
+    en: 'A combo comes back whole. Tick any item in it that came back damaged.',
+  },
+  backSerialHelp: {
+    bn: 'যে ইউনিট ফেরত এসেছে তাতে টিক দিন; নষ্ট হলে "নষ্ট" সিলেক্ট করুন।',
+    en: 'Tick each unit that came back, and mark any that came back damaged.',
+  },
+  backSplit: {
+    bn: '{{s}}টি বিক্রিযোগ্য · {{d}}টি নষ্ট',
+    en: '{{s}} sellable · {{d}} damaged',
+  },
+  noteWord: { bn: 'নোট', en: 'Note' },
+  returnNotePh: { bn: 'যেমন: সাইজ মেলেনি', en: "Like: the size didn't fit" },
+  deleteMenu: { bn: 'অর্ডার ডিলিট', en: 'Delete the order' },
+  deleteMenuD: {
+    bn: 'শিপ বা পেমেন্টের আগে, ভুল অর্ডার হলে',
+    en: 'A mistake, before it ships or is paid',
+  },
+  deleteTitle: { bn: 'অর্ডার #{{n}} ডিলিট করবেন?', en: 'Delete order #{{n}}?' },
+  deleteP: {
+    bn: 'শুধু ভুল করে তৈরি অর্ডারের জন্য: অর্ডারটি একেবারে মুছে যাবে, আর রাখা স্টক ছেড়ে দেওয়া হবে। নম্বরটা আর কখনো ব্যবহার হবে না।',
+    en: 'Only for an order made by mistake: it goes for good, and the stock it holds is let go. Its number is never used again.',
+  },
+  deleteIt: { bn: 'অর্ডার ডিলিট করুন', en: 'Delete the order' },
+  deletedToast: { bn: 'অর্ডার #{{n}} ডিলিট হয়েছে', en: 'Order #{{n}} deleted' },
+
+  // B2: ship by hand and the IMEIs (C-51, C-52)
+  shipHand: { bn: 'হাতে শিপ করুন', en: 'Ship by hand' },
+  shipHandD: { bn: 'অন্য কুরিয়ারে বা নিজে পাঠালে', en: 'Sent another way, or by yourself' },
+  courierField: { bn: 'কুরিয়ার', en: 'Courier' },
+  courierPh: { bn: 'যেমন: Steadfast', en: 'Like: Steadfast' },
+  trackCode: { bn: 'ট্র্যাকিং কোড', en: 'Tracking code' },
+  trackLinkField: { bn: 'অথবা ট্র্যাকিং লিংক', en: 'Or a tracking link' },
+  trackHelp: {
+    bn: 'কোড বা লিংক, যেকোনো একটা লাগবে। কাস্টমার ট্র্যাকিং পেজে দেখবেন।',
+    en: 'A code or a link is needed. The customer sees it on their tracking page.',
+  },
+  shipInfo: {
+    bn: 'শিপ করলে স্টক কমবে, আর এটা এই মাসের অর্ডার হিসেবে গোনা হবে।',
+    en: "Shipping takes the stock out, and it counts as one of this month's orders.",
+  },
+  shippedToast: { bn: 'শিপড · {{c}} · {{k}}', en: 'Shipped · {{c}} · {{k}}' },
+  serialsTitle: { bn: 'যে IMEI পাঠাচ্ছেন', en: 'The IMEI you send' },
+  serialsHelp: { bn: 'প্রতিটা ইউনিটের জন্য একটা', en: 'One for each unit' },
+  serialEntry: { bn: 'স্ক্যান, পেস্ট বা টাইপ করুন', en: 'Scan, paste or type' },
+  serialNotInStock: { bn: '{{s}} এই আইটেমের স্টকে নেই', en: '{{s}} is not in stock for this item' },
+  serialsAllPicked: {
+    bn: '{{n}}টি ইউনিটের সবগুলো বাছা হয়ে গেছে',
+    en: 'All {{n}} units are picked',
+  },
+  pickedOf: { bn: '{{of}}টির মধ্যে {{n}}টি বাছা হয়েছে', en: '{{n}} of {{of}} picked' },
+  next2: { bn: 'পরের ধাপ', en: 'Next' },
+
+  // B2: RedX's and Pathao's places (C-41, C-42), a booked order (C-46…C-50)
+  crArea: { bn: '{{c}} এরিয়া', en: '{{c}} area' },
+  crAreaAuto: {
+    bn: 'এই থানায় RedX-এর এরিয়া একটিই, তাই এটাই নেওয়া হলো।',
+    en: "RedX has one area for this thana, so it's chosen.",
+  },
+  crAreaSuggested: { bn: 'সম্ভবত', en: 'Likely' },
+  crAreaSearch: { bn: 'পুরো {{z}}-এ খুঁজুন', en: 'Search all of {{z}}' },
+  crAreaIn: { bn: '{{p}}-এর এরিয়া', en: 'Areas in {{p}}' },
+  crAreaNeed: { bn: 'RedX-এর একটি এরিয়া সিলেক্ট করুন।', en: "Choose one of RedX's areas." },
+  crAddrWrote: { bn: 'কাস্টমারের ঠিকানা', en: 'The customer wrote' },
+  crPlaceHint: {
+    bn: 'ঠিকানা দেখে {{c}}-র শহর, জোন আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।',
+    en: "Read the address and pick {{c}}'s city, zone and area. The customer only writes the address.",
+  },
+  crZillaHint: {
+    bn: 'ঠিকানা দেখে {{c}}-এর জেলা আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।',
+    en: "Read the address and pick {{c}}'s district and area. The customer only writes the address.",
+  },
+  crCity: { bn: 'শহর', en: 'City' },
+  crZone: { bn: 'জোন', en: 'Zone' },
+  crPlaceArea: { bn: 'এরিয়া', en: 'Area' },
+  crPick: { bn: 'সিলেক্ট করুন', en: 'Select' },
+  crCod: { bn: 'কালেক্ট করবে (COD)', en: 'Cash to collect (COD)' },
+  crWeight: { bn: 'ওজন', en: 'Weight' },
+  crWholeTaka: {
+    bn: 'Pathao শুধু পূর্ণ টাকা নেয়, তাই {{a}} চাওয়া হবে। অর্ডারে আগের টাকাই থাকবে।',
+    en: "Pathao takes whole taka only, so it's asked for {{a}}. The order keeps its own amount.",
+  },
+  crLoginNeeded: {
+    bn: 'Pathao-র লগইন শেষ। সেটিংস › কুরিয়ার থেকে আবার লগইন করুন, তারপর বুক করুন।',
+    en: "Pathao's login has ended. Log in again in Settings › Couriers, then book.",
+  },
+  crLogInAgain: { bn: 'আবার লগইন করুন', en: 'Log in again' },
+  crOtherCourier: { bn: 'অন্য কুরিয়ার বাছুন', en: 'Pick another courier' },
+  crRefusedNone: {
+    bn: '{{c}} বুক নেয়নি, কোনো কারণ জানায়নি। অর্ডারে কিছুই বদলায়নি।',
+    en: "{{c}} didn't book it and gave no reason. Nothing changed on the order.",
+  },
+  crTryAgain: { bn: 'আবার চেষ্টা করুন', en: 'Try again' },
+  crCancelBooking: { bn: 'বুকিং ক্যানসেল করুন', en: 'Cancel the booking' },
+  crCancelBookingD: {
+    bn: 'অর্ডার থাকবে, আবার বুক বা হাতে শিপ করা যাবে',
+    en: 'The order stays, to book again or ship by hand',
+  },
+  crEditD: {
+    bn: 'কাস্টমারের নাম, ফোন, ঠিকানা আর নোট',
+    en: "The customer's name, phone, address and note",
+  },
+  crFirstBooking: { bn: 'আগে বুকিং ক্যানসেল করুন', en: 'Cancel the booking first' },
+  cancelShort: { bn: 'অর্ডার ক্যানসেল', en: 'Cancel the order' },
+  crCbRedxT: { bn: '{{c}}-এ বুকিং ক্যানসেল করবেন?', en: 'Cancel the booking with {{c}}?' },
+  crCbRedxD: {
+    bn: '{{c}}-কে ক্যানসেলের অনুরোধ পাঠানো হবে। অর্ডার প্রসেসিংয়ে থাকবে, স্টকও বের করা থাকবে, যাতে আবার বুক করা যায়। ফি ফেরত হবে না, অর্ডারটা এই মাসের গোনাতেও থাকবে।',
+    en: "{{c}} is asked to cancel it. The order stays processing with its stock out, to book again. The fee and this month's count stay.",
+  },
+  crCbSfT: { bn: '{{c}}-এ বুকিং ক্যানসেল করুন', en: 'Cancel the booking with {{c}}' },
+  crCbSfD: {
+    bn: '{{c}} Lytro থেকে ক্যানসেল নেয় না। আগে {{c}}-এর প্যানেলে ক্যানসেল করুন, তারপর এখানে কনফার্ম করুন। ফি ফেরত হবে না, অর্ডারটা এই মাসের গোনাতেও থাকবে।',
+    en: "{{c}} takes no cancel from Lytro. Cancel it in {{c}}'s panel first, then confirm here. The fee and this month's count stay.",
+  },
+  crCbNoAnswer: {
+    bn: '{{c}} ক্যানসেল নিশ্চিত করেনি। {{c}}-এর প্যানেলে দেখুন; সেখানে ক্যানসেল হয়ে থাকলে এখানে নিশ্চিত করুন।',
+    en: "{{c}} didn't confirm the cancel. Check {{c}}'s panel; if it's cancelled there, confirm here.",
+  },
+  crCbRedxConfirm: {
+    bn: '{{c}}-এর প্যানেলে ক্যানসেল হয়েছে',
+    en: "It's cancelled in {{c}}'s panel",
+  },
+  crCbConfirm: { bn: '{{c}}-এর প্যানেলে ক্যানসেল করেছি', en: "I've cancelled it in {{c}}'s panel" },
+  crCbDone: {
+    bn: 'বুকিং ক্যানসেল হয়েছে। অর্ডারটি আবার বুক করা যাবে।',
+    en: 'The booking is cancelled. The order can be booked again.',
+  },
+  crLostB: {
+    bn: '{{c}} থেকে উত্তর আসেনি, তাই পার্সেল তৈরি হয়েছে কিনা জানা নেই। Lytro প্রতি 15 মিনিটে {{c}}-এর কাছে খোঁজ নিচ্ছে। {{c}}-এর প্যানেলে পার্সেলটা দেখলে এখনই এখানে জানিয়ে দিন।',
+    en: "No answer came from {{c}}, so it isn't known whether the parcel was made. Lytro asks {{c}} every 15 minutes. If you see it in {{c}}'s panel, settle it now.",
+  },
+  crLostStaff: {
+    bn: '{{c}} এই অর্ডারটি নম্বর দিয়ে খুঁজতে দেয় না, তাই {{c}}-এর প্যানেলে দেখে আপনাকেই ঠিক করতে হবে।',
+    en: "{{c}} can't be asked by the order number, so check {{c}}'s panel and settle it yourself.",
+  },
+  crLostHead: { bn: 'বুকিং জানা নেই', en: 'Booking unknown' },
+  crStockProblem: {
+    bn: 'পার্সেল বুক হয়েছে, কিন্তু স্টক বের করা যায়নি: একটি সিরিয়াল আর স্টকে নেই। সিরিয়াল ঠিক করে আবার চেষ্টা করুন।',
+    en: "The parcel is booked, but its stock couldn't be taken: a serial is no longer in stock. Fix the serial, then try again.",
+  },
+  crStockProblemAny: {
+    bn: 'পার্সেল বুক হয়েছে, কিন্তু স্টক বের করা যায়নি।',
+    en: "The parcel is booked, but its stock couldn't be taken.",
+  },
+  crSettle: { bn: 'ঠিক করুন', en: 'Settle it' },
+  crSettleT: { bn: '{{c}}-এ পার্সেলটি কি তৈরি হয়েছে?', en: 'Was the parcel made in {{c}}?' },
+  crSettleYes: { bn: 'হ্যাঁ, বুক হয়েছে', en: "Yes, it's booked" },
+  crSettleYesD: {
+    bn: 'প্যানেল থেকে কনসাইনমেন্ট ID দিন। অর্ডার বুকড হবে, স্টক বের হবে।',
+    en: 'Enter its consignment ID from the panel. The order is booked and its stock goes out.',
+  },
+  crSettleNo: { bn: 'না, তৈরি হয়নি', en: "No, it wasn't made" },
+  crSettleNoD: {
+    bn: 'অর্ডার আগের মতো থাকবে, আবার বুক করা যাবে।',
+    en: 'The order stays as it was, to book again.',
+  },
+  crConsignment: { bn: 'কনসাইনমেন্ট ID', en: 'Consignment ID' },
+  crTrackOpt: { bn: 'ট্র্যাকিং কোড (অপশনাল)', en: 'Tracking code (optional)' },
+
+  // B2: stock on a short order (C-22), the web's OB-12 lines
+  stockAddFor: { bn: 'স্টক যোগ · {{p}}', en: 'Add stock · {{p}}' },
+  stockHowMany: { bn: 'কতগুলো এসেছে', en: 'How many arrived' },
+  stockAddIt: { bn: 'যোগ করুন', en: 'Add' },
+  stockOlderFirst: {
+    bn: 'আগে আসা অর্ডারগুলো আগে স্টক পাবে।',
+    en: 'Older orders waiting for it get the stock first.',
+  },
+  stockBreakdown: {
+    bn: 'এই অর্ডারের জন্য {{o}}টা + আগের {{n}}টা অর্ডারে {{a}}টা',
+    en: '{{o}} for this order + {{a}} for {{n}} older orders',
+  },
+  stockFilled: { bn: 'স্টক দেওয়া হলো: {{n}}টা অর্ডারে', en: 'Stock given: {{n}} orders' },
+  stockAdded: { bn: 'স্টক যোগ হয়েছে', en: 'Stock added' },
+
+  // B2: C-13's courier and payment chips (app words, the sketch's)
+  fCourier: { bn: 'কুরিয়ার', en: 'Courier' },
+  fc_steadfast: { bn: 'Steadfast', en: 'Steadfast' },
+  fc_pathao: { bn: 'Pathao', en: 'Pathao' },
+  fc_redx: { bn: 'RedX', en: 'RedX' },
+  fc_hand: { bn: 'হাতে শিপ', en: 'By hand' },
+  fPayment: { bn: 'পেমেন্ট', en: 'Payment' },
+  fp_cod: { bn: 'ক্যাশ অন ডেলিভারি', en: 'Cash on delivery' },
+  fp_advance: { bn: 'অগ্রিম নেওয়া', en: 'Advance taken' },
+  fp_to_verify: { bn: 'ভেরিফাই বাকি', en: 'To verify' },
+
+  // B2: chat photos (C-31), the web's chat lines
+  chatPhoto: { bn: 'ছবি', en: 'Photo' },
+  chatPhotoRemove: { bn: 'ছবিটা বাদ দিন', en: 'Remove the photo' },
+  chatPhotoRefused: {
+    bn: 'শুধু 5 MB পর্যন্ত JPG, PNG বা WebP ছবি পাঠানো যায়।',
+    en: 'Only a JPG, PNG or WebP photo up to 5 MB can be sent.',
+  },
+  chatPhotosMax: {
+    bn: 'একটা মেসেজে সর্বোচ্চ {{n}}টি ছবি।',
+    en: 'At most {{n}} photos in a message.',
+  },
+  chatPhotoGone: { bn: 'ছবি মুছে ফেলা হয়েছে', en: 'Photo deleted' },
+
+  // B2: the error ID (C-99, C-100), the web's help lines
+  errId: { bn: 'এরর আইডি', en: 'Error ID' },
+  errAgain: {
+    bn: 'আবার হলে Lytro সাপোর্টকে এই এরর আইডি পাঠান, তাতে আমরা ঠিক কোথায় সমস্যা হয়েছে খুঁজে পাব।',
+    en: 'If it happens again, send Lytro support this error ID, so we can find exactly what went wrong.',
+  },
+  sendWa: { bn: 'WhatsApp-এ পাঠান', en: 'Send on WhatsApp' },
+  idCopied: { bn: 'এরর আইডি কপি হয়েছে', en: 'Error ID copied' },
+  msgId: {
+    bn: 'হ্যালো Lytro, আমার শপ {{s}}। এরর আইডি: {{id}}',
+    en: 'Hello Lytro, this is {{s}}. Error ID: {{id}}',
+  },
+  orderDidntLoad: { bn: 'অর্ডার লোড হয়নি', en: "The order didn't load" },
+  ordersDidntLoad: { bn: 'অর্ডার লোড হয়নি', en: "Orders didn't load" },
 
   // The app's states (C-98…C-101)
   saveFailed: { bn: 'সেভ হয়নি।', en: "Didn't save." },

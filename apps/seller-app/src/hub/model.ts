@@ -122,6 +122,8 @@ export interface LineAttribute {
 export interface OrderItem {
   id: string;
   short: string;
+  /** OB-12: what older orders wait for on the same stock, which gets it first; null when none (absent before #448). */
+  ahead?: { orders: number; quantity: string } | null;
   productId: string | null;
   variantId: string | null;
   productName: string;
@@ -133,8 +135,19 @@ export interface OrderItem {
   itemTotal: string;
   captured: unknown[];
   modifiers: { groupId: string; optionId: string; optionName: string }[];
-  components: { partPosition: number; variantId: string | null; productName: string }[];
+  components: OrderComponent[];
   returnedQuantity: string;
+  /** Its weight as ordered, for the courier's weight (null when the product has none). */
+  weightKg?: string | null;
+}
+
+/** CMB-04: one item inside a combo line, its units in one combo. */
+export interface OrderComponent {
+  partPosition: number;
+  variantId: string | null;
+  productName: string;
+  attributes?: LineAttribute[];
+  quantity?: string;
 }
 
 export interface OrderCall {
@@ -169,9 +182,96 @@ export interface OrderParcel {
   news: ParcelNews[];
 }
 
+export type PaymentMethod =
+  'cash_on_delivery' | 'cash' | 'bkash' | 'nagad' | 'rocket' | 'upay' | 'bank';
+
+/** VER-02: how a payment was verified; only a manual one can be voided. */
+export type VerificationLevel = 'manual' | 'listener' | 'gateway';
+
+/** ORD-15, PAY-20: money in for an order, voided or marked refunded once. */
 export interface OrderPayment {
   id: string;
-  voided: unknown;
+  method: PaymentMethod;
+  amount: string;
+  senderNumber: string | null;
+  transactionId: string | null;
+  verifiedBy: { name: string } | null;
+  verifiedAt: string;
+  voided: { at: string; reason: string } | null;
+  refunded: { by: { name: string } | null; at: string; note: string } | null;
+  verificationLevel: VerificationLevel;
+}
+
+/** POST /orders/:id/payment-link (PAY-24): the page the customer pays on, open 24 hours. */
+export interface PaymentLink {
+  paymentUrl: string;
+  amount: string;
+  expiresAt: string;
+}
+
+/** INV-14: one serial-numbered part of an order (GET /orders/:id/serials), a line or a combo's component. */
+export interface OrderSerialItem {
+  lineId: string;
+  variantId: string;
+  productName: string;
+  quantity: string;
+  serialFormat: string;
+  /** While the order waits: the serials it can be sent with. */
+  inStock: string[];
+  /** Once it has gone: the serials it was sent with, not back yet. */
+  sent: string[];
+}
+
+/** The serials a serial-numbered line, or a combo's component (by its variant), is sent with (INV-14). */
+export interface SentSerials {
+  lineId: string;
+  variantId?: string;
+  serials: string[];
+}
+
+/** POST /orders/:id/returns (ORD-10): one item back, sellable into stock and damaged written off. */
+export interface ReturnedItem {
+  lineId: string;
+  sellable: number;
+  damaged: number;
+  serials?: { sellable: string[]; damaged: string[] };
+  components?: {
+    variantId: string;
+    damaged: number;
+    serials?: { sellable: string[]; damaged: string[] };
+  }[];
+}
+
+/** GET /couriers/adapters (CRR-01): what each courier needs to book. */
+export interface CourierAdapter {
+  key: CourierKey;
+  name: string;
+  needsArea: boolean;
+  hasPlaces: boolean;
+  takesWeight: boolean;
+  canCancel: boolean;
+}
+
+/** GET /couriers/:key/areas (CUS-12): one of the courier's areas, a likely match marked. */
+export interface CourierAreaChoice {
+  areaCode: string;
+  name: string;
+  suggested: boolean;
+}
+
+/** GET /couriers/:key/places: Pathao's city, zone or area. */
+export interface CourierPlace {
+  id: string;
+  name: string;
+}
+
+/** GET /couriers/:key/last-place: where this courier last took the customer's parcel. */
+export interface LastCourierPlace {
+  areaCode: string;
+  name: string | null;
+  zillaId: number | null;
+  cityId: string | null;
+  zoneId: string | null;
 }
 
 export interface Order {
@@ -219,6 +319,10 @@ export interface CourierConnection {
   name: string;
   isDefault: boolean;
   retiring: boolean;
+  /** A refused Pathao login is `login_refused` (C-44); absent from an older answer. */
+  state?: string;
+  /** D6-11: a lost answer is asked again by the order's number (Steadfast today). */
+  asksByOrderNumber?: boolean;
 }
 
 export interface PickerItem {
@@ -369,6 +473,12 @@ export interface ChatMessage {
   body: string;
   photos: { id: string; removed: boolean }[];
   createdAt: string;
+}
+
+/** POST /chat/photos (LC-8): where one photo goes, and its key for the message. */
+export interface ChatPhotoUpload {
+  key: string;
+  upload: { url: string; method: 'PUT'; headers: Record<string, string>; expiresAt: string };
 }
 
 export interface ChatView {

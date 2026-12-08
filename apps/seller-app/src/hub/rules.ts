@@ -1,10 +1,16 @@
 import type {
   AddressRead,
+  CourierAreaChoice,
   HomeView,
   Order,
   OrderItem,
+  OrderPayment,
+  OrderSerialItem,
   OrderStatus,
+  PaymentMethod,
   Permission,
+  ReturnedItem,
+  SentSerials,
   Viewer,
 } from './model';
 import { LIVE_PARCEL_STATES } from './model';
@@ -162,13 +168,15 @@ export function stepOf(order: Order): number {
 
 /**
  * What can be done to an order now (the dashboard's `choicesOf`, apps/dashboard/src/views/orders/order-choices.ts):
- * one next step, the rest in ⋮. A pay-as-you-go order still locked is left to the web (PR B's scope).
+ * one next step, the rest in ⋮. Pay-as-you-go's locked orders are retired with the Basic plan (#479).
  */
 export function choicesOf(order: Order, viewer: Viewer) {
   const manage = allows(viewer, 'orders:manage');
+  const pay = allows(viewer, 'payments:manage');
   const counter = order.fulfilmentType !== 'delivery';
   const open = order.status !== 'cancelled' && order.fulfillmentStatus === 'unfulfilled';
   const parcel = order.parcel;
+  // CRR-08: a booking out with its courier, booked or lost, stands for the order.
   const live = parcel !== null && LIVE_PARCEL_STATES.includes(parcel.state);
   const booked =
     order.fulfillmentStatus === 'processing' &&
@@ -177,6 +185,11 @@ export function choicesOf(order: Order, viewer: Viewer) {
   const editsBooked = booked && parcel.settled;
   const locked = order.access === 'locked';
   const unconfirmed = locked || order.access === 'phone';
+  const livePaid = order.payments.some((payment) => payment.voided === null);
+  const toReturn = order.items.some((item) => count(item.quantity) > count(item.returnedQuantity));
+  // Slice 6.7: the courier says it is coming back, or delivered part of it.
+  const coming = parcel?.reading === 'returning' || parcel?.reading === 'partly_delivered';
+  const due = count(order.due) > 0;
   return {
     locked,
     manage,
@@ -192,6 +205,8 @@ export function choicesOf(order: Order, viewer: Viewer) {
     cancel: manage && (open || booked),
     edit: manage && !unconfirmed && ((open && !live) || editsBooked),
     editsBooked,
+    booked,
+    /** The web's `ship`: booked with a courier, or Mark shipped by hand when none is connected. */
     book:
       manage &&
       open &&
@@ -200,6 +215,30 @@ export function choicesOf(order: Order, viewer: Viewer) {
       (order.status === 'confirmed' || order.access === 'phone') &&
       !live,
     handOver: manage && open && counter,
+    // Phase 6 (C-46): only the booking, the order kept to book again or ship by hand.
+    cancelBooking: manage && booked && parcel.settled,
+    // D6-11 (C-49, C-50): a lost answer, settled from the courier's panel.
+    settle: manage && parcel?.state === 'unknown',
+    // A parcel the courier took whose stock couldn't be taken then: Try again.
+    retry: manage && parcel?.state === 'booked' && !parcel.settled && parcel.settleProblem !== null,
+    // ORD-12 (C-66): a mistake before it ships or is paid.
+    delete: allows(viewer, 'orders:delete') && open && !livePaid,
+    // ORD-42 (C-58).
+    deliver: manage && order.status === 'shipped',
+    // ORD-10 (C-60): once delivered while a unit is still out, or once its courier says it is coming back.
+    returnItems:
+      manage &&
+      toReturn &&
+      (order.status === 'delivered' ||
+        order.status === 'partial_delivered' ||
+        (order.status === 'shipped' && coming)),
+    coming,
+    // ORD-15 (C-61): a payment by hand, while something is due.
+    recordPayment: pay && order.status !== 'cancelled' && due,
+    // PAY-24 (C-62): a link the customer pays through, while something is due; at the counter they're standing there.
+    paymentLink: manage && order.status !== 'cancelled' && due && !counter,
+    // OB-12 (C-22): stock added from the order itself.
+    addStock: allows(viewer, 'inventory:manage'),
   };
 }
 
@@ -474,3 +513,307 @@ export function jobsOf(
 
 /** C-11's tiles are the day's four counts; the rest of the queue is listed under them. */
 export const TILE_JOBS = ['toConfirm', 'toShip', 'toVerify', 'callsDue'] as const;
+
+/** VER-02: verified by the gateway or the listener, so it can't be voided (only refunded). */
+export function autoVerified(payment: Pick<OrderPayment, 'verificationLevel'>): boolean {
+  return payment.verificationLevel === 'listener' || payment.verificationLevel === 'gateway';
+}
+
+/** A payment staff may void: live, not refunded, not the cash on delivery a delivery collected, verified by staff. */
+export function voidable(payment: OrderPayment, viewer: Viewer): boolean {
+  return (
+    allows(viewer, 'payments:manage') &&
+    payment.voided === null &&
+    payment.refunded === null &&
+    payment.method !== 'cash_on_delivery' &&
+    !autoVerified(payment)
+  );
+}
+
+/** A payment staff may mark refunded (PAY-20): any live one, cash on delivery collected included. */
+export function refundable(payment: OrderPayment, viewer: Viewer): boolean {
+  return allows(viewer, 'payments:manage') && payment.voided === null && payment.refunded === null;
+}
+
+/** How a payment by hand came (C-61), in the order the web lists them; cash on delivery is never typed. */
+export const PAY_METHODS = ['cash', 'bkash', 'nagad', 'rocket', 'upay', 'bank'] as const;
+export type PayMethod = (typeof PAY_METHODS)[number];
+const WALLETS: readonly PaymentMethod[] = ['bkash', 'nagad', 'rocket', 'upay'];
+
+export function isWallet(method: PaymentMethod | null): boolean {
+  return method !== null && WALLETS.includes(method);
+}
+
+/** A typed amount (Latin or Bangla digits, one point) as a number, or NaN. */
+export function amountOf(typed: string): number {
+  const plain = latinDigits(typed).replace(/,/g, '').trim();
+  return /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : Number.NaN;
+}
+
+/**
+ * C-61's Save (ORD-15, ORD-22): a method, an amount above nothing and no more than is due; for a wallet the number it
+ * came from and its TrxID, for a bank its reference.
+ */
+export function paymentReady(input: {
+  method: PayMethod | null;
+  amount: string;
+  sender: string;
+  reference: string;
+  due: number;
+}): boolean {
+  const value = amountOf(input.amount);
+  if (input.method === null || !(value > 0) || value > input.due) return false;
+  if (isWallet(input.method))
+    return localPhone(input.sender) !== null && input.reference.trim() !== '';
+  if (input.method === 'bank') return input.reference.trim() !== '';
+  return true;
+}
+
+/** PAY-24 (C-62): the link asks the advance still owed, else what is due, unless staff ask for all of it. */
+export function linkAmounts(order: Pick<Order, 'due' | 'advanceDue'>): {
+  choosing: boolean;
+  advance: number;
+  due: number;
+  one: number;
+} {
+  const due = count(order.due);
+  const advance = count(order.advanceDue);
+  return {
+    choosing: advance > 0 && advance < due,
+    advance,
+    due,
+    one: advance > 0 ? Math.min(advance, due) : due,
+  };
+}
+
+/** OB-12 (C-22): the order's first line still waiting for stock that can take stock here. */
+export function firstShortItem(order: Pick<Order, 'items'>): OrderItem | null {
+  return (
+    order.items.find(
+      (item) =>
+        count(item.short) > 0 &&
+        item.components.length === 0 &&
+        item.productId !== null &&
+        item.variantId !== null,
+    ) ?? null
+  );
+}
+
+/** OB-12: enough to cover this order, its own shortfall and what older orders ahead of it wait for. */
+export function stockToAdd(item: OrderItem): number {
+  return count(item.short) + count(item.ahead?.quantity ?? '0');
+}
+
+/** The order's items weighed, where every one has a weight; else the web's 0.5 kg start. */
+export function weightOf(order: Pick<Order, 'items'>): { kg: number; missing: number } {
+  const missing = order.items.filter((item) => item.weightKg == null).length;
+  if (missing > 0) return { kg: 0.5, missing };
+  const kg = order.items.reduce(
+    (sum, item) => sum + count(item.weightKg ?? '0') * count(item.quantity),
+    0,
+  );
+  return { kg, missing: 0 };
+}
+
+/** A weight as the sketch writes it: "0.6 kg", up to three decimals. */
+export function kgText(kg: number): string {
+  return `${String(Math.round(kg * 1000) / 1000)} kg`;
+}
+
+/** CUS-12: the thana's one area named after it, which the server takes by itself. */
+export function onlyAreaOf(thana: readonly CourierAreaChoice[]): CourierAreaChoice | null {
+  const [only] = thana;
+  return thana.length === 1 && only && !only.suggested ? only : null;
+}
+
+/** C-41: the thana's areas, the likely one first as the sketch lists it, else as the courier lists them. */
+export function areasInOrder(thana: readonly CourierAreaChoice[]): CourierAreaChoice[] {
+  return [...thana].sort((a, b) => Number(b.suggested) - Number(a.suggested));
+}
+
+/** What a booking's failure is, from the server's answer (Part 36's `sh-c36-book-*`). */
+export type BookFailure =
+  | { kind: 'refused'; message: string | null }
+  | { kind: 'down' }
+  | { kind: 'lost' }
+  | { kind: 'other' };
+
+export function bookFailureOf(code: string | null, details: Record<string, unknown>): BookFailure {
+  if (code === 'service_unavailable')
+    return details.parcelState === 'unknown' ? { kind: 'lost' } : { kind: 'down' };
+  if (code === 'conflict' && 'courierMessage' in details) {
+    const said = details.courierMessage;
+    return { kind: 'refused', message: typeof said === 'string' ? said : null };
+  }
+  return { kind: 'other' };
+}
+
+/** C-48: a cancel the courier didn't answer is confirmed from its panel, as one with no cancel call. */
+export function cancelNeedsPanel(code: string | null, details: Record<string, unknown>): boolean {
+  return code === 'conflict' && 'courierKey' in details && details.courierNotAnswering === true;
+}
+
+/** INV-14: a serial-numbered part's key, its line and a combo's component by its variant. */
+export function serialKey(item: Pick<OrderSerialItem, 'lineId' | 'variantId'>): string {
+  return `${item.lineId} ${item.variantId}`;
+}
+
+/** Serials typed or pasted: one a line, or between commas and spaces. */
+export function splitList(text: string): string[] {
+  return text
+    .split(/[\s,;]+/)
+    .map((each) => each.trim())
+    .filter((each) => each !== '');
+}
+
+/**
+ * C-52: what was typed, scanned or pasted, picked as far as it goes: each must be one this item holds, and no more than
+ * its units. Returns the serials now picked and the first refusal, if any.
+ */
+export function takeSerials(
+  item: OrderSerialItem,
+  chosen: readonly string[],
+  entered: readonly string[],
+): { picked: string[]; refused: { kind: 'notInStock'; serial: string } | { kind: 'full' } | null } {
+  const units = count(item.quantity);
+  const picked = [...chosen];
+  let refused: { kind: 'notInStock'; serial: string } | { kind: 'full' } | null = null;
+  for (const serial of entered) {
+    if (picked.includes(serial)) continue;
+    if (!item.inStock.includes(serial)) {
+      refused = { kind: 'notInStock', serial };
+      continue;
+    }
+    if (picked.length >= units) {
+      refused = { kind: 'full' };
+      continue;
+    }
+    picked.push(serial);
+  }
+  return { picked, refused };
+}
+
+/** The serials picked, as ship, hand over and book send them: a combo's by its component's variant, any other by its line. */
+export function sentOf(
+  order: Pick<Order, 'items'>,
+  items: readonly OrderSerialItem[],
+  picked: ReadonlyMap<string, readonly string[]>,
+): SentSerials[] {
+  return items.map((item) => {
+    const combo = order.items.some((line) => line.id === item.lineId && line.components.length > 0);
+    return {
+      lineId: item.lineId,
+      ...(combo ? { variantId: item.variantId } : {}),
+      serials: [...(picked.get(serialKey(item)) ?? [])],
+    };
+  });
+}
+
+/** Every serial-numbered unit has its serial (INV-14). */
+export function allPicked(
+  items: readonly OrderSerialItem[],
+  picked: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  return items.every((item) => (picked.get(serialKey(item)) ?? []).length === count(item.quantity));
+}
+
+/** What a return sheet holds: each plain line's counts, each combo's count and broken parts, each serial's state. */
+export interface ReturnDraft {
+  counts: ReadonlyMap<string, { sellable: number; damaged: number }>;
+  combos: ReadonlyMap<string, number>;
+  broken: ReadonlySet<string>;
+  backs: ReadonlyMap<string, ReadonlyMap<string, 'sellable' | 'damaged'>>;
+}
+
+/** The units of an item still out: ordered less those back already. */
+export function outOf(item: OrderItem): number {
+  return count(item.quantity) - count(item.returnedQuantity);
+}
+
+/** A return's key for a serial-numbered part: its line, and a combo's component by its variant. */
+export function returnKey(lineId: string, variantId: string | null): string {
+  return `${lineId} ${variantId ?? ''}`;
+}
+
+function splitBacks(backs: ReadonlyMap<string, 'sellable' | 'damaged'> | undefined): {
+  sellable: string[];
+  damaged: string[];
+} {
+  const all = [...(backs ?? new Map<string, 'sellable' | 'damaged'>()).entries()];
+  return {
+    sellable: all.filter(([, back]) => back === 'sellable').map(([serial]) => serial),
+    damaged: all.filter(([, back]) => back === 'damaged').map(([serial]) => serial),
+  };
+}
+
+/**
+ * C-60 (ORD-10, INV-17, CMB-05; the web's ReturnSheet): what each item sends back, or null while a serial-numbered part
+ * doesn't add up. Plain items by their counts; a combo whole, its damaged parts named; a serial-numbered item by its serials.
+ */
+export function returnBody(
+  order: Pick<Order, 'items'>,
+  serials: readonly OrderSerialItem[],
+  draft: ReturnDraft,
+): ReturnedItem[] | null {
+  const out = order.items.filter((item) => outOf(item) > 0);
+  const serialOf = new Map(
+    serials.map((each) => [
+      returnKey(
+        each.lineId,
+        out.some((item) => item.id === each.lineId && item.components.length > 0)
+          ? each.variantId
+          : null,
+      ),
+      each,
+    ]),
+  );
+  const items: ReturnedItem[] = [];
+  for (const item of out) {
+    if (item.components.length > 0) {
+      const back = draft.combos.get(item.id) ?? 0;
+      if (back === 0) continue;
+      const components: NonNullable<ReturnedItem['components']> = [];
+      for (const part of item.components) {
+        if (part.variantId === null) continue;
+        const key = returnKey(item.id, part.variantId);
+        const units = count(part.quantity ?? '1') * back;
+        if (serialOf.has(key)) {
+          const named = splitBacks(draft.backs.get(key));
+          if (named.sellable.length + named.damaged.length !== units) return null;
+          components.push({
+            variantId: part.variantId,
+            damaged: named.damaged.length,
+            serials: named,
+          });
+        } else if (draft.broken.has(key)) {
+          components.push({ variantId: part.variantId, damaged: units });
+        }
+      }
+      items.push({
+        lineId: item.id,
+        sellable: back,
+        damaged: 0,
+        ...(components.length > 0 ? { components } : {}),
+      });
+    } else if (serialOf.has(returnKey(item.id, null))) {
+      const named = splitBacks(draft.backs.get(returnKey(item.id, null)));
+      if (named.sellable.length + named.damaged.length === 0) continue;
+      items.push({
+        lineId: item.id,
+        sellable: named.sellable.length,
+        damaged: named.damaged.length,
+        serials: named,
+      });
+    } else {
+      const counted = draft.counts.get(item.id);
+      if (!counted || counted.sellable + counted.damaged === 0) continue;
+      items.push({ lineId: item.id, ...counted });
+    }
+  }
+  return items;
+}
+
+/** How many units a return sends back, for its button and toast. */
+export function unitsBack(items: readonly ReturnedItem[]): number {
+  return items.reduce((sum, item) => sum + item.sellable + item.damaged, 0);
+}
