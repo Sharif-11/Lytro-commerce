@@ -404,10 +404,10 @@ describe('plan credits on the cards (PREPAID-PLAN PP-2, PP-15, §11)', () => {
 
   it("says how many credits a plan's price includes, and nothing on a plan with none", () => {
     const { view } = builder('bn').cards(catalogue, null, RATES);
-    expect(view?.plans[0]?.credit).toBe('প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন (১ টাকা = ১০০ ক্রেডিট)');
+    expect(view?.plans[0]?.credit).toBe('প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন');
     expect(view?.plans[1]?.credit).toBeNull();
     expect(builder('en').cards(catalogue, null, RATES).view?.plans[0]?.credit).toBe(
-      'Includes 5,000 credits every month (1 Taka = 100 credits)',
+      'Includes 5,000 credits every month',
     );
   });
 

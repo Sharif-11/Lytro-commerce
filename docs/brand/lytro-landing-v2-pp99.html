@@ -699,7 +699,7 @@
         <span class="eyebrow"><i></i><span data-en="Pricing">প্রাইসিং</span></span>
         <h2 data-en="See it work first, then decide">আগে কাজ করে কিনা দেখুন, তারপর সিদ্ধান্ত নিন</h2>
         <p data-en="Every plan starts with the same free 30-day trial. Then from ৳149 a month.">সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু। তারপর মাসে ৳১৪৯ থেকে।</p>
-        <div class="term" role="group" aria-label="Billing term"><button type="button" id="term-m" aria-pressed="true" data-en="Monthly">মাসিক</button><button type="button" id="term-y" aria-pressed="false"><span data-en="Yearly">বার্ষিক</span> <span class="save" data-en="12% off">১২% কম</span></button></div>
+        <div class="term" role="group" aria-label="Billing term"><button type="button" id="term-1" aria-pressed="true" data-en="1 month">১ মাস</button><button type="button" id="term-3" aria-pressed="false"><span data-en="3 months">৩ মাস</span> <span class="save" data-en="5% off">৫% কম</span></button><button type="button" id="term-6" aria-pressed="false"><span data-en="6 months">৬ মাস</span> <span class="save" data-en="8% off">৮% কম</span></button></div>
       </div>
       <div class="pscroll" id="pscroll">
         <div class="pgrid" data-plans="5">
@@ -725,7 +725,7 @@
             <h3 class="bn-name" data-en="Basic">বেসিক</h3>
             <div class="who" data-en="For a new page that wants to start small">ছোট থেকে শুরু করতে চাওয়া নতুন পেজের জন্য</div>
             <div class="price"><b>৳149</b><span data-en="per month">/ মাস</span></div>
-            <div class="pp99-credit" data-en="You get 5,000 credits every month (1 taka = 100 credits)">প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন (১ টাকা = ১০০ ক্রেডিট)</div>
+            <div class="pp99-credit" data-en="You get 5,000 credits every month">প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন</div>
             <ul>
               <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
               <li><svg><use href="#check"/></svg><span data-en="Credits pay for SMS and small fees: 1.5% of a shipped order (at least 2,000 credits), 1,000 credits per new product">ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে ১.৫% (কমপক্ষে ২,০০০ ক্রেডিট), নতুন প্রোডাক্টে ১,০০০ ক্রেডিট</span></li>
@@ -737,16 +737,15 @@
             </ul>
             <a href="#" class="btn btn-outline" data-en="Start the free trial">ফ্রি ট্রায়াল শুরু করুন</a>
           </div>
-          <div class="plan card hot">
-            <span class="badge" data-en="Suggested plan">সাজেস্টেড প্ল্যান</span>
+          <div class="plan card">
             <h3>Starter</h3>
             <div class="who" data-en="For a steady page with a few orders a day">দিনে কয়েকটা অর্ডারের স্থির পেজের জন্য</div>
-            <div class="price"><b data-m="৳349" data-y="৳3,685">৳349</b><span data-m="/ মাস" data-y="/ বছর" data-en-m="per month" data-en-y="per year">/ মাস</span></div>
+            <div class="price"><b>৳349</b><span data-en="per month">/ মাস</span></div>
             <ul>
               <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
               <li><svg><use href="#check"/></svg><span data-en="bKash and Nagad payment matching">বিকাশ-নগদ পেমেন্ট ম্যাচিং</span></li>
               <li><svg><use href="#check"/></svg><span data-en="Top up credits for SMS and paid features">SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="100 products">১০০ প্রোডাক্ট</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="150 products">১৫০ প্রোডাক্ট</span></li>
               <li><svg><use href="#check"/></svg><span data-en="300 orders handled a month">মাসে ৩০০ অর্ডার হ্যান্ডলিং</span></li>
               <li><svg><use href="#check"/></svg><span data-en="2 seats: you + 1 staff">২টি সিট: আপনি + ১ জন স্টাফ</span></li>
               <li><svg><use href="#check"/></svg><span data-en="10 free SMS a month">মাসে ১০টি ফ্রি SMS</span></li>
@@ -758,50 +757,50 @@
               <li><svg><use href="#check"/></svg><span data-en="200,000 API requests a month">মাসে ২,০০,০০০ API রিকোয়েস্ট</span></li>
               <li><svg><use href="#check"/></svg><span data-en="1 payment listener">১টি পেমেন্ট লিসেনার</span></li>
             </ul>
-            <a href="#" class="btn btn-accent" data-en="Choose Starter">Starter নিন</a>
+            <a href="#" class="btn btn-outline" data-en="Choose Starter">Starter নিন</a>
           </div>
-          <div class="plan card">
+          <div class="plan card hot">
+            <span class="badge" data-en="Suggested plan">সাজেস্টেড প্ল্যান</span>
             <h3>Growth</h3>
             <div class="who" data-en="For a shop that wants its own domain and a team">নিজের ডোমেইন আর টিম চাওয়া দোকানের জন্য</div>
-            <div class="price"><b data-m="৳649" data-y="৳6,853">৳649</b><span data-m="/ মাস" data-y="/ বছর" data-en-m="per month" data-en-y="per year">/ মাস</span></div>
+            <div class="price"><b>৳649</b><span data-en="per month">/ মাস</span></div>
             <ul>
               <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
               <li><svg><use href="#check"/></svg><span data-en="bKash and Nagad payment matching">বিকাশ-নগদ পেমেন্ট ম্যাচিং</span></li>
               <li><svg><use href="#check"/></svg><span data-en="Top up credits for SMS and paid features">SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ</span></li>
               <li><svg><use href="#check"/></svg><span data-en="1,000 products">১,০০০ প্রোডাক্ট</span></li>
               <li><svg><use href="#check"/></svg><span data-en="1,500 orders handled a month">মাসে ১,৫০০ অর্ডার হ্যান্ডলিং</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="5 seats: you + 4 staff">৫টি সিট: আপনি + ৪ জন স্টাফ</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="4 seats: you + 3 staff">৪টি সিট: আপনি + ৩ জন স্টাফ</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="12 free SMS a month">মাসে ১২টি ফ্রি SMS</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="Custom domain">নিজের ডোমেইন</span></li>
+            </ul>
+            <ul class="more">
+              <li><svg><use href="#check"/></svg><span data-en="4 GB storage">৪ GB স্টোরেজ</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="Unlimited bandwidth">আনলিমিটেড ব্যান্ডউইথ</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="600,000 API requests a month">মাসে ৬,০০,০০০ API রিকোয়েস্ট</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="2 payment listeners">২টি পেমেন্ট লিসেনার</span></li>
+            </ul>
+            <a href="#" class="btn btn-accent" data-en="Choose Growth">Growth নিন</a>
+          </div>
+          <div class="plan card">
+            <h3>Pro</h3>
+            <div class="who" data-en="For a brand with daily volume that wants priority support">প্রতিদিন ভলিউম আর প্রায়োরিটি সাপোর্ট চাওয়া ব্র্যান্ডের জন্য</div>
+            <div class="price"><b>৳999</b><span data-en="per month">/ মাস</span></div>
+            <ul>
+              <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="bKash and Nagad payment matching">বিকাশ-নগদ পেমেন্ট ম্যাচিং</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="Top up credits for SMS and paid features">SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="Unlimited products">আনলিমিটেড প্রোডাক্ট</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="Unlimited orders handled">আনলিমিটেড অর্ডার হ্যান্ডলিং</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="10 seats: you + 9 staff">১০টি সিট: আপনি + ৯ জন স্টাফ</span></li>
               <li><svg><use href="#check"/></svg><span data-en="15 free SMS a month">মাসে ১৫টি ফ্রি SMS</span></li>
               <li><svg><use href="#check"/></svg><span data-en="Custom domain">নিজের ডোমেইন</span></li>
             </ul>
             <ul class="more">
               <li><svg><use href="#check"/></svg><span data-en="10 GB storage">১০ GB স্টোরেজ</span></li>
               <li><svg><use href="#check"/></svg><span data-en="Unlimited bandwidth">আনলিমিটেড ব্যান্ডউইথ</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="600,000 API requests a month">মাসে ৬,০০,০০০ API রিকোয়েস্ট</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="3 payment listeners">৩টি পেমেন্ট লিসেনার</span></li>
-            </ul>
-            <a href="#" class="btn btn-outline" data-en="Choose Growth">Growth নিন</a>
-          </div>
-          <div class="plan card">
-            <h3>Pro</h3>
-            <div class="who" data-en="For a brand with daily volume and priority support">প্রতিদিন ভলিউম আর প্রায়োরিটি সাপোর্ট চাওয়া ব্র্যান্ডের জন্য</div>
-            <div class="price"><b data-m="৳999" data-y="৳10,549">৳999</b><span data-m="/ মাস" data-y="/ বছর" data-en-m="per month" data-en-y="per year">/ মাস</span></div>
-            <ul>
-              <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="bKash and Nagad payment matching">বিকাশ-নগদ পেমেন্ট ম্যাচিং</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="Top up credits for SMS and paid features">SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="5,000 products">৫,০০০ প্রোডাক্ট</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="6,000 orders handled a month">মাসে ৬,০০০ অর্ডার হ্যান্ডলিং</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="15 seats: you + 14 staff">১৫টি সিট: আপনি + ১৪ জন স্টাফ</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="20 free SMS a month">মাসে ২০টি ফ্রি SMS</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="Custom domain, same-day support">নিজের ডোমেইন, সেম-ডে সাপোর্ট</span></li>
-            </ul>
-            <ul class="more">
-              <li><svg><use href="#check"/></svg><span data-en="50 GB storage">৫০ GB স্টোরেজ</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="Unlimited bandwidth">আনলিমিটেড ব্যান্ডউইথ</span></li>
               <li><svg><use href="#check"/></svg><span data-en="2,000,000 API requests a month">মাসে ২০,০০,০০০ API রিকোয়েস্ট</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="10 payment listeners">১০টি পেমেন্ট লিসেনার</span></li>
-              <li><svg><use href="#check"/></svg><span data-en="Brand identity: your colours, fonts and logo">ব্র্যান্ড আইডেন্টিটি: আপনার রং, ফন্ট আর লোগো</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="5 payment listeners">৫টি পেমেন্ট লিসেনার</span></li>
             </ul>
             <a href="#" class="btn btn-outline" data-en="Choose Pro">Pro নিন</a>
           </div>
@@ -947,8 +946,8 @@
       try { localStorage.setItem('lytro-lang', lang); } catch (e) {}
     }
     document.querySelectorAll('[data-lang-set]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang-set')); }); });
-    document.getElementById('term-m').addEventListener('click', function () { term = 'm'; this.setAttribute('aria-pressed', 'true'); document.getElementById('term-y').setAttribute('aria-pressed', 'false'); applyTerm(); });
-    document.getElementById('term-y').addEventListener('click', function () { term = 'y'; this.setAttribute('aria-pressed', 'true'); document.getElementById('term-m').setAttribute('aria-pressed', 'false'); applyTerm(); });
+    // The owner, 2026-12-08: production offers 1 / 3 / 6 months; the sketch only marks the term picked.
+    ['term-1', 'term-3', 'term-6'].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener('click', function () { ['term-1', 'term-3', 'term-6'].forEach(function (o) { var x = document.getElementById(o); if (x) x.setAttribute('aria-pressed', String(o === id)); }); }); });
 
     /* The capsule navbar: dark glass over the hero, white glass once the hero has scrolled past */
     var nav = document.getElementById('nav'); var hero = document.getElementById('hero');

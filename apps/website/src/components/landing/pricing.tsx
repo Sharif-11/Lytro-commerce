@@ -28,8 +28,8 @@ const text = {
   },
   // PP-2, CR-1: a plan whose price includes credits says how many it gives a month.
   credit: {
-    bn: 'প্রতি মাসে {credits} ক্রেডিট পাবেন (১ টাকা = ১০০ ক্রেডিট)',
-    en: 'Includes {credits} credits every month (1 Taka = 100 credits)',
+    bn: 'প্রতি মাসে {credits} ক্রেডিট পাবেন',
+    en: 'Includes {credits} credits every month',
   },
   // PP-15: a plan that charges usage fees from credits says what they are.
   usageFees: {

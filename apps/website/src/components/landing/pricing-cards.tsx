@@ -31,7 +31,7 @@ export interface PricingPlanView {
   /** Per term id: the full price and its monthly equivalent, both already formatted. */
   prices: Record<string, { total: string; monthly: string } | undefined>;
   /**
-   * PREPAID-PLAN PP-2: "প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন (১ টাকা = ১০০ ক্রেডিট)" on a plan whose price includes credits; null
+   * PREPAID-PLAN PP-2: "প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন" on a plan whose price includes credits; null
    * on a plan with none.
    */
   credit: string | null;
