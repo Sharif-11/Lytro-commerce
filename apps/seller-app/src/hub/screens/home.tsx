@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../../ui/theme';
-import { planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
+import { credits, planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
 import { goTo } from '../go';
 import { useHub, useLoad, type Hub, type RootParams, type TabParams } from '../hub-context';
 import { routeOf } from '../links';
@@ -258,7 +258,7 @@ export function HomeBody(props: {
               {home.balance ? (
                 <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
                   <T size={13} weight={600} color="#0a5953">
-                    {taka(home.balance.amount)}
+                    {credits(home.balance.amount)}
                   </T>
                 </Pressable>
               ) : null}
