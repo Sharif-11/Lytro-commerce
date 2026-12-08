@@ -47,6 +47,8 @@ export class CatalogueRequest {
       state: tenant.state,
       planLimits: tenant.planLimits,
       businessType: tenant.businessType,
+      // PREPAID-PLAN PP-15: its plan charges the product fee from credits (Basic).
+      usageFees: tenant.usageFees,
     });
   }
 

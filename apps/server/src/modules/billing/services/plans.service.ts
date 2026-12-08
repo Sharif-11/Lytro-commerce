@@ -89,6 +89,16 @@ export class PlansService {
     return plan;
   }
 
+  /** The owner, 2026-12-08 (the trial card): the Trial plan -- Lytro's own plan that isn't pay-as-you-go. */
+  async findTrial(): Promise<PlanRecord> {
+    const plans = await this.listAll();
+    const trial = plans.find(
+      (plan) => this.store.isPlatformPlan(plan.name) && !this.store.isPayAsYouGo(plan.name),
+    );
+    if (!trial) throw new ApiError('not_found', 'PlanNotFound', {});
+    return trial;
+  }
+
   async findById(id: string): Promise<PlanRecord> {
     const plan = await this.store.run((tx) => this.store.findById(tx, id));
     if (!plan) throw new ApiError('not_found', 'PlanNotFound', {});

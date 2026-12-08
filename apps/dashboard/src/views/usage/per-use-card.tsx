@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
+import { formatTaka } from '@lytronix/ui';
 import { Card } from '@/components/ui/card';
 import { formatShortDay } from '@/lib/dates';
 import { useShell } from '@/shell/shell-context';
 import type { AddonOffer } from '@/types/addons';
 import type { PayPerUse } from '@/types/usage';
 import { readsOffer, readsPercent } from './per-use';
+import { creditsNow } from '@/lib/money';
 
 /** Buy reads: "200 reads · ৳20", to the add-on's sheet. */
 export function BuyReadsLink({ offer }: { offer: AddonOffer }): React.JSX.Element {
@@ -36,7 +37,7 @@ export function PerUseCard({
   offers: readonly AddonOffer[];
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('money');
-  const rate = formatTakaExact(reads.rate);
+  const rate = creditsNow(reads.rate);
   const pool = reads.allowance;
   const percent = readsPercent(reads) ?? 0;
   const tone = percent >= 95 ? 'bg-danger' : percent >= 80 ? 'bg-warning' : 'bg-primary';

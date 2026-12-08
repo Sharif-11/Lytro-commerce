@@ -52,6 +52,8 @@ export interface CatalogueShop {
   state: TenantState;
   planLimits: PlanLimits | null;
   businessType: string | null;
+  /** PREPAID-PLAN PP-15: its plan charges the product fee from credits (Basic); a shop read without it charges none. */
+  usageFees?: boolean;
 }
 
 /** Who made a change, for the activity log (AUD-02): the staff member, or null for the owner, and from where. */

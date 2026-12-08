@@ -1,5 +1,5 @@
-import { PlanCardLines } from '@lytronix/validators';
-import type { Plan, PlanCatalogue, PlatformRate } from '@/lib/api/plans-api';
+import { creditsOf, monthlyCreditOf, PlanCardLines } from '@lytronix/validators';
+import type { Plan, PlanCatalogue, PlatformRate, TrialPlan } from '@/lib/api/plans-api';
 import { Copy } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 import { formatTaka, PricingModel } from '@/lib/pricing/pricing-model';
@@ -8,6 +8,7 @@ import {
   PricingCards,
   type PaygView,
   type PricingPlanView,
+  type TrialView,
   type PricingView,
 } from './pricing-cards';
 
@@ -17,9 +18,45 @@ const text = {
     bn: 'আগে কাজ করে কিনা দেখুন, তারপর সিদ্ধান্ত নিন',
     en: 'See it work first, then decide',
   },
+  // PREPAID-PLAN §11 (the owner, 2026-12-03): the trial, then a plan from the cheapest monthly price.
   lead: {
-    bn: 'সব প্ল্যান একই ৩০ দিনের ট্রায়াল দিয়ে শুরু। প্ল্যান না নিলে এমনিতেই পে-অ্যাজ-ইউ-গো-তে থাকবেন।',
-    en: 'Every plan starts with the same 30-day trial. If you never pick a plan, you simply stay on pay-as-you-go.',
+    bn: 'সব প্ল্যান একই {days} দিনের ফ্রি ট্রায়াল দিয়ে শুরু। তারপর মাসে {from} থেকে।',
+    en: 'Every plan starts with the same free {days}-day trial. Then from {from} a month.',
+  },
+  leadPlain: {
+    bn: 'সব প্ল্যান একই {days} দিনের ফ্রি ট্রায়াল দিয়ে শুরু।',
+    en: 'Every plan starts with the same free {days}-day trial.',
+  },
+  // The owner, 2026-12-08 (sketch 32-trial-card): the free trial's card.
+  trialName: { bn: 'ফ্রি ট্রায়াল', en: 'Free trial' },
+  trialWho: {
+    bn: 'কিছু দেওয়ার আগে সব চালিয়ে দেখুন',
+    en: 'Try everything before you pay anything',
+  },
+  trialDays: { bn: '· {days} দিন', en: '· {days} days' },
+  trialNote: { bn: 'সব ফিচার, পেমেন্ট লাগবে না', en: 'Every feature, no payment needed' },
+  trialThen: { bn: 'তারপর বেসিক {from} থেকে', en: 'Then Basic from {from} a month' },
+  trialThenPlain: { bn: 'তারপর একটা প্ল্যান নিন', en: 'Then pick a plan' },
+  trialCta: { bn: 'ফ্রি শপ খুলুন', en: 'Open a free shop' },
+  // PP-2, CR-1: a plan whose price includes credits says how many it gives a month.
+  credit: {
+    bn: 'প্রতি মাসে {credits} ক্রেডিট পাবেন',
+    en: 'Includes {credits} credits every month',
+  },
+  // PP-15: a plan that charges usage fees from credits says what they are.
+  usageFees: {
+    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে ১.৫% (কমপক্ষে ২,০০০ ক্রেডিট), নতুন প্রোডাক্টে ১,০০০ ক্রেডিট',
+    en: 'SMS and small fees from credits: 1.5% of a shipped order (at least 2,000 credits), 1,000 credits a new product',
+  },
+  // The same, from the rates as they stand (GET /rates), the minimum and product fee in credits (CR-1).
+  usageFeesRated: {
+    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে {pct} (কমপক্ষে {min} ক্রেডিট){product}',
+    en: 'SMS and small fees from credits: {pct} of a shipped order (at least {min} credits){product}',
+  },
+  usageProduct: { bn: ', নতুন প্রোডাক্টে {fee} ক্রেডিট', en: ', {fee} credits a new product' },
+  creditRules: {
+    bn: 'প্ল্যানের ক্রেডিট ফেরতযোগ্য নয়, প্ল্যানের দাম দেওয়া যায় না, রিনিউ না করলে বাতিল হয়',
+    en: "Plan credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew",
   },
   // PLN-21: the badge on the plan the operator marked as suggested.
   suggested: { bn: 'সাজেস্টেড প্ল্যান', en: 'Suggested plan' },
@@ -48,9 +85,12 @@ const text = {
   },
 } as const;
 
-/** The pricing section's cards, pay-as-you-go first and then each plan for sale. */
+/** The pricing section's cards: the free trial first, then each plan for sale. */
 export interface PricingCardsView {
-  payg: PaygView;
+  /** PREPAID-PLAN PP-14: pay-as-you-go is retired, so always null. */
+  payg: PaygView | null;
+  /** The owner, 2026-12-08: the free trial's card; null when GET /plans/trial couldn't be read. */
+  trial: TrialView | null;
   view: PricingView | null;
 }
 
@@ -75,6 +115,7 @@ export class PricingViewBuilder {
     catalogue: PlanCatalogue | null,
     paygPlan: Plan | null,
     rates: readonly PlatformRate[] | null,
+    trialPlan: TrialPlan | null = null,
   ): PricingCardsView {
     const model = catalogue ? new PricingModel(catalogue) : null;
     const defaultTermId = model?.defaultTermId() ?? null;
@@ -84,18 +125,10 @@ export class PricingViewBuilder {
       ...(paygPlan ? [paygPlan] : []),
     ]);
 
-    const paygCard = this.lines.card(paygPlan, flags);
-    const payg: PaygView = {
-      name: this.copy.of(text.paygName),
-      description: this.copy.of(text.paygDescription),
-      price: formatTaka(0),
-      hot: paygPlan?.suggested === true,
-      lines: [...this.paygFees(rates).map((line) => ({ text: line, on: true })), ...paygCard.lines],
-      more: paygCard.more,
-      cta: this.copy.of(text.paygCta),
-      signInUrl: this.urls.signIn(),
-    };
-    if (!model || !defaultTermId || priced.length === 0) return { payg, view: null };
+    // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card for it; Basic is a plan card like the others.
+    const payg: PaygView | null = null;
+    const trial = this.trialCard(trialPlan, catalogue);
+    if (!model || !defaultTermId || priced.length === 0) return { payg, trial, view: null };
 
     const terms = model.terms.map((term) => ({
       id: term.id,
@@ -116,18 +149,82 @@ export class PricingViewBuilder {
         prices[item.term.id] = { total: formatTaka(item.price), monthly: formatTaka(item.monthly) };
         signInUrls[item.term.id] = this.urls.signIn({ planId: plan.id, termId: item.term.id });
       }
+      const card = this.lines.card(plan, flags);
+      const monthly = planTerms.find((p) => p.term.months === 1)?.price ?? null;
+      const credits = creditsOf(monthlyCreditOf(plan.platformFee ?? null, monthly));
+      const fees = plan.features?.['usage_fees'] === true;
       return {
         id: plan.id,
         name: plan.name,
         description: plan.description,
         hot: plan.suggested === true,
-        ...this.lines.card(plan, flags),
+        lines: [...(fees ? [{ text: this.usageFees(rates), on: true }] : []), ...card.lines],
+        more: [
+          ...card.more,
+          ...(credits > 0 ? [{ text: this.copy.of(text.creditRules), on: true }] : []),
+        ],
         prices,
         signInUrls,
+        credit:
+          credits > 0
+            ? this.copy.of(text.credit).replace('{credits}', this.copy.number(credits))
+            : null,
       };
     });
 
-    return { payg, view: { terms, defaultTermId, plans } };
+    return { payg, trial, view: { terms, defaultTermId, plans } };
+  }
+
+  /** PP-15: what a plan that charges usage fees takes from credits, from the rates as they stand or in fixed words. */
+  usageFees(rates: readonly PlatformRate[] | null): string {
+    const pct = rateOf(rates, 'payg_order_fee_pct');
+    const min = rateOf(rates, 'payg_order_fee_min');
+    if (pct === null || min === null) return this.copy.of(text.usageFees);
+    const product = rateOf(rates, 'payg_product_fee') ?? 0;
+    return this.copy
+      .of(text.usageFeesRated)
+      .replace('{pct}', percent(pct))
+      .replace('{min}', this.copy.number(creditsOf(min)))
+      .replace(
+        '{product}',
+        product > 0
+          ? this.copy.of(text.usageProduct).replace('{fee}', this.copy.number(creditsOf(product)))
+          : '',
+      );
+  }
+
+  /** §11: the section's lead -- the trial's days, then a plan from the cheapest monthly price shown. */
+  lead(catalogue: PlanCatalogue | null, days = DEFAULT_TRIAL_DAYS): string {
+    const from = cheapestMonthly(catalogue);
+    const daysText = this.copy.number(days);
+    if (from === null) return this.copy.of(text.leadPlain).replace('{days}', daysText);
+    return this.copy.of(text.lead).replace('{days}', daysText).replace('{from}', formatTaka(from));
+  }
+
+  /** The owner, 2026-12-08: the free trial's card from its live limits and days; null without them. */
+  trialCard(trial: TrialPlan | null, catalogue: PlanCatalogue | null): TrialView | null {
+    if (!trial) return null;
+    const card = this.lines.card({ limits: trial.limits }, this.lines.flagsOf([]));
+    const from = cheapestMonthly(catalogue);
+    return {
+      name: this.copy.of(text.trialName),
+      description: this.copy.of(text.trialWho),
+      price: formatTaka(0),
+      days: this.copy.of(text.trialDays).replace('{days}', this.copy.number(trial.days)),
+      note: this.copy.of(text.trialNote),
+      lines: card.lines,
+      more: [
+        {
+          text:
+            from === null
+              ? this.copy.of(text.trialThenPlain)
+              : this.copy.of(text.trialThen).replace('{from}', formatTaka(from)),
+          on: true,
+        },
+      ],
+      cta: this.copy.of(text.trialCta),
+      signInUrl: this.urls.signIn(),
+    };
   }
 
   /** The badge on the highlighted card. */
@@ -152,6 +249,18 @@ export class PricingViewBuilder {
   }
 }
 
+/** The free trial's length when the site couldn't read it: the server's own default (TRL-01). */
+const DEFAULT_TRIAL_DAYS = 30;
+
+/** The cheapest monthly price a plan is sold at, or null when none is priced. */
+function cheapestMonthly(catalogue: PlanCatalogue | null): number | null {
+  const model = catalogue ? new PricingModel(catalogue) : null;
+  const monthly = (model?.plans ?? []).flatMap(({ terms }) =>
+    terms.filter((p) => p.term.months === 1).map((p) => p.price),
+  );
+  return monthly.length === 0 ? null : Math.min(...monthly);
+}
+
 /** A rate's value as a number, or null when the rates weren't read or don't hold it. */
 function rateOf(rates: readonly PlatformRate[] | null, key: string): number | null {
   const value = rates?.find((rate) => rate.key === key)?.value;
@@ -169,6 +278,7 @@ export function Pricing({
   language,
   catalogue,
   paygPlan,
+  trial = null,
   rates,
   urls,
 }: {
@@ -176,12 +286,14 @@ export function Pricing({
   catalogue: PlanCatalogue | null;
   /** PYG-01: pay-as-you-go's own limits, for its card; null when they couldn't be read. */
   paygPlan: Plan | null;
+  /** The owner, 2026-12-08: the free trial's limits and days, for its card and the lead; null when unread. */
+  trial?: TrialPlan | null;
   rates: readonly PlatformRate[] | null;
   urls: AppUrls;
 }) {
   const copy = new Copy(language);
   const builder = new PricingViewBuilder(copy, urls);
-  const { payg, view } = builder.cards(catalogue, paygPlan, rates);
+  const { payg, trial: trialView, view } = builder.cards(catalogue, paygPlan, rates, trial);
 
   // The sketch's section head; the cards add the term toggle under it, since the toggle and the cards share a state.
   const head = (
@@ -191,7 +303,7 @@ export function Pricing({
         <span>{copy.of(text.eyebrow)}</span>
       </span>
       <h2>{copy.of(text.title)}</h2>
-      <p>{copy.of(text.lead)}</p>
+      <p>{builder.lead(catalogue, trial?.days)}</p>
     </>
   );
 
@@ -203,6 +315,7 @@ export function Pricing({
           head={head}
           badge={builder.suggestedBadge()}
           payg={payg}
+          trial={trialView}
           view={view}
         />
         {!view ? <p className="pwarn">{copy.of(text.unavailable)}</p> : null}

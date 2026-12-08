@@ -52,9 +52,19 @@ export const planSchema = z.object({
   limits: planLimitsSchema,
   features: z.record(z.string(), z.boolean()),
   suggested: z.boolean(), // PLN-21
+  // PREPAID-PLAN PP-2: Lytro's fee for a month (taka); null = the whole price, no credits. The pricing page and the plan
+  // cards work the credit out from it and the 1-month price (plan-credits.ts).
+  platformFee: z.string().nullable(),
   createdAt: dateField(),
 });
 export class PlanDto extends createZodDto(planSchema) {}
+
+// The owner, 2026-12-08: the free trial as lytro.app's first plan card -- the Trial plan's limits and its days.
+export const trialPlanSchema = z.object({
+  limits: planLimitsSchema,
+  days: z.number().int(),
+});
+export class TrialPlanDto extends createZodDto(trialPlanSchema) {}
 
 // PF-14 (the developer docs, 2026-11-25): what a pay-as-you-go shop's own website pays for API requests while fair use is
 // on: the free successful requests each cycle, then the rate per 1,000 (null with fair use off, when the plan's own
@@ -86,6 +96,7 @@ export const planVersionSchema = z.object({
   forSale: z.boolean(),
   limits: planLimitsSchema,
   features: z.record(z.string(), z.boolean()),
+  platformFee: z.string().nullable(),
   recordedAt: dateField(),
 });
 export class PlanVersionListDto extends createZodDto(planVersionSchema.array()) {}

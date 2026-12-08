@@ -363,7 +363,7 @@ test("tells a returning owner the earlier shop's balance comes along, and keeps 
   });
   await page.goto('/create-shop');
   await expect(
-    page.getByText('আগের শপের ইনভয়েস আর বাকি ব্যালেন্স নতুন শপে চলে আসবে।'),
+    page.getByText('আগের শপের ইনভয়েস আর বাকি ক্রেডিট নতুন শপে চলে আসবে।'),
   ).toBeVisible();
   await page.getByLabel('শপের নাম').fill('Megh Fashion');
   await page.getByLabel('আপনার নাম').fill('রুমানা');

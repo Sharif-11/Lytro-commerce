@@ -83,8 +83,10 @@ afterAll(async () => {
   await admin.end();
 });
 
-describeIfDatabase('trial-end conversion to pay-as-you-go (TRL-07)', () => {
-  it('converts a trial whose period has ended, with no data loss', async () => {
+describeIfDatabase("the trial's end into grace (TRL-07, PREPAID-PLAN §7)", () => {
+  // PREPAID-PLAN §7 (TRL-07 replaced, the owner 2026-12-03): the trial ends into grace on the lapse ladder, never
+  // pay-as-you-go; its plan and period end stay, so the ladder counts from the trial's own end.
+  it('ends a trial whose period has ended into grace, with no data loss', async () => {
     const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const tenantId = await freshTrialTenant(past);
 
@@ -101,12 +103,8 @@ describeIfDatabase('trial-end conversion to pay-as-you-go (TRL-07)', () => {
       plan_snapshot: { products?: number; staff?: number };
       period_end: Date | null;
     };
-    expect(tenant.state).toBe(TenantState.PayAsYouGo);
-    expect(tenant.plan_id).not.toBeNull();
-    expect(tenant.plan_snapshot.products).toBe(25);
-    expect(tenant.plan_snapshot.staff).toBe(1);
-    // PYG-08: pay-as-you-go has no billing period to lapse from.
-    expect(tenant.period_end).toBeNull();
+    expect(tenant.state).toBe(TenantState.Grace);
+    expect(tenant.period_end?.getTime()).toBe(past.getTime());
 
     const log = await admin.query<{ actor_type: string }>(
       `SELECT actor_type, action, summary FROM tenant.activity_log WHERE tenant_id = $1 AND action = $2`,
@@ -227,7 +225,7 @@ describeIfDatabase("a trial shop holds the Trial plan's features (TRL-03, TRL-07
     expect(await feesCharged(tenantId)).toEqual(['-1.00']);
   });
 
-  it("ends the waiver with the trial: pay-as-you-go's features replace it, and the fee is charged again", async () => {
+  it("keeps the trial's snapshot through its grace: the waiver holds until a plan is bought (§7)", async () => {
     const tenantId = await shopOpenedWhileTrialHas(WAIVED);
     // A snapshot: the Trial put back since changes nothing for the shop already on it.
     await expect(listenerFee(tenantId)).resolves.toBe('nothing');
@@ -239,12 +237,10 @@ describeIfDatabase("a trial shop holds the Trial plan's features (TRL-03, TRL-07
     await trialLifecycle.convertExpiredTrials();
 
     const snapshot = await snapshotOf(tenantId);
-    expect(snapshot.state).toBe(TenantState.PayAsYouGo);
-    expect(snapshot.feature_snapshot).toEqual(snapshot.plan_features);
-    expect(snapshot.feature_snapshot?.[VERIFICATION_FEES_WAIVED_FEATURE]).toBeUndefined();
-    await expect(gatewayHold(tenantId)).resolves.toBe('10.00');
-    await expect(listenerFee(tenantId)).resolves.toBe('charged');
-    expect(await feesCharged(tenantId)).toEqual(['-1.00']);
+    expect(snapshot.state).toBe(TenantState.Grace);
+    expect(snapshot.feature_snapshot).toEqual(WAIVED);
+    await expect(listenerFee(tenantId)).resolves.toBe('nothing');
+    expect(await feesCharged(tenantId)).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ import { FigureBody } from '@/components/ui/figures';
 import { LoadFailed } from '@/components/ui/load-failed';
 import { NOTE } from '@/components/ui/sizes';
 import { StatusChip } from '@/components/ui/status-chip';
-import { formatDay, taka, useAgo } from '@/lib/format';
+import { credits, formatDay, taka, useAgo } from '@/lib/format';
 import { formatSessionTime } from '@/lib/session-time';
 import type { ShopFigures as Figures, ShopUsageFigure } from '@/types/shop-figures';
 
@@ -198,7 +198,7 @@ export function ShopFiguresSection({
         <div className={figureBox(false)}>
           <FigureBody
             label={t('p88shops.balance')}
-            value={data ? taka(data.balance.amount) : STILL_LOADING}
+            value={data ? credits(data.balance.amount) : STILL_LOADING}
             detail={
               data ? (
                 <>
@@ -207,6 +207,11 @@ export function ShopFiguresSection({
                   ) : (
                     t('p88shops.notFrozen')
                   )}{' '}
+                  ·{' '}
+                  {t('p88shops.pots', {
+                    p: credits(data.balance.prepaid ?? '0'),
+                    u: credits(Number(data.balance.amount) - Number(data.balance.prepaid ?? '0')),
+                  })}{' '}
                   · {t('p88shops.held', { a: taka(data.balance.held) })}
                 </>
               ) : null

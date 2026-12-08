@@ -9,6 +9,8 @@ export interface NewInvoiceValues {
   planSnapshot: PlanLimits | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5: the part of the amount given as prepaid credits. */
+  prepaidCredit?: string;
   billingTermLabel: string | null;
   // BIL-12: the rest of what the invoice states, as it stands at issue.
   shopName: string;

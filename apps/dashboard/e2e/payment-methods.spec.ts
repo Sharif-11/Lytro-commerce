@@ -340,7 +340,7 @@ test('choosing automated with no keys opens the sheet; connecting never turns it
     '/payment-methods/accounts/bk-main/automated',
   );
   expect(sent(log, 'PUT', '/payment-methods/bkash/way')).toEqual([{ way: 'automated' }]);
-  await expect(bkash).toContainText('its fee is on hold in your balance');
+  await expect(bkash).toContainText('its fee is on hold in your credits');
 });
 
 test('Turn it on chooses the account and the way, after connecting', async ({ page }) => {
@@ -540,7 +540,7 @@ test('Balance says what is on hold and what can be spent, only while something i
   await mockApi(page, { language: 'en', money: { balance: '412.50', held: '12.50' } });
   await page.goto(`/${SLUG}/balance`);
   await expect(main(page).getByText('On hold', { exact: true })).toBeVisible();
-  await expect(main(page)).toContainText('You can spend the other ৳400.');
+  await expect(main(page)).toContainText('You can spend the other 40,000 credits.');
   await expect(main(page)).toContainText('released by themselves');
 });
 

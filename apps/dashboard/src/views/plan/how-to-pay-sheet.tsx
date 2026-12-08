@@ -1,7 +1,6 @@
 import { PlanPaymentPageFrom } from '@lytronix/validators';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatTakaExact } from '@lytronix/ui';
 import { useBalance } from '@/api/balance';
 import {
   useConfirmPurchase,
@@ -18,6 +17,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { WalletMarks } from '@/components/wallet-marks';
 import { useErrorText } from '@/hooks/use-error-text';
 import { formatDayMonthYear } from '@/lib/dates';
+import { credits, planPayable } from '@/lib/money';
 import { walletNames, walletProviders } from '@/lib/wallet-marks';
 import type { PlanPriceOption } from '@/types/billing';
 import { useShopAfterPayment } from './after-pay';
@@ -56,8 +56,10 @@ export function HowToPaySheet({
   const [changed, setChanged] = useState<string | null>(null);
 
   const amount = changed ?? option.amount ?? option.price;
-  const available = balance.data && !balance.data.frozen ? Number(balance.data.amount) : null;
+  // A2: only top-up credits pay for a plan; with credits a plan gave, the line says how many can.
+  const available = planPayable(balance.data);
   const enough = available !== null && available >= Number(amount);
+  const prepaid = Number(balance.data?.prepaid ?? 0) > 0;
   // The balance is the choice while it covers the amount, until the seller picks; a wallet when it does not.
   const [method, setMethod] = useState<'balance' | 'wallet' | null>(null);
   const chosen = enough ? (method ?? 'balance') : 'wallet';
@@ -113,7 +115,7 @@ export function HowToPaySheet({
           onClick={commit}
         >
           {chosen === 'balance'
-            ? t('payFromBalance', { amount: taka(amount) })
+            ? t('payFromBalance', { amount: credits(amount, i18n.language) })
             : t('goToPage', { amount: taka(amount) })}
         </Button>
       }
@@ -142,7 +144,7 @@ export function HowToPaySheet({
               <span className="text-[14px] text-fg-muted">
                 {available === null
                   ? t('psBalanceLow', { wallets: names })
-                  : `${t('psBalanceHas', { amount: formatTakaExact(available) })}${
+                  : `${t(prepaid ? 'psPlanPayable' : 'psBalanceHas', { amount: credits(available, i18n.language) })}${
                       enough ? '' : ` · ${t('psBalanceLow', { wallets: names })}`
                     }`}
               </span>
@@ -168,6 +170,7 @@ export function HowToPaySheet({
         </div>
       </Card>
       <WalletMarks wallets={wallets.data ?? []} />
+      {prepaid ? <p className="text-[14px] text-fg-muted">{t('psPrepaidNoPlan')}</p> : null}
       <p className="text-[14px] text-fg-muted">{t('psNote')}</p>
       {refusal ? <Banner tone="bad">{refusal}</Banner> : null}
     </Sheet>

@@ -7,6 +7,7 @@ import {
   PlanPaymentKind,
   PlanPaymentStatus,
   TenantState,
+  termCreditOf,
 } from '@lytronix/validators';
 import type { BillingInfoRow, Transaction } from '@lytronix/db';
 import { PlatformAdEvents } from '../../platform-ads/services/platform-ad-events';
@@ -77,6 +78,8 @@ export interface PurchaseOffer {
   term: BillingTermRecord;
   /** The plan's price for the term. */
   price: string;
+  /** PREPAID-PLAN PP-2/PP-7: the prepaid credits (taka) the payment gives when checked; '0.00' for a plan with none. */
+  prepaidCredit: string;
   carries: AddonCarry[];
   /** The plan's price and the add-ons it carries. */
   amount: string;
@@ -138,6 +141,7 @@ export class PurchaseService {
           billingTermId,
           amount: offer.amount,
           creditAmount: '0',
+          prepaidCredit: offer.prepaidCredit,
         },
         now,
       );
@@ -180,11 +184,19 @@ export class PurchaseService {
       : [];
     // Where the period would end if paid now; written again from the period it lands in once it is paid.
     const periodEnd = info?.periodEnd;
+    // PREPAID-PLAN PP-2, PP-7 (the owner, 2026-12-07): the plan's monthly credit x the term's months, at the prices now.
+    const prepaidCredit = termCreditOf({
+      platformFee: plan.platformFee,
+      monthlyPrice: await this.terms.findMonthlyPrice(plan.id),
+      months: term.months,
+      termPrice: price,
+    });
     return {
       kind: isRenewal ? PlanPaymentKind.Renewal : PlanPaymentKind.Purchase,
       plan,
       term,
       price,
+      prepaidCredit,
       carries: carried,
       amount: fromPaisa(toPaisa(price) + addonsTotal(carried)),
       endsAt: addMonths(periodEnd && periodEnd > now ? periodEnd : now, term.months),
@@ -331,6 +343,15 @@ export class PurchaseService {
     ip?: string | null,
   ): Promise<InvoiceRecord> {
     const { plan, term, periodStart, periodEnd, addons } = on;
+    // PREPAID-PLAN PP-8, TF-D4: the plan's prepaid credits arrive with the money's check, never at a trusted TrxID -- so a
+    // trusted payment that is rejected has none to take back.
+    if (toPaisa(payment.prepaidCredit) > 0n) {
+      await this.balance.creditPrepaid(tx, {
+        tenantId: payment.tenantId,
+        amount: payment.prepaidCredit,
+        planPaymentId: payment.id,
+      });
+    }
     const invoice = await this.invoicing.issue(tx, {
       kind: payment.kind === PlanPaymentKind.Renewal ? InvoiceKind.Renewal : InvoiceKind.Purchase,
       payment,

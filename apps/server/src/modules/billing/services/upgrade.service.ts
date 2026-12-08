@@ -9,10 +9,12 @@ import {
   PlanPaymentKind,
   PlanPaymentStatus,
   TenantState,
+  termCreditOf,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { addMonths, HOUR_MS } from '../../../common/time';
 import { AuditService } from '../../audit/services/audit.service';
+import { BalanceService } from '../../balance/services/balance.service';
 import { fromPaisa, toPaisa } from '../../balance/services/money';
 import { InvoicesService } from '../../payments/services/invoices.service';
 import { PlanPaymentsService } from '../../payments/services/plan-payments.service';
@@ -54,6 +56,11 @@ export interface UpgradeOffer {
   /** The new plan's price for the term. */
   price: string;
   credit: string;
+  /**
+   * PREPAID-PLAN PP-2, §5.1: the new plan's prepaid credits for the term it starts, given when the payment is checked --
+   * never more than what is due, so an upgrade never pays out more credits than it takes.
+   */
+  prepaidCredit: string;
   extensions: AddonCarry[];
   /** What is due: the price less the credit, and the add-ons it extends. */
   amount: string;
@@ -95,6 +102,7 @@ export class UpgradeService {
     @Inject(CLOCK) private readonly clock: () => Date,
     @Inject(PlanStarted) private readonly planStarted: PlanStarted,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
+    @Inject(BalanceService) private readonly balance: BalanceService,
   ) {}
 
   /**
@@ -125,6 +133,7 @@ export class UpgradeService {
           billingTermId,
           amount: offer.amount,
           creditAmount: offer.credit,
+          prepaidCredit: offer.prepaidCredit,
         },
         now,
       );
@@ -183,9 +192,16 @@ export class UpgradeService {
       { start: now, end: period.end, months: term.months },
       await this.renewals.planFor(tenantId, targetPlan),
     );
+    const termCredit = termCreditOf({
+      platformFee: targetPlan.platformFee,
+      monthlyPrice: await this.terms.findMonthlyPrice(planId),
+      months: term.months,
+      termPrice: newPrice,
+    });
     return {
       price: newPrice,
       credit: credit.toFixed(2),
+      prepaidCredit: Number(termCredit) < amountDue ? termCredit : amountDue.toFixed(2),
       extensions,
       amount: fromPaisa(toPaisa(amountDue.toFixed(2)) + addonsTotal(extensions)),
       periodStart: period.start,
@@ -344,6 +360,14 @@ export class UpgradeService {
     ip?: string | null,
   ): Promise<InvoiceRecord> {
     const { plan, term, periodStart, periodEnd, addons, oldPlanId } = on;
+    // PREPAID-PLAN PP-8, TF-D4: the new plan's prepaid credits arrive with the money's check, never at a trusted TrxID.
+    if (toPaisa(payment.prepaidCredit) > 0n) {
+      await this.balance.creditPrepaid(tx, {
+        tenantId: payment.tenantId,
+        amount: payment.prepaidCredit,
+        planPaymentId: payment.id,
+      });
+    }
     const invoice = await this.invoicing.issue(tx, {
       kind: InvoiceKind.Upgrade,
       payment,

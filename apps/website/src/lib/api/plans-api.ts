@@ -14,6 +14,11 @@ export interface Plan {
   /** PLN-21: the plan the operator marked for the pricing page to highlight; at most one. Absent from a server
       older than the mark, which reads as not suggested. */
   suggested?: boolean;
+  /**
+   * PREPAID-PLAN PP-2: Lytro's fee for a month; the plan's monthly credit is its 1-month price less it. Null or absent
+   * (a server older than the prepaid plan): the plan gives no credits.
+   */
+  platformFee?: string | null;
 }
 
 export interface BillingTerm {
@@ -29,6 +34,12 @@ export interface PlanPrice {
   planId: string;
   billingTermId: string;
   price: string;
+}
+
+/** The owner, 2026-12-08: the free trial as the first plan card -- the Trial plan's limits and how many days it runs. */
+export interface TrialPlan {
+  limits: PlanLimits;
+  days: number;
 }
 
 export interface PlanCatalogue {
@@ -81,6 +92,11 @@ export class PlansApi {
   /** PYG-01: pay-as-you-go's own limits, for its card, or null when the backend cannot be reached. */
   payAsYouGo(): Promise<Plan | null> {
     return this.api.get<Plan>('/plans/pay-as-you-go');
+  }
+
+  /** The free trial's limits and days (GET /plans/trial); null when they can't be read, and the card is left out. */
+  trial(): Promise<TrialPlan | null> {
+    return this.api.get<TrialPlan>('/plans/trial');
   }
 
   /** PF-14: pay-as-you-go's API charge while fair use is on (free requests, the rate per 1,000), for the developer docs. */

@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@lytronix/api-client';
+import { CREDITS_PER_TAKA, CreditPot } from '@lytronix/validators';
 import { SelectField, TextField } from '@lytronix/ui';
 import { useAssignPlan, usePlans } from '@/api/plans';
 import { useAdjustBalance, useRestoreShop, useSuspendShop } from '@/api/shops';
 import { ActionPanel } from '@/components/ui/action-panel';
 import { Consequence } from '@/components/ui/consequence';
 import { KeyValue, KeyValues } from '@/components/ui/key-values';
-import { MoneyField } from '@/components/ui/money-field';
 import { ReasonField } from '@/components/ui/reason-field';
 import { useToast } from '@/components/ui/use-toast';
-import { taka } from '@/lib/format';
+import { credits, taka } from '@/lib/format';
 import type { OperatorShop } from '@/types/operator';
 
 interface ShopPanelProps {
@@ -78,6 +78,12 @@ export function RestorePanel({ shop, onClose }: ShopPanelProps): React.JSX.Eleme
   );
 }
 
+/** PREPAID-PLAN §5.1: the pot an adjustment moves, by the select's value. */
+const POTS: Record<string, CreditPot | undefined> = {
+  [CreditPot.TopUp]: CreditPot.TopUp,
+  [CreditPot.Prepaid]: CreditPot.Prepaid,
+};
+
 /** BAL-12: a correction, not a refund; negative takes money off. */
 export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -85,8 +91,11 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
   const adjust = useAdjustBalance();
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
-  const typed = Number(amount);
-  const valid = amount.trim() !== '' && Number.isFinite(typed) && typed !== 0;
+  const [pot, setPot] = useState<CreditPot>(CreditPot.TopUp);
+  // Whole credits, "−" or "-" to take some away; sent in taka (1 taka = 100 credits).
+  const typed = Number(amount.trim().replace('−', '-'));
+  const valid = amount.trim() !== '' && Number.isInteger(typed) && typed !== 0;
+  const inTaka = valid ? typed / CREDITS_PER_TAKA : 0;
   return (
     <ActionPanel
       title={t('shop.adjustTitle')}
@@ -98,10 +107,10 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
       error={adjust.isError ? errorMessage(adjust.error, t) : null}
       onSubmit={() => {
         adjust.mutate(
-          { shopId: shop.id, amount: typed, reason: reason.trim() },
+          { shopId: shop.id, amount: inTaka, reason: reason.trim(), pot },
           {
             onSuccess: (entry) => {
-              toast(t('shop.adjusted', { b: taka(entry.balanceAfter) }));
+              toast(t('shop.adjusted', { b: credits(entry.balanceAfter) }));
               onClose();
             },
           },
@@ -109,7 +118,32 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
       }}
     >
       <Consequence>{t('shop.adjustConsequence')}</Consequence>
-      <MoneyField label={t('shop.amount')} name="amount" value={amount} onChange={setAmount} />
+      <TextField
+        label={t('shop.adjustCredits')}
+        name="amount"
+        inputMode="numeric"
+        autoComplete="off"
+        required
+        data-autofocus
+        value={amount}
+        onChange={(event) => {
+          setAmount(event.target.value);
+        }}
+        hint={t('shop.adjustCreditsHint', {
+          a: `${inTaka < 0 ? '−' : ''}${taka(Math.abs(inTaka))}`,
+        })}
+      />
+      <SelectField
+        label={t('shop.adjustPot')}
+        name="pot"
+        value={pot}
+        onChange={(event) => {
+          setPot(POTS[event.target.value] ?? CreditPot.TopUp);
+        }}
+      >
+        <option value={CreditPot.TopUp}>{t('shop.potTopUp')}</option>
+        <option value={CreditPot.Prepaid}>{t('shop.potPrepaid')}</option>
+      </SelectField>
       <ReasonField value={reason} onChange={setReason} />
     </ActionPanel>
   );

@@ -546,7 +546,7 @@ export class ProductService {
 
       // PYG-16: once, at creation, whatever the number of variants; part of this transaction, so a creation that
       // fails takes its charge with it.
-      if (shop.state === TenantState.PayAsYouGo) {
+      if (shop.state === TenantState.PayAsYouGo || shop.usageFees === true) {
         await this.payAsYouGo.chargeProductCreationFee(tx, shop.id, product.id);
       }
       await this.record(tx, shop.id, who, AuditAction.ProductCreated, product.id, {
@@ -748,7 +748,7 @@ export class ProductService {
         await stock?.refreshStockState(tx, shop.id, copy.id);
       }
 
-      if (shop.state === TenantState.PayAsYouGo) {
+      if (shop.state === TenantState.PayAsYouGo || shop.usageFees === true) {
         await this.payAsYouGo.chargeProductCreationFee(tx, shop.id, copy.id);
       }
       await this.record(tx, shop.id, who, AuditAction.ProductCreated, copy.id, {

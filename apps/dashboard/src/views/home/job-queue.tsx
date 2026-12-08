@@ -105,11 +105,11 @@ function AckJob({ notices, slug }: { notices: NoticeBrief[]; slug: string }): Re
 
 /** "To do today" (TENANT-DASHBOARD-DESIGN §7.1): the queue, or one line saying there is nothing (§9's empty state). */
 export function JobQueue({ home }: { home: HomeView | undefined }): React.JSX.Element {
-  const { t } = useTranslation('home');
+  const { t, i18n } = useTranslation('home');
   const { slug, viewer, tenant } = useShell();
   const summary = useNoticeSummary({ enabled: allows(viewer, [Permission.NoticesRead]) });
   const toAcknowledge = viewer.isOwner ? (summary.data?.toAcknowledge ?? []) : [];
-  const jobs = home ? jobsOf(home, { t, viewer, tenant }) : [];
+  const jobs = home ? jobsOf(home, { t, viewer, tenant, language: i18n.language }) : [];
   return (
     <section aria-label={t('todayJobs')}>
       <SectionHead>{t('todayJobs')}</SectionHead>

@@ -37,7 +37,9 @@ export function unusedPlanValue(invoices: readonly InvoiceRecord[], now: Date): 
     const totalDays = daysBetween(periodStart, periodEnd);
     if (totalDays <= 0) continue;
     const leftDays = periodStart > now ? totalDays : Math.min(daysUntil(now, periodEnd), totalDays);
-    const cost = toPaisa(invoice.amount) + toPaisa(invoice.creditAmount);
+    // PREPAID-PLAN §5.1 (approved 2026-12-03): only the fee part -- the prepaid credits were given already and stay.
+    const cost =
+      toPaisa(invoice.amount) + toPaisa(invoice.creditAmount) - toPaisa(invoice.prepaidCredit);
     paisa += divideRounded(cost * BigInt(leftDays), BigInt(totalDays));
   }
   return Number(divideRounded(paisa, 100n));

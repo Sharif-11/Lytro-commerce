@@ -76,14 +76,10 @@ test("shows a paid plan's card, its term, and each plan's one move, without aski
   await expect(main(page).getByText('আপনার প্ল্যান', { exact: true }).last()).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'আপগ্রেড · ৳400 দিতে হবে' })).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'আপগ্রেড · ৳700 দিতে হবে' })).toBeVisible();
-  await expect(
-    main(page).getByRole('button', { name: 'মেয়াদ শেষে পে-অ্যাজ-ইউ-গো' }),
-  ).toBeVisible();
-  await expect(
-    main(page).getByText('অর্ডার কুরিয়ারে বুক বা শিপ হলে অর্ডারের 1.5%, কমপক্ষে ৳20'),
-  ).toBeVisible();
-  await expect(main(page).getByText('প্রতিটি নতুন প্রোডাক্টে ৳10')).toBeVisible();
-  await expect(main(page).getByText('25 প্রোডাক্ট', { exact: true })).toBeVisible();
+  // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card, no switch.
+  await expect(main(page).getByText(/পে-অ্যাজ-ইউ-গো/)).toHaveCount(0);
+  // Its card's limits went with it.
+  await expect(main(page).getByText('25 প্রোডাক্ট', { exact: true })).toHaveCount(0);
   // Choosing another term reads that term's figures, still without a request.
   await main(page)
     .getByRole('button', { name: /^3 মাস/ })
@@ -99,10 +95,10 @@ test('renews on the payment page: the request is made on Continue, with the amou
   const log = await open(page);
   await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
   // ৳412.50 does not cover ৳449, so the balance is greyed with why and the wallets are chosen.
-  const fromBalance = sheet(page).getByRole('radio', { name: /ব্যালেন্স থেকে/ });
+  const fromBalance = sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ });
   await expect(fromBalance).toHaveAttribute('aria-disabled', 'true');
   await expect(fromBalance).toContainText(
-    'আপনার ব্যালেন্স পর্যাপ্ত নেই। ব্যালেন্স টপ-আপ করুন অথবা bKash বা Nagad দিয়ে পেমেন্ট করুন।',
+    'আপনার ক্রেডিট পর্যাপ্ত নেই। ক্রেডিট টপ-আপ করুন অথবা bKash বা Nagad দিয়ে পেমেন্ট করুন।',
   );
   await expect(sheet(page).getByRole('radio', { name: /^পেমেন্ট পেজে/ })).toHaveAttribute(
     'aria-checked',
@@ -123,17 +119,37 @@ test('renews on the payment page: the request is made on Continue, with the amou
 test('renews from the balance on one tap when it covers the amount', async ({ page }) => {
   const log = await open(page, { money: { balance: '900.00' } });
   await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
-  await expect(sheet(page).getByRole('radio', { name: /ব্যালেন্স থেকে/ })).toHaveAttribute(
+  await expect(sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳449 দিন' }).click();
+  // CR-5: the plan is priced in taka; paid with credits, the button says the credits.
+  await sheet(page).getByRole('button', { name: '44,900 ক্রেডিট দিয়ে দিন' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'রিনিউ হয়েছে · মেয়াদ' })).toBeVisible();
   expect(log.sent('POST', '/billing/quote')).toMatchObject({ amount: 449 });
   expect(log.sent('POST', '/billing/purchase')).toEqual({
     paymentId: 'payment-1',
     method: 'balance',
   });
+});
+
+test('only top-up credits pay for a plan: with credits a plan gave, the sheet says how many can', async ({
+  page,
+}) => {
+  // PREPAID-PLAN A2, §12 question 2 (sketch pp99-upgrade): 90,000 credits, 60,000 of them from the plan, so 30,000
+  // can pay -- short of ৳449's 44,900, so the wallets are chosen and the sheet says why.
+  await open(page, { money: { balance: '900.00', prepaid: '600.00' } });
+  await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
+  const fromCredits = sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ });
+  await expect(fromCredits).toHaveAttribute('aria-disabled', 'true');
+  await expect(fromCredits).toContainText('প্ল্যানে দেওয়া যাবে 30,000 ক্রেডিট পর্যন্ত');
+  await expect(
+    sheet(page).getByText('প্ল্যানের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না।'),
+  ).toBeVisible();
+  await expect(sheet(page).getByRole('radio', { name: /^পেমেন্ট পেজে/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 });
 
 test('upgrades, and says so when the amount changed before the tap, charging nothing', async ({
@@ -145,7 +161,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(
     sheet(page).getByText('প্রোডাক্ট: 100 → 1,000 · স্টাফ সিট: 2 → 5 · মাসিক অর্ডার: 300 → 1,500'),
   ).toBeVisible();
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳400 দিন' }).click();
+  await sheet(page).getByRole('button', { name: '40,000 ক্রেডিট দিয়ে দিন' }).click();
 
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'অ্যামাউন্ট এখন ৳415। দেখে নিয়ে আবার পেমেন্ট করুন।',
@@ -153,7 +169,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(sheet(page).getByText('−৳284')).toBeVisible();
   expect(log.calls.some((call) => call.path === '/billing/upgrade/confirm')).toBe(false);
 
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳415 দিন' }).click();
+  await sheet(page).getByRole('button', { name: '41,500 ক্রেডিট দিয়ে দিন' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Growth প্ল্যান অ্যাক্টিভ হয়েছে' }),
   ).toBeVisible();
@@ -226,7 +242,7 @@ test('a stopping subscription says when it ends, and is undone from the banner o
   const log = await open(page, { money: { cancelled: true } });
   await expect(main(page).getByRole('alert')).toContainText('সাবস্ক্রিপশন');
   await expect(main(page).getByRole('button', { name: 'রাখুন' })).toBeVisible();
-  await expect(main(page).getByText('ব্যালেন্স থেকে অটো-রিনিউ')).toHaveCount(0);
+  await expect(main(page).getByText('ক্রেডিট থেকে অটো-রিনিউ')).toHaveCount(0);
   await main(page).getByRole('button', { name: 'ফিরিয়ে নিন' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'চেঞ্জ ক্যানসেল করা হয়েছে' }),
@@ -254,19 +270,17 @@ test('a scheduled move down says what will be over the limit, and keeps the plan
   expect(log.calls.some((call) => call.path === '/billing/downgrade/cancel')).toBe(true);
 });
 
-test('switches to pay-as-you-go at the period end, with the limits that fall', async ({ page }) => {
+test('offers no pay-as-you-go, which is retired, and a trial is told to pick a plan (PP-14, A3)', async ({
+  page,
+}) => {
   const log = await open(page);
-  await main(page).getByRole('button', { name: 'মেয়াদ শেষে পে-অ্যাজ-ইউ-গো' }).click();
-  await expect(
-    sheet(page).getByText(
-      'লিমিট কমবে: প্রোডাক্ট: 100 → 25 · স্টাফ সিট: 2 → 1 · স্টোরেজ: 2 GB → 250 MB',
-    ),
-  ).toBeVisible();
-  await sheet(page)
-    .getByRole('button', { name: /-এ পে-অ্যাজ-ইউ-গো$/ })
-    .click();
-  await expect(sheet(page)).toBeHidden();
-  expect(log.calls.some((call) => call.path === '/billing/pay-as-you-go')).toBe(true);
+  await expect(main(page).getByRole('button', { name: /পে-অ্যাজ-ইউ-গো/ })).toHaveCount(0);
+  expect(log.calls.some((call) => call.path === '/billing/pay-as-you-go')).toBe(false);
+
+  await page.unrouteAll();
+  await open(page, { state: 'trial', periodEndDays: 27 });
+  await expect(main(page).getByText(/তারপর একটা প্ল্যান নিন/)).toBeVisible();
+  await expect(main(page).getByText(/পে-অ্যাজ-ইউ-গো/)).toHaveCount(0);
 });
 
 test('a trial picks a plan, and nobody without payments:manage is offered a move', async ({
@@ -289,8 +303,9 @@ test("a pay-as-you-go shop's page: this month's fees, the balance, the rates and
 }) => {
   const log = await open(page, { state: 'pay_as_you_go' });
   await expect(main(page).getByRole('heading', { name: 'পে-অ্যাজ-ইউ-গো', level: 2 })).toBeVisible();
-  await expect(main(page).getByText('৳612')).toBeVisible();
-  await expect(main(page).getByText('৳412.50')).toBeVisible();
+  // CR-4: a shop still on it sees this month's fees and what it has in credits.
+  await expect(main(page).getByText('61,200 ক্রেডিট', { exact: true })).toBeVisible();
+  await expect(main(page).getByText('41,250 ক্রেডিট', { exact: true }).first()).toBeVisible();
   await expect(main(page).getByText('25টি প্রোডাক্ট · 1টি সিট · 250 MB')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'Starter নিন' })).toBeVisible();
   await main(page).getByText('শপ বন্ধ করা').click();
@@ -299,9 +314,7 @@ test("a pay-as-you-go shop's page: this month's fees, the balance, the rates and
   await expect.poll(() => log.calls.some((call) => call.path === '/billing/close')).toBe(true);
 });
 
-test('a locked shop has only Renew, which renews, takes pay-as-you-go or exports', async ({
-  page,
-}) => {
+test('a locked shop has only Renew, which renews or exports', async ({ page }) => {
   const log = await open(
     page,
     { state: 'locked', periodEndDays: -9, money: { hasEmail: true } },
@@ -320,10 +333,8 @@ test('a locked shop has only Renew, which renews, takes pay-as-you-go or exports
   ).toBeDisabled();
   expect(log.calls.some((call) => call.method === 'POST' && call.path === '/exports')).toBe(true);
 
-  await page.getByRole('button', { name: 'পে-অ্যাজ-ইউ-গো নিন (পেমেন্ট লাগে না)' }).click();
-  await expect
-    .poll(() => log.calls.some((call) => call.path === '/billing/pay-as-you-go'))
-    .toBe(true);
+  // PP-14: no pay-as-you-go to take.
+  await expect(page.getByRole('button', { name: /পে-অ্যাজ-ইউ-গো/ })).toHaveCount(0);
   await page.getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
   await expect(sheet(page).getByRole('heading', { name: '৳449 কীভাবে দেবেন?' })).toBeVisible();
 });
@@ -373,7 +384,7 @@ test("an archived shop's Renew says until when its data is kept, and offers a re
 test('a suspended shop shows Unavailable, with support and the balance', async ({ page }) => {
   await open(page, { money: { suspended: true } }, '');
   await expect(page.getByRole('heading', { name: 'শপ এখন খোলা যাচ্ছে না' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'ব্যালেন্স দেখুন' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'ক্রেডিট দেখুন' })).toHaveAttribute(
     'href',
     `/${SLUG}/balance`,
   );

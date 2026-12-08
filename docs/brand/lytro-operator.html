@@ -5015,6 +5015,89 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fcc-limin{width:90px;text-align:right}
 </style>`);
 /* ---------- end of Facebook import with AI: the console (sketch) ---------- */
+/* ---------- ৳99 prepaid plan "বেসিক" + credits (PREPAID-PLAN.md, sketch 2026-12-03) ---------- */
+/* 1 taka = 100 credits. The seller sees one number; the console shows both pots, in credits and in taka. */
+const PP99_PLAN = { id: 'p-basic', name: 'Basic · বেসিক', rank: 1, forSale: true, version: 1, refs: 0, limits: { products: 25, orders_total: null, orders_handled_monthly: null, orders_handled_daily: 300, staff: 1, paired_devices: 1, storage_mb: 250, essential_sms_total: null, essential_sms_monthly: 5, activity_retention_days: 30, requests_monthly: 100000 }, features: { usage_fees: true, custom_domain: false, api: true, payment_page: true }, desc: 'The cheapest plan: part of each payment becomes the shop’s prepaid credits (PREPAID-PLAN).' };
+const ppCrN = (tk) => Math.round(tk * 100).toLocaleString('en-US');
+const ppCr = (tk) => `${ppCrN(tk)} ${oL('credits', 'ক্রেডিট')}`;
+const ppTk = (tk) => '৳' + Number(tk).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pp99Block = (o = {}) => {
+  const total = o.total ?? 149; const fee = o.fee ?? 99; const bad = fee > total;
+  return `<div class="sechead"><h3 style="font-size:15px;font-weight:600">${oL('Price and prepaid credits', 'দাম আর প্রিপেইড ক্রেডিট')}</h3></div>
+  <div class="pp99c-box">
+    <div class="grid2">${field(oL('Total price a month', 'মোট দাম (মাসে)'), `<span class="pp99c-num"><span>৳</span>${input(String(total), 'mono')}</span>`)}${field(oL('Lytro’s fee a month', 'লিট্রো-র ফি (মাসে)'), `<span class="pp99c-num ${bad ? 'bad' : ''}"><span>৳</span>${input(String(fee), 'mono')}</span>${bad ? `<div class="pp99c-err">${oL('Lytro’s fee can’t be more than the total price.', 'লিট্রো-র ফি মোট দামের বেশি হতে পারে না।')}</div>` : ''}`)}</div>
+    <div class="pp99c-prev ${bad ? 'off' : ''}">${bad ? oL('The seller gets: —', 'বিক্রেতা পাবেন: —') : oL(`The seller gets: ${ppCr(total - fee)} (৳${total - fee})`, `বিক্রেতা পাবেন: ${ppCr(total - fee)} (৳${total - fee})`)}</div>
+    <div class="note">${oL('Credits = (total − fee) × 100, as 1 taka = 100 credits: whole taka, 0 ≤ fee ≤ total. A change applies from the next purchase or renewal; a paid period or a payment already waiting keeps its old numbers, and every payment records the price, fee and credits it used.', 'ক্রেডিট = (মোট − ফি) × 100, কারণ 1 টাকা = 100 ক্রেডিট: পূর্ণ টাকা, 0 ≤ ফি ≤ মোট। বদল পরের কেনা বা রিনিউ থেকে চালু; চলতি মেয়াদ বা অপেক্ষমাণ পেমেন্ট আগের হিসাবেই থাকে, আর প্রতিটা পেমেন্টে তার দাম, ফি আর ক্রেডিট লেখা থাকে।')}</div>
+    <div class="note">${oL('These credits go into the shop’s prepaid pot: spent first, never refunded, never pay a plan, and cancelled at the end of grace if the shop has no paid plan by then.', 'এই ক্রেডিট শপের প্রিপেইড পটে যায়: আগে খরচ হয়, ফেরত হয় না, প্ল্যানের দাম দেয় না, আর গ্রেস শেষে পেইড প্ল্যান না থাকলে বাতিল হয়।')}</div>
+    <div style="margin-top:10px">${sw(true, oL('Take order and product fees from credits', 'অর্ডার আর প্রোডাক্টের ফি ক্রেডিট থেকে কাটবে'))}<div class="note" style="margin-top:4px">${oL('At today’s rates: 1.5% of a shipped order (at least 2,000 credits) and 1,000 credits per new product, set under Rates.', 'আজকের রেটে: শিপ করা অর্ডারে 1.5% (কমপক্ষে 2,000 ক্রেডিট), নতুন প্রোডাক্টে 1,000 ক্রেডিট। রেট সেটিংস থেকে বদলায়।')}</div></div>
+    <div style="margin-top:10px">${sw(false, oL('Can be paid with the shop’s credits', 'শপের ক্রেডিট দিয়ে দাম দেওয়া যাবে'), true)}<div class="note" style="margin-top:4px">${oL('Off for this plan: it is always paid fresh, by bKash, Nagad or the payment page.', 'এই প্ল্যানে বন্ধ: দাম সবসময় বিকাশ, নগদ বা পেমেন্ট পেজে নতুন করে দিতে হয়।')}</div></div>
+    <div class="note" style="margin-top:10px">${oL('Terms: monthly only. If you add 3- or 6-month terms, the fee is per month: a term’s fee = monthly fee × months, and its credits = (the term’s price − that fee) × 100.', 'মেয়াদ: শুধু মাসিক। ৩ বা ৬ মাস যোগ করলে ফি মাস প্রতি: মেয়াদের ফি = মাসের ফি × মাস, ক্রেডিট = (মেয়াদের দাম − সেই ফি) × 100।')}</div>
+  </div><div class="divider"></div>`;
+};
+const pp99Editor = (o) => { const h = planEditor(PP99_PLAN, false); const at = h.indexOf('<div class="divider"></div>'); const out = at < 0 ? h : h.slice(0, at) + '<div class="divider"></div>' + pp99Block(o) + h.slice(at + '<div class="divider"></div>'.length); return o && o.fee > (o.total ?? 149) ? out.replace(/(<button[^>]*class="[^"]*primary[^"]*"[^>]*)>/, '$1 disabled>') : out; };
+const pp99Plans = () => {
+  const saved = PLANS.slice(); const savedPrices = { ...PRICES };
+  try {
+    const payg = PLANS.findIndex((p) => p.id === 'p-payg');
+    const retired = { ...PLANS[payg], name: oL('Pay-as-you-go (retired)', 'পে-অ্যাজ-ইউ-গো (বন্ধ)'), forSale: false, suggested: false };
+    PLANS.splice(payg, 1, retired, { ...PP99_PLAN, version: 1 });
+    PRICES['p-basic'] = { t1: 149 };
+    return plansPage();
+  } finally { PLANS.splice(0, PLANS.length, ...saved); for (const k of Object.keys(PRICES)) delete PRICES[k]; Object.assign(PRICES, savedPrices); }
+};
+/* A shop's credits: both pots, in credits and taka, and the ledger with each entry's pot. */
+const PP99_LEDGER = [
+  ['21 Dec 12:01', oL('SMS · new order', 'SMS · নতুন অর্ডার'), 'prepaid', -0.55],
+  ['21 Dec 11:40', oL('AI address read', 'AI ঠিকানা পড়া'), 'prepaid', -0.5],
+  ['20 Dec 18:40', oL('Order fee · #261220-0004', 'অর্ডার ফি · #261220-0004'), 'prepaid', -20],
+  ['10 Dec 12:05', oL('Product fee', 'প্রোডাক্ট ফি'), 'prepaid', -10],
+  ['3 Dec 10:12', oL('Basic · December (৳149 paid, ৳99 fee)', 'বেসিক · ডিসেম্বর (৳149 পেমেন্ট, ৳99 ফি)'), 'prepaid', 49],
+  ['25 Nov 16:10', oL('Top-up · bKash', 'টপ-আপ · bKash'), 'topup', 100],
+];
+const ppPot = (p) => (p === 'prepaid' ? st('info', oL('Prepaid', 'প্রিপেইড')) : st('neu', oL('Top-up', 'টপ-আপ')));
+const pp99CreditCard = () => `<div class="card"><div class="sechead"><h3>${oL('Credits · two pots', 'ক্রেডিট · দুই পট')}</h3><span class="lnk" onclick="go('pp99c-shop-adjust')">${oL('Adjust', 'অ্যাডজাস্ট')}</span></div>
+  <div class="stats" style="margin-top:8px">
+    <div class="stat"><span class="k">${oL('Total (what the seller sees)', 'মোট (বিক্রেতা যা দেখেন)')}</span><span class="v">${ppCrN(117.95)}</span><span class="d">${ppTk(117.95)}</span></div>
+    <div class="stat flag"><span class="k">${oL('Prepaid pot · spent first', 'প্রিপেইড পট · আগে খরচ')}</span><span class="v warn">${ppCrN(17.95)}</span><span class="d">${ppTk(17.95)} · ${oL('cancelled 7 Jan if not renewed', 'রিনিউ না হলে 7 জানু. বাতিল')}</span></div>
+    <div class="stat"><span class="k">${oL('Top-up pot · never expires', 'টপ-আপ পট · মেয়াদ নেই')}</span><span class="v">${ppCrN(100)}</span><span class="d">${ppTk(100)} · ${oL('can pay a plan', 'প্ল্যানের দাম দেওয়া যায়')}</span></div>
+  </div>
+  <div class="card flush pp99c-tbl" style="margin-top:12px"><table><thead><tr><th>${oL('When', 'কখন')}</th><th>${oL('What', 'কী')}</th><th>${oL('Pot', 'পট')}</th><th style="text-align:right">${oL('Credits', 'ক্রেডিট')}</th><th style="text-align:right">${oL('Taka', 'টাকা')}</th></tr></thead><tbody>
+  ${PP99_LEDGER.map(([w, what, pot, tk]) => `<tr><td class="mono">${w}</td><td>${what}</td><td>${ppPot(pot)}</td><td class="num" style="text-align:right;${tk > 0 ? 'color:var(--ok, #1b5e20)' : ''}">${tk > 0 ? '+' : '−'}${ppCrN(Math.abs(tk))}</td><td class="num" style="text-align:right">${tk > 0 ? '+' : '−'}${ppTk(Math.abs(tk))}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="note" style="margin-top:8px">${oL('The seller sees one total and one history line per charge. A charge that crosses from the prepaid pot into the top-up pot is two entries here, one per pot.', 'বিক্রেতা দেখেন একটা মোট আর প্রতি খরচে একটা লাইন। প্রিপেইড পট পেরিয়ে টপ-আপ পটে যাওয়া খরচ এখানে দুটো এন্ট্রি, প্রতি পটে একটা।')}</div></div>`;
+const pp99Tenant = () => { const h = tenantPage({ ...T1, plan: 'Basic · বেসিক', planV: 1 })
+  .replace(`<span class="k">${oL('Balance', 'ব্যালেন্স')}</span><span class="v ">৳1,350</span>`, `<span class="k">${oL('Credits', 'ক্রেডিট')}</span><span class="v ">${ppCrN(117.95)}</span>`)
+  .replace(/onclick="go\('tenant-adjust'\)">[^<]*<\/button>/,`onclick="go('pp99c-shop-adjust')">${oL('Adjust credits', 'ক্রেডিট অ্যাডজাস্ট')}</button>`); const at = h.indexOf('<div class="grid2">'); return at < 0 ? h + pp99CreditCard() : h.slice(0, at) + pp99CreditCard() + h.slice(at); };
+/* The credit report: what Lytro holds for shops, per pot. */
+const pp99Report = () => `<div class="ttl"><div><h1>${oL('Credits held', 'শপের ক্রেডিট')}</h1><div class="sub">${oL('All shops · 1 taka = 100 credits · only Lytro’s fee part of a plan payment is revenue', 'সব শপ · 1 টাকা = 100 ক্রেডিট · প্ল্যান পেমেন্টের শুধু লিট্রো-র ফি আয়')}</div></div></div>
+  <div class="stats">
+    <div class="stat"><span class="k">${oL('Prepaid credits outstanding', 'বাকি প্রিপেইড ক্রেডিট')}</span><span class="v">${ppCrN(18420.5)}</span><span class="d">${ppTk(18420.5)} · ${oL('412 shops', '412টি শপ')}</span></div>
+    <div class="stat"><span class="k">${oL('Top-up credits held', 'টপ-আপ ক্রেডিট')}</span><span class="v">${ppCrN(96310)}</span><span class="d">${ppTk(96310)} · ${oL('1,038 shops', '1,038টি শপ')}</span></div>
+    <div class="stat flag"><span class="k">${oL('Prepaid cancelled this month', 'এ মাসে বাতিল প্রিপেইড')}</span><span class="v warn">${ppCrN(1104.35)}</span><span class="d">${ppTk(1104.35)} · ${oL('reported apart, not as revenue', 'আলাদা দেখানো, আয় হিসেবে নয়')}</span></div>
+  </div>
+  <div class="card flush pp99c-tbl" style="margin-top:12px"><table><thead><tr><th>${oL('Month', 'মাস')}</th><th style="text-align:right">${oL('Prepaid given', 'প্রিপেইড দেওয়া')}</th><th style="text-align:right">${oL('Prepaid spent', 'প্রিপেইড খরচ')}</th><th style="text-align:right">${oL('Prepaid cancelled', 'প্রিপেইড বাতিল')}</th><th style="text-align:right">${oL('Topped up', 'টপ-আপ')}</th><th style="text-align:right">${oL('Top-up spent', 'টপ-আপ খরচ')}</th></tr></thead><tbody>
+  ${[['Jan 2027', 20188, 14002.4, 1104.35, 31200, 22950.15], ['Dec 2026', 15729, 11211.8, 0, 28700, 19840.6]].map(([m, g, s, c, tu, ts]) => `<tr><td>${m}</td>${[g, s, c, tu, ts].map((v) => `<td class="num" style="text-align:right">${ppCrN(v)}<div style="color:var(--subtle);font-size:12px">${ppTk(v)}</div></td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+const PP99_G = 'Prepaid plan (৳149) + credits · sketch';
+def('pp99c-plans', { nav: 'plans', group: PP99_G, label: 'Plans and prices · Basic added, pay-as-you-go retired', url: 'admin.lytro.app/plans', bandTitle: 'plans', render: pp99Plans });
+def('pp99c-plan-edit', { base: 'pp99c-plans', nav: 'plans', group: PP99_G, label: 'Plan editor · Basic: total, Lytro’s fee, credits preview', url: 'admin.lytro.app/plans/basic', bandTitle: 'plans', render: pp99Plans, sheet: () => pp99Editor({ total: 149, fee: 99 }) });
+def('pp99c-plan-edit-error', { base: 'pp99c-plans', nav: 'plans', group: PP99_G, label: 'Plan editor · Basic: fee above the total (refused)', url: 'admin.lytro.app/plans/basic', bandTitle: 'plans', render: pp99Plans, sheet: () => pp99Editor({ total: 149, fee: 180 }) });
+def('pp99c-shop-credit', { base: 'tenants', nav: 'tenants', group: PP99_G, label: 'Shop · credits in two pots', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'tenants', render: pp99Tenant });
+def('pp99c-shop-adjust', { base: 'pp99c-shop-credit', nav: 'tenants', group: PP99_G, label: 'Shop · adjust credits (pot picked)', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'tenants', render: pp99Tenant, sheet: () => sheet(oL('Adjust credits', 'ক্রেডিট অ্যাডজাস্ট'), T1.name, `${consequence(oL('An adjustment is a ledger entry with your name and reason. It never refunds money.', 'অ্যাডজাস্ট একটা লেজার এন্ট্রি, আপনার নাম আর কারণসহ। এতে টাকা ফেরত হয় না।'))}${field(oL('Pot', 'পট'), select([['topup', oL('Top-up (default) · never expires', 'টপ-আপ (ডিফল্ট) · মেয়াদ নেই')], ['prepaid', oL('Prepaid · cancelled with the plan', 'প্রিপেইড · প্ল্যানের সাথে বাতিল')]], 'topup'))}${field(oL('Credits', 'ক্রেডিট'), `<div class="inwrap">${input('5,000', 'mono', '', 'inputmode=numeric')}</div>`, oL('= ৳50.00. Use − to take credits away.', '= ৳50.00। কমাতে − দিন।'))}${reasonField()}`, `${btn(t('cancel'), 'ghost', "go('pp99c-shop-credit')")}${btn(oL('Adjust', 'অ্যাডজাস্ট'), 'primary', "go('pp99c-shop-credit')")}`, { row: true, close: 'pp99c-shop-credit' }) });
+def('pp99c-credit-report', { nav: 'tenants', group: PP99_G, label: 'Credits held · both pots, all shops', url: 'admin.lytro.app/billing/credits', bandTitle: 'tenants', render: pp99Report });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.pp99c-box{display:flex;flex-direction:column;gap:6px}
+.pp99c-num{display:flex;align-items:center;gap:6px}
+.pp99c-num>span{font-weight:600;color:var(--subtle)}
+.pp99c-num.bad input{border-color:#c62828}
+.pp99c-err{color:#c62828;font-size:13px;margin-top:4px}
+.pp99c-prev{background:#e8f5ee;color:#1b5e20;border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px}
+.pp99c-prev.off{background:#f4f4f4;color:#555}
+.pp99c-tbl table{width:100%;border-collapse:collapse}
+.pp99c-tbl th,.pp99c-tbl td{padding:9px 14px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line, #e5e7eb)}
+.pp99c-tbl tr:last-child td{border-bottom:0}
+</style>`);
+/* ---------- end of ৳99 prepaid plan (sketch) ---------- */
 /* ---------- Trust first (the owner, 2026-12-07; docs/TRUST-FIRST-PAYMENTS.md) ----------
    A plan, renewal, upgrade or add-on paid by a method on the listener or manual way turns on when the seller types the
    TrxID. The queue still holds it: approving only marks it verified and issues the invoice; rejecting undoes it at once

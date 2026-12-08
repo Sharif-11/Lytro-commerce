@@ -92,9 +92,9 @@ describe("Billing's words (TENANT-DASHBOARD-DESIGN §7.13)", () => {
       'blFirst {"plan":"Starter","term":"1 month"}',
     );
     const topUp = paymentOf({ kind: PlanPaymentKind.TopUp, amount: '500.00' });
-    expect(forLine(topUp, t, 'en', null)).toBe('blForTopUp {"amount":"৳500"}');
+    expect(forLine(topUp, t, 'en', null)).toBe('blForTopUp {"amount":"50,000 credits"}');
     expect(forLine({ ...topUp, state: BillingPaymentState.Paid }, t, 'en', null)).toBe(
-      'blForTopUpDone {"amount":"৳500"}',
+      'blForTopUpDone {"amount":"50,000 credits"}',
     );
   });
 
@@ -212,9 +212,9 @@ describe('the statement (TENANT-DASHBOARD-DESIGN §7.11)', () => {
   });
 
   it('writes units at the rate before the time, when there are units', () => {
-    expect(entryDetail(entry({ units: '2', rateUsed: '0.5500' }), t, '9:31 am')).toBe(
-      'unitsAtRate {"units":"2","rate":"৳0.55"} · 9:31 am',
+    expect(entryDetail(entry({ units: '2', rateUsed: '0.5500' }), t, '9:31 am', 'en')).toBe(
+      'unitsAtRate {"units":"2","rate":"55 credits"} · 9:31 am',
     );
-    expect(entryDetail(entry({}), t, '9:31 am')).toBe('9:31 am');
+    expect(entryDetail(entry({}), t, '9:31 am', 'bn')).toBe('9:31 am');
   });
 });

@@ -74,6 +74,11 @@ export interface TenantSummaryRow {
   sampleProducts: SampleProductsState | null;
   /** BIL-17: whether the plan renews itself from the balance at the period's end. */
   autoRenewEnabled: boolean;
+  /**
+   * PREPAID-PLAN PP-15: the shop's plan charges the order and product fees from credits (the plan feature `usage_fees`, as
+   * bought), as pay-as-you-go did -- on Basic, not on Starter, Growth or Pro.
+   */
+  usageFees: boolean;
 }
 
 // PLN-11: a shop's overrides as one object, read with the shop itself. A select using this or `addonUnitsOf(tenants.id)`
@@ -98,6 +103,10 @@ function limitsOf(
   const list = Object.entries(overrides ?? {}).map(([limitKey, value]) => ({ limitKey, value }));
   return shopLimitsOf(snapshot, list, addonUnitList(addons));
 }
+
+/** PREPAID-PLAN PP-15: the plan feature, as the shop bought it, that charges usage fees from credits. */
+export const USAGE_FEES_FEATURE = 'usage_fees';
+const usageFeesOf = sql<boolean>`coalesce((${tenants.featureSnapshot}->>'usage_fees')::boolean, false)`;
 
 /** A summary as read, with the shop's own limits worked out from its snapshot, overrides and add-ons. */
 function summaryOf<
@@ -249,6 +258,7 @@ export class TenantRepository {
         businessType: tenants.businessType,
         sampleProducts: tenants.sampleProducts,
         autoRenewEnabled: tenants.autoRenewEnabled,
+        usageFees: usageFeesOf,
       })
       .from(tenants)
       .leftJoin(plans, eq(plans.id, tenants.planId));
@@ -313,6 +323,7 @@ export class TenantRepository {
         businessType: tenants.businessType,
         sampleProducts: tenants.sampleProducts,
         autoRenewEnabled: tenants.autoRenewEnabled,
+        usageFees: usageFeesOf,
         ownerPhone: subscriberIdentities.value,
         sortName,
       })
@@ -454,6 +465,7 @@ export class TenantRepository {
     const rows = await tx
       .select({
         amount: tenants.balanceAmount,
+        prepaid: tenants.prepaidAmount,
         frozen: tenants.balanceFrozen,
         state: tenants.state,
       })
@@ -468,6 +480,7 @@ export class TenantRepository {
     const rows = await tx
       .select({
         amount: tenants.balanceAmount,
+        prepaid: tenants.prepaidAmount,
         frozen: tenants.balanceFrozen,
         state: tenants.state,
       })
@@ -1236,7 +1249,10 @@ export interface BillingInfoRow {
 }
 
 export interface BalanceRow {
+  /** The total the seller sees: both pots. */
   amount: string;
+  /** PREPAID-PLAN §10.3: the prepaid pot inside `amount`; the top-up pot is the rest. */
+  prepaid: string;
   frozen: boolean;
   state: (typeof tenants.$inferSelect)['state'];
 }

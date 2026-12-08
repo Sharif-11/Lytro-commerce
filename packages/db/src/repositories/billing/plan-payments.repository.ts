@@ -50,6 +50,8 @@ export interface NewPlanPayment {
   billingTermId: string | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5: the prepaid credits it gives when checked. */
+  prepaidCredit?: string;
   recordedByPlatform?: boolean;
 }
 

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LOW_BALANCE_AMOUNT, Permission } from '@lytronix/validators';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
+import { formatTaka } from '@lytronix/ui';
 import { useBalance, useCurrentRates, useEssentialSms } from '@/api/balance';
 import { useBillingPayments } from '@/api/billing';
 import { useHome } from '@/api/home';
@@ -18,6 +18,7 @@ import { BalanceCard } from './balance-card';
 import { RatesCard } from './rates-card';
 import { Statement } from './statement';
 import { TopUpSheet } from './top-up-sheet';
+import { credits } from '@/lib/money';
 
 /**
  * Balance (TENANT-DASHBOARD-DESIGN §7.11, the prototype's `balance`): the balance card, the statement and, beside it from
@@ -33,7 +34,7 @@ export function BalanceView({
   /** PF-41: the amount the top-up sheet opens on, when a prompt names one. */
   opensOn?: number;
 }): React.JSX.Element {
-  const { t } = useTranslation('money');
+  const { t, i18n } = useTranslation('money');
   const { tenant, viewer, slug } = useShell();
   const suspended = tenant.suspended;
   const canTopUp = allows(viewer, [Permission.BalanceManage]);
@@ -118,8 +119,8 @@ export function BalanceView({
           }
         >
           {t('wLowBal', {
-            amount: formatTakaExact(data.amount),
-            floor: formatTaka(LOW_BALANCE_AMOUNT),
+            amount: credits(data.amount, i18n.language),
+            floor: credits(LOW_BALANCE_AMOUNT, i18n.language),
           })}
         </Banner>
       ) : null}

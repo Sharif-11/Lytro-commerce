@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatTakaExact } from '@lytronix/ui';
 import { Permission } from '@lytronix/validators';
 import { Icon } from '@/components/icon';
 import type { BalanceShort } from '@/lib/balance-gate';
+import { credits } from '@/lib/money';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 
@@ -24,7 +24,7 @@ export function BalanceNote({
   id?: string;
   className?: string;
 }): React.JSX.Element {
-  const { t } = useTranslation('shell');
+  const { t, i18n } = useTranslation('shell');
   const { slug, viewer } = useShell();
   return (
     <div
@@ -44,8 +44,8 @@ export function BalanceNote({
         <b className="text-fg">{t('bgNot')}</b>{' '}
         {t('bgNeeds', {
           what,
-          need: formatTakaExact(short.need.toFixed(2)),
-          have: formatTakaExact(short.have.toFixed(2)),
+          need: credits(short.need.toFixed(2), i18n.language),
+          have: credits(short.have.toFixed(2), i18n.language),
         })}
       </span>
       {allows(viewer, [Permission.BalanceManage]) ? (

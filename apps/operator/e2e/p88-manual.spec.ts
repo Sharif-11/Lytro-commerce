@@ -214,7 +214,7 @@ test.describe('recording a payment', () => {
     await panel(page).getByLabel('Reason').fill('The listener phone was off');
     await panel(page).getByRole('button', { name: 'Record ৳12,000' }).click();
     await expect(
-      page.getByText("Payment recorded. ৳12,000 is on Mehedi Books's balance."),
+      page.getByText("Payment recorded. ৳12,000 is on Mehedi Books's credits."),
     ).toBeVisible();
     expect(log.sent('POST', '/operator/manual-entries')).toMatchObject({
       kind: 'top_up',
@@ -317,7 +317,7 @@ test.describe('reversing an entry', () => {
     const log = await manual(page);
     await main(page).getByRole('button', { name: 'Mehedi Books' }).click();
     await panel(page).getByRole('button', { name: 'Reverse' }).click();
-    await expect(panel(page).getByText("৳2,000 comes off Mehedi Books's balance")).toBeVisible();
+    await expect(panel(page).getByText("৳2,000 comes off Mehedi Books's credits")).toBeVisible();
     await expect(
       panel(page).getByText(
         'Required. The owner reads it: it goes in their email and bell notice.',

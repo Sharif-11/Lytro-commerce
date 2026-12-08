@@ -45,3 +45,10 @@ export function useAgo(): (iso: string) => string {
     [t],
   );
 }
+
+/** PREPAID-PLAN §10.2: credits with their taka, as the console shows a pot: "5,000 cr · ৳50". */
+export function credits(value: string | number): string {
+  const amount = Number(value);
+  const figure = Math.round(amount * 100).toLocaleString('en-US');
+  return `${figure} cr · ${taka(amount)}`;
+}

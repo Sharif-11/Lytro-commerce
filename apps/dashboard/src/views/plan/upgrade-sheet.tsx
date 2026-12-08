@@ -1,7 +1,7 @@
 import { PlanPaymentPageFrom } from '@lytronix/validators';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { daysUntil, formatTakaExact } from '@lytronix/ui';
+import { daysUntil } from '@lytronix/ui';
 import { useBalance } from '@/api/balance';
 import {
   useConfirmUpgrade,
@@ -17,6 +17,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { useErrorText } from '@/hooks/use-error-text';
 import { formatDayMonthYear } from '@/lib/dates';
 import { sentenceCase } from '@/lib/limits';
+import { credits, planPayable } from '@/lib/money';
 import { walletNames, walletProviders } from '@/lib/wallet-marks';
 import type { Plan, PlanPriceOption } from '@/types/billing';
 import { useShopAfterPayment } from './after-pay';
@@ -67,8 +68,10 @@ export function UpgradeSheet({
   const amount = changed ?? option.amount ?? '0';
   const credit = Number(option.credit ?? 0);
   const days = daysUntil(periodEnd) ?? 0;
-  const available = balance.data && !balance.data.frozen ? Number(balance.data.amount) : null;
+  // A2: only top-up credits pay for a plan; with credits a plan gave, the line says how many can.
+  const available = planPayable(balance.data);
   const enough = available !== null && available >= Number(amount);
+  const prepaid = Number(balance.data?.prepaid ?? 0) > 0;
   const names = walletNames(wallets.data ?? [], i18n.language);
   const moves = from && to ? limitMoves(UPGRADE_LIMITS, from.limits, to.limits) : [];
   const limits = sentenceCase(
@@ -125,7 +128,7 @@ export function UpgradeSheet({
               commit('balance');
             }}
           >
-            {t('payFromBalance', { amount: taka(amount) })}
+            {t('payFromBalance', { amount: credits(amount, i18n.language) })}
           </Button>
           <Button
             tone="outline"
@@ -166,12 +169,14 @@ export function UpgradeSheet({
           <RadioMark on={enough} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[15px] font-medium">
-              {t('payFromBalance', { amount: taka(amount) })}
+              {t('payFromBalance', { amount: credits(amount, i18n.language) })}
             </span>
             <span className="text-[14px] text-fg-muted">
               {available === null
                 ? t('psBalanceLow', { wallets: names })
-                : t('balanceHas', { amount: formatTakaExact(available) })}
+                : t(prepaid ? 'psPlanPayable' : 'balanceHas', {
+                    amount: credits(available, i18n.language),
+                  })}
             </span>
           </span>
         </div>
@@ -185,6 +190,7 @@ export function UpgradeSheet({
           </span>
         </div>
       </div>
+      {prepaid ? <p className="text-[14px] text-fg-muted">{t('psPrepaidNoPlan')}</p> : null}
       <p className="text-[14px] text-fg-muted">{t('quoteValid')}</p>
       {refusal ? <Banner tone="bad">{refusal}</Banner> : null}
     </Sheet>

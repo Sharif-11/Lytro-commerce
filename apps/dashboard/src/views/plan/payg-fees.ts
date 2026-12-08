@@ -1,8 +1,12 @@
 import { RateKey } from '@lytronix/validators';
-import { formatRate, formatTaka } from '@lytronix/ui';
+import { formatRate } from '@lytronix/ui';
 import { useCurrentRates } from '@/api/balance';
+import { creditsNow } from '@/lib/money';
 
-/** Pay-as-you-go's fees as its lines write them: "৳20 or 1.5% per order · ৳10 per product" (RAT-01, PYG-01). */
+/**
+ * The per-order and per-product fees as their lines write them, in credits (CR-4): "2,000 credits or 1.5% per order ·
+ * 1,000 credits per product" (RAT-01, PYG-01, PP-15).
+ */
 export interface PaygFees {
   min: string;
   pct: string;
@@ -16,7 +20,7 @@ export function usePaygFees(): PaygFees {
     rates.data?.find((rate) => rate.key === key)?.value ?? null;
   const money = (key: RateKey): string => {
     const found = value(key);
-    return found === null ? '–' : formatTaka(found);
+    return found === null ? '–' : creditsNow(found);
   };
   return {
     min: money(RateKey.PaygOrderFeeMin),

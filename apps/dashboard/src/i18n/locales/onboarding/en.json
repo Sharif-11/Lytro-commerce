@@ -21,7 +21,7 @@
   "csNameHelp": "Any script, up to {{max}} characters.",
   "csOwner": "Your name",
   "csRefused": "A shop was already opened from this account or internet connection recently. Nothing was created; everything you typed is kept.",
-  "csReturning": "The earlier shop's invoices and remaining balance move into the new shop.",
+  "csReturning": "The earlier shop's invoices and remaining credits move into the new shop.",
   "csSubmit": "Create the shop",
   "csTitle": "Create your shop",
   "facebook": "Continue with Facebook",

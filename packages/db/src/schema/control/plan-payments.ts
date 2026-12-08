@@ -44,6 +44,9 @@ export const planPayments = control.table(
     billingTermId: uuid('billing_term_id').references(() => billingTerms.id), // null for a top_up
     amount: numeric('amount', { precision: 10, scale: 2 }).notNull(), // BIL-09: the quoted price, held 30 min
     creditAmount: numeric('credit_amount', { precision: 10, scale: 2 }).notNull().default('0'),
+    // PREPAID-PLAN PP-5/PP-8: the prepaid credits (in taka) this payment adds when its money is checked -- worked out when it
+    // was quoted, from the plan's fee and the term. 0 for a plan with no credit, a top-up, an upgrade and an add-on.
+    prepaidCredit: numeric('prepaid_credit', { precision: 10, scale: 2 }).notNull().default('0'),
     quotedAt: timestamp('quoted_at', { withTimezone: true }).notNull().defaultNow(),
     status: text('status').$type<PlanPaymentStatus>().notNull().default(PlanPaymentStatus.Pending),
     senderNumber: text('sender_number'),

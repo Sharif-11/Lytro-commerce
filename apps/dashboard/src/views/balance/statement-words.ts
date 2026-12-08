@@ -1,7 +1,8 @@
 import { LedgerEntryType } from '@lytronix/validators';
-import { formatRate, formatTakaExact } from '@lytronix/ui';
+import { formatRate } from '@lytronix/ui';
 import type { IconName } from '@/components/icon';
 import { readLedgerReference } from '@/lib/ledger-reference';
+import { credits } from '@/lib/money';
 import type { LedgerEntry } from '@/types/balance';
 import type { BillingPayment } from '@/types/billing';
 
@@ -89,14 +90,17 @@ export function entryTitle(
 }
 
 /** A row's second line: units at the rate when it was a metered charge ("2 × ৳0.55"), then the time. */
-export function entryDetail(entry: LedgerEntry, t: T, time: string): string {
-  // FC-67 (sketch `fc-balance`): "ফেসবুক পেজ থেকে · ২০ × ৳০.৫০ · 14:40".
+export function entryDetail(entry: LedgerEntry, t: T, time: string, language: string): string {
+  // FC-67 (sketch `fc-balance`): "ফেসবুক পেজ থেকে · 20 × 50 ক্রেডিট · 14:40"; the rate in credits (CR-4).
   if (isAiImport(entry) && entry.units !== null && entry.rateUsed !== null) {
-    return `${t('aiImportFrom', { units: formatRate(entry.units), rate: formatTakaExact(entry.rateUsed) })} · ${time}`;
+    return `${t('aiImportFrom', { units: formatRate(entry.units), rate: credits(entry.rateUsed, language) })} · ${time}`;
   }
   const units =
     entry.units !== null && entry.rateUsed !== null
-      ? t('unitsAtRate', { units: formatRate(entry.units), rate: formatTakaExact(entry.rateUsed) })
+      ? t('unitsAtRate', {
+          units: formatRate(entry.units),
+          rate: credits(entry.rateUsed, language),
+        })
       : null;
   return units ? `${units} · ${time}` : time;
 }

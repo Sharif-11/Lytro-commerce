@@ -37,7 +37,8 @@ export interface ShopSignIn {
 
 /** `operatorShopFiguresSchema`: what the shop page opens with. */
 export interface ShopFigures {
-  balance: { amount: string; frozen: boolean; held: string };
+  /** PREPAID-PLAN §10.2: `prepaid` is the prepaid pot inside the total; absent from an older server. */
+  balance: { amount: string; prepaid?: string; frozen: boolean; held: string };
   usage: {
     cycleStart: string;
     cycleEnd: string;

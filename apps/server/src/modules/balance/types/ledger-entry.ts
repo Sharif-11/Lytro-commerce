@@ -1,4 +1,4 @@
-import type { LedgerEntryType } from '@lytronix/validators';
+import type { CreditPot, LedgerEntryType } from '@lytronix/validators';
 
 /** One row of a tenant's statement (BAL-02, BAL-14). */
 export interface LedgerEntry {
@@ -9,6 +9,8 @@ export interface LedgerEntry {
   rateUsed: string | null;
   reference: unknown;
   balanceAfter: string;
+  /** PREPAID-PLAN §10.2: the pot the entry moved -- the console shows it; the seller sees one total. */
+  pot: CreditPot;
   createdAt: Date;
 }
 
@@ -29,7 +31,10 @@ export interface BalanceView extends BalanceSnapshot {
 }
 
 export interface BalanceSnapshot {
+  /** The total, both pots (CR-6): the one number the seller sees. */
   amount: string;
+  /** PREPAID-PLAN §10.2, A2: the prepaid pot inside `amount`, for the console and the plan pay sheets. */
+  prepaid: string;
   frozen: boolean;
   /** WAL-21 (Slice 5.7): held for open checkouts at a wallet, which ends by itself as each closes. */
   held: string;

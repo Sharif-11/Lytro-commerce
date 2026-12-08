@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
-import { formatTakaExact } from '@lytronix/ui';
 import {
   ADDRESS_TEXT_MAX_LENGTH,
   AddressFieldState,
@@ -20,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { buttonClass } from '@/components/ui/classes';
 import { useBalanceGate } from '@/hooks/use-balance-gate';
 import { useErrorText } from '@/hooks/use-error-text';
+import { creditsNow } from '@/lib/money';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { readsOf } from '@/views/usage/per-use';
@@ -85,7 +85,7 @@ export function ReadMessageCard({
   if (!may) return null;
 
   const reads = readsOf(usage.data);
-  const rate = reads ? formatTakaExact(reads.rate) : null;
+  const rate = reads ? creditsNow(reads.rate) : null;
   const left =
     outcome?.kind === 'done' && outcome.read.charged?.allowanceLeft != null
       ? outcome.read.charged.allowanceLeft
@@ -148,7 +148,7 @@ export function ReadMessageCard({
     const paid =
       charged?.paidFrom === PerUsePaidFrom.Allowance
         ? t('p37RdAllowance', { n: charged.allowanceLeft ?? 0 })
-        : t('p37RdCharged', { a: formatTakaExact(charged?.amount ?? 0) });
+        : t('p37RdCharged', { a: creditsNow(charged?.amount ?? 0) });
     result = (
       <Banner tone="info">
         {t('p37RdDone', { f: filledOf(outcome.read) })} · {paid}

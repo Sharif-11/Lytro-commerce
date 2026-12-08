@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
 import { Permission, SmsLogStatus } from '@lytronix/validators';
 import { useBalance } from '@/api/balance';
 import { HOME_QUERY_KEY } from '@/api/home';
@@ -36,6 +35,7 @@ import { AlwaysOn } from '@/views/notifications/prefs';
 import { PhoneSheet } from '@/views/payment-methods/phone-sheet';
 import { CapSheet, NameSheet, SmsSample, TemplateSheet } from './sheets';
 import { BLOCKED_WORDS, EVENT_WORDS, LOG_KIND_WORDS } from './sms-words';
+import { creditsNow } from '@/lib/money';
 
 type Tab = 'settings' | 'log' | 'report';
 
@@ -71,8 +71,8 @@ function useEstimate(): (setting: SmsEventSetting) => string {
   const { t } = useTranslation('menu');
   return (setting) => {
     if (setting.estimate.basis === 'per_order')
-      return t('p37EstOrder', { c: formatTakaExact(setting.estimate.cost) });
-    const c = formatTakaExact(setting.estimate.cost);
+      return t('p37EstOrder', { c: creditsNow(setting.estimate.cost) });
+    const c = creditsNow(setting.estimate.cost);
     return setting.on ? t('p37Est30', { c, n: setting.estimate.count }) : t('p37EstOff', { c });
   };
 }
@@ -245,11 +245,11 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
       {readOnly ? <Banner tone="neutral">{t('p37SmsRo')}</Banner> : null}
       {cap && share >= 100 ? (
         <Banner tone="bad" action={raise}>
-          {t('p37Capped', { c: formatTaka(cap), d: cycleEnd })}
+          {t('p37Capped', { c: creditsNow(cap), d: cycleEnd })}
         </Banner>
       ) : cap && share >= 80 ? (
         <Banner tone="warn" action={raise}>
-          {t('p37Cap80', { p: share, s: formatTakaExact(spent), c: formatTaka(cap), d: cycleEnd })}
+          {t('p37Cap80', { p: share, s: creditsNow(spent), c: creditsNow(cap), d: cycleEnd })}
         </Banner>
       ) : null}
       {lowBalance && balance.data ? (
@@ -264,8 +264,8 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
           }
         >
           {t('smsShort', {
-            need: formatTakaExact(settings.rate),
-            have: formatTakaExact(balance.data.amount),
+            need: creditsNow(settings.rate),
+            have: creditsNow(balance.data.amount),
           })}
         </Banner>
       ) : null}
@@ -354,10 +354,10 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
               {t('p37Spend')}
             </SectionHead>
             <div className="num mt-1.5 mb-2 text-[26px] font-semibold tracking-[-0.01em]">
-              {formatTakaExact(spent)}{' '}
+              {creditsNow(spent)}{' '}
               {cap ? (
                 <small className="text-[14px] font-medium text-fg-muted">
-                  {t('p37SpendOf', { c: formatTaka(cap) })}
+                  {t('p37SpendOf', { c: creditsNow(cap) })}
                 </small>
               ) : null}
             </div>
@@ -384,7 +384,7 @@ function SettingsTab({ settings }: { settings: SmsSettings }): React.JSX.Element
           <Card>
             <h3 className="text-[16px] font-semibold">{t('p37HowCounted')}</h3>
             <p className="mt-1 mb-2 text-[14px] text-fg-muted">
-              {t('p37HowCountedD', { n: settings.unitSize, r: formatTakaExact(settings.rate) })}
+              {t('p37HowCountedD', { n: settings.unitSize, r: creditsNow(settings.rate) })}
             </p>
             {allows(viewer, [Permission.BalanceRead]) ? (
               <Link
@@ -509,8 +509,8 @@ export function LogRow({
           {row.status === SmsLogStatus.Sent
             ? free
               ? t('p37LogFree')
-              : formatTakaExact(row.cost)
-            : formatTaka(0)}
+              : creditsNow(row.cost)
+            : creditsNow(0)}
         </b>
         <span className="num">{t('p37PartsN', { count: row.units })}</span>
         <span>{when}</span>
@@ -705,7 +705,7 @@ function ReportTab(): React.JSX.Element {
                     <td className={cell}>{row.failed}</td>
                     <td className={cell}>{row.blocked}</td>
                     <td className={cell}>{row.units}</td>
-                    <td className={`${cell} pr-4`}>{formatTakaExact(row.cost)}</td>
+                    <td className={`${cell} pr-4`}>{creditsNow(row.cost)}</td>
                   </tr>
                 ))}
                 <tr className="font-semibold">
@@ -714,7 +714,7 @@ function ReportTab(): React.JSX.Element {
                   <td className={cell}>{all.failed}</td>
                   <td className={cell}>{all.blocked}</td>
                   <td className={cell}>{all.units}</td>
-                  <td className={`${cell} pr-4`}>{formatTakaExact(all.cost)}</td>
+                  <td className={`${cell} pr-4`}>{creditsNow(all.cost)}</td>
                 </tr>
               </tbody>
             </table>
@@ -727,7 +727,7 @@ function ReportTab(): React.JSX.Element {
               {dayList.map((day) => (
                 <i
                   key={day}
-                  title={`${day} · ${formatTakaExact(byDay.get(day) ?? 0)}`}
+                  title={`${day} · ${creditsNow(byDay.get(day) ?? 0)}`}
                   className="min-h-[2px] flex-1 rounded-t-[3px] bg-brand-300"
                   style={{
                     height: `${String(Math.round(((byDay.get(day) ?? 0) / max) * 100))}%`,
