@@ -133,8 +133,6 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /billing/downgrade/cancel': "cancels only the session shop's own scheduled downgrade",
   'GET /billing/cancellation': "returns only the session shop's own cancellation status",
   'GET /billing/downgrade': "returns only the session shop's own scheduled downgrade",
-  'POST /billing/pay-as-you-go':
-    "switches or schedules only the session shop's own move to pay-as-you-go",
   'POST /billing/close':
     "closes only the session shop's own pay-as-you-go shop, and only for its owner",
   // Checked in test/lifecycle.e2e.spec.ts: a shop cancels/undoes only its own subscription.

@@ -338,7 +338,6 @@ describeIfDatabase('route inventory against the application (SEC-02)', () => {
       'POST /billing/downgrade/cancel',
       'POST /billing/downgrade/preview',
       'POST /billing/downgrade/schedule',
-      'POST /billing/pay-as-you-go',
       'POST /billing/payment-evidence',
       'POST /billing/payments/:id/cancel',
       'POST /billing/payments/:id/evidence',
