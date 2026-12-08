@@ -2,8 +2,8 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import type { Me } from '../session/app-session';
-import { MainButton, QuietButton } from '../ui/buttons';
-import { color, ui } from '../ui/theme';
+import { AmberButton, TextButton } from '../ui/buttons';
+import { color, font, typeStyle, ui } from '../ui/theme';
 
 /** Where a too-old app sends the seller (SA-16, SA-33): the download page until the Play listing exists. */
 const UPDATE_URL = 'https://download.lytro.app';
@@ -13,9 +13,13 @@ export function UpdateScreen(): React.JSX.Element {
   return (
     <SafeAreaView style={ui.screen}>
       <View style={ui.pad}>
-        <Text style={ui.title}>{t('updateTitle')}</Text>
-        <Text style={ui.lead}>{t('updateLead')}</Text>
-        <MainButton
+        <Text textBreakStrategy="simple" style={ui.title}>
+          {t('updateTitle')}
+        </Text>
+        <Text textBreakStrategy="simple" style={ui.lead}>
+          {t('updateLead')}
+        </Text>
+        <AmberButton
           label={t('update')}
           onPress={() => {
             void Linking.openURL(UPDATE_URL);
@@ -34,12 +38,18 @@ export function NotifyScreen(props: {
   return (
     <SafeAreaView style={ui.screen}>
       <View style={[ui.pad, styles.grow]}>
-        <Text style={ui.title}>{t('notifyTitle')}</Text>
-        <Text style={ui.lead}>{t('notifyLead')}</Text>
+        <Text textBreakStrategy="simple" style={ui.title}>
+          {t('notifyTitle')}
+        </Text>
+        <Text textBreakStrategy="simple" style={ui.lead}>
+          {t('notifyLead')}
+        </Text>
       </View>
       <View style={styles.bar}>
-        <MainButton label={t('turnOn')} onPress={props.onTurnOn} />
-        <QuietButton label={t('later')} onPress={props.onLater} />
+        <AmberButton label={t('turnOn')} onPress={props.onTurnOn} />
+        <View style={styles.later}>
+          <TextButton label={t('later')} onPress={props.onLater} />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -53,7 +63,9 @@ export function ShopPickerScreen(props: {
   return (
     <SafeAreaView style={ui.screen}>
       <ScrollView contentContainerStyle={ui.pad}>
-        <Text style={ui.title}>{t('pickShop')}</Text>
+        <Text textBreakStrategy="simple" style={ui.title}>
+          {t('pickShop')}
+        </Text>
         {props.shops.map((shop) => (
           <Pressable
             key={shop.slug}
@@ -63,8 +75,12 @@ export function ShopPickerScreen(props: {
               props.onPick(shop.slug);
             }}
           >
-            <Text style={styles.shopName}>{shop.shopName}</Text>
-            <Text style={styles.role}>{shop.role === 'owner' ? t('owner') : t('staff')}</Text>
+            <Text textBreakStrategy="simple" style={styles.shopName}>
+              {shop.shopName}
+            </Text>
+            <Text textBreakStrategy="simple" style={styles.role}>
+              {shop.role === 'owner' ? t('owner') : t('staff')}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -75,6 +91,7 @@ export function ShopPickerScreen(props: {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   bar: { padding: 20, gap: 4 },
+  later: { alignItems: 'center', paddingVertical: 14 },
   shop: {
     backgroundColor: color.surfaceLowest,
     borderRadius: 16,
@@ -82,6 +99,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.outlineVariant,
   },
-  shopName: { fontSize: 17, fontWeight: '600', color: color.onSurface },
-  role: { fontSize: 14, color: color.onSurfaceVariant, marginTop: 2 },
+  shopName: typeStyle(17, font.semibold),
+  role: { ...typeStyle(14), color: color.onSurfaceVariant, marginTop: 2 },
 });
