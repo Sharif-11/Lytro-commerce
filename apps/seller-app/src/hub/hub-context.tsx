@@ -1,6 +1,8 @@
 import { ApiClientError } from '@lytronix/api-client';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { BillingApi } from '../billing/billing-api';
+import type { PayParams } from '../billing/screens/pay';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
@@ -14,7 +16,8 @@ export interface TabParams extends Record<string, object | undefined> {
   home: undefined;
   orders: OrdersParams;
   shop: undefined;
-  money: undefined;
+  /** PR F: the wallet tab, its top-up sheet opened (Home's টপ-আপ, a short balance). */
+  money: { topUp?: boolean; at?: number } | undefined;
   menu: undefined;
 }
 
@@ -36,13 +39,25 @@ export interface RootParams extends Record<string, object | undefined> {
   Chat: undefined;
   Incomplete: { id: string };
   Web: { path: string };
+  // PR F: credits, plans, billing and paying Lytro.
+  Plans: { renew?: boolean; at?: number } | undefined;
+  Billing: undefined;
+  BillingPayment: { id: string };
+  Usage: undefined;
+  Addons: undefined;
+  Invoices: undefined;
+  Pay: PayParams;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
 export interface Hub {
   api: HubApi;
+  /** PR F's calls: Lytro's own money. */
+  billing: BillingApi;
   slug: string;
   me: MeShop | null;
+  /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */
+  reloadMe: () => Promise<MeShop | null>;
   viewer: Viewer;
   home: HomeView | null;
   reloadHome: () => void;

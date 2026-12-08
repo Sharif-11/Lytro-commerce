@@ -7,6 +7,8 @@ import type {
   Permission,
   Viewer,
 } from './model';
+import { creditsText } from '@lytronix/validators/common';
+import { currentLanguage } from '../i18n';
 import { LIVE_PARCEL_STATES } from './model';
 import { hw, type HubWordKey } from './words';
 
@@ -392,7 +394,8 @@ export function jobsOf(
       icon: 'payments',
       text: hw(key, { amount }),
       count: null,
-      to: { kind: 'web', path: '/plan' },
+      // As the web: the payment itself, where its note is (PR F draws it natively).
+      to: { kind: 'web', path: `/billing/${stuck.id}` },
     });
   }
   const stock = home.stock;
@@ -439,7 +442,8 @@ export function jobsOf(
       key: 'balance',
       tone: 'red',
       icon: 'payments',
-      text: hw('jobBalance', { amount: taka(home.balance.amount) }),
+      // PREPAID-PLAN CR-3: what is left, in credits, as the web words it since #479.
+      text: hw('jobBalance', { amount: creditsText(home.balance.amount, currentLanguage()) }),
       count: null,
       to: { kind: 'web', path: '/balance' },
     });

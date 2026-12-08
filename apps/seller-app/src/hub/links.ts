@@ -5,6 +5,14 @@ export type NativeRoute =
   | { screen: 'Order'; id: string }
   | { screen: 'NewOrder'; paste: boolean; shot: boolean }
   | { screen: 'Incomplete'; id: string }
+  // PR F: Lytro's own money.
+  | { screen: 'Wallet'; topUp: boolean }
+  | { screen: 'Plans' }
+  | { screen: 'Billing' }
+  | { screen: 'BillingPayment'; id: string }
+  | { screen: 'Usage' }
+  | { screen: 'Addons' }
+  | { screen: 'Invoices' }
   | { screen: 'Web'; path: string };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,6 +49,19 @@ export function routeOf(slug: string, link: string): NativeRoute {
     if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
       return { screen: 'Order', id: parts[1] };
   }
+  // PR F: the wallet (with its top-up sheet), the plan, billing and one payment, usage, add-ons and invoices. A pack or
+  // a bought-add-on's own page (`?buy=`, `?pack=`) stays the dashboard's.
+  if (parts.length === 1 && parts[0] === 'balance')
+    return { screen: 'Wallet', topUp: params.get('topup') === '1' };
+  if (parts.length === 1 && (parts[0] === 'plan' || parts[0] === 'renew'))
+    return { screen: 'Plans' };
+  if (parts[0] === 'billing' && parts.length === 1) return { screen: 'Billing' };
+  if (parts[0] === 'billing' && parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+    return { screen: 'BillingPayment', id: parts[1] };
+  if (parts.length === 1 && parts[0] === 'usage') return { screen: 'Usage' };
+  if (parts.length === 1 && parts[0] === 'addons' && !params.has('buy') && !params.has('pack'))
+    return { screen: 'Addons' };
+  if (parts.length === 1 && parts[0] === 'invoices') return { screen: 'Invoices' };
   return {
     screen: 'Web',
     path: `${prefix}${rest.startsWith('/') || rest === '' ? rest : `/${rest}`}`,

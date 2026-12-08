@@ -66,7 +66,10 @@ export type Permission =
   | 'orders:delete'
   | 'payments:read'
   | 'payments:manage'
-  | 'inventory:manage';
+  | 'inventory:manage'
+  // PR F: the wallet's own (a top-up is the balance's).
+  | 'balance:read'
+  | 'balance:manage';
 
 export interface Viewer {
   isOwner: boolean;
@@ -342,6 +345,10 @@ export interface MeShop {
     suspended: boolean;
     periodEnd: string | null;
     logo: { urls: { thumbnail: string } } | null;
+    /** PR F: the plan and its term, and how a lapse runs (G-16…G-21, Billing, Plans). */
+    planName?: string | null;
+    billingTerm?: { id: string; labelEn: string; labelBn: string; months: number } | null;
+    lapseStages?: { grace: number; readOnly: number; locked: number; archived: number } | null;
   } | null;
 }
 

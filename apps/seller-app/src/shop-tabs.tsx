@@ -12,6 +12,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BillingApi } from './billing/billing-api';
+import { BillingPaymentScreen, BillingScreen } from './billing/screens/billing';
+import { AddonsScreen, InvoicesScreen, UsageScreen } from './billing/screens/extras';
+import { PayScreen } from './billing/screens/pay';
+import { PlansScreen } from './billing/screens/plans';
+import { WalletScreen } from './billing/screens/wallet';
 import { goTo } from './hub/go';
 import { HubApi } from './hub/hub-api';
 import { HubContext, type Hub, type RootParams, type TabParams } from './hub/hub-context';
@@ -132,6 +138,8 @@ function Tabs(props: {
               <HomeScreen />
             ) : hub.id === 'orders' ? (
               <OrdersScreen />
+            ) : hub.id === 'money' ? (
+              <WalletScreen />
             ) : (
               <HubPage
                 session={props.session}
@@ -149,8 +157,9 @@ function Tabs(props: {
 
 /**
  * SELLER-APP-PLAN SA-11, SA-25: the five tabs with the dashboard's words. Home and Orders are native (PR B: C-11…C-37,
- * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs; Shop, Wallet and Menu stay the
- * dashboard's own pages until PRs C and D. A page not yet native opens over the tabs as the dashboard's.
+ * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs. The Wallet is native with PR F
+ * (G-01…G-56: credits, plans, billing, paying Lytro), its screens over the tabs; Shop and Menu stay the dashboard's own
+ * pages until their PRs. A page not yet native opens over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
@@ -163,6 +172,7 @@ export function ShopTabs(props: {
   const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
   const [ready, setReady] = useState(false);
   const api = useMemo(() => new HubApi(props.session.api), [props.session]);
+  const billing = useMemo(() => new BillingApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -174,19 +184,29 @@ export function ShopTabs(props: {
       .then(setHome)
       .catch(() => undefined);
   }, [api]);
+  const reloadMe = useCallback(
+    () =>
+      api
+        .me()
+        .then((answer) => {
+          setMe(answer);
+          return answer;
+        })
+        .catch(() => null),
+    [api],
+  );
   useEffect(() => {
-    api
-      .me()
-      .then(setMe)
-      .catch(() => undefined);
+    void reloadMe();
     reloadHome();
-  }, [api, reloadHome]);
+  }, [reloadMe, reloadHome]);
 
   const hub: Hub = useMemo(
     () => ({
       api,
+      billing,
       slug,
       me,
+      reloadMe,
       viewer: { isOwner: me?.isOwner ?? false, permissions: me?.permissions ?? [] },
       home,
       reloadHome,
@@ -194,7 +214,7 @@ export function ShopTabs(props: {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
     }),
-    [api, slug, me, home, reloadHome],
+    [api, billing, slug, me, reloadMe, home, reloadHome],
   );
 
   // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
@@ -244,6 +264,13 @@ export function ShopTabs(props: {
           <Stack.Screen name="Bell" component={BellScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="Incomplete" component={IncompleteScreen} />
+          <Stack.Screen name="Plans" component={PlansScreen} />
+          <Stack.Screen name="Billing" component={BillingScreen} />
+          <Stack.Screen name="BillingPayment" component={BillingPaymentScreen} />
+          <Stack.Screen name="Usage" component={UsageScreen} />
+          <Stack.Screen name="Addons" component={AddonsScreen} />
+          <Stack.Screen name="Invoices" component={InvoicesScreen} />
+          <Stack.Screen name="Pay" component={PayScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>
