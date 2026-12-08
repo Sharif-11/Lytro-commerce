@@ -698,8 +698,9 @@ function RedxSheet(props: {
             list.map(row)
           )}
           {!searching && !addressOnly ? (
-            <View style={{ paddingTop: 2, paddingHorizontal: 10, paddingBottom: 10 }}>
+            <View style={{ paddingTop: 2, paddingHorizontal: 20, paddingBottom: 10 }}>
               <TextButton
+                style={{ paddingVertical: 0 }}
                 icon="search"
                 label={hw('crAreaSearch', { z: zillaName })}
                 onPress={() => {

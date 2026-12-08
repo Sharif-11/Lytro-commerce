@@ -301,7 +301,6 @@ export function ShipSheet(props: {
         keyboard="url"
         labelBg="#fff"
         max={500}
-        style={{ marginBottom: 8 }}
       />
       <T size={12.5} color={color.onSurfaceVariant} style={styles.help}>
         {hw('trackHelp')}

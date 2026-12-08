@@ -644,6 +644,7 @@ const styles = StyleSheet.create({
   waBtn: {
     flex: 1.3,
     height: 48,
+    paddingHorizontal: 22,
     borderRadius: 24,
     backgroundColor: '#25D366',
     flexDirection: 'row',

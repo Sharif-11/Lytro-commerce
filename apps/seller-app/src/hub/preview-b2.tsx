@@ -70,7 +70,7 @@ const BASE: Order = {
   trackingId: 't',
   source: 'storefront',
   access: 'open',
-  district: { id: 1, nameEn: 'Dhaka', nameBn: 'ঢাকা' },
+  district: null,
   status: 'pending',
   fulfillmentStatus: 'unfulfilled',
   holdUntil: null,
@@ -133,6 +133,7 @@ const CONFIRMED: Order = {
   status: 'confirmed',
   confirmedAt: '2026-12-03T04:52:00.000Z',
   location: { id: 11, nameEn: 'Mirpur', nameBn: 'মিরপুর', zillaId: 1 },
+  district: { id: 1, nameEn: 'Dhaka', nameBn: 'ঢাকা' },
   short: '0',
   items: BASE.items.map((item) => ({ ...item, short: '0' })),
 };

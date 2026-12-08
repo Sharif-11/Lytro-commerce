@@ -478,7 +478,12 @@ export function Sheet(props: {
             </View>
           ) : null}
           {props.scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
+            // A first field's label sits above its box, as the sketch's does: room for it inside the scroll.
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 520, marginTop: -10 }}
+              contentContainerStyle={{ paddingTop: 10 }}
+            >
               {props.children}
             </ScrollView>
           ) : (
