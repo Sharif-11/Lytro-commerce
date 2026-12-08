@@ -22,7 +22,7 @@ jobs:
   android:
     name: Seller app Android build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
@@ -42,13 +42,15 @@ jobs:
         working-directory: apps/seller-app
         run: pnpm exec expo export --platform android --output-dir dist-bundle
 
-      # One CPU architecture keeps the job short; the release build makes every one. Signed with the template's throwaway
-      # debug key: the real key never comes near GitHub (as the listener's, agreed 2026-11-03).
+      # The test APK installs on a phone: arm64-v8a for most phones, armeabi-v7a for the 32-bit ones still sold in
+      # Bangladesh, and x86_64 for the emulator. A build with x86_64 only was refused by the owner's phone ("not
+      # compatible", 2026-12-08). Signed with the template's throwaway debug key: the real key never comes near GitHub
+      # (as the listener's, agreed 2026-11-03).
       - name: Build the Android app
         working-directory: apps/seller-app
         run: |
           pnpm exec expo prebuild --platform android --no-install
-          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --console=plain
 
       - name: Keep the test APK
         uses: actions/upload-artifact@v4
@@ -59,7 +61,8 @@ jobs:
 
       # The same project again, pointed at staging and with the preview screens on (LYTRO_PREVIEW): the screen
       # comparison (apps/seller-app/compare) lays its screens beside the sketch, and it signs in to staging's demo
-      # shops. Only the app's config differs, which Expo writes on every build, so Gradle rebuilds little.
+      # shops. Only the app's config differs, which Expo writes on every build, so Gradle rebuilds little. It runs on
+      # the emulator only, so x86_64 alone.
       - name: Build the preview APK (staging)
         working-directory: apps/seller-app/android
         env:
