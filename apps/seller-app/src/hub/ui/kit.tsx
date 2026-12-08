@@ -121,8 +121,29 @@ export function T(props: {
         props.style,
       ]}
     >
-      {props.children}
+      {withTaka(props.children, props.weight)}
     </Text>
+  );
+}
+
+/**
+ * The sketch draws amounts in `.num` (Roboto, then the phone's own sans-serif), so ৳ comes from the system's Bangla
+ * font, not Hind Siliguri: drawn here the same way, at the line's weight.
+ */
+function withTaka(
+  children: React.ReactNode,
+  weight: 400 | 500 | 600 | 700 | undefined,
+): React.ReactNode {
+  if (typeof children !== 'string' || !children.includes('৳')) return children;
+  const bold = weight === 700 ? '700' : weight === 600 ? '600' : weight === 500 ? '500' : '400';
+  return children.split(/(৳)/).map((part, index) =>
+    part === '৳' ? (
+      <Text key={index} style={{ fontFamily: 'sans-serif', fontWeight: bold }}>
+        ৳
+      </Text>
+    ) : (
+      part
+    ),
   );
 }
 

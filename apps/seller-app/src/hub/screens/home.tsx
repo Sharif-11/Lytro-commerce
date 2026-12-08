@@ -311,7 +311,7 @@ export function HomeBody(props: {
                   props.newest.customerPhone ??
                   `#${props.newest.orderNumber}`}
               </T>
-              <T size={12.5} color={color.onSurfaceVariant} lines={1}>
+              <T size={12.5} color={color.onSurfaceVariant}>
                 <T size={12.5} weight={700}>
                   {taka(props.newest.grandTotal)}
                 </T>
@@ -465,7 +465,7 @@ function QuickAction(props: {
       <View style={[styles.qaTile, { backgroundColor: props.bg }]}>
         <Icon name={props.icon} color={props.fg} />
       </View>
-      <T size={12.5} weight={600} line={1.3} style={{ textAlign: 'center' }}>
+      <T size={12.5} weight={600} line={1.3} style={{ alignSelf: 'stretch', textAlign: 'center' }}>
         {props.label}
       </T>
     </Pressable>

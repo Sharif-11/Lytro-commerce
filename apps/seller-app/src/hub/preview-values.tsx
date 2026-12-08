@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { HomeView, Order, OrderItem } from './model';
 import { choicesOf, jobsOf } from './rules';
@@ -171,6 +172,7 @@ const ORDER: Order = {
 
 /** C-15 with the sketch's values: #261203-0007, ৳1,970, waiting to be confirmed, the polo shirt one short. */
 export function OrderPreview(): React.JSX.Element {
+  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
       <OrderBody
@@ -194,7 +196,7 @@ export function OrderPreview(): React.JSX.Element {
           bottom: 0,
           paddingTop: 12,
           paddingHorizontal: 16,
-          paddingBottom: 30,
+          paddingBottom: 30 + insets.bottom - Math.min(insets.bottom, 20),
           backgroundColor: color.surfaceContainer,
           flexDirection: 'row',
           gap: 10,
