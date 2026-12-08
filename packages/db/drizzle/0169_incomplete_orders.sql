@@ -1,6 +1,7 @@
 -- MORE-ORDERS-PLAN MO-4 and MO-6 (the owner, 2026-12-07): incomplete orders and the funnel from visit to order. Kind: add --
 -- one new table, empty: tenant.incomplete_orders, held to its shop by row-level security; and three counts on
--- control.shop_visit_days with defaults (form_people, phone_people, confirm_people). Single-step add: nothing is moved or
+-- control.shop_visit_days with defaults (form_people, phone_people, confirm_people); and the privacy version with
+-- the order form line. Single-step add: nothing is moved or
 -- dropped. The previous release never reads the table, and its flush never names the new columns, which keep their 0.
 CREATE TABLE "tenant"."incomplete_orders" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -39,3 +40,10 @@ BEGIN
     GRANT SELECT, INSERT, UPDATE, DELETE ON tenant.incomplete_orders TO lytronix_app;
   END IF;
 END $$;
+--> statement-breakpoint
+-- reference-data: privacy_version moves to 2026-12-05, the version with the line about the order form kept up to 7 days
+-- (MO-4, PR 2 decision 2), so every account created from now on records it; an earlier account keeps the version it
+-- accepted. As with 0166, after a rollback a new account would record 2026-12-05 while that release's website shows
+-- 2026-12-04, its newest text.
+UPDATE control.platform_settings SET value = '"2026-12-05"', updated_by = NULL, updated_at = now()
+WHERE key = 'privacy_version';

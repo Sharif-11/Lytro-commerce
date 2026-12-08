@@ -60,7 +60,11 @@ export function useOrderDraft(options: {
   useEffect(() => {
     if (done || typeof window === 'undefined' || quietBrowser()) return undefined;
     if (phone === null && told.current === null) return undefined;
-    if (phone !== null && told.current === null) sendVisitStep('phone');
+    // A phone typed means the form was opened, seen half on screen or not: the funnel never shows more phones than forms.
+    if (phone !== null && told.current === null) {
+      sendVisitStep('form');
+      sendVisitStep('phone');
+    }
     const wait = window.setTimeout(() => {
       const base = { visitKey: visitKey(), pageKind, items: lines, signals: keptSignals() };
       if (phone === null) {

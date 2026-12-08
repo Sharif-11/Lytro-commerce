@@ -125,7 +125,7 @@ export function FunnelCard({
         ))}
       </dl>
       {hint ? (
-        <div className="flex items-start gap-2 rounded-[10px] bg-warning-soft px-3 py-2.5 text-[14px] leading-[1.5] text-fg">
+        <div className="flex items-start gap-2 rounded-[10px] bg-[#fff8e6] px-3 py-2.5 text-[14px] leading-[1.5] text-fg">
           <span className="mt-0.5 flex-none text-warning">
             <Icon name="info" />
           </span>

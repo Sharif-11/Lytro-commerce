@@ -11,7 +11,7 @@ import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { VisitFlush } from '../src/modules/visits/services/visit-flush';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase } from './support/database';
-import { getJson, postJson, sendExact, type HttpResult } from './support/http';
+import { deleteJson, getJson, postJson, sendExact, type HttpResult } from './support/http';
 import { errorOf, openShop, staffWith, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
 
@@ -440,13 +440,7 @@ describeIfDatabase('incomplete orders and the funnel (MORE-ORDERS-PLAN MO-4, MO-
     const reader = await staffWith(port, texts, admin, shop, ['orders:read']);
     expect((await getJson(port, '/orders/incomplete', reader)).status).toBe(200);
     expect((await getJson(port, `/orders/incomplete/${entry?.id ?? ''}`, reader)).status).toBe(200);
-    const refused = await sendExact(
-      port,
-      'DELETE',
-      `/orders/incomplete/${entry?.id ?? ''}`,
-      undefined,
-      reader,
-    );
+    const refused = await deleteJson(port, `/orders/incomplete/${entry?.id ?? ''}`, reader);
     expect(refused.status).toBe(403);
     // Starter seats one staff member: the one without orders:read is another shop's.
     const elsewhere = await openShop(port, texts, 'inc-staff-other');

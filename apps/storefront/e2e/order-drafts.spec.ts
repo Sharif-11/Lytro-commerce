@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sampleProductId } from '@lytronix/validators';
 import { GOOD_SAMPLE_LINK } from './support/mock-server';
 import { deliveryRow, openShop } from './support/shop';
 
@@ -76,9 +77,10 @@ test.describe('the draft', () => {
   });
 
   test("is never told from the seller's preview", async ({ page }) => {
-    const shop = await openShop(page);
+    // The preview is a shop still showing its sample products (ONBOARDING-FLOW-DESIGN §7.2), as the seller opens it.
+    const shop = await openShop(page, () => ({ samples: 'clothing' }));
     await page.goto(shop.url(`/preview/shop?t=${GOOD_SAMPLE_LINK}`));
-    await page.goto(shop.url('/l/cotton-panjabi'));
+    await page.goto(shop.url(`/p/${sampleProductId('clothing-kids-hoodie')}`));
     await page.getByLabel('Mobile number').fill('01711223344');
     await page.waitForTimeout(3_500);
     await page.waitForLoadState('networkidle');
