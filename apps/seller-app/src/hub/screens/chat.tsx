@@ -1,0 +1,259 @@
+import { useNavigation } from '@react-navigation/native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Image, KeyboardAvoidingView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { API_BASE } from '../../config';
+import { color, font } from '../../ui/theme';
+import { failureOf, useHub } from '../hub-context';
+import type { ChatMessage, ChatView } from '../model';
+import { clock, dayWord } from '../rules';
+import { Bar, IconButton, Note, SkeletonRows, T } from '../ui/kit';
+import { hw } from '../words';
+
+const twelve = (hour: number): number => (hour % 12 === 0 ? 12 : hour % 12);
+
+/**
+ * C-31: লিট্রোর সাথে চ্যাট, the web's live chat (#456): the hours and whether someone is here, the thread by day, and
+ * a message box. Read again every 15 seconds while open; read marks it read. Photos sent from the app wait for PR C's
+ * camera; photos Lytro sends show here.
+ */
+export function ChatScreen(): React.JSX.Element {
+  const hub = useHub();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const [chat, setChat] = useState<ChatView | null>(null);
+  const [typed, setTyped] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const list = useRef<FlatList<ChatMessage>>(null);
+
+  useEffect(() => {
+    let live = true;
+    const read = (): void => {
+      hub.api
+        .chat()
+        .then((view) => {
+          if (!live) return;
+          setChat(view);
+          if (view.unread > 0) void hub.api.chatRead();
+        })
+        .catch((failure: unknown) => {
+          if (live) setError(failureOf(failure).text);
+        });
+    };
+    read();
+    const every = setInterval(read, 15000);
+    return () => {
+      live = false;
+      clearInterval(every);
+    };
+  }, [hub.api]);
+
+  const send = (): void => {
+    const body = typed.trim();
+    if (body === '' || sending) return;
+    setSending(true);
+    setError(null);
+    hub.api
+      .sendChat(body)
+      .then((message) => {
+        setTyped('');
+        setChat((view) => (view ? { ...view, messages: [...view.messages, message] } : view));
+      })
+      .catch((failure: unknown) => {
+        setError(failureOf(failure).text);
+      })
+      .finally(() => {
+        setSending(false);
+      });
+  };
+
+  const now = new Date();
+  const messages = chat?.messages ?? [];
+  const hours = chat?.hours;
+  return (
+    <KeyboardAvoidingView behavior="height" style={[styles.screen, { paddingTop: insets.top }]}>
+      <Bar />
+      <View style={styles.bar}>
+        <IconButton
+          icon="back"
+          label="back"
+          tint={color.onSurface}
+          onPress={() => {
+            navigation.goBack();
+          }}
+        />
+        <View style={styles.avatar}>
+          <T size={16} weight={700} color="#fff">
+            L
+          </T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <T size={17} weight={500} line={1.25}>
+            {hw('chatT')}
+          </T>
+          {hours ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={[styles.liveDot, !hours.open && { backgroundColor: color.outline }]} />
+              <T size={12.5} weight={500} color={hours.open ? '#14521a' : color.onSurfaceVariant}>
+                {hw(hours.open ? 'chatOpen' : 'chatClosed', {
+                  o: twelve(hours.opensHour),
+                  c: twelve(hours.closesHour),
+                })}
+              </T>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      {chat === null && error === null ? <SkeletonRows rows={3} /> : null}
+      {chat?.enabled === false ? <Note kind="calm">{hw('chatOff')}</Note> : null}
+      <FlatList
+        ref={list}
+        data={messages}
+        keyExtractor={(message) => message.id}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 8, paddingTop: 14, paddingHorizontal: 14, paddingBottom: 12 }}
+        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        renderItem={({ item, index }) => {
+          const before = messages[index - 1];
+          const day = dayWord(item.createdAt, now);
+          const newDay = before === undefined || dayWord(before.createdAt, now) !== day;
+          const mine = item.senderKind === 'owner' || item.senderKind === 'staff';
+          return (
+            <>
+              {newDay ? (
+                <View style={styles.dayPill}>
+                  <T size={12} color={color.onSurfaceVariant}>
+                    {day}
+                  </T>
+                </View>
+              ) : null}
+              {item.senderKind === 'system' ? (
+                <T size={12.5} color={color.onSurfaceVariant} style={{ textAlign: 'center' }}>
+                  {item.body}
+                </T>
+              ) : (
+                <View style={[styles.bubble, mine ? styles.me : styles.them]}>
+                  {!mine ? (
+                    <T size={12.5} weight={700} color="#0e6b66">
+                      {item.senderName ?? hw('chatLytro')}
+                    </T>
+                  ) : null}
+                  {item.photos
+                    .filter((photo) => !photo.removed)
+                    .map((photo) => (
+                      <Image
+                        key={photo.id}
+                        source={{ uri: `${API_BASE}/chat/photos/${photo.id}` }}
+                        style={styles.photo}
+                      />
+                    ))}
+                  {item.body !== '' ? (
+                    <T size={14.5} color={mine ? '#06201c' : color.onSurface}>
+                      {item.body}
+                    </T>
+                  ) : null}
+                  <T
+                    size={11}
+                    color={color.onSurfaceVariant}
+                    style={{ textAlign: 'right', marginTop: 3 }}
+                  >
+                    {clock(item.createdAt)}
+                  </T>
+                </View>
+              )}
+            </>
+          );
+        }}
+      />
+      {error ? (
+        <Note kind="err" icon="warn">
+          {error}
+        </Note>
+      ) : null}
+      <View style={[styles.compose, { paddingBottom: 8 + Math.max(insets.bottom, 20) }]}>
+        <View style={styles.input}>
+          <TextInput
+            value={typed}
+            onChangeText={setTyped}
+            placeholder={hw('chatPh')}
+            placeholderTextColor={color.onSurfaceVariant}
+            multiline
+            maxLength={2000}
+            style={styles.inputText}
+          />
+        </View>
+        <IconButton
+          icon="send"
+          label={hw('chatPh')}
+          tint="#fff"
+          size={20}
+          style={styles.send}
+          onPress={send}
+        />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#eef3f2' },
+  bar: {
+    height: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 4,
+    paddingRight: 8,
+    backgroundColor: color.surface,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#0e6b66',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2e8b57' },
+  dayPill: {
+    alignSelf: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    paddingVertical: 2,
+    paddingHorizontal: 10,
+  },
+  bubble: { maxWidth: '76%', paddingVertical: 9, paddingHorizontal: 13, borderRadius: 18 },
+  me: { alignSelf: 'flex-end', backgroundColor: '#cde8e3', borderBottomRightRadius: 6 },
+  them: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#fff',
+    borderBottomLeftRadius: 6,
+    elevation: 1,
+  },
+  photo: { width: 200, height: 120, borderRadius: 12, marginVertical: 4 },
+  compose: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    paddingTop: 8,
+    paddingHorizontal: 10,
+    backgroundColor: color.surface,
+  },
+  input: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 23,
+    backgroundColor: color.surfaceContainer,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  inputText: {
+    fontFamily: font.regular,
+    fontSize: 14.5,
+    color: color.onSurface,
+    paddingVertical: 8,
+    maxHeight: 120,
+  },
+  send: { width: 46, height: 46, backgroundColor: color.primary },
+});

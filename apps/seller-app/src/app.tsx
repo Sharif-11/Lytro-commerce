@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   onShare,
@@ -31,7 +31,7 @@ import { NotifyScreen, ShopPickerScreen, UpdateScreen } from './screens/simple-s
 import { SignInScreen } from './screens/sign-in';
 import { SplashScreen } from './screens/splash';
 import { session, type Me, type SignedIn } from './session/app-session';
-import { ShopTabs, type Target } from './shop-tabs';
+import { ShopTabs, type SharedForOrder, type Target } from './shop-tabs';
 import { loadLanguage } from './ui/brand-bar';
 import { color, typeStyle, ui } from './ui/theme';
 import { WebScreen } from './web/web-screen';
@@ -137,13 +137,24 @@ export function App(): React.JSX.Element {
   }, []);
 
   const shopSlug = phase.kind === 'shop' ? phase.slug : null;
+  // PR B: a message (SH-03) or a chat screenshot shared to "নতুন অর্ডার" (SH-14) goes to the native New order, which
+  // takes it once its screens are up; links and photos go where shareRoute says.
+  const [forOrder, setForOrder] = useState<SharedForOrder | null>(null);
   useEffect(() => {
     if (shared === null || shopSlug === null) return;
-    const route = shareRoute(shopSlug, shared);
-    if (route) setTarget({ ...route, at: Date.now() });
-    // The text itself stays with the app for New order's own screen (PR B); the photos for the product form (PR C).
-    if (shared.kind !== 'text') setShared(null);
+    if (shared.kind === 'text') {
+      setForOrder({ text: shared.text, shot: false, at: Date.now() });
+    } else if (shared.kind === 'images' && shared.target === 'share_new_order') {
+      setForOrder({ text: null, shot: true, at: Date.now() });
+    } else {
+      const route = shareRoute(shopSlug, shared);
+      if (route) setTarget({ ...route, at: Date.now() });
+    }
+    setShared(null);
   }, [shared, shopSlug]);
+  const takenForOrder = useCallback(() => {
+    setForOrder(null);
+  }, []);
 
   // SA-8: a tapped alert opens where it leads, in the tab it belongs to.
   useEffect(() => {
@@ -231,9 +242,16 @@ export function App(): React.JSX.Element {
     }
     case 'shop':
       screen = (
-        <SafeAreaView style={ui.screen} edges={['top']}>
-          <ShopTabs session={session} slug={phase.slug} target={target} onSignedOut={signedOut} />
-        </SafeAreaView>
+        <View style={ui.screen}>
+          <ShopTabs
+            session={session}
+            slug={phase.slug}
+            target={target}
+            shared={forOrder}
+            onSharedTaken={takenForOrder}
+            onSignedOut={signedOut}
+          />
+        </View>
       );
       break;
   }

@@ -757,6 +757,7 @@ export class OrderService {
             deliveryAddress: row.deliveryAddress,
             short: row.short,
             thumbs: row.thumbs,
+            firstItem: row.firstItem,
           }),
         ),
         locked,

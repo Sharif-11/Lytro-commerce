@@ -1,0 +1,699 @@
+import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { color } from '../../ui/theme';
+import { useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
+import type { FunnelFigures, HomeView, OrderSummary } from '../model';
+import { ago, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
+import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
+import { hw } from '../words';
+import { HelpSheet } from './help-sheet';
+
+type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
+
+const TILE_STYLE: Record<(typeof TILE_JOBS)[number], { bg: string; fg: string; icon: IconName }> = {
+  toConfirm: { bg: '#ffefcc', fg: '#4a3200', icon: 'check' },
+  toShip: { bg: '#d3f2ee', fg: '#043b36', icon: 'truck' },
+  toVerify: { bg: '#dde8ff', fg: '#0b3a7a', icon: 'pay' },
+  callsDue: { bg: '#efe3ff', fg: '#3a1f66', icon: 'call' },
+};
+
+const JOB_TONE: Record<Job['tone'], [string, string]> = {
+  red: ['#ffdad6', '#410002'],
+  marigold: ['#ffefcc', '#5a3c00'],
+  teal: ['#d3f2ee', '#043b36'],
+};
+
+/**
+ * C-11, Home (B-01's look): this month's sales in the teal header, the + menu's four actions, the newest order to
+ * confirm, today's work as tiles then the rest of the web's queue, the WhatsApp one-tap, and #477's funnel.
+ */
+export function HomeScreen(): React.JSX.Element {
+  const hub = useHub();
+  const navigation = useNavigation<Nav>();
+  const newest = useLoad(
+    () => hub.api.orders('status=pending&page=1&limit=1').then((page) => page.orders[0] ?? null),
+    [hub.home],
+  );
+  const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), []);
+  const chat = useLoad(() => hub.api.chat().then((view) => view), []);
+  const [help, setHelp] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      hub.reloadHome();
+      bell.reload();
+    }, []),
+  );
+
+  const openWeb = (path: string): void => {
+    navigation.navigate('Web', { path: `/${hub.slug}${path}` });
+  };
+  const confirmNewest = (order: OrderSummary): void => {
+    void hub.api
+      .logCall(order.id, { outcome: 'confirmed' })
+      .then(() => {
+        hub.toast(hw('confirmedToast', { n: order.orderNumber }));
+        hub.reloadHome();
+        newest.reload();
+      })
+      .catch(() => {
+        navigation.navigate('Order', { id: order.id });
+      });
+  };
+
+  return (
+    <View style={styles.screen}>
+      <HomeBody
+        shopName={hub.me?.tenant?.shopName ?? ''}
+        logo={hub.me?.tenant?.logo?.urls.thumbnail ?? null}
+        open={hub.me?.tenant?.suspended !== true}
+        home={hub.home}
+        jobs={
+          hub.home && hub.me?.tenant ? jobsOf(hub.home, hub.viewer, hub.me.tenant, new Date()) : []
+        }
+        newest={newest.data ?? null}
+        unread={bell.data ?? 0}
+        chatUnread={(chat.data?.unread ?? 0) > 0}
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          hub.reloadHome();
+          newest.reload();
+          bell.reload();
+          setTimeout(() => {
+            setRefreshing(false);
+          }, 600);
+        }}
+        onSearch={() => {
+          navigation.navigate('orders', { search: true, at: Date.now() });
+        }}
+        onChat={() => {
+          if (chat.data?.enabled === true) navigation.navigate('Chat');
+          else setHelp(true);
+        }}
+        onBell={() => {
+          navigation.navigate('Bell');
+        }}
+        onNewOrder={() => {
+          navigation.navigate('NewOrder', { at: Date.now() });
+        }}
+        onProduct={() => {
+          openWeb('/products/new');
+        }}
+        onStock={() => {
+          openWeb('/stock');
+        }}
+        onTopUp={() => {
+          openWeb('/balance');
+        }}
+        onOrder={(order) => {
+          navigation.navigate('Order', { id: order.id });
+        }}
+        onConfirm={confirmNewest}
+        onAll={() => {
+          navigation.navigate('orders', { tab: 'pending', at: Date.now() });
+        }}
+        onJob={(job) => {
+          if (job.to.kind === 'orders')
+            navigation.navigate('orders', { tab: job.to.tab, at: Date.now() });
+          else if (job.to.kind === 'incomplete')
+            navigation.navigate('orders', { tab: 'incomplete', at: Date.now() });
+          else openWeb(job.to.path);
+        }}
+        onWhatsapp={(phone) => {
+          void hub.api.saveWhatsapp(phone).then(() => {
+            hub.reloadHome();
+          });
+        }}
+      />
+      <HelpSheet
+        open={help}
+        onClose={() => {
+          setHelp(false);
+        }}
+        chat={chat.data}
+      />
+    </View>
+  );
+}
+
+/** Home as drawn, from its values alone (the preview build shows it with the sketch's). */
+export function HomeBody(props: {
+  shopName: string;
+  logo: string | null;
+  open: boolean;
+  home: HomeView | null;
+  jobs: Job[];
+  newest: OrderSummary | null;
+  unread: number;
+  chatUnread: boolean;
+  refreshing?: boolean;
+  now?: Date;
+  onRefresh?: () => void;
+  onSearch: () => void;
+  onChat: () => void;
+  onBell: () => void;
+  onNewOrder: () => void;
+  onProduct: () => void;
+  onStock: () => void;
+  onTopUp: () => void;
+  onOrder: (order: OrderSummary) => void;
+  onConfirm: (order: OrderSummary) => void;
+  onAll: () => void;
+  onJob: (job: Job) => void;
+  onWhatsapp: (phone: string) => void;
+}): React.JSX.Element {
+  const { home } = props;
+  const insets = useSafeAreaInsets();
+  const now = props.now ?? new Date();
+  const tiles = TILE_JOBS.flatMap((key) => props.jobs.filter((job) => job.key === key));
+  const rest = props.jobs.filter((job) => !(TILE_JOBS as readonly string[]).includes(job.key));
+  const offer = home?.checklist && !home.checklist.whatsapp ? home.checklist.whatsappOffer : null;
+  return (
+    <>
+      <TealHeader height={300}>
+        <View style={styles.shopRow}>
+          <View style={styles.logo}>
+            {props.logo ? (
+              <Thumb uri={props.logo} size={40} radius={12} />
+            ) : (
+              <T size={19} weight={700} color="#0e6b66">
+                {Array.from(props.shopName)[0] ?? ''}
+              </T>
+            )}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={17} weight={700} color="#fff" line={1.25} lines={1}>
+              {props.shopName}
+            </T>
+            <View style={styles.openRow}>
+              <View style={[styles.openDot, !props.open && { backgroundColor: '#ffb4a9' }]} />
+              <T size={12.5} color="rgba(255,255,255,0.92)">
+                {props.open ? hw('shopOn') : hw('shopOff')}
+              </T>
+            </View>
+          </View>
+          <IconButton icon="search" label={hw('searchPh')} tint="#fff" onPress={props.onSearch} />
+          <IconButton
+            icon="chat"
+            label={hw('chatT')}
+            tint="#fff"
+            dot={props.chatUnread}
+            onPress={props.onChat}
+          />
+          <IconButton
+            icon="bell"
+            label={hw('bell')}
+            tint="#fff"
+            badge={props.unread}
+            onPress={props.onBell}
+          />
+        </View>
+        {home?.orders ? (
+          <View style={styles.sales}>
+            <T size={14} color="rgba(255,255,255,0.92)">
+              {hw('monthSales')}{' '}
+              <T size={12} color="rgba(255,255,255,0.85)">
+                {hw('fromDelivered')}
+              </T>
+            </T>
+            <T size={42} weight={700} color="#fff" line={1.1}>
+              {taka(home.orders.monthSales)}
+            </T>
+            <View style={styles.chips}>
+              <View style={styles.glassChip}>
+                <T size={13} color="#fff">
+                  {hw('todayOrders')}{' '}
+                  <T size={13} weight={700} color="#fff">
+                    {String(home.orders.today)}
+                  </T>
+                </T>
+              </View>
+              <View style={styles.glassChip}>
+                <T size={13} color="#fff">
+                  {hw('toShipChip')}{' '}
+                  <T size={13} weight={700} color="#fff">
+                    {String(home.orders.toShip)}
+                  </T>
+                </T>
+              </View>
+              {home.balance ? (
+                <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
+                  <T size={13} weight={600} color="#0a5953">
+                    {taka(home.balance.amount)}
+                  </T>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+      </TealHeader>
+      <ScrollView
+        style={[styles.scroll, { marginTop: 182 + insets.top }]}
+        contentContainerStyle={styles.scrollBody}
+        refreshControl={
+          props.onRefresh ? (
+            <RefreshControl
+              refreshing={props.refreshing === true}
+              onRefresh={props.onRefresh}
+              progressViewOffset={0}
+            />
+          ) : undefined
+        }
+      >
+        <View style={styles.actions}>
+          <QuickAction
+            icon="add"
+            label={hw('qaNewOrder')}
+            bg="#ffefcc"
+            fg="#5a3c00"
+            onPress={props.onNewOrder}
+          />
+          <QuickAction
+            icon="camera"
+            label={hw('qaProduct')}
+            bg="#d3f2ee"
+            fg="#043b36"
+            onPress={props.onProduct}
+          />
+          <QuickAction
+            icon="box"
+            label={hw('qaStock')}
+            bg="#dde8ff"
+            fg="#0b3a7a"
+            onPress={props.onStock}
+          />
+          <QuickAction
+            icon="wallet"
+            label={hw('qaTopUp')}
+            bg="#efe3ff"
+            fg="#3a1f66"
+            onPress={props.onTopUp}
+          />
+        </View>
+        {props.newest ? (
+          <Pressable
+            style={styles.newOrder}
+            onPress={() => {
+              if (props.newest) props.onOrder(props.newest);
+            }}
+          >
+            <Thumb uri={props.newest.thumbs[0]} size={54} radius={14} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={12.5} weight={700} color="#8a5d00">
+                {hw('newOrderCame')}
+              </T>
+              <T size={15.5} weight={700} lines={1}>
+                {props.newest.customerName ??
+                  props.newest.customerPhone ??
+                  `#${props.newest.orderNumber}`}
+              </T>
+              <T size={12.5} color={color.onSurfaceVariant}>
+                <T size={12.5} weight={700}>
+                  {taka(props.newest.grandTotal)}
+                </T>
+                {` · ${itemsLine(props.newest)} · ${ago(props.newest.createdAt, now)}`}
+              </T>
+            </View>
+            {props.newest.access === 'open' || props.newest.access === 'confirmed' ? (
+              <Btn
+                small
+                label={hw('confirm')}
+                onPress={() => {
+                  if (props.newest) props.onConfirm(props.newest);
+                }}
+              />
+            ) : null}
+          </Pressable>
+        ) : null}
+        {props.jobs.length > 0 ? (
+          <View style={styles.sec}>
+            <T size={16} weight={700}>
+              {hw('todayWork')}
+            </T>
+            <Pressable onPress={props.onAll} hitSlop={10}>
+              <T size={14} weight={600} color={color.primary}>
+                {hw('all')}
+              </T>
+            </Pressable>
+          </View>
+        ) : null}
+        {tiles.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tiles}
+          >
+            {tiles.map((job) => {
+              const look = TILE_STYLE[job.key as (typeof TILE_JOBS)[number]];
+              return (
+                <Pressable
+                  key={job.key}
+                  style={[styles.tile, { backgroundColor: look.bg }]}
+                  onPress={() => {
+                    props.onJob(job);
+                  }}
+                >
+                  <View style={styles.tileTop}>
+                    <Icon name={look.icon} size={20} color={look.fg} />
+                    <T size={26} weight={700} color={look.fg} line={1}>
+                      {String(job.count ?? '')}
+                    </T>
+                  </View>
+                  <T size={13.5} weight={600} color={look.fg} line={1.3} style={{ marginTop: 10 }}>
+                    {job.text}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+        {rest.length > 0 ? (
+          <View style={[styles.card, styles.jobsCard]}>
+            {rest.map((job) => {
+              const [bg, fg] = JOB_TONE[job.tone];
+              return (
+                <Pressable
+                  key={job.key}
+                  style={styles.jobRow}
+                  onPress={() => {
+                    props.onJob(job);
+                  }}
+                >
+                  <View style={[styles.lead, { backgroundColor: bg }]}>
+                    <Icon name={job.icon} size={20} color={fg} />
+                  </View>
+                  <T size={14.5} weight={500} style={{ flex: 1 }}>
+                    {job.text}
+                  </T>
+                  {job.count !== null ? (
+                    <View style={styles.jobCount}>
+                      <T size={12.5} weight={700} color="#fff" line={1}>
+                        {String(job.count)}
+                      </T>
+                    </View>
+                  ) : null}
+                  <Icon name="chev" size={20} color={color.outline} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {offer ? (
+          <View style={[styles.card, styles.waCard]}>
+            <Icon name="whatsapp" size={26} color="#25D366" />
+            <View style={{ flex: 1 }}>
+              <T size={14.5} weight={700}>
+                {hw('waAdd')}
+              </T>
+              <T size={12.5} color={color.onSurfaceVariant}>
+                {hw('waAsk')}{' '}
+                <T size={12.5} weight={700}>
+                  {offer}
+                </T>
+              </T>
+            </View>
+            <Btn
+              small
+              tone="filled"
+              label={hw('waYes')}
+              style={{ height: 34 }}
+              onPress={() => {
+                props.onWhatsapp(offer);
+              }}
+            />
+          </View>
+        ) : null}
+        {home?.funnel ? <Funnel week={home.funnel.week} today={home.funnel.today} /> : null}
+        <View style={[styles.card, styles.fbCard]}>
+          <View style={styles.fbTile}>
+            <Icon name="facebook" size={26} color="#0866FF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <T size={14.5} weight={700}>
+                {hw('fbConnect')}
+              </T>
+              <View style={styles.soon}>
+                <T size={11} weight={700} color="#5a3c00" line={1.3}>
+                  {hw('soon')}
+                </T>
+              </View>
+            </View>
+            <T size={12.5} color={color.onSurfaceVariant}>
+              {hw('fbLine')}
+            </T>
+          </View>
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+function QuickAction(props: {
+  icon: IconName;
+  label: string;
+  bg: string;
+  fg: string;
+  onPress: () => void;
+}): React.JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" onPress={props.onPress} style={styles.qa}>
+      <View style={[styles.qaTile, { backgroundColor: props.bg }]}>
+        <Icon name={props.icon} color={props.fg} />
+      </View>
+      <T size={12.5} weight={600} line={1.3} style={{ alignSelf: 'stretch', textAlign: 'center' }}>
+        {props.label}
+      </T>
+    </Pressable>
+  );
+}
+
+/** G-27: #477's funnel, the week's by default, with the web's hint. */
+function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX.Element {
+  const [span, setSpan] = useState<'today' | 'week'>('week');
+  const figures = span === 'week' ? props.week : props.today;
+  const top = Math.max(1, figures.people);
+  const steps: [string, number, boolean][] = [
+    [hw('fnPeople'), figures.people, true],
+    [hw('fnForm'), figures.form, true],
+    [hw('fnPhone'), figures.phone, true],
+    [hw('fnConfirm'), figures.confirm, true],
+    [hw('fnOrders'), figures.orders, false],
+  ];
+  const hint =
+    figures.people >= 20 && figures.form / top < 0.1
+      ? hw('fnHintForms')
+      : figures.phone - figures.orders > 0
+        ? hw('fnHintPhones', { count: figures.phone - figures.orders })
+        : null;
+  return (
+    <>
+      <View style={styles.sec}>
+        <T size={16} weight={700} style={{ flex: 1 }}>
+          {span === 'week' ? hw('fnWeekT') : hw('fnTodayT')}
+        </T>
+        <View style={styles.segs}>
+          {(['today', 'week'] as const).map((each) => (
+            <Pressable
+              key={each}
+              onPress={() => {
+                setSpan(each);
+              }}
+              style={[styles.seg, span === each && { backgroundColor: color.secondaryContainer }]}
+            >
+              <T size={12} weight={span === each ? 700 : 400}>
+                {each === 'week' ? hw('fnWeek') : hw('fnToday')}
+              </T>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      <View
+        style={[styles.card, { marginHorizontal: 16, paddingVertical: 10, paddingHorizontal: 14 }]}
+      >
+        {steps.map(([label, n, people]) => (
+          <View key={label} style={{ paddingVertical: 5 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T size={13.5}>{label}</T>
+              <T size={13.5} weight={700}>
+                {people ? hw('fnPeopleN', { count: n }) : hw('fnOrdersN', { count: n })}
+              </T>
+            </View>
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${String(Math.max(1, Math.round((n / top) * 100)))}%` },
+                ]}
+              />
+            </View>
+          </View>
+        ))}
+        {hint ? (
+          <View style={styles.fnHint}>
+            <T size={12.5} color="#4a3200" line={1.45}>
+              {hint}
+            </T>
+          </View>
+        ) : null}
+        <T size={11.5} color={color.onSurfaceVariant} style={{ marginTop: 6 }}>
+          {hw('fnFoot')}
+        </T>
+      </View>
+    </>
+  );
+}
+
+const shadow = { elevation: 3, shadowColor: '#10201f' };
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.surface },
+  shopRow: {
+    marginTop: 6,
+    marginLeft: 16,
+    marginRight: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  openRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#7ef0c0' },
+  sales: { position: 'absolute', left: 20, right: 20, top: 68 },
+  chips: { flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' },
+  glassChip: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 14,
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+  },
+  balanceChip: {
+    marginLeft: 'auto',
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+  },
+  scroll: { flex: 1 },
+  scrollBody: { paddingBottom: 24 },
+  card: { backgroundColor: color.surfaceLowest, borderRadius: 16, ...shadow },
+  actions: {
+    marginHorizontal: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: color.surfaceLowest,
+    borderRadius: 16,
+    ...shadow,
+  },
+  qa: { width: 74, alignItems: 'center', gap: 6 },
+  qaTile: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newOrder: {
+    marginTop: 12,
+    marginHorizontal: 16,
+    padding: 12,
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    backgroundColor: color.surfaceLowest,
+    borderRadius: 16,
+    borderLeftWidth: 5,
+    borderLeftColor: color.accent,
+    ...shadow,
+  },
+  sec: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 14,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  tiles: { gap: 10, paddingHorizontal: 16 },
+  tile: { width: 122, borderRadius: 18, padding: 12 },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  jobsCard: { marginTop: 14, marginHorizontal: 16, paddingVertical: 4 },
+  jobRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  lead: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  jobCount: {
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 6,
+    backgroundColor: '#10201f',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  waCard: {
+    marginTop: 14,
+    marginHorizontal: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+  },
+  fbCard: {
+    marginTop: 10,
+    marginHorizontal: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    backgroundImage: 'linear-gradient(120deg, #ffffff 55%, #e8f1ff 100%)',
+  },
+  fbTile: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: '#e8f1ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soon: { backgroundColor: '#ffefcc', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 },
+  segs: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: color.outline,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  seg: { paddingVertical: 3, paddingHorizontal: 10 },
+  barTrack: { height: 8, borderRadius: 4, backgroundColor: color.surfaceLow, marginTop: 4 },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: color.primary },
+  fnHint: {
+    marginTop: 8,
+    padding: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: '#fff8e6',
+  },
+});

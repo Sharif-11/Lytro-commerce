@@ -427,6 +427,8 @@ export interface OrderListItem {
   short: string;
   /** OB-20: the photos its first three lines were ordered with, in line order. */
   thumbs: string[];
+  /** The seller app's row (C-12): its first line's product name ("চিকনকারি কুর্তি +1" with `items`). */
+  firstItem: string | null;
 }
 
 /** A thana and the zilla it is in, both named in each language. */

@@ -139,7 +139,13 @@ describe('Share to Lytro (SELLER-APP-DESIGN §7e)', () => {
       path: '/megh/products/new',
     });
     expect(shareRoute('megh', { kind: 'link', link: 'lytro://new-order?paste=1' })?.path).toBe(
+      '/megh/orders/new?paste=1',
+    );
+    expect(shareRoute('megh', { kind: 'link', link: 'lytro://new-order' })?.path).toBe(
       '/megh/orders/new',
+    );
+    expect(shareRoute('megh', { kind: 'link', link: 'lytro://orders?search=1' })?.path).toBe(
+      '/megh/orders?search=1',
     );
     expect(shareRoute('megh', { kind: 'link', link: 'lytro://share-shop' })?.path).toBe('/megh');
     expect(shareRoute('megh', { kind: 'link', link: 'lytro://elsewhere' })).toBeNull();

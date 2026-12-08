@@ -662,6 +662,231 @@ Both paths work for every app, so the design doesn't depend on the answer.
 1. **Phone screenshots of the long-press menus** on their sellers' phones: Messenger, Messenger Lite, Facebook Lite, WhatsApp, WhatsApp Business. This confirms which apps show Share for text. Both paths are designed either way.
 2. ~~The screenshot attachment~~: **decided 2026-12-07, option (b):** no attachment and no image reading now; both are later options.
 
+## 7f. Parity with the web dashboard, 2026-12-08
+
+The owner, 2026-12-08: "yes i want the app fully done, everything currently in web app dashboard. you can sketch if anything missing".
+
+This section inventories the web dashboard as it stands on main (e8ee64b1), plus the open #477 and the peer's `feat/basic-plan`. Every item maps to an app screen, or to a new **G-** screen drawn here. G screens follow the locked style and use the built web wording.
+
+A dashed line on a G screen names what it depends on.
+
+**Counts:**
+- 95 route files, plus 11 items that aren't routes: Home cards, banners, sheets and the features merged since the v2 sketch. That's **106 items**.
+- **58** were already drawn.
+- **9** stay web-only, on purpose.
+- **39** were missing and are now drawn as **G-01…G-39**.
+
+### Routes → screens
+
+| Web route(s) | App screen(s) |
+|---|---|
+| `sign-in`, `verify-code` | O-01, O-02 · C-03, C-04 |
+| `forgot-password`, `forgot-password/verify` | C-06 · **G-36** (the new password after the code) |
+| `staff-sign-in`, `staff-set-password` | **G-34**, **G-35** |
+| `create-shop`, `set-password`, `set-up`, `shops` | O-05, O-06, O-07, C-08 |
+| `auth/oauth/$provider/callback` | O-03 (Google), O-04 (Facebook, hidden until Meta is live) |
+| `auth/setup` (a shop Lytro built) | C-09, C-10 |
+| `$shop/welcome`, `welcome/logo`, `welcome/done`, `welcome/notify`, `welcome/support` | O-08…O-18 (#471, mapped) |
+| `$shop/index` (Home): checklist, today's jobs, banners | C-11, C-84…C-88, O-20…O-22 · **G-22** (payment rows, #475) · **G-27** (incomplete + funnel, #477) |
+| `$shop/orders`, `orders/$orderId`, `orders/$orderId/edit`, `orders/new` | C-12…C-27, C-32…C-68 · **G-23…G-26** (#477) |
+| `$shop/payments` | C-28, C-29, C-61…C-65, C-69…C-79 |
+| `$shop/customers`, `customers/$customerId` | D-28, D-29, D-30 |
+| `$shop/products`, `products/$productId`, `products/$productId/edit`, `products/new` | D-01…D-17, D-37, D-38 |
+| `products/facebook/prices`, `products/facebook/left-out` (#473) | D-36 · **G-28…G-33** |
+| `$shop/stock`, `stock/expiring`, `stock/value` | D-18…D-25, E-21, E-22 |
+| `stock/checks`, `stock/checks/new`, `stock/checks/$checkId` | D-23 (counting) · **G-39** (past counts) |
+| `$shop/offers`, `offers/new`, `offers/$offerId` | D-26, D-27 |
+| `$shop/categories`, `attributes`, `attributes/option-sets` | F-29 |
+| `$shop/sales`, `sales/$productId` | E-01, E-02, E-03 |
+| `$shop/purchases`, `purchases/$purchaseId`, `purchases/suppliers` | E-17…E-20 |
+| `$shop/search` | D-31 |
+| `$shop/notifications` (the bell) | C-30 |
+| `$shop/notices`, `notices/$noticeId` | E-14, E-15, C-91 |
+| `$shop/activity` | E-16 |
+| `$shop/balance` | D-32…D-34 → **G-01…G-04** once Basic ships (credits) |
+| `$shop/plan`, `renew` | D-35, E-06, E-07 → **G-05…G-08** once Basic ships |
+| `$shop/billing`, `billing/$paymentId` | E-04, E-05, E-10 · **G-09**, **G-10** (trust-first, live), **G-11** |
+| `$shop/invoices` | **G-38** |
+| `$shop/usage` | E-11 → **G-12** once Basic ships |
+| `$shop/addons` | E-12, E-13 → **G-13** once Basic ships |
+| `$shop/menu`, `more`, `settings`, `account` | F-01, F-02, F-36 |
+| `$shop/team`, `team/roles` | F-03…F-06 |
+| `settings/shop`, `settings/brand` | F-07, F-26 |
+| `settings/couriers`, `settings/couriers/$courierKey` | F-08, F-09 |
+| `settings/payment-methods` | F-10, F-11, F-37, F-38 |
+| `settings/sms`, `settings/notifications`, `settings/fraud-checks`, `settings/tax` | F-12…F-17 |
+| `settings/meta` + `auth/meta` | F-18…F-21 |
+| `settings/storefront`, `…/design`, `…/design/themes`, `…/design/brand`, `…/domain` | F-22…F-27, F-30 |
+| `settings/storefront/design/products` (the order of products) | **G-37** |
+| `$shop/delivery` | F-28 |
+| `settings/listener`, `settings/api-keys`, `settings/export` | F-31, F-32, F-33 |
+| `$shop/tutorials` | F-34, F-35 |
+
+**What changes on screens already drawn.** Each change is a new G screen; no existing screen was edited:
+- **Courier booking** with the fee in credits: G-14 and G-15 sit over C-14.
+- **The Orders tabs** gain অসম্পূর্ণ: G-23 and G-24 extend C-12's tabs.
+- **The trial-end Home cards:** G-16…G-18 replace C-85…C-87's pay-as-you-go wording.
+- **Read-only:** G-21 replaces C-89's renew-only line.
+
+### Web-only on purpose (9)
+
+| Item | Why it isn't native |
+|---|---|
+| `welcome/app` and the install row | The app IS installed (§7.7 maps install → skipped) |
+| `auth/hand-off` | A browser-to-Chrome bridge, meaningless inside the app |
+| `checkout` (plan checkout from lytro.app's pricing) | SA-28: sign-up in the app never asks for a plan |
+| `verify-phone` | Nothing sends sellers there since #472 |
+| `settings/developers` (API docs) | Reading docs is better in the browser; the app opens lytro.app/developers in a Custom Tab |
+| The Facebook import's AI settings and console pages | Console-only |
+| `staff-set-password`'s web layout | Drawn natively as G-35; the web page stays for browsers |
+| `index` (root redirect), `$shop/route` (layout) | Not screens |
+
+### Retire when the Basic PR ships (pay-as-you-go is gone)
+
+Retire these:
+- C-80…C-83: pay-as-you-go's locked orders and phone unlock;
+- E-08: the pay-as-you-go switch;
+- C-87: the storefront paused after the trial;
+- the pay-as-you-go card on D-35.
+
+E-09 ("close the shop") loses its pay-as-you-go sentence.
+
+**Wording rules:** "ব্যালেন্স" becomes "ক্রেডিট" on seller screens. The wallet tab stays "ওয়ালেট".
+
+### The new screens (G-01…G-39)
+
+| # | Screen | Depends on |
+|---|---|---|
+| G-01 | Wallet: the credit total (no rate shown: owner 2026-12-08, "we don't need to say 1tk=100 credit"), top-up / plan buttons, a top-up being checked, history in credits | Basic PR |
+| G-02 | Wallet after a missed renewal: "প্রিপেইড ক্রেডিট বাতিল · রিনিউ হয়নি" line and banner | Basic PR |
+| G-03 | Wallet while read-only: "শপ বন্ধ থাকায় ক্রেডিট আটকে আছে…" | Basic PR |
+| G-04 | Credit top-up: ৳10/20/50/100 = 1,000…10,000 credits; added only after the check | Basic PR |
+| G-05 | Plans during the trial: Basic first (৳149, "প্রতি মাসে 5,000 ক্রেডিট পাবেন"), Starter/Growth/Pro, terms; no pay-as-you-go card | Basic PR |
+| G-06 | Take Basic: ৳149 = ৳99 Lytro fee + 5,000 credits; can't be paid with credits; credit after the check | Basic PR |
+| G-07 | Basic for 3 months: ৳420 (an example price, set in the console), 15,000 credits; the discount always comes off the fee, never the credit | Basic PR |
+| G-08 | Basic → Starter: pay with top-up credits only ("প্ল্যানে দেওয়া যাবে 10,000 ক্রেডিট পর্যন্ত"); plan credit never pays a plan | Basic PR |
+| G-09 | Billing: a trusted plan payment "চালু · চেক হচ্ছে"; Basic's credits arrive after the check | #475 (live) + Basic PR |
+| G-10 | Billing: rejected, "পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে"; no credit to take back | #475 (live) |
+| G-11 | Payment checked: "পেমেন্ট পাওয়া গেছে। 5,000 ক্রেডিট যোগ হয়েছে।" | Basic PR |
+| G-12 | Usage: limits, and every fee in credits (order 1.5% min 2,000, product 1,000, SMS 55, AI read 50, listener check 50) | Basic PR |
+| G-13 | Add-ons: payable with top-up credits or bKash/Nagad; trusted add-on line | Basic PR + #475 |
+| G-14 | Courier booking: Lytro fee in credits, credits after booking | Basic PR |
+| G-15 | Not enough credits to book → "ক্রেডিট টপ-আপ" | Basic PR |
+| G-16 | Home, trial day 25: "ট্রায়াল 5 দিন পর শেষ হবে… বেসিক মাসে ৳149।" | Basic PR |
+| G-17 | Home, trial day 29 | Basic PR |
+| G-18 | Home, trial ended: 3 days of grace, then read-only + storefront offline | Basic PR |
+| G-19 | Home, Basic ends in 3 days: names the 1,795 credits that would be cancelled | Basic PR |
+| G-20 | Home, Basic's term ended: grace | Basic PR |
+| G-21 | Read-only: "শপ রিড-অনলি, স্টোরফ্রন্ট বন্ধ। একটা প্ল্যান নিলেই আবার চালু হবে, সব ডেটা আছে।" | Basic PR |
+| G-22 | Home's today rows: plan payment checking, top-up checking, rejected-and-back | #475 (live) |
+| G-23 | Orders with the অসম্পূর্ণ tab after কনফার্ম বাকি | #477 |
+| G-24 | The incomplete list: phone, name or "নাম দেননি", item, source, page, time | #477 |
+| G-25 | One incomplete order: where they stopped, where they came from; কল করুন / WhatsApp / অর্ডার বানান / বাদ দিন | #477 |
+| G-26 | The new order filled in from it | #477 |
+| G-27 | Home: the incomplete row + "গত 7 দিন: শপে আসা থেকে অর্ডার" funnel with its hint | #477 |
+| G-28 | Facebook import: start (period, auto-publish, estimate). The AI line is in credits: "প্রতি মাসে 5,000 ক্রেডিট ফ্রি", "প্রতি পোস্ট 50 ক্রেডিট" | #473 + Meta live; the credit wording depends on the Basic PR |
+| G-29 | Reading / paused for a top-up / without AI | #473 + Meta live; Basic PR |
+| G-30 | Import summary: live, needs a price, left out; "AI দিয়ে 84টা · 4,200 ক্রেডিট খরচ (ফ্রি থেকে)"; undo link | #473 + Meta live; Basic PR |
+| G-31 | Give prices: "কোনটা দাম?", a price read from a photo needs one tap | #473 + Meta live |
+| G-32 | Left out: "এটা প্রোডাক্ট" | #473 + Meta live |
+| G-33 | Undo the import dialog | #473 + Meta live |
+| G-34 | Staff sign-in | — |
+| G-35 | A staff member's first sign-in: set a password | — |
+| G-36 | Reset: the new password after the code | — |
+| G-37 | Storefront: the order of products, press-and-drag | — |
+| G-38 | Invoices | — |
+| G-39 | Stock counts: past and running counts | — |
+
+### Paying Lytro, natively (G-40…G-56, owner 2026-12-08)
+
+**This supersedes SA-36.** SA-36 opened pay.lytro.app in a browser tab inside the app. The owner wants the payment native, so the app draws the built payment page's screens itself:
+- the states from `apps/server/src/modules/payment-page/page/screens.ts`;
+- the words from `words.ts` (the Lytro-payee wording);
+- the steps from `wallets.ts`;
+- the rules from trust first (#475, [TRUST-FIRST-PAYMENTS.md](TRUST-FIRST-PAYMENTS.md)).
+
+**Every method's line comes from its "way" in the console** (automatic, listener or manual), never written into the app. Today bKash is on the listener. It moves to automatic once the trade licence and bKash's API arrive; until then, its line reads like Nagad's.
+
+**The sample is a one-month Starter renewal, ৳349.** It is live on the current plans, so the flow doesn't wait on Basic. Lytro's number (01811223344) and the bank account are placeholders; the real ones come from the console.
+
+**Entry points.** Each opens G-40 with what is being paid at the top:
+- G-05/G-06: Basic, ৳149. G-06's choice goes straight on, to G-41 for bKash or G-46 for Nagad.
+- G-04: a credit top-up, from "৳50 পাঠান".
+- E-06 and E-06b (renew), and a plan change paid in taka (E-07, G-08's wallet choice).
+- G-13: an add-on paid in taka.
+
+| # | Screen | Way | Depends on |
+|---|---|---|---|
+| G-40 | Method picker: bKash, Nagad, bank, each with its mark and its console way; "লিট্রো কখনো PIN বা OTP চায় না" | all | — |
+| G-41 | "bKash-এ নিয়ে যাওয়া হচ্ছে…", "এগিয়ে যান"; "নিজে টাকা পাঠান" falls back to Send Money | automatic | bKash automatic (trade licence + API) |
+| G-42 | bKash's own checkout, drawn only as a frame: bKash draws it, and the number, code and PIN are typed there | automatic | the same |
+| G-43 | Back from bKash: "পেমেন্ট হয়েছে", the plan on with its date, and the method shown with its mark. A top-up says its credits were added. | automatic | the same |
+| G-44 | Cancelled: "bKash-এ পেমেন্ট শেষ হয়নি"; "আবার bKash-এ যান" or "নিজে টাকা পাঠান" | automatic | the same |
+| G-45 | Failed: "bKash পেমেন্টটি নিতে পারেনি"; the same two ways on | automatic | the same |
+| G-46 | **Nagad · Send Money, drawn exactly as the web payment page** (§1.3–§1.5): the header card (mark, amount), the yellow note, the Nagad-red card (TrxID box, "যে নম্বর থেকে পাঠালেন", নির্দেশনা with the countdown, wallets.ts steps with *167# and Lytro's number with the black কপি), the fixed red "ভেরিফাই করুন". Verify leads to G-48 (listener) or G-50 (manual) | listener / manual | — |
+| G-46b | **bKash · Send Money, the same page in bKash pink**, with bKash's steps (*247#, "প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন:"). It is today's bKash (listener), and where "নিজে টাকা পাঠান" on G-41, G-44 and G-45 leads | listener / manual | — |
+| G-47 | **TrxID refused, on the same Nagad Send Money page as G-46** (web page §2): the typed ID in a yellow ring and the built page's words under it inside the card, "এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে". A wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন" | listener / manual | — |
+| G-48 | "SMS মেলানো হচ্ছে…", usually about 10 s. With no match after 30 s, a plan goes to G-50. | listener | — |
+| G-49 | The SMS matched: "পেমেন্ট হয়েছে" | listener | — |
+| G-50 | Trusted: "প্ল্যান চালু হয়েছে", "চালু · চেক হচ্ছে". Basic's 5,000 credits come after the check. | listener after 30 s, or manual | #475 (live); the credit line needs the Basic PR |
+| G-51 | A top-up waits: never trusted; "যাচাই হলে ক্রেডিট যোগ হবে" | listener / manual | Basic PR |
+| G-52 | No trust, because another payment is still being checked ("আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে…") | listener / manual | #475 |
+| G-53 | No trust, because an earlier payment was rejected ("আগের একটা পেমেন্ট রিজেক্ট হয়েছিল…") | listener / manual | #475 |
+| G-54 | "টাকা মিলছে না": less money came, or a smaller amount was typed. No trust; Lytro reviews it. | listener / manual | #475 |
+| G-55 | Rejected later: "পেমেন্ট কনফার্ম হয়নি", "এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।", with Lytro's note; "আবার পেমেন্ট করুন" | listener / manual | #475 |
+| G-56 | **Bank transfer, drawn exactly as the web page** (§1.3a): the header card, no yellow note and no sender box, the teal card "ব্যাংকের রেফারেন্স দিন", the amount, bank, account name, number (কপি), branch, routing (কপি) and SWIFT (কপি), the fixed teal "ভেরিফাই করুন". Verify goes to Lytro's check: G-50 for a plan, G-51 for a top-up | manual | — |
+
+**G-46, G-46b, G-47 and G-56 follow the web payment page exactly** (owner 2026-12-08: "here the send money screens only"). They take its values from `apps/server/assets/pay/page.css`, its steps from `page/wallets.ts`, and its Lytro-payee words (§8): the sender box has no "(ঐচ্ছিক)", since Lytro's phone checks it, and there is no shop note and no report link. The highlighted words are the built page's pale yellow (#fef9c3), not the reference's #fde047 (§7, contrast). Everything else in G-40…G-56 stays in the app's v2 style.
+
+**App adaptations on those four, and only these:**
+- the app's own top bar (back, close) for the frosted strip;
+- the phone's safe area under the fixed button;
+- no "English" at the end of the legal line, because the app's language is its own setting;
+- Hind Siliguri for both scripts, as on the page (the rest of the app is Roboto with Hind Siliguri for Bangla).
+
+**App-only words:** the web page doesn't say these, because a phone app speaks for itself and can push.
+
+| Word | Where | Instead of the web's |
+|---|---|---|
+| "লিট্রো কখনো PIN বা OTP চায় না" | — | "এই পেজ…" |
+| "যেটার জন্য পেমেন্ট" | — | — |
+| "কনফার্ম হলে নোটিফিকেশন পাবেন।" | G-52, G-53 | — |
+| "পরের ধাপে পাঠানোর নিয়ম দেখাবে" | E-06b | "পেমেন্ট পেজে" |
+| "যেভাবে পাঠাবেন" | G-04 | — |
+| "টাকায় দিলে" | G-13 | — |
+| "বেসিক নিলে: …" | G-50 | — |
+
+### The wallets' own marks (owner 2026-12-08)
+
+bKash and Nagad show their original marks (`docs/brand/third-party/bkash.png` and `nagad.png`, unaltered) wherever a payment method is named. They are drawn as the web's MethodMark (a white 40 px tile with a hairline) and WalletMarks (a pill). Rocket, Upay and the bank have no mark files, so they keep their coloured names or the store icon, as on the web.
+
+- **Changed in place (G screens):**
+  - G-04: the marks under the amounts.
+  - G-06: the two choices.
+  - G-08: the wallet choice.
+  - G-09 and G-10: each billing row leads with the wallet's mark.
+  - G-13: the marks beside "বিকাশ বা নগদে".
+- **Variants (each original stays as drawn; the variant replaces it in the build):**
+  - C-28b, C-29b: payments to verify, and the verify sheet.
+  - C-69b, C-71b, C-73b, C-74b, C-78b, C-79b: the other payments and receipts screens.
+  - D-34b: paying a top-up.
+  - E-06b: renew.
+  - E-10b: a wallet payment being checked, which now names the wallet.
+  - F-10b, F-37b: payment methods.
+  - F-38b: adding an account.
+
+### Decisions (the billing owner, 2026-12-08)
+
+1. **The Facebook import's AI line is in credits under Basic.** "৳50 free a month" becomes "প্রতি মাসে 5,000 ক্রেডিট ফ্রি", and ৳0.50 a post becomes "প্রতি পোস্ট 50 ক্রেডিট" (G-28, G-30). The AI allowance stays its own monthly free amount, separate from the plan's prepaid credit; only the unit changes. Digits stay Latin, as everywhere in the app.
+2. **Starter, Growth and Pro carry credit 0 and show no credit line** (G-05 as drawn). A line appears automatically if a credit is set in the console.
+3. **G-07's ৳420 is an example price.** The discount always comes off the fee; the credit stays 15,000.
+
+### Open question
+
+- **Developers docs:** open lytro.app/developers in a browser tab (recommended), or a native page?
+- **Naming the wallet on Lytro's billing:** G-09, G-10, G-43, G-49, G-50 and E-10b show which wallet paid Lytro, with its mark. The built web Billing doesn't name it (trust first §9). Should the app keep it (drawn), or match the web?
+- **The bKash mark:** the file is bKash's Bangla wordmark (বিকাশ). Swap in the English one when the merchant kit arrives (third-party README).
+
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
 **Platform:**

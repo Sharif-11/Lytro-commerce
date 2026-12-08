@@ -1,5 +1,8 @@
 package app.lytro.share
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,7 +16,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /**
  * SELLER-APP-DESIGN §7e (Share to Lytro, approved 2026-12-07): what another app shared with Lytro -- a message's text, or
  * photos -- and the app's own links (the icon's shortcuts). The intent that opened the app is read once and then
- * cleared, so it is never handled twice; a later share reaches the app as an event. The clipboard is never read here.
+ * cleared, so it is never handled twice; a later share reaches the app as an event. The clipboard is read only when the
+ * seller taps "মেসেজ পেস্ট করুন" (rule 2: never on open), and written only when they tap কপি.
  */
 class LytroShareModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -30,6 +34,23 @@ class LytroShareModule : Module() {
 
     OnNewIntent { intent ->
       payloadOf(intent)?.let { sendEvent("onShare", it) }
+    }
+
+    /** SH-09, SH-10: the copied text, read on the paste button's tap only; Android 12+ shows its own toast. */
+    Function("readClipboardText") {
+      val context = appContext.reactContext ?: return@Function null
+      val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@Function null
+      val clip = clipboard.primaryClip ?: return@Function null
+      if (clip.itemCount == 0) return@Function null
+      clip.getItemAt(0).coerceToText(context)?.toString()
+    }
+
+    /** C-99, C-101: a consignment, an error ID or a link copied on the seller's tap. */
+    Function("copyText") { text: String ->
+      val context = appContext.reactContext ?: return@Function false
+      val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@Function false
+      clipboard.setPrimaryClip(ClipData.newPlainText("Lytro", text))
+      true
     }
 
     /** SH-01: the Direct Share targets near the top of the share sheet, "Lytro · নতুন অর্ডার" and "নতুন প্রোডাক্ট". */
@@ -63,19 +84,22 @@ class LytroShareModule : Module() {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         val stream = streamOf(intent)
         when {
-          stream != null -> mapOf("kind" to "images", "uris" to listOf(stream.toString()), "mime" to (intent.type ?: ""))
+          stream != null -> mapOf("kind" to "images", "uris" to listOf(stream.toString()), "mime" to (intent.type ?: ""), "target" to targetOf(intent))
           text != null -> mapOf("kind" to "text", "text" to text)
           else -> null
         }
       }
       Intent.ACTION_SEND_MULTIPLE -> {
         val uris = streamsOf(intent).map { it.toString() }
-        if (uris.isEmpty()) null else mapOf("kind" to "images", "uris" to uris, "mime" to (intent.type ?: ""))
+        if (uris.isEmpty()) null else mapOf("kind" to "images", "uris" to uris, "mime" to (intent.type ?: ""), "target" to targetOf(intent))
       }
       Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "lytro" }?.let { mapOf("kind" to "link", "link" to it.toString()) }
       else -> null
     }
   }
+
+  /** SH-14: the Direct Share target the photos were sent to ("share_new_order" for a chat screenshot), or "". */
+  private fun targetOf(intent: Intent): String = intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) ?: ""
 
   @Suppress("DEPRECATION")
   private fun streamOf(intent: Intent): Uri? =

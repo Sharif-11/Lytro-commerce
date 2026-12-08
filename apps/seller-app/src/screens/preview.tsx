@@ -1,3 +1,4 @@
+import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { CodeScreen } from './sign-in/code';
 import { PasswordScreen } from './sign-in/password';
@@ -45,6 +46,10 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
           onOtherNumber={nothing}
         />
       );
+    case 'C-11':
+      return <HomePreview />;
+    case 'C-15':
+      return <OrderPreview />;
     case 'C-05':
       return (
         <PasswordScreen

@@ -3,12 +3,15 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 /** What another app shared with Lytro, or one of the app's own links (SELLER-APP-DESIGN §7e). */
 export type SharePayload =
   | { kind: 'text'; text: string }
-  | { kind: 'images'; uris: string[]; mime: string }
+  /** `target`: the Direct Share shortcut it was sent to (share_new_order for SH-14's screenshot), or empty. */
+  | { kind: 'images'; uris: string[]; mime: string; target?: string }
   | { kind: 'link'; link: string };
 
 interface LytroShareNative {
   takeLaunchShare(): SharePayload | null;
   publishShareTargets(orderLabel: string, productLabel: string): boolean;
+  readClipboardText(): string | null;
+  copyText(text: string): boolean;
   addListener(event: 'onShare', listener: (payload: SharePayload) => void): EventSubscription;
 }
 
@@ -28,4 +31,14 @@ export function onShare(listener: (payload: SharePayload) => void): () => void {
 
 export function publishShareTargets(orderLabel: string, productLabel: string): void {
   native?.publishShareTargets(orderLabel, productLabel);
+}
+
+/** SH-09: the copied text, read only because the seller tapped "মেসেজ পেস্ট করুন" (never on open). */
+export function readClipboardText(): string | null {
+  return native?.readClipboardText() ?? null;
+}
+
+/** Copies a line the seller asked for (a consignment, an error ID, a link). */
+export function copyText(text: string): boolean {
+  return native?.copyText(text) ?? false;
 }

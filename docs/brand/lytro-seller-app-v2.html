@@ -13,6 +13,10 @@
 @font-face{font-family:'Hind Siliguri';font-weight:500;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-500-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
 @font-face{font-family:'Hind Siliguri';font-weight:600;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-600-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
 @font-face{font-family:'Hind Siliguri';font-weight:700;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-bengali-700-normal.woff2') format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:400;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
+@font-face{font-family:'Hind Siliguri';font-weight:500;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
+@font-face{font-family:'Hind Siliguri';font-weight:600;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-latin-600-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
+@font-face{font-family:'Hind Siliguri';font-weight:700;src:url('../../apps/server/assets/pay/fonts/hind-siliguri-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
 
 :root{--font:'Roboto','Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -2894,6 +2898,507 @@ function SH18() {
   return `${O02()}<div style="position:absolute;top:44px;left:12px;right:12px;z-index:40;padding:10px 12px;border-radius:14px;background:#fff4d6;color:#4a3200;font-size:13px;line-height:1.45;display:flex;gap:8px;align-items:flex-start;box-shadow:0 2px 8px rgba(0,0,0,.08)">${ic('info', 's', 'flex:none')}<div>সাইন ইন করলেই শেয়ার করা মেসেজটা নতুন অর্ডারে পাবেন।</div></div>`;
 }
 
+
+// ================= G: PARITY WITH THE WEB DASHBOARD (2026-12-08) =================
+// Screens the web dashboard has on main (or in an open PR) that the app sketch had not drawn yet. Built web wording.
+// G-01..G-22: credits and plans. Trust-first (#475) is LIVE; everything about the ৳149 Basic plan and credits
+// DEPENDS ON THE BASIC PR (feat/basic-plan, the peer's), from its approved pp99-* screens and PREPAID-PLAN §0.
+// G-23..G-27 depend on #477 (incomplete orders); G-28..G-33 are #473's import (hidden until Meta is live).
+const G = {
+  cr: (n) => `<span class="num">${n}</span> ক্রেডিট`,
+  pill: (t, bg, fg) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;background:${bg};color:${fg};font-size:12.5px;font-weight:700">${t}</span>`,
+  dep: (t) => `<div style="margin:0 16px 10px;padding:6px 10px;border-radius:10px;border:1px dashed #8a6a00;color:#5a3c00;font-size:11.5px;font-weight:600">${t}</div>`,
+  row: (t, s, amt, col) => `<div class="li" style="padding:9px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div><div class="s">${s}</div></div><span class="num" style="font-weight:700;color:${col}">${amt}</span></div>`,
+  job: (icn, bg, fg, t, n) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:${bg};color:${fg}">${ic(icn, 's')}</div><div class="tx"><div class="h" style="font-size:14.5px">${t}</div></div>${n ? `<span class="num" style="min-width:24px;height:24px;border-radius:12px;background:#10201f;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center">${n}</span>` : ''}${ic('chev', 's', 'color:#6a7875')}</div>`,
+};
+const DEP_BASIC = G.dep('বেসিক প্ল্যানের PR-এর উপর নির্ভর করে (feat/basic-plan)');
+const DEP_477 = G.dep('#477-এর উপর নির্ভর করে (অসম্পূর্ণ অর্ডার)');
+const DEP_FB = G.dep('Facebook কানেক্ট চালু হলে দেখাবে (Meta-র অনুমোদন বাকি)');
+
+// ---- the wallet: credits as one total ----
+const gWalletHead = (total, sub = '') => `${hdr(212, `<div style="position:absolute;top:36px;left:4px;right:4px;display:flex;align-items:center"><div style="flex:1;font-size:20px;font-weight:700;padding-left:12px">ওয়ালেট</div><span class="ibtn" style="color:#fff">${ic('more')}</span></div>
+  <div style="position:absolute;top:92px;left:20px;right:20px"><div style="font-size:14px;opacity:.92">আপনার ক্রেডিট</div><div class="num" style="font-size:36px;font-weight:700;line-height:1.2">${total}</div>${sub ? `<div style="font-size:12.5px;opacity:.88">${sub}</div>` : ''}</div>`)}${sbar(true)}`;
+const gHistory = (extra = '') => `${sec('হিসাব')}${extra}
+  ${G.row('SMS · নতুন অর্ডার', '<span class="num">1</span> পার্ট · <span class="num">21</span> ডিসে. <span class="num">12:01</span>', '−55', '#ba1a1a')}
+  ${G.row('AI · মেসেজ থেকে ঠিকানা পড়া', '<span class="num">21</span> ডিসে. <span class="num">11:40</span>', '−50', '#ba1a1a')}
+  ${G.row('অর্ডার ফি · #<span class="num">261220-0004</span>', '<span class="num">20</span> ডিসে. <span class="num">18:40</span>', '−2,775', '#ba1a1a')}
+  ${G.row('প্রোডাক্ট ফি · চিকনকারি কুর্তি', '<span class="num">10</span> ডিসে. <span class="num">12:05</span>', '−1,000', '#ba1a1a')}
+  ${G.row('বেসিক · ডিসেম্বর', '<span class="num">৳149</span> পেমেন্ট · <span class="num">3</span> ডিসে. <span class="num">10:12</span>', '+5,000', '#14521a')}
+  ${G.row('ক্রেডিট টপ-আপ · bKash', '<span class="num">৳50</span> · <span class="num">25</span> নভে. <span class="num">16:10</span>', '+5,000', '#14521a')}`;
+// G-01 the wallet: the total and its history
+function G01() {
+  return `${gWalletHead('11,795')}<div class="scroll" style="top:212px">
+  <div style="display:flex;gap:10px;padding:12px 16px 8px"><span class="btn am" style="flex:1">${ic('add', 's')}ক্রেডিট টপ-আপ</span><span class="btn o" style="flex:1;background:#fff">প্ল্যান দেখুন</span></div>
+  ${DEP_BASIC}${nt('<span class="num">৳500</span> টপ-আপ (<span class="num">50,000</span> ক্রেডিট) চেক হচ্ছে', 'info', 'clock')}${gHistory()}
+ </div>${nav(3)}${gbar()}`;
+}
+// G-02 the wallet after a missed renewal: prepaid credits cancelled at the end of grace
+function G02() {
+  return `${gWalletHead('0')}<div class="scroll" style="top:212px">
+  ${bnr('#ffdad6', '#410002', 'lock', 'বেসিক রিনিউ হয়নি, তাই শপ রিড-অনলি আর <span class="num">1,795</span> প্রিপেইড ক্রেডিট বাতিল হয়েছে।', 'প্ল্যান নিন')}
+  <div style="padding:12px 16px 8px"><span class="btn am" style="width:100%">প্ল্যান নিন</span></div>${DEP_BASIC}
+  ${gHistory(G.row('প্রিপেইড ক্রেডিট বাতিল', 'রিনিউ হয়নি · <span class="num">7</span> জানু. <span class="num">00:00</span>', '−1,795', '#ba1a1a'))}
+ </div>${nav(3)}${gbar()}`;
+}
+// G-03 the wallet while the shop is read-only: credits frozen
+function G03() {
+  return `${gWalletHead('11,795')}<div class="scroll" style="top:212px">${BN.ro}
+  ${nt('শপ বন্ধ থাকায় ক্রেডিট আটকে আছে। প্ল্যান নিলে আবার চলবে।', 'calm', 'lock')}<div style="padding:0 16px 8px"><span class="btn am" style="width:100%">প্ল্যান নিন</span></div>${DEP_BASIC}${gHistory()}
+ </div>${nav(3)}${gbar()}`;
+}
+// G-04 top up credits (always waits for the check)
+function G04() {
+  const a = (l, c, on) => `<span class="chip ${on ? 'on' : ''}" style="height:54px;flex:1;flex-direction:column;justify-content:center;gap:0;font-size:15px">${on ? '' : ''}<span class="num" style="font-weight:700">${l}</span><span class="num" style="font-size:11px;opacity:.8">${c}</span></span>`;
+  return sheetOn(G01(), `${shT('ক্রেডিট টপ-আপ', 'কত টাকার টপ-আপ · কমপক্ষে <span class="num">৳10</span> (<span class="num">1,000</span> ক্রেডিট), সর্বোচ্চ <span class="num">৳2,000</span> (<span class="num">200,000</span> ক্রেডিট)')}
+   <div style="display:flex;gap:8px;padding:0 16px 12px">${a('৳10', '1,000', false)}${a('৳20', '2,000', false)}${a('৳50', '5,000', true)}${a('৳100', '10,000', false)}</div>
+   <div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#e6f4f1;color:#043b36;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center">${ic('add', 's')}<span><span class="num">৳50</span> → ${G.cr('5,000')}</span></div>
+   ${pmMarks('যেভাবে পাঠাবেন', ['bKash', 'Nagad'])}<div style="padding:0 20px 12px;font-size:12.5px;line-height:1.5" class="muted">পেমেন্ট ভেরিফাই হলে ক্রেডিট যোগ হবে। টপ-আপ করা ক্রেডিটের মেয়াদ নেই।</div>
+   <div style="padding:0 16px">${amberBtn('<span class="num">৳50</span> পাঠান')}</div>`);
+}
+
+// ---- plans: Basic (fee + credit), the others, terms, no pay-as-you-go ----
+const gPlanCard = (name, price, lines, opts = {}) => `<div class="card" style="margin:0 16px 10px;padding:12px 14px;${opts.cur ? 'box-shadow:0 0 0 2px #006b63' : ''}">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:16px">${name}</b>${opts.isNew ? G.pill('নতুন', '#ffefcc', '#5a3c00') : ''}${opts.cur ? G.pill('এখনকার', '#d3f2ee', '#043b36') : ''}</div><span><b class="num" style="font-size:17px">${price}</b><span class="muted" style="font-size:12.5px">/মাস</span></span></div>
+  ${opts.credit ? `<div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#e6f4f1;color:#043b36;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center">${ic('add', 'xs')}${opts.credit}</div>` : ''}
+  <div style="font-size:12.5px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">${lines}</div>${opts.act ? `<div style="margin-top:10px">${opts.act}</div>` : ''}</div>`;
+const gPlans = (head, cur) => `${pageBar('প্ল্যান')}${head}${segs(['1 মাস', '3 মাস', '6 মাস'], 0)}${DEP_BASIC}
+  ${gPlanCard('বেসিক', '৳149', 'শিপ করা অর্ডারে <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span> ক্রেডিট) · নতুন প্রোডাক্টে <span class="num">1,000</span> ক্রেডিট', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
+  ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2 GB</span>', { act: '<span class="btn o sm" style="width:100%">Starter নিন</span>' })}
+  ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,000</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · নিজের ডোমেইন', { act: '<span class="btn o sm" style="width:100%">Growth নিন</span>' })}
+  ${gPlanCard('Pro', '৳999', 'বড় শপের জন্য · <span class="num">6</span> স্টাফ · নিজের ডোমেইন', {})}</div>`;
+// G-05 the plan page during the trial (Basic first; no pay-as-you-go card)
+function G05() {
+  return `${gPlans(`<div class="card tonal" style="margin:0 16px 12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><div><div class="muted" style="font-size:12.5px">ট্রায়ালের দিন বাকি</div><div class="num" style="font-size:22px;font-weight:700">6</div></div><div class="muted" style="font-size:12.5px;text-align:right">তারপর একটা প্ল্যান লাগবে</div></div>`, 't')}${gbar()}`;
+}
+// G-06 take Basic: what the ৳149 buys
+function G06() {
+  return sheetOn(G05(), `${shT('বেসিক নিন · <span class="num">৳149</span>')}
+   <div style="padding:0 20px 8px">${kv('বেসিক · ১ মাস', '<span class="num">৳149</span>')}${kv('লিট্রো-র ফি', '<span class="num">৳99</span>')}${kv('আপনি পাবেন', G.cr('5,000'))}</div>
+   ${optM(true, 'bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${optM(false, 'Nagad', 'Nagad', 'নগদে পাঠিয়ে TrxID দিন')}
+   <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না। ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।</div>
+   <div style="padding:0 16px">${amberBtn('<span class="num">৳149</span> পেমেন্ট করুন')}</div>`);
+}
+// G-07 Basic for 3 months: credit × months, the discount comes off the fee
+function G07() {
+  return sheetOn(`${pageBar('প্ল্যান')}${segs(['1 মাস', '3 মাস', '6 মাস'], 1)}${DEP_BASIC}${gPlanCard('বেসিক · 3 মাস', '৳140', '<span class="num">৳420</span> একসাথে · ছাড় শুধু লিট্রো-র ফি থেকে, ক্রেডিট পুরোটাই', { isNew: true, credit: `3 মাসে ${G.cr('15,000')} পাবেন` })}${G.dep('দাম উদাহরণ: কনসোলে ঠিক হয়। ছাড় সবসময় লিট্রো-র ফি থেকে; ক্রেডিট সবসময় 15,000।')}</div>${gbar()}`,
+   `${shT('বেসিক নিন · <span class="num">3</span> মাস')}<div style="padding:0 20px 8px">${kv('বেসিক · 3 মাস', '<span class="num">৳420</span>')}${kv('লিট্রো-র ফি', '<span class="num">৳270</span>')}${kv('আপনি পাবেন', G.cr('15,000'))}</div>
+   <div style="padding:0 16px">${amberBtn('<span class="num">৳420</span> পেমেন্ট করুন')}</div>`);
+}
+// G-08 upgrade from Basic, paying with TOP-UP credits only (plan credit never pays a plan)
+function G08() {
+  return sheetOn(`${gPlans(`<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">বেসিক · মাসিক</div></div>`, 'b')}${gbar()}`,
+   `${shT('Starter-এ যান')}<div style="padding:0 20px 8px">${kv('Starter · ১ মাস', '<span class="num">৳349</span>')}${kv('বেসিকের বাকি <span class="num">12</span> দিনের ফি', '−<span class="num">৳20</span>')}${kv('দিতে হবে', '<span class="num">৳329</span>')}</div>
+   ${opt(true, `ক্রেডিট দিয়ে · ${G.cr('32,900')}`, 'প্ল্যানে দেওয়া যাবে <span class="num">10,000</span> ক্রেডিট পর্যন্ত')}${opt(false, `<span style="display:flex;align-items:center;gap:6px">${pmChip('bKash')}${pmChip('Nagad')}</span>`, '')}
+   <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না। এখনই চালু হবে। Starter-এ অর্ডার আর প্রোডাক্টের ফি নেই। আপনার ক্রেডিট থেকে যাবে।</div>
+   <div style="padding:0 16px">${amberBtn('Starter-এ যান')}</div>`);
+}
+
+// ---- trust first: a plan on at its TrxID, checked later ----
+const gBillRow = (t, s, amt, chip, m = '') => `<div class="li" style="padding:10px 16px">${m ? pmMark(m, 40) : `<div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div>`}<div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${amt}</div>${chip}</div></div>`;
+// G-09 billing: a trusted plan payment ("চালু · চেক হচ্ছে"); for Basic, no credit until the check
+function G09() {
+  return menuPage('বিলিং', `<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">বেসিক · মাসিক ${G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00')}</div></div>
+  ${nt('প্ল্যান চালু হয়ে গেছে। লিট্রো সাপোর্ট পেমেন্টটা মিলিয়ে দেখছে; মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।', 'info', 'clock')}
+  ${nt('বেসিকের <span class="num">5,000</span> ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।', 'calm', 'wallet')}${DEP_BASIC}
+  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span> · আজ', '৳149', G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00'), 'Nagad')}
+  ${gBillRow('বেসিক · নভেম্বর', 'bKash · ইনভয়েস <span class="num">INV-2611-0042</span>', '৳149', G.pill('ভেরিফাইড', '#d3f2ee', '#043b36'), 'bKash')}`);
+}
+// G-10 billing: the trusted payment was rejected; the plan is back as it was
+function G10() {
+  return menuPage('বিলিং', `${bnr('#ffdad6', '#410002', 'warn', '<span class="num">৳149</span> পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে', 'নোট দেখুন')}
+  <div class="card" style="margin:12px 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">ট্রায়াল</div></div>
+  ${nt('এই পেমেন্টে যা চালু হয়েছিল তা বন্ধ হয়েছে; প্ল্যান আগের মতো। সাপোর্টের নোট দেখে আবার পেমেন্ট করুন, বা সাপোর্টে লিখুন।', 'err', 'warn')}
+  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span>', '৳149', G.pill('রিজেক্টেড · আগের মতো', '#ffdad6', '#410002'), 'Nagad')}
+  <div style="padding:8px 20px;font-size:12.5px" class="muted">ক্রেডিট দেওয়া হয়নি, তাই কাটারও কিছু নেই।</div>
+  <div style="padding:0 16px">${amberBtn('আবার পেমেন্ট করুন')}</div>`);
+}
+// G-11 the plan payment passed its check: credit added
+function G11() {
+  return `${G01()}<div style="position:absolute;left:16px;right:16px;bottom:104px;background:#10201f;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center;z-index:50">${ic('check', 's')}পেমেন্ট পাওয়া গেছে। <span class="num">5,000</span> ক্রেডিট যোগ হয়েছে।</div>`;
+}
+
+// ---- what credits pay for ----
+// G-12 usage: fees in credits (replaces pay-as-you-go's price list)
+function G12() {
+  const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
+  return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
+  ${meter('অর্ডার', '<span class="num">86</span>', 'সীমা নেই', 20)}${meter('প্রোডাক্ট', '<span class="num">21</span>', '<span class="num">25</span>', 84, '#f2a516')}${meter('স্টোরেজ', '<span class="num">180 MB</span>', '<span class="num">250 MB</span>', 72, '#f2a516')}
+  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার ফি (শিপ বা বুক হলে)', '', '1.5%, কমপক্ষে 2,000')}${f('নতুন প্রোডাক্ট', '', '1,000')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}
+  <div style="padding:8px 20px 14px;font-size:12.5px;line-height:1.5" class="muted">শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট: <span class="num">৳1,850</span>-এর <span class="num">1.5%</span> = <span class="num">2,775</span> ক্রেডিট।</div>`);
+}
+// G-13 add-ons, payable from top-up credits or bKash/Nagad
+function G13() {
+  const a = (t, s, pr) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><span class="btn sm o">${pr}</span></div>`;
+  return menuPage('অ্যাড-অন', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">প্ল্যান না বদলে একটা লিমিট বাড়ান। টপ-আপ করা ক্রেডিট, বিকাশ বা নগদে দেওয়া যায়।</div>${pmMarks('টাকায় দিলে', ['bKash', 'Nagad'])}${DEP_BASIC}
+  ${a('আরও <span class="num">500</span> প্রোডাক্ট', '<span class="num">৳99</span>/মাস · <span class="num">9,900</span> ক্রেডিট', 'কিনুন')}${a('আরও <span class="num">1</span> স্টাফ', '<span class="num">৳79</span>/মাস · <span class="num">7,900</span> ক্রেডিট', 'কিনুন')}${a('<span class="num">5 GB</span> স্টোরেজ', '<span class="num">৳49</span>/মাস · <span class="num">4,900</span> ক্রেডিট', 'কিনুন')}
+  ${nt('অ্যাড-অন চালু হয়ে গেছে। লিট্রো সাপোর্ট পেমেন্টটা মিলিয়ে দেখছে; মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে বন্ধ হয়ে যাবে।', 'info', 'clock')}`);
+}
+// G-14 booking a courier shows the Lytro fee in credits
+function G14() {
+  return sheetOn(C14(), `${shT('কুরিয়ারে বুক করুন')}<div style="padding:0 20px 8px">${kv('অর্ডারের মোট', '<span class="num">৳1,850</span>')}${kv('লিট্রো ফি · <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span>)', G.cr('2,775'))}${kv('বুক করার পর ক্রেডিট', G.cr('9,020'))}</div>${DEP_BASIC}
+   <div style="padding:0 16px">${amberBtn('বুক করুন')}</div>`);
+}
+// G-15 not enough credits to book
+function G15() {
+  return sheetOn(C14(), `${shT('কুরিয়ারে বুক করুন')}<div style="padding:0 20px 8px">${kv('অর্ডারের মোট', '<span class="num">৳1,850</span>')}${kv('লিট্রো ফি · <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span>)', G.cr('2,775'))}${kv('আপনার ক্রেডিট', G.cr('1,200'))}</div>
+   ${nt('বুক করতে আরও <span class="num">1,575</span> ক্রেডিট লাগবে।', 'err', 'warn')}${DEP_BASIC}<div style="padding:0 16px">${amberBtn('ক্রেডিট টপ-আপ')}</div>`);
+}
+
+// ---- the end of the trial and of a plan (no pay-as-you-go: grace, then read-only) ----
+const gHome = (days, html) => homeV('৳12,450', 'এই মাসের বিক্রি', { days, html: `${html}<div style="height:10px"></div>${DEP_BASIC}` });
+// G-16 trial day 25
+function G16() { return gHome('5', fairCard('ট্রায়াল <span class="num">5</span> দিন পর শেষ হবে (<span class="num">24</span> ডিসেম্বর)।', 'শপ চালু রাখতে একটা প্ল্যান নিন। বেসিক মাসে <span class="num">৳149</span>।', 'প্ল্যান দেখুন')); }
+// G-17 trial day 29
+function G17() { return gHome('1', fairCard('ট্রায়াল আগামীকাল শেষ হবে।', 'শপ চালু রাখতে আজই একটা প্ল্যান নিন। বেসিক মাসে <span class="num">৳149</span>।', 'প্ল্যান দেখুন', 'warn')); }
+// G-18 the trial ended: grace
+function G18() { return gHome('0', fairCard('ট্রায়াল শেষ।', '<span class="num">3</span> দিনের মধ্যে একটা প্ল্যান নিন, নইলে শপ রিড-অনলি হবে আর স্টোরফ্রন্ট অফলাইন হবে। সব ডেটা থাকবে।', 'প্ল্যান নিন', 'warn')); }
+// G-19 Basic ends in 3 days: the reminder names the credits that would be cancelled
+function G19() { return gHome('3', fairCard('বেসিক <span class="num">3</span> দিন পর শেষ হবে (<span class="num">3</span> জানুয়ারি)।', `রিনিউ না করলে ${G.cr('1,795')} বাতিল হবে।`, '<span class="num">৳149</span>-এ রিনিউ')); }
+// G-20 Basic's term ended: grace
+function G20() { return gHome('0', fairCard('বেসিকের মেয়াদ শেষ।', `<span class="num">6</span> জানুয়ারির মধ্যে রিনিউ করুন, নইলে শপ রিড-অনলি হবে আর ${G.cr('1,795')} বাতিল হবে।`, '<span class="num">৳149</span>-এ রিনিউ', 'warn')); }
+// G-21 read-only after grace: storefront offline, everything kept
+function G21() {
+  return menuPage('প্ল্যান', `${BN.ro}<div class="card" style="margin:12px 16px;padding:14px"><div class="muted" style="font-size:12.5px">শপ</div><div style="font-size:17px;font-weight:700">রিড-অনলি ${G.pill('স্টোরফ্রন্ট অফলাইন', '#ffdad6', '#410002')}</div><div style="font-size:13.5px;margin-top:6px;line-height:1.5">শপ রিড-অনলি, স্টোরফ্রন্ট বন্ধ। একটা প্ল্যান নিলেই আবার চালু হবে, সব ডেটা আছে।</div></div>${DEP_BASIC}
+  <div style="padding:0 16px">${amberBtn('একটা প্ল্যান নিন')}</div>`);
+}
+// G-22 Home's "today" rows for payments being checked (trust-first, live)
+function G22() {
+  return homeV('৳12,450', 'এই মাসের বিক্রি', { days: '—', html: `${sec('আজকের কাজ')}<div class="card" style="margin:0 16px;padding:4px 0">
+   ${G.job('clock', '#ffefcc', '#5a3c00', 'প্ল্যানের পেমেন্ট চেক হচ্ছে', '')}${G.job('wallet', '#ffefcc', '#5a3c00', '<span class="num">৳500</span> টপ-আপ চেক হচ্ছে', '')}${G.job('warn', '#ffdad6', '#410002', '<span class="num">৳149</span> পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে', '')}${G.job('orders', '#d3f2ee', '#043b36', 'অর্ডার কনফার্ম করার অপেক্ষায়', '3')}</div>` });
+}
+
+// ---- incomplete orders and the funnel (#477) ----
+// the অসম্পূর্ণ tab sits right after কনফার্ম বাকি (#477's chip, as a tab in the app)
+const gOrdTabs = (incOn = false) => {
+  const m = 'style="padding:12px 10px 10px';
+  const parts = ordTabs().split(m);
+  const onSt = 'font-weight:700;color:#006b63;border-bottom:3px solid #006b63';
+  const offSt = 'font-weight:500;color:#3a4644;border-bottom:3px solid transparent';
+  const first = incOn ? parts[1].replace(onSt, offSt) : parts[1];
+  const inc = `style="padding:12px 8px 10px;font-size:14px;${incOn ? onSt : offSt};display:flex;gap:6px;align-items:center">${ic('call', 'xs')}অসম্পূর্ণ <span class="num" style="background:#ffefcc;color:#5a3c00;border-radius:10px;padding:0 7px;font-size:12px">3</span></div><div `;
+  return [parts[0], m, first, inc, m, parts.slice(2).join(m)].join('');
+};
+// G-23 Orders with the অসম্পূর্ণ tab
+function G23() {
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${gOrdTabs()}${DEP_477}
+  ${ORD.slice(0, 2).map((o) => `<div class="li" style="padding:12px 16px;align-items:flex-start">${img(o.ph, 60, 60, 14)}<div class="tx"><div style="display:flex;justify-content:space-between"><span class="h">${o.n}</span><span class="h num">৳${o.amt}</span></div><div style="font-size:13px;color:var(--on-surface-var)">${o.item} · <span class="num">#${o.no}</span></div></div></div>`).join('')}
+ </div>${efab('নতুন অর্ডার', 112)}${nav(1, { 1: '<span class="bdg">2</span>' })}${gbar()}`;
+}
+const gInc = (ph, phone, name, item, amt, ago, src, page) => `<div class="li" style="padding:12px 16px;align-items:flex-start">${img(ph, 56, 56, 14)}<div class="tx"><div style="display:flex;justify-content:space-between"><span class="h num">${phone}</span><span class="h num">৳${amt}</span></div><div style="font-size:13.5px">${name}</div><div style="font-size:13px;color:var(--on-surface-var)">${item}</div><div style="display:flex;gap:6px;margin-top:4px;align-items:center">${G.pill('অসম্পূর্ণ', '#ffefcc', '#5a3c00')}${G.pill(src, '#e8f0ff', '#0b2a63')}<span class="muted" style="font-size:12px">${page} · ${ago}</span></div></div></div>`;
+// G-24 the incomplete list
+function G24() {
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${gOrdTabs(true)}${DEP_477}
+  <div style="padding:10px 20px 4px;font-size:13px;line-height:1.5" class="muted">ফোন নম্বর দিয়েছেন, কিন্তু অর্ডার শেষ করেননি। ফোন করলে অনেকেই অর্ডার দেন। <span class="num">7</span> দিন পর নিজে থেকেই মুছে যায়।</div>
+  ${gInc('fashion-5.jpg', '01711234567', 'নুসরাত জাহান', 'পাকিস্তানি থ্রি পিস · মেরুন · M', '620', '15 মিনিট আগে', 'Facebook', 'প্রোডাক্টের পেজ')}${gInc('fashion-6.jpg', '01819456320', 'নাম দেননি', 'চিকনকারি কুর্তি · গোলাপি · L', '1,700', '1 ঘণ্টা আগে', 'Messenger', 'চেকআউট · 2টা প্রোডাক্ট')}${gInc('fashion-4.jpg', '01913772041', 'সুমাইয়া', 'সুতি শাড়ি', '1,850', 'গতকাল', 'Facebook', 'প্রোডাক্টের পেজ')}
+ </div>${nav(1)}${gbar()}`;
+}
+// G-25 one incomplete order
+function G25() {
+  return menuPage('অসম্পূর্ণ অর্ডার', `${DEP_477}<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div style="display:flex;gap:12px">${img('fashion-5.jpg', 64, 64, 12)}<div><div style="font-size:15px;font-weight:600">পাকিস্তানি থ্রি পিস · মেরুন · M</div><div class="num muted" style="font-size:13px">৳620 · ডেলিভারি ছাড়া</div></div></div></div>
+  <div style="padding:0 20px">${kv('নাম', 'নুসরাত জাহান')}${kv('ফোন', '<span class="num">01711234567</span>')}${kv('ডেলিভারি', 'ঢাকার ভেতরে')}${kv('ঠিকানা', 'বাসা 5, রোড 10, মিরপুর 11, ঢাকা')}${kv('কোথায় থেমেছেন', 'ফোন নম্বর আর ঠিকানা দিয়েছেন, কনফার্ম চাপেননি')}${kv('কোথা থেকে এসেছেন', 'Facebook · প্রোডাক্টের পেজ')}</div>
+  <div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px"><span class="btn am" style="width:100%">${ic('call', 's')}কল করুন</span><span class="btn o" style="width:100%">${wa(18)}WhatsApp</span><span class="btn o" style="width:100%">${ic('add', 's')}অর্ডার বানান</span><span class="tbtn" style="text-align:center">বাদ দিন</span></div>
+  <div style="padding:10px 20px;font-size:12.5px" class="muted">একই নম্বর থেকে আসল অর্ডার এলে এটা নিজেই সরে যায়।</div>`);
+}
+// G-26 the new order, filled from the incomplete one
+function G26() {
+  return C17().replace('সাদিয়া ইসলাম', 'নুসরাত জাহান').replace('01811234567', '01711234567').replace('বাসা ৭, রোড ২, ধানমন্ডি, ঢাকা', 'বাসা 5, রোড 10, মিরপুর 11, ঢাকা').replace('<div style="height:20px"></div>', `<div style="height:12px"></div>${nt('অসম্পূর্ণ অর্ডার থেকে: প্রোডাক্ট, ফোন, নাম, ডেলিভারি আর ঠিকানা বসানো আছে। কাস্টমারের সাথে কথা বলে মিলিয়ে নিয়ে অর্ডার বানান।', 'blue', 'call')}${DEP_477}`);
+}
+// G-27 Home: the incomplete row and the visit-to-order funnel
+function G27() {
+  const step = (t, n, w) => `<div style="padding:5px 0"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span>${t}</span><b class="num">${n}</b></div><div style="height:8px;border-radius:4px;background:var(--surface-low);margin-top:4px"><div style="height:8px;border-radius:4px;background:#006b63;width:${w}%"></div></div></div>`;
+  return homeV('৳12,450', 'এই মাসের বিক্রি', { days: '27', html: `${sec('আজকের কাজ')}<div class="card" style="margin:0 16px;padding:4px 0">${G.job('orders', '#d3f2ee', '#043b36', '3টি অর্ডার কনফার্ম করার অপেক্ষায়', '3')}${G.job('call', '#ffefcc', '#5a3c00', '3টি অসম্পূর্ণ অর্ডার: ফোন করলে অর্ডার হতে পারে', '3')}</div>
+   ${sec('গত 7 দিন: শপে আসা থেকে অর্ডার', `<span style="display:flex;border:1px solid var(--outline);border-radius:14px;overflow:hidden;font-size:12px"><span style="padding:3px 10px">আজ</span><span style="padding:3px 10px;background:#cde8e3;font-weight:700">7 দিন</span></span>`)}
+   <div class="card" style="margin:0 16px;padding:10px 14px">${step('শপে এসেছেন', '284 জন', 100)}${step('অর্ডার ফর্ম খুলেছেন', '18 জন', 7)}${step('ফোন নম্বর দিয়েছেন', '6 জন', 3)}${step('কনফার্ম চেপেছেন', '2 জন', 1)}${step('অর্ডার হয়েছে', '1টি', 1)}
+   <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e6;color:#4a3200;font-size:12.5px;line-height:1.45">অনেকে এসেছেন, কিন্তু খুব কম জন অর্ডার ফর্ম পর্যন্ত গেছেন। ছবি, দাম আর ডেলিভারি চার্জ পরিষ্কার কি না দেখুন।</div>
+   <div class="muted" style="font-size:11.5px;margin-top:6px">একজন দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।</div></div>${DEP_477}` });
+}
+
+// ---- Facebook page import (#473) ----
+// G-28 start an import
+function G28() {
+  return menuPage('পেজ থেকে প্রোডাক্ট আনুন', `${DEP_FB}<div style="padding:0 20px 8px;font-size:13.5px;line-height:1.5" class="muted">শুধু ছবি বা ভিডিওর পোস্ট পড়া হবে</div>
+  ${sec('কত দিনের পোস্ট?')}${segs(['৩০ দিন', '৯০ দিন', '১ বছর'], 1)}
+  <div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">নিশ্চিত প্রোডাক্ট নিজে থেকে চালু করুন</div><div class="s">পোস্টের লেখায় একটাই দাম আর ভালো নাম থাকলে সাথে সাথে শপে আসবে। বাকিগুলো খসড়ায় — শপে দেখাবে না।</div></div><i style="width:52px;height:32px;border-radius:16px;background:#006b63;flex:none;position:relative"><i style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#fff"></i></i></div>
+  <div style="padding:6px 20px">${kv('আনুমানিক <span class="num">84</span>টা পোস্ট · <span class="num">310</span> MB', '')}${kv('আপনার স্টোরেজ বাকি', '<span class="num">1,640</span> MB')}</div>
+  ${nt('AI দিয়ে আনুমানিক <span class="num">84</span>টা পোস্ট · <span class="num">4,200</span> ক্রেডিট · প্রতি মাসে <span class="num">5,000</span> ক্রেডিট ফ্রি — পুরোটা ফ্রি থেকে যাবে। প্রতি পোস্ট <span class="num">50</span> ক্রেডিট।', 'blue', 'spark')}${DEP_BASIC}
+  <div style="padding:0 20px 8px;font-size:12.5px;line-height:1.5" class="muted">AI প্রতিটা রঙকে একটা ডিজাইন বানাবে; একই রঙের সামনে-পেছনের ছবি সেই ডিজাইনের ছবি হবে। একই প্রোডাক্টের বারবার পোস্ট একটা প্রোডাক্ট হবে।</div>`, footBar('<span class="btn am" style="flex:1">শুরু করুন</span>'));
+}
+// G-29 reading, and paused for a top-up
+function G29() {
+  return menuPage('পেজ থেকে প্রোডাক্ট আনুন', `${DEP_FB}<div class="card" style="margin:0 16px 12px;padding:14px"><div style="font-size:16px;font-weight:700">AI পড়ছে… <span class="num">84</span>টার মধ্যে <span class="num">31</span>টা পোস্ট</div><div style="height:8px;border-radius:4px;background:var(--surface-low);margin-top:10px"><div style="height:8px;border-radius:4px;background:#006b63;width:37%"></div></div><div class="muted" style="font-size:13px;margin-top:8px">অন্য কাজ করতে পারেন — শেষ হলে জানাব।</div></div>
+  <div class="card" style="margin:0 16px;padding:14px;background:#fff8e6;color:#4a3200"><div style="font-size:15px;font-weight:700">ইমপোর্ট থেমে আছে — টপ আপ দরকার</div><div style="font-size:13.5px;line-height:1.5;margin-top:4px">এই মাসের ফ্রি AI শেষ, ক্রেডিটও শেষ। বাকি <span class="num">53</span>টা পোস্ট অপেক্ষায় — টপ আপ করলে বাকিগুলো ইমপোর্ট হবে।</div>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><span class="btn am" style="width:100%">টপ আপ করুন</span><span class="btn o" style="width:100%;background:#fff">AI ছাড়া বাকিগুলো আনুন (ফ্রি)</span></div><div style="font-size:12px;margin-top:8px">টপ আপ হলে নিজে থেকেই আবার শুরু হবে।</div></div><div style="height:10px"></div>${DEP_BASIC}`);
+}
+// G-30 the summary when it's done
+function G30() {
+  return menuPage('ফেসবুক থেকে আনা শেষ', `${DEP_FB}<div style="padding:0 20px 8px"><div style="font-size:22px;font-weight:700">ফেসবুক থেকে: <span class="num">49</span>টা প্রোডাক্ট</div><div class="muted" style="font-size:14px;margin-top:4px"><span class="num">31</span>টা চালু · <span class="num">7</span>টায় দাম দরকার · <span class="num">11</span>টা বাদ</div></div>
+  ${tile3([['চালু', '31'], ['দাম দরকার', '7'], ['বাদ', '11']])}
+  <div style="padding:0 20px">${kv('AI দিয়ে <span class="num">84</span>টা', '<span class="num">4,200</span> ক্রেডিট খরচ (ফ্রি থেকে)')}</div>${DEP_BASIC}
+  ${nt('একই প্রোডাক্টের <span class="num">6</span>টা পুরনো পোস্ট ছিল — একসাথে করা হয়েছে।', 'calm', 'info')}
+  <div style="padding:6px 16px;display:flex;flex-direction:column;gap:10px"><span class="btn am" style="width:100%">দাম দিন (<span class="num">7</span>)</span><span class="btn o" style="width:100%">কী কী বাদ গেছে দেখুন</span><span class="tbtn" style="text-align:center;color:#ba1a1a">এই ইমপোর্ট বাতিল করুন</span></div>`);
+}
+// G-31 give prices: which is the price?
+function G31() {
+  return menuPage('দাম দিন · <span class="num">1</span>/<span class="num">7</span>', `${DEP_FB}<div style="display:flex;gap:10px;padding:0 16px 10px">${img('fashion-6.jpg', 96, 120, 12)}<div style="flex:1;font-size:13px;line-height:1.45;color:var(--on-surface-var)">“নতুন সুতি শাড়ি এসেছে 💙 ইনবক্স করুন” <div class="tbtn" style="padding:6px 0 0">ফেসবুকে পোস্টটা দেখুন</div></div></div>
+  ${sec('কোনটা দাম?')}${opt(true, 'ছবিতে লেখা দাম · <span class="num">৳2,450</span>', 'ছবি থেকে পড়া দাম কখনো নিজে থেকে চালু হয় না — আপনি একবার চাপলেই হবে।')}${opt(false, 'অন্য দাম লিখুন', '')}
+  <div class="tf" style="margin-top:8px"><label style="background:var(--surface)">সাইজ</label><span>ফ্রি সাইজ</span></div>`, footBar('<span class="btn o" style="flex:1">এখন না</span><span class="btn am" style="flex:1.4">সেভ করে পরেরটা</span>'));
+}
+// G-32 left out
+function G32() {
+  const p = (f, cap) => `<div style="display:flex;gap:10px;padding:10px 16px;align-items:center">${img(f, 56, 56, 10)}<div style="flex:1;font-size:13px;line-height:1.4;color:var(--on-surface-var)">${cap}</div><span class="btn sm o">এটা প্রোডাক্ট</span></div>`;
+  return menuPage('বাদ গেছে · <span class="num">11</span>টা পোস্ট', `${DEP_FB}<div style="padding:0 20px 8px;font-size:13.5px;line-height:1.5" class="muted">এগুলো প্রোডাক্টের পোস্ট মনে হয়নি। কোনোটা প্রোডাক্ট হলে “এটা প্রোডাক্ট” চাপুন — খসড়া হয়ে আসবে।</div>
+  ${p('fashion-4.jpg', '“ঈদ মোবারক সবাইকে 🌙”')}${p('fashion-5.jpg', 'লেখা ছাড়া পোস্ট')}${p('fashion-6.jpg', '“আজ ডেলিভারি বন্ধ থাকবে”')}`);
+}
+// G-33 undo the import
+function G33() {
+  return dlgOn(G30(), 'এই ইমপোর্ট বাতিল করবেন?', `<span class="num">2</span>টা প্রোডাক্টে অর্ডার আছে — সেগুলো মুছবে না, রাখা হবে। এর মধ্যে <span class="num">3</span>টা আপনি পরে বদলেছেন — সেগুলোও মুছে যাবে। মুছে ফেললে আর ফেরত আনা যাবে না।`, `${tB('<span class="num">47</span>টা মুছে ফেলুন', '#ba1a1a')}${tB('থাক')}`);
+}
+
+// ---- sign-in pieces the sketch didn't draw ----
+// G-34 staff sign-in
+function G34() {
+  return `${sbar()}<div class="scroll">${bar('স্টাফ লগইন')}
+  <div style="padding:8px 20px 0"><div style="font-size:24px;font-weight:700;line-height:1.3">স্টাফ লগইন</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">শপের মালিক যে ফোন নম্বর আর পাসওয়ার্ড দিয়েছেন, সেটা দিয়ে লগইন করুন।</div></div>
+  <div class="tf" style="margin-top:22px"><label style="background:var(--surface)">ফোন নম্বর</label><span class="num">01811223344</span></div>
+  <div class="tf focus"><label style="background:var(--surface)">পাসওয়ার্ড</label><span style="letter-spacing:3px">••••••••</span><span class="tr">${ic('lock', 's')}</span></div>
+  <div style="padding:0 16px">${amberBtn('লগইন করুন')}</div>
+  <div class="muted" style="font-size:13px;padding:14px 20px 0;line-height:1.5">পাসওয়ার্ড ভুলে গেলে মালিককে বলুন, তিনি নতুন করে দিতে পারবেন।</div>
+ </div>${gbar()}`;
+}
+// G-35 a staff member's first sign-in: set their own password
+function G35() {
+  return `${sbar()}<div class="scroll">${bar('নতুন পাসওয়ার্ড দিন', { back: false })}
+  <div style="padding:8px 20px 0"><div style="font-size:24px;font-weight:700;line-height:1.3">নতুন পাসওয়ার্ড দিন</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">শপের মালিক আপনাকে একটা অস্থায়ী পাসওয়ার্ড দিয়েছেন। চালিয়ে যেতে নিজের পাসওয়ার্ড দিন।</div></div>
+  <div class="tf focus" style="margin-top:22px"><label style="background:var(--surface)">নতুন পাসওয়ার্ড</label><span style="letter-spacing:3px">••••••••••</span></div>
+  <div style="padding:0 20px 14px;font-size:13.5px;line-height:1.9">${['<span class="num">8</span> থেকে <span class="num">20</span> অক্ষর', 'অন্তত একটা সংখ্যা', 'আপনার ফোন নম্বর নয়'].map((t) => `<div style="display:flex;gap:8px;align-items:center;color:#14521a">${ic('check', 'xs')}${t}</div>`).join('')}</div>
+  <div style="padding:0 16px">${amberBtn('পাসওয়ার্ড সেভ করুন')}</div>
+ </div>${gbar()}`;
+}
+// G-36 forgot password: after the code, the new password
+function G36() {
+  return `${sbar()}<div class="scroll">${bar('পাসওয়ার্ড রিসেট')}
+  <div style="padding:8px 20px 0"><div style="font-size:24px;font-weight:700;line-height:1.3">নতুন পাসওয়ার্ড দিন</div><div class="muted" style="font-size:14.5px;margin-top:6px"><span class="num">01711234567</span> নম্বরের কোড মিলেছে।</div></div>
+  <div class="tf focus" style="margin-top:22px"><label style="background:var(--surface)">নতুন পাসওয়ার্ড</label><span style="letter-spacing:3px">••••••••••</span></div>
+  <div style="padding:0 20px 14px;font-size:13.5px;line-height:1.9">${['<span class="num">8</span> থেকে <span class="num">20</span> অক্ষর', 'অন্তত একটা সংখ্যা', 'আপনার ফোন নম্বর নয়'].map((t) => `<div style="display:flex;gap:8px;align-items:center;color:#14521a">${ic('check', 'xs')}${t}</div>`).join('')}</div>
+  <div style="padding:0 16px">${amberBtn('পাসওয়ার্ড সেভ করুন')}</div>
+ </div>${gbar()}`;
+}
+
+// ---- settings and lists the sketch didn't draw ----
+// G-37 storefront: the order of products (drag to reorder)
+function G37() {
+  const c = (f, n, pr, note) => `<div style="display:flex;gap:12px;align-items:center;padding:8px 16px;background:var(--surface)">${ic('menu', 's', 'color:#6a7875')}${img(f, 48, 48, 10)}<div style="flex:1"><div style="font-size:14.5px;font-weight:600">${n}</div><div class="num muted" style="font-size:12.5px">${pr}</div></div>${note ? G.pill(note, 'var(--surface-low)', '#3a4644') : ''}</div>`;
+  return menuPage('প্রোডাক্টের ক্রম', `<div style="padding:0 20px 8px;font-size:13px;line-height:1.5" class="muted">ক্যাটাগরি পেজ আর “সব প্রোডাক্ট” এই ক্রমে দেখায়। নতুন এসেছে, অফার, বেশি বিক্রি আর সার্চ নিজের ক্রমে থাকে। নতুন প্রোডাক্ট উপরে যোগ হয়।</div>
+  <div class="tf"><label style="background:var(--surface)">কার্ড খুঁজুন</label><span class="muted">${ic('search', 's')}</span></div>
+  <div style="padding:2px 20px 6px;font-size:12.5px;font-weight:700" class="muted">দোকানে যে ক্রমে দেখাবে · চেপে ধরে টেনে সরান</div>
+  ${c('fashion-5.jpg', 'চিকনকারি কুর্তি', '৳1,250')}<div style="box-shadow:0 6px 18px rgba(16,32,31,.22);transform:scale(1.02);border-radius:12px;margin:2px 8px">${c('fashion-6.jpg', 'সুতি শাড়ি', '৳2,450')}</div>${c('fashion-4.jpg', 'পাঞ্জাবি', '৳1,850', 'স্টক শেষ')}${c('fashion-2.jpg', 'থ্রি পিস', '৳1,450', 'লুকানো')}`, footBar('<span class="btn am" style="flex:1">ক্রম সেভ করুন</span>'));
+}
+// G-38 invoices
+function G38() {
+  const r = (no, t, d, amt) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div><div class="tx"><div class="h" style="font-size:14.5px">${t}</div><div class="s"><span class="num">${no}</span> · ${d}</div></div><span class="num" style="font-weight:700">${amt}</span>${ic('download', 's', 'color:#006b63;margin-left:6px')}</div>`;
+  return menuPage('ইনভয়েস', `<div style="padding:0 20px 8px;font-size:13px" class="muted">পেমেন্ট চেক হওয়ার পরে ইনভয়েস আসে।</div>
+  ${r('INV-2612-0007', 'বেসিক · ডিসেম্বর', '<span class="num">3</span> ডিসে.', '৳149')}${r('INV-2611-0042', 'Growth · <span class="num">3</span> মাস', '<span class="num">2</span> নভে.', '৳1,947')}${r('INV-2610-0018', 'অ্যাড-অন · <span class="num">5 GB</span>', '<span class="num">14</span> অক্টো.', '৳49')}`);
+}
+// G-39 stock checks: past counts
+function G39() {
+  const r = (t, s, st, cls) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('box', 's')}</div><div class="tx"><div class="h" style="font-size:14.5px">${t}</div><div class="s">${s}</div></div><span class="st ${cls}">${st}</span></div>`;
+  return menuPage('স্টক গোনা', `${r('পুরো শপ', '<span class="num">5</span> ডিসে. · <span class="num">48</span>টা প্রোডাক্ট · <span class="num">3</span>টায় গরমিল', 'শেষ', 'st-d')}${r('শাড়ি', 'আজ · <span class="num">12</span>টার মধ্যে <span class="num">7</span>টা গোনা', 'চলছে', 'st-p')}${r('পাঞ্জাবি', '<span class="num">20</span> নভে. · গরমিল নেই', 'শেষ', 'st-d')}`, footBar('<span class="btn am" style="flex:1">নতুন গোনা শুরু</span>'));
+}
+
+// ================= PAYING LYTRO, NATIVE + THE WALLETS' OWN MARKS (owner 2026-12-08) =================
+// The owner, 2026-12-08: "you should use bkash nagad original logo and icon in payment flow. Where is the payment flow in
+// app with listener and automated checkout". So: the original bKash and Nagad marks (docs/brand/third-party, unaltered,
+// as the web's MethodMark and WalletMarks draw them: a white tile with a hairline, the mark contained in it), and a NATIVE
+// flow for paying Lytro (G-40…G-56) in place of SA-36's in-app tab on pay.lytro.app. Words are the built payment page's
+// (apps/server payment-page words.ts, Lytro payee) and trust first's (#475); the few app-only words are named in §7f.
+const PM_LOGO = { bKash: 'third-party/bkash.png', Nagad: 'third-party/nagad.png' };
+const pmMark = (m, sz = 40) => PM_LOGO[m]
+  ? `<span style="width:${sz}px;height:${sz}px;border-radius:12px;border:1px solid var(--outline-var);background:#fff;padding:3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden"><img src="${PM_LOGO[m]}" alt="${m}" style="width:100%;height:100%;object-fit:contain;display:block"></span>`
+  : m === 'ব্যাংক'
+    ? `<span style="width:${sz}px;height:${sz}px;border-radius:12px;border:1px solid var(--outline-var);background:#fff;display:flex;align-items:center;justify-content:center;flex:none;color:#3a4644">${ic('store', 's')}</span>`
+    : wl(m);
+// A mark as a small pill beside words (the web's WalletMarks): what a payment to Lytro can be sent by.
+const pmChip = (m) => `<span style="display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:58px;padding:0 8px;border-radius:8px;border:1px solid var(--outline-var);background:#fff;vertical-align:middle;box-sizing:border-box">${PM_LOGO[m] ? `<img src="${PM_LOGO[m]}" alt="${m}" style="max-height:17px;max-width:48px;display:block">` : `<b style="font-size:12.5px">${m}</b>`}</span>`;
+const pmMarks = (lead, ms) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 20px 12px"><span class="muted" style="font-size:12.5px">${lead}</span>${ms.map(pmChip).join('')}</div>`;
+// A choice row with the mark (the sheets' opt(), with the wallet's mark after the radio).
+const optM = (on, m, t, s = '') => `<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;margin:0 16px 8px;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-low)'}">${rad(on)}${pmMark(m, 36)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${t}</div>${s ? `<div style="font-size:12.5px;color:var(--on-surface-var);line-height:1.4">${s}</div>` : ''}</div></div>`;
+// An existing screen redrawn with the marks in place of its text tiles (bKash, Nagad). Rocket, Upay and the bank keep
+// theirs: the web shows those as their names in their colours too.
+const LOGO = (html) => html.replace(/<div style="width:(\d+)px;height:\1px;border-radius:12px;background:#(?:fde3ee|ffe8d6);color:#(?:8a1d4a|8a3d00);display:flex;align-items:center;justify-content:center;font:700 11px Roboto(?:;flex:none)?">(bKash|Nagad)<\/div>/g, (_, sz, m) => pmMark(m, +sz));
+
+// ---- the logo variants of existing screens (the originals stay as drawn) ----
+function C22b() { return LOGO(C22()); }
+function CVSb() { return LOGO(CVS()); }
+function W69b() { return LOGO(W69()); }
+function W71b() { return LOGO(W71()); }
+function W73b() { return LOGO(W73()); }
+function W74b() { return LOGO(W74()); }
+function W78b() { return LOGO(W78()); }
+function W79b() { return LOGO(W79()); }
+function F10b() { return LOGO(F10()); }
+function F37b() { return LOGO(F37()); }
+// F-38b: adding an account, the wallet chips with their marks
+function F38b() {
+  const c = (m, on) => `<span class="chip ${on ? 'on' : ''}" style="height:36px">${on ? ic('check', 'xs') : ''}${PM_LOGO[m] ? `<img src="${PM_LOGO[m]}" alt="${m}" style="max-height:16px;max-width:46px;display:block">` : m}</span>`;
+  return sheetOn(F37b(), `${shT('অ্যাকাউন্ট যোগ')}<div style="display:flex;gap:8px;padding:0 16px 12px">${c('bKash')}${c('Nagad')}${c('Rocket', true)}${c('Upay')}</div>
+   ${segs(['পার্সোনাল', 'মার্চেন্ট', 'এজেন্ট'], 0)}${tfw('নম্বর', '<span class="num">01711234567</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+// D-34b: paying the top-up, the choices with their marks
+function D34b() {
+  return sheetOn(D32(), `${shT('<span class="num">৳50</span> কীভাবে দেবেন?')}${optM(true, 'bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${optM(false, 'Nagad', 'Nagad')}
+   <div style="padding:0 20px 12px;font-size:12.5px" class="muted">কনফার্ম হওয়ার আগে কিছু বদলায় না।</div><div style="padding:0 16px">${amberBtn('bKash দিয়ে পেমেন্ট করুন')}</div>`);
+}
+// E-06b: renew, how to pay, with the marks (the wallet choice opens G-40's picker, natively)
+function E06b() {
+  return sheetOn(E04(), `${shT('<span class="num">৳1,947</span> কীভাবে দেবেন?', 'Growth · <span class="num">3</span> মাস · <span class="num">৳649</span>/মাস')}${opt(true, 'ব্যালেন্স থেকে', 'ব্যালেন্সে আছে <span class="num">৳2,245</span> · এখনই চালু')}${opt(false, `<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${pmChip('bKash')}${pmChip('Nagad')}<span>দিয়ে পেমেন্ট করুন</span></span>`, 'পরের ধাপে পাঠানোর নিয়ম দেখাবে')}
+   <div style="padding:0 20px 12px;font-size:12.5px" class="muted">শুরু হওয়া মেয়াদের টাকা রিফান্ড হয় না।</div><div style="padding:0 16px">${amberBtn('<span class="num">৳1,947</span> দিন')}</div>`);
+}
+// E-10b: a wallet payment being checked, naming the wallet with its mark
+function E10b() {
+  const s = E10();
+  const at = '<div style="padding:20px 20px 0">';
+  if (!s.includes(at)) throw new Error('E10 changed');
+  return s.replace(at, `${at}${kv('কীভাবে', pmChip('bKash'))}`);
+}
+
+// ---- G-40…G-56: paying Lytro, natively ----
+// The sample: a shop renewing Starter for a month (live today, on the current plans), so the flow doesn't wait on Basic;
+// G-06 takes Basic the same way. Lytro's receiving number is a placeholder.
+const payHead = (m, what = 'Starter · <span class="num">1</span> মাস', amt = '349') => `<div class="card" style="margin:0 16px 12px;padding:12px 14px;display:flex;gap:12px;align-items:center">${m ? pmMark(m, 44) : `<div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div>`}<div style="flex:1;min-width:0"><div class="muted" style="font-size:12.5px">যেটার জন্য পেমেন্ট</div><div style="font-size:15.5px;font-weight:700">${what}</div></div><div style="text-align:right"><div class="muted" style="font-size:12px">এখন পেমেন্ট</div><div class="num" style="font-size:20px;font-weight:700">৳${amt}</div></div></div>`;
+const payFoot = (main, second = '') => footBar(`${second ? `<span class="btn o" style="flex:1;background:#fff">${second}</span>` : ''}<span class="btn am" style="flex:${second ? 1.3 : 1}">${main}</span>`);
+const noPin = `<div style="display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 20px 14px;font-size:12.5px" class="muted">${ic('shield', 'xs')}লিট্রো কখনো PIN বা OTP চায় না</div>`;
+const payCircle = (bg, inner) => `<div style="width:92px;height:92px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;flex:none">${inner}</div>`;
+const payIcon = (bg, fg, icn) => payCircle(bg, `<span style="color:${fg};display:flex">${ic(icn, 'l', 'width:44px;height:44px')}</span>`);
+const payRing = () => `<div style="width:84px;height:84px;border-radius:50%;border:7px solid #d3f2ee;border-top-color:#006b63;border-right-color:#006b63;box-sizing:border-box"></div>`;
+const payState = (visual, t, p, extra = '') => `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 28px 6px">${visual}<div style="font-size:19px;font-weight:700;margin-top:14px;line-height:1.35">${t}</div><div class="muted" style="font-size:14px;margin-top:6px;line-height:1.55">${p}</div>${extra}</div>`;
+const LYTRO_NO = '01811223344';
+
+// G-40 the picker: where a payment to Lytro starts natively (plans, renew, add-ons, top-up). Each wallet's line says how
+// it goes today, from its "way" in the console (automatic / listener / manual), never written into the app.
+function G40() {
+  const row = (m, t, s) => `<div class="li" style="padding:12px 16px">${pmMark(m, 44)}<div class="tx"><div class="h" style="font-size:15.5px">${t}</div><div class="s">${s}</div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+  return menuPage('পেমেন্ট', `${payHead(null)}
+  ${sec('মোবাইল ব্যাংকিং')}${row('bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${row('Nagad', 'Nagad', 'Send Money করে ট্রান্সজেকশন আইডি দিন · SMS মিলিয়ে নিজে থেকে ভেরিফাই হয়')}
+  ${sec('ব্যাংক ট্রান্সফার')}${row('ব্যাংক', 'ব্যাংক', 'টাকা পাঠিয়ে রেফারেন্স দিন · Lytro চেক করে কনফার্ম করবে')}
+  ${G.dep('প্রতিটা লাইন কনসোলের "ওয়ে" থেকে আসে (অটোমেটিক / লিসেনার / হাতে চেক), অ্যাপে লেখা থাকে না। এখানে bKash অটোমেটিক দেখানো (ট্রেড লাইসেন্স আর bKash-এর API পেলে); আজ bKash লিসেনারে, তখন এর লাইন Nagad-এর মতো।')}${noPin}`);
+}
+// G-41 automatic: handing over to bKash's own checkout
+function G41() {
+  return menuPage('পেমেন্ট', `${payHead('bKash')}${payState(payCircle('#fff', `<span style="display:flex;width:64px;height:64px">${pmMark('bKash', 64)}</span>`), 'bKash-এ নিয়ে যাওয়া হচ্ছে…', 'পেমেন্ট শেষ হলে এখানেই ফিরবেন।')}${noPin}`, payFoot('এগিয়ে যান', 'নিজে টাকা পাঠান'));
+}
+// G-42 bKash's own page, opened by the app: drawn only as a frame. bKash draws it, not Lytro; the number, code and PIN go there.
+function G42() {
+  return `${sbar()}<div style="position:absolute;top:36px;left:0;right:0;height:56px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--outline-var);z-index:5">${ic('close', 's', 'color:#3a4644')}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">bKash</div><div class="num" style="font-size:12px;color:var(--on-surface-var)">${ic('lock', 'xs', 'vertical-align:-3px')} bKash-এর চেকআউট</div></div>${ic('more', 's', 'color:#3a4644')}</div>
+  <div style="position:absolute;top:92px;left:0;right:0;bottom:0;background:#f6f6f6;display:flex;flex-direction:column;align-items:center;padding:36px 24px 0;text-align:center">
+   <div style="width:150px;height:66px">${`<img src="${PM_LOGO.bKash}" alt="bKash" style="width:100%;height:100%;object-fit:contain">`}</div>
+   <div style="margin-top:18px;padding:16px;border:2px dashed #b8c4c1;border-radius:16px;font-size:13.5px;line-height:1.6;color:#3a4644">এটা bKash-এর নিজের পেজ, লিট্রো আঁকে না।<br>এখানে আপনার bKash নম্বর, কোড আর PIN দেবেন: <b>Lytro</b>, <b class="num">৳349</b>।<br>পেমেন্ট শেষে অ্যাপে নিজেই ফিরবেন।</div>
+  </div>${gbar()}`;
+}
+const gPaid = (m, trx) => menuPage('পেমেন্ট', `${payState(payIcon('#d3f2ee', '#006b63', 'check'), 'পেমেন্ট হয়েছে', 'Starter চালু থাকছে · <span class="num">8</span> জানুয়ারি পর্যন্ত। আপনার আর কিছু করতে হবে না।')}
+  <div style="padding:12px 20px 0">${kv('যেটার জন্য', 'Starter · <span class="num">1</span> মাস')}${kv('টাকা', '<span class="num">৳349</span>')}${kv('মেথড', pmChip(m))}${kv('ট্রান্সজেকশন আইডি', `<span class="num">${trx}</span>`)}${kv('সময়', 'আজ <span class="num">10:42</span>')}</div>`, payFoot('বিলিংয়ে যান'));
+// G-43 automatic, back from bKash: paid (a top-up the same way: "5,000 ক্রেডিট যোগ হয়েছে", verified at once)
+function G43() { return gPaid('bKash', 'BK7Q4LM2A9'); }
+// G-44 / G-45 automatic, not finished on bKash, or bKash couldn't take it
+const gGw = (t) => menuPage('পেমেন্ট', `${payHead('bKash')}${payState(payIcon('#ffefcc', '#5a3c00', 'warn'), t, 'আবার চেষ্টা করুন, অথবা নিজে টাকা পাঠিয়ে TrxID দিন।')}`, payFoot('আবার bKash-এ যান', 'নিজে টাকা পাঠান'));
+function G44() { return gGw('bKash-এ পেমেন্ট শেষ হয়নি'); }
+function G45() { return gGw('bKash পেমেন্টটি নিতে পারেনি'); }
+// G-48 listener, phone online: matching the SMS (about 10 s; after 30 s with no match, G-50 for a plan)
+function G48() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payRing(), 'SMS মেলানো হচ্ছে…', 'সাধারণত 10 সেকেন্ড লাগে। এই পেজে থাকুন।')}
+  <div style="padding:10px 20px 0">${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}${kv('যে নম্বর থেকে', '<span class="num">01711234567</span>')}</div>`);
+}
+// G-49 listener: the SMS matched, paid
+function G49() { return gPaid('Nagad', 'NG7H2Q9K'); }
+// G-50 trust first: a plan on at its TrxID, being checked (listener past 30 s, or a manual way at once)
+function G50() {
+  return menuPage('পেমেন্ট', `${payState(payIcon('#ffefcc', '#5a3c00', 'clock'), 'প্ল্যান চালু হয়েছে', 'পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।')}
+  <div style="padding:12px 20px 0">${kv('যেটার জন্য', 'Starter · <span class="num">8</span> জানুয়ারি পর্যন্ত')}${kv('অবস্থা', G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00'))}${kv('মেথড', pmChip('Nagad'))}${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}</div>
+  <div style="height:10px"></div>${nt('বেসিক নিলে: বেসিকের <span class="num">5,000</span> ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।', 'calm', 'wallet')}${DEP_BASIC}`, payFoot('হোমে যান'));
+}
+// G-51 a top-up: never trusted; credit only after the check
+function G51() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad', 'ক্রেডিট টপ-আপ · <span class="num">5,000</span> ক্রেডিট', '50')}${payState(payIcon('#d3f2ee', '#006b63', 'clock'), 'Lytro চেক করে কনফার্ম করবে', 'যাচাই হলে ক্রেডিট যোগ হবে। এই পেজ বন্ধ করলেও হবে।')}${DEP_BASIC}`, payFoot('ওয়ালেটে যান'));
+}
+// G-52 / G-53 trust first says no: another payment still unchecked, or an earlier one rejected; it waits for the check
+const gNoTrust = (why) => menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#d3f2ee', '#006b63', 'clock'), 'Lytro চেক করে কনফার্ম করবে', `${why}<br>কনফার্ম হলে নোটিফিকেশন পাবেন।`)}`, payFoot('হোমে যান'));
+function G52() { return gNoTrust('আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে, তাই এটা চেক হওয়ার পরে চালু হবে।'); }
+function G53() { return gNoTrust('আগের একটা পেমেন্ট রিজেক্ট হয়েছিল, তাই এবার চেক হওয়ার পরে চালু হবে।'); }
+// G-54 the money that came doesn't match (less, or a smaller amount typed): no trust, Lytro's review
+function G54() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#ffefcc', '#5a3c00', 'warn'), 'টাকা মিলছে না', 'যে টাকা এসেছে তা এই পেমেন্টের সাথে মিলছে না। Lytro দেখে জানাবে; আপনার এখন কিছু করতে হবে না।')}
+  <div style="padding:10px 20px 0">${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}${kv('টাকা', '<span class="num">৳349</span>')}</div>`, payFoot('হোমে যান'));
+}
+// G-55 a trusted plan rejected later: back as it was, with Lytro's note
+function G55() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#ffdad6', '#410002', 'warn'), 'পেমেন্ট কনফার্ম হয়নি', 'এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।')}
+  <div style="margin:6px 16px 10px;padding:10px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px;line-height:1.5">Lytro বলেছে: "Nagad-এ এই TrxID-র টাকা আসেনি"</div>
+  <div style="padding:0 20px 8px;font-size:13px" class="muted">বিলিং থেকে আবার পে করতে পারবেন।</div>`, payFoot('আবার পেমেন্ট করুন'));
+}
+// ---- Send Money and bank transfer, drawn EXACTLY as the web payment page (owner 2026-12-08: "here the send money screens only") ----
+// PAYMENT-PAGE-DESIGN §1.3–§1.5 and §8 (Lytro the payee), values from the built page's page.css, steps from page/wallets.ts.
+// The app keeps only: its own top bar (back, close) for the frosted strip, the phone's safe area under the fixed button,
+// no "English" link (the app's language is its own setting). Hind Siliguri for both scripts, as the page.
+const PPI = {
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+};
+const ppI = (n, s) => `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:${s}px;height:${s}px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none">${PPI[n]}</svg>`;
+const PP_SH_SM = '0 1px 2px rgba(0,0,0,.05)';
+const ppHl = (s) => `<b style="font-weight:700;color:#fef9c3;font-size:16px;line-height:1.3">${s}</b>`;
+const ppCopy = `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;background:#111827;color:#fff;font-size:14px;font-weight:500;margin-left:8px;vertical-align:middle;box-shadow:${PP_SH_SM}">${ppI('copy', 16)}কপি</span>`;
+const ppHead = (mark) => `<div style="margin-top:12px;padding:12px;border-radius:16px;background:#fff;border:1px solid #f3f4f6;box-shadow:${PP_SH_SM};display:flex;align-items:center;justify-content:space-between"><span style="width:96px;height:56px;border-radius:8px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;overflow:hidden">${mark}</span><span style="display:flex;align-items:center;gap:16px"><i style="display:block;width:1px;height:32px;background:#e5e7eb"></i><b style="font-size:24px;font-weight:700;padding-right:12px;white-space:nowrap">349 ৳</b></span></div>`;
+const ppMark = (m) => `<img src="${PM_LOGO[m]}" alt="${m}" style="max-height:30px;max-width:80px;display:block">`;
+const ppNote = `<div style="margin-top:16px;padding:6px 8px;border-radius:4px;background:#fefce8;border:1px solid #fef9c3;color:#374151;font-size:12px;text-align:center;line-height:20px"><b style="font-weight:700">নোট:</b> টাকা পাঠানোর 5-10 সেকেন্ড পর ভেরিফাই করবেন।</div>`;
+const ppInp = (ph, two = false) => `<div style="height:44px;border-radius:8px;background:#fff;color:#6b7280;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${two ? 13 : 15}px;padding:0 12px;box-shadow:${PP_SH_SM}${two ? ';margin-top:8px' : ''}">${ph}</div>`;
+const ppCard = (col, title, boxes, steps) => `<div style="margin-top:8px;padding:24px;border-radius:12px;color:#fff;background:${col};box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);margin-bottom:12px">
+   <p style="text-align:center;font-size:16px;font-weight:500;opacity:.95;margin-bottom:8px;line-height:24px">${title}</p>${boxes}
+   <div style="margin-top:16px;padding-bottom:4px;margin-bottom:8px;border-bottom:1px solid rgba(0,0,0,.15);font-weight:700;font-size:14px;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between"><span>নির্দেশনা</span><span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums">${ppI('clock', 14)}29:40</span></div>
+   <ul style="list-style:none;font-size:12px">${steps.map((s, i) => `<li style="display:flex;align-items:center;gap:12px;padding:8px 0;${i === steps.length - 1 ? '' : 'border-bottom:1px solid rgba(0,0,0,.15)'}"><i style="width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.85);flex:none"></i><span style="flex:1;min-width:0">${s}</span></li>`).join('')}</ul></div>`;
+const ppLegal = '<p style="margin-top:4px;font-size:12px;color:#374151;text-align:center;line-height:1.6">🔒 Secured by Lytro · এই পেজ কখনো PIN বা OTP চায় না</p>';
+// The page in the app: sky-50 under everything, the app's own top bar, the content 16 px in, the fixed button in the wallet's colour.
+const ppPage = (col, body) => `<div style="position:absolute;inset:0;background:#f0f9ff"></div>${sbar()}<div class="scroll" style="font-family:'Hind Siliguri',sans-serif;color:#111827;font-size:14px;line-height:1.625">${bar('', { acts: [ic('close')] })}<div style="padding:0 16px 120px">${body}</div></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 16px 30px;z-index:30;background:linear-gradient(to top,#f0f9ff 60%,rgba(240,249,255,0))"><span style="display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:12px;color:#fff;background:${col};font:700 16px 'Hind Siliguri',sans-serif;letter-spacing:.04em;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)">ভেরিফাই করুন</span></div>${gbar()}`;
+// A wallet's Send Money (personal account), its steps as wallets.ts words them, Lytro's number and the amount in
+const ppTyped = (v, bad) => `<div style="height:44px;border-radius:8px;background:#fff;color:#111827;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;padding:0 12px;box-shadow:${bad ? '0 0 0 2px #fde047' : PP_SH_SM}">${v}</div>`;
+const ppErr = (t) => `<div style="margin-top:6px;font-size:12px;font-weight:600;color:#fef9c3;text-align:center">${t}</div>`;
+// typed: { id, err, sender } draws the box as filled in, and the error under it (PAYMENT-PAGE-DESIGN §2: errors stay inside the card)
+const ppWallet = (m, col, steps, typed = null) => ppPage(col, `${ppHead(ppMark(m))}${ppNote}${ppCard(col, 'ট্রান্সজেকশন আইডি দিন', typed ? `${ppTyped(typed.id, !!typed.err)}${typed.err ? ppErr(typed.err) : ''}${typed.sender ? ppTyped(typed.sender, false).replace('height:44px;', 'height:44px;margin-top:8px;font-size:13px;') : ppInp('যে নম্বর থেকে পাঠালেন', true)}` : `${ppInp('ট্রান্সজেকশন আইডি দিন')}${ppInp('যে নম্বর থেকে পাঠালেন', true)}`, steps)}${ppLegal}`);
+// G-46 Nagad · Send Money (listener or manual)
+const ppNagadSteps = () => [
+    `${ppHl('*167#')} ডায়াল করে আপনার ${ppHl('NAGAD')} মোবাইল মেনুতে যান অথবা অ্যাপে যান।`,
+    `${ppHl('"Send Money"')} এ ক্লিক করুন।`,
+    `প্রাপক নম্বর: ${ppHl(LYTRO_NO)}${ppCopy}`,
+    `পরিমাণ: ${ppHl('349')} টাকা দিয়ে ${ppHl('SUBMIT')} করুন।`,
+    `${ppHl('Transaction ID')} দিয়ে ${ppHl('ভেরিফাই')} করুন।`,
+];
+function G46() { return ppWallet('Nagad', '#D71E22', ppNagadSteps()); }
+// G-47 the ID refused, on the same Send Money page: the built page's dupErr under the ringed box (a wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন")
+function G47() { return ppWallet('Nagad', '#D71E22', ppNagadSteps(), { id: 'NG7H2Q9K', err: 'এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে', sender: '01711234567' }); }
+// G-46b bKash · Send Money: today's listener way, and where G-41/G-44/G-45's "নিজে টাকা পাঠান" leads
+function G46b() {
+  return ppWallet('bKash', '#CF2772', [
+    `${ppHl('*247#')} ডায়াল করে আপনার ${ppHl('BKASH')} মোবাইল মেনুতে যান অথবা ${ppHl('BKASH')} অ্যাপে যান।`,
+    `${ppHl('"Send Money"')} -এ ক্লিক করুন।`,
+    `প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন: ${ppHl(LYTRO_NO)}${ppCopy}`,
+    `পরিমাণ: ${ppHl('349')} টাকা দিয়ে ${ppHl('SUBMIT')} করুন।`,
+    `এখন উপরের বক্সে আপনার ${ppHl('Transaction ID')} দিন এবং ${ppHl('ভেরিফাই')} করুন।`,
+  ]);
+}
+// G-56 bank transfer (manual), §1.3a: no yellow note, no sender box; the account's rows, কপি on the number, routing and SWIFT
+function G56() {
+  const r = (k, v, copy = false) => `${k}: ${ppHl(v)}${copy ? ppCopy : ''}`;
+  return ppPage('#0f766e', `${ppHead('<span style="font-weight:700;font-size:18px;color:#0f766e">ব্যাংক</span>')}${ppCard('#0f766e', 'ব্যাংকের রেফারেন্স দিন', ppInp('ব্যাংকের রেফারেন্স দিন'), [
+    `এই অ্যাকাউন্টে ${ppHl('349')} টাকা পাঠান:`,
+    r('ব্যাংক', 'BRAC Bank'),
+    r('অ্যাকাউন্টের নাম', 'Lytronix Ltd'),
+    r('অ্যাকাউন্ট নম্বর', '1501204567890001', true),
+    r('শাখা', 'গুলশান'),
+    r('রাউটিং', '060261726', true),
+    r('SWIFT', 'BRAKBDDH', true),
+    'পাঠানোর পর উপরের বক্সে রেফারেন্স দিয়ে ভেরিফাই করুন।',
+  ])}${ppLegal}`);
+}
+
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
   ['O-02', 'h', 'phone-code-autofill', O02, 'O · ফোনের পথ: SMS কোড, কিবোর্ডের সাজেশনে এক ট্যাপে বসে'],
@@ -3162,7 +3667,78 @@ const SCREENS = [
   ['SH-15', 'h', 'share-photos-product', SH15, 'SH · ছবি থেকে নতুন প্রোডাক্ট: প্রতিটি ছবি ডিজাইন, আগে দাম'],
   ['SH-16', 'h', 'share-photos-limit-video', SH16, 'SH · ৫০টির বেশি ছবি ও একটি ভিডিও: প্রথম ৫০টি, ভিডিও ভিডিওর ঘরে'],
   ['SH-17', 'h', 'share-no-permission', SH17, 'SH · স্টাফের অনুমতি নেই: স্পষ্ট না'],
-  ['SH-18', 'h', 'share-signed-out', SH18, 'SH · সাইন ইন নেই: আগে সাইন ইন, মেসেজ নতুন অর্ডারে অপেক্ষা করে']
+  ['SH-18', 'h', 'share-signed-out', SH18, 'SH · সাইন ইন নেই: আগে সাইন ইন, মেসেজ নতুন অর্ডারে অপেক্ষা করে'],
+  ['G-01', 'h', 'wallet-credits', G01, 'G · ওয়ালেট: মোট ক্রেডিট আর হিসাব (বেসিক PR)'],
+  ['G-02', 'h', 'wallet-credit-cancelled', G02, 'G · রিনিউ হয়নি: প্রিপেইড ক্রেডিট বাতিলের লাইন (বেসিক PR)'],
+  ['G-03', 'h', 'wallet-read-only', G03, 'G · রিড-অনলি: ক্রেডিট আটকে আছে (বেসিক PR)'],
+  ['G-04', 'h', 'credit-top-up', G04, 'G · ক্রেডিট টপ-আপ: চেকের পরে যোগ (বেসিক PR)'],
+  ['G-05', 'h', 'plan-basic-trial', G05, 'G · প্ল্যান: বেসিক আগে, পে-অ্যাজ-ইউ-গো নেই (বেসিক PR)'],
+  ['G-06', 'h', 'basic-pay', G06, 'G · বেসিক নিন ৳149: ফি ৳99 + 5,000 ক্রেডিট (বেসিক PR)'],
+  ['G-07', 'h', 'basic-3-months', G07, 'G · বেসিক 3 মাস: ক্রেডিট × মাস, ছাড় ফি থেকে (বেসিক PR)'],
+  ['G-08', 'h', 'upgrade-with-credits', G08, 'G · Starter-এ যান: শুধু টপ-আপ ক্রেডিট প্ল্যানে চলে (বেসিক PR)'],
+  ['G-09', 'h', 'billing-trusted', G09, 'G · বিলিং: চালু · চেক হচ্ছে, ক্রেডিট চেকের পরে (#475 + বেসিক PR)'],
+  ['G-10', 'h', 'billing-trusted-back', G10, 'G · বিলিং: পাওয়া যায়নি, প্ল্যান আগের মতো (#475)'],
+  ['G-11', 'h', 'paid-credit-added', G11, 'G · পেমেন্ট পাওয়া গেছে, ক্রেডিট যোগ (বেসিক PR)'],
+  ['G-12', 'h', 'usage-credits', G12, 'G · ইউজেজ: সব ফি ক্রেডিটে (বেসিক PR)'],
+  ['G-13', 'h', 'add-ons-credits', G13, 'G · অ্যাড-অন: ক্রেডিট বা বিকাশে, ট্রাস্ট-ফার্স্ট (বেসিক PR)'],
+  ['G-14', 'h', 'booking-fee', G14, 'G · কুরিয়ার বুক: লিট্রো ফি ক্রেডিটে (বেসিক PR)'],
+  ['G-15', 'h', 'booking-fee-low', G15, 'G · ক্রেডিট কম: টপ-আপ (বেসিক PR)'],
+  ['G-16', 'h', 'home-trial-day-25-basic', G16, 'G · হোম: ট্রায়াল 5 দিন বাকি, বেসিক ৳149 (বেসিক PR)'],
+  ['G-17', 'h', 'home-trial-day-29-basic', G17, 'G · হোম: ট্রায়াল কাল শেষ (বেসিক PR)'],
+  ['G-18', 'h', 'home-trial-grace', G18, 'G · হোম: ট্রায়াল শেষ, 3 দিনের গ্রেস (বেসিক PR)'],
+  ['G-19', 'h', 'home-basic-renew', G19, 'G · হোম: বেসিক 3 দিন পর শেষ, বাতিল হবে এমন ক্রেডিট (বেসিক PR)'],
+  ['G-20', 'h', 'home-basic-grace', G20, 'G · হোম: বেসিকের মেয়াদ শেষ, গ্রেস (বেসিক PR)'],
+  ['G-21', 'h', 'read-only-offline', G21, 'G · রিড-অনলি: স্টোরফ্রন্ট অফলাইন, সব ডেটা আছে (বেসিক PR)'],
+  ['G-22', 'h', 'home-payment-rows', G22, 'G · হোম: আজকের কাজে পেমেন্ট চেক হচ্ছে / আগের মতো (#475)'],
+  ['G-23', 'h', 'orders-incomplete-tab', G23, 'G · অর্ডার: অসম্পূর্ণ ট্যাব (#477)'],
+  ['G-24', 'h', 'incomplete-list', G24, 'G · অসম্পূর্ণ অর্ডারের তালিকা (#477)'],
+  ['G-25', 'h', 'incomplete-one', G25, 'G · একটা অসম্পূর্ণ অর্ডার: কল, WhatsApp, অর্ডার বানান (#477)'],
+  ['G-26', 'h', 'order-from-incomplete', G26, 'G · অসম্পূর্ণ থেকে নতুন অর্ডার, সব বসানো (#477)'],
+  ['G-27', 'h', 'home-incomplete-funnel', G27, 'G · হোম: অসম্পূর্ণ অর্ডার + শপে আসা থেকে অর্ডার (#477)'],
+  ['G-28', 'h', 'fb-import-start', G28, 'G · পেজ থেকে প্রোডাক্ট আনুন (#473, Meta চালু হলে)'],
+  ['G-29', 'h', 'fb-import-reading', G29, 'G · AI পড়ছে / টপ-আপের অপেক্ষায় (#473)'],
+  ['G-30', 'h', 'fb-import-done', G30, 'G · ফেসবুক থেকে আনা শেষ: সারাংশ (#473)'],
+  ['G-31', 'h', 'fb-import-prices', G31, 'G · দাম দিন: কোনটা দাম? (#473)'],
+  ['G-32', 'h', 'fb-import-left-out', G32, 'G · বাদ গেছে: এটা প্রোডাক্ট (#473)'],
+  ['G-33', 'h', 'fb-import-undo', G33, 'G · ইমপোর্ট বাতিল করবেন? (#473)'],
+  ['G-34', 'h', 'staff-sign-in', G34, 'G · স্টাফ লগইন'],
+  ['G-35', 'h', 'staff-set-password', G35, 'G · স্টাফের প্রথম লগইন: নিজের পাসওয়ার্ড'],
+  ['G-36', 'h', 'reset-new-password', G36, 'G · পাসওয়ার্ড রিসেট: কোডের পর নতুন পাসওয়ার্ড'],
+  ['G-37', 'h', 'storefront-product-order', G37, 'G · স্টোরফ্রন্ট: প্রোডাক্টের ক্রম, টেনে সরান'],
+  ['G-38', 'h', 'invoices', G38, 'G · ইনভয়েস'],
+  ['G-39', 'h', 'stock-checks', G39, 'G · স্টক গোনা: আগের গোনাগুলো'],
+  ['C-28b', 'h', 'payments-logos', C22b, 'C · পেমেন্ট: ভেরিফাই বাকি · bKash/Nagad-এর আসল লোগো'],
+  ['C-29b', 'h', 'payment-verify-logos', CVSb, 'C · পেমেন্ট ভেরিফাই শিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-69b', 'h', 'payments-verified-logos', W69b, 'C · পেমেন্ট: ভেরিফাইড, মোটসহ · bKash/Nagad-এর আসল লোগো'],
+  ['C-71b', 'h', 'payment-detail-logos', W71b, 'C · পেমেন্টের বিস্তারিত · bKash/Nagad-এর আসল লোগো'],
+  ['C-73b', 'h', 'phone-receipts-logos', W73b, 'C · ফোনের রিসিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-74b', 'h', 'phone-receipt-logos', W74b, 'C · একটা রিসিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-78b', 'h', 'payments-listener-off-logos', W78b, 'C · লিসেনার ফোন অফলাইন · bKash/Nagad-এর আসল লোগো'],
+  ['C-79b', 'h', 'payments-no-listener-logos', W79b, 'C · লিসেনার ফোন নেই · bKash/Nagad-এর আসল লোগো'],
+  ['D-34b', 'h', 'top-up-pay-logos', D34b, 'D · টপ-আপ পেমেন্ট · bKash/Nagad-এর আসল লোগো'],
+  ['E-06b', 'h', 'renew-pay-logos', E06b, 'E · রিনিউ: কীভাবে দেবেন · bKash/Nagad-এর আসল লোগো'],
+  ['E-10b', 'h', 'payment-submitted-logos', E10b, 'E · পেমেন্ট জমা হয়েছে (চেক হচ্ছে) · bKash/Nagad-এর আসল লোগো'],
+  ['F-10b', 'h', 'payment-methods-logos', F10b, 'F · পেমেন্ট মেথড: ফোন ভেরিফাই নেই, শুধু ক্যাশ অন ডেলিভারি · bKash/Nagad-এর আসল লোগো'],
+  ['F-37b', 'h', 'payment-methods-with-phone-logos', F37b, 'F · পেমেন্ট মেথড (ফোন ভেরিফাইড) · bKash/Nagad-এর আসল লোগো'],
+  ['F-38b', 'h', 'payment-account-add-logos', F38b, 'F · পেমেন্ট অ্যাকাউন্ট যোগ · bKash/Nagad-এর আসল লোগো'],
+  ['G-40', 'h', 'pay-lytro-methods', G40, 'G · লিট্রোকে পেমেন্ট: মেথড বাছুন (কনসোলের ওয়ে)'],
+  ['G-41', 'h', 'pay-lytro-bkash-hand', G41, 'G · লিট্রোকে পেমেন্ট: bKash-এ নিয়ে যাওয়া হচ্ছে (অটোমেটিক)'],
+  ['G-42', 'h', 'pay-lytro-bkash-page', G42, 'G · লিট্রোকে পেমেন্ট: bKash-এর নিজের চেকআউট (শুধু ফ্রেম)'],
+  ['G-43', 'h', 'pay-lytro-bkash-paid', G43, 'G · লিট্রোকে পেমেন্ট: পেমেন্ট হয়েছে ✓ (অটোমেটিক)'],
+  ['G-44', 'h', 'pay-lytro-bkash-cancelled', G44, 'G · লিট্রোকে পেমেন্ট: bKash-এ শেষ হয়নি (ক্যানসেল)'],
+  ['G-45', 'h', 'pay-lytro-bkash-failed', G45, 'G · লিট্রোকে পেমেন্ট: bKash নিতে পারেনি (ফেইল)'],
+  ['G-46', 'h', 'pay-lytro-nagad-send-money', G46, 'G · লিট্রোকে পেমেন্ট: Nagad Send Money (ওয়েব পেমেন্ট পেজের মতো)'],
+  ['G-46b', 'h', 'pay-lytro-bkash-send-money', G46b, 'G · লিট্রোকে পেমেন্ট: bKash Send Money, আজকের লিসেনার (ওয়েব পেমেন্ট পেজের মতো)'],
+  ['G-47', 'h', 'pay-lytro-trx-used', G47, 'G · লিট্রোকে পেমেন্ট: TrxID আগে ব্যবহৃত (ওয়েব পেমেন্ট পেজের মতো)'],
+  ['G-48', 'h', 'pay-lytro-checking', G48, 'G · লিট্রোকে পেমেন্ট: SMS মেলানো হচ্ছে (লিসেনার)'],
+  ['G-49', 'h', 'pay-lytro-verified', G49, 'G · লিট্রোকে পেমেন্ট: SMS মিলেছে, পেমেন্ট হয়েছে'],
+  ['G-50', 'h', 'pay-lytro-trusted', G50, 'G · লিট্রোকে পেমেন্ট: প্ল্যান চালু · চেক হচ্ছে (#475; ক্রেডিট বেসিক PR)'],
+  ['G-51', 'h', 'pay-lytro-top-up-waits', G51, 'G · লিট্রোকে পেমেন্ট: টপ-আপ চেকের পরে (বেসিক PR)'],
+  ['G-52', 'h', 'pay-lytro-no-trust-open', G52, 'G · লিট্রোকে পেমেন্ট: আরেকটা চেক বাকি, তাই ট্রাস্ট নয়'],
+  ['G-53', 'h', 'pay-lytro-no-trust-rejected', G53, 'G · লিট্রোকে পেমেন্ট: আগে রিজেক্ট, তাই ট্রাস্ট নয়'],
+  ['G-54', 'h', 'pay-lytro-review', G54, 'G · লিট্রোকে পেমেন্ট: টাকা মিলছে না (রিভিউ)'],
+  ['G-55', 'h', 'pay-lytro-rejected', G55, 'G · লিট্রোকে পেমেন্ট: পরে রিজেক্ট, প্ল্যান আগের মতো'],
+  ['G-56', 'h', 'pay-lytro-bank', G56, 'G · লিট্রোকে পেমেন্ট: ব্যাংক ট্রান্সফার, হাতে চেক (ওয়েব পেমেন্ট পেজের মতো)'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');

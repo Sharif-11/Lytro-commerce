@@ -61,6 +61,32 @@ const SCREENS: readonly Screen[] = [
   // Above Gboard's "From Messages" chip (bottom 266 + 40) and the keyboard the sketch draws: 800 - 306 - 32.
   { id: 'O-02', title: 'code', contentDp: 462 },
   { id: 'C-05', title: 'password' },
+  // PR B. The preview has no photos, so the sketch's are grey tiles, as an order without one shows; C-15 has no label
+  // print (C-23 is a later PR).
+  {
+    id: 'C-11',
+    title: 'home',
+    // Down to the tab bar (800 - 96 - 32): the tabs are React Navigation's, outside the preview's screen.
+    contentDp: 672,
+    edit: (id) => {
+      const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+      for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+        photo.style.background = '#e8efed';
+    },
+  },
+  {
+    id: 'C-15',
+    title: 'order',
+    edit: (id) => {
+      const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+      for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+        photo.style.background = '#e8efed';
+      const print = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find((button) =>
+        button.innerHTML.includes('M19 8H5c-1.66'),
+      );
+      print?.remove();
+    },
+  },
 ];
 
 const SCALE = 3;

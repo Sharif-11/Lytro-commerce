@@ -40,6 +40,7 @@ import {
   ProductKind,
   SerialFormat,
   coercedDateField,
+  PRODUCT_NAME_MAX_LENGTH,
 } from '@lytronix/validators';
 
 // DTO classes built from the shared schemas, so each request shape is written once (ENGINEERING §4).
@@ -456,6 +457,8 @@ const orderPageSchema = z.object({
       deliveryAddress: z.string().nullable(),
       short: z.string(),
       thumbs: z.array(z.string()),
+      // The seller app's row (C-12): the first line's product name, bounded as a product's name is.
+      firstItem: z.string().max(PRODUCT_NAME_MAX_LENGTH).nullable(),
     }),
   ),
   locked: z.number(),
