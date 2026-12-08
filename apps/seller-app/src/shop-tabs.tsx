@@ -4,15 +4,36 @@ import {
   createNavigationContainerRef,
   NavigationContainer,
   useIsFocused,
+  useRoute,
+  type NavigationProp,
+  type RouteProp,
 } from '@react-navigation/native';
-import { useEffect, useRef } from 'react';
-import { HUBS, hubPath, type HubId } from './lib/hubs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { goTo } from './hub/go';
+import { HubApi } from './hub/hub-api';
+import { HubContext, type Hub, type RootParams, type TabParams } from './hub/hub-context';
+import { routeOf } from './hub/links';
+import type { HomeView, MeShop } from './hub/model';
+import { BellScreen } from './hub/screens/bell';
+import { ChatScreen } from './hub/screens/chat';
+import { EditOrderScreen } from './hub/screens/edit-order';
+import { HomeScreen } from './hub/screens/home';
+import { IncompleteScreen } from './hub/screens/incomplete';
+import { NewOrderScreen } from './hub/screens/new-order';
+import { OrderScreen } from './hub/screens/order';
+import { OrdersScreen } from './hub/screens/orders';
+import { Bar, Toast, type ToastLine } from './hub/ui/kit';
 import { currentLanguage } from './i18n';
+import { HUBS, hubPath, type HubId } from './lib/hubs';
 import type { AppSession } from './session/app-session';
-import { color } from './ui/theme';
+import { color, font } from './ui/theme';
 import { WebScreen } from './web/web-screen';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<TabParams>();
+const Stack = createNativeStackNavigator<RootParams>();
 
 /** A tapped notification's target: the hub it belongs to and the path to open there. */
 export interface Target {
@@ -22,77 +43,222 @@ export interface Target {
   at: number;
 }
 
+/** What another app shared for New order (SH-01, SH-14), waiting until the shop's screens are up. */
+export interface SharedForOrder {
+  text: string | null;
+  shot: boolean;
+  at: number;
+}
+
+/** A tab still drawn by the dashboard's page (Shop, Wallet, Menu until PRs C and D), under the status bar. */
 function HubPage(props: {
   session: AppSession;
   slug: string;
   hub: HubId;
-  target: Target | null;
   onSignedOut: () => void;
 }): React.JSX.Element {
   const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
   return (
-    <WebScreen
-      session={props.session}
-      path={hubPath(props.slug, props.hub)}
-      goTo={props.target?.hub === props.hub ? props.target.path : null}
-      focused={focused}
-      onSignedOut={props.onSignedOut}
-    />
+    <View style={[styles.page, { paddingTop: insets.top }]}>
+      <Bar />
+      <WebScreen
+        session={props.session}
+        path={hubPath(props.slug, props.hub)}
+        focused={focused}
+        onSignedOut={props.onSignedOut}
+      />
+    </View>
+  );
+}
+
+/** A dashboard page over the tabs, for what isn't native yet (an order's payments, the stock, the plan…). */
+function WebPage(props: { session: AppSession; onSignedOut: () => void }): React.JSX.Element {
+  const route = useRoute<RouteProp<RootParams, 'Web'>>();
+  const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.page, { paddingTop: insets.top }]}>
+      <Bar />
+      <WebScreen
+        session={props.session}
+        path={route.params.path}
+        focused={focused}
+        onSignedOut={props.onSignedOut}
+      />
+    </View>
+  );
+}
+
+function Tabs(props: {
+  session: AppSession;
+  slug: string;
+  badge: number;
+  onSignedOut: () => void;
+}): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: color.onSurface,
+        tabBarInactiveTintColor: color.onSurfaceVariant,
+        tabBarStyle: [styles.tabBar, { height: 76 + insets.bottom, paddingBottom: insets.bottom }],
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarItemStyle: { paddingTop: 12 },
+        tabBarBadgeStyle: styles.badge,
+      }}
+    >
+      {HUBS.map((hub) => (
+        <Tab.Screen
+          key={hub.id}
+          name={hub.id}
+          options={{
+            title: hub.words[currentLanguage()],
+            ...(hub.id === 'orders' && props.badge > 0 ? { tabBarBadge: props.badge } : {}),
+            tabBarIcon: ({ color: tint, focused }) => (
+              <View style={[styles.pill, focused && styles.pillOn]}>
+                <MaterialIcons
+                  name={hub.icon}
+                  size={24}
+                  color={focused ? color.onSecondaryContainer : tint}
+                />
+              </View>
+            ),
+          }}
+        >
+          {() =>
+            hub.id === 'home' ? (
+              <HomeScreen />
+            ) : hub.id === 'orders' ? (
+              <OrdersScreen />
+            ) : (
+              <HubPage
+                session={props.session}
+                slug={props.slug}
+                hub={hub.id}
+                onSignedOut={props.onSignedOut}
+              />
+            )
+          }
+        </Tab.Screen>
+      ))}
+    </Tab.Navigator>
   );
 }
 
 /**
- * SELLER-APP-PLAN SA-11, SA-25: the five tabs drawn natively (Home, Orders, Shop, Wallet, Menu) with the dashboard's
- * words, each opening its hub. Until a hub's screens are native (PRs B, C, D), the hub is the dashboard's own page
- * inside the app.
+ * SELLER-APP-PLAN SA-11, SA-25: the five tabs with the dashboard's words. Home and Orders are native (PR B: C-11…C-37,
+ * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs; Shop, Wallet and Menu stay the
+ * dashboard's own pages until PRs C and D. A page not yet native opens over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
   slug: string;
   target: Target | null;
+  shared: SharedForOrder | null;
+  onSharedTaken: () => void;
   onSignedOut: () => void;
 }): React.JSX.Element {
-  const navigation = useRef(createNavigationContainerRef<Record<HubId, undefined>>()).current;
-  const { target } = props;
+  const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
+  const [ready, setReady] = useState(false);
+  const api = useMemo(() => new HubApi(props.session.api), [props.session]);
+  const [me, setMe] = useState<MeShop | null>(null);
+  const [home, setHome] = useState<HomeView | null>(null);
+  const [toast, setToast] = useState<ToastLine | null>(null);
+  const { target, shared, onSharedTaken, slug } = props;
 
+  const reloadHome = useCallback(() => {
+    api
+      .home()
+      .then(setHome)
+      .catch(() => undefined);
+  }, [api]);
   useEffect(() => {
-    if (target && navigation.isReady()) navigation.navigate(target.hub);
-  }, [navigation, target]);
+    api
+      .me()
+      .then(setMe)
+      .catch(() => undefined);
+    reloadHome();
+  }, [api, reloadHome]);
+
+  const hub: Hub = useMemo(
+    () => ({
+      api,
+      slug,
+      me,
+      viewer: { isOwner: me?.isOwner ?? false, permissions: me?.permissions ?? [] },
+      home,
+      reloadHome,
+      toast: (text, action) => {
+        setToast({ text, ...(action ? { action } : {}), at: Date.now() });
+      },
+    }),
+    [api, slug, me, home, reloadHome],
+  );
+
+  // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
+  useEffect(() => {
+    if (target && ready) {
+      goTo(navigation as unknown as NavigationProp<RootParams>, routeOf(slug, target.path));
+    }
+  }, [navigation, target, ready, slug]);
+
+  // SH-03, SH-14: a shared message, or a chat screenshot, opens New order once the shop's screens are up.
+  useEffect(() => {
+    if (!shared || !ready) return;
+    navigation.navigate('NewOrder', {
+      ...(shared.text !== null ? { text: shared.text } : {}),
+      ...(shared.shot ? { shot: true } : {}),
+      at: shared.at,
+    });
+    onSharedTaken();
+  }, [navigation, shared, ready, onSharedTaken]);
 
   return (
-    <NavigationContainer ref={navigation}>
-      <Tab.Navigator
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: color.onSecondaryContainer,
-          tabBarInactiveTintColor: color.onSurfaceVariant,
-          tabBarStyle: { backgroundColor: color.surfaceContainer, height: 64, paddingBottom: 8 },
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+    <HubContext.Provider value={hub}>
+      <NavigationContainer
+        ref={navigation}
+        onReady={() => {
+          setReady(true);
         }}
       >
-        {HUBS.map((hub) => (
-          <Tab.Screen
-            key={hub.id}
-            name={hub.id}
-            options={{
-              title: hub.words[currentLanguage()],
-              tabBarIcon: ({ color: tint, size }) => (
-                <MaterialIcons name={hub.icon} size={size} color={tint} />
-              ),
-            }}
-          >
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+          <Stack.Screen name="Tabs">
             {() => (
-              <HubPage
+              <Tabs
                 session={props.session}
-                slug={props.slug}
-                hub={hub.id}
-                target={target}
+                slug={slug}
+                badge={home?.orders?.toConfirm ?? 0}
                 onSignedOut={props.onSignedOut}
               />
             )}
-          </Tab.Screen>
-        ))}
-      </Tab.Navigator>
-    </NavigationContainer>
+          </Stack.Screen>
+          <Stack.Screen name="Order" component={OrderScreen} />
+          <Stack.Screen
+            name="NewOrder"
+            component={NewOrderScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen name="EditOrder" component={EditOrderScreen} />
+          <Stack.Screen name="Bell" component={BellScreen} />
+          <Stack.Screen name="Chat" component={ChatScreen} />
+          <Stack.Screen name="Incomplete" component={IncompleteScreen} />
+          <Stack.Screen name="Web">
+            {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
+          </Stack.Screen>
+        </Stack.Navigator>
+      </NavigationContainer>
+      <Toast toast={toast} bottom={104} />
+    </HubContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: color.surface },
+  tabBar: { backgroundColor: color.surfaceContainer, borderTopWidth: 0, elevation: 0 },
+  tabLabel: { fontFamily: font.medium, fontSize: 12, marginTop: 4 },
+  pill: { width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: color.secondaryContainer },
+  badge: { backgroundColor: color.error, fontSize: 11, minWidth: 16, height: 16, lineHeight: 16 },
+});

@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   onShare,
@@ -11,9 +11,11 @@ import {
   takeLaunchShare,
   type SharePayload,
 } from '../modules/lytro-share/src';
-import { APP_VERSION } from './config';
+import { APP_VERSION, PREVIEW } from './config';
 import { hubOfPath } from './lib/hubs';
+import { previewIdOf } from './lib/preview-link';
 import { shareRoute } from './lib/share-route';
+import { shopPathOf } from './lib/shop-path';
 import { isOlderThan } from './lib/version';
 import { t } from './i18n';
 import {
@@ -24,11 +26,14 @@ import {
   refreshBadge,
   registerPhone,
 } from './push/push';
+import { PreviewScreen } from './screens/preview';
 import { NotifyScreen, ShopPickerScreen, UpdateScreen } from './screens/simple-screens';
 import { SignInScreen } from './screens/sign-in';
+import { SplashScreen } from './screens/splash';
 import { session, type Me, type SignedIn } from './session/app-session';
-import { ShopTabs, type Target } from './shop-tabs';
-import { color, ui } from './ui/theme';
+import { ShopTabs, type SharedForOrder, type Target } from './shop-tabs';
+import { loadLanguage } from './ui/brand-bar';
+import { color, typeStyle, ui } from './ui/theme';
 import { WebScreen } from './web/web-screen';
 
 const NOTIFY_ASKED_KEY = 'lytro.notify-asked';
@@ -37,20 +42,14 @@ type Phase =
   | { kind: 'boot' }
   | { kind: 'signed-out' }
   | { kind: 'update' }
-  /** Sign-up's steps (create shop, password, the shop type, the tour) are the dashboard's own pages for now. */
-  | { kind: 'setting-up'; path: string }
+  /**
+   * A dashboard page inside the app until a shop opens: sign-up's steps (create shop, password, the shop type, the
+   * tour), the staff sign-in and the password reset.
+   */
+  | { kind: 'web'; path: string }
   | { kind: 'pick'; shops: Me['shops'] }
   | { kind: 'notify'; slug: string }
   | { kind: 'shop'; slug: string };
-
-/** A shop page the dashboard opens once sign-up and the tour are done: the app's tabs take over there. */
-function shopPathOf(path: string): string | null {
-  const match = /^\/([a-z0-9-]+)(?:\/(products|orders))?\/?(?:\?|$)/.exec(path);
-  if (!match?.[1]) return null;
-  return ['create-shop', 'set-up', 'set-password', 'shops', 'sign-in'].includes(match[1])
-    ? null
-    : match[1];
-}
 
 /**
  * SELLER-APP-PLAN §5 SA.3, the app frame: sign-in, the shop and its five tabs, push, the lowest version (SA-16) and the
@@ -76,6 +75,7 @@ export function App(): React.JSX.Element {
   }, []);
 
   const boot = useCallback(async (): Promise<void> => {
+    await loadLanguage();
     await session.load();
     await makeChannels();
     if (session.csrfToken === null) {
@@ -103,7 +103,7 @@ export function App(): React.JSX.Element {
     const kept = me.shops.find((shop) => shop.slug === session.shopSlug);
     if (kept) await openShop(kept.slug);
     else if (me.shops.length === 1 && me.shops[0]) await openShop(me.shops[0].slug);
-    else if (me.shops.length === 0) setPhase({ kind: 'setting-up', path: '/create-shop' });
+    else if (me.shops.length === 0) setPhase({ kind: 'web', path: '/create-shop' });
     else setPhase({ kind: 'pick', shops: me.shops });
   }, [openShop]);
 
@@ -137,13 +137,24 @@ export function App(): React.JSX.Element {
   }, []);
 
   const shopSlug = phase.kind === 'shop' ? phase.slug : null;
+  // PR B: a message (SH-03) or a chat screenshot shared to "নতুন অর্ডার" (SH-14) goes to the native New order, which
+  // takes it once its screens are up; links and photos go where shareRoute says.
+  const [forOrder, setForOrder] = useState<SharedForOrder | null>(null);
   useEffect(() => {
     if (shared === null || shopSlug === null) return;
-    const route = shareRoute(shopSlug, shared);
-    if (route) setTarget({ ...route, at: Date.now() });
-    // The text itself stays with the app for New order's own screen (PR B); the photos for the product form (PR C).
-    if (shared.kind !== 'text') setShared(null);
+    if (shared.kind === 'text') {
+      setForOrder({ text: shared.text, shot: false, at: Date.now() });
+    } else if (shared.kind === 'images' && shared.target === 'share_new_order') {
+      setForOrder({ text: null, shot: true, at: Date.now() });
+    } else {
+      const route = shareRoute(shopSlug, shared);
+      if (route) setTarget({ ...route, at: Date.now() });
+    }
+    setShared(null);
   }, [shared, shopSlug]);
+  const takenForOrder = useCallback(() => {
+    setForOrder(null);
+  }, []);
 
   // SA-8: a tapped alert opens where it leads, in the tab it belongs to.
   useEffect(() => {
@@ -160,9 +171,9 @@ export function App(): React.JSX.Element {
 
   const onSignedIn = (answer: SignedIn): void => {
     if (answer.next === 'create-shop' || answer.next === 'verify-phone') {
-      setPhase({ kind: 'setting-up', path: '/create-shop' });
+      setPhase({ kind: 'web', path: '/create-shop' });
     } else if (answer.next === 'set-password') {
-      setPhase({ kind: 'setting-up', path: '/set-password?required=true' });
+      setPhase({ kind: 'web', path: '/set-password?required=true' });
     } else {
       setPhase({ kind: 'boot' });
       void boot();
@@ -172,19 +183,23 @@ export function App(): React.JSX.Element {
   let screen: React.JSX.Element;
   switch (phase.kind) {
     case 'boot':
-      screen = (
-        <View style={styles.center}>
-          <ActivityIndicator color={color.primary} size="large" />
-        </View>
-      );
+      screen = <SplashScreen />;
       break;
     case 'signed-out':
-      screen = <SignInScreen session={session} onSignedIn={onSignedIn} />;
+      screen = (
+        <SignInScreen
+          session={session}
+          onSignedIn={onSignedIn}
+          onWebPage={(path) => {
+            setPhase({ kind: 'web', path });
+          }}
+        />
+      );
       break;
     case 'update':
       screen = <UpdateScreen />;
       break;
-    case 'setting-up':
+    case 'web':
       screen = (
         <SafeAreaView style={ui.screen} edges={['top']}>
           <WebScreen
@@ -227,17 +242,28 @@ export function App(): React.JSX.Element {
     }
     case 'shop':
       screen = (
-        <SafeAreaView style={ui.screen} edges={['top']}>
-          <ShopTabs session={session} slug={phase.slug} target={target} onSignedOut={signedOut} />
-        </SafeAreaView>
+        <View style={ui.screen}>
+          <ShopTabs
+            session={session}
+            slug={phase.slug}
+            target={target}
+            shared={forOrder}
+            onSharedTaken={takenForOrder}
+            onSignedOut={signedOut}
+          />
+        </View>
       );
       break;
   }
 
+  // LYTRO_PREVIEW builds only: lytro://preview/<screen> shows one screen with the sketch's values (compare/).
+  const previewId = PREVIEW && shared?.kind === 'link' ? previewIdOf(shared.link) : null;
+  if (previewId !== null) screen = <PreviewScreen id={previewId} />;
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {online ? null : (
+      {online || previewId !== null ? null : (
         <SafeAreaView edges={['top']} style={styles.offline}>
           <Text style={styles.offlineText}>{t('offline')}</Text>
         </SafeAreaView>
@@ -248,12 +274,6 @@ export function App(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: color.surface,
-  },
   offline: { backgroundColor: color.notice, paddingHorizontal: 16, paddingBottom: 8 },
-  offlineText: { fontSize: 14, color: color.onNotice },
+  offlineText: { ...typeStyle(14), color: color.onNotice },
 });

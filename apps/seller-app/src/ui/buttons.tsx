@@ -1,50 +1,96 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { color } from './theme';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { color, font, typeStyle } from './theme';
 
-/** SELLER-APP-DESIGN §2.1: amber marks the ONE main action of a screen. */
-export function MainButton(props: {
+interface ButtonProps {
   label: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
-}): React.JSX.Element {
+  style?: StyleProp<ViewStyle>;
+}
+
+function Button(props: ButtonProps & { tone: 'filled' | 'amber' }): React.JSX.Element {
   const off = props.disabled === true || props.busy === true;
+  const amber = props.tone === 'amber';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: props.busy === true }}
       disabled={off}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.main, off && styles.off, pressed && styles.pressed]}
+      android_ripple={{ color: amber ? 'rgba(16,32,31,0.12)' : 'rgba(255,255,255,0.24)' }}
+      style={[styles.button, amber ? styles.amber : styles.filled, off && styles.off, props.style]}
     >
       {props.busy ? (
-        <ActivityIndicator color={color.onAccent} />
+        <ActivityIndicator color={amber ? color.onAccent : color.onPrimary} />
       ) : (
-        <Text style={styles.mainText}>{props.label}</Text>
+        <Text
+          textBreakStrategy="simple"
+          style={[styles.label, amber ? styles.amberLabel : styles.filledLabel]}
+        >
+          {props.label}
+        </Text>
       )}
     </Pressable>
   );
 }
 
-export function QuietButton(props: { label: string; onPress: () => void }): React.JSX.Element {
+/** The sketch's `.btn.f`: a screen's teal button where amber isn't drawn (O-01's এগিয়ে যান). */
+export function FilledButton(props: ButtonProps): React.JSX.Element {
+  return <Button {...props} tone="filled" />;
+}
+
+/** `.btn.am`, SELLER-APP-DESIGN §2.1: amber marks only the ONE main action of a screen (C-05's লগইন করুন). */
+export function AmberButton(props: ButtonProps): React.JSX.Element {
+  return <Button {...props} tone="amber" />;
+}
+
+/**
+ * `.tbtn`: a teal text link. In the sketch it is an inline span, so its padding takes no room in the layout: the
+ * press area reaches past the text without moving anything.
+ */
+export function TextButton(props: {
+  label: string;
+  onPress: () => void;
+  style?: StyleProp<TextStyle>;
+  disabled?: boolean;
+}): React.JSX.Element {
   return (
-    <Pressable accessibilityRole="button" onPress={props.onPress} style={styles.quiet}>
-      <Text style={styles.quietText}>{props.label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      disabled={props.disabled}
+      onPress={props.onPress}
+      hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+    >
+      <Text textBreakStrategy="simple" style={[styles.text, props.style]}>
+        {props.label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  main: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: color.accent,
+  button: {
+    height: 48,
+    borderRadius: 24,
+    paddingHorizontal: 22,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  mainText: { fontSize: 17, fontWeight: '700', color: color.onAccent },
+  filled: { backgroundColor: color.primary },
+  amber: { backgroundColor: color.accent },
   off: { opacity: 0.55 },
-  pressed: { opacity: 0.85 },
-  quiet: { height: 48, alignItems: 'center', justifyContent: 'center' },
-  quietText: { fontSize: 16, fontWeight: '600', color: color.primary },
+  label: typeStyle(15, font.semibold),
+  filledLabel: { color: color.onPrimary },
+  amberLabel: { color: color.onAccent },
+  text: { ...typeStyle(14, font.semibold), color: color.primary },
 });

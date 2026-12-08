@@ -112,6 +112,8 @@ export interface OrderSummaryRow extends OrderRow {
   short: string;
   /** OB-20: the photos its first lines were ordered with (a line's pinned photo), at most 3, in line order. */
   thumbs: string[];
+  /** The seller app's row (C-12): its first line's product name; the rest are `items` - 1. */
+  firstItem: string | null;
 }
 
 /** Home's order figures (Slice 4.8b): what waits, and what was placed today and yesterday. */
@@ -510,6 +512,10 @@ export class OrderRepository {
           SELECT l.thumbnail_url, l.position FROM ${orderLines} l
           WHERE l.tenant_id = ${orders.tenantId} AND l.order_id = ${orders.id} AND l.thumbnail_url IS NOT NULL
           ORDER BY l.position LIMIT 3) t)`,
+        // The seller app's row (C-12): the first line's product name, as the order kept it.
+        firstItem: sql<string | null>`(SELECT l.product_name FROM ${orderLines} l
+          WHERE l.tenant_id = ${orders.tenantId} AND l.order_id = ${orders.id}
+          ORDER BY l.position LIMIT 1)`,
       })
       .from(orders)
       .leftJoin(items, eq(items.orderId, orders.id))
@@ -527,6 +533,7 @@ export class OrderRepository {
         attention: row.attention,
         short: row.short,
         thumbs: row.thumbs,
+        firstItem: row.firstItem,
       })),
       total: counted[0]?.total ?? 0,
     };

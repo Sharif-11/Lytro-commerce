@@ -1,0 +1,10 @@
+/** The screens a preview build shows by the sketch's id (apps/seller-app/compare). */
+export const PREVIEW_SCREENS = ['C-01', 'O-01', 'O-02', 'C-05', 'C-11', 'C-15'] as const;
+
+export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
+
+/** The screen named by `lytro://preview/<id>`, or null for any other link. */
+export function previewIdOf(link: string): PreviewScreenId | null {
+  const id = /^lytro:\/\/preview\/([A-Za-z]+-\d+)$/.exec(link)?.[1]?.toUpperCase();
+  return PREVIEW_SCREENS.find((screen) => screen === id) ?? null;
+}

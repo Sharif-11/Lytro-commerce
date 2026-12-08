@@ -1,9 +1,14 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
-/** SELLER-APP-DESIGN §2.2: "B with A's calm". */
+/**
+ * SELLER-APP-DESIGN §2.2: "B with A's calm", the sketch's `.dir-h` tokens (docs/brand/lytro-seller-app-v2.html). One
+ * dp here is one CSS px there: the sketch's phone is 360 x 800.
+ */
 export const color = {
   primary: '#006b63',
   onPrimary: '#ffffff',
+  /** The mark's tile and the splash (the sketch's #0e6b66). */
+  brand: '#0e6b66',
   headerFrom: '#0a5953',
   headerMid: '#0e7d74',
   headerTo: '#17a89e',
@@ -27,22 +32,49 @@ export const color = {
   onNotice: '#4a3200',
 } as const;
 
-export const ui = StyleSheet.create({
+/**
+ * The sketch's type: Roboto, then Hind Siliguri for Bangla. The app carries Hind Siliguri's Bangla letters only
+ * (assets/fonts, the web's own files), so Latin letters and digits fall back to the phone's Roboto, as they do in the
+ * sketch's font stack. One file per weight, so a style names its weight by family.
+ */
+export const font = {
+  regular: 'HindSiliguri-Regular',
+  medium: 'HindSiliguri-Medium',
+  semibold: 'HindSiliguri-SemiBold',
+  bold: 'HindSiliguri-Bold',
+} as const;
+
+export type FontFamily = (typeof font)[keyof typeof font];
+
+/** A text style at the sketch's size, weight and line height (the sketch's phone sets 1.45). */
+export function typeStyle(
+  size: number,
+  family: FontFamily = font.regular,
+  lineHeight = 1.45,
+): TextStyle {
+  return {
+    fontFamily: family,
+    fontSize: size,
+    lineHeight: Math.round(size * lineHeight * 100) / 100,
+    includeFontPadding: false,
+    color: color.onSurface,
+  };
+}
+
+export const ui: {
+  screen: ViewStyle;
+  pad: ViewStyle;
+  title: TextStyle;
+  lead: TextStyle;
+  label: TextStyle;
+  error: TextStyle;
+} = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
   pad: { paddingHorizontal: 20, paddingTop: 24, gap: 14 },
-  title: { fontSize: 24, fontWeight: '700', color: color.onSurface },
-  lead: { fontSize: 15, lineHeight: 22, color: color.onSurfaceVariant },
-  label: { fontSize: 14, fontWeight: '600', color: color.onSurface },
-  input: {
-    height: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: color.outline,
-    backgroundColor: color.surfaceLowest,
-    paddingHorizontal: 14,
-    fontSize: 18,
-    color: color.onSurface,
-  },
-  error: { fontSize: 14, color: color.error },
-  link: { fontSize: 15, fontWeight: '600', color: color.primary, paddingVertical: 10 },
+  /** The sketch's `oHead` title: 24px, 700, line height 1.3. */
+  title: typeStyle(24, font.bold, 1.3),
+  /** `oHead`'s lead: 14.5px, muted, line height 1.5. */
+  lead: { ...typeStyle(14.5, font.regular, 1.5), color: color.onSurfaceVariant },
+  label: typeStyle(14, font.semibold),
+  error: { ...typeStyle(13), color: color.error },
 });

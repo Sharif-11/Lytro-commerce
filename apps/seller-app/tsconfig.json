@@ -8,5 +8,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["index.ts", "app.config.ts", "vitest.config.ts", "src", "test"]
+  "include": ["index.ts", "app.config.ts", "vitest.config.ts", "src", "test", "compare"]
 }

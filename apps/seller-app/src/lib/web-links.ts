@@ -32,16 +32,18 @@ export const DASHBOARD_CSRF_KEY = 'lytro.tenant.csrf';
 /**
  * SA-6: the script that runs before each dashboard page loads inside the app. It hands the page the session's anti-CSRF
  * token (the cookie is already shared with the web view), so the page is signed in without a second sign-in, and tells
- * the app about a token the page itself was given later (after a password change, say).
+ * the app about a token the page itself was given later: as the page loads, and the moment the page stores one (a staff
+ * member signing in on the web's own staff page, a password change), since the page moves on without loading again.
  */
 export function sessionScript(csrfToken: string | null): string {
+  const key = JSON.stringify(DASHBOARD_CSRF_KEY);
   const set =
     csrfToken === null
       ? ''
-      : `try{localStorage.setItem(${JSON.stringify(DASHBOARD_CSRF_KEY)},${JSON.stringify(csrfToken)});}catch(e){}`;
-  return `(function(){${set}window.addEventListener('load',function(){try{var t=localStorage.getItem(${JSON.stringify(
-    DASHBOARD_CSRF_KEY,
-  )});if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'csrf',token:t}));}}catch(e){}});})();true;`;
+      : `try{localStorage.setItem(${key},${JSON.stringify(csrfToken)});}catch(e){}`;
+  const post = `function post(t){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'csrf',token:t}));}}`;
+  const watch = `try{var keep=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){keep.apply(this,arguments);if(this===window.localStorage&&k===${key}){post(String(v));}};}catch(e){}`;
+  return `(function(){${post}${set}${watch}window.addEventListener('load',function(){try{post(localStorage.getItem(${key}));}catch(e){}});})();true;`;
 }
 
 /** A message the dashboard's page posts to the app. Anything else is ignored. */
