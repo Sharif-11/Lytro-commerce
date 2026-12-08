@@ -1,6 +1,7 @@
 import { ApiClientError } from '@lytronix/api-client';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { AccountApi, NoticeSummary } from '../account/account-api';
 import type { BillingApi } from '../billing/billing-api';
 import type { PayParams } from '../billing/screens/pay';
 import type { HubApi, ListTab } from './hub-api';
@@ -47,6 +48,9 @@ export interface RootParams extends Record<string, object | undefined> {
   Addons: undefined;
   Invoices: undefined;
   Pay: PayParams;
+  /** C-90: a suspended shop's one screen, and its credits. */
+  Suspended: undefined;
+  Credits: undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -54,6 +58,10 @@ export interface Hub {
   api: HubApi;
   /** PR F's calls: Lytro's own money. */
   billing: BillingApi;
+  /** C-84, C-88…C-91: the notices' bands and prompts, the help line, the checklist's shared link. */
+  account: AccountApi;
+  /** GET /notices/summary, read again every minute as the web does; null until read (or for staff without it). */
+  notices: NoticeSummary | null;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */

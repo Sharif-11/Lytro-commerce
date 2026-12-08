@@ -423,3 +423,115 @@ describe('billing rows and links', () => {
     });
   });
 });
+
+describe('the shop around its pages (C-84, C-88, C-91)', async () => {
+  const account = await import('../src/account/rules');
+  type NoticeSummary = import('../src/account/account-api').NoticeSummary;
+  const summary = (change: Partial<NoticeSummary> = {}): NoticeSummary => ({
+    unread: 0,
+    banners: [],
+    prompts: [],
+    toAcknowledge: [],
+    maintenance: null,
+    ...change,
+  });
+  const base = {
+    summary: null,
+    state: 'active',
+    periodEnd: null,
+    emailBounced: false,
+    isOwner: true,
+    plans: true,
+    lifecycle: true,
+  };
+
+  it("lays Lytro's bands first, then ONE of the shop's: the bounce over the trial, grace and read-only", () => {
+    const keys = account
+      .bannersOf(
+        {
+          ...base,
+          summary: summary({
+            savingPaused: true,
+            limitedMode: true,
+            maintenance: {
+              id: 'm',
+              title: 'DB',
+              startsAt: NOW.toISOString(),
+              endsAt: new Date(NOW.getTime() + 3600000).toISOString(),
+              underWay: true,
+            },
+          }),
+          state: 'read_only',
+          emailBounced: true,
+        },
+        NOW,
+      )
+      .map((banner) => banner.key);
+    expect(keys).toEqual(['save', 'limited', 'maintenance', 'bounce']);
+    expect(account.bannersOf({ ...base, state: 'read_only' }, NOW)[0]).toMatchObject({
+      key: 'read-only',
+      text: 'রিনিউ না করা পর্যন্ত শুধু দেখা যাবে। শপ অফলাইন।',
+      action: { label: 'রিনিউ করুন', to: '/plan' },
+    });
+  });
+
+  it('turns the trial band to "ends soon" at 3 days, counts grace from the end, and hides the plan link without payments:read', () => {
+    const end = (days: number): string =>
+      new Date(NOW.getTime() + days * 86400000 - 60000).toISOString();
+    expect(account.bannersOf({ ...base, state: 'trial', periodEnd: end(10) }, NOW)[0]?.text).toBe(
+      'ট্রায়ালের 10 দিন বাকি। শেষ হওয়ার আগে একটা প্ল্যান নিন, কিছু হারাবে না।',
+    );
+    expect(account.bannersOf({ ...base, state: 'trial', periodEnd: end(2) }, NOW)[0]?.text).toBe(
+      'ট্রায়াল 2 দিনে শেষ।',
+    );
+    expect(account.bannersOf({ ...base, state: 'grace', periodEnd: end(-2) }, NOW)[0]?.text).toBe(
+      'প্ল্যান 2 দিন আগে শেষ হয়েছে। বিক্রি চালু রাখতে রিনিউ করুন।',
+    );
+    expect(
+      account.bannersOf({ ...base, state: 'grace', periodEnd: end(-2), plans: false }, NOW)[0]
+        ?.action,
+    ).toBeNull();
+    // Home draws the trial's and the plan's end in its own card.
+    expect(
+      account.bannersOf({ ...base, state: 'grace', periodEnd: end(-2), lifecycle: false }, NOW),
+    ).toEqual([]);
+  });
+
+  it("counts the web's checklist: shop and delivery done, a phone-less owner one more, the later ones never", () => {
+    const setup = account.setupOf(
+      {
+        firstProduct: true,
+        ownerPhone: false,
+        deliveryCharges: { area: { bn: 'ঢাকা', en: 'Dhaka' }, inside: '70', outside: '130' },
+      },
+      0,
+    );
+    expect(setup).toMatchObject({ done: 3, total: 7 });
+    expect(setup?.items[1]?.sub).toBe('ঢাকার ভেতরে ৳70 · বাইরে ৳130');
+    expect(setup?.later.map((item) => item.key)).toEqual(['courier', 'sms', 'listener', 'api']);
+    expect(
+      account.setupOf(
+        { firstProduct: true, linkShared: true, logo: true, wallet: true, ownerPhone: true },
+        0,
+      ),
+    ).toBeNull();
+  });
+
+  it('puts each important notice once, counting "1/2"', () => {
+    const brief = (id: string): NoticeSummary['prompts'][number] => ({
+      id,
+      title: id,
+      category: 'rate_change',
+      severity: 'important',
+      publishedAt: NOW.toISOString(),
+    });
+    const two = summary({ prompts: [brief('a'), brief('b')] });
+    expect(account.promptsLeft(two, new Set())).toMatchObject({ n: 1, t: 2, notice: { id: 'a' } });
+    expect(account.promptsLeft(two, new Set(['a']))).toMatchObject({
+      n: 2,
+      t: 2,
+      notice: { id: 'b' },
+    });
+    expect(account.promptsLeft(two, new Set(['a', 'b']))).toBeNull();
+  });
+});

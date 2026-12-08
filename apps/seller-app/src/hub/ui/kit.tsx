@@ -67,6 +67,9 @@ const GLYPH = {
   'local-shipping': 'local-shipping',
   schedule: 'schedule',
   whatsapp: 'chat',
+  // PR F: the suspended shop's sign-out, a notice's megaphone.
+  logout: 'logout',
+  campaign: 'campaign',
 } as const;
 export type IconName = keyof typeof GLYPH;
 

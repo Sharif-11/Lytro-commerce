@@ -1,10 +1,20 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bkash from '../../../assets/wallets/bkash.png';
 import nagad from '../../../assets/wallets/nagad.png';
-import { Bar, Icon, IconButton, T } from '../../hub/ui/kit';
-import { font } from '../../ui/theme';
+import { Bar, Icon, IconButton } from '../../hub/ui/kit';
+import { pageFont } from '../../ui/theme';
 import type { PayMethod } from '../model';
 import { bankSteps, countdown, stepAmount, walletSteps, type StepPart } from '../rules';
 import { bw } from '../words';
@@ -287,7 +297,7 @@ function PageInput(props: {
         props.second ? { marginTop: 8 } : null,
         {
           fontSize: size,
-          fontFamily: props.value === '' ? font.regular : font.semibold,
+          fontFamily: props.value === '' ? pageFont.regular : pageFont.semibold,
           letterSpacing: props.value === '' ? 0 : size * 0.04,
         },
         props.bad ? styles.inputBad : focused ? styles.inputFocus : null,
@@ -296,25 +306,39 @@ function PageInput(props: {
   );
 }
 
-/** Hind Siliguri for both scripts, as the page sets it (Latin falls to the phone's own where the app's file has none). */
+/** Hind Siliguri for both scripts, Latin too, as the page sets it (`pageFont`); ৳ in the same face. */
 function PageText(props: {
   size: number;
   weight?: 400 | 500 | 600 | 700;
   color?: string;
   line?: number;
-  style?: object;
+  style?: StyleProp<TextStyle>;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const family =
+    props.weight === 700
+      ? pageFont.bold
+      : props.weight === 600
+        ? pageFont.semibold
+        : props.weight === 500
+          ? pageFont.medium
+          : pageFont.regular;
   return (
-    <T
-      size={props.size}
-      {...(props.weight ? { weight: props.weight } : {})}
-      color={props.color ?? '#111827'}
-      line={(props.line ?? props.size * 1.5) / props.size}
-      style={props.style}
+    <Text
+      textBreakStrategy="simple"
+      style={[
+        {
+          fontFamily: family,
+          fontSize: props.size,
+          lineHeight: props.line ?? props.size * 1.5,
+          includeFontPadding: false,
+          color: props.color ?? '#111827',
+        },
+        props.style,
+      ]}
     >
       {props.children}
-    </T>
+    </Text>
   );
 }
 

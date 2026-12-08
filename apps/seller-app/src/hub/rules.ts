@@ -20,8 +20,13 @@ const DAY = 24 * HOUR;
 
 /** STF-11: the owner holds every permission; staff hold what their roles give. */
 export function allows(viewer: Viewer, permission: Permission): boolean {
+  // C-89: read-only until a plan is taken; paying Lytro, the credits and the notices still work.
+  if (viewer.readOnly === true && FROZEN.includes(permission)) return false;
   return viewer.isOwner || viewer.permissions.includes(permission);
 }
+
+/** What a read-only shop can't do (the server refuses every such write with ShopUnavailable). */
+const FROZEN: readonly Permission[] = ['orders:manage', 'orders:delete', 'inventory:manage'];
 
 /** ৳ and the amount with Latin digits and commas, the paisa only when there are some (the sketch's ৳1,970). */
 export function taka(amount: string | number): string {

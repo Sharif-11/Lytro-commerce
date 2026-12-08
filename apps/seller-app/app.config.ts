@@ -39,6 +39,12 @@ const config: ExpoConfig = {
           './assets/fonts/HindSiliguri-Medium.ttf',
           './assets/fonts/HindSiliguri-SemiBold.ttf',
           './assets/fonts/HindSiliguri-Bold.ttf',
+          // PR F: the web payment page's own Hind Siliguri, Latin letters too, for the Send Money screens only
+          // (G-46, G-46b, G-47, G-56: "Hind Siliguri for both scripts, as on the page").
+          './assets/fonts/HindSiliguriPage-Regular.ttf',
+          './assets/fonts/HindSiliguriPage-Medium.ttf',
+          './assets/fonts/HindSiliguriPage-SemiBold.ttf',
+          './assets/fonts/HindSiliguriPage-Bold.ttf',
         ],
       },
     ],

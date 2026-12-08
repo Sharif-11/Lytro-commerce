@@ -12,6 +12,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccountApi, type HelpLine, type NoticeSummary } from './account/account-api';
+import { promptsLeft } from './account/rules';
+import { NoticePrompt, SuspendedScreen } from './account/views';
 import { BillingApi } from './billing/billing-api';
 import { BillingPaymentScreen, BillingScreen } from './billing/screens/billing';
 import { AddonsScreen, InvoicesScreen, UsageScreen } from './billing/screens/extras';
@@ -173,6 +176,11 @@ export function ShopTabs(props: {
   const [ready, setReady] = useState(false);
   const api = useMemo(() => new HubApi(props.session.api), [props.session]);
   const billing = useMemo(() => new BillingApi(props.session.api), [props.session]);
+  const account = useMemo(() => new AccountApi(props.session.api), [props.session]);
+  const [notices, setNotices] = useState<NoticeSummary | null>(null);
+  const [help, setHelp] = useState<HelpLine | null>(null);
+  // C-91: the important notices already put to the seller since the app opened (the web's "once a sign-in").
+  const [prompted, setPrompted] = useState<ReadonlySet<string>>(() => new Set());
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -200,21 +208,50 @@ export function ShopTabs(props: {
     reloadHome();
   }, [reloadMe, reloadHome]);
 
+  const suspended = me?.tenant?.suspended === true;
+  // C-88, C-91: Lytro's notices, read again every minute as the web's shell does (a suspended shop reads none).
+  useEffect(() => {
+    if (suspended) {
+      void account
+        .helpLine()
+        .then(setHelp)
+        .catch(() => undefined);
+      return undefined;
+    }
+    const read = (): void => {
+      account
+        .noticeSummary()
+        .then(setNotices)
+        .catch(() => undefined);
+    };
+    read();
+    const every = setInterval(read, 60_000);
+    return () => {
+      clearInterval(every);
+    };
+  }, [account, suspended]);
+
   const hub: Hub = useMemo(
     () => ({
       api,
       billing,
+      account,
+      notices,
       slug,
       me,
       reloadMe,
-      viewer: { isOwner: me?.isOwner ?? false, permissions: me?.permissions ?? [] },
+      viewer: {
+        isOwner: me?.isOwner ?? false,
+        permissions: me?.permissions ?? [],
+        readOnly: me?.tenant?.state === 'read_only',
+      },
       home,
       reloadHome,
       toast: (text, action) => {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
     }),
-    [api, billing, slug, me, reloadMe, home, reloadHome],
+    [api, billing, account, notices, slug, me, reloadMe, home, reloadHome],
   );
 
   // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
@@ -235,6 +272,8 @@ export function ShopTabs(props: {
     onSharedTaken();
   }, [navigation, shared, ready, onSharedTaken]);
 
+  const prompt = promptsLeft(notices, prompted);
+
   return (
     <HubContext.Provider value={hub}>
       <NavigationContainer
@@ -243,7 +282,11 @@ export function ShopTabs(props: {
           setReady(true);
         }}
       >
-        <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <Stack.Navigator
+          key={suspended ? 'suspended' : 'open'}
+          initialRouteName={suspended ? 'Suspended' : 'Tabs'}
+          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+        >
           <Stack.Screen name="Tabs">
             {() => (
               <Tabs
@@ -271,11 +314,44 @@ export function ShopTabs(props: {
           <Stack.Screen name="Addons" component={AddonsScreen} />
           <Stack.Screen name="Invoices" component={InvoicesScreen} />
           <Stack.Screen name="Pay" component={PayScreen} />
+          <Stack.Screen name="Suspended">
+            {() => (
+              <SuspendedScreen
+                help={help}
+                onCredits={() => {
+                  navigation.navigate('Credits');
+                }}
+                onSignOut={() => {
+                  void props.session.signOut().then(props.onSignedOut);
+                }}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="Credits" component={WalletScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
+      {prompt && ready && !suspended ? (
+        <NoticePrompt
+          notice={prompt.notice}
+          n={prompt.n}
+          t={prompt.t}
+          onRead={() => {
+            setPrompted((was) => new Set([...was, prompt.notice.id]));
+            navigation.navigate('Web', { path: `/${slug}/notices/${prompt.notice.id}` });
+          }}
+          onLater={() => {
+            void account
+              .dismissNotice(prompt.notice.id)
+              .catch(() => undefined)
+              .finally(() => {
+                setPrompted((was) => new Set([...was, prompt.notice.id]));
+              });
+          }}
+        />
+      ) : null}
       <Toast toast={toast} bottom={104} />
     </HubContext.Provider>
   );

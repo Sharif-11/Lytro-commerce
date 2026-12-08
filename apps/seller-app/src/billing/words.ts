@@ -581,6 +581,89 @@ const WORDS = {
   renewAt: { bn: '{{price}}-এ রিনিউ', en: 'Renew for {{price}}' },
   close: { bn: 'বন্ধ করুন', en: 'Close' },
   back: { bn: 'পেছনে', en: 'Back' },
+  // C-88 the banners (shell:*, money:p99.*, notices:p37*), in the order they win
+  urgent: { bn: 'জরুরি', en: 'Urgent' },
+  savePaused: { bn: 'সেভ এখন বন্ধ।', en: 'Saving paused.' },
+  cantSave: {
+    bn: 'একটা সমস্যার কারণে কয়েক মিনিট কোনো পরিবর্তন সেভ হবে না। সবকিছু দেখতে পারবেন, একটু পরে আবার চেষ্টা করুন।',
+    en: "Because of a problem, changes won't be saved for a few minutes. You can still see everything; please try again shortly.",
+  },
+  limited: {
+    bn: 'কিছুক্ষণ এক্সপোর্ট, রিপোর্ট আর মেসেজ থেকে অর্ডার পড়া বন্ধ থাকবে। অর্ডার আর পেমেন্ট ঠিকমতো চলছে।',
+    en: 'Exports, reports and reading orders from messages are paused for a while. Orders and payments work as usual.',
+  },
+  maintIn: {
+    bn: 'মেইনটেন্যান্স {{t}} পরে: {{w}}। তখন Lytro কিছুক্ষণ বন্ধ থাকতে পারে।',
+    en: 'Maintenance in {{t}}: {{w}}. Lytro may be unavailable for a while.',
+  },
+  maintNow: {
+    bn: 'মেইনটেন্যান্স চলছে, {{e}} পর্যন্ত। কিছু কাজ হয়তো হবে না; সেভ করা কিছু হারাবে না।',
+    en: 'Maintenance under way until {{e}}. Some actions may fail; nothing saved is lost.',
+  },
+  durDays: { bn: '{{count}} দিন', en: '{{count}} d' },
+  durHours: { bn: '{{count}} ঘণ্টা', en: '{{count}} h' },
+  durMins: { bn: '{{count}} মিনিট', en: '{{count}} min' },
+  details: { bn: 'বিস্তারিত', en: 'Details' },
+  bounce: {
+    bn: 'আপনার ইমেইলে মেইল পৌঁছাচ্ছে না, তাই Lytro এখন আর ইমেইল পাঠাচ্ছে না।',
+    en: "Email to you isn't arriving, so Lytro has stopped emailing you.",
+  },
+  bounceFix: { bn: 'ইমেইল ঠিক করুন', en: 'Fix email' },
+  bTrial: {
+    bn: 'ট্রায়ালের {{n}} দিন বাকি। শেষ হওয়ার আগে একটা প্ল্যান নিন, কিছু হারাবে না।',
+    en: '{{n}} days left in the trial. Pick a plan before it ends; nothing is lost.',
+  },
+  bTrialSoon: { bn: 'ট্রায়াল {{n}} দিনে শেষ।', en: 'The trial ends in {{n}} days.' },
+  bGrace: {
+    bn: 'প্ল্যান {{n}} দিন আগে শেষ হয়েছে। বিক্রি চালু রাখতে রিনিউ করুন।',
+    en: 'The plan ended {{n}} days ago. Renew to keep selling.',
+  },
+  // C-84 the set-up checklist (home:ck*)
+  setupTitle: { bn: 'শপ প্রস্তুত করুন', en: 'Get your shop ready' },
+  setupDone: { bn: '{{done}}/{{total}} হয়েছে', en: '{{done}} of {{total}} done' },
+  setupLater: { bn: 'পরে, দরকার হলে', en: 'Later, when you need them' },
+  ckShop: { bn: 'শপ তৈরি', en: 'Shop created' },
+  ckDelivery: { bn: 'ডেলিভারি চার্জ', en: 'Delivery charges' },
+  ckDeliveryD: {
+    bn: '{{area}}র ভেতরে {{inside}} · বাইরে {{outside}}',
+    en: 'Inside {{area}} {{inside}} · outside {{outside}}',
+  },
+  ckProduct: { bn: 'প্রথম প্রোডাক্ট যোগ করুন', en: 'Add your first product' },
+  ckShare: { bn: 'শপের লিংক শেয়ার করুন', en: 'Share your shop link' },
+  ckLogo: { bn: 'লোগো আপলোড করুন', en: 'Upload your logo' },
+  ckWallet: { bn: 'পেমেন্টের জন্য ওয়ালেট নম্বর দিন', en: 'Add a wallet number for payments' },
+  ckPhone: { bn: 'ফোন নম্বর দিন — অর্ডারের SMS পেতে', en: 'Add your phone number — for order SMS' },
+  ckPhoneD: {
+    bn: 'কাস্টমারও তখন বিকাশ-নগদে পে করতে পারবে',
+    en: 'Customers can then pay by bKash and Nagad too',
+  },
+  ckCourier: { bn: 'কুরিয়ার কানেক্ট করুন', en: 'Connect a courier' },
+  ckCourierD: { bn: 'Steadfast, Pathao বা RedX', en: 'Steadfast, Pathao or RedX' },
+  ckSms: { bn: 'SMS ইভেন্ট সিলেক্ট করুন', en: 'Choose SMS events' },
+  ckListener: { bn: 'লিসেনার ফোন পেয়ার করুন', en: 'Pair a listener phone' },
+  ckApi: { bn: 'API কী তৈরি করুন', en: 'Create an API key' },
+  // C-90 a suspended shop (money:unav*): never why
+  unavTitle: { bn: 'শপ এখন খোলা যাচ্ছে না', en: 'Your shop is not available right now' },
+  unavNote: { bn: 'সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।', en: 'Contact support for help.' },
+  lytroSupport: { bn: 'Lytro সাপোর্ট', en: 'Lytro support' },
+  seeCredits: { bn: 'ক্রেডিট দেখুন', en: 'See credits' },
+  signOut: { bn: 'লগআউট', en: 'Sign out' },
+  // C-91 an important notice's prompt (notices:p37*)
+  fromLytro: { bn: 'Lytro থেকে', en: 'From Lytro' },
+  sevImportant: { bn: 'গুরুত্বপূর্ণ', en: 'Important' },
+  'cat.rate_change': { bn: 'রেট বদল', en: 'Rate change' },
+  'cat.maintenance': { bn: 'মেইনটেন্যান্স', en: 'Maintenance' },
+  'cat.new_feature': { bn: 'নতুন ফিচার', en: 'New feature' },
+  'cat.policy': { bn: 'নীতি', en: 'Policy' },
+  'cat.security': { bn: 'সিকিউরিটি', en: 'Security' },
+  'cat.general': { bn: 'সাধারণ', en: 'General' },
+  promptOf: { bn: '{{n}}/{{t}}', en: '{{n}} of {{t}}' },
+  promptRead: { bn: 'পড়ুন', en: 'Read it' },
+  promptLater: { bn: 'পরে', en: 'Later' },
+  jobAck: {
+    bn: '{{count}}টি নোটিশে "বুঝেছি" চাপুন',
+    en: '{{count}} notices need your "I understand"',
+  },
 } as const;
 
 export type BillingWordKey = keyof typeof WORDS;
