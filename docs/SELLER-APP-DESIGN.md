@@ -299,6 +299,39 @@ screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
 - **The last way can't be removed** (O-27, the built words): "এটাই লগইনের একমাত্র উপায়" / "আগে একটা ফোন, ইমেইল বা
   Google যোগ করুন, তারপর এটা সরাতে পারবেন।" / "আগে আরেকটা যোগ করুন".
 
+### 3.6 The welcome and the phone on one screen (O-01b, O-01c; owner 2026-12-08)
+
+**The owner, 2026-12-08:**
+- "since there is only phone signup now we can merge login screen with welcome screen";
+- "icon-> splash-> welcome screen+ phone input or password login -> phone number -> otp -> in or password login then in";
+- "sketch the welcome screen first".
+
+**The flow:**
+- icon → splash (C-01) → **O-01b**, the welcome with the phone on it.
+- The phone path: O-01b → the code (O-02) → in.
+- The password path: পাসওয়ার্ড দিয়ে লগইন করুন → C-05 → in.
+
+**What changes:** O-01b replaces the built O-01. It brings back C-02's photos, the order card and its words, and adds the phone box under them. Nothing else moves: the code, the password screen, the terms tick and the staff link stay as built in #478.
+
+| Case | What happens (my reading) |
+|---|---|
+| Already signed in | Splash → Home. No welcome. |
+| A new number, এগিয়ে যান | The human check if the server asks (as today) → O-02 → the shop is created (O-05…). |
+| A known number, এগিয়ে যান | → O-02 → Home. Several shops → the shop picker (C-08). |
+| The number is wrong (not 01 + 9 digits) | The box's own error under it. The screen stays. |
+| Terms unticked | এগিয়ে যান is off, as today. |
+| পাসওয়ার্ড দিয়ে লগইন করুন | C-05, with the number already typed. Wrong password: the server's words. Forgot: the reset (web, until PR E). |
+| স্টাফ? এখানে লগইন করুন | The staff sign-in (web, until PR E's G-34). |
+| Typing (O-01c) | The photos and the line under the words fold away. The box and এগিয়ে যান sit above the keyboard; the terms and staff link are a scroll away. Closing the keyboard brings the photos back. |
+| A short phone (under 700dp) or a large display size | The photo row shrinks first, then the screen scrolls. Text never clips. |
+| EN | The same screen in English: "Facebook orders, in one place, no hassle." |
+| Offline | The offline bar. এগিয়ে যান says there's no internet; what's typed stays. |
+| Google / Facebook later | Rows under the phone box, on this same screen. No second screen. |
+
+**Photos:**
+- Bundled in the app, so they load offline: fashion-5 (chikankari kurti), fashion-6 (saree) and fashion-7 (a palm-print shirt). All are under the Pexels licence (sample-photos/builder/CREDITS.txt).
+- fashion-7 replaces C-02's red polo: its collar label shows another brand's logo.
+
 ## 4. Notifications: the icon's count and the order sound (owner 2026-12-03)
 
 The owner: "we need a notification count badge on app icon when there is new notification and with a sharp sound".
