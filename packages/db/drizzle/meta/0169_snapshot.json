@@ -1,5 +1,5 @@
 {
-  "id": "babf04b7-73d0-4e95-9a23-b350354daedc",
+  "id": "9019e261-0b44-4313-b88d-f824ffd8cebe",
   "prevId": "4d90f245-ad75-4ab9-b489-147b6376c60a",
   "version": "7",
   "dialect": "postgresql",
@@ -181,12 +181,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "platform_fee": {
-          "name": "platform_fee",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "recorded_at": {
           "name": "recorded_at",
           "type": "timestamp with time zone",
@@ -282,12 +276,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "platform_fee": {
-          "name": "platform_fee",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -1139,13 +1127,6 @@
           "notNull": true,
           "default": "'0'"
         },
-        "prepaid_amount": {
-          "name": "prepaid_amount",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
         "balance_frozen": {
           "name": "balance_frozen",
           "type": "boolean",
@@ -1463,10 +1444,6 @@
         "tenants_sample_products_check": {
           "name": "tenants_sample_products_check",
           "value": "\"control\".\"tenants\".\"sample_products\" in ('shown','removed')"
-        },
-        "tenants_prepaid_amount_check": {
-          "name": "tenants_prepaid_amount_check",
-          "value": "\"control\".\"tenants\".\"prepaid_amount\" >= 0"
         },
         "tenants_kyc_status_check": {
           "name": "tenants_kyc_status_check",
@@ -3275,13 +3252,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pot": {
-          "name": "pot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'topup'"
-        },
         "balance_after": {
           "name": "balance_after",
           "type": "numeric(12, 2)",
@@ -3328,10 +3298,6 @@
         "balance_ledger_amount_nonzero": {
           "name": "balance_ledger_amount_nonzero",
           "value": "\"tenant\".\"balance_ledger\".\"amount\" <> 0"
-        },
-        "balance_ledger_pot_check": {
-          "name": "balance_ledger_pot_check",
-          "value": "\"tenant\".\"balance_ledger\".\"pot\" in ('topup','prepaid')"
         }
       },
       "isRLSEnabled": false
@@ -3791,13 +3757,6 @@
           "notNull": true,
           "default": "'0'"
         },
-        "prepaid_credit": {
-          "name": "prepaid_credit",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
         "billing_term_label": {
           "name": "billing_term_label",
           "type": "text",
@@ -4107,13 +4066,6 @@
         },
         "credit_amount": {
           "name": "credit_amount",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
-        "prepaid_credit": {
-          "name": "prepaid_credit",
           "type": "numeric(10, 2)",
           "primaryKey": false,
           "notNull": true,
@@ -20361,6 +20313,27 @@
           "notNull": true,
           "default": 0
         },
+        "form_people": {
+          "name": "form_people",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "phone_people": {
+          "name": "phone_people",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "confirm_people": {
+          "name": "confirm_people",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "facebook_previews": {
           "name": "facebook_previews",
           "type": "integer",
@@ -22291,6 +22264,172 @@
           "columns": ["tenant_id", "user_id", "step", "choice"]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tenant.incomplete_orders": {
+      "name": "incomplete_orders",
+      "schema": "tenant",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visit_key": {
+          "name": "visit_key",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivery": {
+          "name": "delivery",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lines": {
+          "name": "lines",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "page_kind": {
+          "name": "page_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "channel": {
+          "name": "channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirm_tapped": {
+          "name": "confirm_tapped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "converted_order_id": {
+          "name": "converted_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "incomplete_orders_visit_key_idx": {
+          "name": "incomplete_orders_visit_key_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "visit_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "incomplete_orders_phone_idx": {
+          "name": "incomplete_orders_phone_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "incomplete_orders_updated_idx": {
+          "name": "incomplete_orders_updated_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

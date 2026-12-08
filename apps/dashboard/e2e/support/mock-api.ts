@@ -78,6 +78,7 @@ import {
 import { figuresAnswer, shopBatchesAnswer, stockPageAnswer, stockRead, stockWrite } from './stock';
 import { customerIdOf, customersAnswer, drawnCustomers, type CustomersFixture } from './customers';
 import { homeOrders, meghOrders, ordersAnswer, type OrdersFixture } from './orders';
+import { incompleteAnswer, type IncompleteFixture } from './incomplete-orders';
 import { couriersAnswer, type CouriersFixture } from './couriers';
 import {
   ownedReads,
@@ -266,6 +267,8 @@ export interface ShopState {
   handOff?: 'trades' | 'refused' | 'unavailable';
   /** ONBOARDING-FLOW-DESIGN §7.11: the tour's step marks are taken, or fail -- the tour must go on all the same. */
   tourSteps?: 'take' | 'fail';
+  /** MORE-ORDERS-PLAN MO-4: the incomplete orders; none unless a test gives them (drawnIncomplete is the sketch's). */
+  incomplete?: IncompleteFixture | null;
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -498,6 +501,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     sampleProducts: false,
     handOff: 'trades',
     tourSteps: 'take',
+    incomplete: null,
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -1525,6 +1529,22 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       });
     }
     if (told) return ok(told.data);
+    // MO-4: the incomplete orders, before the orders' own /orders/:id; an order made settles its phone's.
+    const unfinished = incompleteAnswer(
+      method,
+      path,
+      request.postDataJSON() as Record<string, unknown> | null,
+      (state.incomplete ??= { items: [] }),
+    );
+    if (unfinished && 'refused' in unfinished) {
+      const { status, code, message } = unfinished.refused;
+      return route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: refusal(code, message),
+      });
+    }
+    if (unfinished) return ok(unfinished.data);
     // Slice 4.8a: the orders, read and changed.
     const ordered = ordersAnswer(
       method,

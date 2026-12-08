@@ -12,6 +12,8 @@ import privacy20261203bn from '@/content/legal/privacy/2026-12-03.bn.md';
 import privacy20261203en from '@/content/legal/privacy/2026-12-03.en.md';
 import privacy20261204bn from '@/content/legal/privacy/2026-12-04.bn.md';
 import privacy20261204en from '@/content/legal/privacy/2026-12-04.en.md';
+import privacy20261205bn from '@/content/legal/privacy/2026-12-05.bn.md';
+import privacy20261205en from '@/content/legal/privacy/2026-12-05.en.md';
 import terms20261120bn from '@/content/legal/terms/2026-11-20.bn.md';
 import terms20261120en from '@/content/legal/terms/2026-11-20.en.md';
 import terms20261208bn from '@/content/legal/terms/2026-12-08.bn.md';
@@ -37,6 +39,8 @@ const privacy: Record<PrivacyVersion, Bilingual> = {
   '2026-12-03': { bn: privacy20261203bn, en: privacy20261203en },
   // FACEBOOK-CONNECT-PLAN §8 (2026-12-04): Google Gemini reads the posts a shop imports.
   '2026-12-04': { bn: privacy20261204bn, en: privacy20261204en },
+  // MORE-ORDERS-PLAN MO-4 (2026-12-05): an order form's details kept up to 7 days, even without an order.
+  '2026-12-05': { bn: privacy20261205bn, en: privacy20261205en },
 };
 
 export class LegalLibrary {

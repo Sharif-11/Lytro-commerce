@@ -369,6 +369,10 @@ export class DrizzleOrderStore implements OrderStore {
     return this.orders.countByStatus(tx, tenantId);
   }
 
+  countShopperPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number> {
+    return this.orders.countShopperPlacedSince(tx, tenantId, since);
+  }
+
   countPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number> {
     return this.orders.countPlacedSince(tx, tenantId, since);
   }

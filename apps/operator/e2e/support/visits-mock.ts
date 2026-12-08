@@ -72,6 +72,8 @@ export function shopVisitsAnswer(id: string, now: number): Record<string, unknow
     },
     kinds: { home: 0, product: 0, landing: 0, category: 0, offers: 0, search: 0, other: 0 },
     products: [],
+    funnel: { people: 0, form: 0, phone: 0, confirm: 0, orders: 0 },
+    incomplete: { now: 0, converted: 0 },
   };
   if (id !== 'ten-0001') return none;
   const lastAt = new Date(now - 40 * MINUTE_MS).toISOString();
@@ -105,5 +107,8 @@ export function shopVisitsAnswer(id: string, now: number): Record<string, unknow
       { productId: 'p-3', name: 'প্রিন্টেড শার্ট', views: 23 },
       { productId: 'p-4', name: 'জর্জেট ওড়না', views: 9 },
     ],
+    // MORE-ORDERS-PLAN MO-6, MO-4 (`mo2-vc-shop`): the funnel and the incomplete orders as the sketch draws them.
+    funnel: { people: 131, form: 38, phone: 14, confirm: 5, orders: 3 },
+    incomplete: { now: 4, converted: 1 },
   };
 }

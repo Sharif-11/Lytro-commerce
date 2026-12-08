@@ -38,6 +38,8 @@ import { DeliveryWhere } from './delivery-where';
 import { LineExtras, NoticeBanner, OffLine, SummaryLine, TaxRows } from './order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from './pay-chooser';
 import { useOrderPlacing } from './use-order-placing';
+import { useOrderDraft } from '@/lib/order/use-order-draft';
+import { sendVisitStep } from '@/lib/visits/visit-steps';
 
 export interface CheckoutViewProps {
   language: Language;
@@ -97,6 +99,10 @@ export function CheckoutView(props: CheckoutViewProps) {
     },
   });
   const { fields, problems, notice, placing, setNotice } = form;
+  // MORE-ORDERS-PLAN MO-6: the checkout is the order form, opened.
+  useEffect(() => {
+    sendVisitStep('form');
+  }, []);
   // D9-14 (Slice 9.9, `p99-cant-order-checkout`): while orders can't be saved -- the server said so for this page, or
   // refused the order for it -- the page says so and Place order waits. After the server's wait it may be tried again;
   // the same key makes one order whenever it goes through.
@@ -121,6 +127,14 @@ export function CheckoutView(props: CheckoutViewProps) {
   const all = lines ?? [];
   const priced = all.filter((line) => !refused.has(lineKey(line)) && !held.has(lineKey(line)));
   const items = priced.length > 0 ? priced.map(estimateItemOf) : null;
+  // MORE-ORDERS-PLAN MO-4: the checkout as the shopper leaves it, for the seller's incomplete orders (nothing is shown).
+  useOrderDraft({
+    fields,
+    items: priced,
+    pageKind: 'checkout',
+    confirmTapped: form.tried,
+    done: false,
+  });
   const answer = useSettledEstimate(null, items, fields.delivery);
   const estimate = items === null ? null : answer.estimate;
   const cart = checkCart(priced, estimate);

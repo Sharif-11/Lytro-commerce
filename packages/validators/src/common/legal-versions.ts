@@ -9,11 +9,14 @@ export const PUBLISHED_TERMS_VERSIONS = ['2026-11-20', '2026-12-08'] as const;
 // 2026-11-25 (MKT-01 to MKT-03): Lytro's own Meta pixel on lytro.app and its sign-up events to Meta.
 // 2026-12-03 (FACEBOOK-CONNECT-PLAN §8): the Facebook page connection, what it keeps and reads, and its data deletion.
 // 2026-12-04 (FACEBOOK-CONNECT-PLAN §8, the owner, 2026-12-02): Google Gemini reads the Facebook posts a shop imports.
+// 2026-12-05 (MORE-ORDERS-PLAN MO-4, the owner, 2026-12-07): what a shopper types on the order form may be kept up to
+// 7 days, even without an order (অসম্পূর্ণ অর্ডার).
 export const PUBLISHED_PRIVACY_VERSIONS = [
   '2026-11-20',
   '2026-11-25',
   '2026-12-03',
   '2026-12-04',
+  '2026-12-05',
 ] as const;
 
 export type TermsVersion = (typeof PUBLISHED_TERMS_VERSIONS)[number];

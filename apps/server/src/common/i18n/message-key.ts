@@ -682,6 +682,11 @@ export const MESSAGE_KEYS = [
   // ORD-52), the idempotency key orders require (D4-8), and a product's splitting attributes once it has orders
   // (ATR-15).
   'OrderNotFound',
+  // MORE-ORDERS-PLAN MO-4: অসম্পূর্ণ অর্ডার.
+  'IncompleteOrderNotFound',
+  'IncompleteOrdersListed',
+  'IncompleteOrderRetrieved',
+  'IncompleteOrderDismissed',
   'OrderIsCancelled',
   // PAYG-FAIR-USE-PLAN: an order not yet opened, a paused storefront, the API's cap, and packs on pay-as-you-go.
   'OrderLocked',

@@ -281,6 +281,8 @@ const orderFields = z.object({
   status: z.enum([OrderStatus.Pending, OrderStatus.Confirmed]).optional(),
   payment: orderPaymentSchema.optional(),
   items: orderItemsField,
+  // MORE-ORDERS-PLAN MO-4: the incomplete order this one was made from (অর্ডার বানান), which it settles.
+  fromIncompleteId: z.guid().optional(),
 });
 
 // POST orders (ORD-01, ORD-07): an order entered by staff. It starts pending, waiting for the confirming call, or

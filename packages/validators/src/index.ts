@@ -25,6 +25,7 @@ export * from './api/purchasing/supplier';
 export * from './api/purchasing/purchase-order';
 export * from './api/purchasing/receipt';
 export * from './api/orders/order';
+export * from './api/orders/incomplete-orders';
 export * from './api/orders/sales';
 export * from './api/orders/address-read';
 export * from './api/fraud/fraud-checks';

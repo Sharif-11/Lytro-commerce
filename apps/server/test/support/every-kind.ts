@@ -42,6 +42,8 @@ export const ID_TARGETS: readonly { path: RegExp; table?: string; sql?: string }
     sql: `SELECT fb_post_id AS id FROM tenant.facebook_posts WHERE tenant_id = $1 ORDER BY fb_post_id`,
   },
   { path: /\/fraud-checks\/orders\/:orderId$/, table: 'tenant.orders' },
+  // MORE-ORDERS-PLAN MO-4: an incomplete order the seller sees.
+  { path: /\/orders\/incomplete\/:incompleteId$/, table: 'tenant.incomplete_orders' },
   { path: /\/orders\/:id$/, table: 'tenant.orders' },
   { path: /\/products\/:id\/batches\/:batchId$/, table: 'tenant.stock_batches' },
   { path: /\/serials\/:serialId$/, table: 'tenant.serial_numbers' },
@@ -261,6 +263,14 @@ export class EveryKind {
        SELECT $1, $2 || '_' || v.n, run.id, v.status, v.draft, v.skip, 'A post.'
        FROM run, (VALUES (1, 'draft', 'no_price', NULL), (2, 'skipped', NULL, 'notice')) AS v (n, status, draft, skip)`,
       [tenantId, `page${tenantId.slice(0, 8)}`],
+    );
+    // MORE-ORDERS-PLAN MO-4: an incomplete order past its 10 minutes, so the routes are called with this shop's own.
+    await admin.query(
+      `INSERT INTO tenant.incomplete_orders
+         (tenant_id, visit_key, phone, page_kind, channel, created_at, updated_at)
+       VALUES ($1, gen_random_uuid(), '01711000999', 'landing', 'facebook', now() - interval '1 hour',
+               now() - interval '1 hour')`,
+      [tenantId],
     );
     this.storage.evidence.set(
       chatPhotoKey,

@@ -494,6 +494,17 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   // dashboard and the server, never typed.
   to: null,
   expiresInSeconds: null,
+  // MORE-ORDERS-PLAN MO-4, MO-6: an incomplete order's draft as the storefront's server sends it, and what the dashboard
+  // reads of it; never a field a person fills except where it names one.
+  visitKey: null,
+  delivery: { en: 'Delivery', bn: 'ডেলিভারি' },
+  confirmTapped: null,
+  productName: null,
+  image: null,
+  total: null,
+  stoppedAt: null,
+  updatedAt: null,
+  fromIncompleteId: null,
   // ONBOARDING-FLOW-DESIGN §7.11: the tour step reached and the choice made at it, sent by the dashboard, never typed.
   step: null,
   choice: null,

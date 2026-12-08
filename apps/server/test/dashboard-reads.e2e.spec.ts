@@ -405,6 +405,9 @@ describeIfDatabase('Home in one read (TENANT-DASHBOARD-DESIGN §7.1, SUP-01, STF
       fastSpendAlertedAt: null,
       checklist: null,
       orders: null,
+      // MORE-ORDERS-PLAN MO-4, MO-6: the incomplete orders and the funnel need orders:read.
+      incompleteOrders: null,
+      funnel: null,
       // §7.49a: Home's videos are the owner's, as the checklist is.
       tutorialsHead: null,
     });

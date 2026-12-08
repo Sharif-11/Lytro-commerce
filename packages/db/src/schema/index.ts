@@ -88,4 +88,5 @@ export * from './control/monitoring';
 export * from './control/tutorials';
 export * from './tenant/tutorials';
 export * from './tenant/tour-steps';
+export * from './tenant/incomplete-orders';
 export * from './control/phone-push';
