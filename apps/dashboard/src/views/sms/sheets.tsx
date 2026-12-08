@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
-import { formatTakaExact } from '@lytronix/ui';
 import {
   SMS_REQUIRED_VARIABLE,
   SMS_TEMPLATE_MAX_LENGTH,
@@ -20,6 +19,7 @@ import { useErrorText } from '@/hooks/use-error-text';
 import { useShell } from '@/shell/shell-context';
 import type { SmsEventSetting, SmsSettings } from '@/types/sms';
 import { EVENT_WORDS, fromEditor, partsOf, sampleOf, toEditor, VARIABLE_WORDS } from './sms-words';
+import { creditsNow } from '@/lib/money';
 
 /** A sample SMS as a customer (or the owner) reads it (Part 37's `.p37smp`). */
 export function SmsSample({
@@ -198,7 +198,7 @@ export function TemplateSheet({
           {t('p37TplCost', {
             c: Array.from(sample).length,
             p: t('p37PartsN', { count: parts }),
-            m: formatTakaExact(parts * Number(settings.rate)),
+            m: creditsNow(parts * Number(settings.rate)),
           })}
         </div>
         {setting.event === SmsEvent.OrderShipped ? (
@@ -295,7 +295,7 @@ export function NameSheet({
           {t('p37TplCost', {
             c: Array.from(sample).length,
             p: t('p37PartsN', { count: parts }),
-            m: formatTakaExact(parts * Number(settings.rate)),
+            m: creditsNow(parts * Number(settings.rate)),
           })}
         </div>
       </div>

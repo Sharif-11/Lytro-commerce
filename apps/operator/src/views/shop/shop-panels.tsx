@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@lytronix/api-client';
+import { CreditPot } from '@lytronix/validators';
 import { SelectField, TextField } from '@lytronix/ui';
 import { useAssignPlan, usePlans } from '@/api/plans';
 import { useAdjustBalance, useRestoreShop, useSuspendShop } from '@/api/shops';
@@ -78,6 +79,12 @@ export function RestorePanel({ shop, onClose }: ShopPanelProps): React.JSX.Eleme
   );
 }
 
+/** PREPAID-PLAN §5.1: the pot an adjustment moves, by the select's value. */
+const POTS: Record<string, CreditPot | undefined> = {
+  [CreditPot.TopUp]: CreditPot.TopUp,
+  [CreditPot.Prepaid]: CreditPot.Prepaid,
+};
+
 /** BAL-12: a correction, not a refund; negative takes money off. */
 export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -85,6 +92,7 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
   const adjust = useAdjustBalance();
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
+  const [pot, setPot] = useState<CreditPot>(CreditPot.TopUp);
   const typed = Number(amount);
   const valid = amount.trim() !== '' && Number.isFinite(typed) && typed !== 0;
   return (
@@ -98,7 +106,7 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
       error={adjust.isError ? errorMessage(adjust.error, t) : null}
       onSubmit={() => {
         adjust.mutate(
-          { shopId: shop.id, amount: typed, reason: reason.trim() },
+          { shopId: shop.id, amount: typed, reason: reason.trim(), pot },
           {
             onSuccess: (entry) => {
               toast(t('shop.adjusted', { b: taka(entry.balanceAfter) }));
@@ -110,6 +118,17 @@ export function AdjustPanel({ shop, onClose }: ShopPanelProps): React.JSX.Elemen
     >
       <Consequence>{t('shop.adjustConsequence')}</Consequence>
       <MoneyField label={t('shop.amount')} name="amount" value={amount} onChange={setAmount} />
+      <SelectField
+        label={t('shop.adjustPot')}
+        name="pot"
+        value={pot}
+        onChange={(event) => {
+          setPot(POTS[event.target.value] ?? CreditPot.TopUp);
+        }}
+      >
+        <option value={CreditPot.TopUp}>{t('shop.potTopUp')}</option>
+        <option value={CreditPot.Prepaid}>{t('shop.potPrepaid')}</option>
+      </SelectField>
       <ReasonField value={reason} onChange={setReason} />
     </ActionPanel>
   );

@@ -50,16 +50,16 @@ test('shows the balance, its statement with each row named, and the chips that r
     if (request.url().includes('/balance/ledger')) requests.push(request.url());
   });
   await open(page, { money: { payments: settled } });
-  await expect(main(page).getByText('৳412').first()).toBeVisible();
+  await expect(main(page).getByText('41,250 ক্রেডিট').first()).toBeVisible();
   await expect(main(page).getByText('6 / 10')).toBeVisible();
-  await expect(main(page).getByText('ব্যালেন্স টপ-আপ · TrxID 9F2KQ7')).toBeVisible();
+  await expect(main(page).getByText('ক্রেডিট টপ-আপ · TrxID 9F2KQ7')).toBeVisible();
   await expect(main(page).getByText('1 × ৳0.55', { exact: false }).first()).toBeVisible();
-  await expect(main(page).getByText('পরে −৳85.85')).toBeVisible();
+  await expect(main(page).getByText('পরে −8,585 ক্রেডিট')).toBeVisible();
 
   await main(page).getByRole('button', { name: 'ফি', exact: true }).click();
   // Part 37's `p37-balance`: a read is named for the address, in the rates and on its row.
   await expect(main(page).getByText('মেসেজ থেকে ঠিকানা পড়া')).toHaveCount(2);
-  await expect(main(page).getByText('ব্যালেন্স টপ-আপ · TrxID 9F2KQ7')).toHaveCount(0);
+  await expect(main(page).getByText('ক্রেডিট টপ-আপ · TrxID 9F2KQ7')).toHaveCount(0);
   const last = new URL(requests.at(-1) ?? '');
   // PAYG-FAIR-USE-PLAN: an order's unlock and the API's 1,000s are fees too.
   expect(last.searchParams.get('type')).toBe(
@@ -103,8 +103,8 @@ test("says a top-up is being checked, or was rejected with support's note and De
 
 test('warns of a low balance, with Top up', async ({ page }) => {
   await open(page, { money: { payments: settled, balance: '48.00' } });
-  const banner = main(page).getByRole('alert').filter({ hasText: 'ব্যালেন্স ৳48' });
-  await expect(banner).toContainText('যে SMS-এর টাকা ব্যালেন্সে নেই, সেটা যায় না।');
+  const banner = main(page).getByRole('alert').filter({ hasText: '4,800 ক্রেডিট বাকি' });
+  await expect(banner).toContainText('যে SMS-এর ক্রেডিট নেই, সেটা যায় না।');
   await banner.getByRole('button', { name: 'টপ-আপ' }).click();
   await expect(sheet(page).getByRole('heading', { name: 'টপ-আপ' })).toBeVisible();
 });
@@ -154,7 +154,7 @@ test("a suspended owner's Balance: the balance and Top up only, and the way back
   page,
 }) => {
   const log = await open(page, { money: { suspended: true } });
-  await expect(page.getByText('৳412')).toBeVisible();
+  await expect(page.getByText('41,250 ক্রেডিট')).toBeVisible();
   await expect(page.getByRole('button', { name: 'টপ-আপ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'স্টেটমেন্ট' })).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
@@ -169,11 +169,11 @@ test("lists the shop's payments by month, filters them, and opens one", async ({
     if (request.url().includes('/billing/payments')) requests.push(request.url());
   });
   await open(page, {}, '/billing');
-  await expect(main(page).getByRole('link', { name: /ব্যালেন্স টপ-আপ.*চেক হচ্ছে/ })).toBeVisible();
+  await expect(main(page).getByRole('link', { name: /ক্রেডিট টপ-আপ.*চেক হচ্ছে/ })).toBeVisible();
   await expect(main(page).getByText('আগের শপ')).toBeVisible();
   await expect(
     main(page)
-      .getByText(/From the balance|ব্যালেন্স থেকে/)
+      .getByText(/From your credits|ক্রেডিট থেকে/)
       .first(),
   ).toBeVisible();
 

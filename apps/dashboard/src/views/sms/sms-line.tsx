@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatTakaExact } from '@lytronix/ui';
 import { Permission, type SmsEvent } from '@lytronix/validators';
 import { useSmsSettings } from '@/api/sms';
 import { Icon } from '@/components/icon';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { EVENT_WORDS } from './sms-words';
+import { creditsNow } from '@/lib/money';
 
 /**
  * The SMS an action sends (Part 37's `.p37smsline`, D7-20): what the customer gets and what it costs from the balance, with
@@ -34,7 +34,7 @@ export function SmsLine({
   const settings = useSmsSettings({ enabled: allows(viewer, [Permission.SmsRead]) });
   const setting = settings.data?.events.find((each) => each.event === event);
   if (!settings.data || !setting || (!setting.on && !saysOff)) return null;
-  const cost = `${formatTakaExact(setting.units * Number(settings.data.rate))} ${t('p37LineFrom')}`;
+  const cost = `${creditsNow(setting.units * Number(settings.data.rate))} ${t('p37LineFrom')}`;
   const text = setting.on
     ? t(words, { c: cost, m: cost, ...values })
     : t('p37LineOff', { e: menu(EVENT_WORDS[event][0]) });

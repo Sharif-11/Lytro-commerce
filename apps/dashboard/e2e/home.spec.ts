@@ -259,7 +259,7 @@ test('lists every kind of job in the design order', async ({ page }) => {
     '4টি ব্যাচ 30 দিনে এক্সপায়ার হবে4',
     '৳500 টপ-আপ চেক হচ্ছে',
     'প্ল্যানের পেমেন্ট চেক হচ্ছে',
-    'ব্যালেন্স ৳12.50, SMS বন্ধ হতে পারে',
+    '1,250 ক্রেডিট বাকি, SMS বন্ধ হতে পারে',
     'ট্রায়াল 3 দিনে শেষ',
     '2 জন স্টাফ এখনো পাসওয়ার্ড সেট করেনি2',
   ]);
@@ -280,7 +280,7 @@ test('shows a staff member only the parts their role reaches (STF-11)', async ({
   await expect(jobs(page)).toHaveText(['2টি প্রোডাক্টের স্টক কম বা শেষ2']);
   await expect(main(page).getByText('স্টক কম', { exact: true })).toBeVisible();
   // No balance, no plan days, and no set-up checklist, which is the owner's.
-  await expect(main(page).getByText('ব্যালেন্স', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByText('ক্রেডিট', { exact: true })).toHaveCount(0);
   await expect(main(page).getByText('প্ল্যানের দিন বাকি')).toHaveCount(0);
   await expect(main(page).getByText(/শপ প্রস্তুত করুন/)).toHaveCount(0);
   await expect(main(page).locator('#shop-link').getByText('megh.lytro.app')).toBeVisible();

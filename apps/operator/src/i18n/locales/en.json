@@ -1294,6 +1294,9 @@
     "restored": "Restored. The storefront is back.",
     "adjustTitle": "Adjust balance",
     "adjustConsequence": "A correction, not a refund. Negative takes money off. The entry appears on the shop's statement with your reason (BAL-17).",
+    "adjustPot": "Which credits",
+    "potTopUp": "Top-up credits (never expire)",
+    "potPrepaid": "Prepaid credits (cancelled if not renewed)",
     "amount": "Amount",
     "adjustButton": "Apply",
     "adjusted": "Applied. Balance is now {{b}}.",
@@ -1395,6 +1398,7 @@
     "cuDone": "The CSV is downloading."
   },
   "p88shops": {
+    "pots": "prepaid {{p}} · top-up {{u}}",
     "ownerPhone": "Owner's phone",
     "filterState": "State",
     "filterPlan": "Plan",

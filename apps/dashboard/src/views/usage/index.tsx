@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { IdentityKind, Permission, RateKey } from '@lytronix/validators';
-import { formatTakaExact } from '@lytronix/ui';
 import { useAddonOffers } from '@/api/addons';
 import { useCurrentRates } from '@/api/balance';
 import { useIdentities } from '@/api/identities';
@@ -26,6 +25,7 @@ import {
   raiseItems,
   type Channels,
 } from './usage-words';
+import { creditsNow } from '@/lib/money';
 
 /**
  * Usage (TENANT-DASHBOARD-DESIGN §7.24, the prototype's `usage` with Part 10's states): the cycle's dates, the one
@@ -56,7 +56,7 @@ export function UsageView(): React.JSX.Element {
         offers: offered,
         canManage,
         channels,
-        smsRate: smsRate ? formatTakaExact(smsRate) : null,
+        smsRate: smsRate ? creditsNow(smsRate) : null,
       })
     : null;
   // PLN-20 (Part 37's `p37-usage-low`): the reads pack at 90%, said in place of a warning that isn't a stop.
@@ -96,7 +96,7 @@ export function UsageView(): React.JSX.Element {
                 p: readsAt,
                 n: reads.allowance.left,
                 d: formatShortDay(reads.allowance.endsAt, i18n.language),
-                r: formatTakaExact(reads.rate),
+                r: creditsNow(reads.rate),
               })}
             </Banner>
           ) : banner ? (

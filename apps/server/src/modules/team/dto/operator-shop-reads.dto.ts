@@ -8,7 +8,13 @@ import { shopUsageSchema } from './usage-response.dto';
 const sinceCountSchema = z.object({ since: dateField(), count: z.number().int() });
 
 export const operatorShopFiguresSchema = z.object({
-  balance: z.object({ amount: z.string(), frozen: z.boolean(), held: z.string() }),
+  // PREPAID-PLAN §10.2: the total and, inside it, the prepaid pot; the top-up pot is the rest.
+  balance: z.object({
+    amount: z.string(),
+    prepaid: z.string(),
+    frozen: z.boolean(),
+    held: z.string(),
+  }),
   usage: shopUsageSchema.pick({ cycleStart: true, cycleEnd: true, metrics: true, payPerUse: true }),
   errors: sinceCountSchema,
   failedSms: z.object({

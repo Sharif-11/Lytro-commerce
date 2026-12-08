@@ -99,10 +99,10 @@ test('renews on the payment page: the request is made on Continue, with the amou
   const log = await open(page);
   await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
   // ৳412.50 does not cover ৳449, so the balance is greyed with why and the wallets are chosen.
-  const fromBalance = sheet(page).getByRole('radio', { name: /ব্যালেন্স থেকে/ });
+  const fromBalance = sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ });
   await expect(fromBalance).toHaveAttribute('aria-disabled', 'true');
   await expect(fromBalance).toContainText(
-    'আপনার ব্যালেন্স পর্যাপ্ত নেই। ব্যালেন্স টপ-আপ করুন অথবা bKash বা Nagad দিয়ে পেমেন্ট করুন।',
+    'আপনার ক্রেডিট পর্যাপ্ত নেই। ক্রেডিট টপ-আপ করুন অথবা bKash বা Nagad দিয়ে পেমেন্ট করুন।',
   );
   await expect(sheet(page).getByRole('radio', { name: /^পেমেন্ট পেজে/ })).toHaveAttribute(
     'aria-checked',
@@ -123,11 +123,11 @@ test('renews on the payment page: the request is made on Continue, with the amou
 test('renews from the balance on one tap when it covers the amount', async ({ page }) => {
   const log = await open(page, { money: { balance: '900.00' } });
   await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
-  await expect(sheet(page).getByRole('radio', { name: /ব্যালেন্স থেকে/ })).toHaveAttribute(
+  await expect(sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳449 দিন' }).click();
+  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳449 দিন' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'রিনিউ হয়েছে · মেয়াদ' })).toBeVisible();
   expect(log.sent('POST', '/billing/quote')).toMatchObject({ amount: 449 });
   expect(log.sent('POST', '/billing/purchase')).toEqual({
@@ -145,7 +145,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(
     sheet(page).getByText('প্রোডাক্ট: 100 → 1,000 · স্টাফ সিট: 2 → 5 · মাসিক অর্ডার: 300 → 1,500'),
   ).toBeVisible();
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳400 দিন' }).click();
+  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳400 দিন' }).click();
 
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'অ্যামাউন্ট এখন ৳415। দেখে নিয়ে আবার পেমেন্ট করুন।',
@@ -153,7 +153,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(sheet(page).getByText('−৳284')).toBeVisible();
   expect(log.calls.some((call) => call.path === '/billing/upgrade/confirm')).toBe(false);
 
-  await sheet(page).getByRole('button', { name: 'ব্যালেন্স থেকে ৳415 দিন' }).click();
+  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳415 দিন' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Growth প্ল্যান অ্যাক্টিভ হয়েছে' }),
   ).toBeVisible();
@@ -226,7 +226,7 @@ test('a stopping subscription says when it ends, and is undone from the banner o
   const log = await open(page, { money: { cancelled: true } });
   await expect(main(page).getByRole('alert')).toContainText('সাবস্ক্রিপশন');
   await expect(main(page).getByRole('button', { name: 'রাখুন' })).toBeVisible();
-  await expect(main(page).getByText('ব্যালেন্স থেকে অটো-রিনিউ')).toHaveCount(0);
+  await expect(main(page).getByText('ক্রেডিট থেকে অটো-রিনিউ')).toHaveCount(0);
   await main(page).getByRole('button', { name: 'ফিরিয়ে নিন' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'চেঞ্জ ক্যানসেল করা হয়েছে' }),
@@ -373,7 +373,7 @@ test("an archived shop's Renew says until when its data is kept, and offers a re
 test('a suspended shop shows Unavailable, with support and the balance', async ({ page }) => {
   await open(page, { money: { suspended: true } }, '');
   await expect(page.getByRole('heading', { name: 'শপ এখন খোলা যাচ্ছে না' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'ব্যালেন্স দেখুন' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'ক্রেডিট দেখুন' })).toHaveAttribute(
     'href',
     `/${SLUG}/balance`,
   );
