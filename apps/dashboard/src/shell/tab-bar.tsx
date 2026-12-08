@@ -1,18 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icon';
+import { inSellerApp } from '@/lib/install-prompt';
 import { visibleHubs } from './hubs';
 import { useShell } from './shell-context';
 
 /**
  * TENANT-DASHBOARD-DESIGN §4.1, the prototype's `.tabbar`: the five hubs under 1024 px, 64 px plus the phone's safe
  * area, the icon over an 11 px label, primary when active. Shop carries the low-stock count as a pill, Orders the
- * orders to confirm (Slice 4.8a).
+ * orders to confirm (Slice 4.8a). Inside the seller app the app draws the five tabs itself (SELLER-APP-PLAN SA-11).
  */
-export function TabBar(): React.JSX.Element {
+export function TabBar(): React.JSX.Element | null {
   const { t } = useTranslation('shell');
   const { slug, viewer, screen, counts } = useShell();
   const hubs = visibleHubs(viewer);
+  if (inSellerApp(navigator.userAgent)) return null;
   return (
     <nav
       aria-label={t('mainNav')}

@@ -142,12 +142,31 @@ interface FcmErrorBody {
 }
 
 /**
- * SA-8: Android's notification channel an alert is filed under -- one per group of the switches page (orders, payments,
- * couriers, stock, media, account), and `lytro` for Lytro's own (a test, a chat answer). The app makes the channels
- * (SA.4), so a seller can quieten courier news and keep new orders loud; until then Android files them all together.
+ * SELLER-APP-DESIGN §4.2: the seller app's four Android channels, each with its own sound. A channel's sound can't
+ * change once Android has made it, so the ids carry a version; a new sound means a new id here and in the app.
+ */
+export const PHONE_CHANNELS = {
+  newOrder: 'new_order_v1',
+  payment: 'payment_v1',
+  lytroChat: 'lytro_chat_v1',
+  other: 'other_v1',
+} as const;
+
+/**
+ * SA-8, SELLER-APP-DESIGN §4.2: the channel an alert is filed under. New orders get Lytro's own sharp tone, payments a
+ * softer one, Lytro's chat answers and tests the phone's message sound, and couriers, stock, media and account the
+ * phone's default.
  */
 export function phoneChannelOf(kind: NotificationKind | null | undefined): string {
-  return kind ? NOTIFICATION_KINDS[kind].group : 'lytro';
+  if (!kind) return PHONE_CHANNELS.lytroChat;
+  switch (NOTIFICATION_KINDS[kind].group) {
+    case 'orders':
+      return PHONE_CHANNELS.newOrder;
+    case 'payments':
+      return PHONE_CHANNELS.payment;
+    default:
+      return PHONE_CHANNELS.other;
+  }
 }
 
 /**
@@ -209,7 +228,12 @@ export class FcmPushProvider implements PhonePushProvider {
       android: {
         priority: options.urgency === 'high' ? 'HIGH' : 'NORMAL',
         ttl: `${String(options.ttlSeconds)}s`,
-        notification: { tag: message.tag, channel_id: phoneChannelOf(message.kind) },
+        notification: {
+          tag: message.tag,
+          channel_id: phoneChannelOf(message.kind),
+          // SELLER-APP-DESIGN §4: the icon's count while the app is closed.
+          ...(options.unread !== undefined ? { notification_count: options.unread } : {}),
+        },
       },
     };
   }

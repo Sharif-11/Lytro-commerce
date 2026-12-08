@@ -188,6 +188,10 @@ export class DrizzleSignupGateway implements SignupGateway {
     return this.accounts.findOwnedTenant(tx, subscriberId);
   }
 
+  ownsAnyShopEver(tx: Transaction, subscriberId: string): Promise<boolean> {
+    return this.accounts.ownsAnyShopEver(tx, subscriberId);
+  }
+
   findSubscriberByIdentity(
     tx: Transaction,
     kind: IdentityKind,

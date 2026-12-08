@@ -173,6 +173,26 @@ follow the sketch.
    and the dashboard's compare pairs prove it.
 3. **SA.3 App frame (Wave 0, items 2 and 3):** `apps/seller-app`, its CI (types, lint, unit tests, an Android build),
    EAS, and a first internal build on the owner's phone. SA-6's cookie check comes first.
+   **Built as PR A (2026-12-07, the owner: "fully release the app within this week"):**
+   - `apps/seller-app` on Expo SDK 58 (React Native 0.88), `app.lytro.seller`, shown as "Lytro", Android 7 and up.
+   - **Sign-in** through the dashboard's own routes: the phone and its code (Android offers the code from the SMS,
+     no SMS permission), or a password, with the web's Turnstile in a small web view (SA-38). SA-6 as planned: the
+     session cookie in the app's cookie store, shared with the web view; the CSRF token in encrypted storage.
+   - **The web-view fallback:** the five tabs are native, and each shows the dashboard's own page for its hub until
+     PRs B, C and D draw them. The page knows it runs in the app (`LytroSellerApp/` in its user agent): it leaves out
+     its tab bar, the install step and the vCard button. Sign-up's own steps (create shop, password, the shop type, the
+     tour) are the dashboard's pages; the app's tabs take over once the shop opens.
+   - **Push:** the four versioned channels of SELLER-APP-DESIGN §4.2 with Lytro's own tones (the sharp one on new
+     orders only), the O-11 question once, the phone's token to SA.1's route, the icon's count from the bell, and a
+     tapped alert opening where it leads. The server files alerts under the four ids and sends the unread count as
+     `notification_count`.
+   - **SA-16** at start (`/me`'s lowest version) with the Update screen; the shop picker; the offline bar (SA-17).
+   - **The forgotten Google account (SELLER-APP-DESIGN §3.2):** a Google sign-in held by an account with nothing else
+     moves to the account that adds it.
+   - **Share to Lytro's native hooks (§7e):** text and photo share targets, Direct Share's two targets, and the icon's
+     shortcuts ("মেসেজ থেকে নতুন অর্ডার" first). A shared message waits through sign-in and opens New order.
+   - **Not in A:** Google sign-in (it needs a server route that takes the Credential Manager's ID token, and the
+     owner's Google client), the console row for the lowest version, EAS, and the screens of PRs B, C and D.
 4. **SA.4 Wave 1, part 1:** sign-up, Home and push, orders, new and edit order.
 5. **SA.5 Wave 1, part 2:** courier booking, payments, the bell, blocked shop.
 6. **SA.6 Bluetooth printing:** the native module, finding and remembering a printer (SA-21), and the print screen.

@@ -78,14 +78,30 @@ const IPHONE = /iPhone|iPad|iPod/;
 // FBAN/FBIOS on an iPhone).
 const IN_APP = /FB_IAB|FBAV|FBAN|FBIOS|Instagram/;
 
-/** §7.8: Facebook's, Messenger's or Instagram's own browser, where a downloaded file doesn't reliably open. */
-export function inAppBrowser(userAgent: string): boolean {
-  return IN_APP.test(userAgent);
+// SELLER-APP-PLAN SA-3, SA-11: the seller app "Lytro" shows the dashboard's own pages for what it hasn't drawn natively
+// yet, inside its web view, and names itself in the user agent.
+const SELLER_APP = /LytroSellerApp\//;
+
+/** Whether this page runs inside the seller app's web view (SELLER-APP-PLAN SA-3). */
+export function inSellerApp(userAgent: string): boolean {
+  return SELLER_APP.test(userAgent);
 }
 
-/** Whether this page runs as the installed app, opened from its icon. */
+/**
+ * §7.8: Facebook's, Messenger's or Instagram's own browser, where a downloaded file doesn't reliably open -- nor in the
+ * seller app's web view, which adds contacts its own way.
+ */
+export function inAppBrowser(userAgent: string): boolean {
+  return IN_APP.test(userAgent) || inSellerApp(userAgent);
+}
+
+/** Whether this page runs as the installed app, opened from its icon -- or inside the seller app, already installed. */
 export function runsInstalled(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches;
+  if (typeof window === 'undefined') return false;
+  return (
+    inSellerApp(window.navigator.userAgent) ||
+    window.matchMedia('(display-mode: standalone)').matches
+  );
 }
 
 /** An iPhone or iPad browser, which never offers to install: the page says how instead, unless it already runs installed. */

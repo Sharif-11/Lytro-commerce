@@ -43,6 +43,7 @@ import { OauthCalls } from './providers/oauth-calls';
 import { OutsideCalls } from '../shared/outside-calls/services/outside-calls';
 import { LegalAcceptance } from './services/legal-acceptance';
 import { OauthService } from './services/oauth.service';
+import { ForgottenProviderAccounts } from './services/forgotten-provider-accounts';
 import { MeController } from './controllers/me.controller';
 import { ShopsController } from './controllers/shops.controller';
 import { HandOffController } from './controllers/hand-off.controller';
@@ -180,6 +181,7 @@ import {
     },
     { provide: OAUTH_STATE_STORE, useClass: DrizzleOauthStateStore },
     OauthService,
+    ForgottenProviderAccounts,
     IdentitiesService,
     { provide: SIGN_IN_FAILURE_STORE, useClass: DrizzleSignInFailureStore },
     { provide: SIGNUP_ATTEMPT_STORE, useClass: DrizzleSignupAttemptStore },
