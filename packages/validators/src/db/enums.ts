@@ -704,6 +704,8 @@ export enum QueueName {
   // the figures past their 90 days removed.
   VisitFlushTick = 'visit_flush_tick',
   VisitPurgeTick = 'visit_purge_tick',
+  // MORE-ORDERS-PLAN MO-4: each night, the incomplete orders untouched for 7 days removed.
+  IncompletePurgeTick = 'incomplete_purge_tick',
 }
 
 // Who performed the action (AUD-02). `system` is the platform itself (a scheduled job); `platform_support` is an

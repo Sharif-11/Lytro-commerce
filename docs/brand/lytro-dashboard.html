@@ -384,6 +384,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
       <optgroup label="Product form by shop type · Slices 1 to 9"><option value="pf-clothing">Clothing · new product</option><option value="pf-shoes_bags">Shoes and bags · new product</option><option value="pf-cosmetics">Cosmetics · new product</option><option value="pf-sh-batch">· opening batch (sheet)</option><option value="pf-electronics">Electronics · new product</option><option value="pf-mobiles_gadgets">Mobiles and gadgets · new product</option><option value="pf-sh-serials">· opening serials, IMEI (sheet)</option><option value="pf-grocery">Grocery · new product</option><option value="pf-food_bakery">Food and bakery · new product</option><option value="pf-books_stationery">Books and stationery · new product</option><option value="pf-pharmacy">Pharmacy · new product</option><option value="pf-home_decor">Home and décor · new product</option><option value="pf-media-states">· photos and video uploading (Slice 6)</option><option value="pf-defaults-changed">· category changed the defaults (PST-06)</option><option value="pf-errors">· errors: no name, serials on kg</option><option value="pf-edit-mobile">Edit · a phone with serials held</option><option value="pf-edit-grocery">Edit · rice with shared stock</option><option value="pf-saved">· saved (toast)</option></optgroup>
       <optgroup label="Money · Phase 2"><option value="balance">Balance</option><option value="topup">· top up (sheet)</option><option value="balance-pending">· top-up being checked</option><option value="balance-credited">· top-up credited</option><option value="plan">Plan</option><option value="paysheet">· how to pay (sheet)</option><option value="plan-pending">· payment being checked</option><option value="plan-paid">· renewed</option><option value="plan-upgraded">· upgraded to Growth</option><option value="upgrade">· upgrade (sheet)</option><option value="upgrade-amount-changed">· upgrade: the amount changed (sheet)</option><option value="downgrade">· downgrade (sheet)</option><option value="billing">Billing · payments to Lytro and their invoices</option><option value="billing-checking">· a payment being checked (detail)</option><option value="billing-paid">· paid: the invoice (detail)</option><option value="billing-rejected">· rejected, pay again (detail)</option><option value="billing-expired">· lapsed after 24 hours (detail)</option><option value="billing-awaiting">· awaiting payment, with Cancel (detail)</option><option value="billing-cancelled">· cancelled, pay again (detail)</option><option value="plan-rejected">Plan · payment rejected (banner)</option><option value="balance-rejected">Balance · top-up rejected (banner)</option><option value="home-rejected">Home · rejected payment in the queue</option></optgroup>
       <optgroup label="Menu"><option value="menu">Menu</option><option value="team">Team</option><option value="staff">· add staff (sheet)</option><option value="roles">Roles · today's permissions in words</option><option value="activity">Activity</option><option value="settings">Settings</option><option value="shopdetails">· shop details</option><option value="api-keys">API keys (Slice 8)</option><option value="sh-key-new">· new key (sheet)</option><option value="sh-key-created">· key shown once (sheet)</option><option value="sh-key-revoke">· revoke (dialog)</option><option value="meta">Facebook and Meta (Slice 9b)</option><option value="meta-empty">· nothing connected</option><option value="sh-feed-regenerate">· new feed link (dialog)</option><option value="exports">· data export</option><option value="account">Account</option></optgroup>
+      <optgroup label="Incomplete orders + funnel · PR 2 (sketch 2026-12-07)"><option value="mo2-orders">Orders · the অসম্পূর্ণ chip beside কনফার্ম বাকি</option><option value="mo2-incomplete">· the incomplete list (a phone given, never placed)</option><option value="mo2-incomplete-none">· none right now</option><option value="mo2-one">· one: call, WhatsApp, make the order, dismiss</option><option value="mo2-one-staff">· one, for staff who may only see orders</option><option value="mo2-prefilled">· the new order, filled from it</option><option value="mo2-made">· after the order is made</option><option value="mo2-home">Home · incomplete + funnel: few reached the form</option><option value="mo2-home-phones">· funnel: phones given, no orders</option><option value="mo2-home-today">· funnel: today</option><option value="mo2-home-none">· funnel: nobody came yet</option></optgroup>
       <optgroup label="More orders (2026-12-01, sketch)"><option value="mo-incomplete">Orders · incomplete orders (a phone given, never placed)</option><option value="mo-incomplete-one">· one incomplete order: call, make the order, dismiss</option><option value="mo-order-prefilled">· the new order, filled from it</option><option value="mo-home">Home · the incomplete orders count</option><option value="mo-alerts-ask">· the first order: turn on notifications (sheet)</option><option value="mo-sms">SMS · the New order SMS on from the start</option><option value="ar-meta-ready">Facebook and Meta · ready for ads, all good</option><option value="ar-meta-missing">· server events and catalog missing</option><option value="ar-meta-error">· Facebook refused the last event</option><option value="ar-meta-test">· send a test event (sheet)</option></optgroup>
       <optgroup label="Menu · Slice 11.6 (Part 11)"><option value="menu-staff">Menu · a staff member: rows by permission</option><option value="account-staff">Account · signed in with the staff password</option><option value="sh-password-staff">· change the staff password (sheet)</option><option value="team-full-add">Team · add staff with every seat in use (dialog)</option><option value="team-full-add-nopay">· the same, for staff who may not pay (dialog)</option><option value="activity-empty">Activity · nothing yet</option><option value="activity-filter-empty">· nothing under a filter</option><option value="menu-install-ios">Menu · install on an iPhone</option><option value="brand-soon">Settings · brand identity until its editor (Slice 11.12)</option></optgroup>
       <optgroup label="Team · Slice 11.6 (Part 12)"><option value="roles-new">Roles · create a role</option><option value="roles-empty">· no roles yet</option><option value="sh-staff-no-roles">Add staff · no roles yet (sheet)</option><option value="sh-staff-role-new">· its New role step</option><option value="sh-staff-role-back">· back, the role ticked</option></optgroup>
@@ -12152,6 +12153,107 @@ const vcOnHome = (self, none) => {
 };
 SCREENS['vc-home'] = { ...SCREENS.home, render() { return vcOnHome(this, false); } };
 SCREENS['vc-home-none'] = { ...SCREENS.home, render() { return vcOnHome(this, true); } };
+/* ---------- PR 2 sketch (2026-12-07; docs/MORE-ORDERS-PLAN.md MO-4 refreshed + MO-6): অসম্পূর্ণ অর্ডার and the funnel
+   from visit to order, drawn on today's built Orders and Home (the compare-paired `orders` and `home` screens). The 12-01
+   mo-* screens above stay as history; these mo2-* screens replace them. ---------- */
+const MO2_ITEMS = [
+  { name: ['নুসরাত জাহান', 'Nusrat Jahan'], phone: '01711234567', addr: ['বাসা 5, রোড 10, মিরপুর 11, ঢাকা', 'House 5, Road 10, Mirpur 11, Dhaka'], zone: ['ঢাকার ভেতরে', 'Inside Dhaka'], what: ['পাকিস্তানি থ্রি পিস · মেরুন · M', 'Pakistani three-piece · Maroon · M'], pic: 'fashion-3', total: 620, ago: ['15 মিনিট আগে', '15 min ago'], where: ['ফোন নম্বর আর ঠিকানা দিয়েছেন, কনফার্ম চাপেননি', 'Gave the phone and address, never tapped confirm'], from: ['Facebook', 'Facebook'], page: ['প্রোডাক্টের পেজ', 'Product page'] },
+  { name: null, phone: '01819456320', addr: null, zone: null, what: ['চিকনকারি কুর্তি · গোলাপি · M, জর্জেট ওড়না', 'Chikankari kurti · Pink · M, Georgette scarf'], pic: 'fashion-5', total: 1700, ago: ['1 ঘণ্টা আগে', '1 hour ago'], where: ['শুধু ফোন নম্বর দিয়েছেন', 'Only the phone given'], from: ['Messenger', 'Messenger'], page: ['চেকআউট · 2টা প্রোডাক্ট', 'Checkout · 2 products'] },
+  { name: ['সুমাইয়া', 'Sumaiya'], phone: '01913772041', addr: null, zone: ['ঢাকার বাইরে', 'Outside Dhaka'], what: ['প্রিন্টেড শাড়ি · নীল', 'Printed saree · Blue'], pic: 'fashion-7', total: 1850, ago: ['গতকাল, রাত 9:20', 'Yesterday, 9:20 PM'], where: ['কনফার্ম চেপেছিলেন, কিন্তু ঠিকানা দেননি', 'Tapped confirm, but left the address empty'], from: ['সরাসরি', 'Direct'], page: ['প্রোডাক্টের পেজ', 'Product page'] },
+];
+const mo2Chip = (on) => ({ l: `${ic('phone', 14)} ${L('অসম্পূর্ণ', 'Incomplete')}`, c: 3, on, go: 'mo2-incomplete' });
+/* The built Orders chips with অসম্পূর্ণ right after কনফার্ম বাকি: both need the seller now. */
+const mo2Chips = (inc) => chips([{ l: t(O29_TABS[0][1]), c: O29_TABS[0][2], on: !inc, go: 'mo2-orders' }, mo2Chip(inc), ...O29_TABS.slice(1).map(([, l, c]) => ({ l: t(l), c, go: 'orders' })), { l: t('more') + ' ▾', go: 'o29-more' }]);
+const mo2SwapChips = (html, inc) => {
+  const tool = html.indexOf('<div class="toolrow"');
+  const a = tool < 0 ? -1 : html.indexOf('<div class="chips', tool);
+  const b = a < 0 ? -1 : html.indexOf('</div>', a);
+  if (b < 0) throw new Error('PR 2 sketch: the Orders chips row was not found');
+  return html.slice(0, a) + mo2Chips(inc) + html.slice(b + 6);
+};
+const mo2Tag = (from) => `<span class="mo2-from">${L(...from)}</span>`;
+function mo2Row(r, sel) {
+  return `<div class="row ${sel ? 'sel' : ''}" style="align-items:flex-start;min-height:76px" onclick="go('mo2-one')"><span class="thumb" style="background:${OBS_PIC(r.pic)}"></span><span class="body"><span class="l1 num" style="font-weight:600">${r.phone}</span><span class="l2">${r.name ? L(...r.name) : L('নাম দেননি', 'No name given')}</span><span class="l2">${L(...r.what)}</span><span class="l2" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${mo2Tag(r.from)}<span>${L(...r.page)}</span></span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none"><span class="st warn">${L('অসম্পূর্ণ', 'Incomplete')}</span><span class="num" style="font-size:13px;font-weight:600">${money(r.total)}</span><span class="l2" style="font-size:12px">${L(...r.ago)}</span></span></div>`;
+}
+const MO2_HINT = () => L('ফোন নম্বর দিয়েছেন, কিন্তু অর্ডার শেষ করেননি। ফোন করলে অনেকেই অর্ডার দেন। 7 দিন পর নিজে থেকেই মুছে যায়।', 'They gave a phone number but never finished the order. Many order when you call. Removed by itself after 7 days.');
+function mo2List(o) {
+  o = o || {};
+  const head = `<div class="toolrow">${searchBox(L('নাম, ফোন বা অর্ডার নম্বর', 'Name, phone or order number'))}</div>`;
+  if (o.none) return `${head}${mo2Chips(true).replace('<span class="c">3</span></button><button class="chip "', '<span class="c">0</span></button><button class="chip "')}<div class="card">${empty('phone', L('এখন কোনো অসম্পূর্ণ অর্ডার নেই। কেউ ফোন নম্বর দিয়ে অর্ডার শেষ না করলে 10 মিনিট পর এখানে আসবে।', 'No incomplete orders now. When someone gives a phone number but doesn’t finish, it shows here after 10 minutes.'))}</div>`;
+  return `${head}${mo2Chips(true)}<p class="hint" style="margin:0">${MO2_HINT()}</p><div class="card flush"><div class="list">${MO2_ITEMS.map((r, i) => mo2Row(r, o.sel && i === 0)).join('')}</div></div>`;
+}
+function mo2One(o) {
+  o = o || {};
+  const r = MO2_ITEMS[0];
+  const done = o.called ? `<div class="banner info">${ic('check')}<span class="b">${L('অর্ডার বানানো হয়েছে: #261207-0012। এটা তালিকা থেকে সরে গেছে।', 'Order #261207-0012 made. It has left the list.')}</span></div>` : '';
+  const acts = o.viewOnly
+    ? `${btn('p w', ic('phone') + ' ' + L('কল করুন', 'Call'))}${btn('o w', ic('message') + ' WhatsApp')}<p class="hint" style="margin:0">${L('অর্ডার বানাতে বা বাদ দিতে অর্ডার সামলানোর অনুমতি লাগবে। মালিককে বলুন।', 'Making the order or dismissing it needs permission to manage orders. Ask the owner.')}</p>`
+    : `${btn('p w', ic('phone') + ' ' + L('কল করুন', 'Call'))}${btn('o w', ic('message') + ' WhatsApp')}${btn('o w', ic('plus') + ' ' + L('অর্ডার বানান', 'Make the order'), "onclick=\"go('mo2-prefilled')\"")}${btn('g w', L('বাদ দিন', 'Dismiss'))}`;
+  return `${done}<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="sechead"><h3 style="margin:0">${L('অসম্পূর্ণ অর্ডার', 'Incomplete order')}</h3><span class="st warn">${L(...r.ago)}</span></div>
+    <div class="row" style="padding:0;min-height:64px"><span class="thumb" style="background:${OBS_PIC(r.pic)}"></span><span class="body"><span class="l1">${L(...r.what)}</span><span class="l2 num">${money(r.total)} · ${L('ডেলিভারি ছাড়া', 'before delivery')}</span></span></div>
+    ${kv(L('নাম', 'Name'), L(...r.name))}${kv(L('ফোন', 'Phone'), `<span class="num">${r.phone}</span>`)}${kv(L('ডেলিভারি', 'Delivery'), L(...r.zone))}${kv(L('ঠিকানা', 'Address'), L(...r.addr))}${kv(L('কোথায় থেমেছেন', 'Stopped at'), L(...r.where))}${kv(L('কোথা থেকে এসেছেন', 'Came from'), `${L(...r.from)} · ${L(...r.page)}`)}
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${acts}</div>
+    <p class="hint" style="margin:0">${L('একই নম্বর থেকে আসল অর্ডার এলে এটা নিজেই সরে যায়।', 'A real order from the same number removes this by itself.')}</p></div>`;
+}
+const mo2Split = (list, detail, only) => `${title('hubOrders', btn('p sm', ic('plus') + ' ' + t('newOrder')))}${secChips('orders', 'orders')}<div class="split ${only ? 'detail-only' : ''}"><div class="list-col">${list}</div><div class="detail">${detail}</div></div>`;
+SCREENS['mo2-orders'] = { ...O29_PAGE, render: () => mo2SwapChips(SCREENS.orders.render(), false) };
+SCREENS['mo2-incomplete'] = { ...O29_PAGE, render: () => mo2Split(mo2List({ sel: true }), mo2One()) };
+SCREENS['mo2-incomplete-none'] = { ...O29_PAGE, render: () => mo2Split(mo2List({ none: true }), '') };
+SCREENS['mo2-one'] = { ...O29_ORDER, base: 'mo2-incomplete', render: () => mo2Split(mo2List({ sel: true }), mo2One(), true) };
+SCREENS['mo2-one-staff'] = { ...O29_ORDER, base: 'mo2-incomplete', render: () => mo2Split(mo2List({ sel: true }), mo2One({ viewOnly: true }), true) };
+SCREENS['mo2-prefilled'] = { ...O29_NEW, base: 'mo2-one', render: () => o29NewOrder().replace(/<span class="pre">\+880<\/span>/g, '').replace('1711 234 567', '01711234567').replace(title('newOrder'), title('newOrder') + `<div class="banner info">${ic('phone')}<span class="b">${L('অসম্পূর্ণ অর্ডার থেকে: প্রোডাক্ট, ফোন, নাম, ডেলিভারি আর ঠিকানা বসানো আছে। কাস্টমারের সাথে কথা বলে মিলিয়ে নিয়ে অর্ডার বানান।', 'From an incomplete order: the product, phone, name, delivery and address are filled in. Check them with the customer, then make the order.')}</span></div>`) };
+SCREENS['mo2-made'] = { ...O29_ORDER, base: 'mo2-incomplete', render: () => mo2Split(mo2List({ sel: false }), mo2One({ called: true }), true) };
+/* MO-6: the funnel card, the first visits number a seller sees (vc-home's look, no longer LATER). */
+const MO2_FUN = {
+  forms: { title: ['গত 7 দিন: শপে আসা থেকে অর্ডার', 'Last 7 days: from visit to order'], rows: [284, 18, 6, 2, 1], hint: ['অনেকে এসেছেন, কিন্তু খুব কম জন অর্ডার ফর্ম পর্যন্ত গেছেন। ছবি, দাম আর ডেলিভারি চার্জ পরিষ্কার কি না দেখুন; অ্যাড ঠিক ক্রেতাদের কাছে যাচ্ছে কি না দেখুন।', 'Many came, but very few reached the order form. Check the photos, price and delivery charge, and whether the ad reaches real buyers.'], go: null },
+  phones: { title: ['গত 7 দিন: শপে আসা থেকে অর্ডার', 'Last 7 days: from visit to order'], rows: [120, 40, 12, 4, 1], hint: ['11 জন ফোন নম্বর দিয়েও অর্ডার শেষ করেননি। অসম্পূর্ণ অর্ডারে গিয়ে তাঁদের ফোন করুন।', '11 people gave a phone number but never finished. Call them from Incomplete orders.'], go: 'mo2-incomplete' },
+  today: { title: ['আজ: শপে আসা থেকে অর্ডার', 'Today: from visit to order'], rows: [21, 6, 2, 1, 1], hint: null, go: null },
+};
+const MO2_STEPS = [['শপে এসেছেন', 'Opened the shop'], ['অর্ডার ফর্ম খুলেছেন', 'Opened the order form'], ['ফোন নম্বর দিয়েছেন', 'Gave a phone number'], ['কনফার্ম চেপেছেন', 'Tapped confirm'], ['অর্ডার হয়েছে', 'Orders placed']];
+function mo2Funnel(kind) {
+  const f = MO2_FUN[kind];
+  const max = f.rows[0];
+  const tabs = `<div class="mo2-seg"><button class="${kind === 'today' ? 'on' : ''}">${L('আজ', 'Today')}</button><button class="${kind === 'today' ? '' : 'on'}">${L('7 দিন', '7 days')}</button></div>`;
+  const rows = MO2_STEPS.map(([bn, en], i) => `<div class="mo2-step"><span class="mo2-l">${L(bn, en)}</span><span class="mo2-bar"><i style="width:${Math.max(2, Math.round((f.rows[i] / max) * 100))}%"></i></span><b class="num">${f.rows[i]}${i === 4 ? L('টি', '') : L(' জন', '')}</b></div>`).join('');
+  const hint = f.hint ? `<div class="mo2-hint">${ic('info', 16)}<span>${L(...f.hint)}${f.go ? ` <a href="#" onclick="go('${f.go}');return false">${L('অসম্পূর্ণ অর্ডার দেখুন', 'See incomplete orders')}</a>` : ''}</span></div>` : '';
+  return `<div class="card vch"><div class="vch-top" style="padding-right:0"><span class="vch-ic">${ic('trend', 20)}</span><div class="vch-tt" style="flex:1"><b>${L(...f.title)}</b><span>${L('বেশিরভাগ এসেছেন ফেসবুক থেকে', 'Mostly from Facebook')}</span></div>${tabs}</div>${rows}${hint}
+    <div class="vch-foot">${L('একজন দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once a day. Your own and your staff’s visits are not counted.')}</div></div>`;
+}
+const mo2FunnelNone = () => `<div class="card vch"><div class="vch-top" style="padding-right:0"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে এখনো কেউ আপনার শপে আসেনি', 'Nobody has opened your shop in the last 7 days')}</b><span>${L('ফেসবুক পেজে বা মেসেঞ্জারে একটা প্রোডাক্টের লিংক দিন। কতজন এলেন, ফর্ম খুললেন আর অর্ডার দিলেন, এখানে দেখবেন।', 'Post a product link on your Facebook page or in Messenger. How many came, opened the form and ordered shows here.')}</span></div></div>
+    <div class="vch-act">${btn('p', `${ic('share', 18)}${L('লিংক শেয়ার করুন', 'Share a link')}`)}</div></div>`;
+// The incomplete orders join Home's আজকের কাজ as a row right under the orders to confirm (both need the seller now); the
+// funnel card follows the আজ figures, before এখন.
+const mo2Job = () => `<button class="job" onclick="go('mo2-incomplete')"><span class="ic mar">${ic('phone')}</span><span class="tx">${L('3টি অসম্পূর্ণ অর্ডার: ফোন করলে অর্ডার হতে পারে', '3 incomplete orders: a call can turn them into orders')}</span><span class="cnt num">3</span>${ic('right')}</button>`;
+const mo2OnHome = (self, o) => {
+  let h = SCREENS.home.render.call(self);
+  if (o.job) {
+    const a = h.indexOf('<button class="job"');
+    const b = a < 0 ? -1 : h.indexOf('</button>', a);
+    if (b < 0) throw new Error('PR 2 sketch: the jobs list was not found on Home');
+    h = h.slice(0, b + 9) + mo2Job() + h.slice(b + 9);
+  }
+  const now = h.indexOf('<div><div class="sechead"><h2>' + t('nowTitle') + '</h2>');
+  if (now < 0) throw new Error('PR 2 sketch: the এখন section was not found on Home');
+  return h.slice(0, now) + '<div>' + o.card + '</div>' + h.slice(now);
+};
+SCREENS['mo2-home'] = { ...SCREENS.home, render() { return mo2OnHome(this, { job: true, card: mo2Funnel('forms') }); } };
+SCREENS['mo2-home-phones'] = { ...SCREENS.home, render() { return mo2OnHome(this, { job: true, card: mo2Funnel('phones') }); } };
+SCREENS['mo2-home-today'] = { ...SCREENS.home, render() { return mo2OnHome(this, { card: mo2Funnel('today') }); } };
+SCREENS['mo2-home-none'] = { ...SCREENS.home, render() { return mo2OnHome(this, { card: mo2FunnelNone() }); } };
+document.head.insertAdjacentHTML('beforeend', `<style>
+.mo2-from{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--primary-soft, #effaf8);color:var(--primary)}
+.mo2-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none;align-self:flex-start}
+.mo2-seg button{border:0;background:transparent;padding:4px 10px;font-size:13px;color:var(--n700)}
+.mo2-seg button.on{background:var(--primary);color:#fff;font-weight:600}
+.mo2-step{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.mo2-l{color:var(--ink, #10201f)}
+.mo2-bar{height:10px;border-radius:999px;background:var(--n100, #eef2f1);overflow:hidden}
+.mo2-bar i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.mo2-step b{min-width:52px;text-align:right}
+.mo2-hint{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;border-radius:10px;padding:10px 12px;background:var(--warn-soft, #fff8e6);color:var(--ink, #10201f)}
+.mo2-hint svg.i{color:#a15c00;flex:none;margin-top:3px}
+.mo2-hint a{color:var(--primary);font-weight:600}
+</style>`);
 document.head.insertAdjacentHTML('beforeend', `<style>
 .vch{position:relative;display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
 .vch-later{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#7c2d12;border:1px dashed #b45309}

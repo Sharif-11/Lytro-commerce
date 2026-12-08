@@ -4853,6 +4853,12 @@ def('vc-shops-some', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '·
 def('vc-shops-none-f', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· the “No visits” filter', url: 'admin.lytro.app/shops?visits=none', bandTitle: 'tenants', render: () => vcShops('none') });
 def('vc-shop', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: 'Shop page · the Visits card', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'vc-shops', render: () => vcShop(T1, false) });
 def('vc-shop-none', { base: 'vc-shops', nav: 'tenants', group: VC_G, label: '· no visits, never shared', url: 'admin.lytro.app/shops/nusrat-cosmetics', bandTitle: 'tenants', back: 'vc-shops', render: () => vcShop(T12, true) });
+/* PR 2 sketch (2026-12-07; docs/MORE-ORDERS-PLAN.md MO-6): the Visits card gains the funnel from visit to order, the same
+   numbers the seller sees on Home, plus the shop's incomplete orders. */
+const MO2_OP_G = 'Incomplete orders + funnel · PR 2 (sketch 2026-12-07)';
+const MO2_OP_STEPS = [['People who opened the shop', 'শপে এসেছেন', 131], ['Opened the order form', 'অর্ডার ফর্ম খুলেছেন', 38], ['Gave a phone number', 'ফোন নম্বর দিয়েছেন', 14], ['Tapped confirm', 'কনফার্ম চেপেছেন', 5], ['Orders placed', 'অর্ডার হয়েছে', 3]];
+const mo2OpFunnel = () => '<div class="vc-h">' + oL('From visit to order · 14 days', 'শপে আসা থেকে অর্ডার · শেষ ১৪ দিন') + '</div>' + MO2_OP_STEPS.map(([en, bn, n]) => vcBar(oL(en, bn), n, 131)).join('') + '<div class="vc-last" style="margin:6px 0 14px">' + oL('Incomplete orders now: 4 · made into orders from the list: 1 (14 days)', 'এখন অসম্পূর্ণ অর্ডার: 4 · তালিকা থেকে অর্ডার বানানো হয়েছে: 1 (১৪ দিন)') + '</div>';
+def('mo2-vc-shop', { base: 'vc-shops', nav: 'tenants', group: MO2_OP_G, label: 'Shop page · the Visits card with the funnel and incomplete orders', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'vc-shops', render: () => { const h = vcShop(T1, false); const at = h.indexOf('<div class="vc-grid">'); if (at < 0) throw new Error('PR 2 sketch: the Visits card grid was not found'); return h.slice(0, at) + mo2OpFunnel() + h.slice(at); } });
 document.head.insertAdjacentHTML('beforeend', `<style>
 .vc-dash{color:var(--n700)}
 .vc-ppl{color:var(--n700);font-weight:400}

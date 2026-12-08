@@ -11,6 +11,7 @@ import {
   type OrderFilter,
   type OrderTab,
 } from '@/api/orders';
+import { useIncompleteOrders } from '@/api/incomplete-orders';
 import { ErrorBanner } from '@/components/error-banner';
 import { Icon } from '@/components/icon';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -57,6 +58,8 @@ export function OrdersScreen({
   const mayManage = allows(viewer, [Permission.OrdersManage]);
   const list = useOrders(filter);
   const everything = useOrderCount('all');
+  // MORE-ORDERS-PLAN MO-4: the incomplete orders' chip.
+  const incomplete = useIncompleteOrders();
   const orders = (list.data?.pages ?? []).flatMap((page) => page.orders);
   const shown = orderId ?? orders[0]?.id ?? null;
   const none = everything.data === 0;
@@ -213,6 +216,10 @@ export function OrdersScreen({
         filter={filter}
         onTab={(tab: OrderTab, reason) => {
           show({ tab, reason, short: false });
+        }}
+        incomplete={incomplete.data?.items.length ?? 0}
+        onIncomplete={() => {
+          void navigate({ to: '/$shop/orders/incomplete', params: { shop: slug } });
         }}
         short={list.data?.pages[0]?.short ?? 0}
         onShort={() => {

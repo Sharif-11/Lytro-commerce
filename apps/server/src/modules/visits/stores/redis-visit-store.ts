@@ -1,5 +1,5 @@
 import type { Redis } from 'ioredis';
-import { VISIT_CHANNELS, VISIT_PAGE_KINDS } from '@lytronix/validators';
+import { VISIT_CHANNELS, VISIT_PAGE_KINDS, type VisitStep } from '@lytronix/validators';
 import { DAY_MS } from '../../../common/time';
 import {
   addCounts,
@@ -7,6 +7,7 @@ import {
   type TakenCounts,
   type VisitCounts,
   type VisitHit,
+  type VisitStepHit,
   type VisitStore,
 } from '../ports/visit-store';
 
@@ -22,6 +23,9 @@ const TAKEN_DAYS = 7;
 const countsKey = (day: string, tenantId: string): string => `vc:c:${day}:${tenantId}`;
 const productsKey = (day: string, tenantId: string): string => `vc:p:${day}:${tenantId}`;
 const peopleKey = (day: string, tenantId: string): string => `vc:u:${day}:${tenantId}`;
+// MO-6: each step's people that day, a sketch like the visit's own, kept as long.
+const stepKey = (step: VisitStep, day: string, tenantId: string): string =>
+  `vc:f:${step}:${day}:${tenantId}`;
 const member = (day: string, tenantId: string): string => `${day}|${tenantId}`;
 
 // The live hash's fields: views, by kind (k:), by channel (s:), previews, and the last of each, in milliseconds.
@@ -29,6 +33,8 @@ const VIEWS = 'v';
 const PREVIEWS = 'pv';
 const LAST_VISIT = 'lv';
 const LAST_PREVIEW = 'lp';
+// MO-6: the steps since the last flush, so a day with steps only is still taken and written.
+const STEPS = 'st';
 
 /** A hash's fields as counts. */
 function countsOf(fields: Record<string, string>, products: Record<string, string>): VisitCounts {
@@ -177,6 +183,21 @@ export class RedisVisitStore implements VisitStore {
       if (Number(answers[index]?.[1] ?? 0) > 0) shops.add(ask.tenantId);
     });
     return shops;
+  }
+
+  async step(hit: VisitStepHit): Promise<void> {
+    const people = stepKey(hit.step, hit.day, hit.tenantId);
+    await this.redis
+      .pipeline()
+      .pfadd(people, hit.person)
+      .expire(people, (PEOPLE_DAYS * DAY_MS) / 1000)
+      .hincrby(countsKey(hit.day, hit.tenantId), STEPS, 1)
+      .sadd(WAITING, member(hit.day, hit.tenantId))
+      .exec();
+  }
+
+  async stepPeople(tenantId: string, day: string, step: VisitStep): Promise<number | null> {
+    return this.redis.pfcount(stepKey(step, day, tenantId));
   }
 
   /** The key renamed to its taken name, given 7 days; false when there was nothing to take. */

@@ -15,6 +15,7 @@ import {
   placedPhoneKey,
   readOrderAnswer,
 } from '@/lib/order/order-form';
+import { sendVisitStep } from '@/lib/visits/visit-steps';
 
 /** What the shopper is told after trying: nothing yet, or what became of it. */
 export type OrderNotice = Exclude<OrderOutcome, { kind: 'placed' } | { kind: 'fields' }> | null;
@@ -60,6 +61,8 @@ export function useOrderPlacing(options: {
   const [problems, setProblems] = useState<OrderFieldName[]>([]);
   const [notice, setNotice] = useState<OrderNotice>(null);
   const [placing, setPlacing] = useState(false);
+  // MORE-ORDERS-PLAN MO-4, MO-6: confirm was tapped at least once, whatever came of it.
+  const [tried, setTried] = useState(false);
   // What a refusal says is at the top of the page, and on a phone the shopper is down by the button.
   useEffect(() => {
     if (notice)
@@ -88,6 +91,8 @@ export function useOrderPlacing(options: {
       payment?: OrderInput['payment'],
     ): Promise<PlacedOrder | null> => {
       if (running.current) return null;
+      setTried(true);
+      sendVisitStep('confirm');
       const wrong = orderFieldProblems(fields);
       setProblems(wrong);
       if (wrong.length > 0) {
@@ -120,5 +125,5 @@ export function useOrderPlacing(options: {
     [fields, options.source],
   );
 
-  return { fields, setField, setDelivery, problems, notice, setNotice, placing, place };
+  return { fields, setField, setDelivery, problems, notice, setNotice, placing, place, tried };
 }

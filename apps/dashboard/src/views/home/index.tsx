@@ -15,6 +15,7 @@ import { doneOf, totalOf } from './checklist';
 import { FairUseCard } from './fair-use-card';
 import { HandoverWelcome } from './handover-welcome';
 import { JobQueue } from './job-queue';
+import { FunnelCard } from './funnel-card';
 import { NowTiles, TilesSkeleton, TodayTiles } from './now-tiles';
 import { OwnShopCard } from './own-shop-card';
 import { SetupChecklist, SetupDone } from './setup-checklist';
@@ -94,6 +95,8 @@ export function Home(): React.JSX.Element {
         </div>
         <div className="flex min-w-0 flex-col gap-section">
           {data ? <TodayTiles home={data} /> : null}
+          {/* MORE-ORDERS-PLAN MO-6: from visit to order, after the day's figures. */}
+          {data ? <FunnelCard home={data} shareTarget={LINK_CARD} /> : null}
           {data ? <NowTiles home={data} /> : null}
           {!data && !home.isError ? <TilesSkeleton /> : null}
           {complete && !opened ? (

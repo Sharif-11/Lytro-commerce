@@ -19,6 +19,7 @@ export type JobTone = 'red' | 'marigold' | 'teal';
 
 export type JobPath =
   | '/$shop/orders'
+  | '/$shop/orders/incomplete'
   | '/$shop/stock'
   | '/$shop/balance'
   | '/$shop/payments'
@@ -85,6 +86,18 @@ export function jobsOf(home: HomeView, { t, viewer, tenant, now }: JobContext): 
       text: t('jobConfirm', { count: orders.toConfirm }),
       count: orders.toConfirm,
       to: '/$shop/orders',
+    });
+  }
+  // MORE-ORDERS-PLAN MO-4 (the sketch's `mo2-home`): the incomplete orders to call, right under the orders to confirm.
+  const incomplete = home.incompleteOrders ?? 0;
+  if (incomplete > 0) {
+    jobs.push({
+      key: 'incomplete',
+      tone: 'marigold',
+      icon: 'phone',
+      text: t('jobIncomplete', { count: incomplete }),
+      count: incomplete,
+      to: '/$shop/orders/incomplete',
     });
   }
   if (orders && orders.callsDue > 0) {

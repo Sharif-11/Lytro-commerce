@@ -160,6 +160,10 @@ export {
   type TutorialOldFiles,
 } from './repositories/platform/tutorial.repository';
 export { TourStepRepository } from './repositories/platform/tour-steps.repository';
+export {
+  IncompleteOrderRepository,
+  type IncompleteDraft,
+} from './repositories/orders/incomplete-orders.repository';
 export { PlatformAdEventRepository } from './repositories/platform/platform-ad-events.repository';
 export {
   MetaOrderMatchRepository,

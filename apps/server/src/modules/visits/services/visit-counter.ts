@@ -52,6 +52,22 @@ export class VisitCounter {
     if (!input.preview && this.markers.isMember(input.member, tenantId)) return NOT_COUNTED;
     if (!(await this.admitted(shopper.visitor, shopper.address, now))) return NOT_COUNTED;
     const day = dhakaDate(now);
+    // MORE-ORDERS-PLAN MO-6: a step after the visit counts its person once a day, and is never a page view.
+    if (input.step !== undefined) {
+      if (input.preview === true) return NOT_COUNTED;
+      try {
+        await this.store.step({
+          tenantId,
+          day,
+          step: input.step,
+          person: this.markers.personOf(shopper.visitor, day),
+        });
+      } catch (error) {
+        this.warn(`a step wasn't counted: ${(error as Error).message}`);
+        return NOT_COUNTED;
+      }
+      return { counted: true, self: false };
+    }
     try {
       await this.store.record({
         tenantId,

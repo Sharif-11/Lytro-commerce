@@ -11,9 +11,11 @@ import {
   Permission,
   SmsEvent,
   type AddressRead,
+  type IncompleteOrderView,
 } from '@lytronix/validators';
 import { useDeliverySettings, useLocations } from '@/api/delivery';
 import { useCustomerByPhone } from '@/api/customers';
+import { useIncompleteOrder } from '@/api/incomplete-orders';
 import {
   useCreateOrder,
   useOrder,
@@ -57,6 +59,7 @@ import {
   draftOf,
   editOf,
   EMPTY_DRAFT,
+  incompleteDraftOf,
   phoneOf,
   quoteOf,
   type DraftLine,
@@ -108,9 +111,21 @@ function placeMark(read: AddressRead): AddressFieldState {
   return AddressFieldState.Found;
 }
 
-/** New order (TENANT-DASHBOARD-DESIGN §7.31, Part 29's `order-new`; ORD-01, ORD-06, ORD-07, ORD-22, MNU-04). */
-export function NewOrderView(): React.JSX.Element {
-  return <OrderEditor order={null} />;
+/**
+ * New order (TENANT-DASHBOARD-DESIGN §7.31, Part 29's `order-new`; ORD-01, ORD-06, ORD-07, ORD-22, MNU-04); from an
+ * incomplete order (MO-4's অর্ডার বানান, `mo2-prefilled`), filled from it. One gone meanwhile leaves the form empty.
+ */
+export function NewOrderView({ from }: { from?: string }): React.JSX.Element {
+  const incomplete = useIncompleteOrder(from ?? null);
+  if (from === undefined || incomplete.isError) return <OrderEditor order={null} />;
+  if (incomplete.data) return <OrderEditor order={null} incomplete={incomplete.data} />;
+  return (
+    <ShellPage>
+      <Card flush>
+        <SkeletonRows count={4} />
+      </Card>
+    </ShellPage>
+  );
 }
 
 /** Edit order (Part 29's `o29-edit`, ORD-11): the same form, as the order now is, until it ships. */
@@ -183,7 +198,14 @@ function CardTitle({ children }: { children: ReactNode }): React.JSX.Element {
  * delivery charge by hand, a payment received already and Already confirmed on the phone; a note. The totals are the
  * server's quote of what is typed. Saved, the order's page opens; a shortfall marks its line and nothing is saved.
  */
-function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
+function OrderEditor({
+  order,
+  incomplete = null,
+}: {
+  order: Order | null;
+  /** MO-4: the incomplete order New order was filled from, which the order settles once made. */
+  incomplete?: IncompleteOrderView | null;
+}): React.JSX.Element {
   const { t, i18n } = useTranslation('orders');
   const words = useOrderWords();
   const errorText = useErrorText();
@@ -208,7 +230,7 @@ function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
         : null,
   });
   const [draft, setDraft] = useState<OrderDraft>(() =>
-    order ? draftOf(order, lineWords) : EMPTY_DRAFT,
+    order ? draftOf(order, lineWords) : incomplete ? incompleteDraftOf(incomplete) : EMPTY_DRAFT,
   );
   const [adding, setAdding] = useState(false);
   const [pricing, setPricing] = useState<DraftLine | null>(null);
@@ -267,11 +289,12 @@ function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
   const keptZone = zoneOnly
     ? settings.data?.zones.find((zone) => zone.id === order.deliveryZone?.id)
     : undefined;
+  // MO-4: an incomplete order's inside or outside prices it the same way until the thana is picked on the call.
   const zoneChoice = keptZone?.isHome
     ? DeliveryChoice.Inside
     : keptZone?.isFallback
       ? DeliveryChoice.Outside
-      : null;
+      : (incomplete?.delivery ?? null);
   // D4-9: priced once the typing rests, from what the server would make of it.
   const typed = JSON.stringify(quoteOf(draft, zoneChoice));
   const resting = useDebouncedValue(typed, PRICING_REST_MS);
@@ -350,7 +373,20 @@ function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
         });
         return;
       }
-      const made = await create.mutateAsync({ body: createOf(draft, counter), key: key.current });
+      const body = createOf(draft, counter);
+      const made = await create.mutateAsync({
+        body: incomplete ? { ...body, fromIncompleteId: incomplete.id } : body,
+        key: key.current,
+      });
+      // MO-4 (`mo2-made`): back to the incomplete list, which says once that the order was made.
+      if (incomplete) {
+        void navigate({
+          to: '/$shop/orders/incomplete',
+          params: { shop: slug },
+          search: { made: made.orderNumber },
+        });
+        return;
+      }
       showToast(t('created', { number: made.orderNumber }));
       void navigate({ to: '/$shop/orders/$orderId', params: { shop: slug, orderId: made.id } });
     } catch (error) {
@@ -370,6 +406,11 @@ function OrderEditor({ order }: { order: Order | null }): React.JSX.Element {
       {short !== null ? <Banner tone="bad">{shortText ?? errorText(problem)}</Banner> : null}
       {unplaced ? <ErrorBanner error={problem} /> : null}
       {booked ? <Banner tone="info">{t('crEditLocked', { c: courier })}</Banner> : null}
+      {incomplete ? (
+        <Banner tone="info" icon="phone">
+          {t('incPrefilled')}
+        </Banner>
+      ) : null}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4">
           {order ? null : <ReadMessageCard onRead={fillFrom} />}

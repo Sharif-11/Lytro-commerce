@@ -44,6 +44,8 @@ import { LineExtras, NoticeBanner, TaxRows } from '../order/order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from '../order/pay-chooser';
 import { PlacedView } from '../order/placed-view';
 import { useOrderPlacing } from '../order/use-order-placing';
+import { useOrderDraft } from '@/lib/order/use-order-draft';
+import { sendVisitStep } from '@/lib/visits/visit-steps';
 import {
   DeliveryLine,
   LimitedLine,
@@ -226,6 +228,32 @@ export function OnePageView(props: OnePageViewProps) {
     product.id,
   );
   const { estimate } = answer;
+  // MORE-ORDERS-PLAN MO-4: the form as the shopper leaves it, for the seller's incomplete orders (nothing is shown).
+  useOrderDraft({
+    fields,
+    items: lines,
+    pageKind: props.source === 'landing_page' ? 'landing' : 'product',
+    confirmTapped: placing.tried,
+    done: placed !== null,
+  });
+  // MO-6: the order form came into view, the funnel's "form opened" step.
+  useEffect(() => {
+    const node = form.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          sendVisitStep('form');
+          seen.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    seen.observe(node);
+    return () => {
+      seen.disconnect();
+    };
+  }, []);
   const { setDelivery } = placing;
   const { openOn } = designs;
   useBrowserOpening(
