@@ -161,7 +161,8 @@ export function TealHeader(props: {
     <View style={[styles.header, { height }]}>
       <View style={[styles.circleWhite]} />
       <View style={[styles.circleAmber, { top: height - 90 }]} />
-      <View style={{ paddingTop: insets.top, flex: 1 }}>{props.children}</View>
+      {/* Under the status bar: the header's own content, its absolute parts placed from here as the sketch's are. */}
+      <View style={{ marginTop: insets.top, flex: 1 }}>{props.children}</View>
       <Bar light />
     </View>
   );

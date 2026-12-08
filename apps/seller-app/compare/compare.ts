@@ -66,6 +66,8 @@ const SCREENS: readonly Screen[] = [
   {
     id: 'C-11',
     title: 'home',
+    // Down to the tab bar (800 - 96 - 32): the tabs are React Navigation's, outside the preview's screen.
+    contentDp: 672,
     edit: (id) => {
       const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
       for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
