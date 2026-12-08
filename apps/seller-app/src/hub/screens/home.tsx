@@ -430,7 +430,7 @@ export function HomeBody(props: {
         {home?.funnel ? <Funnel week={home.funnel.week} today={home.funnel.today} /> : null}
         <View style={[styles.card, styles.fbCard]}>
           <View style={styles.fbTile}>
-            <Icon name="web" size={22} color="#0866FF" />
+            <Icon name="facebook" size={26} color="#0866FF" />
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>

@@ -1,4 +1,4 @@
-import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
+import { FontAwesome, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { NavigationContext } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -27,8 +27,8 @@ const GLYPH = {
   box: 'inventory-2',
   wallet: 'account-balance-wallet',
   search: 'search',
-  chat: 'chat-bubble-outline',
-  bell: 'notifications-none',
+  chat: 'chat',
+  bell: 'notifications',
   tune: 'tune',
   check: 'check',
   truck: 'local-shipping',
@@ -75,6 +75,14 @@ export function Icon(props: { name: string; size?: number; color?: string }): Re
   // WhatsApp's own mark, as the sketch draws it (its `wa()`), not a chat bubble.
   if (props.name === 'whatsapp')
     return <FontAwesome name="whatsapp" size={props.size ?? 24} color={props.color ?? '#25D366'} />;
+  if (props.name === 'facebook')
+    return (
+      <MaterialCommunityIcons
+        name="facebook"
+        size={props.size ?? 24}
+        color={props.color ?? '#0866FF'}
+      />
+    );
   const glyph = (GLYPH as Record<string, string>)[props.name] ?? props.name;
   return (
     <MaterialIcons
