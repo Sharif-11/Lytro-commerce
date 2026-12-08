@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { color, font } from '../../ui/theme';
+import type { AddressFieldState } from '../model';
+import { hw } from '../words';
+import { Icon, T } from './kit';
+
+/**
+ * The sketch's `.tf` and `shTf`: an outlined field, its label in the border. After a message is read, a field to check
+ * gets the marigold edge and "দেখে নিন"; one the message didn't have says "মেসেজে নেই" (Part 37's ReadMark, SH-04).
+ * A picker (জেলা, থানা) is the same box, pressed.
+ */
+export function Field(props: {
+  label: string;
+  value: string;
+  onChange?: (text: string) => void;
+  onPress?: () => void;
+  mark?: AddressFieldState | null;
+  multiline?: boolean;
+  keyboard?: KeyboardTypeOptions;
+  placeholder?: string;
+  help?: string;
+  max?: number;
+  labelBg?: string;
+  style?: StyleProp<ViewStyle>;
+}): React.JSX.Element {
+  const [focused, setFocused] = useState(false);
+  const check = props.mark === 'check';
+  const edge = focused ? styles.focus : check ? styles.check : null;
+  const label = (
+    <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
+      <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3}>
+        {props.label}
+      </T>
+      {check ? <Mark text={hw('readCheck')} bg="#ffefcc" fg="#6b4a00" /> : null}
+      {props.mark === 'missing' ? (
+        <Mark text={hw('readMissing')} bg="#eef1f0" fg="#3a4644" />
+      ) : null}
+    </View>
+  );
+  return (
+    <View style={[styles.wrap, props.help ? { marginBottom: 28 } : null, props.style]}>
+      {props.onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={props.label}
+          onPress={props.onPress}
+          style={[styles.box, edge]}
+        >
+          {label}
+          <T
+            size={16}
+            color={props.value === '' ? color.onSurfaceVariant : color.onSurface}
+            lines={1}
+            style={{ flex: 1 }}
+          >
+            {props.value === '' ? (props.placeholder ?? ' ') : props.value}
+          </T>
+          <Icon name="arrow-drop-down" size={22} />
+        </Pressable>
+      ) : (
+        <View
+          style={[
+            styles.box,
+            edge,
+            props.multiline ? { minHeight: 76, alignItems: 'flex-start' } : null,
+          ]}
+        >
+          {label}
+          <TextInput
+            value={props.value}
+            onChangeText={props.onChange}
+            onFocus={() => {
+              setFocused(true);
+            }}
+            onBlur={() => {
+              setFocused(false);
+            }}
+            multiline={props.multiline}
+            keyboardType={props.keyboard}
+            placeholder={props.placeholder}
+            placeholderTextColor={color.onSurfaceVariant}
+            maxLength={props.max ?? 500}
+            style={[styles.input, props.multiline ? { textAlignVertical: 'top' } : null]}
+          />
+        </View>
+      )}
+      {props.help ? (
+        <T size={12} color={color.onSurfaceVariant} style={styles.help}>
+          {props.help}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+function Mark(props: { text: string; bg: string; fg: string }): React.JSX.Element {
+  return (
+    <View style={[styles.mark, { backgroundColor: props.bg }]}>
+      <T size={10.5} weight={700} color={props.fg} line={1.6}>
+        {props.text}
+      </T>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginHorizontal: 16, marginBottom: 14 },
+  box: {
+    minHeight: 56,
+    borderWidth: 1,
+    borderColor: color.outline,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  focus: { borderWidth: 2, borderColor: color.primary, paddingHorizontal: 13 },
+  check: { borderWidth: 2, borderColor: color.accent, paddingHorizontal: 13 },
+  label: {
+    position: 'absolute',
+    top: -10,
+    left: 10,
+    paddingHorizontal: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: color.onSurface,
+    padding: 0,
+    includeFontPadding: false,
+  },
+  help: { position: 'absolute', left: 14, bottom: -19 },
+  mark: {
+    marginLeft: 6,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 6,
+    justifyContent: 'center',
+  },
+});

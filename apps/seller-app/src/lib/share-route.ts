@@ -21,11 +21,18 @@ export function shareRoute(
   }
   switch (link.host) {
     case 'new-order':
-      return { hub: 'orders', path: `${shop}/orders/new` };
+      // SH-12: the shortcut "মেসেজ থেকে নতুন অর্ডার" lights the paste button (it still reads only on tap).
+      return {
+        hub: 'orders',
+        path: `${shop}/orders/new${/[?&]paste=1(&|$)/.test(payload.link) ? '?paste=1' : ''}`,
+      };
     case 'new-product':
       return { hub: 'shop', path: `${shop}/products/new` };
     case 'orders':
-      return { hub: 'orders', path: `${shop}/orders` };
+      return {
+        hub: 'orders',
+        path: `${shop}/orders${/[?&]search=1(&|$)/.test(payload.link) ? '?search=1' : ''}`,
+      };
     case 'share-shop':
       return { hub: 'home', path: shop };
     default:

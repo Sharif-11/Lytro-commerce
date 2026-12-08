@@ -1,0 +1,115 @@
+import { ApiClientError } from '@lytronix/api-client';
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { HubApi, ListTab } from './hub-api';
+import type { HomeView, MeShop, Viewer } from './model';
+import type { ToastLine } from './ui/kit';
+import { hw } from './words';
+
+/** The Orders tab's own targets: a list tab (or the incomplete orders), and the search box opened. */
+export type OrdersParams =
+  { tab?: ListTab | 'incomplete'; search?: boolean; at?: number } | undefined;
+
+export interface TabParams extends Record<string, object | undefined> {
+  home: undefined;
+  orders: OrdersParams;
+  shop: undefined;
+  money: undefined;
+  menu: undefined;
+}
+
+/** New order's start: a shared or pasted message, the paste button lit (SH-12), a screenshot (SH-14), or an incomplete one (G-26). */
+export interface NewOrderParams {
+  text?: string;
+  paste?: boolean;
+  shot?: boolean;
+  incompleteId?: string;
+  at?: number;
+}
+
+export interface RootParams extends Record<string, object | undefined> {
+  Tabs: NavigatorScreenParams<TabParams> | undefined;
+  Order: { id: string; call?: boolean };
+  NewOrder: NewOrderParams | undefined;
+  EditOrder: { id: string };
+  Bell: undefined;
+  Chat: undefined;
+  Incomplete: { id: string };
+  Web: { path: string };
+}
+
+/** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
+export interface Hub {
+  api: HubApi;
+  slug: string;
+  me: MeShop | null;
+  viewer: Viewer;
+  home: HomeView | null;
+  reloadHome: () => void;
+  toast: (text: string, action?: ToastLine['action']) => void;
+}
+
+export const HubContext = createContext<Hub | null>(null);
+
+export function useHub(): Hub {
+  const hub = useContext(HubContext);
+  if (hub === null) throw new Error('useHub outside a shop');
+  return hub;
+}
+
+/** A read's state: its answer, its error, and a way to read again. Keeps the last answer while a new read runs. */
+export interface Load<T> {
+  data: T | null;
+  error: unknown;
+  loading: boolean;
+  reload: () => void;
+}
+
+export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]): Load<T> {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [loading, setLoading] = useState(true);
+  const [round, setRound] = useState(0);
+  const latest = useRef(load);
+  latest.current = load;
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    latest
+      .current()
+      .then((answer) => {
+        if (!live) return;
+        setData(answer);
+        setError(null);
+      })
+      .catch((failure: unknown) => {
+        if (live) setError(failure);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [...deps, round]);
+  const reload = useCallback(() => {
+    setRound((n) => n + 1);
+  }, []);
+  return { data, error, loading, reload };
+}
+
+/** A failure as the app tells it (C-98…C-100): no internet, the server's own sentence, and its error ID. */
+export interface Failure {
+  offline: boolean;
+  text: string;
+  code: string | null;
+  requestId: string | null;
+}
+
+export function failureOf(error: unknown): Failure {
+  if (error instanceof ApiClientError) {
+    const text = error.message.trim() !== '' ? error.message : hw('somethingWrong');
+    return { offline: false, text, code: error.code, requestId: error.requestId };
+  }
+  return { offline: true, text: hw('offlineTap'), code: null, requestId: null };
+}
