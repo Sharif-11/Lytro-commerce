@@ -320,24 +320,29 @@ export class ProductService {
         const found = mine.find((row) => row.offerState === OfferState.Running) ?? mine[0];
         return found ? { id: found.offerId, name: found.offerName, state: found.offerState } : null;
       };
-      const products: ProductListItem[] = rows.map(({ product, variantCount }) => ({
-        id: product.id,
-        name: product.name,
-        slug: product.slug,
-        basePrice: product.basePrice,
-        minPrice: product.minPrice,
-        maxPrice: product.maxPrice,
-        minRegularPrice: product.minRegularPrice,
-        bestDiscount: product.bestDiscount,
-        active: product.active,
-        stockState: product.stockState,
-        primaryCategoryId: product.primaryCategoryId,
-        variantCount,
-        kind: product.kind,
-        image: photos.get(product.id)?.[0] ?? null,
-        offer: offerOf(product.id),
-        createdAt: product.createdAt,
-      }));
+      const products: ProductListItem[] = rows.map(
+        ({ product, variantCount, designCount, available }) => ({
+          id: product.id,
+          name: product.name,
+          slug: product.slug,
+          basePrice: product.basePrice,
+          minPrice: product.minPrice,
+          maxPrice: product.maxPrice,
+          minRegularPrice: product.minRegularPrice,
+          bestDiscount: product.bestDiscount,
+          active: product.active,
+          stockState: product.stockState,
+          primaryCategoryId: product.primaryCategoryId,
+          variantCount,
+          designCount,
+          stockTracking: product.stockTracking,
+          available,
+          kind: product.kind,
+          image: photos.get(product.id)?.[0] ?? null,
+          offer: offerOf(product.id),
+          createdAt: product.createdAt,
+        }),
+      );
       return {
         products,
         page: query.page,
