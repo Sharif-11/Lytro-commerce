@@ -36,6 +36,34 @@ interface Screen {
   edit?: (id: string) => void;
 }
 
+/**
+ * B2: a sheet or dialog over the order page. Its photos are grey tiles and its print button goes (label printing is a
+ * later PR); over C-18 and C-20 the customer card shows "এই নম্বর চেক করুন", as an order not yet checked does, in place
+ * of the delivery record the sketch draws there (the page's own sample). Runs in the page.
+ */
+function overOrder(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  const print = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find((button) =>
+    button.innerHTML.includes('M19 8H5c-1.66'),
+  );
+  print?.remove();
+  const record = Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []).find(
+    (box) =>
+      box.style.background === 'rgb(238, 248, 241)' && box.textContent.includes('ডেলিভারি রেকর্ড'),
+  );
+  if (record) {
+    // The sketch's own unchecked card (its custCard), from the page's script.
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const card = (new Function('return custCard(false)') as () => string)();
+    const holder = document.createElement('div');
+    holder.innerHTML = card;
+    const plain = holder.firstElementChild?.lastElementChild;
+    if (plain) record.replaceWith(plain);
+  }
+}
+
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
   {
@@ -87,6 +115,14 @@ const SCREENS: readonly Screen[] = [
       print?.remove();
     },
   },
+  // PR B2: the order's sheets and dialogs over C-15 (C13()), C-18 (C14()) and C-20 (C15()).
+  { id: 'C-41', title: 'book-redx-area', edit: overOrder },
+  { id: 'C-51', title: 'ship-by-hand', edit: overOrder },
+  { id: 'C-60', title: 'take-return', edit: overOrder },
+  { id: 'C-61', title: 'record-payment', edit: overOrder },
+  { id: 'C-63', title: 'payment-link-ready', edit: overOrder },
+  { id: 'C-64', title: 'payment-void', edit: overOrder },
+  { id: 'C-66', title: 'order-delete', edit: overOrder },
 ];
 
 const SCALE = 3;

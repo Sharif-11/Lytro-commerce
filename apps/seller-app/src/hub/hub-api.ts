@@ -1,6 +1,7 @@
 import type { ApiClient } from '@lytronix/api-client';
 import type {
   AddressRead,
+  BalanceView,
   CallOutcome,
   CancelReason,
   ChatMessage,
@@ -25,6 +26,7 @@ import type {
   OrderSerialItem,
   OrderSource,
   PaymentLink,
+  RateValue,
   PaymentMethod,
   PickerPage,
   PickerProduct,
@@ -270,6 +272,16 @@ export class HubApi {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
       body: JSON.stringify(body),
     });
+  }
+
+  /** GET /balance (PREPAID-PLAN): the credits, what checkouts hold, and whether they are frozen. */
+  balance(): Promise<BalanceView> {
+    return this.api.get<BalanceView>('/balance');
+  }
+
+  /** GET /balance/current-rates: Lytro's prices now (the order fee's minimum and percentage). */
+  currentRates(): Promise<RateValue[]> {
+    return this.api.get<RateValue[]>('/balance/current-rates');
   }
 
   /** GET /couriers/adapters (CRR-01): what each courier needs to book (an area, places, a cancel call). */

@@ -514,6 +514,55 @@ export function jobsOf(
 /** C-11's tiles are the day's four counts; the rest of the queue is listed under them. */
 export const TILE_JOBS = ['toConfirm', 'toShip', 'toVerify', 'callsDue'] as const;
 
+/** LC-8 (packages/validators' live chat): JPG, PNG or WebP, each up to 5 MB, three a message. */
+export const CHAT_PHOTOS_MAX = 3;
+const CHAT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** C-31: a photo the chat doesn't take: another kind, or too big. */
+export function photoRefused(photo: { mime: string; bytes: number }): boolean {
+  return !CHAT_PHOTO_TYPES.includes(photo.mime) || photo.bytes > CHAT_PHOTO_MAX_BYTES;
+}
+
+/** Taka as paisa, rounded half away from zero, as the server's money arithmetic does. */
+function paisaOf(taka: string | number): number {
+  const scaled = Number(taka) * 100;
+  return Math.sign(scaled) * Math.round(Math.abs(scaled));
+}
+
+/** CR-1, CR-3: credits as every line shows them, Latin digits with commas ("2,775 ক্রেডিট"); never a rate. */
+export function creditsText(credits: number): string {
+  return hw('creditsN', { n: Math.round(credits).toLocaleString('en-US') });
+}
+
+/**
+ * G-14, G-15 (PREPAID-PLAN PP-15): the Lytro fee a booking takes from a usage-fee plan's credits, worked out as the
+ * server does (the greater of the minimum and the percentage of the order's total, to the paisa), and what the credits
+ * not held for checkouts come to after it. In credits (1 taka = 100 credits); `more` is what's missing, 0 when enough.
+ */
+export type BookingFee = ReturnType<typeof bookingFee>;
+
+export function bookingFee(input: {
+  grandTotal: string;
+  min: string;
+  pct: string;
+  amount: string;
+  held: string;
+}): { fee: number; have: number; after: number; more: number; pct: string; min: number } {
+  const min = paisaOf(input.min);
+  const scaled = paisaOf(input.grandTotal) * Number(input.pct);
+  const fee = Math.max(min, Math.sign(scaled) * Math.round(Math.abs(scaled) / 100));
+  const have = paisaOf(input.amount) - paisaOf(input.held);
+  return {
+    fee,
+    have,
+    after: have - fee,
+    more: Math.max(0, fee - have),
+    pct: String(Number(input.pct)),
+    min,
+  };
+}
+
 /** VER-02: verified by the gateway or the listener, so it can't be voided (only refunded). */
 export function autoVerified(payment: Pick<OrderPayment, 'verificationLevel'>): boolean {
   return payment.verificationLevel === 'listener' || payment.verificationLevel === 'gateway';

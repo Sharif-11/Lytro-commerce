@@ -146,7 +146,8 @@ export function OrderScreen(): React.JSX.Element {
       can?.cancelBooking === true ? hub.api.adapters() : Promise.resolve([] as CourierAdapter[]),
     [can?.cancelBooking],
   );
-  const needsSerials = open?.kind === 'ship' || open?.kind === 'handover';
+  const needsSerials =
+    open?.kind === 'ship' || open?.kind === 'shipSerials' || open?.kind === 'handover';
   const serials = useLoad(
     () => (needsSerials ? hub.api.serials(id) : Promise.resolve(null as OrderSerialItem[] | null)),
     [needsSerials],

@@ -15,15 +15,19 @@ import type {
   SentSerials,
 } from '../model';
 import {
+  allows,
   areasInOrder,
   bookFailureOf,
+  bookingFee,
   cancelNeedsPanel,
   count,
+  creditsText,
   kgText,
   onlyAreaOf,
   taka,
   weightOf,
   type BookFailure,
+  type BookingFee,
 } from '../rules';
 import { Dialog, DialogText, TextButton } from '../ui/dialog';
 import { ErrorNote } from '../ui/failure';
@@ -52,7 +56,12 @@ export function BookFlow(props: {
   onBooked: (order: Order, toast: string) => void;
   onLost: () => void;
   onShipByHand: () => void;
-  preset?: { step: Step; couriers: CourierConnection[]; serials?: OrderSerialItem[] };
+  preset?: {
+    step: Step;
+    couriers: CourierConnection[];
+    serials?: OrderSerialItem[];
+    fee?: BookingFee;
+  };
 }): React.JSX.Element {
   const hub = useHub();
   const [step, setStep] = useState<Step>(null);
@@ -73,6 +82,30 @@ export function BookFlow(props: {
           ? hub.api.serials(props.order.id)
           : Promise.resolve([] as OrderSerialItem[]),
     [props.open, props.order.id],
+  );
+  // G-14, G-15 (PREPAID-PLAN PP-15): a usage-fee plan (Basic) pays the order fee in credits when the courier books.
+  const charged = hub.me?.tenant?.usageFees === true && allows(hub.viewer, 'balance:read');
+  const fee = useLoad(
+    () =>
+      props.preset?.fee
+        ? Promise.resolve(props.preset.fee)
+        : props.open && charged
+          ? Promise.all([hub.api.balance(), hub.api.currentRates()]).then(([balance, rates]) => {
+              const rate = (key: string): string | null =>
+                rates.find((each) => each.key === key)?.value ?? null;
+              const min = rate('payg_order_fee_min');
+              const pct = rate('payg_order_fee_pct');
+              if (balance.frozen || min === null || pct === null) return null;
+              return bookingFee({
+                grandTotal: props.order.grandTotal,
+                min,
+                pct,
+                amount: balance.amount,
+                held: balance.held,
+              });
+            })
+          : Promise.resolve(null),
+    [props.open, charged],
   );
   const key = useRef(`${props.order.id}-${String(Date.now())}`);
   const [busy, setBusy] = useState(false);
@@ -171,6 +204,7 @@ export function BookFlow(props: {
         busy={busy}
         note={refusalNote}
         failure={failure}
+        fee={fee.data}
         onClose={close}
         onShipByHand={props.onShipByHand}
         onPick={(courier) => {
@@ -245,6 +279,7 @@ function ChooseSheet(props: {
   busy: boolean;
   note: (name: string) => React.JSX.Element | null;
   failure: Failure | null;
+  fee: BookingFee | null;
   onClose: () => void;
   onShipByHand: () => void;
   onPick: (courier: CourierConnection) => void;
@@ -324,10 +359,19 @@ function ChooseSheet(props: {
         </>
       ) : (
         <>
+          {pick && props.fee ? <FeeRows order={props.order} fee={props.fee} /> : null}
           {pick ? props.note(pick.name) : null}
           <ErrorNote failure={props.failure} />
           <View style={[styles.pad, { marginTop: 4 }]}>
-            {pick ? (
+            {pick && props.fee && props.fee.more > 0 ? (
+              <Btn
+                label={hw('feeTopUp')}
+                onPress={() => {
+                  props.onClose();
+                  navigation.navigate('Web', { path: `/${hub.slug}/balance` });
+                }}
+              />
+            ) : pick ? (
               <Btn
                 icon="truck"
                 label={hw('bookWith', { c: pick.name })}
@@ -350,6 +394,43 @@ function ChooseSheet(props: {
         </>
       )}
     </Sheet>
+  );
+}
+
+/**
+ * G-14, G-15: the order's total, the Lytro fee in credits (its percentage and minimum, never a taka-to-credit rate),
+ * and the credits after booking; when they don't cover it, the credits the shop has and how many more it needs.
+ */
+function FeeRows(props: { order: Order; fee: BookingFee }): React.JSX.Element {
+  const short = props.fee.more > 0;
+  const row = (label: string, value: string): React.JSX.Element => (
+    <View key={label} style={styles.kv}>
+      <T size={14.5} color={color.onSurfaceVariant} style={{ flex: 1 }}>
+        {label}
+      </T>
+      <T size={14.5} weight={600} style={{ textAlign: 'right' }}>
+        {value}
+      </T>
+    </View>
+  );
+  return (
+    <>
+      <View style={styles.kvs}>
+        {row(hw('feeTotal'), taka(props.order.grandTotal))}
+        {row(
+          hw('feeLine', { p: props.fee.pct, m: props.fee.min.toLocaleString('en-US') }),
+          creditsText(props.fee.fee),
+        )}
+        {short
+          ? row(hw('feeHave'), creditsText(props.fee.have))
+          : row(hw('feeAfter'), creditsText(props.fee.after))}
+      </View>
+      {short ? (
+        <Note kind="err" icon="warn">
+          {hw('feeMore', { n: props.fee.more.toLocaleString('en-US') })}
+        </Note>
+      ) : null}
+    </>
   );
 }
 
@@ -986,6 +1067,15 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   figures: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 10 },
+  kvs: { paddingHorizontal: 20, paddingBottom: 8 },
+  kv: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: color.outlineVariant,
+  },
   figure: {
     flex: 1,
     paddingVertical: 8,

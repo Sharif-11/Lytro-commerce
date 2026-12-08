@@ -908,6 +908,15 @@ const WORDS = {
   fp_advance: { bn: 'অগ্রিম নেওয়া', en: 'Advance taken' },
   fp_to_verify: { bn: 'ভেরিফাই বাকি', en: 'To verify' },
 
+  // B2: the Lytro fee in credits on a booking (G-14, G-15; the sketch's words)
+  creditsN: { bn: '{{n}} ক্রেডিট', en: '{{n}} credits' },
+  feeTotal: { bn: 'অর্ডারের মোট', en: 'Order total' },
+  feeLine: { bn: 'লিট্রো ফি · {{p}}% (কমপক্ষে {{m}})', en: 'Lytro fee · {{p}}% (at least {{m}})' },
+  feeAfter: { bn: 'বুক করার পর ক্রেডিট', en: 'Credits after booking' },
+  feeHave: { bn: 'আপনার ক্রেডিট', en: 'Your credits' },
+  feeMore: { bn: 'বুক করতে আরও {{n}} ক্রেডিট লাগবে।', en: 'Booking needs {{n}} more credits.' },
+  feeTopUp: { bn: 'ক্রেডিট টপ-আপ', en: 'Top up credits' },
+
   // B2: chat photos (C-31), the web's chat lines
   chatPhoto: { bn: 'ছবি', en: 'Photo' },
   chatPhotoRemove: { bn: 'ছবিটা বাদ দিন', en: 'Remove the photo' },

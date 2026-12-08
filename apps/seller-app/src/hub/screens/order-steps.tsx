@@ -196,6 +196,7 @@ export function ShipSheet(props: {
   onClose: () => void;
   onNext: (input: { courierName: string; trackingCode: string; trackingLink: string }) => void;
   onDone: Done;
+  preset?: { courier: string; code: string };
 }): React.JSX.Element {
   const hub = useHub();
   const step = useStep();
@@ -208,8 +209,8 @@ export function ShipSheet(props: {
   const [link, setLink] = useState('');
   useEffect(() => {
     if (!props.open) return;
-    setCourier('');
-    setCode('');
+    setCourier(props.preset?.courier ?? '');
+    setCode(props.preset?.code ?? '');
     setLink('');
     step.setFailure(null);
   }, [props.open]);
@@ -272,7 +273,14 @@ export function ShipSheet(props: {
           ))}
         </View>
       ) : null}
-      <Field label={hw('trackCode')} value={code} onChange={setCode} labelBg="#fff" max={100} />
+      <Field
+        label={hw('trackCode')}
+        value={code}
+        onChange={setCode}
+        focused={props.preset !== undefined}
+        labelBg="#fff"
+        max={100}
+      />
       <Field
         label={hw('trackLinkField')}
         value={link}

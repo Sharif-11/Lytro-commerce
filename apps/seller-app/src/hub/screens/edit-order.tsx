@@ -9,7 +9,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../../ui/theme';
 import type { LineInput, OrderEdit } from '../hub-api';
-import { failureOf, useHub, useLoad, type RootParams } from '../hub-context';
+import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../hub-context';
+import { ErrorNote, LoadFailed } from '../ui/failure';
 import type { Order } from '../model';
 import { choicesOf, count, lineDetail, taka } from '../rules';
 import { Field } from '../ui/field';
@@ -56,7 +57,7 @@ export function EditOrderScreen(): React.JSX.Element {
   const [lines, setLines] = useState<EditLine[]>([]);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
 
   useEffect(() => {
     if (!order) return;
@@ -87,9 +88,11 @@ export function EditOrderScreen(): React.JSX.Element {
           }}
         />
         {loaded.error ? (
-          <Note kind="err" icon="warn">
-            {failureOf(loaded.error).text}
-          </Note>
+          <LoadFailed
+            title={hw('orderDidntLoad')}
+            failure={failureOf(loaded.error)}
+            onRetry={loaded.reload}
+          />
         ) : (
           <SkeletonRows rows={3} />
         )}
@@ -143,7 +146,7 @@ export function EditOrderScreen(): React.JSX.Element {
         navigation.goBack();
       })
       .catch((failure: unknown) => {
-        setError(failureOf(failure).text);
+        setError(failureOf(failure));
       })
       .finally(() => {
         setSaving(false);
@@ -249,9 +252,9 @@ export function EditOrderScreen(): React.JSX.Element {
           <T size={14}>{taka(order.deliveryCharge)}</T>
         </View>
         {error ? (
-          <Note kind="err" icon="warn" style={{ marginTop: 12 }}>
-            {error}
-          </Note>
+          <View style={{ marginTop: 12 }}>
+            <ErrorNote failure={error} />
+          </View>
         ) : null}
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: 30 + Math.max(0, insets.bottom - 20) }]}>

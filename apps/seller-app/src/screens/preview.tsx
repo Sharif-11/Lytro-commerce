@@ -1,3 +1,4 @@
+import { B2Preview } from '../hub/preview-b2';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { CodeScreen } from './sign-in/code';
@@ -50,6 +51,14 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <HomePreview />;
     case 'C-15':
       return <OrderPreview />;
+    case 'C-41':
+    case 'C-51':
+    case 'C-60':
+    case 'C-61':
+    case 'C-63':
+    case 'C-64':
+    case 'C-66':
+      return <B2Preview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

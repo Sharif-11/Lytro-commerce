@@ -15,21 +15,11 @@ import { API_BASE } from '../../config';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub } from '../hub-context';
 import type { ChatMessage, ChatView } from '../model';
-import { clock, dayWord } from '../rules';
+import { CHAT_PHOTOS_MAX as PHOTOS_MAX, clock, dayWord, photoRefused } from '../rules';
 import { Bar, Icon, IconButton, Note, SkeletonRows, T } from '../ui/kit';
 import { hw } from '../words';
 
 const twelve = (hour: number): number => (hour % 12 === 0 ? 12 : hour % 12);
-
-/** LC-8 (packages/validators' live chat): up to three JPG, PNG or WebP photos a message, each up to 5 MB. */
-const PHOTOS_MAX = 3;
-const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-/** A photo the chat doesn't take: another kind, or too big. */
-export function photoRefused(photo: Pick<PickedImage, 'mime' | 'bytes'>): boolean {
-  return !PHOTO_TYPES.includes(photo.mime) || photo.bytes > PHOTO_MAX_BYTES;
-}
 
 /**
  * C-31: লিট্রোর সাথে চ্যাট, the web's live chat (#456): the hours and whether someone is here, the thread by day, and

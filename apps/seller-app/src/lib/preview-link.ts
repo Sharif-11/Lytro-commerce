@@ -1,5 +1,20 @@
 /** The screens a preview build shows by the sketch's id (apps/seller-app/compare). */
-export const PREVIEW_SCREENS = ['C-01', 'O-01', 'O-02', 'C-05', 'C-11', 'C-15'] as const;
+export const PREVIEW_SCREENS = [
+  'C-01',
+  'O-01',
+  'O-02',
+  'C-05',
+  'C-11',
+  'C-15',
+  // PR B2's sheets and dialogs over the order.
+  'C-41',
+  'C-51',
+  'C-60',
+  'C-61',
+  'C-63',
+  'C-64',
+  'C-66',
+] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
 

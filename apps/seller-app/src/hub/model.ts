@@ -66,7 +66,8 @@ export type Permission =
   | 'orders:delete'
   | 'payments:read'
   | 'payments:manage'
-  | 'inventory:manage';
+  | 'inventory:manage'
+  | 'balance:read';
 
 export interface Viewer {
   isOwner: boolean;
@@ -446,7 +447,22 @@ export interface MeShop {
     suspended: boolean;
     periodEnd: string | null;
     logo: { urls: { thumbnail: string } } | null;
+    /** PREPAID-PLAN PP-15: the plan charges usage fees (Basic); absent from a server before it. */
+    usageFees?: boolean;
   } | null;
+}
+
+/** GET /balance: the shop's credits as taka (1 taka = 100 credits), what open checkouts hold, and a frozen one. */
+export interface BalanceView {
+  amount: string;
+  held: string;
+  frozen: boolean;
+}
+
+/** GET /balance/current-rates: one of Lytro's prices, by its key. */
+export interface RateValue {
+  key: string;
+  value: string;
 }
 
 export interface NotificationView {

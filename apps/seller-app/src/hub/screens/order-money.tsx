@@ -272,6 +272,7 @@ export function RecordPaymentSheet(props: {
         }}
         keyboard="decimal-pad"
         prefix="৳"
+        focused={props.preset !== undefined}
         labelBg="#fff"
         max={12}
       />
@@ -460,13 +461,14 @@ export function VoidDialog(props: {
   order: Order;
   onClose: () => void;
   onDone: (order: Order) => void;
+  presetReason?: string;
 }): React.JSX.Element {
   const hub = useHub();
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(props.presetReason ?? '');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   useEffect(() => {
-    setReason('');
+    setReason(props.presetReason ?? '');
     setFailure(null);
   }, [props.payment?.id]);
   const payment = props.payment;
@@ -506,6 +508,7 @@ export function VoidDialog(props: {
         label={hw('voidReason')}
         value={reason}
         onChange={setReason}
+        focused={props.presetReason !== undefined}
         labelBg="#f4fbf9"
         max={500}
         style={styles.dialogField}
@@ -618,7 +621,7 @@ const styles = StyleSheet.create({
   linkBox: {
     marginHorizontal: 16,
     marginBottom: 10,
-    paddingVertical: 2,
+    paddingVertical: 10,
     paddingLeft: 12,
     paddingRight: 2,
     borderRadius: 12,

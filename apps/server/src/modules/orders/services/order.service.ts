@@ -712,6 +712,8 @@ export class OrderService {
           lockedOnly: query.access === 'locked',
           shortOnly: query.short === 'yes',
           ids: query.ids ?? null,
+          courier: query.courier ?? null,
+          payment: query.payment ?? null,
         },
         { offset: (query.page - 1) * query.limit, limit: query.limit },
       );
