@@ -452,7 +452,13 @@ export function Sheet(props: {
     >
       <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
         <Pressable style={styles.scrim} onPress={props.onClose} accessibilityLabel="close" />
-        <View style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]}>
+        {/* The sketch's 28 under the sheet holds its 20dp gesture bar, as the order page's foot does (C-15). */}
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: 28 + insets.bottom - Math.min(insets.bottom, 20) },
+          ]}
+        >
           <View style={styles.handle} />
           {props.title ? (
             <View>
