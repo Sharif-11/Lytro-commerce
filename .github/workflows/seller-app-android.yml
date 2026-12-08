@@ -9,11 +9,13 @@ on:
     paths:
       - 'apps/seller-app/**'
       - 'packages/api-client/**'
+      - 'packages/validators/**'
       - '.github/workflows/seller-app-android.yml'
   pull_request:
     paths:
       - 'apps/seller-app/**'
       - 'packages/api-client/**'
+      - 'packages/validators/**'
       - '.github/workflows/seller-app-android.yml'
 
 jobs:
@@ -52,5 +54,22 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: seller-app-test-apk
+          path: apps/seller-app/android/app/build/outputs/apk/release/
+          retention-days: 14
+
+      # The same project again, pointed at staging and with the preview screens on (LYTRO_PREVIEW): the screen
+      # comparison (apps/seller-app/compare) lays its screens beside the sketch, and it signs in to staging's demo
+      # shops. Only the app's config differs, which Expo writes on every build, so Gradle rebuilds little.
+      - name: Build the preview APK (staging)
+        working-directory: apps/seller-app/android
+        env:
+          LYTRO_APP_HOST: https://app.staging.lytro.app
+          LYTRO_PREVIEW: '1'
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+
+      - name: Keep the preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seller-app-preview-apk
           path: apps/seller-app/android/app/build/outputs/apk/release/
           retention-days: 14

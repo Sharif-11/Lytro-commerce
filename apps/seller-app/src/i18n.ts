@@ -1,35 +1,60 @@
-import { getLocales } from 'expo-localization';
+import { useSyncExternalStore } from 'react';
 
 /**
- * Bangla first, English on the switch (SELLER-APP-PLAN SA-11): the web's own words where the dashboard has them, so a
- * seller reads the same thing in both. Digits stay Latin, as the sketch draws them.
+ * Bangla first, English on the switch (SELLER-APP-PLAN SA-11). The app opens in Bangla whatever the phone's language,
+ * and the EN chip on the sign-in screens (sketch O-01) turns English on; the choice is kept. The words are the web's
+ * own where the dashboard has them (apps/dashboard/src/i18n/locales/onboarding) and the sketch's where it draws
+ * different ones, so a seller reads the same thing in both. Digits stay Latin, as the sketch draws them.
  */
 const WORDS = {
+  brand: { bn: 'লিট্রো', en: 'Lytro' },
+  brandLine: { bn: 'আপনার শপ, আপনার হাতে', en: 'Your shop, in your hand' },
+  languageChip: { bn: 'EN', en: 'বাং' },
+  languageChipLabel: { bn: 'Switch to English', en: 'বাংলায় দেখুন' },
+  back: { bn: 'পেছনে', en: 'Back' },
   welcome: { bn: 'লিট্রোতে স্বাগতম', en: 'Welcome to Lytro' },
   welcomeLead: {
-    bn: 'চালিয়ে যেতে আপনার ফোন নম্বর দিন।',
-    en: 'Enter your phone number to continue.',
+    bn: 'নতুন শপ খুলুন, বা আপনার শপে লগইন করুন।',
+    en: 'Open a new shop, or sign in to yours.',
   },
   phone: { bn: 'ফোন নম্বর', en: 'Phone number' },
   goOn: { bn: 'এগিয়ে যান', en: 'Continue' },
-  withPassword: { bn: 'পাসওয়ার্ড দিয়ে লগইন করুন', en: 'Sign in with a password' },
-  withCode: { bn: 'কোড দিয়ে লগইন করুন', en: 'Sign in with a code' },
+  usePassword: { bn: 'পাসওয়ার্ড দিয়ে লগইন করুন', en: 'Use a password instead' },
   terms: {
-    bn: 'এগিয়ে গেলে আপনি লিট্রোর টার্মস আর প্রাইভেসি পলিসি মেনে নিচ্ছেন।',
-    en: "By continuing you accept Lytro's terms and privacy policy.",
+    bn: 'আমি <terms>টার্মস</terms> আর <privacy>প্রাইভেসি পলিসি</privacy> মেনে নিচ্ছি।',
+    en: 'I accept the <terms>Terms</terms> and the <privacy>Privacy policy</privacy>.',
   },
+  termsNeeded: {
+    bn: 'চালিয়ে যেতে টার্মস আর প্রাইভেসি পলিসিতে টিক দিন।',
+    en: 'Tick the terms and the privacy policy to continue.',
+  },
+  staffLink: { bn: 'স্টাফ? এখানে লগইন করুন', en: 'Staff? Sign in here' },
   badPhone: {
-    bn: 'সঠিক ফোন নম্বর দিন, যেমন 01711234567',
-    en: 'Enter a valid number, like 01711234567',
+    bn: 'সঠিক বাংলাদেশী মোবাইল নম্বর দিন',
+    en: 'Enter a valid Bangladeshi mobile number',
   },
-  codeTitle: { bn: 'কোড দিন', en: 'Enter the code' },
-  codeLead: { bn: 'এই নম্বরে একটা কোড পাঠানো হয়েছে:', en: 'We texted a code to' },
-  code: { bn: 'কোড', en: 'Code' },
-  resendIn: { bn: 'আবার পাঠানো যাবে {{s}} সেকেন্ড পর', en: 'Resend in {{s}} s' },
-  resend: { bn: 'কোড আবার পাঠান', en: 'Resend the code' },
-  password: { bn: 'পাসওয়ার্ড', en: 'Password' },
+  codeTitle: { bn: 'আপনার নম্বর ভেরিফাই করুন', en: 'Verify your number' },
+  codeLead: {
+    bn: '{{phone}} নম্বরে 6 সংখ্যার একটি কোড পাঠানো হয়েছে',
+    en: 'A 6-digit code was sent to {{phone}}',
+  },
+  codeValid: {
+    bn: 'কোডটি {{minutes}} মিনিট পর্যন্ত কাজ করবে।',
+    en: 'The code works for {{minutes}} minutes.',
+  },
+  codeExpired: {
+    bn: 'কোডের মেয়াদ শেষ হয়ে গেছে। নতুন কোড নিন।',
+    en: 'This code has expired. Request a new one.',
+  },
+  resendIn: { bn: '{{s}} সেকেন্ড পর আবার পাঠানো যাবে', en: 'Resend in {{s}} seconds' },
+  resend: { bn: 'আবার কোড পাঠান', en: 'Send the code again' },
+  otherNumber: { bn: 'অন্য নম্বর দিন', en: 'Use a different number' },
   signIn: { bn: 'লগইন করুন', en: 'Sign in' },
-  humanCheck: { bn: 'একটু অপেক্ষা করুন…', en: 'One moment…' },
+  passwordTitle: { bn: 'পাসওয়ার্ড দিয়ে লগইন', en: 'Sign in with a password' },
+  passwordLead: { bn: 'ফোন নম্বর আর পাসওয়ার্ড দিন', en: 'Enter your phone number and password' },
+  password: { bn: 'পাসওয়ার্ড', en: 'Password' },
+  forgotPassword: { bn: 'পাসওয়ার্ড ভুলে গেছেন?', en: 'Forgot your password?' },
+  useCode: { bn: 'কোড দিয়ে লগইন', en: 'Use a code instead' },
   offline: {
     bn: 'ইন্টারনেট নেই। সংযোগ এলে আবার চেষ্টা করুন।',
     en: 'No internet. Try again once you are back online.',
@@ -51,7 +76,7 @@ const WORDS = {
     en: 'This version of Lytro no longer works. Get the new one and open it again.',
   },
   update: { bn: 'আপডেট করুন', en: 'Update' },
-  pickShop: { bn: 'কোন শপ খুলবেন?', en: 'Which shop?' },
+  pickShop: { bn: 'কোন শপে যাবেন?', en: 'Which shop?' },
   owner: { bn: 'মালিক', en: 'Owner' },
   staff: { bn: 'স্টাফ', en: 'Staff' },
 } as const;
@@ -59,19 +84,75 @@ const WORDS = {
 export type WordKey = keyof typeof WORDS;
 export type Language = 'bn' | 'en';
 
-let language: Language = getLocales()[0].languageCode === 'en' ? 'en' : 'bn';
+export const LANGUAGES: readonly Language[] = ['bn', 'en'];
 
-export function currentLanguage(): Language {
-  return language;
+/** The app's words in one language, with the language kept and its changes heard by the screens that show words. */
+export class Words {
+  private language: Language = 'bn';
+  private readonly listeners = new Set<() => void>();
+
+  current(): Language {
+    return this.language;
+  }
+
+  set(next: Language): void {
+    if (next === this.language) return;
+    this.language = next;
+    this.listeners.forEach((listener) => {
+      listener();
+    });
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  t(key: WordKey, values: Record<string, string | number> = {}): string {
+    return Object.entries(values).reduce<string>(
+      (text, [name, value]) => text.replace(`{{${name}}}`, String(value)),
+      WORDS[key][this.language],
+    );
+  }
 }
 
-export function setLanguage(next: Language): void {
-  language = next;
+export const words = new Words();
+
+/** The language shown now (for words the app passes on: the API's language, the tabs' names). */
+export function currentLanguage(): Language {
+  return words.current();
 }
 
 export function t(key: WordKey, values: Record<string, string | number> = {}): string {
-  return Object.entries(values).reduce<string>(
-    (text, [name, value]) => text.replace(`{{${name}}}`, String(value)),
-    WORDS[key][language],
+  return words.t(key, values);
+}
+
+/** The language shown, re-rendering the caller when the EN chip changes it. */
+export function useLanguage(): Language {
+  return useSyncExternalStore(
+    (listener) => words.subscribe(listener),
+    () => words.current(),
   );
+}
+
+/** A piece of a sentence that has links in it, e.g. the terms line: plain text, or the text of a named link. */
+export interface RichPart {
+  text: string;
+  link: string | null;
+}
+
+/** The parts of words marked like the web's (`<terms>টার্মস</terms>`), in order. */
+export function richParts(text: string): RichPart[] {
+  const parts: RichPart[] = [];
+  const tag = /<([a-z]+)>(.*?)<\/\1>/g;
+  let at = 0;
+  for (let match = tag.exec(text); match !== null; match = tag.exec(text)) {
+    if (match.index > at) parts.push({ text: text.slice(at, match.index), link: null });
+    parts.push({ text: match[2] ?? '', link: match[1] ?? null });
+    at = match.index + match[0].length;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), link: null });
+  return parts;
 }

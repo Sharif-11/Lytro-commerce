@@ -30,7 +30,20 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-secure-store',
-    'expo-localization',
+    // The sketch's Bangla type: Hind Siliguri's Bangla letters, one file per weight (src/ui/theme.ts `font`).
+    [
+      'expo-font',
+      {
+        fonts: [
+          './assets/fonts/HindSiliguri-Regular.ttf',
+          './assets/fonts/HindSiliguri-Medium.ttf',
+          './assets/fonts/HindSiliguri-SemiBold.ttf',
+          './assets/fonts/HindSiliguri-Bold.ttf',
+        ],
+      },
+    ],
+    // C-01: Android's own splash in the sketch's teal, then the app's.
+    './plugins/with-splash',
     [
       'expo-notifications',
       {
@@ -47,6 +60,8 @@ const config: ExpoConfig = {
   extra: {
     apiHost: host,
     turnstileSiteKey: setting('LYTRO_TURNSTILE_SITE_KEY') ?? null,
+    // apps/seller-app/compare: a build that opens a screen with the sketch's values; never set for a release.
+    preview: setting('LYTRO_PREVIEW') === '1',
   },
 };
 
