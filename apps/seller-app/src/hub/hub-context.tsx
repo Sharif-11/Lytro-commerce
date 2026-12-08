@@ -1,6 +1,8 @@
 import { ApiClientError } from '@lytronix/api-client';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { CatalogueApi } from '../catalogue/catalogue-api';
+import type { SharedItem } from '../catalogue/rules';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
@@ -13,9 +15,26 @@ export type OrdersParams =
 export interface TabParams extends Record<string, object | undefined> {
   home: undefined;
   orders: OrdersParams;
-  shop: undefined;
+  shop: ShopParams;
   money: undefined;
   menu: undefined;
+}
+
+/** The শপ tab's own targets: a product just saved, its share sheet opened over the list (D-14). */
+export type ShopParams =
+  | {
+      saved?: { id: string; name: string; price: string; thumb: string | null };
+      at?: number;
+    }
+  | undefined;
+
+/** The product form's start (D-06, D-07, SH-15): a saved product to edit, or the camera's shots or shared photos. */
+export interface ProductFormParams {
+  id?: string;
+  photos?: SharedItem[];
+  from?: 'camera' | 'share';
+  categoryId?: string;
+  at?: number;
 }
 
 /** New order's start: a shared or pasted message, the paste button lit (SH-12), a screenshot (SH-14), or an incomplete one (G-26). */
@@ -36,11 +55,18 @@ export interface RootParams extends Record<string, object | undefined> {
   Chat: undefined;
   Incomplete: { id: string };
   Web: { path: string };
+  Product: { id: string };
+  ProductForm: ProductFormParams;
+  Camera: { at?: number; categoryId?: string } | undefined;
+  Combo: { id?: string } | undefined;
+  StockHistory: { id: string };
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
 export interface Hub {
   api: HubApi;
+  /** PR C: the catalogue's calls (products, stock, media). */
+  catalogue: CatalogueApi;
   slug: string;
   me: MeShop | null;
   viewer: Viewer;

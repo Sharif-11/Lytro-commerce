@@ -59,14 +59,17 @@ export type ParcelReading =
   | 'returning'
   | 'problem';
 
-/** The permissions B's screens ask about (STF-11). The owner holds every one. */
+/** The permissions the native screens ask about (STF-11). The owner holds every one. */
 export type Permission =
   | 'orders:read'
   | 'orders:manage'
   | 'orders:delete'
   | 'payments:read'
   | 'payments:manage'
-  | 'inventory:manage';
+  | 'inventory:read'
+  | 'inventory:manage'
+  | 'products:read'
+  | 'products:manage';
 
 export interface Viewer {
   isOwner: boolean;
@@ -342,7 +345,13 @@ export interface MeShop {
     suspended: boolean;
     periodEnd: string | null;
     logo: { urls: { thumbnail: string } } | null;
+    /** Slice 13: the shop's own domain while it serves; its product links use it (PR C). */
+    ownDomain?: string | null;
+    /** ONBOARDING-FLOW-DESIGN §7.2: still showing its sample products (D-37). */
+    sampleProducts?: boolean;
   } | null;
+  /** CS-4: a Lytro setup session; null for a person's own. */
+  setup?: { operator: string | null; endsAt: string } | null;
 }
 
 export interface NotificationView {

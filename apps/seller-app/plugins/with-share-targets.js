@@ -1,7 +1,8 @@
 /* global require, module -- run by expo prebuild under Node, as CommonJS */
 // SELLER-APP-DESIGN §7e (Share to Lytro, approved 2026-12-07) and S-04: the native hooks the app frame carries, so the
 // screens that use them (PRs B and C) need no new app release. A config plugin, run by `expo prebuild`:
-// - the main activity takes shared text (text/plain) and photos (image/*, one or several);
+// - the main activity takes shared text (text/plain), photos (image/*, one or several) and, for a new product, a video
+//   among them (video/*, PR C's SH-16);
 // - the icon's long-press shortcuts, "মেসেজ থেকে নতুন অর্ডার" first (SH-12), then S-04's four;
 // - the share targets behind Direct Share ("Lytro · নতুন অর্ডার", "Lytro · নতুন প্রোডাক্ট", SH-01), which the app
 //   publishes at start (modules/lytro-share).
@@ -34,6 +35,7 @@ function shortcutsXml() {
   const targets = [
     ['text/plain', 'NEW_ORDER'],
     ['image/*', 'NEW_PRODUCT'],
+    ['video/*', 'NEW_PRODUCT'],
   ].map(
     ([mime, category]) => `  <share-target android:targetClass="${ACTIVITY}">
     <data android:mimeType="${mime}" />
@@ -75,6 +77,8 @@ module.exports = function withShareTargets(config) {
       filter('SEND', 'text/plain'),
       filter('SEND', 'image/*'),
       filter('SEND_MULTIPLE', 'image/*'),
+      filter('SEND', 'video/*'),
+      filter('SEND_MULTIPLE', 'video/*'),
     ];
     activity['meta-data'] = [
       ...(activity['meta-data'] ?? []),

@@ -54,6 +54,10 @@ const config: ExpoConfig = {
     ],
     // SELLER-APP-DESIGN §7e: shared text and photos, Direct Share, the icon's shortcuts.
     './plugins/with-share-targets',
+    // PR C (D-06): the camera first, asked for on the tap that opens it; no microphone (photos only).
+    ['expo-camera', { recordAudioAndroid: false, barcodeScannerEnabled: false }],
+    // D-07, D-13: more photos from the gallery (Android's own photo picker, no permission), or one more shot.
+    ['expo-image-picker', { microphonePermission: false }],
     // SA-19: Android 7 and up, the lowest the SDK allows.
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],
   ],

@@ -4,7 +4,7 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 export type SharePayload =
   | { kind: 'text'; text: string }
   /** `target`: the Direct Share shortcut it was sent to (share_new_order for SH-14's screenshot), or empty. */
-  | { kind: 'images'; uris: string[]; mime: string; target?: string }
+  | { kind: 'images'; uris: string[]; mime: string; target?: string; mimes?: string[] }
   | { kind: 'link'; link: string };
 
 interface LytroShareNative {

@@ -411,6 +411,12 @@ export interface ProductListItem {
   stockState: StockState;
   primaryCategoryId: string | null;
   variantCount: number;
+  /** ATR-19: its live designs (the seller app's "3টি ডিজাইন"). */
+  designCount: number;
+  /** INV-02: whether it counts its stock ("স্টক গোনা হয় না" when not). */
+  stockTracking: StockTracking;
+  /** INV-01: what it can sell now (the seller app's "12 বিক্রি করা যাবে"); null when it counts none, or a combo. */
+  available: string | null;
   /** CMB-01 (Slice 4.8a): an ordinary product or a combo, for New order's picker. */
   kind: ProductKind;
   /** PRD-11: its first photo, for the list, or null. */

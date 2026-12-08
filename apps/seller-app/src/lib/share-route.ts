@@ -1,5 +1,18 @@
 import type { SharePayload } from '../../modules/lytro-share/src';
+import type { SharedItem } from '../catalogue/rules';
 import type { HubId } from './hubs';
+
+/**
+ * SH-15, SH-16: each shared file with its own type (a video among photos goes to the video slot); a share that didn't
+ * say one file's type takes the share's own, an image's when it says none.
+ */
+export function sharedItems(payload: Extract<SharePayload, { kind: 'images' }>): SharedItem[] {
+  const fallback = /^(image|video)\//.test(payload.mime) ? payload.mime : 'image/*';
+  return payload.uris.map((uri, index) => {
+    const own = payload.mimes?.[index] ?? '';
+    return { uri, mime: /^(image|video)\//.test(own) ? own : fallback };
+  });
+}
 
 /**
  * SELLER-APP-DESIGN §7e: where a share or a shortcut lands in a shop. A message goes to New order (SH-02), photos to a

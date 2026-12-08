@@ -31,10 +31,17 @@ export function Field(props: {
   max?: number;
   labelBg?: string;
   style?: StyleProp<ViewStyle>;
+  /** Text before what is typed (the price's ৳). */
+  prefix?: string;
+  /** Drawn focused without the keyboard (the preview build's screens, as the sketch draws a field being typed in). */
+  focusLook?: boolean;
+  /** A problem with what is typed, under the box in red. */
+  error?: string;
 }): React.JSX.Element {
-  const [focused, setFocused] = useState(false);
+  const [typing, setFocused] = useState(false);
+  const focused = typing || props.focusLook === true;
   const check = props.mark === 'check';
-  const edge = focused ? styles.focus : check ? styles.check : null;
+  const edge = props.error ? styles.bad : focused ? styles.focus : check ? styles.check : null;
   const label = (
     <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
       <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3}>
@@ -47,7 +54,9 @@ export function Field(props: {
     </View>
   );
   return (
-    <View style={[styles.wrap, props.help ? { marginBottom: 28 } : null, props.style]}>
+    <View
+      style={[styles.wrap, props.help || props.error ? { marginBottom: 28 } : null, props.style]}
+    >
       {props.onPress ? (
         <Pressable
           accessibilityRole="button"
@@ -75,6 +84,11 @@ export function Field(props: {
           ]}
         >
           {label}
+          {props.prefix ? (
+            <T size={16} style={{ marginRight: 2 }}>
+              {props.prefix}
+            </T>
+          ) : null}
           <TextInput
             value={props.value}
             onChangeText={props.onChange}
@@ -93,7 +107,11 @@ export function Field(props: {
           />
         </View>
       )}
-      {props.help ? (
+      {props.error ? (
+        <T size={12} color={color.error} style={styles.help}>
+          {props.error}
+        </T>
+      ) : props.help ? (
         <T size={12} color={color.onSurfaceVariant} style={styles.help}>
           {props.help}
         </T>
@@ -127,6 +145,7 @@ const styles = StyleSheet.create({
   },
   focus: { borderWidth: 2, borderColor: color.primary, paddingHorizontal: 13 },
   check: { borderWidth: 2, borderColor: color.accent, paddingHorizontal: 13 },
+  bad: { borderWidth: 2, borderColor: color.error, paddingHorizontal: 13 },
   label: {
     position: 'absolute',
     top: -10,

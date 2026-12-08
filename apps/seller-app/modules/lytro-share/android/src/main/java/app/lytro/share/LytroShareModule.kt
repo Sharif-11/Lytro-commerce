@@ -84,18 +84,25 @@ class LytroShareModule : Module() {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         val stream = streamOf(intent)
         when {
-          stream != null -> mapOf("kind" to "images", "uris" to listOf(stream.toString()), "mime" to (intent.type ?: ""), "target" to targetOf(intent))
+          stream != null -> mapOf("kind" to "images", "uris" to listOf(stream.toString()), "mime" to (intent.type ?: ""), "mimes" to mimesOf(listOf(stream)), "target" to targetOf(intent))
           text != null -> mapOf("kind" to "text", "text" to text)
           else -> null
         }
       }
       Intent.ACTION_SEND_MULTIPLE -> {
-        val uris = streamsOf(intent).map { it.toString() }
-        if (uris.isEmpty()) null else mapOf("kind" to "images", "uris" to uris, "mime" to (intent.type ?: ""), "target" to targetOf(intent))
+        val streams = streamsOf(intent)
+        val uris = streams.map { it.toString() }
+        if (uris.isEmpty()) null else mapOf("kind" to "images", "uris" to uris, "mime" to (intent.type ?: ""), "mimes" to mimesOf(streams), "target" to targetOf(intent))
       }
       Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "lytro" }?.let { mapOf("kind" to "link", "link" to it.toString()) }
       else -> null
     }
+  }
+
+  /** SH-16 (PR C): each shared file's own type, so a video among photos goes to the video slot; "" when unknown. */
+  private fun mimesOf(uris: List<Uri>): List<String> {
+    val resolver = appContext.reactContext?.contentResolver
+    return uris.map { uri -> runCatching { resolver?.getType(uri) }.getOrNull() ?: "" }
   }
 
   /** SH-14: the Direct Share target the photos were sent to ("share_new_order" for a chat screenshot), or "". */

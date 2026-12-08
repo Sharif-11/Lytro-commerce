@@ -178,6 +178,23 @@ describeIfDatabase('creating a product (PRD-01, PRD-02, ATR-03, ATR-04)', () => 
       variants: [{ optionIds: [], openingStock: 0 }],
     });
     expect(zero.stockTracking).toBe('tracked');
+    // The seller app's row (D-01): whether each counts its stock, and what it can sell now.
+    const listed = (await shop.get('/products')).body as {
+      products: {
+        name: string;
+        stockTracking: string;
+        available: string | null;
+        designCount: number;
+      }[];
+    };
+    const row = (name: string) => listed.products.find((each) => each.name === name);
+    expect(row('Three-piece')).toMatchObject({
+      stockTracking: 'not_tracked',
+      available: null,
+      designCount: 0,
+    });
+    expect(row('Panjabi')).toMatchObject({ stockTracking: 'tracked', available: '5.000' });
+    expect(row('Saree')).toMatchObject({ stockTracking: 'tracked', available: '0.000' });
     // Saying "not tracked" and sending stock stays refused.
     const refused = await shop.post('/products', {
       name: 'Kurti',

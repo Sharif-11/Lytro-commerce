@@ -1,3 +1,10 @@
+import {
+  CameraPreview,
+  FormPreview,
+  ProductPreview,
+  ProductsPreview,
+  SharedPreview,
+} from '../catalogue/preview-values';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { CodeScreen } from './sign-in/code';
@@ -50,6 +57,16 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <HomePreview />;
     case 'C-15':
       return <OrderPreview />;
+    case 'D-01':
+      return <ProductsPreview />;
+    case 'D-04':
+      return <ProductPreview />;
+    case 'D-06':
+      return <CameraPreview />;
+    case 'D-07':
+      return <FormPreview />;
+    case 'SH-15':
+      return <SharedPreview />;
     case 'C-05':
       return (
         <PasswordScreen
