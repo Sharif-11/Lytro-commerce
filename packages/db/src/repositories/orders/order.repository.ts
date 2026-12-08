@@ -662,6 +662,22 @@ export class OrderRepository {
   }
 
   /** VISIT-COUNTER-PLAN VC-10: how many orders the shop has had placed since the moment, from any source. */
+  /** MORE-ORDERS-PLAN MO-6: the orders shoppers placed themselves since the time (the storefront and its order pages). */
+  async countShopperPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const [row] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.tenantId, tenantId),
+          gte(orders.createdAt, since),
+          inArray(orders.source, [OrderSource.Storefront, OrderSource.LandingPage]),
+        ),
+      );
+    return row?.count ?? 0;
+  }
+
   async countPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number> {
     await this.transactions.setTenantContext(tx, tenantId);
     const [row] = await tx

@@ -4,6 +4,7 @@ import { FraudCheckQueueModule } from '../fraud-checks/fraud-check-queue.module'
 import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
 import { SmsEventQueueModule } from '../sms-events/sms-event-queue.module';
 import { IdempotencyModule } from '../../common/idempotency/idempotency.module';
+import { DrizzleIncompleteOrderStore } from '../../database/adapters/incomplete-orders.adapter';
 import { DrizzleOrderStore } from '../../database/adapters/orders.adapter';
 import { DrizzleSalesStore } from '../../database/adapters/sales.adapter';
 import { BalanceModule } from '../balance/balance.module';
@@ -16,6 +17,7 @@ import { PlatformSettingsModule } from '../platform-settings/platform-settings.m
 import { StaffModule } from '../staff/staff.module';
 import { UsageWarningsModule } from '../usage-warnings/usage-warnings.module';
 import { HandlingQuota } from './services/handling-quota';
+import { IncompleteOrders } from './services/incomplete-orders';
 import { OrderAccessSteps } from './services/order-access-steps';
 import { OrderFulfilment } from './services/order-fulfilment';
 import { OrderPayments } from './services/order-payments';
@@ -27,7 +29,7 @@ import { OrderService } from './services/order.service';
 import { OrdersEraser } from './services/orders-eraser';
 import { PaymentRecorder } from './services/payment-recorder';
 import { SalesFigures } from './services/sales-figures';
-import { ORDER_NOTIFIER, ORDER_STORE, SALES_STORE } from './tokens';
+import { INCOMPLETE_ORDER_STORE, ORDER_NOTIFIER, ORDER_STORE, SALES_STORE } from './tokens';
 import { BellOrderNotifier } from '../notifications/notifiers/bell-notifiers';
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -60,6 +62,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
     { provide: ORDER_STORE, useClass: DrizzleOrderStore },
     { provide: ORDER_NOTIFIER, useExisting: BellOrderNotifier },
     { provide: SALES_STORE, useClass: DrizzleSalesStore },
+    // MORE-ORDERS-PLAN MO-4: the shop's incomplete orders.
+    { provide: INCOMPLETE_ORDER_STORE, useClass: DrizzleIncompleteOrderStore },
+    IncompleteOrders,
     HandlingQuota,
     OrderAccessSteps,
     OrderFulfilment,
@@ -76,6 +81,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
   exports: [
     // Slice 4.8a: New order's Add an item, for the orders routes.
     OrderPicker,
+    // MO-4: the public draft route, the orders routes, Home and the console.
+    IncompleteOrders,
     HandlingQuota,
     OrderAccessSteps,
     OrderFulfilment,

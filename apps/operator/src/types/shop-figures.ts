@@ -131,4 +131,8 @@ export interface ShopVisits {
   channels: Record<VisitChannel, number>;
   kinds: Record<VisitPageKind, number>;
   products: { productId: string; name: string | null; views: number }[];
+  /** MORE-ORDERS-PLAN MO-6: from a visit to an order over the same days. */
+  funnel: { people: number; form: number; phone: number; confirm: number; orders: number };
+  /** MO-4: the incomplete orders the seller has to call now, and those made into orders over the same days. */
+  incomplete: { now: number; converted: number };
 }

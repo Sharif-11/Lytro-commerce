@@ -55,6 +55,8 @@ import { LiveChatModule } from '../../live-chat/live-chat.module';
 import { TutorialsModule } from '../../tutorials/tutorials.module';
 import { TutorialFilesTickWorker } from './services/tutorial-files-tick-worker';
 import { VisitFlushTickWorker } from './services/visit-flush-tick-worker';
+import { IncompletePurgeTickWorker } from './services/incomplete-purge-tick-worker';
+import { OrdersModule } from '../../orders/orders.module';
 import { VisitsModule } from '../../visits/visits.module';
 import { FraudCheckWorker } from './services/fraud-check-worker';
 import { PackAutoBuyWorker } from './services/pack-auto-buy-worker';
@@ -116,6 +118,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     TutorialsModule,
     // VISIT-COUNTER-PLAN VC-5: the hourly flush.
     VisitsModule,
+    // MORE-ORDERS-PLAN MO-4: the nightly purge of incomplete orders.
+    OrdersModule,
     NotificationsModule,
     NoticesModule,
     ReconciliationModule,
@@ -162,6 +166,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     ChatTickWorker,
     TutorialFilesTickWorker,
     VisitFlushTickWorker,
+    IncompletePurgeTickWorker,
     ReconciliationTickWorker,
     RawMessagePurgeTickWorker,
     NotificationPurgeTickWorker,

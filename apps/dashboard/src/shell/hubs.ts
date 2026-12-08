@@ -42,7 +42,9 @@ export type ShopPath =
   // Phase 7 (Part 37): the bell's own page, and the board a notice returns to.
   | '/$shop/notifications'
   // §7.4c: the editor returns to its product's page (the app bar carries the product's id along).
-  | '/$shop/products/$productId';
+  | '/$shop/products/$productId'
+  // MO-4: one incomplete order returns to the incomplete list.
+  | '/$shop/orders/incomplete';
 
 export interface Section {
   id: SectionId;

@@ -1,3 +1,4 @@
+import type { VisitStep } from '@lytronix/validators';
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { VISIT_DAYS_KEPT } from '@lytronix/validators';
@@ -52,6 +53,13 @@ export class VisitFlush {
     const people7d = await this.store
       .people(taken.tenantId, daysEnding(taken.day, 7))
       .catch(() => null);
+    const stepPeople = (step: VisitStep) =>
+      this.store.stepPeople(taken.tenantId, taken.day, step).catch(() => null);
+    const [formPeople, phonePeople, confirmPeople] = await Promise.all([
+      stepPeople('form'),
+      stepPeople('phone'),
+      stepPeople('confirm'),
+    ]);
     try {
       await this.days.add(
         {
@@ -76,6 +84,9 @@ export class VisitFlush {
           facebookPreviews: counts.previews,
           people,
           people7d,
+          formPeople,
+          phonePeople,
+          confirmPeople,
           lastVisitAt: counts.lastVisitAt,
           lastPreviewAt: counts.lastPreviewAt,
         },
