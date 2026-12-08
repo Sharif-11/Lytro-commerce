@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app/app.module';
 import { dhakaDate } from '../src/common/time';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
+import { DowngradeService } from '../src/modules/billing/services/downgrade.service';
 import { LifecycleService } from '../src/modules/billing/services/lifecycle.service';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase } from './support/database';
@@ -225,9 +226,10 @@ describeIfDatabase('PYG-09: the owner closes a pay-as-you-go shop', () => {
     await makePayAsYouGo(who.tenantId);
     await post('/billing/close', {}, shopCall(who));
 
-    const reopened = await post('/billing/pay-as-you-go', {}, shopCall(who));
-    expect(reopened.status).toBe(201);
-    expect(reopened.body).toMatchObject({ effective: 'now' });
+    // PREPAID-PLAN PP-14: a seller can no longer choose pay-as-you-go; the route is gone.
+    expect((await post('/billing/pay-as-you-go', {}, shopCall(who))).status).toBe(404);
+    const reopened = await app.get(DowngradeService).choosePayAsYouGo(who.tenantId);
+    expect(reopened).toMatchObject({ effective: 'now' });
 
     const tenant = await tenantRow(who.tenantId);
     expect(tenant?.state).toBe('pay_as_you_go');

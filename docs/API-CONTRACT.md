@@ -528,7 +528,7 @@ Delivered as signed JSON (`HMAC-SHA256`, timestamp + signature headers, 5-minute
 **Updated 2026-10-16 (Phase 2 shipped):** every route below moved under `billing/`, matching §8's own
 purchase pair — not the standalone `plans/:id/...` shape this section originally sketched. A trial converts to
 pay-as-you-go automatically, by the trial-expiry job (TRL-07). **Updated 2026-10-18:** a shop on a plan, or a
-lapsed one, chooses it with `billing/pay-as-you-go` (PYG-10, LIF-15).
+lapsed one, chooses it with `billing/pay-as-you-go` (PYG-10, LIF-15). **Updated 2026-12-08:** that route is removed (PREPAID-PLAN PP-14); a trial now ends into grace (TRL-07 replaced).
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
@@ -539,7 +539,7 @@ lapsed one, chooses it with `billing/pay-as-you-go` (PYG-10, LIF-15).
 | POST | `/api/v1/billing/downgrade/schedule` | session, `payments:manage` | `{ planId }` → schedules for period end (DWN-01). |
 | POST | `/api/v1/billing/downgrade/cancel` | session, `payments:manage` | Cancels a scheduled downgrade or pay-as-you-go switch before it takes effect (DWN-04). No body. |
 | GET | `/api/v1/billing/downgrade` | session, `payments:read` | The scheduled change (`kind: 'downgrade' \| 'pay_as_you_go_switch'`; `targetPlanId` is null for a switch), or `null` when nothing is scheduled (DWN-02). |
-| POST | `/api/v1/billing/pay-as-you-go` | session, `payments:manage` | Choose pay-as-you-go (PYG-01). No body. `active` with a running period → `{ effective: 'period_end', effectiveAt }`, scheduled like a downgrade and replacing one (PYG-10). `grace`/`read_only`/`locked`/`archived`, or `active` with no running period → `{ effective: 'now', effectiveAt: null }`, restored at once (LIF-15). Trial, already pay-as-you-go or deleted → `409 conflict`. Open in every lapsed state. |
+| ~~POST~~ | ~~`/api/v1/billing/pay-as-you-go`~~ | — | **Removed 2026-12-08 (PREPAID-PLAN PP-14):** Basic replaces pay-as-you-go, so no seller can choose it; the route answers 404. The lifecycle keeps its own switch for shops already on pay-as-you-go. |
 | POST | `/api/v1/billing/cancel` | session, `payments:manage` | Cancels at period end (LIF-01). No body. |
 | POST | `/api/v1/billing/close` | session, owner only | Closes a pay-as-you-go shop now (PYG-09): `archived` at once, balance frozen, data deleted 60 days later after warnings at days 45 and 57. The owner gets an SMS and an email naming the deletion date. Any other state answers `409 conflict`; a staff member gets `403 forbidden`. Choosing pay-as-you-go or buying a plan reopens it (LIF-15). No body. |
 | POST | `/api/v1/billing/cancel/undo` | session, `payments:manage` | Undoes a cancellation before period end (LIF-01). No body. |
