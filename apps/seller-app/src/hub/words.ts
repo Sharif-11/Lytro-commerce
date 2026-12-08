@@ -917,6 +917,54 @@ const WORDS = {
   feeMore: { bn: 'বুক করতে আরও {{n}} ক্রেডিট লাগবে।', en: 'Booking needs {{n}} more credits.' },
   feeTopUp: { bn: 'ক্রেডিট টপ-আপ', en: 'Top up credits' },
 
+  // B2: a combo's picks and add-ons (C-38), a line's details and price (C-39, C-40), the web's lines where it has them
+  comboFixed: { bn: 'সাথে আছে: {{i}}', en: 'Comes with: {{i}}' },
+  pickEach: { bn: 'প্রতিটা {{p}}-এর সাইজ সিলেক্ট করুন', en: 'Pick a size for each {{p}}' },
+  required: { bn: 'লাগবেই', en: 'Required' },
+  upTo: { bn: '{{n}}টি পর্যন্ত', en: 'Up to {{n}}' },
+  askedHelp: { bn: 'না দিলেও চলবে।', en: 'Optional.' },
+  askedNumber: { bn: 'শুধু সংখ্যা লিখুন', en: 'Numbers only' },
+  addToOrderAt: { bn: 'অর্ডারে যোগ করুন · {{a}}', en: 'Add to the order · {{a}}' },
+  linePrice: { bn: 'দাম বদলান', en: 'Change price' },
+  linePriceD: { bn: 'শুধু এই অর্ডারে', en: 'This order only' },
+  lineVariant: { bn: 'সাইজ বা ডিজাইন বদলান', en: 'Change the size or design' },
+  lineRemove: { bn: 'আইটেম সরান', en: 'Remove the item' },
+  priceEach: { bn: 'প্রতিটার দাম', en: 'Price for each' },
+  priceWas: {
+    bn: 'আগে ছিল {{p}}। টাইমলাইনে "দাম বদলেছে" থাকবে।',
+    en: 'It was {{p}}. The timeline says "Price changed".',
+  },
+
+  // B2: an item's picture, large (C-67)
+  pictureOf: { bn: '{{a}} / {{b}}', en: '{{a}} of {{b}}' },
+
+  // B2: the list's dates (C-68), the web's lines; the month and day names as the sketch writes them
+  fPickDates: { bn: 'তারিখ বাছুন', en: 'Pick dates' },
+  datesTitle: { bn: 'অর্ডারের তারিখ', en: 'Orders placed' },
+  datesFrom: { bn: 'থেকে', en: 'From' },
+  datesTo: { bn: 'পর্যন্ত', en: 'To' },
+  datesClear: { bn: 'ক্লিয়ার', en: 'Clear' },
+  datesShow: { bn: 'অর্ডার দেখুন', en: 'Show orders' },
+  month_1: { bn: 'জানুয়ারি', en: 'January' },
+  month_2: { bn: 'ফেব্রুয়ারি', en: 'February' },
+  month_3: { bn: 'মার্চ', en: 'March' },
+  month_4: { bn: 'এপ্রিল', en: 'April' },
+  month_5: { bn: 'মে', en: 'May' },
+  month_6: { bn: 'জুন', en: 'June' },
+  month_7: { bn: 'জুলাই', en: 'July' },
+  month_8: { bn: 'আগস্ট', en: 'August' },
+  month_9: { bn: 'সেপ্টেম্বর', en: 'September' },
+  month_10: { bn: 'অক্টোবর', en: 'October' },
+  month_11: { bn: 'নভেম্বর', en: 'November' },
+  month_12: { bn: 'ডিসেম্বর', en: 'December' },
+  weekdays: { bn: 'র,সো,ম,বু,বৃ,শু,শ', en: 'S,M,T,W,T,F,S' },
+
+  // B2: a courier's refusal (C-43; the sketch's line)
+  refusedFix: {
+    bn: 'নম্বরটা ঠিক করে আবার বুক করুন, অথবা অন্য কুরিয়ার বাছুন।',
+    en: 'Fix the number and book again, or pick another courier.',
+  },
+
   // B2: chat photos (C-31), the web's chat lines
   chatPhoto: { bn: 'ছবি', en: 'Photo' },
   chatPhotoRemove: { bn: 'ছবিটা বাদ দিন', en: 'Remove the photo' },

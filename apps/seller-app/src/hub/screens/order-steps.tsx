@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub, useLoad, type Failure } from '../hub-context';
 import type { Order, OrderItem, OrderSerialItem } from '../model';
@@ -22,7 +23,18 @@ import {
 import { CheckBox, Dialog, DialogText } from '../ui/dialog';
 import { ErrorNote } from '../ui/failure';
 import { Field } from '../ui/field';
-import { Btn, Chip, Note, Sheet, SkeletonRows, Stepper, T, Thumb } from '../ui/kit';
+import {
+  Btn,
+  Chip,
+  Icon,
+  IconButton,
+  Note,
+  Sheet,
+  SkeletonRows,
+  Stepper,
+  T,
+  Thumb,
+} from '../ui/kit';
 import { hw } from '../words';
 
 /** A step that changes the order, and the line its toast says. */
@@ -806,7 +818,133 @@ export function StockCard(props: {
   );
 }
 
+/**
+ * C-67: an item's picture, large, on black: which of the order's pictures it is (1 / 3), the item's name and its chips
+ * (its values and how many); ‹ › to the next; share sends the picture's link.
+ */
+export function PictureView(props: {
+  items: OrderItem[];
+  at: string | null;
+  onAt: (itemId: string) => void;
+  onClose: () => void;
+}): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  const shown = props.items.filter((item) => item.thumbnail !== null);
+  const index = shown.findIndex((item) => item.id === props.at);
+  const item = index >= 0 ? shown[index] : undefined;
+  const url = item?.thumbnail?.largeUrl ?? item?.thumbnail?.url ?? null;
+  const go = (step: number): void => {
+    const next = shown[(index + step + shown.length) % shown.length];
+    if (next) props.onAt(next.id);
+  };
+  const chips = item
+    ? [
+        ...item.attributes
+          .filter((attribute) => attribute.variantDefining || attribute.design === true)
+          .map((attribute) => `${attribute.name} ${attribute.value}`.trim()),
+        `× ${String(count(item.quantity))}`,
+      ]
+    : [];
+  return (
+    <Modal
+      visible={item !== undefined}
+      onRequestClose={props.onClose}
+      statusBarTranslucent
+      animationType="fade"
+    >
+      <View style={styles.picture}>
+        <View style={[styles.pictureBar, { top: insets.top }]}>
+          <IconButton icon="close" label="close" tint="#fff" onPress={props.onClose} />
+          <T size={14} color="#fff" style={{ flex: 1, textAlign: 'center' }}>
+            {hw('pictureOf', { a: index + 1, b: shown.length })}
+          </T>
+          <IconButton
+            icon="share"
+            label={hw('share')}
+            tint="#fff"
+            onPress={() => {
+              if (url) void Share.share({ message: url });
+            }}
+          />
+        </View>
+        {url ? (
+          <Image
+            source={{ uri: url }}
+            resizeMode="cover"
+            style={[styles.pictureImage, { top: insets.top + 88 }]}
+          />
+        ) : null}
+        {shown.length > 1 ? (
+          <>
+            <Pressable
+              accessibilityLabel="previous"
+              onPress={() => {
+                go(-1);
+              }}
+              style={[
+                styles.pictureArrow,
+                { top: insets.top + 298, left: 8, transform: [{ rotate: '180deg' }] },
+              ]}
+            >
+              <Icon name="chev" color="#fff" />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="next"
+              onPress={() => {
+                go(1);
+              }}
+              style={[styles.pictureArrow, { top: insets.top + 298, right: 8 }]}
+            >
+              <Icon name="chev" color="#fff" />
+            </Pressable>
+          </>
+        ) : null}
+        <View style={[styles.pictureFoot, { bottom: 24 + insets.bottom }]}>
+          <T size={17} weight={700} color="#fff">
+            {item?.productName ?? ''}
+          </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            {chips.map((chip) => (
+              <View key={chip} style={styles.pictureChip}>
+                <T size={13.5} weight={500} color="#fff">
+                  {chip}
+                </T>
+              </View>
+            ))}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  picture: { flex: 1, backgroundColor: '#000' },
+  pictureBar: {
+    position: 'absolute',
+    left: 4,
+    right: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pictureImage: { position: 'absolute', left: 0, right: 0, height: 470 },
+  pictureArrow: {
+    position: 'absolute',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pictureFoot: { position: 'absolute', left: 16, right: 16 },
+  pictureChip: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    justifyContent: 'center',
+  },
   pad: { paddingHorizontal: 16 },
   help: { paddingHorizontal: 20, paddingBottom: 8 },
   chips: {

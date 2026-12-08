@@ -65,6 +65,9 @@ export interface ListFilter {
   courier: CourierFilter | null;
   payment: PaymentFilter | null;
   short: boolean;
+  /** C-68: the days picked (YYYY-MM-DD in Dhaka), in place of a span; `to` null for one day. */
+  from: string | null;
+  to: string | null;
 }
 
 export const NO_FILTER: ListFilter = {
@@ -74,6 +77,8 @@ export const NO_FILTER: ListFilter = {
   courier: null,
   payment: null,
   short: false,
+  from: null,
+  to: null,
 };
 
 /** GET /orders's query for a tab, a filter and a page (the dashboard's `query`). */
@@ -87,7 +92,10 @@ export function listQuery(
   const params = new URLSearchParams();
   if (tab !== 'all') params.set('status', tab);
   if (filter.q.trim() !== '') params.set('q', filter.q.trim());
-  if (filter.span !== null) {
+  if (filter.from !== null) {
+    params.set('dateFrom', filter.from);
+    params.set('dateTo', filter.to ?? filter.from);
+  } else if (filter.span !== null) {
     const from = new Date(now);
     if (filter.span === 'week') from.setTime(now.getTime() - 6 * 24 * 60 * 60 * 1000);
     if (filter.span === 'month') {
@@ -115,11 +123,19 @@ export type CallBody =
 
 /** One line of a new or edited order (orderItemSchema). */
 export interface LineInput {
+  /** ORD-11: a line the order already has, keeping its price, combo picks and add-ons unless set again. */
+  lineId?: string;
   variantId: string;
   quantity: number;
-  /** An existing line keeps its price and discount as they were set. */
+  /** ORD-06 (C-40): the price for each set by hand. */
   unitPrice?: number;
   itemDiscount?: number;
+  /** CMB-03 (C-38): a variant for each unit of each choice part, for every combo of the line. */
+  choices?: { part: number; variantIds: string[] }[];
+  /** MNU-02 (C-38): the options chosen in each add-on group. */
+  modifiers?: { groupId: string; optionIds: string[] }[];
+  /** ATR-08: the answers to what the product asks. */
+  captured?: { attributeId: string; value: string }[];
 }
 
 /** POST /orders and POST /orders/quote's body, as the app sends it (createOrderSchema). */

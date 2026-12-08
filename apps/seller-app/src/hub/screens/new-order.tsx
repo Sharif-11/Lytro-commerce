@@ -21,7 +21,16 @@ import { color, font } from '../../ui/theme';
 import type { OrderInput } from '../hub-api';
 import { failureOf, useHub, useLoad, type RootParams } from '../hub-context';
 import type { AddressFieldState, AddressRead, Locations, Named, OrderQuote } from '../model';
-import { allows, appendMessage, count, filledOf, messageText, phonesIn, taka } from '../rules';
+import {
+  allows,
+  appendMessage,
+  count,
+  filledOf,
+  lineItem,
+  messageText,
+  phonesIn,
+  taka,
+} from '../rules';
 import { Field } from '../ui/field';
 import { Bar, Btn, Chip, Choice, Icon, IconButton, Note, Sheet, T, Thumb } from '../ui/kit';
 import { ProductGrid, type DraftLine } from '../ui/product-picker';
@@ -113,7 +122,7 @@ export function NewOrderScreen(): React.JSX.Element {
             fulfilmentType: 'delivery',
             ...(customer.locationId !== null ? { locationId: customer.locationId } : {}),
             ...(customer.address.trim() !== '' ? { deliveryAddress: customer.address.trim() } : {}),
-            items: lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+            items: lines.map((line) => lineItem(line, true)),
           }),
     [lines, customer.locationId],
   );
@@ -236,7 +245,7 @@ export function NewOrderScreen(): React.JSX.Element {
             },
           }
         : {}),
-      items: lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+      items: lines.map((line) => lineItem(line, false)),
       ...(params.incompleteId !== undefined ? { fromIncompleteId: params.incompleteId } : {}),
     };
     setSaving(true);
@@ -953,7 +962,9 @@ function Review(props: {
               {line.productName}
             </T>
             <T size={13} color={color.onSurfaceVariant}>
-              {`${line.label === '' ? '' : `${line.label} · `}× ${String(line.quantity)}`}
+              {[line.label, line.choiceText, `× ${String(line.quantity)}`]
+                .filter(Boolean)
+                .join(' · ')}
             </T>
           </View>
           <T size={14} weight={600}>

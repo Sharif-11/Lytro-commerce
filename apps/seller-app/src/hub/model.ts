@@ -134,7 +134,7 @@ export interface OrderItem {
   quantity: string;
   itemDiscount: string;
   itemTotal: string;
-  captured: unknown[];
+  captured: { attributeId: string; name: string; value: string }[];
   modifiers: { groupId: string; optionId: string; optionName: string }[];
   components: OrderComponent[];
   returnedQuantity: string;
@@ -355,9 +355,57 @@ export interface PickerProduct {
     price: string;
     available: string | null;
   }[];
-  parts: unknown[];
-  modifierGroups: { minSelect: number }[];
-  asked: unknown[];
+  /** CMB-03: a combo's parts; one with a single variant is fixed, one with more is chosen for each unit. */
+  parts: PickerPart[];
+  /** MNU-02: its add-on groups. */
+  modifierGroups: PickerModifierGroup[];
+  /** ATR-08: what the seller asks when it is ordered. */
+  asked: PickerAsked[];
+}
+
+/** One line of an order being made or edited, with what the screens show of it. */
+export interface DraftLine {
+  variantId: string;
+  quantity: number;
+  productName: string;
+  label: string;
+  /** Each one's price: the variant's with its add-ons. */
+  price: string;
+  image: string | null;
+  /** CMB-03 (C-38): a combo's choice parts, a variant for each unit of one combo. */
+  choices?: { part: number; variantIds: string[] }[];
+  /** MNU-02 (C-38): the options chosen in each add-on group. */
+  modifiers?: { groupId: string; optionIds: string[] }[];
+  /** ATR-08: the answers given. */
+  captured?: { attributeId: string; value: string }[];
+  /** What was chosen, as the line says it ("ওড়না · লাল, গিফট র‍্যাপ +৳50"). */
+  choiceText?: string;
+}
+
+export interface PickerPart {
+  position: number;
+  quantity: string;
+  variants: {
+    variantId: string;
+    productName: string;
+    label: string;
+    onSale: boolean;
+    available: string | null;
+  }[];
+}
+
+export interface PickerModifierGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  options: { id: string; name: string; priceChange: string; isDefault: boolean }[];
+}
+
+export interface PickerAsked {
+  attributeId: string;
+  name: string;
+  dataType: string;
 }
 
 export interface OrderQuote {

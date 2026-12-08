@@ -64,6 +64,7 @@ import {
   DeleteDialog,
   DeliverDialog,
   HandOverDialog,
+  PictureView,
   ReturnSheet,
   SerialSheet,
   ShipSheet,
@@ -121,6 +122,7 @@ export function OrderScreen(): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
   const [checking, setChecking] = useState(false);
+  const [picture, setPicture] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   useEffect(() => {
     if (loaded.data) setOrder(loaded.data);
@@ -291,6 +293,7 @@ export function OrderScreen(): React.JSX.Element {
         onSync={() => {
           run(() => hub.api.syncParcel(order.id));
         }}
+        onPicture={setPicture}
         top={
           lost ? (
             <LostNote
@@ -828,6 +831,14 @@ export function OrderScreen(): React.JSX.Element {
           changed(next);
         }}
       />
+      <PictureView
+        items={order.items}
+        at={picture}
+        onAt={setPicture}
+        onClose={() => {
+          setPicture(null);
+        }}
+      />
       <CancelBookingDialog
         open={open?.kind === 'cancelBooking'}
         order={order}
@@ -853,6 +864,8 @@ export function OrderBody(props: {
   onCheck: () => void;
   onCopy: (text: string) => void;
   onSync: () => void;
+  /** C-67: an item's picture, large. */
+  onPicture?: (itemId: string) => void;
   /** Above the rest: a lost booking (C-49) or a parcel whose stock couldn't be taken. */
   top?: React.ReactNode;
   /** Under the items: adding the stock the order waits for (C-22). */
@@ -1141,7 +1154,15 @@ export function OrderBody(props: {
             const short = shortOf(item);
             return (
               <View key={item.id} style={[styles.item, index > 0 && { marginTop: 12 }]}>
-                <Thumb uri={item.thumbnail?.url} size={64} radius={14} />
+                <Pressable
+                  disabled={!item.thumbnail || !props.onPicture}
+                  accessibilityRole="imagebutton"
+                  onPress={() => {
+                    props.onPicture?.(item.id);
+                  }}
+                >
+                  <Thumb uri={item.thumbnail?.url} size={64} radius={14} />
+                </Pressable>
                 <View style={{ flex: 1 }}>
                   <T size={15} weight={600}>
                     {item.productName}

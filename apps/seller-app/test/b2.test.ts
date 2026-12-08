@@ -430,3 +430,171 @@ describe('the Lytro fee in credits on booking (G-14, G-15)', () => {
     expect(rules.creditsText(2775)).toBe('2,775 ক্রেডিট');
   });
 });
+
+type PickerProduct = import('../src/hub/model').PickerProduct;
+type EditLine = import('../src/hub/rules').EditLine;
+
+const COMBO: PickerProduct = {
+  id: 'p',
+  name: 'ঈদ কম্বো: কুর্তি + ওড়না',
+  kind: 'combo',
+  variants: [
+    {
+      variantId: 'combo',
+      label: '',
+      image: null,
+      design: null,
+      restLabel: '',
+      price: '1990',
+      available: null,
+    },
+  ],
+  parts: [
+    {
+      position: 1,
+      quantity: '1',
+      variants: [
+        { variantId: 'm', productName: 'কুর্তি', label: 'M', onSale: true, available: '3' },
+        { variantId: 'l', productName: 'কুর্তি', label: 'L', onSale: true, available: '0' },
+      ],
+    },
+    {
+      position: 2,
+      quantity: '1',
+      variants: [
+        { variantId: 'o', productName: 'ওড়না', label: '', onSale: true, available: null },
+      ],
+    },
+  ],
+  modifierGroups: [
+    {
+      id: 'g',
+      name: 'অ্যাড-অন',
+      minSelect: 0,
+      maxSelect: 2,
+      options: [
+        { id: 'wrap', name: 'গিফট র‍্যাপ', priceChange: '50', isDefault: true },
+        { id: 'card', name: 'হাতে লেখা কার্ড', priceChange: '30', isDefault: false },
+        { id: 'box', name: 'বক্স', priceChange: '20', isDefault: false },
+      ],
+    },
+  ],
+  asked: [{ attributeId: 'a', name: 'বুকের মাপ', dataType: 'number_with_unit' }],
+};
+
+describe("a combo's picks and add-ons (C-38)", () => {
+  it('starts from the defaults, adds their price and keeps each group within its limits', () => {
+    const picked = rules.modifierDefaults(COMBO.modifierGroups);
+    expect(picked).toEqual({ g: ['wrap'] });
+    expect(rules.addOnPrice(COMBO.modifierGroups, picked)).toBe(50);
+    const group = COMBO.modifierGroups[0];
+    if (!group) throw new Error('no group');
+    const two = rules.toggleOption(group, ['wrap'], 'card');
+    expect(two).toEqual(['wrap', 'card']);
+    expect(rules.toggleOption(group, two, 'box')).toEqual(['wrap', 'card']);
+    expect(rules.toggleOption(group, two, 'wrap')).toEqual(['card']);
+    expect(rules.toggleOption({ ...group, maxSelect: 1 }, ['wrap'], 'card')).toEqual(['card']);
+  });
+
+  it('adds once every unit is picked and a number asked is a number', () => {
+    const picked = { g: ['wrap'] };
+    expect(rules.choicesReady(COMBO, { 1: [null] }, picked, {})).toBe(false);
+    expect(rules.choicesReady(COMBO, { 1: ['m'] }, picked, {})).toBe(true);
+    expect(rules.choicesReady(COMBO, { 1: ['m'] }, picked, { a: '৩৮' })).toBe(false);
+    expect(rules.choicesReady(COMBO, { 1: ['m'] }, picked, { a: '38' })).toBe(true);
+    expect(rules.choicesReady(COMBO, { 1: ['m'] }, { g: ['a', 'b', 'c'] }, {})).toBe(false);
+  });
+
+  it("sends a combo's picks for every combo on the line, its add-ons, and its answers only when saving", () => {
+    const line = {
+      variantId: 'combo',
+      quantity: 2,
+      productName: COMBO.name,
+      label: '',
+      price: '2040.00',
+      image: null,
+      choices: [{ part: 1, variantIds: ['m'] }],
+      modifiers: [{ groupId: 'g', optionIds: ['wrap'] }],
+      captured: [{ attributeId: 'a', value: '38' }],
+    };
+    expect(rules.lineItem(line, false)).toEqual({
+      variantId: 'combo',
+      quantity: 2,
+      choices: [{ part: 1, variantIds: ['m', 'm'] }],
+      modifiers: [{ groupId: 'g', optionIds: ['wrap'] }],
+      captured: [{ attributeId: 'a', value: '38' }],
+    });
+    expect(rules.lineItem(line, true)).not.toHaveProperty('captured');
+  });
+});
+
+describe("the edit page's items (C-35, C-39, C-40)", () => {
+  const saved: EditLine = {
+    id: 'l1',
+    productId: 'p1',
+    variantId: 'v1',
+    quantity: 1,
+    productName: 'চিকনকারি কুর্তি',
+    detail: 'সাইজ M',
+    values: ['সাইজ M'],
+    unitPrice: '1250.00',
+    itemDiscount: '0',
+    image: null,
+    byHand: null,
+    draft: null,
+  };
+  it('sends a saved line by its lineId, its price only when set by hand, and a new one whole', () => {
+    expect(rules.editedItems([saved])).toEqual([{ lineId: 'l1', variantId: 'v1', quantity: 1 }]);
+    expect(rules.editedItems([{ ...saved, quantity: 2, byHand: '1150.00' }])).toEqual([
+      { lineId: 'l1', variantId: 'v1', quantity: 2, unitPrice: 1150 },
+    ]);
+    const added: EditLine = {
+      ...saved,
+      id: null,
+      variantId: 'combo',
+      draft: {
+        variantId: 'combo',
+        quantity: 1,
+        productName: 'কম্বো',
+        label: '',
+        price: '1990',
+        image: null,
+        choices: [{ part: 1, variantIds: ['m'] }],
+      },
+    };
+    expect(rules.editedItems([added])).toEqual([
+      { variantId: 'combo', quantity: 1, choices: [{ part: 1, variantIds: ['m'] }] },
+    ]);
+  });
+});
+
+describe("the list's dates (C-68)", () => {
+  it('lays December 2026 out from Tuesday, and names a day', () => {
+    const grid = rules.monthGrid(2026, 12);
+    expect(grid.slice(0, 3)).toEqual([null, null, 1]);
+    expect(grid.filter((day) => day !== null)).toHaveLength(31);
+    expect(rules.monthGrid(2027, 2).filter((day) => day !== null)).toHaveLength(28);
+    expect(rules.dayName('2026-12-01')).toBe('1 ডিসেম্বর');
+  });
+
+  it('picks a start, then an end; an end before the start moves the start', () => {
+    const start = rules.pickDay({ from: null, to: null }, 'from', '2026-12-03');
+    expect(start).toEqual({ from: '2026-12-03', to: null, picking: 'to' });
+    expect(rules.pickDay(start, 'to', '2026-12-01')).toEqual({
+      from: '2026-12-01',
+      to: null,
+      picking: 'to',
+    });
+    expect(rules.pickDay(start, 'to', '2026-12-09')).toEqual({
+      from: '2026-12-03',
+      to: '2026-12-09',
+      picking: 'to',
+    });
+  });
+
+  it('asks GET /orders for the days picked in place of a span', () => {
+    expect(
+      listQuery('all', { ...NO_FILTER, span: 'week', from: '2026-12-01', to: null }, 1, NOW),
+    ).toBe('dateFrom=2026-12-01&dateTo=2026-12-01&page=1&limit=20');
+  });
+});

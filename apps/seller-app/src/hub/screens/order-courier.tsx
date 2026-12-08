@@ -64,6 +64,7 @@ export function BookFlow(props: {
   };
 }): React.JSX.Element {
   const hub = useHub();
+  const navigation = useNavigation<NavigationProp<RootParams>>();
   const [step, setStep] = useState<Step>(null);
   const couriers = useLoad(
     () =>
@@ -173,11 +174,16 @@ export function BookFlow(props: {
 
   const refusalNote = (name: string): React.JSX.Element | null =>
     refusal === null ? null : refusal.kind === 'refused' ? (
-      <Note kind="err" icon="warn">
-        {refusal.message
-          ? hw('bookRefused', { c: name, m: refusal.message })
-          : hw('crRefusedNone', { c: name })}
-      </Note>
+      <>
+        <Note kind="err" icon="warn">
+          {refusal.message
+            ? hw('bookRefused', { c: name, m: refusal.message })
+            : hw('crRefusedNone', { c: name })}
+        </Note>
+        <T size={13.5} line={1.5} style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+          {hw('refusedFix')}
+        </T>
+      </>
     ) : refusal.kind === 'down' ? (
       <Note kind="info" icon="warn">
         {hw('bookNotAnswering', { c: name })}
@@ -186,6 +192,12 @@ export function BookFlow(props: {
 
   const close = (): void => {
     if (!busy) props.onClose();
+  };
+  // C-43: refused in the courier's own words, the order is edited or booked again.
+  const refused = refusal?.kind === 'refused';
+  const editOrder = (): void => {
+    props.onClose();
+    navigation.navigate('EditOrder', { id: props.order.id });
   };
   const back = (): void => {
     if (busy) return;
@@ -205,6 +217,8 @@ export function BookFlow(props: {
         note={refusalNote}
         failure={failure}
         fee={fee.data}
+        refused={refused}
+        onEdit={editOrder}
         onClose={close}
         onShipByHand={props.onShipByHand}
         onPick={(courier) => {
@@ -224,6 +238,8 @@ export function BookFlow(props: {
           busy={busy}
           note={refusalNote(step.courier.name)}
           failure={failure}
+          refused={refused}
+          onEdit={editOrder}
           onClose={back}
           onBook={(areaCode) => {
             send(step.courier, {
@@ -241,6 +257,8 @@ export function BookFlow(props: {
           busy={busy}
           note={refusalNote(step.courier.name)}
           failure={failure}
+          refused={refused}
+          onEdit={editOrder}
           onClose={back}
           onBook={(place) => {
             send(step.courier, {
@@ -280,6 +298,8 @@ function ChooseSheet(props: {
   note: (name: string) => React.JSX.Element | null;
   failure: Failure | null;
   fee: BookingFee | null;
+  refused: boolean;
+  onEdit: () => void;
   onClose: () => void;
   onShipByHand: () => void;
   onPick: (courier: CourierConnection) => void;
@@ -372,10 +392,11 @@ function ChooseSheet(props: {
                 }}
               />
             ) : pick ? (
-              <Btn
-                icon="truck"
+              <BookButton
                 label={hw('bookWith', { c: pick.name })}
                 busy={props.busy}
+                refused={props.refused}
+                onEdit={props.onEdit}
                 onPress={() => {
                   props.onPick(pick);
                 }}
@@ -434,6 +455,47 @@ function FeeRows(props: { order: Order; fee: BookingFee }): React.JSX.Element {
   );
 }
 
+/** The book button; after a refusal (C-43), অর্ডার এডিট beside আবার চেষ্টা করুন. */
+function BookButton(props: {
+  label: string;
+  busy: boolean;
+  disabled?: boolean;
+  refused: boolean;
+  onEdit?: () => void;
+  onPress: () => void;
+}): React.JSX.Element {
+  if (props.refused)
+    return (
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {props.onEdit ? (
+          <Btn
+            tone="outline"
+            icon="edit"
+            label={hw('editOrder')}
+            onPress={props.onEdit}
+            style={{ flex: 1 }}
+          />
+        ) : null}
+        <Btn
+          label={hw('crTryAgain')}
+          busy={props.busy}
+          disabled={props.disabled}
+          onPress={props.onPress}
+          style={{ flex: 1.3 }}
+        />
+      </View>
+    );
+  return (
+    <Btn
+      icon="truck"
+      label={props.label}
+      busy={props.busy}
+      disabled={props.disabled}
+      onPress={props.onPress}
+    />
+  );
+}
+
 /** The sketch's figure box: a label over a bold amount (C-41's COD and weight). */
 function Figure(props: { label: string; value: string }): React.JSX.Element {
   return (
@@ -479,6 +541,8 @@ function RedxSheet(props: {
   busy: boolean;
   note: React.JSX.Element | null;
   failure: Failure | null;
+  refused?: boolean;
+  onEdit?: () => void;
   onClose: () => void;
   onBook: (areaCode: string | null) => void;
   presetAreas?: { thana: CourierAreaChoice[]; zilla: CourierAreaChoice[] };
@@ -655,11 +719,12 @@ function RedxSheet(props: {
       {props.note}
       <ErrorNote failure={props.failure} />
       <View style={styles.pad}>
-        <Btn
-          icon="truck"
+        <BookButton
           label={hw('bookWith', { c: props.courier.name })}
           busy={props.busy}
           disabled={addressOnly && zillaId === null}
+          refused={props.refused === true}
+          onEdit={props.onEdit}
           onPress={book}
         />
       </View>
@@ -706,6 +771,8 @@ function PathaoSheet(props: {
   busy: boolean;
   note: React.JSX.Element | null;
   failure: Failure | null;
+  refused?: boolean;
+  onEdit?: () => void;
   onClose: () => void;
   onBook: (place: PlacePick) => void;
   preset?: {
@@ -858,11 +925,12 @@ function PathaoSheet(props: {
       {props.note}
       <ErrorNote failure={props.failure} />
       <View style={styles.pad}>
-        <Btn
-          icon="truck"
+        <BookButton
           label={hw('bookWith', { c: props.courier.name })}
           busy={props.busy}
           disabled={!ready}
+          refused={props.refused === true}
+          onEdit={props.onEdit}
           onPress={() => {
             props.onBook(place);
           }}

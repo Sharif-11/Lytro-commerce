@@ -37,6 +37,7 @@ import {
   type RootParams,
   type TabParams,
 } from '../hub-context';
+import { DatesSheet } from '../ui/dates-sheet';
 import { LoadFailed } from '../ui/failure';
 import type { IncompleteOrder, OrderSource, OrderSummary } from '../model';
 import { ago, allows, count, itemsLine, taka, toneOf } from '../rules';
@@ -70,6 +71,8 @@ export function OrdersScreen(): React.JSX.Element {
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const [typed, setTyped] = useState('');
   const [filtering, setFiltering] = useState(false);
+  // C-68: the dates sheet, opened from the filter with what it had chosen.
+  const [dating, setDating] = useState<ListFilter | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [pages, setPages] = useState({ page: 0, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -171,6 +174,7 @@ export function OrdersScreen(): React.JSX.Element {
     filter.source !== null ||
     filter.courier !== null ||
     filter.payment !== null ||
+    filter.from !== null ||
     filter.short;
   const nothingAtAll =
     !loading &&
@@ -403,6 +407,23 @@ export function OrdersScreen(): React.JSX.Element {
           setFilter({ ...next, q: filter.q });
           setFiltering(false);
         }}
+        onDates={(draft) => {
+          setDating(draft);
+          setFiltering(false);
+        }}
+      />
+      <DatesSheet
+        open={dating !== null}
+        from={dating?.from ?? null}
+        to={dating?.to ?? null}
+        now={new Date()}
+        onClose={() => {
+          setDating(null);
+        }}
+        onApply={(range) => {
+          setFilter({ ...(dating ?? filter), ...range, span: null, q: filter.q });
+          setDating(null);
+        }}
       />
     </View>
   );
@@ -611,6 +632,8 @@ function FilterSheet(props: {
   filter: ListFilter;
   onClose: () => void;
   onApply: (filter: ListFilter) => void;
+  /** C-68: তারিখ বাছুন, with what is chosen so far. */
+  onDates: (draft: ListFilter) => void;
 }): React.JSX.Element {
   const [draft, setDraft] = useState(props.filter);
   useEffect(() => {
@@ -648,10 +671,22 @@ function FilterSheet(props: {
             label={label}
             on={draft.span === span}
             onPress={() => {
-              setDraft({ ...draft, span: draft.span === span ? null : span });
+              setDraft({
+                ...draft,
+                span: draft.span === span ? null : span,
+                from: null,
+                to: null,
+              });
             }}
           />
         ))}
+        <Chip
+          label={hw('fPickDates')}
+          on={draft.from !== null}
+          onPress={() => {
+            props.onDates(draft);
+          }}
+        />
       </View>
       <T size={13.5} weight={600} style={styles.filterLabel}>
         {hw('fCourier')}

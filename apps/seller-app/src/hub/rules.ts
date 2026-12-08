@@ -1,6 +1,8 @@
+import type { LineInput } from './hub-api';
 import type {
   AddressRead,
   CourierAreaChoice,
+  DraftLine,
   HomeView,
   Order,
   OrderItem,
@@ -9,6 +11,9 @@ import type {
   OrderStatus,
   PaymentMethod,
   Permission,
+  PickerAsked,
+  PickerModifierGroup,
+  PickerProduct,
   ReturnedItem,
   SentSerials,
   Viewer,
@@ -865,4 +870,161 @@ export function returnBody(
 /** How many units a return sends back, for its button and toast. */
 export function unitsBack(items: readonly ReturnedItem[]): number {
   return items.reduce((sum, item) => sum + item.sellable + item.damaged, 0);
+}
+
+/** MNU-02 (C-38): each add-on group's defaults, to begin with. */
+export function modifierDefaults(groups: readonly PickerModifierGroup[]): Record<string, string[]> {
+  return Object.fromEntries(
+    groups.map((group) => [
+      group.id,
+      group.options.filter((option) => option.isDefault).map((option) => option.id),
+    ]),
+  );
+}
+
+/** C-38: what the add-ons chosen add to one, in taka. */
+export function addOnPrice(
+  groups: readonly PickerModifierGroup[],
+  picked: Readonly<Record<string, readonly string[]>>,
+): number {
+  return groups.reduce(
+    (sum, group) =>
+      sum +
+      (picked[group.id] ?? []).reduce(
+        (each, id) =>
+          each + count(group.options.find((option) => option.id === id)?.priceChange ?? '0'),
+        0,
+      ),
+    0,
+  );
+}
+
+/** C-38: an option toggled: in a one-pick group it replaces the other; a full group takes no more. */
+export function toggleOption(
+  group: PickerModifierGroup,
+  picked: readonly string[],
+  id: string,
+): string[] {
+  if (picked.includes(id)) return picked.filter((each) => each !== id);
+  if (group.maxSelect === 1) return [id];
+  return picked.length >= group.maxSelect ? [...picked] : [...picked, id];
+}
+
+/** ATR-08: a number asked takes a number, or nothing. */
+export function answerFits(asked: PickerAsked, typed: string): boolean {
+  const value = typed.trim();
+  return asked.dataType !== 'number_with_unit' || value === '' || Number.isFinite(Number(value));
+}
+
+/** C-38's add: every unit of each choice part picked, each add-on group within its limits, every number a number. */
+export function choicesReady(
+  product: Pick<PickerProduct, 'parts' | 'modifierGroups' | 'asked'>,
+  units: Readonly<Record<number, readonly (string | null)[]>>,
+  picked: Readonly<Record<string, readonly string[]>>,
+  answers: Readonly<Record<string, string>>,
+): boolean {
+  const parts = product.parts.filter((part) => part.variants.length > 1);
+  return (
+    parts.every((part) => (units[part.position] ?? []).every((each) => each !== null)) &&
+    product.modifierGroups.every((group) => {
+      const chosen = (picked[group.id] ?? []).length;
+      return chosen >= group.minSelect && chosen <= group.maxSelect;
+    }) &&
+    product.asked.every((each) => answerFits(each, answers[each.attributeId] ?? ''))
+  );
+}
+
+/**
+ * A new line as POST /orders, PATCH /orders/:id and the quote take it (the web's itemOf): a combo's picks for one combo
+ * repeated for each on the line, its add-ons, and its answers (which a quote isn't told: they change no price).
+ */
+export function lineItem(line: DraftLine, quoting: boolean): LineInput {
+  return {
+    variantId: line.variantId,
+    quantity: line.quantity,
+    ...(line.choices
+      ? {
+          choices: line.choices.map((choice) => ({
+            part: choice.part,
+            variantIds: Array.from({ length: line.quantity }, () => choice.variantIds).flat(),
+          })),
+        }
+      : {}),
+    ...(line.modifiers ? { modifiers: line.modifiers } : {}),
+    ...(!quoting && line.captured && line.captured.length > 0 ? { captured: line.captured } : {}),
+  };
+}
+
+/** C-68: a month's days as the calendar lays them out, Sunday first, a blank before the 1st's weekday. */
+export function monthGrid(year: number, month: number): (number | null)[] {
+  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return [
+    ...Array.from({ length: first }, () => null),
+    ...Array.from({ length: days }, (_, index) => index + 1),
+  ];
+}
+
+/** YYYY-MM-DD for a calendar day. */
+export function dayKey(year: number, month: number, day: number): string {
+  return `${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** C-68: "1 ডিসেম্বর" for a YYYY-MM-DD day. */
+export function dayName(key: string): string {
+  const [, month, day] = key.split('-').map(Number);
+  return `${String(day ?? '')} ${hw(`month_${String(month ?? 1)}` as HubWordKey)}`;
+}
+
+/**
+ * C-68: a day tapped. Picking the start sets it (and drops an end before it); picking the end before the start moves
+ * the start instead. The end goes on being picked once the start is set.
+ */
+export function pickDay(
+  range: { from: string | null; to: string | null },
+  picking: 'from' | 'to',
+  day: string,
+): { from: string | null; to: string | null; picking: 'from' | 'to' } {
+  if (picking === 'from' || range.from === null)
+    return { from: day, to: range.to !== null && range.to >= day ? range.to : null, picking: 'to' };
+  if (day < range.from) return { from: day, to: range.to, picking: 'to' };
+  return { from: range.from, to: day, picking: 'to' };
+}
+
+/** C-35's line on the edit page. */
+export interface EditLine {
+  /** The order's line it was (sent by its lineId, keeping its combo picks and add-ons), or null for one added here. */
+  id: string | null;
+  productId: string | null;
+  variantId: string;
+  quantity: number;
+  productName: string;
+  detail: string;
+  /** C-39's chips: the variant's values. */
+  values: string[];
+  unitPrice: string;
+  itemDiscount: string;
+  image: string | null;
+  /** ORD-06 (C-40): the price for each set by hand, or null. */
+  byHand: string | null;
+  /** A line added here, with its combo picks, add-ons and answers. */
+  draft: DraftLine | null;
+}
+
+/** The items as PATCH /orders/:id takes them (the web's editOf): a saved line by its lineId, a new one whole. */
+export function editedItems(lines: readonly EditLine[]): LineInput[] {
+  return lines.map((line) => {
+    const byHand = line.byHand === null ? {} : { unitPrice: Number(line.byHand) };
+    if (line.id !== null)
+      return { lineId: line.id, variantId: line.variantId, quantity: line.quantity, ...byHand };
+    const draft: DraftLine = line.draft ?? {
+      variantId: line.variantId,
+      quantity: line.quantity,
+      productName: line.productName,
+      label: line.detail,
+      price: line.unitPrice,
+      image: line.image,
+    };
+    return { ...lineItem({ ...draft, quantity: line.quantity }, false), ...byHand };
+  });
 }
