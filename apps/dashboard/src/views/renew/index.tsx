@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TenantState } from '@lytronix/validators';
-import { useChoosePayAsYouGo } from '@/api/billing';
 import { ErrorBanner } from '@/components/error-banner';
 import { BareFrame } from '@/components/onboarding/frame';
 import { SignOutLink } from '@/components/sign-out-link';
@@ -31,7 +30,6 @@ export function Renew(): React.JSX.Element {
   const { t, i18n } = useTranslation('money');
   const { tenant, slug, showToast } = useShell();
   const catalogue = usePlanCatalogue(tenant.billingTerm?.id ?? null);
-  const payg = useChoosePayAsYouGo();
   const limitLines = useLimitLines();
   const [choice, setChoice] = useState<string | null>(null);
   const chosen = catalogue.options.find((option) => option.planId === choice);
@@ -105,17 +103,6 @@ export function Renew(): React.JSX.Element {
           );
         })}
       </PlanRow>
-      <Button
-        tone="outline"
-        wide
-        busy={payg.isPending}
-        onClick={() => {
-          payg.mutate();
-        }}
-      >
-        {t('choosePayg')}
-      </Button>
-      {payg.isError ? <ErrorBanner error={payg.error} /> : null}
       <ExportButton />
       <SignOutLink />
       {archived ? <ArchivedNotices /> : <LockedNotices />}

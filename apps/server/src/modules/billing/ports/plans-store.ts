@@ -9,6 +9,8 @@ export interface NewPlanValues {
   forSale: boolean;
   limits: PlanLimits;
   features: Record<string, boolean>;
+  /** PREPAID-PLAN PP-2: Lytro's fee for a month, whole taka; null = the whole price (no credits). */
+  platformFee?: string | null;
 }
 
 export interface PlanEditValues {
@@ -18,6 +20,7 @@ export interface PlanEditValues {
   forSale?: boolean;
   limits?: PlanLimits;
   features?: Record<string, boolean>;
+  platformFee?: string | null;
 }
 
 /** control.plans and control.plan_versions. Platform-wide (no tenant context), but edits need a real

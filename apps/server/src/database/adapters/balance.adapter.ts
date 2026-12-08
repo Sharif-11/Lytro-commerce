@@ -9,7 +9,7 @@ import {
   TransactionRunner,
   type Transaction,
 } from '@lytronix/db';
-import type { LedgerEntryType, RateKey } from '@lytronix/validators';
+import { CreditPot, type LedgerEntryType, type RateKey } from '@lytronix/validators';
 import type {
   BalanceLedgerStore,
   LedgerFilters,
@@ -59,8 +59,21 @@ export class DrizzleBalanceLedgerStore implements BalanceLedgerStore {
       units: entry.units ?? null,
       rateUsed: entry.rateUsed ?? null,
       reference: entry.reference ?? null,
+      pot: entry.pot ?? CreditPot.TopUp,
     });
     return row;
+  }
+
+  partsOf(
+    tx: Transaction,
+    tenantId: string,
+    entryId: number,
+  ): Promise<{ id: number; pot: CreditPot; amount: string }[]> {
+    return this.ledger.partsOf(tx, tenantId, entryId);
+  }
+
+  prepaidCancelledAfter(tx: Transaction, tenantId: string, entryId: number): Promise<boolean> {
+    return this.ledger.prepaidCancelledAfter(tx, tenantId, entryId);
   }
 
   list(

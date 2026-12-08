@@ -48,6 +48,7 @@ import { useOrderWords } from './order-words';
 import { allPicked, sentOf } from './serials-sent';
 import { SerialPicks, ShipRefusal } from './ship-sheet';
 import { SmsLine } from '@/views/sms/sms-line';
+import { creditsNow } from '@/lib/money';
 
 /** What a booking's failure is, from the server's answer: each has its own banner (Part 36's `sh-c36-book-*`). */
 type BookFailure =
@@ -92,13 +93,13 @@ function ManualBookingFee({ order }: { order: Order }): React.JSX.Element | null
   const have = balance.data ? Number(balance.data.amount) - Number(balance.data.held) : null;
   return (
     <div className="flex flex-col gap-2 rounded-[10px] bg-neutral-50 px-3 py-2.5">
-      <Kv label={t('fair.bookFee')} value={<span className="num">{formatTaka(fee)}</span>} />
+      <Kv label={t('fair.bookFee')} value={<span className="num">{creditsNow(fee)}</span>} />
       {have === null ? null : (
         <Kv
           label={t('fair.bookBalance')}
           value={
             <span className="num">
-              {formatTaka(have)} → {formatTaka(have - fee)}
+              {creditsNow(have)} → {creditsNow(have - fee)}
             </span>
           }
         />

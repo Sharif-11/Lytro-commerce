@@ -116,6 +116,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'That rank is already used by a for-sale plan.',
     bn: 'এই র‍্যাংক আগে থেকেই সেলের জন্য উপলব্ধ একটি প্ল্যানে ব্যবহৃত আছে।',
   },
+  // PREPAID-PLAN PP-3: the plan editor's fee above the plan's 1-month price.
+  PlanFeeAboveTotal: {
+    en: "Lytro's fee can't be more than the plan's monthly price.",
+    bn: 'লিট্রো-র ফি প্ল্যানের মাসিক দামের বেশি হতে পারে না।',
+  },
   PlanInUse: {
     en: 'This plan is in use. Retire it instead of deleting it.',
     bn: 'এই প্ল্যানটি ব্যবহৃত হচ্ছে। ডিলিট না করে রিটায়ার করুন।',
@@ -638,6 +643,7 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Pay-as-you-go plan retrieved.',
     bn: 'পে-অ্যাজ-ইউ-গো প্ল্যান পাওয়া গেছে।',
   },
+  TrialPlanRetrieved: { en: 'Free trial retrieved.', bn: 'ফ্রি ট্রায়াল পাওয়া গেছে।' },
   PaygApiChargeRetrieved: {
     en: 'Pay-as-you-go API charge retrieved.',
     bn: 'পে-অ্যাজ-ইউ-গো API চার্জ পাওয়া গেছে।',

@@ -12,6 +12,8 @@ export interface InvoiceRecord {
   planSnapshot: PlanLimits | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5/PP-8: the part of `amount` given as prepaid credits; the rest is Lytro's fee. */
+  prepaidCredit: string;
   billingTermLabel: string | null;
   // BIL-12: copied at issue. Null only on invoices issued before these fields existed.
   shopName: string | null;

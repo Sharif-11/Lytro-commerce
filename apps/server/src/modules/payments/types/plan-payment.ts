@@ -19,6 +19,8 @@ export interface PlanPaymentRecord {
   billingTermId: string | null;
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5/PP-8: the prepaid credits (taka) given when its money is checked -- never at a trusted TrxID. */
+  prepaidCredit: string;
   quotedAt: Date;
   status: PlanPaymentStatus;
   senderNumber: string | null;

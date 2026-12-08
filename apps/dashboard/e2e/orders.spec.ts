@@ -926,7 +926,7 @@ test('a counter order with an IMEI is handed over with the serial of each unit',
   await expect(page.getByText('Delivered · ৳650 Cash')).toBeVisible();
 });
 
-test("a shipment the balance can't pay for offers Add balance, and changes nothing (PYG-03)", async ({
+test("a shipment the credits can't pay for offers Add credits, and changes nothing (PYG-03)", async ({
   page,
 }) => {
   await open(
@@ -941,15 +941,15 @@ test("a shipment the balance can't pay for offers Add balance, and changes nothi
   await ship.getByLabel('Courier').fill('Pathao');
   await ship.getByLabel('Tracking code').fill('PTH-1');
   await ship.getByRole('button', { name: 'Mark shipped' }).click();
-  await expect(ship.getByRole('alert')).toContainText("The balance can't pay this order's fee");
+  await expect(ship.getByRole('alert')).toContainText("Your credits can't pay this order's fee");
   await expect(ship.getByRole('alert')).toContainText('Nothing changed on the order.');
-  const add = ship.getByRole('link', { name: 'Add balance' });
+  const add = ship.getByRole('link', { name: 'Add credits' });
   await expect(add).toHaveAttribute('href', `/${SLUG}/balance`);
   await add.click();
   await expect(page).toHaveURL(new RegExp(`/${SLUG}/balance$`));
 });
 
-test('staff who can not top up are told, with no Add balance to fail at (PYG-03)', async ({
+test('staff who can not top up are told, with no Add credits to fail at (PYG-03)', async ({
   page,
 }) => {
   await open(page, '/orders/o-44', {
@@ -964,8 +964,8 @@ test('staff who can not top up are told, with no Add balance to fail at (PYG-03)
   await ship.getByLabel('Courier').fill('Pathao');
   await ship.getByLabel('Tracking code').fill('PTH-1');
   await ship.getByRole('button', { name: 'Mark shipped' }).click();
-  await expect(ship.getByRole('alert')).toContainText("The balance can't pay this order's fee");
-  await expect(ship.getByRole('link', { name: 'Add balance' })).toHaveCount(0);
+  await expect(ship.getByRole('alert')).toContainText("Your credits can't pay this order's fee");
+  await expect(ship.getByRole('link', { name: 'Add credits' })).toHaveCount(0);
 });
 
 test('serials at shipping are typed, pasted or scanned, and a wrong one is named (INV-23)', async ({

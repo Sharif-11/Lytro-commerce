@@ -1,11 +1,11 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RateKey } from '@lytronix/validators';
-import { formatTakaExact } from '@lytronix/ui';
 import { Card } from '@/components/ui/card';
 import { Kv } from '@/components/ui/kv';
 import { formatDayMonthYear } from '@/lib/dates';
 import type { RateValue } from '@/types/balance';
+import { credits } from '@/lib/money';
 
 // What the balance pays per use (RAT-06), in the sketch's order, as the server has them (Part 37's `p37-balance`: an
 // address read, a fake order check free while its rate is nothing, and no chat AI this release; D7-1, D7-16, D7-25).
@@ -20,7 +20,7 @@ export const RatesCard = forwardRef<HTMLDivElement, { rates: RateValue[] }>(func
   { rates },
   ref,
 ) {
-  const { t } = useTranslation('money');
+  const { t, i18n } = useTranslation('money');
   const valueOf = (key: RateKey): string | undefined =>
     rates.find((rate) => rate.key === key)?.value;
   const newest = rates
@@ -40,7 +40,7 @@ export const RatesCard = forwardRef<HTMLDivElement, { rates: RateValue[] }>(func
               <Kv
                 key={key}
                 label={t(word, { chars: chars ? Number(chars) : 70 })}
-                value={Number(value) === 0 ? t('p37FreeNow') : formatTakaExact(value)}
+                value={Number(value) === 0 ? t('p37FreeNow') : credits(value, i18n.language)}
               />,
             ];
           })}

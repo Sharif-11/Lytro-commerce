@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Permission, planCardTaka, TutorialScreen } from '@lytronix/validators';
-import { formatTakaExact } from '@lytronix/ui';
 import { useBalance, useCurrentRates } from '@/api/balance';
 import { useCloseShop, usePayAsYouGoPlan } from '@/api/billing';
 import { ErrorBanner } from '@/components/error-banner';
@@ -13,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { SectionHead } from '@/components/ui/page';
 import { StatusTag } from '@/components/ui/status-tag';
 import { formatMonth } from '@/lib/dates';
+import { credits } from '@/lib/money';
 import { limitFigure, megabytes } from '@/lib/limits';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
@@ -87,12 +87,12 @@ export function PaygPage({ openPlanId }: { openPlanId: string | null }): React.J
             <TightStats>
               <TightStat
                 label={t('pyFeesMonth')}
-                value={balance.data ? formatTakaExact(balance.data.feesThisMonth) : '—'}
+                value={balance.data ? credits(balance.data.feesThisMonth, i18n.language) : '—'}
                 note={formatMonth(new Date().toISOString(), i18n.language)}
               />
               <TightStat
                 label={t('stBalance')}
-                value={balance.data ? formatTakaExact(balance.data.amount) : '—'}
+                value={balance.data ? credits(balance.data.amount, i18n.language) : '—'}
                 note={t('pyNoPeriod')}
               />
             </TightStats>

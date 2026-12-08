@@ -119,7 +119,7 @@ describe('the jobs on Home', () => {
       'jobExpiring {"count":4}',
       'jobTopup {"amount":"৳1,000"}',
       'jobPlanPay',
-      'jobBalance {"amount":"৳12.50"}',
+      'jobBalance {"amount":"1,250 ক্রেডিট"}',
       'jobTrial {"count":3}',
       'jobStaff {"count":2}',
     ]);

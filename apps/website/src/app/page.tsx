@@ -24,6 +24,7 @@ import { requestLanguage } from '@/lib/i18n/read-language';
 import { pageMetadata } from '@/lib/seo/site-pages';
 import { jsonLdText, landingStructuredData } from '@/lib/seo/structured-data';
 import { AppUrls } from '@/lib/urls';
+import { startingOffer } from '@/lib/pricing/starting-offer';
 
 export const metadata = pageMetadata('home');
 
@@ -54,11 +55,12 @@ export default async function LandingPage() {
     revalidateSeconds: 60,
   });
   const plansApi = new PlansApi(api);
-  const [catalogue, rates, paygPlan, helpLine] = await Promise.all([
+  const [catalogue, rates, paygPlan, helpLine, trial] = await Promise.all([
     plansApi.catalogue(),
     plansApi.rates(),
     plansApi.payAsYouGo(),
     new HelpLineApi(env).current(),
+    plansApi.trial(),
   ]);
 
   return (
@@ -88,13 +90,15 @@ export default async function LandingPage() {
           language={language}
           catalogue={catalogue}
           paygPlan={paygPlan}
+          trial={trial}
           rates={rates}
           urls={urls}
         />
         <Proof language={language} />
-        <ZeroRisk language={language} />
+        <ZeroRisk language={language} offer={startingOffer(catalogue)} />
         <Faq
           language={language}
+          offer={startingOffer(catalogue)}
           whatsapp={helpLine?.whatsapp ?? null}
           fairUse={rates?.some((rate) => rate.key === 'payg_unlock_phone') === true}
         />

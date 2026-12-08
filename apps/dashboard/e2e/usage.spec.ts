@@ -109,13 +109,13 @@ test('tells of the grace and its SMS past the allowance, and sends a shop whose 
     autoBuy: { requests: true, failed: true },
   });
   await expect(banner(page)).toContainText(
-    'Auto-buy couldn’t buy a pack: the balance was too short.',
+    'Auto-buy couldn’t buy a pack: your credits were too short.',
   );
   await expect(banner(page).getByRole('link', { name: 'Top up' })).toHaveAttribute(
     'href',
     `/${SLUG}/balance?topup=1`,
   );
-  await expect(main(page).getByText('Couldn’t buy: the balance was too short')).toBeVisible();
+  await expect(main(page).getByText('Couldn’t buy: your credits were too short')).toBeVisible();
 });
 
 test("names a full total's add-on, and what further free SMS cost", async ({ page }) => {
@@ -131,7 +131,7 @@ test("names a full total's add-on, and what further free SMS cost", async ({ pag
   await page.unrouteAll();
   await open(page, { used: { products: 70, essential_sms_monthly: 10 } });
   await expect(banner(page)).toHaveText(
-    'Free SMS used: 10 of 10 this month. Further essential SMS cost ৳0.55 each from the balance. An email went too.',
+    'Free SMS used: 10 of 10 this month. Further essential SMS cost 55 credits each from your credits. An email went too.',
   );
 });
 

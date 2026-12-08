@@ -929,6 +929,15 @@ export enum LedgerEntryType {
   ApiRequests = 'api_requests',
 }
 
+// PREPAID-PLAN §10.1 (the owner, 2026-12-03): the two pots behind the one credit total a seller sees. Prepaid credits come
+// with a plan payment, are spent first and are cancelled at the end of grace; top-up credits are the seller's own and never
+// expire. Stored as text + CHECK on tenant.balance_ledger.pot, never a pg enum (§10.3), so a value added here never trips
+// an older release.
+export enum CreditPot {
+  TopUp = 'topup',
+  Prepaid = 'prepaid',
+}
+
 // RAT-01: the platform-wide, per-use rates control.rates holds. Add a key here before any code reads or writes
 // it — the single list of what "a rate" means on this platform.
 export enum RateKey {

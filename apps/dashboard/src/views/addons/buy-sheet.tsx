@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AddonKind, PlanPaymentPageFrom } from '@lytronix/validators';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
+import { formatTaka } from '@lytronix/ui';
 import { ADDONS_QUERY_KEY, useAddonPrice, usePurchaseAddon, useQuoteAddon } from '@/api/addons';
 import { useBalance } from '@/api/balance';
 import { useOpenPaymentPage, usePlatformWallets } from '@/api/billing';
@@ -17,6 +17,7 @@ import { WalletMarks } from '@/components/wallet-marks';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useErrorText } from '@/hooks/use-error-text';
 import { formatDayMonth } from '@/lib/dates';
+import { credits } from '@/lib/money';
 import { walletNames, walletProviders } from '@/lib/wallet-marks';
 import { useShell } from '@/shell/shell-context';
 import type { AddonOffer } from '@/types/addons';
@@ -88,6 +89,8 @@ export function BuySheet({
   const failure = quote.error ?? purchase.error ?? openPage.error;
   const refusal = failure && changedAmount(failure) === null ? errorText(failure) : null;
   const shown = amount === null ? '…' : formatTaka(amount);
+  // CR-5: an add-on is priced in taka; paid with credits, the button and the short line say the credits.
+  const inCredits = amount === null ? '…' : credits(amount, i18n.language);
 
   function commit(): void {
     if (amount === null) return;
@@ -152,7 +155,9 @@ export function BuySheet({
           disabled={amount === null}
           onClick={commit}
         >
-          {chosen === 'balance' ? t('abBtn', { amount: shown }) : t('goToPage', { amount: shown })}
+          {chosen === 'balance'
+            ? t('abBtn', { amount: inCredits })
+            : t('goToPage', { amount: shown })}
         </Button>
       }
     >
@@ -222,7 +227,7 @@ export function BuySheet({
             <span className="text-[14px] text-fg-muted">
               {available === null
                 ? t('abNotEnough')
-                : `${t('psBalanceHas', { amount: formatTakaExact(available) })}${enough ? '' : ` · ${t('abNotEnough')}`}`}
+                : `${t('psBalanceHas', { amount: credits(available, i18n.language) })}${enough ? '' : ` · ${t('abNotEnough')}`}`}
             </span>
           </span>
         </button>
@@ -263,8 +268,8 @@ export function BuySheet({
             }
           >
             {t('abLow', {
-              balance: formatTakaExact(available),
-              amount: shown,
+              balance: credits(available, i18n.language),
+              amount: inCredits,
               wallets: names,
             })}
           </Banner>

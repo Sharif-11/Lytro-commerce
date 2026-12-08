@@ -23,4 +23,6 @@ export interface TenantSummary {
   sampleProducts: SampleProductsState | null;
   /** BIL-17: whether the plan renews itself from the balance at the period's end. */
   autoRenewEnabled: boolean;
+  /** PREPAID-PLAN PP-15: the plan charges order and product fees from credits (Basic), as pay-as-you-go did. */
+  usageFees: boolean;
 }

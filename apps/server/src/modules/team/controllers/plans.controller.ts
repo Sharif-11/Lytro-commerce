@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RateKey } from '@lytronix/validators';
+import { PlatformSettingKey, RateKey } from '@lytronix/validators';
 import { ZodResponse } from 'nestjs-zod';
 import { ApiError } from '../../../common/api-error';
 import { SkipTenant } from '../../../common/decorators/skip-tenant';
@@ -9,6 +9,8 @@ import { PlansService } from '../../billing/services/plans.service';
 import { BillingTermsService } from '../../billing/services/billing-terms.service';
 import { RateService } from '../../balance/services/rate.service';
 import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
+import { PlatformSettingsService } from '../../platform-settings/services/platform-settings.service';
+import { DEFAULT_TRIAL_DAYS } from '../../tenancy/services/tenant.service';
 import type { RateValue } from '../../balance/types/rate';
 import type { PlanRecord } from '../../billing/types/plan';
 import type { BillingTermRecord } from '../../billing/types/billing-term';
@@ -19,6 +21,7 @@ import {
   PlanDto,
   PlanListDto,
   PlanPriceListDto,
+  TrialPlanDto,
 } from '../dto/billing-response.dto';
 import { RateValueDto } from '../dto/balance-response.dto';
 
@@ -33,6 +36,7 @@ export class PlansController {
     @Inject(BillingTermsService) private readonly terms: BillingTermsService,
     @Inject(RateService) private readonly rates: RateService,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
+    @Inject(PlatformSettingsService) private readonly settings: PlatformSettingsService,
   ) {}
 
   @Get('plans')
@@ -51,6 +55,21 @@ export class PlansController {
   @ZodResponse({ type: PlanDto })
   payAsYouGo(): Promise<PlanRecord> {
     return this.plans.findPayAsYouGo();
+  }
+
+  // The owner, 2026-12-08 (PREPAID-PLAN, the trial card): what a new shop's free trial gives -- the Trial plan's own limits
+  // and how many days it runs (the trial_days setting) -- for lytro.app's ফ্রি ট্রায়াল card. Public like the plans above.
+  @Get('plans/trial')
+  @ResponseMessage('TrialPlanRetrieved')
+  @ApiOperation({ summary: "Get the free trial's limits and length" })
+  @ZodResponse({ type: TrialPlanDto })
+  async trial(): Promise<{ limits: PlanRecord['limits']; days: number }> {
+    const [trial, setting] = await Promise.all([
+      this.plans.findTrial(),
+      this.settings.current(PlatformSettingKey.TrialDays),
+    ]);
+    const days = typeof setting?.value === 'number' ? setting.value : DEFAULT_TRIAL_DAYS;
+    return { limits: trial.limits, days };
   }
 
   // PF-14 (the developer docs, 2026-11-25): what a pay-as-you-go shop's own website pays for API requests while fair use

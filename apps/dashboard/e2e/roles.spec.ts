@@ -42,7 +42,7 @@ test('lists each role with what it lets someone do, the first open in the editor
     '1 person · Add and change products · Change stock, costs and purchases',
   );
   await expect(role(page, 'Billing staff')).toContainText(
-    '1 person · Top up the balance · Pay for the plan, add-ons and packs · See the activity',
+    '1 person · Top up credits · Pay for the plan, add-ons and packs · See the activity',
   );
   await expect(role(page, 'Stock staff')).toHaveAttribute('aria-current', 'true');
   await expect(main(page).getByLabel('Role name')).toHaveValue('Stock staff');
@@ -50,7 +50,7 @@ test('lists each role with what it lets someone do, the first open in the editor
   await expect(main(page).getByRole('checkbox', { name: 'See the team' })).not.toBeChecked();
   await expect(
     main(page).getByRole('checkbox', { name: /Pay for the plan, add-ons and packs/ }),
-  ).toHaveAccessibleName(/Spends the balance/);
+  ).toHaveAccessibleName(/Spends your credits/);
   // STF-09: a role someone holds cannot be deleted.
   await expect(main(page).getByRole('button', { name: 'Delete · 1 person' })).toBeDisabled();
   await expectAccessible(page);

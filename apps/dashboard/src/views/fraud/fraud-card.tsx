@@ -16,6 +16,7 @@ import { dayKey, formatShortDay, formatTime } from '@/lib/dates';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import type { FraudCheckView } from '@/types/fraud';
+import { creditsNow } from '@/lib/money';
 
 const BANDS: Readonly<Record<string, string>> = {
   none: 'p37BandNone',
@@ -96,7 +97,7 @@ export function FraudFigures({
   const { i18n } = useTranslation();
   const { slug, viewer } = useShell();
   const when = useCheckedWhen();
-  const cost = Number(check.cost) === 0 ? t('p37FrFree') : formatTakaExact(check.cost);
+  const cost = Number(check.cost) === 0 ? t('p37FrFree') : creditsNow(check.cost);
   const steadfast = check.sources.find((each) => each.source === FraudSource.Steadfast);
   const figures = check.steadfast;
   let sf: React.JSX.Element;

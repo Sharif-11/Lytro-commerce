@@ -29,6 +29,8 @@ export interface NewInvoice {
   planSnapshot: SelectInvoice['planSnapshot'];
   amount: string;
   creditAmount: string;
+  /** PREPAID-PLAN PP-5: the part of the amount given as prepaid credits. */
+  prepaidCredit?: string;
   billingTermLabel: string | null;
   shopName: string;
   ownerName: string | null;

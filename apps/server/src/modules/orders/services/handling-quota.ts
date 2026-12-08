@@ -19,7 +19,7 @@ import { ORDER_STORE } from '../tokens';
 /** The shop as its handling is judged: its state, its own limits, and what its usage cycle counts from. */
 export type HandlingShop = Pick<
   TenantSummary,
-  'id' | 'state' | 'planLimits' | 'periodStart' | 'createdAt'
+  'id' | 'state' | 'planLimits' | 'periodStart' | 'createdAt' | 'usageFees'
 >;
 
 /** QTA-03: the period's limit an order was handled past, when the mode let it through with a prompt. */

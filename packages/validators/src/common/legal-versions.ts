@@ -5,7 +5,7 @@
  * one of these, so sign-up never records a version that has no text. Oldest first; a new version is added here with
  * its text, in the same change.
  */
-export const PUBLISHED_TERMS_VERSIONS = ['2026-11-20'] as const;
+export const PUBLISHED_TERMS_VERSIONS = ['2026-11-20', '2026-12-08'] as const;
 // 2026-11-25 (MKT-01 to MKT-03): Lytro's own Meta pixel on lytro.app and its sign-up events to Meta.
 // 2026-12-03 (FACEBOOK-CONNECT-PLAN §8): the Facebook page connection, what it keeps and reads, and its data deletion.
 // 2026-12-04 (FACEBOOK-CONNECT-PLAN §8, the owner, 2026-12-02): Google Gemini reads the Facebook posts a shop imports.
