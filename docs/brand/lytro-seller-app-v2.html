@@ -2916,8 +2916,8 @@ const DEP_477 = G.dep('#477-এর উপর নির্ভর করে (অ�
 const DEP_FB = G.dep('Facebook কানেক্ট চালু হলে দেখাবে (Meta-র অনুমোদন বাকি)');
 
 // ---- the wallet: credits as one total ----
-const gWalletHead = (total, sub) => `${hdr(212, `<div style="position:absolute;top:36px;left:4px;right:4px;display:flex;align-items:center"><div style="flex:1;font-size:20px;font-weight:700;padding-left:12px">ওয়ালেট</div><span class="ibtn" style="color:#fff">${ic('more')}</span></div>
-  <div style="position:absolute;top:92px;left:20px;right:20px"><div style="font-size:14px;opacity:.92">আপনার ক্রেডিট</div><div class="num" style="font-size:36px;font-weight:700;line-height:1.2">${total}</div><div style="font-size:12.5px;opacity:.88">${sub}</div></div>`)}${sbar(true)}`;
+const gWalletHead = (total, sub = '') => `${hdr(212, `<div style="position:absolute;top:36px;left:4px;right:4px;display:flex;align-items:center"><div style="flex:1;font-size:20px;font-weight:700;padding-left:12px">ওয়ালেট</div><span class="ibtn" style="color:#fff">${ic('more')}</span></div>
+  <div style="position:absolute;top:92px;left:20px;right:20px"><div style="font-size:14px;opacity:.92">আপনার ক্রেডিট</div><div class="num" style="font-size:36px;font-weight:700;line-height:1.2">${total}</div>${sub ? `<div style="font-size:12.5px;opacity:.88">${sub}</div>` : ''}</div>`)}${sbar(true)}`;
 const gHistory = (extra = '') => `${sec('হিসাব')}${extra}
   ${G.row('SMS · নতুন অর্ডার', '<span class="num">1</span> পার্ট · <span class="num">21</span> ডিসে. <span class="num">12:01</span>', '−55', '#ba1a1a')}
   ${G.row('AI · মেসেজ থেকে ঠিকানা পড়া', '<span class="num">21</span> ডিসে. <span class="num">11:40</span>', '−50', '#ba1a1a')}
@@ -2927,14 +2927,14 @@ const gHistory = (extra = '') => `${sec('হিসাব')}${extra}
   ${G.row('ক্রেডিট টপ-আপ · bKash', '<span class="num">৳50</span> · <span class="num">25</span> নভে. <span class="num">16:10</span>', '+5,000', '#14521a')}`;
 // G-01 the wallet: the total and its history
 function G01() {
-  return `${gWalletHead('11,795', '1 টাকা = 100 ক্রেডিট')}<div class="scroll" style="top:212px">
+  return `${gWalletHead('11,795')}<div class="scroll" style="top:212px">
   <div style="display:flex;gap:10px;padding:12px 16px 8px"><span class="btn am" style="flex:1">${ic('add', 's')}ক্রেডিট টপ-আপ</span><span class="btn o" style="flex:1;background:#fff">প্ল্যান দেখুন</span></div>
   ${DEP_BASIC}${nt('<span class="num">৳500</span> টপ-আপ (<span class="num">50,000</span> ক্রেডিট) চেক হচ্ছে', 'info', 'clock')}${gHistory()}
  </div>${nav(3)}${gbar()}`;
 }
 // G-02 the wallet after a missed renewal: prepaid credits cancelled at the end of grace
 function G02() {
-  return `${gWalletHead('0', '1 টাকা = 100 ক্রেডিট')}<div class="scroll" style="top:212px">
+  return `${gWalletHead('0')}<div class="scroll" style="top:212px">
   ${bnr('#ffdad6', '#410002', 'lock', 'বেসিক রিনিউ হয়নি, তাই শপ রিড-অনলি আর <span class="num">1,795</span> প্রিপেইড ক্রেডিট বাতিল হয়েছে।', 'প্ল্যান নিন')}
   <div style="padding:12px 16px 8px"><span class="btn am" style="width:100%">প্ল্যান নিন</span></div>${DEP_BASIC}
   ${gHistory(G.row('প্রিপেইড ক্রেডিট বাতিল', 'রিনিউ হয়নি · <span class="num">7</span> জানু. <span class="num">00:00</span>', '−1,795', '#ba1a1a'))}
@@ -2942,7 +2942,7 @@ function G02() {
 }
 // G-03 the wallet while the shop is read-only: credits frozen
 function G03() {
-  return `${gWalletHead('11,795', '1 টাকা = 100 ক্রেডিট')}<div class="scroll" style="top:212px">${BN.ro}
+  return `${gWalletHead('11,795')}<div class="scroll" style="top:212px">${BN.ro}
   ${nt('শপ বন্ধ থাকায় ক্রেডিট আটকে আছে। প্ল্যান নিলে আবার চলবে।', 'calm', 'lock')}<div style="padding:0 16px 8px"><span class="btn am" style="width:100%">প্ল্যান নিন</span></div>${DEP_BASIC}${gHistory()}
  </div>${nav(3)}${gbar()}`;
 }
@@ -2951,7 +2951,7 @@ function G04() {
   const a = (l, c, on) => `<span class="chip ${on ? 'on' : ''}" style="height:54px;flex:1;flex-direction:column;justify-content:center;gap:0;font-size:15px">${on ? '' : ''}<span class="num" style="font-weight:700">${l}</span><span class="num" style="font-size:11px;opacity:.8">${c}</span></span>`;
   return sheetOn(G01(), `${shT('ক্রেডিট টপ-আপ', 'কত টাকার টপ-আপ · কমপক্ষে <span class="num">৳10</span> (<span class="num">1,000</span> ক্রেডিট), সর্বোচ্চ <span class="num">৳2,000</span> (<span class="num">200,000</span> ক্রেডিট)')}
    <div style="display:flex;gap:8px;padding:0 16px 12px">${a('৳10', '1,000', false)}${a('৳20', '2,000', false)}${a('৳50', '5,000', true)}${a('৳100', '10,000', false)}</div>
-   <div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#e6f4f1;color:#043b36;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center">${ic('add', 's')}<span><span class="num">৳50</span> টপ-আপ = ${G.cr('5,000')}</span></div>
+   <div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#e6f4f1;color:#043b36;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center">${ic('add', 's')}<span><span class="num">৳50</span> → ${G.cr('5,000')}</span></div>
    ${pmMarks('যেভাবে পাঠাবেন', ['bKash', 'Nagad'])}<div style="padding:0 20px 12px;font-size:12.5px;line-height:1.5" class="muted">পেমেন্ট ভেরিফাই হলে ক্রেডিট যোগ হবে। টপ-আপ করা ক্রেডিটের মেয়াদ নেই।</div>
    <div style="padding:0 16px">${amberBtn('<span class="num">৳50</span> পাঠান')}</div>`);
 }
@@ -3021,7 +3021,7 @@ function G11() {
 // G-12 usage: fees in credits (replaces pay-as-you-go's price list)
 function G12() {
   const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
-  return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে, 1 টাকা = 100 ক্রেডিট</div>${DEP_BASIC}
+  return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
   ${meter('অর্ডার', '<span class="num">86</span>', 'সীমা নেই', 20)}${meter('প্রোডাক্ট', '<span class="num">21</span>', '<span class="num">25</span>', 84, '#f2a516')}${meter('স্টোরেজ', '<span class="num">180 MB</span>', '<span class="num">250 MB</span>', 72, '#f2a516')}
   ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার ফি (শিপ বা বুক হলে)', '', '1.5%, কমপক্ষে 2,000')}${f('নতুন প্রোডাক্ট', '', '1,000')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}
   <div style="padding:8px 20px 14px;font-size:12.5px;line-height:1.5" class="muted">শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট: <span class="num">৳1,850</span>-এর <span class="num">1.5%</span> = <span class="num">2,775</span> ক্রেডিট।</div>`);

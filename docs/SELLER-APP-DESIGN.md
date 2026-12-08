@@ -757,7 +757,7 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 
 | # | Screen | Depends on |
 |---|---|---|
-| G-01 | Wallet: the credit total (1 টাকা = 100 ক্রেডিট), top-up / plan buttons, a top-up being checked, history in credits | Basic PR |
+| G-01 | Wallet: the credit total (no rate shown: owner 2026-12-08, "we don't need to say 1tk=100 credit"), top-up / plan buttons, a top-up being checked, history in credits | Basic PR |
 | G-02 | Wallet after a missed renewal: "প্রিপেইড ক্রেডিট বাতিল · রিনিউ হয়নি" line and banner | Basic PR |
 | G-03 | Wallet while read-only: "শপ বন্ধ থাকায় ক্রেডিট আটকে আছে…" | Basic PR |
 | G-04 | Credit top-up: ৳10/20/50/100 = 1,000…10,000 credits; added only after the check | Basic PR |
