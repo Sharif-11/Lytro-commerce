@@ -411,11 +411,12 @@ function PlanCard(props: {
       {credit !== null ? (
         <View style={styles.creditBox}>
           <Icon name="add" size={16} color="#043b36" />
-          <T size={13} weight={600} color="#043b36">
-            {props.months > 1
-              ? bw('creditTerm', { months: props.months, credits: credits(credit) })
-              : bw('creditMonthly', { credits: credits(credit) })}
-          </T>
+          {/* The sketch's box is a flex row: the words around the figure sit 6dp from it. */}
+          {creditPieces(credit, props.months).map((piece, index) => (
+            <T key={index} size={13} weight={600} color="#043b36">
+              {piece}
+            </T>
+          ))}
         </View>
       ) : null}
       {lines !== '' ? (
@@ -438,6 +439,20 @@ function PlanCard(props: {
         </View>
       ) : null}
     </Card>
+  );
+}
+
+/** A plan's credit line in its three pieces (the words, the figure, the words), as the sketch's flex row lays them. */
+function creditPieces(credit: string, months: number): string[] {
+  const line =
+    months > 1
+      ? bw('creditTerm', { months, credits: credits(credit) })
+      : bw('creditMonthly', { credits: credits(credit) });
+  const figure = creditsOf(credit).toLocaleString('en-US');
+  const at = line.indexOf(figure);
+  if (at < 0) return [line];
+  return [line.slice(0, at).trim(), figure, line.slice(at + figure.length).trim()].filter(
+    (piece) => piece !== '',
   );
 }
 
@@ -510,6 +525,7 @@ export function TakeSheet(props: {
   return (
     <Sheet
       open
+      edge={8}
       onClose={props.onClose}
       title={
         props.term.months > 1
@@ -622,7 +638,13 @@ export function UpgradeSheet(props: {
   const [error, setError] = useState<string | null>(null);
   const credit = Number(option.credit ?? 0);
   return (
-    <Sheet open onClose={props.onClose} title={bw('goTo', { plan: option.planName })} scroll>
+    <Sheet
+      open
+      edge={8}
+      onClose={props.onClose}
+      title={bw('goTo', { plan: option.planName })}
+      scroll
+    >
       {changed ? (
         <Note kind="info" icon="warn">
           {bw('amountChanged', { amount: taka(changed) })}
@@ -711,6 +733,7 @@ function DowngradeSheet(props: {
   return (
     <Sheet
       open
+      edge={8}
       onClose={props.onClose}
       title={bw('dgTitle', { plan: props.card.plan.name })}
       sub={bw('dgWhen', { date: props.date })}
@@ -754,7 +777,7 @@ const styles = StyleSheet.create({
   },
   mine: { marginHorizontal: 16, marginBottom: 12, paddingVertical: 12, paddingHorizontal: 14 },
   roCard: { marginHorizontal: 16, marginVertical: 12, padding: 14 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   planCard: { marginHorizontal: 16, marginBottom: 10, paddingVertical: 12, paddingHorizontal: 14 },
   planCardOn: {
     borderWidth: 2,

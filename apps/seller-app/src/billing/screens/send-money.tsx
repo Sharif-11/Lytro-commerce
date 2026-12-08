@@ -219,6 +219,8 @@ function Step(props: { parts: StepPart[]; onCopy: (value: string) => void }): Re
   return (
     <View style={styles.step}>
       <PageText size={12} color="#fff" line={19.5}>
+        {/* The space after the last word: Android may lay a line out a pixel short, and a last word that no longer
+            fits drops to a hidden second line ("BRAC Bank" read "BRAC"). A space at a line's end needs no room. */}
         {props.parts.map((part, index) =>
           part.hl ? (
             <PageText key={index} size={16} weight={700} color="#fef9c3" line={20.8}>
@@ -227,7 +229,7 @@ function Step(props: { parts: StepPart[]; onCopy: (value: string) => void }): Re
           ) : (
             part.text
           ),
-        )}
+        )}{' '}
       </PageText>
       {copy !== undefined ? (
         <Pressable

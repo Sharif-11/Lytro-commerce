@@ -101,6 +101,8 @@ export function T(props: {
   line?: number;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /** One line, cut at its edge rather than ended with "…": a label Android lays out a pixel short keeps its last letter. */
+  clip?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const family =
@@ -114,7 +116,8 @@ export function T(props: {
   return (
     <Text
       textBreakStrategy="simple"
-      numberOfLines={props.lines}
+      numberOfLines={props.clip ? 1 : props.lines}
+      {...(props.clip ? { ellipsizeMode: 'clip' as const } : {})}
       style={[
         typeStyle(props.size ?? 14, family, props.line ?? 1.45),
         props.color ? { color: props.color } : null,
@@ -437,6 +440,11 @@ export function Sheet(props: {
   sub?: React.ReactNode;
   children: React.ReactNode;
   scroll?: boolean;
+  /**
+   * The space under the sheet's last line, above the phone's own bar. The sketch's 28 includes its 20dp gesture bar, so a
+   * sheet drawn exactly as the sketch passes 8 (PR F's sheets).
+   */
+  edge?: number;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
@@ -449,7 +457,7 @@ export function Sheet(props: {
     >
       <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
         <Pressable style={styles.scrim} onPress={props.onClose} accessibilityLabel="close" />
-        <View style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]}>
+        <View style={[styles.sheet, { paddingBottom: (props.edge ?? 28) + insets.bottom }]}>
           <View style={styles.handle} />
           {props.title ? (
             <View>

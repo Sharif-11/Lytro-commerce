@@ -369,6 +369,7 @@ function BuySheet(props: {
   return (
     <Sheet
       open
+      edge={8}
       onClose={props.onClose}
       title={bw('buyTitle', { name: addonName(props.offer) })}
       scroll

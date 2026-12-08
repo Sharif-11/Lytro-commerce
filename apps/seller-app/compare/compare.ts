@@ -32,6 +32,11 @@ interface Screen {
   fullBleed?: boolean;
   /** How much of the content to compare, in dp, when the sketch draws something the app doesn't (the keyboard). */
   contentDp?: number;
+  /**
+   * How much of the screen, in dp above the sketch's gesture bar, sits on the phone's own bottom bar (a sheet, a fixed
+   * button): compared from the bottom, the rest from the top.
+   */
+  bottomDp?: number;
   /** A change made to the sketch's screen before it is drawn, for what the build leaves out on purpose (runs in the page). */
   edit?: (id: string) => void;
 }
@@ -90,11 +95,11 @@ const SCREENS: readonly Screen[] = [
   // PR F. The sketch's dashed "depends on…" notes are the designer's, never the app's; the rest of each edit is named.
   { id: 'G-01', title: 'wallet-credits', contentDp: 672, edit: gEdit },
   { id: 'G-05', title: 'plan-basic-trial', edit: gEdit },
-  { id: 'G-06', title: 'basic-pay', edit: gEdit },
+  { id: 'G-06', title: 'basic-pay', bottomDp: 446, edit: gEdit },
   { id: 'G-09', title: 'billing-trusted', edit: gEdit },
-  { id: 'G-46', title: 'pay-lytro-nagad-send-money', edit: gEdit },
-  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', edit: gEdit },
-  { id: 'G-56', title: 'pay-lytro-bank', edit: gEdit },
+  { id: 'G-46', title: 'pay-lytro-nagad-send-money', bottomDp: 62, edit: gEdit },
+  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', bottomDp: 62, edit: gEdit },
+  { id: 'G-56', title: 'pay-lytro-bank', bottomDp: 62, edit: gEdit },
 ];
 
 /**
@@ -427,38 +432,67 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
     const shot = saved ? readFileSync(shotFile) : await shootApp(screen);
     if (!saved) writeFileSync(shotFile, shot);
     const appBottom = bars.bottom;
-    const rows = screen.fullBleed
-      ? { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top }
-      : {
-          sketchTop: SKETCH_STATUS_DP * SCALE,
-          appTop: bars.top,
-          height: Math.min(
-            appBottom - bars.top,
-            (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
-            (screen.contentDp ?? HEIGHT) * SCALE,
-          ),
-        };
-    const verdict = await judge(
-      page,
-      readFileSync(reference),
-      shot,
-      rows,
-      `${screen.id} ${screen.title}`,
+    const contentHeight = Math.min(
+      appBottom - bars.top,
+      (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
+      (screen.contentDp ?? HEIGHT) * SCALE,
     );
-    const file = join(outDir, `${screen.id}-${screen.title}-side-by-side.png`);
-    writeFileSync(
-      file,
-      Buffer.from(verdict.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
-    );
-    const ok = verdict.drift <= DRIFT_LIMIT && verdict.crowd.share <= WINDOW_LIMIT;
-    passed &&= ok;
-    const crowd = verdict.crowd;
-    console.log(
-      `  crowded at ${String(crowd.x)},${String(crowd.y)} dp: ${(crowd.share * 100).toFixed(0)}% of ${String(WINDOW_DP)}x${String(WINDOW_DP)} dp`,
-    );
-    console.log(
-      `${ok ? 'PASS' : 'FAIL'} ${screen.id} ${screen.title}: ${(verdict.drift * 100).toFixed(2)}% drift  ${file}`,
-    );
+    // A sheet or a fixed button sits on the phone's own bar, not under the content: the phone's bars are taller than the
+    // sketch's (its status bar 32dp, its gesture bar 20dp), so that part is laid beside the sketch from the bottom.
+    const bottom = (screen.bottomDp ?? 0) * SCALE;
+    const bands: { name: string; rows: { sketchTop: number; appTop: number; height: number } }[] =
+      screen.fullBleed
+        ? [
+            {
+              name: '',
+              rows: { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top },
+            },
+          ]
+        : [
+            {
+              name: '',
+              rows: {
+                sketchTop: SKETCH_STATUS_DP * SCALE,
+                appTop: bars.top,
+                height: contentHeight - bottom,
+              },
+            },
+            ...(bottom > 0
+              ? [
+                  {
+                    name: '-bottom',
+                    rows: {
+                      sketchTop: (HEIGHT - SKETCH_GESTURE_DP) * SCALE - bottom,
+                      appTop: appBottom - bottom,
+                      height: bottom,
+                    },
+                  },
+                ]
+              : []),
+          ];
+    for (const band of bands) {
+      const verdict = await judge(
+        page,
+        readFileSync(reference),
+        shot,
+        band.rows,
+        `${screen.id} ${screen.title}${band.name}`,
+      );
+      const file = join(outDir, `${screen.id}-${screen.title}${band.name}-side-by-side.png`);
+      writeFileSync(
+        file,
+        Buffer.from(verdict.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+      );
+      const ok = verdict.drift <= DRIFT_LIMIT && verdict.crowd.share <= WINDOW_LIMIT;
+      passed &&= ok;
+      const crowd = verdict.crowd;
+      console.log(
+        `  crowded at ${String(crowd.x)},${String(crowd.y)} dp: ${(crowd.share * 100).toFixed(0)}% of ${String(WINDOW_DP)}x${String(WINDOW_DP)} dp`,
+      );
+      console.log(
+        `${ok ? 'PASS' : 'FAIL'} ${screen.id} ${screen.title}${band.name}: ${(verdict.drift * 100).toFixed(2)}% drift  ${file}`,
+      );
+    }
   }
   await browser.close();
   return passed;

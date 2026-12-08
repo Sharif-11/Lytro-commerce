@@ -272,7 +272,7 @@ export function WalletBody(props: {
                 label={bw('creditTopUp')}
                 icon="add"
                 onPress={props.onTopUp}
-                style={{ flex: 1 }}
+                style={{ flexShrink: 0 }}
               />
               <WideBtn
                 label={bw('seePlans')}
@@ -361,6 +361,7 @@ export function TopUpSheet(props: {
   return (
     <Sheet
       open={props.open}
+      edge={8}
       onClose={props.onClose}
       title={bw('creditTopUp')}
       sub={bw('topUpSub', {

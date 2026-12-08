@@ -282,7 +282,7 @@ export function Pill(props: { label: string; tone: ChipTone | 'new' }): React.JS
   const [bg, fg] = PILLS[props.tone];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <T size={12.5} weight={700} color={fg} line={1.25}>
+      <T size={12.5} weight={700} color={fg} line={1.25} clip>
         {props.label}
       </T>
     </View>
@@ -294,7 +294,7 @@ export function StateChip(props: { label: string; tone: ChipTone }): React.JSX.E
   const [bg, fg] = props.tone === 'c' ? ['#d3f2ee', '#043f3a'] : PILLS[props.tone];
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
-      <T size={12} weight={600} color={fg} line={1.2}>
+      <T size={12} weight={600} color={fg} line={1.2} clip>
         {props.label}
       </T>
     </View>
@@ -599,6 +599,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 14,
     alignSelf: 'center',
+    flexShrink: 0,
   },
   st: {
     height: 24,
