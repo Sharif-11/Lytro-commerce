@@ -280,7 +280,8 @@ test('4.3 + 5.1 + 5.2: the plan cards, the shop’s own marked; no sideways scro
   await expect(mine).toHaveAttribute('aria-label', 'Starter');
   await expect(mine.getByText('Your plan')).toBeVisible();
   await expect(mine.getByText('You are on this plan')).toBeVisible();
-  await expect(grid.locator('article')).toHaveCount(4);
+  // PREPAID-PLAN PP-14: the pay-as-you-go card is gone, so the plans are the grid's only cards.
+  await expect(grid.locator('article')).toHaveCount(3);
   const pageScrolls = await main(page).evaluate(
     (element) => element.scrollWidth > element.clientWidth,
   );

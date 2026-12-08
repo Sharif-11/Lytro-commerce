@@ -5451,7 +5451,7 @@ function addonPairs(): Pair[] {
           await buy('আরও 500 প্রোডাক্ট')(page);
           await page
             .getByRole('dialog')
-            .getByRole('button', { name: /· ৳99$/ })
+            .getByRole('button', { name: /^(কিনুন|Buy) · / })
             .click();
           await page.waitForTimeout(300);
         },
@@ -5479,7 +5479,7 @@ function addonPairs(): Pair[] {
         then: async (page) => {
           await page
             .getByRole('dialog')
-            .getByRole('button', { name: /· ৳20$/ })
+            .getByRole('button', { name: /^(কিনুন|Buy) · / })
             .click();
           await page.waitForTimeout(300);
         },
