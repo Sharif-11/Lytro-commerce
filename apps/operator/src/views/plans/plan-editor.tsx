@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@lytronix/api-client';
 import { Button, CheckboxRow, TextArea, TextField } from '@lytronix/ui';
 import type { PlanLimits } from '@lytronix/validators';
-import { useCreatePlan, usePlanVersions, useSetPlanSuggested, useUpdatePlan } from '@/api/plans';
+import { useBillingTerms } from '@/api/billing-terms';
+import {
+  useCreatePlan,
+  usePlanPrices,
+  usePlanVersions,
+  useSetPlanSuggested,
+  useUpdatePlan,
+} from '@/api/plans';
 import { ActionPanel } from '@/components/ui/action-panel';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { INLINE_FIELD, NOTE, QUIET_BUTTON, SMALL_BUTTON, TWO_FIELDS } from '@/components/ui/sizes';
@@ -11,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { TagButton, TagLine } from '@/components/ui/value-tag';
 import { problemsOf } from '@/lib/form-problems';
-import { formatDay } from '@/lib/format';
+import { formatDay, taka } from '@/lib/format';
 import { canBeUnlimited, LIMIT_KEYS, limitLabelKey, type LimitKey } from '@/lib/limit-keys';
 import type { OperatorPlan } from '@/types/operator';
 import { flagsShown } from './plan-flags';
@@ -90,6 +97,25 @@ export function PlanEditor({
   const [addingFlag, setAddingFlag] = useState<string | null>(null);
   const saving = plan ? update : create;
   const problems = problemsOf(saving.error, t, ['name', 'rank', 'description', 'platformFee']);
+  // PREPAID-PLAN PP-3: the seller's monthly credit from the 1-month price as it stands, previewed as the fee is typed.
+  const terms = useBillingTerms();
+  const prices = usePlanPrices();
+  const monthTerm = (terms.data ?? []).find((term) => term.months === 1 && term.tenantId === null);
+  const monthly =
+    plan && monthTerm
+      ? (prices.data ?? []).find(
+          (row) => row.planId === plan.id && row.billingTermId === monthTerm.id,
+        )
+      : undefined;
+  const feePreview =
+    fee.trim() === '' || !monthly
+      ? t('plans.platformFeeNote')
+      : Number(fee) > Number(monthly.price)
+        ? t('plans.platformFeeTooHigh')
+        : t('plans.platformFeePreview', {
+            c: monthlyCredits(Number(monthly.price) - Number(fee)),
+            a: taka(Number(monthly.price) - Number(fee)),
+          });
   // PLN-21: the mark saves the moment the switch moves, apart from "Save as vN"; while it saves, the switch shows the
   // new position, and a refusal puts it back with the server's reason in the panel's banner.
   const markShown = suggest.isPending ? suggest.variables.suggested : (plan?.suggested ?? false);
@@ -211,7 +237,7 @@ export function PlanEditor({
           setFee(event.target.value.replace(/[^0-9]/g, ''));
         }}
       />
-      <div className={NOTE}>{t('plans.platformFeeNote')}</div>
+      <div className={NOTE}>{feePreview}</div>
       <Switch checked={forSale} onChange={setForSale} label={t('plans.forSale')} showLabel />
       {plan && suggestion.shown ? (
         <div className="mt-3 flex flex-col gap-3">
@@ -388,4 +414,9 @@ export function PlanEditor({
       ) : null}
     </ActionPanel>
   );
+}
+
+/** CR-1: a monthly credit in taka as whole credits, with thousands commas. */
+function monthlyCredits(amount: number): string {
+  return Math.round(amount * 100).toLocaleString('en-US');
 }

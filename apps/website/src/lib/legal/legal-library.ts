@@ -14,6 +14,8 @@ import privacy20261204bn from '@/content/legal/privacy/2026-12-04.bn.md';
 import privacy20261204en from '@/content/legal/privacy/2026-12-04.en.md';
 import terms20261120bn from '@/content/legal/terms/2026-11-20.bn.md';
 import terms20261120en from '@/content/legal/terms/2026-11-20.en.md';
+import terms20261208bn from '@/content/legal/terms/2026-12-08.bn.md';
+import terms20261208en from '@/content/legal/terms/2026-12-08.en.md';
 import type { Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 import { type LegalDocument, parseLegalMarkdown } from './legal-markdown';
@@ -25,6 +27,7 @@ export type LegalKind = 'terms' | 'privacy';
 // typecheck. The Bangla counts; the English is its translation, block for block.
 const terms: Record<TermsVersion, Bilingual> = {
   '2026-11-20': { bn: terms20261120bn, en: terms20261120en },
+  '2026-12-08': { bn: terms20261208bn, en: terms20261208en },
 };
 const privacy: Record<PrivacyVersion, Bilingual> = {
   '2026-11-20': { bn: privacy20261120bn, en: privacy20261120en },

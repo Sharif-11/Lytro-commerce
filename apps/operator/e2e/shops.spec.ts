@@ -207,6 +207,8 @@ test.describe("a shop's page", () => {
     expect(log.sent('POST', `/operator/tenants/${RAHIM}/balance-adjust`)).toEqual({
       amount: -150,
       reason: 'Double charge',
+      // PREPAID-PLAN §5.1: top-up unless the operator picks the prepaid pot.
+      pot: 'topup',
     });
   });
 

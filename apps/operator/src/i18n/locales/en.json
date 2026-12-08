@@ -326,6 +326,8 @@
     "forSale": "For sale",
     "platformFee": "Lytro's fee, per month (Taka)",
     "platformFeeNote": "The monthly price less this fee becomes the seller's prepaid credits every month (1 Taka = 100 credits). A longer term gives the credits per month, its discount coming off the fee. Leave it empty for no credits.",
+    "platformFeePreview": "The seller gets: {{c}} credits a month ({{a}})",
+    "platformFeeTooHigh": "Lytro's fee can't be more than the monthly price.",
     "forSaleChip": "For sale",
     "notForSale": "not for sale",
     "suggested": "Suggested plan",

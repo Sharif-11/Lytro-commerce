@@ -51,3 +51,10 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+--> statement-breakpoint
+-- reference-data: terms_version moves to 2026-12-08 (PREPAID-PLAN §11, the owner approved the wording 2026-12-03):
+-- credits and the two pots, the trial ending into the lapse ladder, no pay-as-you-go. Every account created from now on
+-- records it; an earlier account keeps the version it accepted. After a rollback a new account would record 2026-12-08
+-- while that release's website shows 2026-11-20, its newest text.
+UPDATE control.platform_settings SET value = '"2026-12-08"', updated_by = NULL, updated_at = now()
+WHERE key = 'terms_version';
