@@ -236,7 +236,9 @@ describeIfDatabase('the seller app on a phone, over the real stack (SA-8)', () =
       kind: NotificationKind.OrderPlaced,
     });
     expect(got[0]?.message.url).toMatch(new RegExp(`^/${shop.slug}/orders/[0-9a-f-]{36}$`));
-    expect(got[0]?.options).toEqual({ urgency: 'high', ttlSeconds: 86400 });
+    expect(got[0]?.options).toMatchObject({ urgency: 'high', ttlSeconds: 86400 });
+    // SELLER-APP-DESIGN §4: the icon's count -- this order's notice is unread.
+    expect(got[0]?.options.unread).toBeGreaterThanOrEqual(1);
     // The bell's row keeps the photo its push showed.
     const { rows } = await admin.query<{ image_url: string | null }>(
       `SELECT image_url FROM tenant.notifications WHERE tenant_id = $1 AND kind = 'order_placed'

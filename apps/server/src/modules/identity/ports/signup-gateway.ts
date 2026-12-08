@@ -35,6 +35,8 @@ export interface SignupGateway {
     values: { subscriberId: string; phone: string; at: Date },
   ): Promise<void>;
   findOwnedTenant(tx: Transaction, subscriberId: string): Promise<OwnedTenant | null>;
+  /** SELLER-APP-DESIGN §3.2: whether the account ever owned a shop, a deleted one included. */
+  ownsAnyShopEver(tx: Transaction, subscriberId: string): Promise<boolean>;
   findEmailIdentityOf(
     tx: Transaction,
     subscriberId: string,

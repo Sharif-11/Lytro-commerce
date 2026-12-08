@@ -241,7 +241,7 @@ describe('a push to the seller app through FCM (SA-8, SA-31)', () => {
       android: {
         priority: 'HIGH',
         ttl: '86400s',
-        notification: { tag: 'n-1', channel_id: 'orders' },
+        notification: { tag: 'n-1', channel_id: 'new_order_v1' },
       },
     });
   });
@@ -268,7 +268,7 @@ describe('a push to the seller app through FCM (SA-8, SA-31)', () => {
     expect(body.message.android).toEqual({
       priority: 'NORMAL',
       ttl: '3600s',
-      notification: { tag: 'chat', channel_id: 'lytro' },
+      notification: { tag: 'chat', channel_id: 'lytro_chat_v1' },
     });
   });
 
@@ -393,11 +393,27 @@ describe('a push to the seller app through FCM (SA-8, SA-31)', () => {
     expect(google.calls).toHaveLength(made);
   });
 
-  it("files each kind under its group's channel, and Lytro's own under lytro", () => {
-    expect(phoneChannelOf(NotificationKind.OrderPlaced)).toBe('orders');
-    expect(phoneChannelOf(NotificationKind.PaymentToVerify)).toBe('payments');
-    expect(phoneChannelOf(NotificationKind.ParcelAttention)).toBe('couriers');
-    expect(phoneChannelOf(null)).toBe('lytro');
-    expect(phoneChannelOf(undefined)).toBe('lytro');
+  it("files each kind under the app's four versioned channels, and Lytro's own under its chat (SELLER-APP-DESIGN §4.2)", () => {
+    expect(phoneChannelOf(NotificationKind.OrderPlaced)).toBe('new_order_v1');
+    expect(phoneChannelOf(NotificationKind.PaymentToVerify)).toBe('payment_v1');
+    expect(phoneChannelOf(NotificationKind.ParcelAttention)).toBe('other_v1');
+    expect(phoneChannelOf(null)).toBe('lytro_chat_v1');
+    expect(phoneChannelOf(undefined)).toBe('lytro_chat_v1');
+  });
+
+  it("sends the person's unread count as Android's notification_count when it is given", async () => {
+    const google = new FakeGoogle();
+    await new FcmPushProvider(account(), google.fetch).send('phone-token-1', message, {
+      ...urgent,
+      unread: 4,
+    });
+    const body = JSON.parse(google.sends[0]?.init.body as string) as {
+      message: { android: { notification: object } };
+    };
+    expect(body.message.android.notification).toEqual({
+      tag: 'n-1',
+      channel_id: 'new_order_v1',
+      notification_count: 4,
+    });
   });
 });

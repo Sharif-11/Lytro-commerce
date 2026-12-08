@@ -1,0 +1,56 @@
+name: Seller app
+
+# SELLER-APP-PLAN §5 SA.3: the seller app's own Android build check, on its own files and on what it bundles. Types,
+# lint and unit tests run in ci.yml with every package; this proves the JavaScript bundles and the Android project
+# builds, with Expo's prebuild and the config plugins (share targets, shortcuts, channels' sounds) applied.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/seller-app/**'
+      - 'packages/api-client/**'
+      - '.github/workflows/seller-app-android.yml'
+  pull_request:
+    paths:
+      - 'apps/seller-app/**'
+      - 'packages/api-client/**'
+      - '.github/workflows/seller-app-android.yml'
+
+jobs:
+  android:
+    name: Seller app Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build the packages the app imports
+        run: pnpm exec turbo run build --filter=@lytronix/seller-app^...
+
+      - name: Bundle the JavaScript
+        working-directory: apps/seller-app
+        run: pnpm exec expo export --platform android --output-dir dist-bundle
+
+      # One CPU architecture keeps the job short; the release build makes every one. Signed with the template's throwaway
+      # debug key: the real key never comes near GitHub (as the listener's, agreed 2026-11-03).
+      - name: Build the Android app
+        working-directory: apps/seller-app
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+
+      - name: Keep the test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seller-app-test-apk
+          path: apps/seller-app/android/app/build/outputs/apk/release/
+          retention-days: 14

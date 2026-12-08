@@ -26,6 +26,7 @@ import type { OauthStateStore } from '../ports/oauth-state-store';
 import type { SignupGateway } from '../ports/signup-gateway';
 import type { SignupSettings } from '../ports/signup-settings';
 import { LegalAcceptance } from './legal-acceptance';
+import { ForgottenProviderAccounts } from './forgotten-provider-accounts';
 
 // AUTH-24: a provider sign-in must come back with the state it started with, within this window.
 export const OAUTH_STATE_TTL_MS = 10 * MINUTE_MS;
@@ -43,6 +44,7 @@ export class OauthService {
     @Inject(SignInAudit) private readonly signInAudit: SignInAudit,
     @Inject(SignupRateLimiter) private readonly signupLimit: SignupRateLimiter,
     @Inject(LegalAcceptance) private readonly acceptance: LegalAcceptance,
+    @Inject(ForgottenProviderAccounts) private readonly forgotten: ForgottenProviderAccounts,
   ) {}
 
   enabledProviders(): OauthProvider[] {
@@ -141,7 +143,10 @@ export class OauthService {
     }
   }
 
-  /** Adds a provider account to a signed-in subscriber. An account already held by someone else is refused (AUTH-08). */
+  /**
+   * Adds a provider account to a signed-in subscriber. An account already held by someone else is refused (AUTH-08),
+   * unless that someone is a forgotten account holding nothing but it (SELLER-APP-DESIGN §3.2), which gives it up.
+   */
   private async attach(
     subscriberId: string,
     kind: IdentityKind,
@@ -150,7 +155,11 @@ export class OauthService {
     try {
       await this.gateway.run(async (tx) => {
         const holder = await this.gateway.findSubscriberByIdentity(tx, kind, accountId);
-        if (holder !== null) {
+        if (
+          holder !== null &&
+          (holder.subscriberId === subscriberId ||
+            !(await this.forgotten.release(tx, holder.subscriberId, kind, accountId, new Date())))
+        ) {
           throw new ApiError('conflict', 'AccountCannotBeAdded', {});
         }
         await this.gateway.insertIdentity(tx, {
