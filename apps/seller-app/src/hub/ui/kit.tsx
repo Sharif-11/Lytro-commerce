@@ -632,6 +632,8 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: 'hidden',
+    // The gradient's middle under it, should a phone not draw the gradient.
+    backgroundColor: '#0e7d74',
     backgroundImage: 'linear-gradient(155deg, #0a5953 0%, #0e7d74 45%, #17a89e 100%)',
   },
   circleWhite: {

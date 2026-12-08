@@ -667,6 +667,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     alignItems: 'center',
+    backgroundColor: '#ffffff',
     backgroundImage: 'linear-gradient(120deg, #ffffff 55%, #e8f1ff 100%)',
   },
   fbTile: {
