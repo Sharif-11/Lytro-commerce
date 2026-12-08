@@ -402,7 +402,7 @@
     .final{padding-block:104px} .final .btn{padding:15px 28px;font-size:1.0625rem}
     .fgrid2{grid-template-columns:1.5fr 2fr;gap:32px} footer{padding-bottom:36px}
   }
-  @media (min-width:1100px){ .pgrid{grid-template-columns:repeat(4,1fr);gap:18px} .plan{padding:28px 22px 22px} .login{display:inline-flex} .nav-links a{padding:0 13px} }
+  @media (min-width:1100px){ .pgrid{grid-template-columns:repeat(4,1fr);gap:18px} .pgrid[data-plans="5"]{grid-template-columns:repeat(5,1fr);gap:14px} .plan{padding:28px 22px 22px} .login{display:inline-flex} .nav-links a{padding:0 13px} }
   @media (prefers-reduced-motion:no-preference){ .draw path{stroke-dasharray:90;stroke-dashoffset:90;animation:draw .8s ease-out .2s forwards} @keyframes draw{to{stroke-dashoffset:0}} }
   @media (prefers-reduced-motion:reduce){ .btn,.card,.phone,.sticky-cta,summary svg,.navbar,.pdots button::before{transition:none} html{scroll-behavior:auto} }
 </style>
@@ -702,7 +702,25 @@
         <div class="term" role="group" aria-label="Billing term"><button type="button" id="term-m" aria-pressed="true" data-en="Monthly">মাসিক</button><button type="button" id="term-y" aria-pressed="false"><span data-en="Yearly">বার্ষিক</span> <span class="save" data-en="12% off">১২% কম</span></button></div>
       </div>
       <div class="pscroll" id="pscroll">
-        <div class="pgrid">
+        <div class="pgrid" data-plans="5">
+          <!-- The owner, 2026-12-08: the free trial as its own card, first. Days from the trial_days setting; limits
+               from the live Trial plan; "from" price = the cheapest paid monthly price. -->
+          <div class="plan card trial">
+            <h3 class="bn-name" data-en="Free trial">ফ্রি ট্রায়াল</h3>
+            <div class="who" data-en="Try everything before you pay anything">কিছু দেওয়ার আগে সব চালিয়ে দেখুন</div>
+            <div class="price"><b data-en="৳0">৳০</b><span data-en="· 30 days">· ৩০ দিন</span></div>
+            <div class="pp99-credit" data-en="Every feature, no payment needed">সব ফিচার, পেমেন্ট লাগবে না</div>
+            <ul>
+              <li><svg><use href="#check"/></svg><span data-en="Unlimited products and orders">আনলিমিটেড প্রোডাক্ট আর অর্ডার</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="5 staff seats">৫টি স্টাফ সিট</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="500 MB of photos and videos">৫০০ MB ছবি আর ভিডিও</span></li>
+              <li><svg><use href="#check"/></svg><span data-en="8 free SMS">৮টি ফ্রি SMS</span></li>
+            </ul>
+            <ul class="more">
+              <li><svg><use href="#check"/></svg><span data-en="Then Basic from ৳149 a month">তারপর বেসিক ৳১৪৯ থেকে</span></li>
+            </ul>
+            <a href="#" class="btn btn-accent" data-en="Open a free shop">ফ্রি শপ খুলুন</a>
+          </div>
           <div class="plan card">
             <h3 class="bn-name" data-en="Basic">বেসিক</h3>
             <div class="who" data-en="For a new page that wants to start small">ছোট থেকে শুরু করতে চাওয়া নতুন পেজের জন্য</div>
@@ -767,7 +785,7 @@
           <div class="plan card">
             <h3>Pro</h3>
             <div class="who" data-en="For a brand with daily volume and priority support">প্রতিদিন ভলিউম আর প্রায়োরিটি সাপোর্ট চাওয়া ব্র্যান্ডের জন্য</div>
-            <div class="price"><b data-m="৳1499" data-y="৳10,549">৳1499</b><span data-m="/ মাস" data-y="/ বছর" data-en-m="per month" data-en-y="per year">/ মাস</span></div>
+            <div class="price"><b data-m="৳999" data-y="৳10,549">৳999</b><span data-m="/ মাস" data-y="/ বছর" data-en-m="per month" data-en-y="per year">/ মাস</span></div>
             <ul>
               <li><svg><use href="#check"/></svg><span data-en="Storefront, orders, courier booking, fake-order check">স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক</span></li>
               <li><svg><use href="#check"/></svg><span data-en="bKash and Nagad payment matching">বিকাশ-নগদ পেমেন্ট ম্যাচিং</span></li>
