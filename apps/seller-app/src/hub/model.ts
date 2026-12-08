@@ -100,6 +100,8 @@ export interface OrderSummary {
   area: { thana: Named | null; zilla: Named } | null;
   short: string;
   thumbs: string[];
+  /** The row's first item (absent from a server before B). */
+  firstItem?: string | null;
 }
 
 export interface OrderPage {
@@ -398,4 +400,33 @@ export interface IncompleteOrder {
   channel: string;
   stoppedAt: 'phone' | 'details' | 'confirm';
   updatedAt: string;
+}
+
+/** GET /customers (CUS-02): one customer as the list gives it. */
+export interface CustomerSummary {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  orderCount: number;
+}
+
+/** GET /fraud-checks?phone= and POST /fraud-checks (FRD-01): a phone's delivery record. */
+export interface FraudCheck {
+  id: string;
+  phone: string;
+  checkedAt: string;
+  sources: {
+    source: 'steadfast' | 'own_orders';
+    state: 'answered' | 'not_connected' | 'failed';
+    cached: boolean;
+  }[];
+  steadfast: {
+    deliveredPercent: number | null;
+    cancelledPercent: number | null;
+    returnedPercent: number | null;
+    reports: number;
+    doubtful: boolean;
+  } | null;
+  ownOrders: { delivered: number; returned: number; cancelled: number };
+  cost: string;
 }

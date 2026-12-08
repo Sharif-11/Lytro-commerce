@@ -61,8 +61,8 @@ const SCREENS: readonly Screen[] = [
   // Above Gboard's "From Messages" chip (bottom 266 + 40) and the keyboard the sketch draws: 800 - 306 - 32.
   { id: 'O-02', title: 'code', contentDp: 462 },
   { id: 'C-05', title: 'password' },
-  // PR B. The preview has no photos, so the sketch's are grey tiles, as an order without one shows; C-11's new order
-  // reads its line count (the list's order has no item names); C-15 has no label print (C-23 is a later PR).
+  // PR B. The preview has no photos, so the sketch's are grey tiles, as an order without one shows; C-15 has no label
+  // print (C-23 is a later PR).
   {
     id: 'C-11',
     title: 'home',
@@ -70,12 +70,6 @@ const SCREENS: readonly Screen[] = [
       const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
       for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
         photo.style.background = '#e8efed';
-      for (const line of Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []))
-        if (
-          line.lastChild?.nodeType === Node.TEXT_NODE &&
-          line.textContent.endsWith('চিকনকারি কুর্তি · এইমাত্র')
-        )
-          line.lastChild.replaceWith(' · 1টি আইটেম · এইমাত্র');
     },
   },
   {

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../../ui/theme';
 import { useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
 import type { FunnelFigures, HomeView, OrderSummary } from '../model';
-import { ago, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
+import { ago, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
 import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
 import { hw } from '../words';
 import { HelpSheet } from './help-sheet';
@@ -315,7 +315,7 @@ export function HomeBody(props: {
                 <T size={12.5} weight={700}>
                   {taka(props.newest.grandTotal)}
                 </T>
-                {` · ${hw('itemsN', { n: props.newest.items })} · ${ago(props.newest.createdAt, now)}`}
+                {` · ${itemsLine(props.newest)} · ${ago(props.newest.createdAt, now)}`}
               </T>
             </View>
             {props.newest.access === 'open' || props.newest.access === 'confirmed' ? (

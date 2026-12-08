@@ -956,12 +956,25 @@ describeIfDatabase(
       // OB-11, OB-20: the list's short chip and its row.
       type Page = {
         short: number;
-        orders: { id: string; short: string; thumbs: string[]; deliveryAddress: string | null }[];
+        orders: {
+          id: string;
+          short: string;
+          thumbs: string[];
+          deliveryAddress: string | null;
+          items: number;
+          firstItem: string | null;
+        }[];
       };
       const page = (await shop.get('/orders?short=yes')).body as Page;
       expect(page.short).toBe(1);
       expect(page.orders.map((row) => row.id)).toEqual([order.id]);
-      expect(page.orders[0]).toMatchObject({ short: '2.000', deliveryAddress: 'House 12, Road 3' });
+      // The seller app's row (C-12) names its first item.
+      expect(page.orders[0]).toMatchObject({
+        short: '2.000',
+        deliveryAddress: 'House 12, Road 3',
+        items: 1,
+        firstItem: 'Chikon kurti',
+      });
       // OB-9: it can't leave while short.
       const refused = await ship(shop, order);
       expect(refused.status).toBe(409);

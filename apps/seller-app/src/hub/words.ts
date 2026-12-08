@@ -479,6 +479,45 @@ const WORDS = {
     en: 'From an incomplete order: the products, phone, name, delivery and address are filled in. Check with the customer, then make the order.',
   },
 
+  // SH-04 and the number check (the web's p37Fr* lines)
+  pastCustomer: { bn: 'আগের কাস্টমার · {{o}}টি অর্ডার', en: 'Past customer · {{o}} orders' },
+  pastReturned: { bn: ', {{r}}টি ফেরত', en: ', {{r}} returned' },
+  deliveryRecord: { bn: 'ডেলিভারি রেকর্ড', en: 'Delivery record' },
+  frT: { bn: 'ফেক অর্ডার চেক', en: 'Fake order check' },
+  frLead: {
+    bn: 'এই নম্বরে আগের পার্সেলের হিসাব। অর্ডার কখনো আটকায় না।',
+    en: "This number's past parcels. Orders are never blocked.",
+  },
+  frSf: { bn: 'Steadfast-এর রেকর্ড', en: "Steadfast's record" },
+  frDelivered: { bn: 'ডেলিভারড', en: 'Delivered' },
+  frReturned: { bn: 'ফেরত', en: 'Returned' },
+  frCancelled: { bn: 'ক্যানসেল', en: 'Cancelled' },
+  frOwn: { bn: 'আপনার শপে', en: 'In your shop' },
+  frOwnN: {
+    bn: 'ডেলিভারড {{d}} · ফেরত {{r}} · ক্যানসেল {{c}}',
+    en: 'Delivered {{d}} · returned {{r}} · cancelled {{c}}',
+  },
+  frNotYet: { bn: 'এই নম্বর এখনো চেক হয়নি।', en: "This number hasn't been checked yet." },
+  frCheck: { bn: 'এই নম্বর চেক করুন', en: 'Check this number' },
+  frAgain: { bn: 'আবার চেক করুন', en: 'Check again' },
+  frChecked: { bn: 'চেক হয়েছে {{t}}', en: 'Checked {{t}}' },
+  frNoHistory: {
+    bn: 'Steadfast-এ এই নম্বরের কোনো রেকর্ড নেই।',
+    en: 'Steadfast has no record of this number.',
+  },
+  frNotConnected: {
+    bn: 'Steadfast কানেক্ট করা নেই, তাই শুধু আপনার শপের অর্ডার গোনা হয়েছে।',
+    en: "Steadfast isn't connected, so only your shop's orders were counted.",
+  },
+  frFailed: {
+    bn: 'Steadfast এবার উত্তর দেয়নি; আপনার শপের অর্ডার গোনা হয়েছে।',
+    en: "Steadfast didn't answer this time; your shop's orders were counted.",
+  },
+  frDoubtful: {
+    bn: 'Steadfast নম্বরটিকে সন্দেহজনক বলছে',
+    en: 'Steadfast calls this number doubtful',
+  },
+
   // Incomplete orders (G-24, G-25)
   incLead: {
     bn: 'ফোন নম্বর দিয়েছেন, কিন্তু অর্ডার শেষ করেননি। ফোন করলে অনেকেই অর্ডার দেন। 7 দিন পর নিজে থেকেই মুছে যায়।',

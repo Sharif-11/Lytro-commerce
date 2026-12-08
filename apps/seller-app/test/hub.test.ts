@@ -174,6 +174,14 @@ describe('a line short of stock (C-22)', () => {
   });
 });
 
+describe("a list row's items (C-12)", () => {
+  it("names the first item and how many more, or counts them for an older server's answer", () => {
+    expect(rules.itemsLine({ items: 1, firstItem: 'চিকনকারি কুর্তি' })).toBe('চিকনকারি কুর্তি');
+    expect(rules.itemsLine({ items: 3, firstItem: 'চিকনকারি কুর্তি' })).toBe('চিকনকারি কুর্তি +2');
+    expect(rules.itemsLine({ items: 2 })).toBe('2টি আইটেম');
+  });
+});
+
 describe('call later (C-33)', () => {
   it('offers an hour, this evening while it is ahead, and tomorrow morning', () => {
     const times = rules.laterTimes(NOW);
@@ -326,5 +334,13 @@ describe('links into the native screens', () => {
 describe("B's words", () => {
   it('fills a line in Bangla', () => {
     expect(hw('confirmedToast', { n: '261208-0007' })).toBe('কনফার্মড · #261208-0007');
+  });
+});
+
+describe("SH-04's phone", () => {
+  it('reads a whole Bangladeshi mobile number as the server keeps it', () => {
+    expect(rules.localPhone('+880 1711-234567')).toBe('01711234567');
+    expect(rules.localPhone('০১৭১১২৩৪৫৬৭')).toBe('01711234567');
+    expect(rules.localPhone('0171123')).toBeNull();
   });
 });

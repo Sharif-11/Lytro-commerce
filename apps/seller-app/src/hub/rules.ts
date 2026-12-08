@@ -117,6 +117,12 @@ export function toneOf(status: OrderStatus): Tone {
   }
 }
 
+/** A list row's items: the first one's name and how many more ("চিকনকারি কুর্তি +1"), or the count from an older server. */
+export function itemsLine(order: { items: number; firstItem?: string | null }): string {
+  if (!order.firstItem) return hw('itemsN', { n: order.items });
+  return order.items > 1 ? `${order.firstItem} +${String(order.items - 1)}` : order.firstItem;
+}
+
 /** A line's details: "সাইজ M · ডিজাইন সাদা · × 1", as C-15 writes them. */
 export function lineDetail(item: OrderItem): string {
   const parts = item.attributes
@@ -236,6 +242,13 @@ export function phonesIn(text: string): string[] {
     if (local.length === 11 && !found.includes(local)) found.push(local);
   }
   return found;
+}
+
+/** A phone as the server keeps it (01XXXXXXXXX), or null while it isn't a whole Bangladeshi mobile number. */
+export function localPhone(typed: string): string | null {
+  const digits = latinDigits(typed).replace(/\D/g, '');
+  const local = digits.startsWith('880') ? digits.slice(2) : digits;
+  return /^01[3-9]\d{8}$/.test(local) ? local : null;
 }
 
 /** SH-11: a new paste or share joins the message box, each part kept; the same text twice is kept once. */

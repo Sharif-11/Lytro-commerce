@@ -60,6 +60,7 @@ export function HomePreview(): React.JSX.Element {
           area: null,
           short: '0',
           thumbs: [],
+          firstItem: 'চিকনকারি কুর্তি',
         }}
         unread={3}
         chatUnread

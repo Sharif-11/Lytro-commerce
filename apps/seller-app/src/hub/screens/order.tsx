@@ -18,6 +18,7 @@ import {
   laterAt,
   laterTimes,
   lineDetail,
+  localPhone,
   shortName,
   shortOf,
   stepOf,
@@ -40,6 +41,7 @@ import {
   Thumb,
   type IconName,
 } from '../ui/kit';
+import { FraudSheet } from '../ui/fraud';
 import { hw, hwOf } from '../words';
 
 type Open =
@@ -75,6 +77,7 @@ export function OrderScreen(): React.JSX.Element {
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const insets = useSafeAreaInsets();
   useEffect(() => {
     if (loaded.data) setOrder(loaded.data);
@@ -181,7 +184,9 @@ export function OrderScreen(): React.JSX.Element {
         }}
         onCall={call}
         onWhatsapp={whatsapp}
-        onCheck={web}
+        onCheck={() => {
+          setChecking(true);
+        }}
         onCopy={(text) => {
           if (copyText(text)) hub.toast(hw('copied'));
         }}
@@ -442,6 +447,16 @@ export function OrderScreen(): React.JSX.Element {
           );
         }}
       />
+
+      {phone ? (
+        <FraudSheet
+          open={checking}
+          phone={localPhone(phone) ?? phone}
+          onClose={() => {
+            setChecking(false);
+          }}
+        />
+      ) : null}
 
       <BookSheet
         open={open?.kind === 'book'}

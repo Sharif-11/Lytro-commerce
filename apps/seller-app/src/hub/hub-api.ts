@@ -6,6 +6,8 @@ import type {
   ChatMessage,
   ChatView,
   CourierConnection,
+  CustomerSummary,
+  FraudCheck,
   CourierKey,
   HomeView,
   IncompleteOrder,
@@ -207,6 +209,31 @@ export class HubApi {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
       body: JSON.stringify({ courierKey }),
+    });
+  }
+
+  /** CUS-02: the shop's customer with this phone, found by its digits; null for a new one. */
+  async customerByPhone(phone: string): Promise<CustomerSummary | null> {
+    const params = new URLSearchParams({ q: phone, page: '1', limit: '5' });
+    const page = await this.api.get<{ customers: CustomerSummary[] }>(
+      `/customers?${params.toString()}`,
+    );
+    return page.customers.find((customer) => customer.phone === phone) ?? null;
+  }
+
+  /** FRD-01: the phone's latest delivery record, read without asking anyone. */
+  latestFraudCheck(phone: string): Promise<FraudCheck | null> {
+    return this.api
+      .get<{ latest: FraudCheck | null }>(`/fraud-checks?phone=${encodeURIComponent(phone)}`)
+      .then((found) => found.latest);
+  }
+
+  /** FRD-01: the phone checked now, once per key. */
+  runFraudCheck(phone: string, key: string): Promise<FraudCheck> {
+    return this.api.request<FraudCheck>('/fraud-checks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify({ phone }),
     });
   }
 

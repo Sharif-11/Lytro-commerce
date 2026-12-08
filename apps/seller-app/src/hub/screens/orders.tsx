@@ -23,7 +23,7 @@ import { color, font } from '../../ui/theme';
 import { LIST_TABS, listQuery, NO_FILTER, type ListFilter, type ListTab } from '../hub-api';
 import { failureOf, useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
 import type { IncompleteOrder, OrderSource, OrderSummary } from '../model';
-import { ago, allows, count, taka, toneOf } from '../rules';
+import { ago, allows, count, itemsLine, taka, toneOf } from '../rules';
 import {
   Btn,
   Chip,
@@ -415,9 +415,7 @@ export function OrderRow(props: {
     }),
   ).current;
   const short = count(order.short);
-  const where = order.area
-    ? [order.area.thana?.nameBn, order.area.zilla.nameBn].filter(Boolean).join(', ')
-    : hw('itemsN', { n: order.items });
+  const where = itemsLine(order);
   const who = order.customerName ?? order.customerPhone ?? hw('incNoName');
   return (
     <View style={styles.swipe}>

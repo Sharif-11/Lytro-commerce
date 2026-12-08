@@ -25,6 +25,8 @@ import { allows, appendMessage, count, filledOf, messageText, phonesIn, taka } f
 import { Field } from '../ui/field';
 import { Bar, Btn, Chip, Choice, Icon, IconButton, Note, Sheet, T, Thumb } from '../ui/kit';
 import { ProductGrid, type DraftLine } from '../ui/product-picker';
+import { PastCustomer } from '../ui/fraud';
+import { WalletChip } from '../ui/wallet';
 import { hw, type HubWordKey } from '../words';
 
 const TIP_KEY = 'lytro.paste-tip';
@@ -363,6 +365,7 @@ export function NewOrderScreen(): React.JSX.Element {
                   setCustomer({ ...customer, phone });
                 }}
               />
+              <PastCustomer phone={customer.phone} />
               <View style={{ flexDirection: 'row' }}>
                 <Field
                   label={hw('zilla')}
@@ -1008,8 +1011,9 @@ function Review(props: {
             }}
           >
             {methods.map(([key, label]) => (
-              <Chip
+              <WalletChip
                 key={key}
+                method={key}
                 label={label}
                 on={props.method === key}
                 onPress={() => {
