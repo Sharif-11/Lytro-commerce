@@ -76,13 +76,8 @@ test("shows a paid plan's card, its term, and each plan's one move, without aski
   await expect(main(page).getByText('আপনার প্ল্যান', { exact: true }).last()).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'আপগ্রেড · ৳400 দিতে হবে' })).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'আপগ্রেড · ৳700 দিতে হবে' })).toBeVisible();
-  await expect(
-    main(page).getByRole('button', { name: 'মেয়াদ শেষে পে-অ্যাজ-ইউ-গো' }),
-  ).toBeVisible();
-  await expect(
-    main(page).getByText('অর্ডার কুরিয়ারে বুক বা শিপ হলে অর্ডারের 1.5%, কমপক্ষে ৳20'),
-  ).toBeVisible();
-  await expect(main(page).getByText('প্রতিটি নতুন প্রোডাক্টে ৳10')).toBeVisible();
+  // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card, no switch.
+  await expect(main(page).getByText(/পে-অ্যাজ-ইউ-গো/)).toHaveCount(0);
   await expect(main(page).getByText('25 প্রোডাক্ট', { exact: true })).toBeVisible();
   // Choosing another term reads that term's figures, still without a request.
   await main(page)
@@ -274,19 +269,17 @@ test('a scheduled move down says what will be over the limit, and keeps the plan
   expect(log.calls.some((call) => call.path === '/billing/downgrade/cancel')).toBe(true);
 });
 
-test('switches to pay-as-you-go at the period end, with the limits that fall', async ({ page }) => {
+test('offers no pay-as-you-go, which is retired, and a trial is told to pick a plan (PP-14, A3)', async ({
+  page,
+}) => {
   const log = await open(page);
-  await main(page).getByRole('button', { name: 'মেয়াদ শেষে পে-অ্যাজ-ইউ-গো' }).click();
-  await expect(
-    sheet(page).getByText(
-      'লিমিট কমবে: প্রোডাক্ট: 100 → 25 · স্টাফ সিট: 2 → 1 · স্টোরেজ: 2 GB → 250 MB',
-    ),
-  ).toBeVisible();
-  await sheet(page)
-    .getByRole('button', { name: /-এ পে-অ্যাজ-ইউ-গো$/ })
-    .click();
-  await expect(sheet(page)).toBeHidden();
-  expect(log.calls.some((call) => call.path === '/billing/pay-as-you-go')).toBe(true);
+  await expect(main(page).getByRole('button', { name: /পে-অ্যাজ-ইউ-গো/ })).toHaveCount(0);
+  expect(log.calls.some((call) => call.path === '/billing/pay-as-you-go')).toBe(false);
+
+  await page.unrouteAll();
+  await open(page, { state: 'trial', periodEndDays: 27 });
+  await expect(main(page).getByText(/তারপর একটা প্ল্যান নিন/)).toBeVisible();
+  await expect(main(page).getByText(/পে-অ্যাজ-ইউ-গো/)).toHaveCount(0);
 });
 
 test('a trial picks a plan, and nobody without payments:manage is offered a move', async ({
@@ -309,8 +302,9 @@ test("a pay-as-you-go shop's page: this month's fees, the balance, the rates and
 }) => {
   const log = await open(page, { state: 'pay_as_you_go' });
   await expect(main(page).getByRole('heading', { name: 'পে-অ্যাজ-ইউ-গো', level: 2 })).toBeVisible();
-  await expect(main(page).getByText('৳612')).toBeVisible();
-  await expect(main(page).getByText('৳412.50')).toBeVisible();
+  // CR-4: a shop still on it sees this month's fees and what it has in credits.
+  await expect(main(page).getByText('61,200 ক্রেডিট', { exact: true })).toBeVisible();
+  await expect(main(page).getByText('41,250 ক্রেডিট', { exact: true }).first()).toBeVisible();
   await expect(main(page).getByText('25টি প্রোডাক্ট · 1টি সিট · 250 MB')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'Starter নিন' })).toBeVisible();
   await main(page).getByText('শপ বন্ধ করা').click();
@@ -319,9 +313,7 @@ test("a pay-as-you-go shop's page: this month's fees, the balance, the rates and
   await expect.poll(() => log.calls.some((call) => call.path === '/billing/close')).toBe(true);
 });
 
-test('a locked shop has only Renew, which renews, takes pay-as-you-go or exports', async ({
-  page,
-}) => {
+test('a locked shop has only Renew, which renews or exports', async ({ page }) => {
   const log = await open(
     page,
     { state: 'locked', periodEndDays: -9, money: { hasEmail: true } },
@@ -340,10 +332,8 @@ test('a locked shop has only Renew, which renews, takes pay-as-you-go or exports
   ).toBeDisabled();
   expect(log.calls.some((call) => call.method === 'POST' && call.path === '/exports')).toBe(true);
 
-  await page.getByRole('button', { name: 'পে-অ্যাজ-ইউ-গো নিন (পেমেন্ট লাগে না)' }).click();
-  await expect
-    .poll(() => log.calls.some((call) => call.path === '/billing/pay-as-you-go'))
-    .toBe(true);
+  // PP-14: no pay-as-you-go to take.
+  await expect(page.getByRole('button', { name: /পে-অ্যাজ-ইউ-গো/ })).toHaveCount(0);
   await page.getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
   await expect(sheet(page).getByRole('heading', { name: '৳449 কীভাবে দেবেন?' })).toBeVisible();
 });

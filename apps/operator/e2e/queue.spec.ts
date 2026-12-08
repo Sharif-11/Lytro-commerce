@@ -147,7 +147,7 @@ test('a top-up says what is credited, and has no balance step of its own', async
   await expect(panel).toContainText("৳500 is credited to Rahim Fashion's balance, once.");
   await panel.getByRole('button', { name: 'Approve ৳500' }).click();
   await expect(
-    page.getByRole('status').getByText('Approved ৳500. Balance credited.'),
+    page.getByRole('status').getByText('Approved ৳500. Added to the credits.'),
   ).toBeVisible();
 });
 

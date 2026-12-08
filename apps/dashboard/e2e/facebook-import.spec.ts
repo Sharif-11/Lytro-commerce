@@ -154,7 +154,7 @@ test("the balance list shows an import's AI charges as one line (FC-67)", async 
   }));
   await open(page, '/balance', drawnImport(doneRun()), { money: { ledger, payments: [] } });
   await expect(main(page).getByText('AI import · 20 posts')).toHaveCount(1);
-  await expect(main(page).getByText(/From the Facebook page · 20 × ৳0.50/)).toBeVisible();
+  await expect(main(page).getByText(/From the Facebook page · 20 × 50 credits/)).toBeVisible();
   await main(page).getByText('AI import · 20 posts').click();
   await expect(page).toHaveURL(new RegExp(`fbRun=${runId}`));
 });

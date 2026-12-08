@@ -12,7 +12,6 @@ import { daysUntil } from '@lytronix/ui';
 import {
   useCancelScheduledChange,
   useCancellation,
-  useChoosePayAsYouGo,
   useDowngradeChecklist,
   usePayAsYouGoPlan,
   useScheduledChange,
@@ -45,16 +44,13 @@ import { Disclosure, MineCard, MineLine, PeriodBar } from './parts';
 import { HOT_OUTLINE, useCardLines } from './card-lines';
 import { OnThisPlan, PlanGrid, PlanOffer, TermPicker } from './plan-cards';
 import { taka } from './words';
-import { usePaygFees } from './payg-fees';
-import { PaygSwitchSheet } from './payg-switch-sheet';
 import { CancelledBanner, DowngradeChecklistCard, ScheduledBanner } from './plan-banners';
 import { StopSheet } from './stop-sheet';
 import { UpgradeSheet } from './upgrade-sheet';
 import { usePlanCatalogue } from './use-catalogue';
 
 // A sheet names its plan; its figures are read from the prices as they are now, so a changed amount updates them.
-type OpenSheet =
-  { kind: 'pay' | 'upgrade' | 'downgrade'; planId: string } | { kind: 'stop' } | { kind: 'payg' };
+type OpenSheet = { kind: 'pay' | 'upgrade' | 'downgrade'; planId: string } | { kind: 'stop' };
 
 const PLAN_CARDS = 'plan-cards';
 
@@ -76,8 +72,6 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
   const checklist = useDowngradeChecklist();
   const keepPlan = useCancelScheduledChange();
   const undo = useUndoCancellation();
-  const choosePayg = useChoosePayAsYouGo();
-  const fees = usePaygFees();
   const notices = usePaymentNotices();
   const rates = useCurrentRates();
   const usage = useUsage({ enabled: allows(viewer, [Permission.PaymentsRead]) });
@@ -222,8 +216,8 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
           }}
         />
       ) : null}
-      {keepPlan.isError || undo.isError || choosePayg.isError ? (
-        <ErrorBanner error={keepPlan.error ?? undo.error ?? choosePayg.error} />
+      {keepPlan.isError || undo.isError ? (
+        <ErrorBanner error={keepPlan.error ?? undo.error} />
       ) : null}
       {checklist.data && tenant.planName ? (
         <DowngradeChecklistCard checklist={checklist.data} planName={tenant.planName} />
@@ -333,35 +327,6 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
         />
         {catalogue.error ? <ErrorBanner error={catalogue.error} /> : null}
         <PlanGrid>
-          {payg.data ? (
-            <PlanOffer
-              name={t('payg')}
-              who={payg.data.description}
-              price={planCardTaka(0)}
-              card={cards.payg(payg.data)}
-              hot={payg.data.suggested === true}
-              start={trial && payg.data.suggested === true}
-              action={
-                canManage && change === null ? (
-                  <Button
-                    tone={payg.data.suggested === true && !active ? 'accent' : 'outline'}
-                    wide
-                    className={payg.data.suggested === true && active ? HOT_OUTLINE : undefined}
-                    busy={choosePayg.isPending}
-                    onClick={() => {
-                      if (active) {
-                        setSheet({ kind: 'payg' });
-                        return;
-                      }
-                      choosePayg.mutate();
-                    }}
-                  >
-                    {active ? t('ux2.toPayg') : t('ux2.pickPayg')}
-                  </Button>
-                ) : null
-              }
-            />
-          ) : null}
           {options.map((option) => {
             const plan = catalogue.planOf(option.planId);
             const hot = plan?.suggested === true;
@@ -431,16 +396,6 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
           shopName={tenant.shopName}
           periodEnd={tenant.periodEnd}
           stages={tenant.lapseStages}
-          onClose={close}
-          onDone={close}
-        />
-      ) : null}
-      {sheet?.kind === 'payg' && tenant.periodEnd ? (
-        <PaygSwitchSheet
-          periodEnd={tenant.periodEnd}
-          from={currentLimits}
-          payg={payg.data}
-          fees={fees}
           onClose={close}
           onDone={close}
         />

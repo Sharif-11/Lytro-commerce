@@ -244,7 +244,7 @@
   "perMonth": "/month",
   "perTerm": "/{{term}}",
   "pgBtn": "Pay-as-you-go on {{date}}",
-  "pgFees": "No monthly fee. {{min}} or {{pct}}% per order when it ships or is booked, whichever is more; {{product}} per new product; all from the balance.",
+  "pgFees": "No monthly fee. {{min}} or {{pct}}% per order when it ships or is booked, whichever is more; {{product}} per new product; all from your credits.",
   "pgLimits": "Limits fall: {{list}}",
   "pgOverNote": "Products over the limit keep selling; adding new ones is blocked. One seat: you choose who stays.",
   "pgTitle": "Switch to pay-as-you-go?",
@@ -301,7 +301,7 @@
   "renewNote_other": "The plan ended {{count}} days ago. Renewing reopens everything within a minute. Your data is intact.",
   "renewNoteArchived_one": "The plan ended {{count}} day ago. Your data is kept until {{date}}; renew before then and everything reopens within a minute.",
   "renewNoteArchived_other": "The plan ended {{count}} days ago. Your data is kept until {{date}}; renew before then and everything reopens within a minute.",
-  "renewNoteClosed": "The shop is closed. Your data is kept until {{date}}; take a plan or pay-as-you-go before then and everything reopens within a minute.",
+  "renewNoteClosed": "The shop is closed. Your data is kept until {{date}}; take a plan before then and everything reopens within a minute.",
   "renewTitle": "Shop is locked",
   "renewTitleArchived": "Shop is archived",
   "row": {
@@ -567,7 +567,7 @@
   "ux2": {
     "topErr": "Select an amount between {{min}} and {{max}} taka.",
     "planUntil": "Until {{d}} · {{n}} days left",
-    "planTrialLeft": "{{n}} trial days left · then pay-as-you-go",
+    "planTrialLeft": "{{n}} trial days left · then pick a plan",
     "planHandled": "Orders handled this period",
     "termOff": "{{p}}% off",
     "termFull": "Full price",

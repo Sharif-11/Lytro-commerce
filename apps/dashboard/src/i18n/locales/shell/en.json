@@ -56,7 +56,7 @@
   "pOrder": "New order",
   "editOrder": "Edit order",
   "laterPhase": "Arrives in {{p}}",
-  "bTrial": "{{n}} days left in the trial. At day 30 you continue on pay-as-you-go; nothing is lost.",
+  "bTrial": "{{n}} days left in the trial. Pick a plan before it ends; nothing is lost.",
   "bTrialSoon": "The trial ends in {{n}} days.",
   "bGrace": "The plan ended {{n}} days ago. Renew to keep selling.",
   "bReadonly": "View only until you renew. The shop is offline.",

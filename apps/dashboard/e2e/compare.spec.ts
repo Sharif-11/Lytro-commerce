@@ -2849,7 +2849,7 @@ const MONEY: Pair[] = [
     state: { money: { amountChangedTo: '415.00' } },
     then: async (page) => {
       await click('আপগ্রেড · ৳400 দিতে হবে')(page);
-      await click('ব্যালেন্স থেকে ৳400 দিন')(page);
+      await click('40,000 ক্রেডিট দিয়ে দিন')(page);
     },
   },
   {
@@ -2896,14 +2896,6 @@ const MONEY: Pair[] = [
         ],
       },
     },
-  },
-  {
-    name: 'payg-switch',
-    screen: 'sh-payg-switch',
-    device: 'phone',
-    language: 'bn',
-    path: '/plan',
-    then: click('মেয়াদ শেষে পে-অ্যাজ-ইউ-গো'),
   },
   {
     name: 'downgrade-checklist',
@@ -5155,8 +5147,8 @@ function teamPairs(): Pair[] {
   const newBillingRole = async (page: Page) => {
     await page.getByRole('dialog').getByLabel('রোলের নাম').fill('বিলিং স্টাফ');
     for (const words of [
-      'ব্যালেন্স দেখা',
-      'ব্যালেন্স টপ-আপ করা',
+      'ক্রেডিট দেখা',
+      'ক্রেডিট টপ-আপ করা',
       'প্ল্যান ও বিলিং দেখা',
       'প্ল্যান, অ্যাড-অন ও প্যাকের পেমেন্ট করা',
       'অ্যাক্টিভিটি দেখা',

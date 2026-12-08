@@ -192,17 +192,19 @@ test.describe("a shop's page", () => {
     });
   });
 
-  test('adjusts the balance, up or down, and says what it is now', async ({ page }) => {
+  test('adjusts the credits, up or down, and says what they are now', async ({ page }) => {
     const log = await openShop(page);
-    await page.getByRole('button', { name: 'Adjust balance' }).click();
-    const panel = dialog(page, 'Adjust balance');
+    await page.getByRole('button', { name: 'Adjust credits' }).click();
+    const panel = dialog(page, 'Adjust credits');
     await expect(panel.getByText('A correction, not a refund.', { exact: false })).toBeVisible();
-    await panel.getByLabel('Amount').fill('-150');
+    // PREPAID-PLAN §10.2: typed in credits, the taka under it, sent in taka.
+    await panel.getByLabel('Credits').fill('-15000');
+    await expect(panel.getByText('= −৳150. Use − to take credits away.')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await panel.getByRole('textbox', { name: 'Reason' }).fill('Double charge');
     await panel.getByRole('button', { name: 'Apply' }).click();
     await expect(
-      page.getByRole('status').getByText('Applied. Balance is now ৳1,350.'),
+      page.getByRole('status').getByText('Applied. Credits are now 135,000 cr · ৳1,350.'),
     ).toBeVisible();
     expect(log.sent('POST', `/operator/tenants/${RAHIM}/balance-adjust`)).toEqual({
       amount: -150,
@@ -214,9 +216,9 @@ test.describe("a shop's page", () => {
 
   test('a zero adjustment cannot be sent', async ({ page }) => {
     await openShop(page);
-    await page.getByRole('button', { name: 'Adjust balance' }).click();
-    const panel = dialog(page, 'Adjust balance');
-    await panel.getByLabel('Amount').fill('0');
+    await page.getByRole('button', { name: 'Adjust credits' }).click();
+    const panel = dialog(page, 'Adjust credits');
+    await panel.getByLabel('Credits').fill('0');
     await panel.getByRole('textbox', { name: 'Reason' }).fill('Nothing');
     await expect(panel.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
