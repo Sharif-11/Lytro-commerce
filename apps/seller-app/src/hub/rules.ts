@@ -121,7 +121,7 @@ export function toneOf(status: OrderStatus): Tone {
 export function lineDetail(item: OrderItem): string {
   const parts = item.attributes
     .filter((attribute) => attribute.variantDefining || attribute.design === true)
-    .map((attribute) => `${attribute.name} ${attribute.value}`);
+    .map((attribute) => `${attribute.name} ${attribute.value}`.trim());
   parts.push(...item.modifiers.map((modifier) => modifier.optionName));
   parts.push(`× ${String(count(item.quantity))}`);
   return parts.join(' · ');

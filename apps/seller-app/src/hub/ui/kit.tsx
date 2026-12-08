@@ -1,7 +1,7 @@
-import { MaterialIcons } from '@expo/vector-icons';
-import { useIsFocused } from '@react-navigation/native';
+import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
+import { NavigationContext } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -72,6 +72,9 @@ export type IconName = keyof typeof GLYPH;
 
 /** `name`: one of the sketch's names (IconName), or Material's own. */
 export function Icon(props: { name: string; size?: number; color?: string }): React.JSX.Element {
+  // WhatsApp's own mark, as the sketch draws it (its `wa()`), not a chat bubble.
+  if (props.name === 'whatsapp')
+    return <FontAwesome name="whatsapp" size={props.size ?? 24} color={props.color ?? '#25D366'} />;
   const glyph = (GLYPH as Record<string, string>)[props.name] ?? props.name;
   return (
     <MaterialIcons
@@ -117,7 +120,22 @@ export function T(props: {
 
 /** The status bar's icons for the screen in front: light over the teal header, dark elsewhere. */
 export function Bar(props: { light?: boolean }): React.JSX.Element | null {
-  const focused = useIsFocused();
+  // Outside a navigator (the preview build's screens) the screen is always in front.
+  const navigation = useContext(NavigationContext);
+  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => {
+    if (!navigation) return undefined;
+    const shown = navigation.addListener('focus', () => {
+      setFocused(true);
+    });
+    const hidden = navigation.addListener('blur', () => {
+      setFocused(false);
+    });
+    return () => {
+      shown();
+      hidden();
+    };
+  }, [navigation]);
   return focused ? <StatusBar style={props.light ? 'light' : 'dark'} /> : null;
 }
 
@@ -341,9 +359,7 @@ export function Thumb(props: {
   return props.uri ? (
     <Image source={{ uri: props.uri }} style={[box, styles.thumb]} />
   ) : (
-    <View style={[box, styles.thumb, styles.thumbEmpty]}>
-      <Icon name="box" size={Math.round(props.size / 2.4)} color={color.outline} />
-    </View>
+    <View style={[box, styles.thumb]} />
   );
 }
 
@@ -697,7 +713,6 @@ export const styles = StyleSheet.create({
   },
   chipOn: { backgroundColor: color.secondaryContainer, borderColor: 'transparent', paddingLeft: 8 },
   thumb: { backgroundColor: color.surfaceContainer },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   note: {
     marginHorizontal: 16,
     marginBottom: 12,

@@ -309,6 +309,7 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: color.surfaceLow,
     flexGrow: 1,
+    paddingBottom: 140,
   },
   card: { flex: 1, borderRadius: 16, backgroundColor: '#fff', padding: 6, elevation: 1 },
   cardOn: { borderWidth: 2.5, borderColor: color.primary, padding: 3.5 },

@@ -101,10 +101,10 @@ export function OrdersScreen(): React.JSX.Element {
     [hub.api, tab, filter],
   );
 
+  // Another tab or filter starts from its first page; each visit (and each change while here) reads it again.
   useEffect(() => {
     setOrders([]);
-    load(1);
-  }, [load]);
+  }, [tab, filter]);
 
   useFocusEffect(
     useCallback(() => {
@@ -392,18 +392,21 @@ export function OrderRow(props: {
 }): React.JSX.Element {
   const { order } = props;
   const x = useRef(new Animated.Value(0)).current;
+  // The handlers are made once; they read the row's latest callbacks.
+  const latest = useRef(props);
+  latest.current = props;
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, move) =>
         Math.abs(move.dx) > 12 && Math.abs(move.dx) > Math.abs(move.dy) * 2,
       onPanResponderMove: (_, move) => {
-        const right = move.dx > 0 && props.onConfirm !== null;
-        const left = move.dx < 0 && props.onCall !== null;
+        const right = move.dx > 0 && latest.current.onConfirm !== null;
+        const left = move.dx < 0 && latest.current.onCall !== null;
         x.setValue(right || left ? Math.max(-140, Math.min(140, move.dx)) : 0);
       },
       onPanResponderRelease: (_, move) => {
-        if (move.dx > 112) props.onConfirm?.();
-        else if (move.dx < -112) props.onCall?.();
+        if (move.dx > 112) latest.current.onConfirm?.();
+        else if (move.dx < -112) latest.current.onCall?.();
         Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
       },
       onPanResponderTerminate: () => {

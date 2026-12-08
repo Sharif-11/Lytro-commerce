@@ -257,6 +257,8 @@ export function OrderScreen(): React.JSX.Element {
               <Btn
                 icon="truck"
                 label={hw('bookIt')}
+                // OB-9: the order waits for stock (C-22); its book step waits too.
+                disabled={Number(order.short) > 0}
                 onPress={() => {
                   setOpen({ kind: 'book' });
                 }}
@@ -552,7 +554,7 @@ export function OrderBody(props: {
             {hw('holdNote', { t: `${dayWord(order.holdUntil, now)} ${clock(order.holdUntil)}` })}
           </Note>
         ) : null}
-        {firstShort ? (
+        {firstShort && (order.status === 'confirmed' || order.status === 'processing') ? (
           <View style={styles.shortCard}>
             <Icon name="box" size={20} color="#5c1410" />
             <View style={{ flex: 1 }}>

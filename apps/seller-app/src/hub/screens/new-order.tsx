@@ -605,9 +605,7 @@ export function NewOrderScreen(): React.JSX.Element {
 }
 
 /** The banner a read leaves (SH-04, SH-06…SH-08, and the web's long, minute and unavailable lines). */
-function outcomeBanner(
-  outcome: Outcome | null,
-): {
+function outcomeBanner(outcome: Outcome | null): {
   kind: 'ok' | 'grey' | 'info' | 'err';
   icon: 'check' | 'info' | 'warn' | 'cloudoff' | 'refresh';
   text: string;
