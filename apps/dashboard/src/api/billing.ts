@@ -245,17 +245,6 @@ export function useCancelScheduledChange() {
   });
 }
 
-export function useChoosePayAsYouGo() {
-  const invalidate = useInvalidateBilling();
-  return useMutation({
-    mutationFn: () =>
-      tenantSession.client.post<{ effective: 'now' | 'period_end'; effectiveAt: string | null }>(
-        '/billing/pay-as-you-go',
-      ),
-    onSuccess: invalidate,
-  });
-}
-
 // --- Cancellation, closing and auto-renew (LIF-01, PYG-09, BIL-17) ---
 
 export function useCancellation() {
