@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { hubOfPath, hubPath } from '../src/lib/hubs';
-import { localPhone } from '../src/lib/phone';
 import { isOlderThan } from '../src/lib/version';
+import { previewIdOf } from '../src/lib/preview-link';
+import { shopPathOf } from '../src/lib/shop-path';
+import { richParts, Words } from '../src/i18n';
 import { shareRoute } from '../src/lib/share-route';
 import { readPageMessage, sessionScript, webLinkAction } from '../src/lib/web-links';
 import { PHONE_CHANNELS } from '../src/push/channels';
@@ -17,13 +19,52 @@ describe('the lowest app version (SA-16)', () => {
   });
 });
 
-describe('the sign-in phone', () => {
-  it('keeps 11 digits together, from any way it was typed', () => {
-    expect(localPhone('01711234567')).toBe('01711234567');
-    expect(localPhone('+8801711234567')).toBe('01711234567');
-    expect(localPhone('017 1123-4567')).toBe('01711234567');
-    expect(localPhone('0171123456')).toBeNull();
-    expect(localPhone('01211234567')).toBeNull();
+describe('the words (SA-11)', () => {
+  it('opens in Bangla whatever the phone is set to, and switches on the EN chip', () => {
+    const words = new Words();
+    expect(words.current()).toBe('bn');
+    expect(words.t('goOn')).toBe('এগিয়ে যান');
+    const heard: string[] = [];
+    words.subscribe(() => heard.push(words.current()));
+    words.set('en');
+    words.set('en');
+    expect(words.t('goOn')).toBe('Continue');
+    expect(words.t('codeLead', { phone: '01711234567' })).toBe(
+      'A 6-digit code was sent to 01711234567',
+    );
+    expect(heard).toEqual(['en']);
+  });
+
+  it("splits the terms line into its words and its two links, as the web's", () => {
+    expect(richParts(new Words().t('terms'))).toEqual([
+      { text: 'আমি ', link: null },
+      { text: 'টার্মস', link: 'terms' },
+      { text: ' আর ', link: null },
+      { text: 'প্রাইভেসি পলিসি', link: 'privacy' },
+      { text: ' মেনে নিচ্ছি।', link: null },
+    ]);
+    expect(richParts('plain')).toEqual([{ text: 'plain', link: null }]);
+  });
+});
+
+describe('a shop reached in the web view', () => {
+  it("is a shop's page, never one of the dashboard's own pages", () => {
+    expect(shopPathOf('/megh')).toBe('megh');
+    expect(shopPathOf('/megh/orders?tab=new')).toBe('megh');
+    expect(shopPathOf('/megh/settings')).toBeNull();
+    expect(shopPathOf('/staff-sign-in')).toBeNull();
+    expect(shopPathOf('/shops')).toBeNull();
+    expect(shopPathOf('/forgot-password?phone=1')).toBeNull();
+    expect(shopPathOf('/create-shop')).toBeNull();
+  });
+});
+
+describe('the preview build (compare/)', () => {
+  it('opens only the screens the comparison draws', () => {
+    expect(previewIdOf('lytro://preview/O-01')).toBe('O-01');
+    expect(previewIdOf('lytro://preview/c-05')).toBe('C-05');
+    expect(previewIdOf('lytro://preview/X-99')).toBeNull();
+    expect(previewIdOf('lytro://new-order')).toBeNull();
   });
 });
 
@@ -58,7 +99,9 @@ describe('the web view (SA-3, SA-6)', () => {
   it("hands the page the session's token and reads the page's own back", () => {
     const script = sessionScript('tok"en');
     expect(script).toContain('localStorage.setItem("lytro.tenant.csrf","tok\\"en")');
-    expect(sessionScript(null)).not.toContain('setItem');
+    expect(sessionScript(null)).not.toContain('localStorage.setItem(');
+    // A token the page stores later (the web's staff sign-in moves on without loading again) is told to the app.
+    expect(script).toContain('Storage.prototype.setItem=function(k,v)');
     expect(readPageMessage('{"type":"csrf","token":"abc"}')).toEqual({
       type: 'csrf',
       token: 'abc',

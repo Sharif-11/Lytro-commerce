@@ -1,0 +1,86 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SITE_URL } from '../config';
+import { richParts, t, useLanguage } from '../i18n';
+import { color, typeStyle } from './theme';
+
+const LINKS: Record<string, string> = {
+  terms: `${SITE_URL}/terms`,
+  privacy: `${SITE_URL}/privacy`,
+};
+
+/**
+ * SELLER-APP-PLAN SA-18, the web's LEG-01 (the owner, 2026-11-17): accepting the terms and the privacy policy is a box,
+ * ticked as the screen opens (sketch O-01). Nothing goes on while it's unticked, and a line under it says why. The two
+ * names open the site's pages.
+ */
+export function TermsBox(props: {
+  agreed: boolean;
+  onChange: (agreed: boolean) => void;
+}): React.JSX.Element {
+  useLanguage();
+  const toggle = (): void => {
+    props.onChange(!props.agreed);
+  };
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: props.agreed }}
+        onPress={toggle}
+        style={styles.row}
+      >
+        <View style={[styles.box, props.agreed ? styles.ticked : styles.empty]}>
+          {props.agreed ? <MaterialIcons name="check" size={16} color={color.onPrimary} /> : null}
+        </View>
+        <Text textBreakStrategy="simple" style={styles.text}>
+          {richParts(t('terms')).map((part, index) =>
+            part.link === null ? (
+              part.text
+            ) : (
+              // No link role: on Android (React Native 0.88) it takes away the underline the sketch draws.
+              <Text
+                textBreakStrategy="simple"
+                key={index}
+                style={styles.link}
+                onPress={() => {
+                  const url = part.link === null ? undefined : LINKS[part.link];
+                  if (url) void Linking.openURL(url).catch(() => undefined);
+                }}
+              >
+                {part.text}
+              </Text>
+            ),
+          )}
+        </Text>
+      </Pressable>
+      {props.agreed ? null : (
+        <Text textBreakStrategy="simple" style={styles.needed} accessibilityRole="alert">
+          {t('termsNeeded')}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    paddingTop: 18,
+    paddingHorizontal: 24,
+  },
+  box: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ticked: { backgroundColor: color.primary },
+  empty: { borderWidth: 2, borderColor: color.onSurfaceVariant },
+  text: { ...typeStyle(13, undefined, 1.5), flex: 1 },
+  link: { color: color.primary, textDecorationLine: 'underline' },
+  needed: { ...typeStyle(13), color: color.error, paddingHorizontal: 24, paddingTop: 6 },
+});
