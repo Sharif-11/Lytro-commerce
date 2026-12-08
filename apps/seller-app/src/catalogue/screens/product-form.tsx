@@ -91,6 +91,7 @@ const SHEET_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 interface Uploading {
   key: string;
   uri: string;
+  mime: string;
   video: boolean;
   stage: 'waiting' | 'sending' | 'preparing' | 'refused';
   reason: string | null;
@@ -264,6 +265,7 @@ function FormScreen(props: {
     const made = items.map((item, index) => ({
       key: `u-${String(Date.now())}-${String(index)}`,
       uri: item.uri,
+      mime: item.mime,
       video: item.mime.startsWith('video/'),
       stage: 'waiting' as const,
       reason: null,
@@ -283,6 +285,7 @@ function FormScreen(props: {
             (now) => {
               stage({ stage: now });
             },
+            each.mime,
           );
           const thumb = media.urls?.thumbnail;
           if (thumb) setThumbs((before) => new Map(before).set(media.id, thumb));

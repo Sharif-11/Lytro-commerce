@@ -208,9 +208,11 @@ export class CatalogueApi {
     uri: string,
     purpose: MediaPurpose,
     onStage: (stage: 'sending' | 'preparing') => void = () => undefined,
+    /** What the camera, the picker or the share said the file is, should the phone not say it again. */
+    mime = '',
   ): Promise<MediaView> {
     const file = await (await fetch(uri)).blob();
-    const contentType = file.type;
+    const contentType = file.type || mime;
     const kind: MediaKind = VIDEO_TYPES.includes(contentType) ? 'video' : 'image';
     if (!IMAGE_TYPES.includes(contentType) && !VIDEO_TYPES.includes(contentType))
       throw new UploadRefused('not_supported');
