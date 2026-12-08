@@ -7,8 +7,8 @@ ALTER TABLE "control"."tenants" ADD COLUMN "prepaid_amount" numeric(12, 2) DEFAU
 ALTER TABLE "tenant"."balance_ledger" ADD COLUMN "pot" text DEFAULT 'topup' NOT NULL;--> statement-breakpoint
 ALTER TABLE "control"."invoices" ADD COLUMN "prepaid_credit" numeric(10, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
 ALTER TABLE "control"."plan_payments" ADD COLUMN "prepaid_credit" numeric(10, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
-ALTER TABLE "control"."tenants" ADD CONSTRAINT "tenants_prepaid_amount_check" CHECK ("control"."tenants"."prepaid_amount" >= 0);--> statement-breakpoint
-ALTER TABLE "tenant"."balance_ledger" ADD CONSTRAINT "balance_ledger_pot_check" CHECK ("tenant"."balance_ledger"."pot" in ('topup','prepaid'));
+ALTER TABLE "control"."tenants" ADD CONSTRAINT "tenants_prepaid_amount_check" CHECK ("control"."tenants"."prepaid_amount" >= 0) NOT VALID;--> statement-breakpoint
+ALTER TABLE "tenant"."balance_ledger" ADD CONSTRAINT "balance_ledger_pot_check" CHECK ("tenant"."balance_ledger"."pot" in ('topup','prepaid')) NOT VALID;
 --> statement-breakpoint
 -- PREPAID-PLAN §10.3: the ledger's insert trigger also moves the prepaid pot. balance_amount stays the total both pots
 -- make, so a release that knows nothing of pots reads the same total; prepaid_amount moves only with an entry whose pot is
