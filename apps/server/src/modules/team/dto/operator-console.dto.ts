@@ -47,6 +47,15 @@ export const operatorShopVisitsSchema = z.object({
   products: z.array(
     z.object({ productId: z.string(), name: z.string().nullable(), views: z.number() }),
   ),
+  // MORE-ORDERS-PLAN MO-6: the funnel over the same days; MO-4: the incomplete orders now and made into orders.
+  funnel: z.object({
+    people: z.number(),
+    form: z.number(),
+    phone: z.number(),
+    confirm: z.number(),
+    orders: z.number(),
+  }),
+  incomplete: z.object({ now: z.number(), converted: z.number() }),
 });
 export class OperatorShopVisitsDto extends createZodDto(operatorShopVisitsSchema) {}
 

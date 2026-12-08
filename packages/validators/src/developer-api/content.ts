@@ -335,6 +335,28 @@ export const DOC_ROUTES: readonly DocRoute[] = [
     data: { ok: true },
   },
   {
+    // MORE-ORDERS-PLAN MO-4: the storefront's own copy of an order form left with a valid phone (অসম্পূর্ণ অর্ডার).
+    id: 'shop-order-drafts',
+    g: 'shop',
+    m: 'POST',
+    p: '/shop/order-drafts',
+    internal: true,
+    what: [
+      'ক্রেতা অর্ডার ফর্মে ঠিক ফোন নম্বর দিয়ে অর্ডার শেষ না করলে Lytro স্টোরফ্রন্ট ফর্মটা যেমন ছিল রেখে দেয়, যাতে বিক্রেতা ফোন করতে পারেন। শুধু স্টোরফ্রন্টের নিজের সার্ভার থেকে কাজ করে; আপনার সাইটে এটা লাগবে না।',
+      "The Lytro storefront keeps the order form as a shopper left it after typing a valid phone, so the seller can call. It works only from the storefront's own server; your site never needs it.",
+    ],
+    params: [],
+    body: {
+      visitKey: '9c1e2d3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+      phone: '01711234567',
+      items: [{ variantId: '0b8e6a52-3c1d-4f7e-9a2b-5d4c3e2f1a0b', quantity: 1 }],
+      pageKind: 'landing',
+      channel: 'facebook',
+    },
+    ok: ['সফল হয়েছে', 'Success'],
+    data: { ok: true },
+  },
+  {
     // VISIT-COUNTER-PLAN VC-1: the storefront's own count of a page view; counted only with the storefront's secret.
     id: 'shop-visits',
     g: 'shop',

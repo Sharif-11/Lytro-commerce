@@ -1,4 +1,9 @@
-import type { BillingPaymentState, PlanPaymentKind, TutorialsHead } from '@lytronix/validators';
+import type {
+  BillingPaymentState,
+  PlanPaymentKind,
+  TutorialsHead,
+  VisitChannel,
+} from '@lytronix/validators';
 
 /**
  * Mirrors `homeViewSchema` in apps/server/src/modules/team/dto/home-response.dto.ts (GET /home,
@@ -58,4 +63,24 @@ export interface HomeView {
   } | null;
   /** §7.49a: the set-up card's videos for the owner -- the next one large, one line once the four are watched, or none. */
   tutorialsHead: TutorialsHead | null;
+  /** MORE-ORDERS-PLAN MO-4: the incomplete orders to call, one per phone -- orders:read. */
+  incompleteOrders?: number | null;
+  /** MO-6: the funnel from visit to order, today and over 7 days -- orders:read. */
+  funnel?: HomeFunnel | null;
+}
+
+/** MO-6: one span's funnel. */
+export interface HomeFunnelFigures {
+  people: number;
+  form: number;
+  phone: number;
+  confirm: number;
+  orders: number;
+}
+
+/** MO-6: Home's card. */
+export interface HomeFunnel {
+  today: HomeFunnelFigures;
+  week: HomeFunnelFigures;
+  topChannel: VisitChannel | null;
 }

@@ -1,9 +1,11 @@
+import type { VisitStep } from '@lytronix/validators';
 import {
   addCounts,
   emptyCounts,
   type TakenCounts,
   type VisitCounts,
   type VisitHit,
+  type VisitStepHit,
   type VisitStore,
 } from '../ports/visit-store';
 
@@ -18,6 +20,8 @@ export class MemoryVisitStore implements VisitStore {
   private readonly people_ = new Map<string, Set<string>>();
   private readonly taken = new Map<string, TakenCounts>();
   private readonly keptIds = new Set<string>();
+  // MO-6: each step's people, by step, day and shop.
+  private readonly steps = new Map<string, Set<string>>();
 
   record(hit: VisitHit): Promise<void> {
     const key = member(hit.day, hit.tenantId);
@@ -100,6 +104,21 @@ export class MemoryVisitStore implements VisitStore {
       }
     }
     return Promise.resolve(found);
+  }
+
+  step(hit: VisitStepHit): Promise<void> {
+    const key = member(hit.day, hit.tenantId);
+    // A day with steps only is still waiting, so the flush writes its people.
+    if (!this.counts.has(key)) this.counts.set(key, emptyCounts());
+    const stepKey = `${hit.step}|${key}`;
+    const people = this.steps.get(stepKey) ?? new Set<string>();
+    people.add(hit.person);
+    this.steps.set(stepKey, people);
+    return Promise.resolve();
+  }
+
+  stepPeople(tenantId: string, day: string, step: VisitStep): Promise<number | null> {
+    return Promise.resolve(this.steps.get(`${step}|${member(day, tenantId)}`)?.size ?? 0);
   }
 
   liveShops(days: readonly string[]): Promise<Set<string>> {

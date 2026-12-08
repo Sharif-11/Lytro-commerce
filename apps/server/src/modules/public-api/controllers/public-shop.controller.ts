@@ -17,6 +17,8 @@ import { z } from 'zod';
 import {
   type MetaBrowserEventInput,
   metaBrowserEventSchema,
+  orderDraftSchema,
+  type OrderDraftInput,
   publicShopQuerySchema,
   SAMPLE_PREVIEW_HEADER,
   visitBeaconSchema,
@@ -25,6 +27,8 @@ import {
 import { ClientIp } from '../../../common/client-ip';
 import { StorefrontShopper } from '../../../common/storefront-shopper';
 import { VisitCounter, type VisitAnswer } from '../../visits/services/visit-counter';
+import { VisitMarkers } from '../../visits/services/visit-markers';
+import { IncompleteOrders } from '../../orders/services/incomplete-orders';
 import { liveBrandSchema } from '../../../common/dto/brand.dto';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 import { publicStorefrontSchema } from '../../../common/dto/storefront.dto';
@@ -104,6 +108,7 @@ const publicShopViewSchema = z.object({
 });
 export class PublicShopViewDto extends createZodDto(publicShopViewSchema) {}
 export class VisitBeaconDto extends createZodDto(visitBeaconSchema) {}
+export class OrderDraftDto extends createZodDto(orderDraftSchema) {}
 export class VisitAnswerDto extends createZodDto(
   z.object({ counted: z.boolean(), self: z.boolean() }),
 ) {}
@@ -128,6 +133,8 @@ export class PublicShopController {
     @Inject(VisitCounter) private readonly visits: VisitCounter,
     @Inject(StorefrontShopper) private readonly shoppers: StorefrontShopper,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
+    @Inject(VisitMarkers) private readonly markers: VisitMarkers,
+    @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
   ) {}
 
   @Get()
@@ -246,6 +253,38 @@ export class PublicShopController {
       },
       new Date(),
     );
+  }
+
+  @Post('order-drafts')
+  @HttpCode(200)
+  @ResponseMessage('Success')
+  @ApiOperation({
+    summary:
+      "Keeps the order form as a shopper left it once they typed a valid phone, so the seller can call if no order follows; a null phone takes the visit's draft back. Only from the storefront's own server, never from the seller's own preview or the shop's own people, nothing for a shop whose orders are paused (MORE-ORDERS-PLAN MO-4)",
+  })
+  @ApiBody({ type: OrderDraftDto })
+  @ZodResponse({ type: OkDto })
+  async orderDraft(
+    @Body(new ZodValidationPipe(OrderDraftDto.schema)) body: OrderDraftInput,
+    @Req() request: PublicApiRequest,
+  ): Promise<{ ok: true }> {
+    const shop = request.apiShop;
+    if (!shop) throw new Error('the public key guard names the shop');
+    // Only the storefront's own server vouches for a shopper; any other caller's draft isn't kept.
+    const visitor = this.shoppers.of(request);
+    if (visitor === null) return { ok: true };
+    // ONBOARDING-FLOW-DESIGN §7.2: the seller's own preview keeps nothing; VISIT-COUNTER-PLAN §4: nor the shop's own
+    // people; OPERATOR-CREATED-SHOPS-PLAN CS-10: nor a shop that takes no order yet.
+    if (headerValue(request.headers[SAMPLE_PREVIEW_HEADER]) !== undefined) return { ok: true };
+    if (this.markers.isMember(body.member, shop.row.id)) return { ok: true };
+    if ((await this.createdShops.flags(shop.row.id)).ordersPaused) return { ok: true };
+    await this.incomplete.keep(
+      shop.row.id,
+      body,
+      { visitor, address: this.clientIp.resolve(request) ?? 'unknown' },
+      new Date(),
+    );
+    return { ok: true };
   }
 
   @Post('opened')

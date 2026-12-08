@@ -307,6 +307,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // OPERATOR-CREATED-SHOPS-PLAN CS-11, checked in test/created-shops.e2e.spec.ts: counts an opening of the key's own
   // shop only, and nothing for a shop Lytro did not create.
   'POST /public/shop/opened': "counts an opening of the key's own shop only",
+  // MORE-ORDERS-PLAN MO-4, checked in test/incomplete-orders.e2e.spec.ts: a draft lands in the key's own shop only; a
+  // visit key another shop used is that shop's own draft, never touched.
+  'POST /public/shop/order-drafts': "keeps a draft in the key's own shop only",
   // VISIT-COUNTER-PLAN VC-1, checked in test/visits.e2e.spec.ts: a view counts for the key's own shop only; a member or
   // link marker of another shop doesn't keep it out.
   'POST /public/shop/visits': "counts a view of the key's own shop only",
@@ -405,6 +408,10 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /orders/read-address':
     "charges only the session shop's own balance or allowance; it takes no other shop's IDs",
   'GET /orders/:id': "another shop's order answers 404",
+  // MORE-ORDERS-PLAN MO-4, checked in test/incomplete-orders.e2e.spec.ts: a shop's incomplete orders are its own.
+  'GET /orders/incomplete': "lists only the session shop's own incomplete orders",
+  'GET /orders/incomplete/:incompleteId': "another shop's incomplete order answers 404",
+  'DELETE /orders/incomplete/:incompleteId': "another shop's incomplete order answers 404",
   // Slice 4.8a, checked in test/orders.e2e.spec.ts: only the session shop's own couriers.
   'GET /orders/couriers': "lists only the session shop's own couriers",
   // Slice 4.8a, checked in test/order-fulfilment.e2e.spec.ts: another shop's order answers 404.

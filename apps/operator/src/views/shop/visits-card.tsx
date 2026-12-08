@@ -81,6 +81,14 @@ function Figures({ visits }: { visits: ShopVisits }): React.JSX.Element {
   const channels = counted<VisitChannel>(VISIT_CHANNELS, visits.channels);
   const kinds = counted<VisitPageKind>(VISIT_PAGE_KINDS, visits.kinds);
   const topProduct = visits.products[0]?.views ?? 0;
+  const funnel = visits.funnel;
+  const steps: [string, number][] = [
+    [t('visits.funnelPeople'), funnel.people],
+    [t('visits.funnelForm'), funnel.form],
+    [t('visits.funnelPhone'), funnel.phone],
+    [t('visits.funnelConfirm'), funnel.confirm],
+    [t('visits.funnelOrders'), funnel.orders],
+  ];
   return (
     <>
       <div className="mt-2 mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -96,6 +104,17 @@ function Figures({ visits }: { visits: ShopVisits }): React.JSX.Element {
         <Fact label={t('visits.lastVisit')}>
           {visits.lastVisitAt ? t('visits.ago', { t: ago(visits.lastVisitAt) }) : '—'}
         </Fact>
+      </div>
+      {/* MORE-ORDERS-PLAN MO-6, MO-4 (`mo2-vc-shop`): the funnel, then the incomplete orders now and made into orders. */}
+      <div className={SECTION}>{t('visits.funnelTitle')}</div>
+      {steps.map(([label, n]) => (
+        <Bar key={label} label={label} value={n} most={funnel.people} />
+      ))}
+      <div className="mt-1.5 mb-3.5 text-[12px] text-neutral-700">
+        {t('visits.incompleteLine', {
+          now: figure(visits.incomplete.now),
+          made: figure(visits.incomplete.converted),
+        })}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
         <div>

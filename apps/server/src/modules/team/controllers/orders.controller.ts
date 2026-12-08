@@ -39,6 +39,8 @@ import { SessionGuard } from '../../identity/guards/session.guard';
 import { OrderFulfilment } from '../../orders/services/order-fulfilment';
 import { OrderPayments } from '../../orders/services/order-payments';
 import { OrderPicker } from '../../orders/services/order-picker';
+import { IncompleteOrders } from '../../orders/services/incomplete-orders';
+import { IncompleteOrderDto, IncompleteOrderListDto } from '../dto/incomplete-orders.dto';
 import { OrderService } from '../../orders/services/order.service';
 import type { HandlingShop } from '../../orders/services/handling-quota';
 import type {
@@ -105,6 +107,7 @@ export class OrdersController {
     @Inject(CourierBooking) private readonly booking: CourierBooking,
     @Inject(CourierChecks) private readonly checks: CourierChecks,
     @Inject(AddressReads) private readonly addressReads: AddressReads,
+    @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
   ) {}
 
   @Get()
@@ -249,6 +252,55 @@ export class OrdersController {
       this.request.tenantIdOf(request),
       this.request.idOf(productId, 'ProductNotFound'),
     );
+  }
+
+  // MORE-ORDERS-PLAN MO-4: অসম্পূর্ণ অর্ডার, before `:id` so the word is never read as an order's ID.
+  @Get('incomplete')
+  @RequirePermission(Permission.OrdersRead)
+  @ResponseMessage('IncompleteOrdersListed')
+  @ApiOperation({
+    summary:
+      'The incomplete orders: shoppers who typed a valid phone on the order form and placed no order within 10 minutes, one per phone, newest first, kept 7 days (MORE-ORDERS-PLAN MO-4)',
+  })
+  @ZodResponse({ type: IncompleteOrderListDto })
+  async incompleteList(@Req() request: DashboardRequest): Promise<IncompleteOrderListDto> {
+    return { items: await this.incomplete.list(this.request.tenantIdOf(request), new Date()) };
+  }
+
+  @Get('incomplete/:incompleteId')
+  @RequirePermission(Permission.OrdersRead)
+  @ResponseMessage('IncompleteOrderRetrieved')
+  @ApiOperation({ summary: 'One incomplete order, with its phone in full (MORE-ORDERS-PLAN MO-4)' })
+  @ZodResponse({ type: IncompleteOrderDto })
+  incompleteOne(
+    @Param('incompleteId') incompleteId: string,
+    @Req() request: DashboardRequest,
+  ): Promise<IncompleteOrderDto> {
+    return this.incomplete.get(
+      this.request.tenantIdOf(request),
+      this.request.idOf(incompleteId, 'IncompleteOrderNotFound'),
+      new Date(),
+    );
+  }
+
+  @Delete('incomplete/:incompleteId')
+  @RequirePermission(Permission.OrdersManage)
+  @ResponseMessage('IncompleteOrderDismissed')
+  @ApiOperation({
+    summary:
+      "Dismisses an incomplete order (বাদ দিন): it and its phone's other drafts go (MORE-ORDERS-PLAN MO-4)",
+  })
+  @ZodResponse({ type: OkDto })
+  async incompleteDismiss(
+    @Param('incompleteId') incompleteId: string,
+    @Req() request: DashboardRequest,
+  ): Promise<{ ok: true }> {
+    await this.incomplete.dismiss(
+      this.request.tenantIdOf(request),
+      this.request.idOf(incompleteId, 'IncompleteOrderNotFound'),
+      new Date(),
+    );
+    return { ok: true };
   }
 
   @Get(':id')

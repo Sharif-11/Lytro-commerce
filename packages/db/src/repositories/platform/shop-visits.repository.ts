@@ -26,6 +26,10 @@ export interface ShopVisitDayAdd {
   /** The sketches' counts when flushed; null when there was none to ask. */
   people: number | null;
   people7d: number | null;
+  /** MO-6: the steps' sketches when flushed; null when there was none to ask. */
+  formPeople?: number | null;
+  phonePeople?: number | null;
+  confirmPeople?: number | null;
   lastVisitAt: Date | null;
   lastPreviewAt: Date | null;
 }
@@ -93,6 +97,9 @@ export class ShopVisitRepository {
         facebookPreviews: row.facebookPreviews,
         people,
         people7d,
+        formPeople: row.formPeople ?? 0,
+        phonePeople: row.phonePeople ?? 0,
+        confirmPeople: row.confirmPeople ?? 0,
         lastVisitAt: row.lastVisitAt,
         lastPreviewAt: row.lastPreviewAt,
       })
@@ -107,6 +114,9 @@ export class ShopVisitRepository {
           ),
           people: sql`GREATEST(${shopVisitDays.people}, excluded.people)`,
           people7d: sql`GREATEST(${shopVisitDays.people7d}, excluded.people_7d)`,
+          formPeople: sql`GREATEST(${shopVisitDays.formPeople}, excluded.form_people)`,
+          phonePeople: sql`GREATEST(${shopVisitDays.phonePeople}, excluded.phone_people)`,
+          confirmPeople: sql`GREATEST(${shopVisitDays.confirmPeople}, excluded.confirm_people)`,
           lastVisitAt: sql`GREATEST(${shopVisitDays.lastVisitAt}, excluded.last_visit_at)`,
           lastPreviewAt: sql`GREATEST(${shopVisitDays.lastPreviewAt}, excluded.last_preview_at)`,
           updatedAt: sql`now()`,

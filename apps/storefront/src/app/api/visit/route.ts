@@ -46,6 +46,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(preview ? { preview } : {}),
       ...(member ? { member } : {}),
       ...(body.marker === undefined ? {} : { marker: body.marker }),
+      ...(body.step === undefined ? {} : { step: body.step }),
     });
     return Response.json({ self: answer.self }, { headers: { 'cache-control': 'no-store' } });
   } catch {

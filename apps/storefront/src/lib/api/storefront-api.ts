@@ -22,6 +22,7 @@ import {
   STOREFRONT_CATALOGUE_LISTS_MAX,
   sampleSetOf,
   type SampleSet,
+  type OrderDraftInput,
   type VisitBeaconInput,
 } from '@lytronix/validators';
 import { VISITOR_HEADER } from '../account/visitor-cookie';
@@ -992,6 +993,15 @@ export class StorefrontApi {
       body,
     );
     return answer.data ?? { counted: false, self: false };
+  }
+
+  /** MORE-ORDERS-PLAN MO-4: the order form as the shopper left it, for the seller's incomplete orders; never in the way. */
+  async orderDraft(
+    shop: StorefrontShopContext,
+    shopper: ShopperRequest,
+    body: OrderDraftInput,
+  ): Promise<void> {
+    await this.call<{ ok: boolean }>(shop, shopper, 'POST', '/v1/shop/order-drafts', body);
   }
 
   /** WAL-06, PAY-06: how a shopper may pay; none is what a checkout has when this can't be read, and the order says why. */

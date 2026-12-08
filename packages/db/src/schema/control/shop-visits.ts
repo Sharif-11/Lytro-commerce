@@ -35,6 +35,11 @@ export const shopVisitDays = control.table(
     // never lowered, so a Redis restart can't shrink them.
     people: integer('people').notNull().default(0),
     people7d: integer('people_7d').notNull().default(0),
+    // MORE-ORDERS-PLAN MO-6: the steps after a visit, as people that day -- the order form opened, a valid phone given,
+    // confirm tapped -- each as Redis's sketch last counted them, never lowered.
+    formPeople: integer('form_people').notNull().default(0),
+    phonePeople: integer('phone_people').notNull().default(0),
+    confirmPeople: integer('confirm_people').notNull().default(0),
     // VC-7: Facebook fetched a page's preview: someone pasted its link into Facebook or Messenger.
     facebookPreviews: integer('facebook_previews').notNull().default(0),
     lastVisitAt: timestamp('last_visit_at', { withTimezone: true }),

@@ -231,6 +231,8 @@ export interface OrderStore {
   countByStatus(tx: Transaction, tenantId: string): Promise<{ status: string; count: number }[]>;
   /** VISIT-COUNTER-PLAN VC-10: the orders placed since the moment, from any source. */
   countPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number>;
+  /** MO-6: the orders shoppers placed themselves since the time. */
+  countShopperPlacedSince(tx: Transaction, tenantId: string, since: Date): Promise<number>;
   listForExport(
     tx: Transaction,
     tenantId: string,
