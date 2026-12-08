@@ -3271,9 +3271,6 @@ const payCircle = (bg, inner) => `<div style="width:92px;height:92px;border-radi
 const payIcon = (bg, fg, icn) => payCircle(bg, `<span style="color:${fg};display:flex">${ic(icn, 'l', 'width:44px;height:44px')}</span>`);
 const payRing = () => `<div style="width:84px;height:84px;border-radius:50%;border:7px solid #d3f2ee;border-top-color:#006b63;border-right-color:#006b63;box-sizing:border-box"></div>`;
 const payState = (visual, t, p, extra = '') => `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 28px 6px">${visual}<div style="font-size:19px;font-weight:700;margin-top:14px;line-height:1.35">${t}</div><div class="muted" style="font-size:14px;margin-top:6px;line-height:1.55">${p}</div>${extra}</div>`;
-const hl = (t) => `<b style="color:#006b63">${t}</b>`;
-const stepRow = (n, h) => `<div style="display:flex;gap:10px;padding:6px 0;font-size:14px;line-height:1.5"><span class="num" style="width:22px;height:22px;border-radius:11px;background:#d3f2ee;color:#043b36;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px">${n}</span><div style="flex:1;min-width:0">${h}</div></div>`;
-const copyNo = (no) => `<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 2px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--surface-low)"><b class="num" style="font-size:18px">${no}</b><span class="btn sm o" style="background:#fff">${ic('copy', 'xs')}কপি</span></div>`;
 const LYTRO_NO = '01811223344';
 
 // G-40 the picker: where a payment to Lytro starts natively (plans, renew, add-ons, top-up). Each wallet's line says how
@@ -3305,21 +3302,6 @@ function G43() { return gPaid('bKash', 'BK7Q4LM2A9'); }
 const gGw = (t) => menuPage('পেমেন্ট', `${payHead('bKash')}${payState(payIcon('#ffefcc', '#5a3c00', 'warn'), t, 'আবার চেষ্টা করুন, অথবা নিজে টাকা পাঠিয়ে TrxID দিন।')}`, payFoot('আবার bKash-এ যান', 'নিজে টাকা পাঠান'));
 function G44() { return gGw('bKash-এ পেমেন্ট শেষ হয়নি'); }
 function G45() { return gGw('bKash পেমেন্টটি নিতে পারেনি'); }
-// G-47's Send Money in the app's v2 style (kept as drawn; G-46 and G-46b are now the web page's, below)
-function gSend(err) {
-  return menuPage('Nagad-এ পাঠান', `${payHead('Nagad')}
-  <div class="card" style="margin:0 16px 12px;padding:10px 14px"><div class="muted" style="font-size:12.5px;font-weight:700">নির্দেশনা</div>
-   ${stepRow(1, `${hl('*167#')} ডায়াল করে আপনার ${hl('NAGAD')} মোবাইল মেনুতে যান অথবা অ্যাপে যান।`)}
-   ${stepRow(2, `${hl('"Send Money"')} এ ক্লিক করুন।`)}
-   ${stepRow(3, `প্রাপক নম্বর:${copyNo(LYTRO_NO)}`)}
-   ${stepRow(4, `পরিমাণ: ${hl('349')} টাকা দিয়ে ${hl('SUBMIT')} করুন।`)}
-   ${stepRow(5, `${hl('Transaction ID')} দিয়ে ${hl('ভেরিফাই')} করুন।`)}</div>
-  ${tfw('ট্রান্সজেকশন আইডি দিন', err ? '<span class="num">NG7H2Q9K</span>' : '', !!err, '#fff', err ? 'border:2px solid #ba1a1a' : '')}${err ? `<div style="margin:-8px 20px 12px;font-size:12.5px;color:#ba1a1a;display:flex;gap:6px;align-items:center">${ic('warn', 'xs')}${err}</div>` : ''}
-  ${tfw('যে নম্বর থেকে পাঠালেন', '<span class="num">01711234567</span>', false, '#fff')}
-  <div style="margin:0 20px 10px;font-size:12.5px;line-height:1.5" class="muted"><b>নোট:</b> টাকা পাঠানোর 5-10 সেকেন্ড পর ভেরিফাই করবেন।</div>${noPin}<div style="height:90px"></div>`, payFoot('ভেরিফাই করুন'));
-}
-// G-47 the ID refused: already used (the shape rule's line reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন")
-function G47() { return gSend('এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে'); }
 // G-48 listener, phone online: matching the SMS (about 10 s; after 30 s with no match, G-50 for a plan)
 function G48() {
   return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payRing(), 'SMS মেলানো হচ্ছে…', 'সাধারণত 10 সেকেন্ড লাগে। এই পেজে থাকুন।')}
@@ -3377,17 +3359,21 @@ const ppLegal = '<p style="margin-top:4px;font-size:12px;color:#374151;text-alig
 const ppPage = (col, body) => `<div style="position:absolute;inset:0;background:#f0f9ff"></div>${sbar()}<div class="scroll" style="font-family:'Hind Siliguri',sans-serif;color:#111827;font-size:14px;line-height:1.625">${bar('', { acts: [ic('close')] })}<div style="padding:0 16px 120px">${body}</div></div>
   <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 16px 30px;z-index:30;background:linear-gradient(to top,#f0f9ff 60%,rgba(240,249,255,0))"><span style="display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:12px;color:#fff;background:${col};font:700 16px 'Hind Siliguri',sans-serif;letter-spacing:.04em;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)">ভেরিফাই করুন</span></div>${gbar()}`;
 // A wallet's Send Money (personal account), its steps as wallets.ts words them, Lytro's number and the amount in
-const ppWallet = (m, col, steps) => ppPage(col, `${ppHead(ppMark(m))}${ppNote}${ppCard(col, 'ট্রান্সজেকশন আইডি দিন', `${ppInp('ট্রান্সজেকশন আইডি দিন')}${ppInp('যে নম্বর থেকে পাঠালেন', true)}`, steps)}${ppLegal}`);
+const ppTyped = (v, bad) => `<div style="height:44px;border-radius:8px;background:#fff;color:#111827;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;padding:0 12px;box-shadow:${bad ? '0 0 0 2px #fde047' : PP_SH_SM}">${v}</div>`;
+const ppErr = (t) => `<div style="margin-top:6px;font-size:12px;font-weight:600;color:#fef9c3;text-align:center">${t}</div>`;
+// typed: { id, err, sender } draws the box as filled in, and the error under it (PAYMENT-PAGE-DESIGN §2: errors stay inside the card)
+const ppWallet = (m, col, steps, typed = null) => ppPage(col, `${ppHead(ppMark(m))}${ppNote}${ppCard(col, 'ট্রান্সজেকশন আইডি দিন', typed ? `${ppTyped(typed.id, !!typed.err)}${typed.err ? ppErr(typed.err) : ''}${typed.sender ? ppTyped(typed.sender, false).replace('height:44px;', 'height:44px;margin-top:8px;font-size:13px;') : ppInp('যে নম্বর থেকে পাঠালেন', true)}` : `${ppInp('ট্রান্সজেকশন আইডি দিন')}${ppInp('যে নম্বর থেকে পাঠালেন', true)}`, steps)}${ppLegal}`);
 // G-46 Nagad · Send Money (listener or manual)
-function G46() {
-  return ppWallet('Nagad', '#D71E22', [
+const ppNagadSteps = () => [
     `${ppHl('*167#')} ডায়াল করে আপনার ${ppHl('NAGAD')} মোবাইল মেনুতে যান অথবা অ্যাপে যান।`,
     `${ppHl('"Send Money"')} এ ক্লিক করুন।`,
     `প্রাপক নম্বর: ${ppHl(LYTRO_NO)}${ppCopy}`,
     `পরিমাণ: ${ppHl('349')} টাকা দিয়ে ${ppHl('SUBMIT')} করুন।`,
     `${ppHl('Transaction ID')} দিয়ে ${ppHl('ভেরিফাই')} করুন।`,
-  ]);
-}
+];
+function G46() { return ppWallet('Nagad', '#D71E22', ppNagadSteps()); }
+// G-47 the ID refused, on the same Send Money page: the built page's dupErr under the ringed box (a wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন")
+function G47() { return ppWallet('Nagad', '#D71E22', ppNagadSteps(), { id: 'NG7H2Q9K', err: 'এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে', sender: '01711234567' }); }
 // G-46b bKash · Send Money: today's listener way, and where G-41/G-44/G-45's "নিজে টাকা পাঠান" leads
 function G46b() {
   return ppWallet('bKash', '#CF2772', [
@@ -3743,7 +3729,7 @@ const SCREENS = [
   ['G-45', 'h', 'pay-lytro-bkash-failed', G45, 'G · লিট্রোকে পেমেন্ট: bKash নিতে পারেনি (ফেইল)'],
   ['G-46', 'h', 'pay-lytro-nagad-send-money', G46, 'G · লিট্রোকে পেমেন্ট: Nagad Send Money (ওয়েব পেমেন্ট পেজের মতো)'],
   ['G-46b', 'h', 'pay-lytro-bkash-send-money', G46b, 'G · লিট্রোকে পেমেন্ট: bKash Send Money, আজকের লিসেনার (ওয়েব পেমেন্ট পেজের মতো)'],
-  ['G-47', 'h', 'pay-lytro-trx-used', G47, 'G · লিট্রোকে পেমেন্ট: TrxID আগে ব্যবহৃত'],
+  ['G-47', 'h', 'pay-lytro-trx-used', G47, 'G · লিট্রোকে পেমেন্ট: TrxID আগে ব্যবহৃত (ওয়েব পেমেন্ট পেজের মতো)'],
   ['G-48', 'h', 'pay-lytro-checking', G48, 'G · লিট্রোকে পেমেন্ট: SMS মেলানো হচ্ছে (লিসেনার)'],
   ['G-49', 'h', 'pay-lytro-verified', G49, 'G · লিট্রোকে পেমেন্ট: SMS মিলেছে, পেমেন্ট হয়েছে'],
   ['G-50', 'h', 'pay-lytro-trusted', G50, 'G · লিট্রোকে পেমেন্ট: প্ল্যান চালু · চেক হচ্ছে (#475; ক্রেডিট বেসিক PR)'],

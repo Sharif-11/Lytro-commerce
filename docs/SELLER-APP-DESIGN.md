@@ -825,7 +825,7 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-45 | Failed: "bKash পেমেন্টটি নিতে পারেনি"; the same two ways on | automatic | the same |
 | G-46 | **Nagad · Send Money, drawn exactly as the web payment page** (§1.3–§1.5): the header card (mark, amount), the yellow note, the Nagad-red card (TrxID box, "যে নম্বর থেকে পাঠালেন", নির্দেশনা with the countdown, wallets.ts steps with *167# and Lytro's number with the black কপি), the fixed red "ভেরিফাই করুন". Verify leads to G-48 (listener) or G-50 (manual) | listener / manual | — |
 | G-46b | **bKash · Send Money, the same page in bKash pink**, with bKash's steps (*247#, "প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন:"). It is today's bKash (listener), and where "নিজে টাকা পাঠান" on G-41, G-44 and G-45 leads | listener / manual | — |
-| G-47 | TrxID refused: "এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে". A wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন". | listener / manual | — |
+| G-47 | **TrxID refused, on the same Nagad Send Money page as G-46** (web page §2): the typed ID in a yellow ring and the built page's words under it inside the card, "এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে". A wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন" | listener / manual | — |
 | G-48 | "SMS মেলানো হচ্ছে…", usually about 10 s. With no match after 30 s, a plan goes to G-50. | listener | — |
 | G-49 | The SMS matched: "পেমেন্ট হয়েছে" | listener | — |
 | G-50 | Trusted: "প্ল্যান চালু হয়েছে", "চালু · চেক হচ্ছে". Basic's 5,000 credits come after the check. | listener after 30 s, or manual | #475 (live); the credit line needs the Basic PR |
@@ -836,9 +836,9 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-55 | Rejected later: "পেমেন্ট কনফার্ম হয়নি", "এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।", with Lytro's note; "আবার পেমেন্ট করুন" | listener / manual | #475 |
 | G-56 | **Bank transfer, drawn exactly as the web page** (§1.3a): the header card, no yellow note and no sender box, the teal card "ব্যাংকের রেফারেন্স দিন", the amount, bank, account name, number (কপি), branch, routing (কপি) and SWIFT (কপি), the fixed teal "ভেরিফাই করুন". Verify goes to Lytro's check: G-50 for a plan, G-51 for a top-up | manual | — |
 
-**G-46, G-46b and G-56 follow the web payment page exactly** (owner 2026-12-08: "here the send money screens only"). They take its values from `apps/server/assets/pay/page.css`, its steps from `page/wallets.ts`, and its Lytro-payee words (§8): the sender box has no "(ঐচ্ছিক)", since Lytro's phone checks it, and there is no shop note and no report link. The highlighted words are the built page's pale yellow (#fef9c3), not the reference's #fde047 (§7, contrast). Everything else in G-40…G-56 stays in the app's v2 style.
+**G-46, G-46b, G-47 and G-56 follow the web payment page exactly** (owner 2026-12-08: "here the send money screens only"). They take its values from `apps/server/assets/pay/page.css`, its steps from `page/wallets.ts`, and its Lytro-payee words (§8): the sender box has no "(ঐচ্ছিক)", since Lytro's phone checks it, and there is no shop note and no report link. The highlighted words are the built page's pale yellow (#fef9c3), not the reference's #fde047 (§7, contrast). Everything else in G-40…G-56 stays in the app's v2 style.
 
-**App adaptations on those three, and only these:**
+**App adaptations on those four, and only these:**
 - the app's own top bar (back, close) for the frosted strip;
 - the phone's safe area under the fixed button;
 - no "English" at the end of the legal line, because the app's language is its own setting;
