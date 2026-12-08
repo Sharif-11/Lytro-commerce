@@ -450,11 +450,11 @@ export function ProductBody(props: {
           ) : null}
         </View>
         <View style={styles.head}>
-          <T size={20} weight={700} line={1.4}>
+          <T size={20} weight={700}>
             {product.name}
           </T>
           <View style={styles.priceRow}>
-            <T size={22} weight={700} line={1.3}>
+            <T size={22} weight={700}>
               {taka(product.basePrice)}
             </T>
             {chip}

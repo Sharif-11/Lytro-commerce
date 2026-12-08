@@ -159,10 +159,12 @@ export function CameraBody(props: {
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const photos = props.shots.filter((shot) => shot.mime.startsWith('image/')).length;
+  // The panel stands on the screen's foot, as the sketch's 240 (its 20 of gesture area included); the tip 80 over it.
+  const panel = 220 + insets.bottom;
   return (
     <View style={styles.screen}>
       <Bar light />
-      <View style={[styles.finder, { height: 528 + insets.top }]}>{props.viewfinder}</View>
+      <View style={[styles.finder, { bottom: panel }]}>{props.viewfinder}</View>
       <View style={[styles.top, { top: insets.top + 4 }]}>
         <IconButton icon="close" label="close" tint="#fff" onPress={props.onClose} />
         <View style={{ flex: 1 }} />
@@ -173,16 +175,16 @@ export function CameraBody(props: {
           onPress={props.onTorch}
         />
       </View>
-      <View style={[styles.tip, { top: insets.top + 448 }]}>
+      <View style={[styles.tip, { bottom: panel + 49 }]}>
         <T size={13} color="#fff" style={{ textAlign: 'center' }}>
           {cw('cameraTip')}
         </T>
       </View>
-      <View style={[styles.panel, { top: 528 + insets.top, paddingBottom: insets.bottom }]}>
+      <View style={[styles.panel, { height: panel, paddingBottom: insets.bottom }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, height: 60 }}
+          style={styles.shotRow}
           contentContainerStyle={styles.shots}
         >
           {props.shots.map((shot, index) => (
@@ -241,6 +243,11 @@ function ShotThumb(props: { uri: string; video: boolean }): React.JSX.Element {
   );
 }
 
+/** A shot's tile as the preview build draws it: the sketch's grey photo. */
+export function GreyShot(): React.JSX.Element {
+  return <View style={[styles.thumbBox, { backgroundColor: color.surfaceContainer }]} />;
+}
+
 function ImageThumb(props: { uri: string }): React.JSX.Element {
   return <Image source={{ uri: props.uri }} style={{ width: 52, height: 52, borderRadius: 10 }} />;
 }
@@ -268,14 +275,21 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingTop: 16,
   },
-  shots: { gap: 8, paddingTop: 6, paddingHorizontal: 6 },
-  shot: { width: 52, height: 52 },
+  // The shots' white ring sits outside each 52 dp photo, as the sketch's box-shadow does; the badges over it.
+  shotRow: { flexGrow: 0, height: 62, marginTop: -8, marginBottom: -2 },
+  shots: { gap: 8, paddingTop: 8, paddingHorizontal: 8 },
+  shot: {
+    width: 56,
+    height: 56,
+    margin: -2,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
   thumbBox: {
     width: 52,
     height: 52,
     borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#fff',
     backgroundColor: '#333',
     alignItems: 'center',
     justifyContent: 'center',
@@ -285,6 +299,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -6,
     right: -6,
+    zIndex: 2,
     width: 20,
     height: 20,
     borderRadius: 10,

@@ -3,9 +3,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { ProductDetail, ProductStock, ProductSummary } from './model';
 import { NO_FILTER, NEW_PRODUCT } from './rules';
-import { CameraBody } from './screens/camera';
+import { CameraBody, GreyShot } from './screens/camera';
 import { ProductBody } from './screens/product';
-import { FormBody, formStyles, type FormView } from './screens/product-form';
+import { FormBody, type FormView } from './screens/product-form';
 import { ProductsBody } from './screens/products';
 import { cw } from './words';
 
@@ -208,14 +208,7 @@ export function CameraPreview(): React.JSX.Element {
       viewfinder={<View style={{ flex: 1, backgroundColor: color.surfaceContainer }} />}
       shots={[1, 2, 3].map((n) => ({ uri: String(n), mime: 'image/jpeg' }))}
       torch={false}
-      thumbs={() => (
-        <View
-          style={[
-            formStyles.tileBox,
-            { width: 52, height: 52, borderRadius: 10, borderWidth: 2, borderColor: '#fff' },
-          ]}
-        />
-      )}
+      thumbs={() => <GreyShot />}
       onClose={nothing}
       onTorch={nothing}
       onShutter={nothing}

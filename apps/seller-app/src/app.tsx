@@ -269,7 +269,8 @@ export function App(): React.JSX.Element {
 
   // LYTRO_PREVIEW builds only: lytro://preview/<screen> shows one screen with the sketch's values (compare/).
   const previewId = PREVIEW && shared?.kind === 'link' ? previewIdOf(shared.link) : null;
-  if (previewId !== null) screen = <PreviewScreen id={previewId} />;
+  // Keyed by the screen, so each opens fresh rather than reusing the last one's views.
+  if (previewId !== null) screen = <PreviewScreen key={previewId} id={previewId} />;
 
   return (
     <SafeAreaProvider>
