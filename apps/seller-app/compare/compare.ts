@@ -87,7 +87,25 @@ const SCREENS: readonly Screen[] = [
       print?.remove();
     },
   },
+  // PR C. The previews have no photos, so the sketch's are grey tiles, as a product without one shows (the camera's
+  // viewfinder and the product page's hero too).
+  { id: 'D-01', title: 'products', contentDp: 672, edit: greyPhotos },
+  { id: 'D-04', title: 'product-page', edit: greyPhotos },
+  { id: 'D-06', title: 'product-camera', edit: greyPhotos },
+  { id: 'D-07', title: 'product-form', edit: greyPhotos },
+  { id: 'SH-15', title: 'share-photos-product', edit: greyPhotos },
 ];
+
+/** The sketch's sample photos, and any picture drawn as a background, as the app's empty photo tiles. */
+function greyPhotos(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  for (const box of Array.from(
+    phone?.querySelectorAll<HTMLElement>('[style*="sample-photos"]') ?? [],
+  ))
+    box.style.background = '#e8efed';
+}
 
 const SCALE = 3;
 const WIDTH = 360;

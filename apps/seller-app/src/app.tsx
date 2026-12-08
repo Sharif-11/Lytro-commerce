@@ -1,3 +1,4 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
@@ -14,9 +15,10 @@ import {
 import { APP_VERSION, PREVIEW } from './config';
 import { hubOfPath } from './lib/hubs';
 import { previewIdOf } from './lib/preview-link';
-import { shareRoute } from './lib/share-route';
+import { shareRoute, sharedItems } from './lib/share-route';
 import { shopPathOf } from './lib/shop-path';
 import { isOlderThan } from './lib/version';
+import { cw } from './catalogue/words';
 import { t } from './i18n';
 import {
   askForPush,
@@ -31,7 +33,7 @@ import { NotifyScreen, ShopPickerScreen, UpdateScreen } from './screens/simple-s
 import { SignInScreen } from './screens/sign-in';
 import { SplashScreen } from './screens/splash';
 import { session, type Me, type SignedIn } from './session/app-session';
-import { ShopTabs, type SharedForOrder, type Target } from './shop-tabs';
+import { ShopTabs, type SharedForOrder, type SharedForProduct, type Target } from './shop-tabs';
 import { loadLanguage } from './ui/brand-bar';
 import { color, typeStyle, ui } from './ui/theme';
 import { WebScreen } from './web/web-screen';
@@ -140,12 +142,16 @@ export function App(): React.JSX.Element {
   // PR B: a message (SH-03) or a chat screenshot shared to "নতুন অর্ডার" (SH-14) goes to the native New order, which
   // takes it once its screens are up; links and photos go where shareRoute says.
   const [forOrder, setForOrder] = useState<SharedForOrder | null>(null);
+  const [forProduct, setForProduct] = useState<SharedForProduct | null>(null);
   useEffect(() => {
     if (shared === null || shopSlug === null) return;
     if (shared.kind === 'text') {
       setForOrder({ text: shared.text, shot: false, at: Date.now() });
     } else if (shared.kind === 'images' && shared.target === 'share_new_order') {
       setForOrder({ text: null, shot: true, at: Date.now() });
+    } else if (shared.kind === 'images') {
+      // PR C (SH-15, SH-16): photos, and a video among them, start a new product.
+      setForProduct({ items: sharedItems(shared), at: Date.now() });
     } else {
       const route = shareRoute(shopSlug, shared);
       if (route) setTarget({ ...route, at: Date.now() });
@@ -154,6 +160,9 @@ export function App(): React.JSX.Element {
   }, [shared, shopSlug]);
   const takenForOrder = useCallback(() => {
     setForOrder(null);
+  }, []);
+  const takenForProduct = useCallback(() => {
+    setForProduct(null);
   }, []);
 
   // SA-8: a tapped alert opens where it leads, in the tab it belongs to.
@@ -249,6 +258,8 @@ export function App(): React.JSX.Element {
             target={target}
             shared={forOrder}
             onSharedTaken={takenForOrder}
+            photos={forProduct}
+            onPhotosTaken={takenForProduct}
             onSignedOut={signedOut}
           />
         </View>
@@ -269,6 +280,19 @@ export function App(): React.JSX.Element {
         </SafeAreaView>
       )}
       {screen}
+      {phase.kind === 'signed-out' && shared !== null && shared.kind !== 'link' ? (
+        // SH-18: signed out, the share waits; a line says where it will be once signed in.
+        <SafeAreaView edges={['top']} style={styles.waits} pointerEvents="none">
+          <View style={styles.waitsBox}>
+            <MaterialIcons name="info-outline" size={20} color={color.onNotice} />
+            <Text style={styles.waitsText}>
+              {shared.kind === 'text' || shared.target === 'share_new_order'
+                ? cw('waitsOrder')
+                : cw('waitsProduct')}
+            </Text>
+          </View>
+        </SafeAreaView>
+      ) : null}
     </SafeAreaProvider>
   );
 }
@@ -276,4 +300,17 @@ export function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   offline: { backgroundColor: color.notice, paddingHorizontal: 16, paddingBottom: 8 },
   offlineText: { ...typeStyle(14), color: color.onNotice },
+  waits: { position: 'absolute', top: 0, left: 12, right: 12 },
+  waitsBox: {
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#fff4d6',
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    elevation: 2,
+  },
+  waitsText: { ...typeStyle(13), color: color.onNotice, flex: 1 },
 });

@@ -67,6 +67,15 @@ const GLYPH = {
   'local-shipping': 'local-shipping',
   schedule: 'schedule',
   whatsapp: 'chat',
+  // PR C: the camera (D-06), the photos and the product's menu (D-05).
+  image: 'image',
+  gallery: 'photo-library',
+  flip: 'switch-camera',
+  flashOn: 'flash-on',
+  flashOff: 'flash-off',
+  layers: 'layers',
+  delete: 'delete-outline',
+  unarchive: 'unarchive',
 } as const;
 export type IconName = keyof typeof GLYPH;
 
