@@ -299,7 +299,7 @@ screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
 - **The last way can't be removed** (O-27, the built words): "এটাই লগইনের একমাত্র উপায়" / "আগে একটা ফোন, ইমেইল বা
   Google যোগ করুন, তারপর এটা সরাতে পারবেন।" / "আগে আরেকটা যোগ করুন".
 
-### 3.6 The welcome and the phone on one screen (O-01b, O-01c; owner 2026-12-08)
+### 3.6 The welcome and the phone on one screen (O-01b, O-01c, O-01d; owner 2026-12-08)
 
 **The owner, 2026-12-08:**
 - "since there is only phone signup now we can merge login screen with welcome screen";
@@ -326,7 +326,20 @@ screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
 | A short phone (under 700dp) or a large display size | The photo row shrinks first, then the screen scrolls. Text never clips. |
 | EN | The same screen in English: "Facebook orders, in one place, no hassle." |
 | Offline | The offline bar. এগিয়ে যান says there's no internet; what's typed stays. |
-| Google / Facebook later | Rows under the phone box, on this same screen. No second screen. |
+| Google / Facebook later | O-01d: Google above the phone, Facebook below it, on this same screen. No second screen. |
+
+**Google and Facebook on it (O-01d; the owner, 2026-12-08: "can we incorporate facebook and gmail in this way"):**
+- The order follows §3.3: **গুগল দিয়ে চালিয়ে যান** first, then "অথবা ফোন নম্বর দিয়ে" and the phone, then "অথবা" and **ফেসবুক দিয়ে চালিয়ে যান**.
+- To fit all three, the photo row is shorter and the line under the words goes.
+- **Each row appears only once its way is live**, and the screen closes up around a hidden row. With both hidden it is O-01b.
+- **Google needs:**
+  - a server route that takes the Google ID token from Android's Credential Manager (O-03), because Google refuses its sign-in inside a web view;
+  - the owner's Android OAuth client in Google Cloud. That client is tied to the release key's SHA-1, so it comes after the release key.
+
+  The route and the button can be built now and switched on by the client ID.
+- **Facebook needs Meta live again.** The developer account has been locked since 2026-12-03, and `meta_login_config_id` is empty. O-04's hand-off is the flow.
+- Both keep #472's rules: no phone step after them; COD only until a phone is added (TVR-01); Home asks for the phone later (O-22).
+- While the phone is typed (O-01c), the Google row and the photos fold away. The Facebook row is a scroll away.
 
 **Photos:**
 - Bundled in the app, so they load offline: fashion-5 (chikankari kurti), fashion-6 (saree) and fashion-7 (a palm-print shirt). All are under the Pexels licence (sample-photos/builder/CREDITS.txt).
