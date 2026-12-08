@@ -4,6 +4,11 @@ import { SITE_URL } from '../config';
 import { richParts, t, useLanguage } from '../i18n';
 import { color, typeStyle } from './theme';
 
+/** A line's words, each with the space after it, so the words can sit side by side and wrap like text. */
+function wordsOf(text: string): string[] {
+  return text.match(/\S+\s*|\s+/g) ?? [];
+}
+
 const LINKS: Record<string, string> = {
   terms: `${SITE_URL}/terms`,
   privacy: `${SITE_URL}/privacy`,
@@ -33,26 +38,35 @@ export function TermsBox(props: {
         <View style={[styles.box, props.agreed ? styles.ticked : styles.empty]}>
           {props.agreed ? <MaterialIcons name="check" size={16} color={color.onPrimary} /> : null}
         </View>
-        <Text textBreakStrategy="simple" style={styles.text}>
-          {richParts(t('terms')).map((part, index) =>
-            part.link === null ? (
-              part.text
-            ) : (
-              // No link role: on Android (React Native 0.88) it takes away the underline the sketch draws.
-              <Text
-                textBreakStrategy="simple"
-                key={index}
-                style={styles.link}
-                onPress={() => {
-                  const url = part.link === null ? undefined : LINKS[part.link];
-                  if (url) void Linking.openURL(url).catch(() => undefined);
-                }}
-              >
-                {part.text}
-              </Text>
+        {/* Words, not nested spans: on Android (React Native 0.88) a pressable span inside a Text loses the underline the
+            sketch draws, so each word is its own Text and the line wraps between words. */}
+        <View style={styles.words}>
+          {richParts(t('terms')).flatMap((part, index) =>
+            wordsOf(part.text).map((word, at) =>
+              part.link === null ? (
+                <Text
+                  textBreakStrategy="simple"
+                  key={`${String(index)}-${String(at)}`}
+                  style={styles.text}
+                >
+                  {word}
+                </Text>
+              ) : (
+                <Text
+                  textBreakStrategy="simple"
+                  key={`${String(index)}-${String(at)}`}
+                  style={[styles.text, styles.link]}
+                  onPress={() => {
+                    const url = part.link === null ? undefined : LINKS[part.link];
+                    if (url) void Linking.openURL(url).catch(() => undefined);
+                  }}
+                >
+                  {word}
+                </Text>
+              ),
             ),
           )}
-        </Text>
+        </View>
       </Pressable>
       {props.agreed ? null : (
         <Text textBreakStrategy="simple" style={styles.needed} accessibilityRole="alert">
@@ -80,7 +94,8 @@ const styles = StyleSheet.create({
   },
   ticked: { backgroundColor: color.primary },
   empty: { borderWidth: 2, borderColor: color.onSurfaceVariant },
-  text: { ...typeStyle(13, undefined, 1.5), flex: 1 },
+  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  text: typeStyle(13, undefined, 1.5),
   link: { color: color.primary, textDecorationLine: 'underline' },
   needed: { ...typeStyle(13), color: color.error, paddingHorizontal: 24, paddingTop: 6 },
 });

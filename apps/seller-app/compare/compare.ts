@@ -111,6 +111,10 @@ function setting(name: string): string | undefined {
 const androidHome = setting('ANDROID_HOME');
 const ADB = setting('ADB') ?? (androidHome ? join(androidHome, 'platform-tools', 'adb') : 'adb');
 const PACKAGE = 'app.lytro.seller';
+/** A cold start loads the JavaScript before the first screen shows; later screens open in the running app. */
+const COLD_START_MS = 8000;
+/** A density change reaches a newly started app late; started sooner, it measures text at the old density. */
+const DENSITY_SETTLE_MS = 5000;
 
 function adb(...args: string[]): Buffer {
   return execFileSync(ADB, args, { maxBuffer: 64 * 1024 * 1024 });
@@ -327,7 +331,30 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
   if (!size.includes(wanted)) {
     throw new Error(`The phone must be ${wanted}: ${size.trim()}`);
   }
-  adb('shell', 'wm', 'density', String(160 * SCALE));
+  const density = String(160 * SCALE);
+  const densityNow = adb('shell', 'wm', 'density').toString();
+  // An app that measured its text at another density draws it at this one, and a line's last word drops out: so
+  // a new density settles before the app starts, and the app starts fresh, with time for the cold start.
+  if (!new RegExp(`(Override|Physical) density: ${density}\\s*$`).test(densityNow.trim())) {
+    adb('shell', 'wm', 'density', density);
+    await sleep(DENSITY_SETTLE_MS);
+  }
+  if (!saved) {
+    adb('shell', 'am', 'force-stop', PACKAGE);
+    // Into the splash, not a screen of words: an app cold-started straight into words under an overridden density
+    // measures them short (React Native), and the screens opened after it measure them right.
+    adb(
+      'shell',
+      'am',
+      'start',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      'lytro://preview/C-01',
+      PACKAGE,
+    );
+    await sleep(COLD_START_MS);
+  }
   mkdirSync(outDir, { recursive: true });
   const bars = systemBars();
   const browser = await chromium.launch();
