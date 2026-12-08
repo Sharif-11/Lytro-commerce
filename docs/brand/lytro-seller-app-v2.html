@@ -2948,7 +2948,7 @@ function G04() {
   return sheetOn(G01(), `${shT('ক্রেডিট টপ-আপ', 'কত টাকার টপ-আপ · কমপক্ষে <span class="num">৳10</span> (<span class="num">1,000</span> ক্রেডিট), সর্বোচ্চ <span class="num">৳2,000</span> (<span class="num">200,000</span> ক্রেডিট)')}
    <div style="display:flex;gap:8px;padding:0 16px 12px">${a('৳10', '1,000', false)}${a('৳20', '2,000', false)}${a('৳50', '5,000', true)}${a('৳100', '10,000', false)}</div>
    <div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:#e6f4f1;color:#043b36;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center">${ic('add', 's')}<span><span class="num">৳50</span> টপ-আপ = ${G.cr('5,000')}</span></div>
-   <div style="padding:0 20px 12px;font-size:12.5px;line-height:1.5" class="muted">পেমেন্ট ভেরিফাই হলে ক্রেডিট যোগ হবে। টপ-আপ করা ক্রেডিটের মেয়াদ নেই।</div>
+   ${pmMarks('যেভাবে পাঠাবেন', ['bKash', 'Nagad'])}<div style="padding:0 20px 12px;font-size:12.5px;line-height:1.5" class="muted">পেমেন্ট ভেরিফাই হলে ক্রেডিট যোগ হবে। টপ-আপ করা ক্রেডিটের মেয়াদ নেই।</div>
    <div style="padding:0 16px">${amberBtn('<span class="num">৳50</span> পাঠান')}</div>`);
 }
 
@@ -2970,7 +2970,7 @@ function G05() {
 function G06() {
   return sheetOn(G05(), `${shT('বেসিক নিন · <span class="num">৳149</span>')}
    <div style="padding:0 20px 8px">${kv('বেসিক · ১ মাস', '<span class="num">৳149</span>')}${kv('লিট্রো-র ফি', '<span class="num">৳99</span>')}${kv('আপনি পাবেন', G.cr('5,000'))}</div>
-   ${opt(true, 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${opt(false, 'Nagad', 'নগদে পাঠিয়ে TrxID দিন')}
+   ${optM(true, 'bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${optM(false, 'Nagad', 'Nagad', 'নগদে পাঠিয়ে TrxID দিন')}
    <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না। ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।</div>
    <div style="padding:0 16px">${amberBtn('<span class="num">৳149</span> পেমেন্ট করুন')}</div>`);
 }
@@ -2984,27 +2984,27 @@ function G07() {
 function G08() {
   return sheetOn(`${gPlans(`<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">বেসিক · মাসিক</div></div>`, 'b')}${gbar()}`,
    `${shT('Starter-এ যান')}<div style="padding:0 20px 8px">${kv('Starter · ১ মাস', '<span class="num">৳349</span>')}${kv('বেসিকের বাকি <span class="num">12</span> দিনের ফি', '−<span class="num">৳20</span>')}${kv('দিতে হবে', '<span class="num">৳329</span>')}</div>
-   ${opt(true, `ক্রেডিট দিয়ে · ${G.cr('32,900')}`, 'প্ল্যানে দেওয়া যাবে <span class="num">10,000</span> ক্রেডিট পর্যন্ত')}${opt(false, 'bKash / Nagad', '')}
+   ${opt(true, `ক্রেডিট দিয়ে · ${G.cr('32,900')}`, 'প্ল্যানে দেওয়া যাবে <span class="num">10,000</span> ক্রেডিট পর্যন্ত')}${opt(false, `<span style="display:flex;align-items:center;gap:6px">${pmChip('bKash')}${pmChip('Nagad')}</span>`, '')}
    <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না। এখনই চালু হবে। Starter-এ অর্ডার আর প্রোডাক্টের ফি নেই। আপনার ক্রেডিট থেকে যাবে।</div>
    <div style="padding:0 16px">${amberBtn('Starter-এ যান')}</div>`);
 }
 
 // ---- trust first: a plan on at its TrxID, checked later ----
-const gBillRow = (t, s, amt, chip) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${amt}</div>${chip}</div></div>`;
+const gBillRow = (t, s, amt, chip, m = '') => `<div class="li" style="padding:10px 16px">${m ? pmMark(m, 40) : `<div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div>`}<div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${amt}</div>${chip}</div></div>`;
 // G-09 billing: a trusted plan payment ("চালু · চেক হচ্ছে"); for Basic, no credit until the check
 function G09() {
   return menuPage('বিলিং', `<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">বেসিক · মাসিক ${G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00')}</div></div>
   ${nt('প্ল্যান চালু হয়ে গেছে। লিট্রো সাপোর্ট পেমেন্টটা মিলিয়ে দেখছে; মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।', 'info', 'clock')}
   ${nt('বেসিকের <span class="num">5,000</span> ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।', 'calm', 'wallet')}${DEP_BASIC}
-  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span> · আজ', '৳149', G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00'))}
-  ${gBillRow('বেসিক · নভেম্বর', 'bKash · ইনভয়েস <span class="num">INV-2611-0042</span>', '৳149', G.pill('ভেরিফাইড', '#d3f2ee', '#043b36'))}`);
+  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span> · আজ', '৳149', G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00'), 'Nagad')}
+  ${gBillRow('বেসিক · নভেম্বর', 'bKash · ইনভয়েস <span class="num">INV-2611-0042</span>', '৳149', G.pill('ভেরিফাইড', '#d3f2ee', '#043b36'), 'bKash')}`);
 }
 // G-10 billing: the trusted payment was rejected; the plan is back as it was
 function G10() {
   return menuPage('বিলিং', `${bnr('#ffdad6', '#410002', 'warn', '<span class="num">৳149</span> পেমেন্ট পাওয়া যায়নি · প্ল্যান আগের মতো হয়েছে', 'নোট দেখুন')}
   <div class="card" style="margin:12px 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">ট্রায়াল</div></div>
   ${nt('এই পেমেন্টে যা চালু হয়েছিল তা বন্ধ হয়েছে; প্ল্যান আগের মতো। সাপোর্টের নোট দেখে আবার পেমেন্ট করুন, বা সাপোর্টে লিখুন।', 'err', 'warn')}
-  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span>', '৳149', G.pill('রিজেক্টেড · আগের মতো', '#ffdad6', '#410002'))}
+  ${gBillRow('বেসিক · ১ মাস', 'Nagad · TrxID <span class="num">NG7H2Q9K</span>', '৳149', G.pill('রিজেক্টেড · আগের মতো', '#ffdad6', '#410002'), 'Nagad')}
   <div style="padding:8px 20px;font-size:12.5px" class="muted">ক্রেডিট দেওয়া হয়নি, তাই কাটারও কিছু নেই।</div>
   <div style="padding:0 16px">${amberBtn('আবার পেমেন্ট করুন')}</div>`);
 }
@@ -3025,7 +3025,7 @@ function G12() {
 // G-13 add-ons, payable from top-up credits or bKash/Nagad
 function G13() {
   const a = (t, s, pr) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><span class="btn sm o">${pr}</span></div>`;
-  return menuPage('অ্যাড-অন', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">প্ল্যান না বদলে একটা লিমিট বাড়ান। টপ-আপ করা ক্রেডিট, বিকাশ বা নগদে দেওয়া যায়।</div>${DEP_BASIC}
+  return menuPage('অ্যাড-অন', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">প্ল্যান না বদলে একটা লিমিট বাড়ান। টপ-আপ করা ক্রেডিট, বিকাশ বা নগদে দেওয়া যায়।</div>${pmMarks('টাকায় দিলে', ['bKash', 'Nagad'])}${DEP_BASIC}
   ${a('আরও <span class="num">500</span> প্রোডাক্ট', '<span class="num">৳99</span>/মাস · <span class="num">9,900</span> ক্রেডিট', 'কিনুন')}${a('আরও <span class="num">1</span> স্টাফ', '<span class="num">৳79</span>/মাস · <span class="num">7,900</span> ক্রেডিট', 'কিনুন')}${a('<span class="num">5 GB</span> স্টোরেজ', '<span class="num">৳49</span>/মাস · <span class="num">4,900</span> ক্রেডিট', 'কিনুন')}
   ${nt('অ্যাড-অন চালু হয়ে গেছে। লিট্রো সাপোর্ট পেমেন্টটা মিলিয়ে দেখছে; মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে বন্ধ হয়ে যাবে।', 'info', 'clock')}`);
 }
@@ -3199,6 +3199,164 @@ function G38() {
 function G39() {
   const r = (t, s, st, cls) => `<div class="li" style="padding:10px 16px"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('box', 's')}</div><div class="tx"><div class="h" style="font-size:14.5px">${t}</div><div class="s">${s}</div></div><span class="st ${cls}">${st}</span></div>`;
   return menuPage('স্টক গোনা', `${r('পুরো শপ', '<span class="num">5</span> ডিসে. · <span class="num">48</span>টা প্রোডাক্ট · <span class="num">3</span>টায় গরমিল', 'শেষ', 'st-d')}${r('শাড়ি', 'আজ · <span class="num">12</span>টার মধ্যে <span class="num">7</span>টা গোনা', 'চলছে', 'st-p')}${r('পাঞ্জাবি', '<span class="num">20</span> নভে. · গরমিল নেই', 'শেষ', 'st-d')}`, footBar('<span class="btn am" style="flex:1">নতুন গোনা শুরু</span>'));
+}
+
+// ================= PAYING LYTRO, NATIVE + THE WALLETS' OWN MARKS (owner 2026-12-08) =================
+// The owner, 2026-12-08: "you should use bkash nagad original logo and icon in payment flow. Where is the payment flow in
+// app with listener and automated checkout". So: the original bKash and Nagad marks (docs/brand/third-party, unaltered,
+// as the web's MethodMark and WalletMarks draw them: a white tile with a hairline, the mark contained in it), and a NATIVE
+// flow for paying Lytro (G-40…G-56) in place of SA-36's in-app tab on pay.lytro.app. Words are the built payment page's
+// (apps/server payment-page words.ts, Lytro payee) and trust first's (#475); the few app-only words are named in §7f.
+const PM_LOGO = { bKash: 'third-party/bkash.png', Nagad: 'third-party/nagad.png' };
+const pmMark = (m, sz = 40) => PM_LOGO[m]
+  ? `<span style="width:${sz}px;height:${sz}px;border-radius:12px;border:1px solid var(--outline-var);background:#fff;padding:3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden"><img src="${PM_LOGO[m]}" alt="${m}" style="width:100%;height:100%;object-fit:contain;display:block"></span>`
+  : m === 'ব্যাংক'
+    ? `<span style="width:${sz}px;height:${sz}px;border-radius:12px;border:1px solid var(--outline-var);background:#fff;display:flex;align-items:center;justify-content:center;flex:none;color:#3a4644">${ic('store', 's')}</span>`
+    : wl(m);
+// A mark as a small pill beside words (the web's WalletMarks): what a payment to Lytro can be sent by.
+const pmChip = (m) => `<span style="display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:58px;padding:0 8px;border-radius:8px;border:1px solid var(--outline-var);background:#fff;vertical-align:middle;box-sizing:border-box">${PM_LOGO[m] ? `<img src="${PM_LOGO[m]}" alt="${m}" style="max-height:17px;max-width:48px;display:block">` : `<b style="font-size:12.5px">${m}</b>`}</span>`;
+const pmMarks = (lead, ms) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 20px 12px"><span class="muted" style="font-size:12.5px">${lead}</span>${ms.map(pmChip).join('')}</div>`;
+// A choice row with the mark (the sheets' opt(), with the wallet's mark after the radio).
+const optM = (on, m, t, s = '') => `<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;margin:0 16px 8px;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-low)'}">${rad(on)}${pmMark(m, 36)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${t}</div>${s ? `<div style="font-size:12.5px;color:var(--on-surface-var);line-height:1.4">${s}</div>` : ''}</div></div>`;
+// An existing screen redrawn with the marks in place of its text tiles (bKash, Nagad). Rocket, Upay and the bank keep
+// theirs: the web shows those as their names in their colours too.
+const LOGO = (html) => html.replace(/<div style="width:(\d+)px;height:\1px;border-radius:12px;background:#(?:fde3ee|ffe8d6);color:#(?:8a1d4a|8a3d00);display:flex;align-items:center;justify-content:center;font:700 11px Roboto(?:;flex:none)?">(bKash|Nagad)<\/div>/g, (_, sz, m) => pmMark(m, +sz));
+
+// ---- the logo variants of existing screens (the originals stay as drawn) ----
+function C22b() { return LOGO(C22()); }
+function CVSb() { return LOGO(CVS()); }
+function W69b() { return LOGO(W69()); }
+function W71b() { return LOGO(W71()); }
+function W73b() { return LOGO(W73()); }
+function W74b() { return LOGO(W74()); }
+function W78b() { return LOGO(W78()); }
+function W79b() { return LOGO(W79()); }
+function F10b() { return LOGO(F10()); }
+function F37b() { return LOGO(F37()); }
+// F-38b: adding an account, the wallet chips with their marks
+function F38b() {
+  const c = (m, on) => `<span class="chip ${on ? 'on' : ''}" style="height:36px">${on ? ic('check', 'xs') : ''}${PM_LOGO[m] ? `<img src="${PM_LOGO[m]}" alt="${m}" style="max-height:16px;max-width:46px;display:block">` : m}</span>`;
+  return sheetOn(F37b(), `${shT('অ্যাকাউন্ট যোগ')}<div style="display:flex;gap:8px;padding:0 16px 12px">${c('bKash')}${c('Nagad')}${c('Rocket', true)}${c('Upay')}</div>
+   ${segs(['পার্সোনাল', 'মার্চেন্ট', 'এজেন্ট'], 0)}${tfw('নম্বর', '<span class="num">01711234567</span>', true, '#fff')}<div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+// D-34b: paying the top-up, the choices with their marks
+function D34b() {
+  return sheetOn(D32(), `${shT('<span class="num">৳50</span> কীভাবে দেবেন?')}${optM(true, 'bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${optM(false, 'Nagad', 'Nagad')}
+   <div style="padding:0 20px 12px;font-size:12.5px" class="muted">কনফার্ম হওয়ার আগে কিছু বদলায় না।</div><div style="padding:0 16px">${amberBtn('bKash দিয়ে পেমেন্ট করুন')}</div>`);
+}
+// E-06b: renew, how to pay, with the marks (the wallet choice opens G-40's picker, natively)
+function E06b() {
+  return sheetOn(E04(), `${shT('<span class="num">৳1,947</span> কীভাবে দেবেন?', 'Growth · <span class="num">3</span> মাস · <span class="num">৳649</span>/মাস')}${opt(true, 'ব্যালেন্স থেকে', 'ব্যালেন্সে আছে <span class="num">৳2,245</span> · এখনই চালু')}${opt(false, `<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${pmChip('bKash')}${pmChip('Nagad')}<span>দিয়ে পেমেন্ট করুন</span></span>`, 'পরের ধাপে পাঠানোর নিয়ম দেখাবে')}
+   <div style="padding:0 20px 12px;font-size:12.5px" class="muted">শুরু হওয়া মেয়াদের টাকা রিফান্ড হয় না।</div><div style="padding:0 16px">${amberBtn('<span class="num">৳1,947</span> দিন')}</div>`);
+}
+// E-10b: a wallet payment being checked, naming the wallet with its mark
+function E10b() {
+  const s = E10();
+  const at = '<div style="padding:20px 20px 0">';
+  if (!s.includes(at)) throw new Error('E10 changed');
+  return s.replace(at, `${at}${kv('কীভাবে', pmChip('bKash'))}`);
+}
+
+// ---- G-40…G-56: paying Lytro, natively ----
+// The sample: a shop renewing Starter for a month (live today, on the current plans), so the flow doesn't wait on Basic;
+// G-06 takes Basic the same way. Lytro's receiving number is a placeholder.
+const payHead = (m, what = 'Starter · <span class="num">1</span> মাস', amt = '349') => `<div class="card" style="margin:0 16px 12px;padding:12px 14px;display:flex;gap:12px;align-items:center">${m ? pmMark(m, 44) : `<div class="lead" style="background:#d3f2ee;color:#043b36">${ic('receipt', 's')}</div>`}<div style="flex:1;min-width:0"><div class="muted" style="font-size:12.5px">যেটার জন্য পেমেন্ট</div><div style="font-size:15.5px;font-weight:700">${what}</div></div><div style="text-align:right"><div class="muted" style="font-size:12px">এখন পেমেন্ট</div><div class="num" style="font-size:20px;font-weight:700">৳${amt}</div></div></div>`;
+const payFoot = (main, second = '') => footBar(`${second ? `<span class="btn o" style="flex:1;background:#fff">${second}</span>` : ''}<span class="btn am" style="flex:${second ? 1.3 : 1}">${main}</span>`);
+const noPin = `<div style="display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 20px 14px;font-size:12.5px" class="muted">${ic('shield', 'xs')}লিট্রো কখনো PIN বা OTP চায় না</div>`;
+const payCircle = (bg, inner) => `<div style="width:92px;height:92px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;flex:none">${inner}</div>`;
+const payIcon = (bg, fg, icn) => payCircle(bg, `<span style="color:${fg};display:flex">${ic(icn, 'l', 'width:44px;height:44px')}</span>`);
+const payRing = () => `<div style="width:84px;height:84px;border-radius:50%;border:7px solid #d3f2ee;border-top-color:#006b63;border-right-color:#006b63;box-sizing:border-box"></div>`;
+const payState = (visual, t, p, extra = '') => `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 28px 6px">${visual}<div style="font-size:19px;font-weight:700;margin-top:14px;line-height:1.35">${t}</div><div class="muted" style="font-size:14px;margin-top:6px;line-height:1.55">${p}</div>${extra}</div>`;
+const hl = (t) => `<b style="color:#006b63">${t}</b>`;
+const stepRow = (n, h) => `<div style="display:flex;gap:10px;padding:6px 0;font-size:14px;line-height:1.5"><span class="num" style="width:22px;height:22px;border-radius:11px;background:#d3f2ee;color:#043b36;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px">${n}</span><div style="flex:1;min-width:0">${h}</div></div>`;
+const copyNo = (no) => `<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 2px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--surface-low)"><b class="num" style="font-size:18px">${no}</b><span class="btn sm o" style="background:#fff">${ic('copy', 'xs')}কপি</span></div>`;
+const LYTRO_NO = '01811223344';
+
+// G-40 the picker: where a payment to Lytro starts natively (plans, renew, add-ons, top-up). Each wallet's line says how
+// it goes today, from its "way" in the console (automatic / listener / manual), never written into the app.
+function G40() {
+  const row = (m, t, s) => `<div class="li" style="padding:12px 16px">${pmMark(m, 44)}<div class="tx"><div class="h" style="font-size:15.5px">${t}</div><div class="s">${s}</div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+  return menuPage('পেমেন্ট', `${payHead(null)}
+  ${sec('মোবাইল ব্যাংকিং')}${row('bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${row('Nagad', 'Nagad', 'Send Money করে ট্রান্সজেকশন আইডি দিন · SMS মিলিয়ে নিজে থেকে ভেরিফাই হয়')}
+  ${sec('ব্যাংক ট্রান্সফার')}${row('ব্যাংক', 'ব্যাংক', 'টাকা পাঠিয়ে রেফারেন্স দিন · Lytro চেক করে কনফার্ম করবে')}
+  ${G.dep('প্রতিটা লাইন কনসোলের "ওয়ে" থেকে আসে (অটোমেটিক / লিসেনার / হাতে চেক), অ্যাপে লেখা থাকে না। এখানে bKash অটোমেটিক দেখানো (ট্রেড লাইসেন্স আর bKash-এর API পেলে); আজ bKash লিসেনারে, তখন এর লাইন Nagad-এর মতো।')}${noPin}`);
+}
+// G-41 automatic: handing over to bKash's own checkout
+function G41() {
+  return menuPage('পেমেন্ট', `${payHead('bKash')}${payState(payCircle('#fff', `<span style="display:flex;width:64px;height:64px">${pmMark('bKash', 64)}</span>`), 'bKash-এ নিয়ে যাওয়া হচ্ছে…', 'পেমেন্ট শেষ হলে এখানেই ফিরবেন।')}${noPin}`, payFoot('এগিয়ে যান', 'নিজে টাকা পাঠান'));
+}
+// G-42 bKash's own page, opened by the app: drawn only as a frame. bKash draws it, not Lytro; the number, code and PIN go there.
+function G42() {
+  return `${sbar()}<div style="position:absolute;top:36px;left:0;right:0;height:56px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--outline-var);z-index:5">${ic('close', 's', 'color:#3a4644')}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">bKash</div><div class="num" style="font-size:12px;color:var(--on-surface-var)">${ic('lock', 'xs', 'vertical-align:-3px')} bKash-এর চেকআউট</div></div>${ic('more', 's', 'color:#3a4644')}</div>
+  <div style="position:absolute;top:92px;left:0;right:0;bottom:0;background:#f6f6f6;display:flex;flex-direction:column;align-items:center;padding:36px 24px 0;text-align:center">
+   <div style="width:150px;height:66px">${`<img src="${PM_LOGO.bKash}" alt="bKash" style="width:100%;height:100%;object-fit:contain">`}</div>
+   <div style="margin-top:18px;padding:16px;border:2px dashed #b8c4c1;border-radius:16px;font-size:13.5px;line-height:1.6;color:#3a4644">এটা bKash-এর নিজের পেজ, লিট্রো আঁকে না।<br>এখানে আপনার bKash নম্বর, কোড আর PIN দেবেন: <b>Lytro</b>, <b class="num">৳349</b>।<br>পেমেন্ট শেষে অ্যাপে নিজেই ফিরবেন।</div>
+  </div>${gbar()}`;
+}
+const gPaid = (m, trx) => menuPage('পেমেন্ট', `${payState(payIcon('#d3f2ee', '#006b63', 'check'), 'পেমেন্ট হয়েছে', 'Starter চালু থাকছে · <span class="num">8</span> জানুয়ারি পর্যন্ত। আপনার আর কিছু করতে হবে না।')}
+  <div style="padding:12px 20px 0">${kv('যেটার জন্য', 'Starter · <span class="num">1</span> মাস')}${kv('টাকা', '<span class="num">৳349</span>')}${kv('মেথড', pmChip(m))}${kv('ট্রান্সজেকশন আইডি', `<span class="num">${trx}</span>`)}${kv('সময়', 'আজ <span class="num">10:42</span>')}</div>`, payFoot('বিলিংয়ে যান'));
+// G-43 automatic, back from bKash: paid (a top-up the same way: "5,000 ক্রেডিট যোগ হয়েছে", verified at once)
+function G43() { return gPaid('bKash', 'BK7Q4LM2A9'); }
+// G-44 / G-45 automatic, not finished on bKash, or bKash couldn't take it
+const gGw = (t) => menuPage('পেমেন্ট', `${payHead('bKash')}${payState(payIcon('#ffefcc', '#5a3c00', 'warn'), t, 'আবার চেষ্টা করুন, অথবা নিজে টাকা পাঠিয়ে TrxID দিন।')}`, payFoot('আবার bKash-এ যান', 'নিজে টাকা পাঠান'));
+function G44() { return gGw('bKash-এ পেমেন্ট শেষ হয়নি'); }
+function G45() { return gGw('bKash পেমেন্টটি নিতে পারেনি'); }
+// G-46 listener/manual: Send Money, the steps as Nagad's own menus word them, the number to copy, the ID to type
+function gSend(err) {
+  return menuPage('Nagad-এ পাঠান', `${payHead('Nagad')}
+  <div class="card" style="margin:0 16px 12px;padding:10px 14px"><div class="muted" style="font-size:12.5px;font-weight:700">নির্দেশনা</div>
+   ${stepRow(1, `${hl('*167#')} ডায়াল করে আপনার ${hl('NAGAD')} মোবাইল মেনুতে যান অথবা অ্যাপে যান।`)}
+   ${stepRow(2, `${hl('"Send Money"')} এ ক্লিক করুন।`)}
+   ${stepRow(3, `প্রাপক নম্বর:${copyNo(LYTRO_NO)}`)}
+   ${stepRow(4, `পরিমাণ: ${hl('349')} টাকা দিয়ে ${hl('SUBMIT')} করুন।`)}
+   ${stepRow(5, `${hl('Transaction ID')} দিয়ে ${hl('ভেরিফাই')} করুন।`)}</div>
+  ${tfw('ট্রান্সজেকশন আইডি দিন', err ? '<span class="num">NG7H2Q9K</span>' : '', !!err, '#fff', err ? 'border:2px solid #ba1a1a' : '')}${err ? `<div style="margin:-8px 20px 12px;font-size:12.5px;color:#ba1a1a;display:flex;gap:6px;align-items:center">${ic('warn', 'xs')}${err}</div>` : ''}
+  ${tfw('যে নম্বর থেকে পাঠালেন', '<span class="num">01711234567</span>', false, '#fff')}
+  <div style="margin:0 20px 10px;font-size:12.5px;line-height:1.5" class="muted"><b>নোট:</b> টাকা পাঠানোর 5-10 সেকেন্ড পর ভেরিফাই করবেন।</div>${noPin}<div style="height:90px"></div>`, payFoot('ভেরিফাই করুন'));
+}
+function G46() { return gSend(''); }
+// G-47 the ID refused: already used (the shape rule's line reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন")
+function G47() { return gSend('এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে'); }
+// G-48 listener, phone online: matching the SMS (about 10 s; after 30 s with no match, G-50 for a plan)
+function G48() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payRing(), 'SMS মেলানো হচ্ছে…', 'সাধারণত 10 সেকেন্ড লাগে। এই পেজে থাকুন।')}
+  <div style="padding:10px 20px 0">${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}${kv('যে নম্বর থেকে', '<span class="num">01711234567</span>')}</div>`);
+}
+// G-49 listener: the SMS matched, paid
+function G49() { return gPaid('Nagad', 'NG7H2Q9K'); }
+// G-50 trust first: a plan on at its TrxID, being checked (listener past 30 s, or a manual way at once)
+function G50() {
+  return menuPage('পেমেন্ট', `${payState(payIcon('#ffefcc', '#5a3c00', 'clock'), 'প্ল্যান চালু হয়েছে', 'পেমেন্ট চেক হচ্ছে। মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে প্ল্যান আগের মতো হয়ে যাবে।')}
+  <div style="padding:12px 20px 0">${kv('যেটার জন্য', 'Starter · <span class="num">8</span> জানুয়ারি পর্যন্ত')}${kv('অবস্থা', G.pill('চালু · চেক হচ্ছে', '#ffefcc', '#5a3c00'))}${kv('মেথড', pmChip('Nagad'))}${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}</div>
+  <div style="height:10px"></div>${nt('বেসিক নিলে: বেসিকের <span class="num">5,000</span> ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।', 'calm', 'wallet')}${DEP_BASIC}`, payFoot('হোমে যান'));
+}
+// G-51 a top-up: never trusted; credit only after the check
+function G51() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad', 'ক্রেডিট টপ-আপ · <span class="num">5,000</span> ক্রেডিট', '50')}${payState(payIcon('#d3f2ee', '#006b63', 'clock'), 'Lytro চেক করে কনফার্ম করবে', 'যাচাই হলে ক্রেডিট যোগ হবে। এই পেজ বন্ধ করলেও হবে।')}${DEP_BASIC}`, payFoot('ওয়ালেটে যান'));
+}
+// G-52 / G-53 trust first says no: another payment still unchecked, or an earlier one rejected; it waits for the check
+const gNoTrust = (why) => menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#d3f2ee', '#006b63', 'clock'), 'Lytro চেক করে কনফার্ম করবে', `${why}<br>কনফার্ম হলে নোটিফিকেশন পাবেন।`)}`, payFoot('হোমে যান'));
+function G52() { return gNoTrust('আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে, তাই এটা চেক হওয়ার পরে চালু হবে।'); }
+function G53() { return gNoTrust('আগের একটা পেমেন্ট রিজেক্ট হয়েছিল, তাই এবার চেক হওয়ার পরে চালু হবে।'); }
+// G-54 the money that came doesn't match (less, or a smaller amount typed): no trust, Lytro's review
+function G54() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#ffefcc', '#5a3c00', 'warn'), 'টাকা মিলছে না', 'যে টাকা এসেছে তা এই পেমেন্টের সাথে মিলছে না। Lytro দেখে জানাবে; আপনার এখন কিছু করতে হবে না।')}
+  <div style="padding:10px 20px 0">${kv('ট্রান্সজেকশন আইডি', '<span class="num">NG7H2Q9K</span>')}${kv('টাকা', '<span class="num">৳349</span>')}</div>`, payFoot('হোমে যান'));
+}
+// G-55 a trusted plan rejected later: back as it was, with Lytro's note
+function G55() {
+  return menuPage('পেমেন্ট', `${payHead('Nagad')}${payState(payIcon('#ffdad6', '#410002', 'warn'), 'পেমেন্ট কনফার্ম হয়নি', 'এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।')}
+  <div style="margin:6px 16px 10px;padding:10px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px;line-height:1.5">Lytro বলেছে: "Nagad-এ এই TrxID-র টাকা আসেনি"</div>
+  <div style="padding:0 20px 8px;font-size:13px" class="muted">বিলিং থেকে আবার পে করতে পারবেন।</div>`, payFoot('আবার পেমেন্ট করুন'));
+}
+// G-56 bank transfer (manual): the account to send to, then the reference
+function G56() {
+  const r = (k, v, copy) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--outline-var);font-size:14px"><span class="muted">${k}</span><span style="display:flex;align-items:center;gap:8px;font-weight:600;text-align:right">${v}${copy ? `<span class="btn sm o" style="background:#fff;height:30px;padding:0 10px">${ic('copy', 'xs')}কপি</span>` : ''}</span></div>`;
+  return menuPage('ব্যাংক ট্রান্সফার', `${payHead('ব্যাংক')}
+  <div class="card" style="margin:0 16px 12px;padding:10px 14px"><div style="font-size:14px;line-height:1.5;padding:2px 0 4px">এই অ্যাকাউন্টে ${hl('349')} টাকা পাঠান:</div>
+   ${r('ব্যাংক', 'ডাচ-বাংলা ব্যাংক')}${r('অ্যাকাউন্টের নাম', 'Lytro')}${r('অ্যাকাউন্ট নম্বর', '<span class="num">1051100012345</span>', true)}${r('শাখা', 'গুলশান')}${r('রাউটিং', '<span class="num">090261725</span>')}
+   <div style="font-size:13px;line-height:1.5;padding:8px 0 2px" class="muted">পাঠানোর পর নিচের বক্সে রেফারেন্স দিয়ে ভেরিফাই করুন।</div></div>
+  ${tfw('ব্যাংকের রেফারেন্স দিন', '', false, '#fff')}${noPin}<div style="height:90px"></div>`, payFoot('ভেরিফাই করুন'));
 }
 
 const SCREENS = [
@@ -3509,6 +3667,37 @@ const SCREENS = [
   ['G-37', 'h', 'storefront-product-order', G37, 'G · স্টোরফ্রন্ট: প্রোডাক্টের ক্রম, টেনে সরান'],
   ['G-38', 'h', 'invoices', G38, 'G · ইনভয়েস'],
   ['G-39', 'h', 'stock-checks', G39, 'G · স্টক গোনা: আগের গোনাগুলো'],
+  ['C-28b', 'h', 'payments-logos', C22b, 'C · পেমেন্ট: ভেরিফাই বাকি · bKash/Nagad-এর আসল লোগো'],
+  ['C-29b', 'h', 'payment-verify-logos', CVSb, 'C · পেমেন্ট ভেরিফাই শিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-69b', 'h', 'payments-verified-logos', W69b, 'C · পেমেন্ট: ভেরিফাইড, মোটসহ · bKash/Nagad-এর আসল লোগো'],
+  ['C-71b', 'h', 'payment-detail-logos', W71b, 'C · পেমেন্টের বিস্তারিত · bKash/Nagad-এর আসল লোগো'],
+  ['C-73b', 'h', 'phone-receipts-logos', W73b, 'C · ফোনের রিসিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-74b', 'h', 'phone-receipt-logos', W74b, 'C · একটা রিসিট · bKash/Nagad-এর আসল লোগো'],
+  ['C-78b', 'h', 'payments-listener-off-logos', W78b, 'C · লিসেনার ফোন অফলাইন · bKash/Nagad-এর আসল লোগো'],
+  ['C-79b', 'h', 'payments-no-listener-logos', W79b, 'C · লিসেনার ফোন নেই · bKash/Nagad-এর আসল লোগো'],
+  ['D-34b', 'h', 'top-up-pay-logos', D34b, 'D · টপ-আপ পেমেন্ট · bKash/Nagad-এর আসল লোগো'],
+  ['E-06b', 'h', 'renew-pay-logos', E06b, 'E · রিনিউ: কীভাবে দেবেন · bKash/Nagad-এর আসল লোগো'],
+  ['E-10b', 'h', 'payment-submitted-logos', E10b, 'E · পেমেন্ট জমা হয়েছে (চেক হচ্ছে) · bKash/Nagad-এর আসল লোগো'],
+  ['F-10b', 'h', 'payment-methods-logos', F10b, 'F · পেমেন্ট মেথড: ফোন ভেরিফাই নেই, শুধু ক্যাশ অন ডেলিভারি · bKash/Nagad-এর আসল লোগো'],
+  ['F-37b', 'h', 'payment-methods-with-phone-logos', F37b, 'F · পেমেন্ট মেথড (ফোন ভেরিফাইড) · bKash/Nagad-এর আসল লোগো'],
+  ['F-38b', 'h', 'payment-account-add-logos', F38b, 'F · পেমেন্ট অ্যাকাউন্ট যোগ · bKash/Nagad-এর আসল লোগো'],
+  ['G-40', 'h', 'pay-lytro-methods', G40, 'G · লিট্রোকে পেমেন্ট: মেথড বাছুন (কনসোলের ওয়ে)'],
+  ['G-41', 'h', 'pay-lytro-bkash-hand', G41, 'G · লিট্রোকে পেমেন্ট: bKash-এ নিয়ে যাওয়া হচ্ছে (অটোমেটিক)'],
+  ['G-42', 'h', 'pay-lytro-bkash-page', G42, 'G · লিট্রোকে পেমেন্ট: bKash-এর নিজের চেকআউট (শুধু ফ্রেম)'],
+  ['G-43', 'h', 'pay-lytro-bkash-paid', G43, 'G · লিট্রোকে পেমেন্ট: পেমেন্ট হয়েছে ✓ (অটোমেটিক)'],
+  ['G-44', 'h', 'pay-lytro-bkash-cancelled', G44, 'G · লিট্রোকে পেমেন্ট: bKash-এ শেষ হয়নি (ক্যানসেল)'],
+  ['G-45', 'h', 'pay-lytro-bkash-failed', G45, 'G · লিট্রোকে পেমেন্ট: bKash নিতে পারেনি (ফেইল)'],
+  ['G-46', 'h', 'pay-lytro-send-money', G46, 'G · লিট্রোকে পেমেন্ট: Send Money, নম্বর কপি, TrxID'],
+  ['G-47', 'h', 'pay-lytro-trx-used', G47, 'G · লিট্রোকে পেমেন্ট: TrxID আগে ব্যবহৃত'],
+  ['G-48', 'h', 'pay-lytro-checking', G48, 'G · লিট্রোকে পেমেন্ট: SMS মেলানো হচ্ছে (লিসেনার)'],
+  ['G-49', 'h', 'pay-lytro-verified', G49, 'G · লিট্রোকে পেমেন্ট: SMS মিলেছে, পেমেন্ট হয়েছে'],
+  ['G-50', 'h', 'pay-lytro-trusted', G50, 'G · লিট্রোকে পেমেন্ট: প্ল্যান চালু · চেক হচ্ছে (#475; ক্রেডিট বেসিক PR)'],
+  ['G-51', 'h', 'pay-lytro-top-up-waits', G51, 'G · লিট্রোকে পেমেন্ট: টপ-আপ চেকের পরে (বেসিক PR)'],
+  ['G-52', 'h', 'pay-lytro-no-trust-open', G52, 'G · লিট্রোকে পেমেন্ট: আরেকটা চেক বাকি, তাই ট্রাস্ট নয়'],
+  ['G-53', 'h', 'pay-lytro-no-trust-rejected', G53, 'G · লিট্রোকে পেমেন্ট: আগে রিজেক্ট, তাই ট্রাস্ট নয়'],
+  ['G-54', 'h', 'pay-lytro-review', G54, 'G · লিট্রোকে পেমেন্ট: টাকা মিলছে না (রিভিউ)'],
+  ['G-55', 'h', 'pay-lytro-rejected', G55, 'G · লিট্রোকে পেমেন্ট: পরে রিজেক্ট, প্ল্যান আগের মতো'],
+  ['G-56', 'h', 'pay-lytro-bank', G56, 'G · লিট্রোকে পেমেন্ট: ব্যাংক ট্রান্সফার (হাতে চেক)'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');

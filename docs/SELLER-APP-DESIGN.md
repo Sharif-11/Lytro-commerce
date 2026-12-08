@@ -797,6 +797,75 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 | G-38 | Invoices | — |
 | G-39 | Stock counts: past and running counts | — |
 
+### Paying Lytro, natively (G-40…G-56, owner 2026-12-08)
+
+**This supersedes SA-36.** SA-36 opened pay.lytro.app in a browser tab inside the app. The owner wants the payment native, so the app draws the built payment page's screens itself:
+- the states from `apps/server/src/modules/payment-page/page/screens.ts`;
+- the words from `words.ts` (the Lytro-payee wording);
+- the steps from `wallets.ts`;
+- the rules from trust first (#475, [TRUST-FIRST-PAYMENTS.md](TRUST-FIRST-PAYMENTS.md)).
+
+**Every method's line comes from its "way" in the console** (automatic, listener or manual), never written into the app. Today bKash is on the listener. It moves to automatic once the trade licence and bKash's API arrive; until then, its line reads like Nagad's.
+
+**The sample is a one-month Starter renewal, ৳349.** It is live on the current plans, so the flow doesn't wait on Basic. Lytro's number (01811223344) and the bank account are placeholders; the real ones come from the console.
+
+**Entry points.** Each opens G-40 with what is being paid at the top:
+- G-05/G-06: Basic, ৳149. G-06's choice goes straight on, to G-41 for bKash or G-46 for Nagad.
+- G-04: a credit top-up, from "৳50 পাঠান".
+- E-06 and E-06b (renew), and a plan change paid in taka (E-07, G-08's wallet choice).
+- G-13: an add-on paid in taka.
+
+| # | Screen | Way | Depends on |
+|---|---|---|---|
+| G-40 | Method picker: bKash, Nagad, bank, each with its mark and its console way; "লিট্রো কখনো PIN বা OTP চায় না" | all | — |
+| G-41 | "bKash-এ নিয়ে যাওয়া হচ্ছে…", "এগিয়ে যান"; "নিজে টাকা পাঠান" falls back to Send Money | automatic | bKash automatic (trade licence + API) |
+| G-42 | bKash's own checkout, drawn only as a frame: bKash draws it, and the number, code and PIN are typed there | automatic | the same |
+| G-43 | Back from bKash: "পেমেন্ট হয়েছে", the plan on with its date, and the method shown with its mark. A top-up says its credits were added. | automatic | the same |
+| G-44 | Cancelled: "bKash-এ পেমেন্ট শেষ হয়নি"; "আবার bKash-এ যান" or "নিজে টাকা পাঠান" | automatic | the same |
+| G-45 | Failed: "bKash পেমেন্টটি নিতে পারেনি"; the same two ways on | automatic | the same |
+| G-46 | Send Money: Nagad's own steps (*167#); Lytro's number with কপি (digits together); the TrxID; "যে নম্বর থেকে পাঠালেন"; the 5-10 seconds note | listener / manual | — |
+| G-47 | TrxID refused: "এই ট্রান্সেকশন আইডি ইতিমধ্যে ব্যবহৃত হয়েছে". A wrong shape reads "6 থেকে 20টি অক্ষর বা সংখ্যা দিন". | listener / manual | — |
+| G-48 | "SMS মেলানো হচ্ছে…", usually about 10 s. With no match after 30 s, a plan goes to G-50. | listener | — |
+| G-49 | The SMS matched: "পেমেন্ট হয়েছে" | listener | — |
+| G-50 | Trusted: "প্ল্যান চালু হয়েছে", "চালু · চেক হচ্ছে". Basic's 5,000 credits come after the check. | listener after 30 s, or manual | #475 (live); the credit line needs the Basic PR |
+| G-51 | A top-up waits: never trusted; "যাচাই হলে ক্রেডিট যোগ হবে" | listener / manual | Basic PR |
+| G-52 | No trust, because another payment is still being checked ("আপনার আরেকটা পেমেন্ট এখনো চেক হচ্ছে…") | listener / manual | #475 |
+| G-53 | No trust, because an earlier payment was rejected ("আগের একটা পেমেন্ট রিজেক্ট হয়েছিল…") | listener / manual | #475 |
+| G-54 | "টাকা মিলছে না": less money came, or a smaller amount was typed. No trust; Lytro reviews it. | listener / manual | #475 |
+| G-55 | Rejected later: "পেমেন্ট কনফার্ম হয়নি", "এই TrxID-র টাকা আসেনি, তাই প্ল্যান আগের মতো হয়ে গেছে।", with Lytro's note; "আবার পেমেন্ট করুন" | listener / manual | #475 |
+| G-56 | Bank transfer: the account to send to (copy the number), then "ব্যাংকের রেফারেন্স দিন" | manual | — |
+
+**App-only words:** the web page doesn't say these, because a phone app speaks for itself and can push.
+
+| Word | Where | Instead of the web's |
+|---|---|---|
+| "লিট্রো কখনো PIN বা OTP চায় না" | — | "এই পেজ…" |
+| "যেটার জন্য পেমেন্ট" | — | — |
+| "কনফার্ম হলে নোটিফিকেশন পাবেন।" | G-52, G-53 | — |
+| "পরের ধাপে পাঠানোর নিয়ম দেখাবে" | E-06b | "পেমেন্ট পেজে" |
+| "যেভাবে পাঠাবেন" | G-04 | — |
+| "টাকায় দিলে" | G-13 | — |
+| "বেসিক নিলে: …" | G-50 | — |
+
+### The wallets' own marks (owner 2026-12-08)
+
+bKash and Nagad show their original marks (`docs/brand/third-party/bkash.png` and `nagad.png`, unaltered) wherever a payment method is named. They are drawn as the web's MethodMark (a white 40 px tile with a hairline) and WalletMarks (a pill). Rocket, Upay and the bank have no mark files, so they keep their coloured names or the store icon, as on the web.
+
+- **Changed in place (G screens):**
+  - G-04: the marks under the amounts.
+  - G-06: the two choices.
+  - G-08: the wallet choice.
+  - G-09 and G-10: each billing row leads with the wallet's mark.
+  - G-13: the marks beside "বিকাশ বা নগদে".
+- **Variants (each original stays as drawn; the variant replaces it in the build):**
+  - C-28b, C-29b: payments to verify, and the verify sheet.
+  - C-69b, C-71b, C-73b, C-74b, C-78b, C-79b: the other payments and receipts screens.
+  - D-34b: paying a top-up.
+  - E-06b: renew.
+  - E-10b: a wallet payment being checked, which now names the wallet.
+  - F-10b, F-37b: payment methods.
+  - F-38b: adding an account.
+
 ### Decisions (the billing owner, 2026-12-08)
 
 1. **The Facebook import's AI line is in credits under Basic.** "৳50 free a month" becomes "প্রতি মাসে 5,000 ক্রেডিট ফ্রি", and ৳0.50 a post becomes "প্রতি পোস্ট 50 ক্রেডিট" (G-28, G-30). The AI allowance stays its own monthly free amount, separate from the plan's prepaid credit; only the unit changes. Digits stay Latin, as everywhere in the app.
@@ -806,6 +875,8 @@ E-09 ("close the shop") loses its pay-as-you-go sentence.
 ### Open question
 
 - **Developers docs:** open lytro.app/developers in a browser tab (recommended), or a native page?
+- **Naming the wallet on Lytro's billing:** G-09, G-10, G-43, G-49, G-50 and E-10b show which wallet paid Lytro, with its mark. The built web Billing doesn't name it (trust first §9). Should the app keep it (drawn), or match the web?
+- **The bKash mark:** the file is bKash's Bangla wordmark (বিকাশ). Swap in the English one when the merchant kit arrives (third-party README).
 
 ## 8. Build notes (for SA.3 onwards, not for this sketch)
 
