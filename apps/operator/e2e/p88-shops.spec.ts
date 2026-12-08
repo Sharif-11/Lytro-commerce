@@ -93,7 +93,7 @@ test.describe("a shop's figures", () => {
     await expect(main.getByText('Delivered182')).toBeVisible();
   });
 
-  test('a lapsed shop shows its balance frozen', async ({ page }) => {
+  test('a lapsed shop shows its credits frozen', async ({ page }) => {
     await openShop(page, SADIA);
     await expect(page.getByRole('main').getByText('Frozen')).toBeVisible();
   });
@@ -110,7 +110,7 @@ test.describe("a shop's figures", () => {
 
     await figure(page, "SMS that didn't go").click();
     const sms = dialog(page, "SMS that didn't go · Rahim Fashion");
-    await expect(sms.getByText('#261018-0044 · 1 units · balance too low')).toBeVisible();
+    await expect(sms.getByText('#261018-0044 · 1 units · credits too low')).toBeVisible();
     await expect(sms.getByText('01715000111 · 3 tries')).toBeVisible();
     await sms.getByRole('button', { name: 'Close' }).click();
 

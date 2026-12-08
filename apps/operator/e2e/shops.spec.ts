@@ -198,7 +198,7 @@ test.describe("a shop's page", () => {
     const panel = dialog(page, 'Adjust credits');
     await expect(panel.getByText('A correction, not a refund.', { exact: false })).toBeVisible();
     // PREPAID-PLAN §10.2: typed in credits, the taka under it, sent in taka.
-    await panel.getByLabel('Credits').fill('-15000');
+    await panel.getByRole('textbox', { name: /^Credits/ }).fill('-15000');
     await expect(panel.getByText('= −৳150. Use − to take credits away.')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await panel.getByRole('textbox', { name: 'Reason' }).fill('Double charge');
@@ -218,7 +218,7 @@ test.describe("a shop's page", () => {
     await openShop(page);
     await page.getByRole('button', { name: 'Adjust credits' }).click();
     const panel = dialog(page, 'Adjust credits');
-    await panel.getByLabel('Credits').fill('0');
+    await panel.getByRole('textbox', { name: /^Credits/ }).fill('0');
     await panel.getByRole('textbox', { name: 'Reason' }).fill('Nothing');
     await expect(panel.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });

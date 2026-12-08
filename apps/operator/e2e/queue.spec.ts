@@ -38,7 +38,7 @@ test('lists what needs review first, with its evidence', async ({ page }) => {
   await expect(page.getByText('Starter · 1 month').first()).toBeVisible();
   await expect(page.getByText('quoted ৳449', { exact: true })).toBeVisible();
   await expect(page.getByText('BKH7A2M9Q1 · bKash')).toBeVisible();
-  await expect(page.getByText('Credits ৳500 to the balance')).toBeVisible();
+  await expect(page.getByText("Adds ৳500 to the shop's credits")).toBeVisible();
 });
 
 test('a wallet shows only once a receipt has seen the money', async ({ page }) => {
@@ -80,7 +80,7 @@ test('a click anywhere on a row opens it; its buttons go straight to their step'
   page,
 }) => {
   await open(page);
-  await page.getByText('Credits ৳500 to the balance').click();
+  await page.getByText("Adds ৳500 to the shop's credits").click();
   await expect(page).toHaveURL(`/queue/${TOP_UP}`);
   await dialog(page, /৳500 · Top-up/)
     .getByRole('button', { name: 'Close' })
@@ -137,14 +137,14 @@ test('an amount that is no amount cannot be approved', async ({ page }) => {
   await expect(panel.getByRole('button', { name: /^Approve/ })).toBeDisabled();
 });
 
-test('a top-up says what is credited, and has no balance step of its own', async ({ page }) => {
+test('a top-up says what is added, and has no credits step of its own', async ({ page }) => {
   await open(page, `/queue/${TOP_UP}`);
   const facts = dialog(page, /৳500 · Top-up/);
   await expect(facts.getByText('No receipt yet')).toBeVisible();
-  await expect(facts.getByRole('button', { name: /balance instead/ })).toHaveCount(0);
+  await expect(facts.getByRole('button', { name: /credits instead/ })).toHaveCount(0);
   await facts.getByRole('button', { name: 'Approve ৳500' }).click();
   const panel = dialog(page, 'Approve this payment?');
-  await expect(panel).toContainText("৳500 is credited to Rahim Fashion's balance, once.");
+  await expect(panel).toContainText("৳500 is added to Rahim Fashion's credits, once.");
   await panel.getByRole('button', { name: 'Approve ৳500' }).click();
   await expect(
     page.getByRole('status').getByText('Approved ৳500. Added to the credits.'),
@@ -189,37 +189,37 @@ test('rejecting needs a note, which goes with it', async ({ page }) => {
   });
 });
 
-test('with no receipt, putting it on the balance needs the amount from the statement', async ({
+test('with no receipt, adding it to the credits needs the amount from the statement', async ({
   page,
 }) => {
   const log = await open(page, `/queue/${UPGRADE}?step=credit`);
-  const panel = dialog(page, 'Put it on the balance?');
+  const panel = dialog(page, 'Add it to the credits?');
   await expect(panel.getByLabel('What arrived')).toHaveValue('');
-  await expect(panel.getByRole('button', { name: /on the balance/ })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /to the credits/ })).toBeDisabled();
   await panel.getByLabel('What arrived').fill('400');
-  await panel.getByRole('button', { name: 'Put ৳400 on the balance' }).click();
+  await panel.getByRole('button', { name: 'Add ৳400 to the credits' }).click();
   await expect(
-    page.getByRole('status').getByText("৳400 is on Arif Electronics's balance."),
+    page.getByRole('status').getByText("৳400 is on Arif Electronics's credits."),
   ).toBeVisible();
   expect(log.sent('POST', `/operator/payment-queue/${UPGRADE}/credit`)).toEqual({ amount: 400 });
 });
 
-test("with a receipt, the balance takes the receipt's figure unless it is changed", async ({
+test("with a receipt, the credits take the receipt's figure unless it is changed", async ({
   page,
 }) => {
   const log = await open(page, `/queue/${REVIEW_RENEWAL}`);
   await dialog(page, /৳448/)
-    .getByRole('button', { name: 'Put the money on the balance instead' })
+    .getByRole('button', { name: 'Add the money to the credits instead' })
     .click();
-  const panel = dialog(page, 'Put it on the balance?');
+  const panel = dialog(page, 'Add it to the credits?');
   await expect(panel).toContainText('Nothing is activated.');
   await expect(panel).not.toContainText('The owner is told');
-  await panel.getByRole('button', { name: 'Put ৳448 on the balance' }).click();
+  await panel.getByRole('button', { name: 'Add ৳448 to the credits' }).click();
   await expect(page).toHaveURL('/queue');
   expect(log.sent('POST', `/operator/payment-queue/${REVIEW_RENEWAL}/credit`)).toBeNull();
 });
 
-test("a top-up can't reach the balance step by its address", async ({ page }) => {
+test("a top-up can't reach the credits step by its address", async ({ page }) => {
   await open(page, `/queue/${TOP_UP}?step=credit`);
   await expect(dialog(page, /৳500 · Top-up/)).toBeVisible();
 });

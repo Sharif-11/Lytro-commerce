@@ -78,7 +78,8 @@ test("shows a paid plan's card, its term, and each plan's one move, without aski
   await expect(main(page).getByRole('button', { name: 'আপগ্রেড · ৳700 দিতে হবে' })).toBeVisible();
   // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card, no switch.
   await expect(main(page).getByText(/পে-অ্যাজ-ইউ-গো/)).toHaveCount(0);
-  await expect(main(page).getByText('25 প্রোডাক্ট', { exact: true })).toBeVisible();
+  // Its card's limits went with it.
+  await expect(main(page).getByText('25 প্রোডাক্ট', { exact: true })).toHaveCount(0);
   // Choosing another term reads that term's figures, still without a request.
   await main(page)
     .getByRole('button', { name: /^3 মাস/ })
