@@ -19,8 +19,13 @@ import {
   PlanPaymentKind,
   type BillingPaymentListQuery,
   type BillingPricesQuery,
+  type PaymentSubmissionInput,
 } from '@lytronix/validators';
 import { LytroPaymentPages } from '../../lytro-payments/services/lytro-payment-pages';
+import type { LytroPayView } from '../../lytro-payments/types/lytro-payments';
+import { LytroPayViewDto, LytroPaySubmissionDto } from '../dto/lytro-pay.dto';
+import { resolveLanguage } from '../../../common/i18n/accept-language';
+import { headerValue } from '../../../common/http';
 import { LytroReceipts } from '../../lytro-receipts/services/lytro-receipts';
 import { OpenPlanPaymentPageDto, PlanPaymentPageDto } from '../dto/operator-payment-methods.dto';
 import { ApiError } from '../../../common/api-error';
@@ -103,6 +108,14 @@ type ListedPayment = TenantPaymentRecord & { addons: PaymentAddon[]; earlierShop
 // LIF-24 (decided 2026-10-16): `quote` and `purchase` also carry `suspendedOwner: true`, since renewing/paying
 // off a suspended tenant is exactly the "activity that benefits the operator side" a suspended owner is meant
 // to still reach -- the invoice routes deliberately do not, since reading/exporting past invoices is not.
+/** The payments paid on the payment page under Billing's permission; a top-up is the balance's. */
+const PLAN_PAGE_KINDS: readonly PlanPaymentKind[] = [
+  PlanPaymentKind.Purchase,
+  PlanPaymentKind.Renewal,
+  PlanPaymentKind.Upgrade,
+  PlanPaymentKind.Addon,
+];
+
 @ApiTags('Billing')
 @Controller('billing')
 // OPERATOR-CREATED-SHOPS-PLAN CS-5: only the shop's owner changes this; a Lytro setup session is refused.
@@ -484,6 +497,51 @@ export class BillingController {
         PlanPaymentKind.Upgrade,
         PlanPaymentKind.Addon,
       ],
+      new Date(),
+    );
+  }
+
+  // SELLER-APP-DESIGN §7f (G-40…G-56): the seller app draws the payment page natively. It opens it as the web does
+  // (`payments/:id/page`), then reads it and sends what was typed here, by the payment's id in this shop. A top-up's
+  // are `GET`/`POST /balance/top-up/:id/pay`, under the balance's permission.
+  @Get('payments/:id/pay')
+  @Dashboard({ lapsed: true, suspendedOwner: true, readOnlyWrite: true })
+  @RequirePermission(Permission.PaymentsManage)
+  @ResponseMessage('PaymentPageRetrieved')
+  @ApiOperation({
+    summary: "A payment's page as the seller app draws it: the methods, their ways, its state",
+  })
+  @ZodResponse({ type: LytroPayViewDto })
+  payView(@Param('id') id: string, @Req() request: DashboardRequest): Promise<LytroPayView> {
+    return this.pages.viewFor(
+      this.tenantIdOf(request),
+      id,
+      PLAN_PAGE_KINDS,
+      resolveLanguage(headerValue(request.headers['accept-language'])),
+      new Date(),
+    );
+  }
+
+  @Post('payments/:id/pay')
+  @Dashboard({ lapsed: true, suspendedOwner: true, readOnlyWrite: true })
+  @RequirePermission(Permission.PaymentsManage)
+  @ResponseMessage('PaymentSubmitted')
+  @ApiOperation({
+    summary:
+      "What the seller typed in the app: the method, the transaction ID and the number it came from (a wallet's is required)",
+  })
+  @ZodResponse({ type: LytroPayViewDto })
+  paySubmit(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LytroPaySubmissionDto.schema)) body: PaymentSubmissionInput,
+    @Req() request: DashboardRequest,
+  ): Promise<LytroPayView> {
+    return this.pages.submitFor(
+      this.tenantIdOf(request),
+      id,
+      PLAN_PAGE_KINDS,
+      body,
+      resolveLanguage(headerValue(request.headers['accept-language'])),
       new Date(),
     );
   }
