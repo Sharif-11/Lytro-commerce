@@ -404,7 +404,7 @@ const PAIRS: Pair[] = [
   {
     screen: 'tenant-adjust',
     path: RAHIM_PAGE,
-    then: press('Adjust balance', 'ব্যালেন্স ঠিক করুন'),
+    then: press('Adjust credits', 'ক্রেডিট অ্যাডজাস্ট'),
   },
   { screen: 'tenant-assign', path: RAHIM_PAGE, then: press('Assign a plan', 'প্ল্যান দিন') },
   { screen: 'tenant-override', path: RAHIM_PAGE, then: press('Add override', 'ওভাররাইড যোগ') },

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { UsageMetric } from '@lytronix/validators';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
+import { formatTaka } from '@lytronix/ui';
 import { ADDONS_QUERY_KEY, useBuyPacks } from '@/api/addons';
 import { useBalance } from '@/api/balance';
 import { Banner } from '@/components/ui/banner';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Kv, RadioMark } from '@/components/ui/kv';
 import { Sheet } from '@/components/ui/sheet';
 import { useErrorText } from '@/hooks/use-error-text';
+import { credits } from '@/lib/money';
 import { useShell } from '@/shell/shell-context';
 import type { AddonOffer } from '@/types/addons';
 import type { ShopUsage } from '@/types/usage';
@@ -57,6 +58,8 @@ export function PackSheet({
   const amount = changed ?? String(offer?.price ?? 0);
   const available = balance.data && !balance.data.frozen ? Number(balance.data.amount) : null;
   const short = available !== null && available < Number(amount);
+  // CR-5: a pack is priced in taka and paid with credits only, so what it takes is said in credits.
+  const inCredits = credits(amount, i18n.language);
   const refusal = buy.error && changedAmount(buy.error) === null ? errorText(buy.error) : null;
 
   function commit(): void {
@@ -93,7 +96,7 @@ export function PackSheet({
       onClose={onClose}
       footer={
         <Button disabled={!offer || short || !canManage} busy={buy.isPending} onClick={commit}>
-          {t('abBtn', { amount: formatTaka(amount) })}
+          {t('abBtn', { amount: inCredits })}
         </Button>
       }
     >
@@ -133,8 +136,10 @@ export function PackSheet({
       </div>
       <p className="mt-3 text-[14px] text-fg-muted">{t('pkNote')}</p>
       <Kv
-        label={t('psBalanceHas', { amount: available === null ? '—' : formatTakaExact(available) })}
-        value={formatTaka(amount)}
+        label={t('psBalanceHas', {
+          amount: available === null ? '—' : credits(available, i18n.language),
+        })}
+        value={inCredits}
         total
       />
       {short ? (
@@ -152,7 +157,7 @@ export function PackSheet({
               </Link>
             }
           >
-            {t('pkLow', { balance: formatTakaExact(available), amount: formatTaka(amount) })}
+            {t('pkLow', { balance: credits(available, i18n.language), amount: inCredits })}
           </Banner>
         </div>
       ) : null}

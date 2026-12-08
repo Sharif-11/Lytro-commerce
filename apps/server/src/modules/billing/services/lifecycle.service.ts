@@ -14,6 +14,7 @@ import {
   LAPSED_TENANT_STATES,
   PlatformActorType,
   PlatformAuditAction,
+  PlanPaymentKind,
   PlatformSettingKey,
   ScheduledPlanChangeKind,
   SLUG_MAX_LENGTH,
@@ -23,7 +24,8 @@ import { NotificationKind } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import type { MailWords } from '../../../common/i18n/bilingual';
 import { DAY_MS, daysBetween, dhakaDate, startOfDayDhaka } from '../../../common/time';
-import { toPaisa } from '../../balance/services/money';
+import { fromPaisa, toPaisa } from '../../balance/services/money';
+import { PlanPaymentsService } from '../../payments/services/plan-payments.service';
 import { AuditService } from '../../audit/services/audit.service';
 import { PlatformAuditService } from '../../audit/services/platform-audit.service';
 import { BalanceService } from '../../balance/services/balance.service';
@@ -50,7 +52,10 @@ import { StaffService } from '../../staff/services/staff.service';
 import {
   deletionWarningWords,
   paygArchiveWarningWords,
+  prepaidCancelledWords,
   renewalReminderWords,
+  trialEndingWords,
+  trialGraceWords,
   trialPauseWarningWords,
   shopClosedWords,
 } from './billing-notice-words';
@@ -159,6 +164,7 @@ export class LifecycleService {
     @Inject(EdgePurges) private readonly edge: EdgePurges,
     @Inject(StorefrontActivation) private readonly activation: StorefrontActivation,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
+    @Inject(PlanPaymentsService) private readonly payments: PlanPaymentsService,
   ) {}
 
   /**
@@ -296,6 +302,11 @@ export class LifecycleService {
         (await this.sendDailyGraceReminderIfDue(candidate.id, now))
       ) {
         remindersSent += 1;
+      }
+      // PREPAID-PLAN PP-13: past grace, the prepaid credits left are cancelled -- each tick until it happens, since a plan
+      // payment sent before the end of grace and still being checked holds it (§5.1).
+      if (target !== TenantState.Active && target !== TenantState.Grace) {
+        await this.cancelPrepaidIfDue(candidate.id);
       }
     }
 
@@ -576,12 +587,14 @@ export class LifecycleService {
    * on day 25 and day 29 -- in the app, by email and by SMS (the SMS is Lytro's cost) -- each once for its trial.
    */
   private async runTrialPauseWarningPass(now: Date): Promise<number> {
-    if (!(await this.fairUse.isOn())) return 0;
+    // PREPAID-PLAN §7 (TRL-07 replaced): the day-25 and day-29 warnings go whatever the fair-use switch; with it off, the
+    // trial ends into grace, so they say to choose a plan.
+    const fairUseOn = await this.fairUse.isOn();
     const horizon = new Date(now.getTime() + Math.max(...TRIAL_PAUSE_WARNING_DAYS) * DAY_MS);
     const trials = await this.tenants.runStandalone((tx) =>
       this.tenants.findTrialsToWarn(tx, now, horizon),
     );
-    const activation = await this.fairUse.activationTopUp();
+    const activation = fairUseOn ? await this.fairUse.activationTopUp() : 0;
     let sent = 0;
     for (const trial of trials) {
       const daysLeft = Math.ceil((trial.periodEnd.getTime() - now.getTime()) / DAY_MS);
@@ -607,11 +620,57 @@ export class LifecycleService {
         trial.id,
         AuditAction.TrialPauseWarned,
         { day: due, periodEnd: trial.periodEnd.toISOString() },
-        trialPauseWarningWords(daysLeft, activation),
+        fairUseOn ? trialPauseWarningWords(daysLeft, activation) : trialEndingWords(daysLeft),
       );
       sent += 1;
     }
     return sent;
+  }
+
+  /**
+   * PREPAID-PLAN PP-13, PP-17: past grace, the shop's prepaid credits left are cancelled in one entry, and the owner is told
+   * how many. A plan payment sent before then and still being checked holds the cancel: verified, the shop is back and keeps
+   * them; rejected or expired, a later tick cancels them.
+   */
+  private async cancelPrepaidIfDue(tenantId: string): Promise<boolean> {
+    const checking = await this.payments.beingChecked(tenantId, [
+      PlanPaymentKind.Purchase,
+      PlanPaymentKind.Renewal,
+      PlanPaymentKind.Upgrade,
+    ]);
+    if (checking.count > 0) return false;
+    return this.tenants.runStandalone(async (tx) => {
+      const info = await this.tenants.findBillingInfo(tx, tenantId);
+      if (
+        !info ||
+        info.deletedAt !== null ||
+        info.state === TenantState.Active ||
+        info.state === TenantState.Grace
+      ) {
+        return false;
+      }
+      const cancelled = await this.balance.cancelPrepaid(tx, tenantId, 'lapsed');
+      if (!cancelled) return false;
+      const amount = fromPaisa(-toPaisa(cancelled.amount));
+      await this.notices.send(
+        tx,
+        tenantId,
+        NotificationKind.RenewalReminder,
+        prepaidCancelledWords(amount),
+        NOTIFICATION_LINKS.billing,
+      );
+      await this.audit.record(tx, {
+        tenantId,
+        actorType: ActorType.System,
+        actorId: null,
+        action: AuditAction.BalanceAdjusted,
+        targetType: 'tenant',
+        targetId: tenantId,
+        result: AuditResult.Success,
+        summary: { amount: cancelled.amount, reason: 'prepaid_cancelled' },
+      });
+      return true;
+    });
   }
 
   /**
@@ -685,11 +744,15 @@ export class LifecycleService {
     daysLeft: number | null,
   ): Promise<void> {
     await this.tenants.runStandalone(async (tx) => {
+      // PREPAID-PLAN §7: a trial that ended unpaid is in grace on the Trial plan, with nothing to renew.
+      const info = await this.tenants.findBillingInfo(tx, tenantId);
+      const onTrial = info !== null && (await this.tenants.isTrialPlan(tx, info.planId));
+      const balance = await this.tenants.findBalance(tx, tenantId);
       await this.notices.send(
         tx,
         tenantId,
         NotificationKind.RenewalReminder,
-        renewalReminderWords(daysLeft),
+        onTrial ? trialGraceWords() : renewalReminderWords(daysLeft, balance?.prepaid ?? '0'),
         NOTIFICATION_LINKS.billing,
       );
       await this.audit.record(tx, {

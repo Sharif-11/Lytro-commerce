@@ -81,20 +81,14 @@ describe('what every plan shares, on every card', () => {
         expect(texts(card.lines).slice(0, 3)).toEqual(shared);
         expect(card.lines.slice(0, 3).every((line) => line.on)).toBe(true);
       }
-      expect(texts(paygCard.lines).slice(2, 5)).toEqual(shared);
+      // PREPAID-PLAN PP-14: pay-as-you-go is retired -- no card for it.
+      expect(paygCard).toBeNull();
       expect(JSON.stringify(view)).not.toMatch(/নিজের স্টোরফ্রন্ট সহ|Your own storefront included/);
     },
   );
 
-  it("lists only what every plan shares on pay-as-you-go when its limits can't be read", () => {
-    const { payg } = builder('bn').cards(null, null, RATES);
-    expect(texts(payg.lines)).toEqual([
-      'অর্ডার কুরিয়ারে বুক বা শিপ হলে অর্ডারের 1.5%, কমপক্ষে ৳20',
-      'প্রোডাক্ট যোগ করা ফ্রি',
-      ...SHARED_BN,
-    ]);
-    expect(payg.more).toEqual([]);
-    expect(payg.hot).toBe(false);
+  it('PP-14: draws no pay-as-you-go card, even with nothing read', () => {
+    expect(builder('bn').cards(null, null, RATES).payg).toBeNull();
   });
 });
 
@@ -208,30 +202,13 @@ describe("staging's plans, as the cards read them", () => {
     ]);
   });
 
-  it("lists pay-as-you-go's own limits by the same rules, after its fees", () => {
-    expect(texts(payg.lines)).toEqual([
-      'অর্ডার কুরিয়ারে বুক বা শিপ হলে অর্ডারের 1.5%, কমপক্ষে ৳20',
-      'প্রোডাক্ট যোগ করা ফ্রি',
-      ...SHARED_BN,
-      '২৫ প্রোডাক্ট',
-      'আনলিমিটেড অর্ডার হ্যান্ডলিং',
-      '১টি সিট: শুধু আপনি',
-      'মাসে ৩টি ফ্রি SMS',
-      'সব মিলিয়ে ৫টি ফ্রি SMS',
-    ]);
-    expect(texts(payg.more)).toEqual([
-      '৫০০ MB স্টোরেজ',
-      'আনলিমিটেড ব্যান্ডউইথ',
-      'মাসে ২,০০,০০০ API রিকোয়েস্ট',
-      '১টি পেমেন্ট লিসেনার',
-      '৩০ দিনের অ্যাক্টিভিটি লগ',
-    ]);
+  it('PP-14: draws no pay-as-you-go card from the retired plan', () => {
+    expect(payg).toBeNull();
   });
 
   it('shows no feature rows, nothing crossed out and no highlighted card', () => {
-    expect(crossed([...(view?.plans[0]?.lines ?? []), ...payg.lines])).toEqual([]);
+    expect(crossed(view?.plans[0]?.lines ?? [])).toEqual([]);
     expect(view?.plans[0]?.hot).toBe(false);
-    expect(payg.hot).toBe(false);
   });
 });
 
@@ -284,13 +261,9 @@ describe('feature flags (PLN-02): every flag a shown card carries, on every card
     ]);
   });
 
-  it('lists them on pay-as-you-go too, crossed out, and never a flag without words', () => {
-    expect(flagRows([...paygCard.lines, ...paygCard.more]).map((line) => line.on)).toEqual([
-      false,
-      false,
-      false,
-    ]);
-    expect(JSON.stringify({ paygCard, view })).not.toMatch(/beta_reports/);
+  it('never shows a flag without words', () => {
+    expect(paygCard).toBeNull();
+    expect(JSON.stringify(view)).not.toMatch(/beta_reports/);
   });
 });
 
@@ -383,16 +356,16 @@ describe('the suggested plan (PLN-21)', () => {
       null,
     );
     expect(view?.plans.map((card) => card.hot)).toEqual([true, false]);
-    expect(payg.hot).toBe(false);
+    expect(payg).toBeNull();
   });
 
-  it('can highlight pay-as-you-go', () => {
+  it('PP-14: never highlights the retired pay-as-you-go, even marked', () => {
     const { payg, view } = builder('en').cards(
       catalogueOf(plan('Starter', 1, {})),
       plan('Pay-as-you-go', 0, {}, { forSale: false, suggested: true }),
       null,
     );
-    expect(payg.hot).toBe(true);
+    expect(payg).toBeNull();
     expect(view?.plans[0]?.hot).toBe(false);
   });
 
@@ -402,15 +375,82 @@ describe('the suggested plan (PLN-21)', () => {
       plan('Pay-as-you-go', 0, {}, { forSale: false }),
       null,
     );
-    expect([payg.hot, ...(view?.plans.map((card) => card.hot) ?? [])]).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    expect(payg).toBeNull();
+    expect(view?.plans.map((card) => card.hot)).toEqual([false, false]);
   });
 
   it('badges it in each language', () => {
     expect(builder('bn').suggestedBadge()).toBe('সাজেস্টেড প্ল্যান');
     expect(builder('en').suggestedBadge()).toBe('Suggested plan');
+  });
+});
+
+describe('plan credits on the cards (PREPAID-PLAN PP-2, PP-15, §11)', () => {
+  const basic = plan(
+    'Basic',
+    1,
+    { products: 25 },
+    { platformFee: '99.00', features: { usage_fees: true } },
+  );
+  const starter = plan('Starter', 2, { products: 100 }, { platformFee: null });
+  const catalogue = {
+    plans: [basic, starter],
+    terms: [MONTH],
+    prices: [
+      { planId: 'Basic', billingTermId: 'month', price: '149.00' },
+      { planId: 'Starter', billingTermId: 'month', price: '349.00' },
+    ],
+  };
+
+  it("says how many credits a plan's price includes, and nothing on a plan with none", () => {
+    const { view } = builder('bn').cards(catalogue, null, RATES);
+    expect(view?.plans[0]?.credit).toBe('প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন');
+    expect(view?.plans[1]?.credit).toBeNull();
+    expect(builder('en').cards(catalogue, null, RATES).view?.plans[0]?.credit).toBe(
+      'Includes 5,000 credits every month',
+    );
+  });
+
+  it('lists the usage fees first on a plan that charges them, and the credit rules', () => {
+    const { view } = builder('en').cards(catalogue, null, RATES);
+    expect(texts(view?.plans[0]?.lines)[0]).toMatch(/1\.5% of a shipped order/);
+    expect(texts(view?.plans[0]?.more)).toContain(
+      "Plan credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew",
+    );
+    expect(texts(view?.plans[1]?.lines).join(' ')).not.toMatch(/shipped order/);
+  });
+
+  it('§11: the lead starts from the cheapest monthly price', () => {
+    expect(builder('en').lead(catalogue)).toMatch(/Then from .*149 a month\./);
+    expect(builder('bn').lead(null)).toBe('সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু।');
+  });
+});
+
+describe('the free-trial card (the owner, 2026-12-08)', () => {
+  const trial = { limits: { products: null, staff: 5, storage_mb: 500 }, days: 30 };
+  const catalogue = {
+    plans: [plan('Basic', 1, {}, { platformFee: '99.00' })],
+    terms: [MONTH],
+    prices: [{ planId: 'Basic', billingTermId: 'month', price: '149.00' }],
+  };
+
+  it('comes first, from the live trial: its price, days, note, limits and the cheapest plan after it', () => {
+    const card = builder('bn').cards(catalogue, null, RATES, trial).trial;
+    expect(card?.name).toBe('ফ্রি ট্রায়াল');
+    expect(card?.days).toBe('· ৩০ দিন');
+    expect(card?.note).toBe('সব ফিচার, পেমেন্ট লাগবে না');
+    expect(texts(card?.lines).length).toBeGreaterThan(0);
+    expect(texts(card?.more)).toEqual(['তারপর বেসিক ৳149 থেকে']);
+    expect(card?.cta).toBe('ফ্রি শপ খুলুন');
+  });
+
+  it('reads the trial_days setting, in the card and the lead', () => {
+    const short = { ...trial, days: 14 };
+    expect(builder('en').cards(catalogue, null, RATES, short).trial?.days).toBe('· 14 days');
+    expect(builder('en').lead(catalogue, 14)).toMatch(/free 14-day trial/);
+  });
+
+  it('is left out when the trial could not be read', () => {
+    expect(builder('bn').cards(catalogue, null, RATES, null).trial).toBeNull();
   });
 });

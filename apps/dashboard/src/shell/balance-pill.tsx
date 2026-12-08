@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatTakaExact } from '@lytronix/ui';
 import { useHome } from '@/api/home';
 import { useShell } from './shell-context';
+import { creditsOf } from '@lytronix/validators';
+import { credits } from '@/lib/money';
 
 /** How long a tapped balance shows before it hides again, as bKash's does. */
 export const BALANCE_SHOWN_MS = 5000;
@@ -15,7 +16,7 @@ export const BALANCE_SHOWN_MS = 5000;
  * email use), red at ৳0 or below. Only for whoever may see the balance: Home sends none otherwise.
  */
 export function BalancePill({ size }: { size: 'sm' | 'lg' }): React.JSX.Element | null {
-  const { t } = useTranslation('shell');
+  const { t, i18n } = useTranslation('shell');
   const { slug } = useShell();
   const navigate = useNavigate();
   const balance = useHome().data?.balance ?? null;
@@ -45,13 +46,15 @@ export function BalancePill({ size }: { size: 'sm' | 'lg' }): React.JSX.Element 
       : `mt-[3px] h-[26px] gap-[5px] self-start text-[12.5px] [&>.tk]:size-[21px] [&>.tk]:text-[12px] ${shown ? 'pr-0.5 pl-[9px]' : 'pr-[9px] pl-0.5'}`;
   const tk = (
     <span className="tk inline-grid flex-none place-items-center rounded-full font-bold text-white">
-      ৳
+      {i18n.language === 'en' ? 'C' : 'ক'}
     </span>
   );
   return (
     <button
       type="button"
-      aria-label={shown ? `${t('balance')} ${formatTakaExact(balance.amount)}` : t('seeBalance')}
+      aria-label={
+        shown ? `${t('balance')} ${credits(balance.amount, i18n.language)}` : t('seeBalance')
+      }
       onClick={() => {
         if (shown) {
           void navigate({ to: '/$shop/balance', params: { shop: slug } });
@@ -64,7 +67,7 @@ export function BalancePill({ size }: { size: 'sm' | 'lg' }): React.JSX.Element 
       {shown ? (
         <>
           <span className="num" aria-live="polite">
-            {formatTakaExact(balance.amount)}
+            {creditsOf(balance.amount).toLocaleString('en-US')}
           </span>
           {tk}
         </>

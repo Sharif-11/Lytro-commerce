@@ -3,6 +3,8 @@ import type { LedgerEntryType, RateKey } from '@lytronix/validators';
 /** Mirrors `BalanceSnapshot` and `LedgerEntry` in apps/server/src/modules/balance/types/ledger-entry.ts. */
 export interface BalanceSnapshot {
   amount: string;
+  /** PREPAID-PLAN A2: the credits a plan gave, part of `amount`; only the plan pay sheets read it (`planPayable`). */
+  prepaid?: string;
   /** WAL-21: held for open checkouts at a wallet, part of `amount`, ending by itself as each closes. */
   held: string;
   frozen: boolean;

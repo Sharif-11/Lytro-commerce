@@ -22,16 +22,16 @@ test("a product's fee the balance can't cover greys out Add product and a new pr
 }) => {
   await open(page, '/products', payg('0.50'));
   const note = main(page).getByRole('note');
-  await expect(note).toContainText('Balance is not sufficient.');
-  await expect(note).toContainText('Adding a product needs ৳10');
-  await expect(note).toContainText('the balance holds ৳0.50');
+  await expect(note).toContainText('Not enough credits.');
+  await expect(note).toContainText('Adding a product needs 1,000 credits');
+  await expect(note).toContainText('you have 50 credits');
   await expect(note.getByRole('link', { name: 'Top up' })).toHaveAttribute(
     'href',
     `/${SLUG}/balance?topup=1`,
   );
   await expect(addProduct(page)).toBeDisabled();
   await page.goto(`/${SLUG}/products/new`);
-  await expect(main(page).getByRole('note')).toContainText('Adding a product needs ৳10');
+  await expect(main(page).getByRole('note')).toContainText('Adding a product needs 1,000 credits');
   // Every Save the editor draws (a computer's top bar has one too).
   const saves = page
     .getByRole('button', { name: 'Save' })
@@ -43,8 +43,8 @@ test("a product's fee the balance can't cover greys out Add product and a new pr
 test("an order's next step that takes the order fee waits for it", async ({ page }) => {
   await open(page, '/orders/o-44', payg('3.00'));
   const note = main(page).getByRole('note');
-  await expect(note).toContainText('Shipping this order needs ৳');
-  await expect(note).toContainText('the balance holds ৳3');
+  await expect(note).toContainText('Shipping this order needs 5,670 credits');
+  await expect(note).toContainText('you have 300 credits');
   await expect(
     page.locator('[aria-describedby="order-fee-balance"]').filter({ visible: true }),
   ).toBeDisabled();

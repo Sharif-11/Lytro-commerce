@@ -235,18 +235,18 @@ test('passes an accessibility check on the screens it draws', async ({ page }) =
 
 test.describe('the balance in the top bar, and a quick sign-out (the owner, 2026-11-19)', () => {
   const pill = (page: Page) =>
-    page.getByRole('button', { name: /^(See balance|Balance ৳)/ }).filter({ visible: true });
+    page.getByRole('button', { name: /^(See credits|Credits \d)/ }).filter({ visible: true });
 
   test('the balance hides behind See balance; a tap shows it for a while, a tap on it opens Balance', async ({
     page,
   }) => {
     await open(page, '/', { language: 'en' });
-    await expect(pill(page)).toHaveText('৳See balance');
+    await expect(pill(page)).toHaveText('CSee credits');
     await pill(page).click();
-    await expect(pill(page)).toHaveAccessibleName('Balance ৳412.50');
-    await expect(pill(page)).toContainText('৳412.50');
+    await expect(pill(page)).toHaveAccessibleName('Credits 41,250 credits');
+    await expect(pill(page)).toContainText('41,250');
     // It hides again by itself, as bKash's does.
-    await expect(pill(page)).toHaveAccessibleName('See balance', { timeout: 8000 });
+    await expect(pill(page)).toHaveAccessibleName('See credits', { timeout: 8000 });
     await pill(page).click();
     await pill(page).click();
     await expect(page).toHaveURL(new RegExp(`/${SLUG}/balance$`));
@@ -258,7 +258,7 @@ test.describe('the balance in the top bar, and a quick sign-out (the owner, 2026
       home: { balance: { amount: '12.00', low: true, freeSms: { used: 0, limit: 10 } } },
     });
     await expect(pill(page)).toHaveClass(/bg-warning-soft/);
-    await expect(pill(page)).toHaveText('৳See balance');
+    await expect(pill(page)).toHaveText('CSee credits');
     await open(page, '/', {
       language: 'en',
       home: { balance: { amount: '0.00', low: true, freeSms: { used: 0, limit: 10 } } },

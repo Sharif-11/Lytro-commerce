@@ -251,6 +251,13 @@ export class TenantService {
   }
 
   /** TRL-07: the plan a trial converts to at day 30 with no purchase. */
+  /** PREPAID-PLAN §7: whether this is the Trial plan -- a shop in grace on it has nothing to renew. */
+  async isTrialPlan(tx: Transaction, planId: string | null): Promise<boolean> {
+    if (planId === null) return false;
+    const trial = await this.store.findTrialPlan(tx);
+    return trial?.id === planId;
+  }
+
   findPayAsYouGoPlan(tx: Transaction): Promise<PlanSnapshotRow | null> {
     return this.store.findPayAsYouGoPlan(tx);
   }

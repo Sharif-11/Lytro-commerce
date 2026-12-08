@@ -78,6 +78,9 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   periodDays: { en: 'How far back', bn: 'কতদিন আগের' },
   playlistUrl: { en: 'Playlist link', bn: 'প্লেলিস্টের লিংক' },
   priceBdt: { en: 'Price per post', bn: 'প্রতি পোস্টের দাম' },
+  // PREPAID-PLAN PP-2, §5.1: the plan editor's fee and the credit adjustment's pot.
+  platformFee: { en: "Lytro's fee a month", bn: 'লিট্রো-র মাসিক ফি' },
+  pot: { en: 'Which credits', bn: 'কোন ক্রেডিট' },
   screen: { en: 'Screen', bn: 'স্ক্রিন' },
   uploadKey: { en: 'Uploaded file', bn: 'আপলোড করা ফাইল' },
   usdPerMillionIn: { en: 'Input price ($ per million)', bn: 'ইনপুটের দাম (প্রতি ১০ লাখে $)' },

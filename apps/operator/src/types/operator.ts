@@ -68,6 +68,8 @@ export interface Plan {
   features: Record<string, boolean>;
   /** PLN-21: the plan the pricing page highlights; at most one is. */
   suggested: boolean;
+  /** PREPAID-PLAN PP-2: Lytro's fee a month; null = the whole price, no credits. Absent from an older server. */
+  platformFee?: string | null;
   createdAt: string;
 }
 

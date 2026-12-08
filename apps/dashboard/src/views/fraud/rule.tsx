@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
-import { formatTakaExact } from '@lytronix/ui';
 import { CourierKey, Permission, RateKey } from '@lytronix/validators';
 import { useCurrentRates } from '@/api/balance';
 import { useCourierConnections } from '@/api/couriers';
@@ -23,6 +22,7 @@ import { useErrorText } from '@/hooks/use-error-text';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
+import { creditsNow } from '@/lib/money';
 
 /** A smallest amount as typed: whole taka or up to two decimals, above nothing. */
 const AMOUNT = /^\d{1,9}(\.\d{1,2})?$/;
@@ -176,9 +176,7 @@ export function FraudRuleView(): React.JSX.Element {
             <Card>
               <h3 className="text-[16px] font-semibold">{t('p37RepCost')}</h3>
               <p className="mt-1 text-[14px] text-fg-muted">
-                {Number(rate) === 0
-                  ? t('p37FrCostD')
-                  : t('p37FrCostRate', { c: formatTakaExact(rate) })}
+                {Number(rate) === 0 ? t('p37FrCostD') : t('p37FrCostRate', { c: creditsNow(rate) })}
               </p>
             </Card>
           ) : null}

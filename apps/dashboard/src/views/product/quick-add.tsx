@@ -741,7 +741,7 @@ export function PhotoMenuSheet({
   );
 }
 
-/** The fee on top, before any typing (`pq-fee`, `pq-fee-ok`): short, or what Save takes and what the balance holds. */
+/** The fee on top, before any typing (`pq-fee`, `pq-fee-ok`): short, or what Save takes and the credits the shop has. */
 export function QuickFee({
   need,
   have,

@@ -131,6 +131,8 @@ export interface MoneyState {
   over?: { key: string; used: number; limit: number }[];
   /** The balance, in taka with paisa. */
   balance?: string;
+  /** PREPAID-PLAN A2: the part of it a plan gave, which can't pay for a plan. */
+  prepaid?: string;
   /** WAL-21: what's on hold of it for open checkouts. */
   held?: string;
   /** The unused-time credit an upgrade carries (UPG-03). */
@@ -621,6 +623,7 @@ export function shopAnswer(path: string, url: URL, state: Required<ShopState>): 
   if (path === '/balance') {
     return {
       amount: money.balance ?? '412.50',
+      prepaid: money.prepaid ?? '0.00',
       held: money.held ?? '0.00',
       frozen: false,
       topUpMin: 100,

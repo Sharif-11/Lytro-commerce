@@ -80,7 +80,11 @@ test.describe("a shop's figures", () => {
     await expect(figure(page, 'Waiting for you')).toContainText(
       '৳99 to Lytro · 2 shopper payments wait for the seller',
     );
-    await expect(main.getByText('Not frozen · ৳0 held')).toBeVisible();
+    // PREPAID-PLAN §10.2: the total in credits, and the two pots behind it.
+    await expect(main.getByText('135,000 cr · ৳1,350', { exact: true })).toBeVisible();
+    await expect(
+      main.getByText('Not frozen · prepaid 4,900 cr · ৳49 · top-up 130,100 cr · ৳1,301 · ৳0 held'),
+    ).toBeVisible();
     await expect(main.getByText('512 of 600')).toBeVisible();
     await expect(main.getByText('1.3 GB of 2.0 GB')).toBeVisible();
     await expect(main.getByText('Address reads: 4 outside the allowance, ৳8')).toBeVisible();
@@ -89,7 +93,7 @@ test.describe("a shop's figures", () => {
     await expect(main.getByText('Delivered182')).toBeVisible();
   });
 
-  test('a lapsed shop shows its balance frozen', async ({ page }) => {
+  test('a lapsed shop shows its credits frozen', async ({ page }) => {
     await openShop(page, SADIA);
     await expect(page.getByRole('main').getByText('Frozen')).toBeVisible();
   });
@@ -106,7 +110,7 @@ test.describe("a shop's figures", () => {
 
     await figure(page, "SMS that didn't go").click();
     const sms = dialog(page, "SMS that didn't go · Rahim Fashion");
-    await expect(sms.getByText('#261018-0044 · 1 units · balance too low')).toBeVisible();
+    await expect(sms.getByText('#261018-0044 · 1 units · credits too low')).toBeVisible();
     await expect(sms.getByText('01715000111 · 3 tries')).toBeVisible();
     await sms.getByRole('button', { name: 'Close' }).click();
 

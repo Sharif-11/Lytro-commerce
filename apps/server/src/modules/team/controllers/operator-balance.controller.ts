@@ -40,6 +40,7 @@ export class OperatorBalanceController {
       amount: body.amount.toFixed(2),
       reason: body.reason,
       operatorId: session.operatorId,
+      pot: body.pot,
     });
   }
 }

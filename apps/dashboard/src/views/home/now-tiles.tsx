@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Permission, TenantState } from '@lytronix/validators';
+import { creditsOf, Permission, TenantState } from '@lytronix/validators';
 import { daysUntil, formatTaka } from '@lytronix/ui';
 import { SectionHead } from '@/components/ui/page';
 import { Bone } from '@/components/ui/skeleton';
 import { StatRow, StatTile } from '@/components/ui/stat-tile';
-import { Taka } from '@/components/ui/taka';
 import { formatDayMonth } from '@/lib/dates';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
@@ -139,9 +138,8 @@ export function NowTiles({ home }: { home: HomeView }): React.JSX.Element | null
       <StatTile
         key="balance"
         label={t('stBalance')}
-        value={
-          <Taka amount={balance.amount} paisaClassName="text-[14px] font-medium text-fg-muted" />
-        }
+        // CR-6 (sketch `pp99-home`): the one number, in credits, under the tile's ক্রেডিট.
+        value={creditsOf(balance.amount).toLocaleString('en-US')}
         note={
           balance.freeSms.used > 0 && balance.freeSms.limit !== null
             ? `${String(balance.freeSms.used)}/${String(balance.freeSms.limit)} SMS`

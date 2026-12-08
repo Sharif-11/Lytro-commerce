@@ -27,6 +27,7 @@ import { ConsoleCard, ConsolePage, PageTitle, SectionTitle } from '@/components/
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { LoadFailed } from '@/components/ui/load-failed';
 import { useToast } from '@/components/ui/use-toast';
+import { credits } from '@/lib/format';
 import { ShopStateChip } from '@/views/shops/shop-state-chip';
 
 const FROM_SHOP: ReadonlySet<string> = new Set([ChatSenderKind.Owner, ChatSenderKind.Staff]);
@@ -392,7 +393,7 @@ function Context({ detail }: { detail: ChatDetail }): React.JSX.Element {
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-fg-muted">{t('chats.balance')}</dt>
-            <dd className="num font-semibold">৳{detail.shop.balance}</dd>
+            <dd className="num font-semibold">{credits(detail.shop.balance)}</dd>
           </div>
           {detail.lastPage ? (
             <div className="flex justify-between gap-2">

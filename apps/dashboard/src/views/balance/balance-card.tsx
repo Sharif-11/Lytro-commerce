@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { formatTakaExact } from '@lytronix/ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StatusTag } from '@/components/ui/status-tag';
-import { Taka } from '@/components/ui/taka';
 import type { BalanceSnapshot, EssentialSmsUsage } from '@/types/balance';
+import { credits } from '@/lib/money';
 
 interface BalanceCardProps {
   balance: BalanceSnapshot;
@@ -26,7 +25,7 @@ export function BalanceCard({
   onTopUp,
   onRates,
 }: BalanceCardProps): React.JSX.Element {
-  const { t } = useTranslation('money');
+  const { t, i18n } = useTranslation('money');
   const limit = sms ? (sms.monthlyLimit ?? sms.totalLimit) : null;
   const used = sms ? (sms.monthlyLimit !== null ? sms.monthlyUsed : sms.totalUsed) : 0;
   const share = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
@@ -39,7 +38,7 @@ export function BalanceCard({
         {balance.frozen ? <StatusTag tone="neutral">{t('frozen')}</StatusTag> : null}
       </div>
       <div className="num mt-1 mb-3 text-[36px] font-semibold tracking-[-0.02em]">
-        <Taka amount={balance.amount} />
+        {credits(balance.amount, i18n.language)}
       </div>
       {balance.frozen ? (
         <p className="text-[14px] text-fg-muted">{t('frozenNote')}</p>
@@ -49,12 +48,10 @@ export function BalanceCard({
             <>
               <div className="flex justify-between gap-3 pb-0.5 text-[15px]">
                 <span className="text-fg-muted">{t('heldLabel')}</span>
-                <span className="num font-medium">
-                  <Taka amount={balance.held} />
-                </span>
+                <span className="num font-medium">{credits(balance.held, i18n.language)}</span>
               </div>
               <p className="mb-3 text-[14px] text-fg-muted">
-                {t('heldNote', { amount: formatTakaExact(spendable) })}
+                {t('heldNote', { amount: credits(spendable, i18n.language) })}
               </p>
             </>
           ) : null}

@@ -30,6 +30,11 @@ export interface PricingPlanView {
   more: PlanLine[];
   /** Per term id: the full price and its monthly equivalent, both already formatted. */
   prices: Record<string, { total: string; monthly: string } | undefined>;
+  /**
+   * PREPAID-PLAN PP-2: "প্রতি মাসে ৫,০০০ ক্রেডিট পাবেন" on a plan whose price includes credits; null
+   * on a plan with none.
+   */
+  credit: string | null;
   signInUrls: Record<string, string | undefined>;
 }
 
@@ -37,6 +42,19 @@ export interface PricingView {
   terms: PricingTermView[];
   defaultTermId: string;
   plans: PricingPlanView[];
+}
+
+/** The owner, 2026-12-08 (sketch `32-trial-card`): the free trial, the first card. */
+export interface TrialView {
+  name: string;
+  description: string;
+  price: string;
+  days: string;
+  note: string;
+  lines: PlanLine[];
+  more: PlanLine[];
+  cta: string;
+  signInUrl: string;
 }
 
 export interface PaygView {
@@ -160,6 +178,7 @@ export function PricingCards({
   head,
   badge,
   payg,
+  trial = null,
   view,
 }: {
   language: Language;
@@ -167,14 +186,21 @@ export function PricingCards({
   head: ReactNode;
   /** The highlighted card's badge. */
   badge: string;
-  payg: PaygView;
+  /** PREPAID-PLAN PP-14: retired -- null, so no pay-as-you-go card is drawn; kept for the shape the page passes. */
+  payg: PaygView | null;
+  /** The free trial's card, first; null when its data couldn't be read. */
+  trial?: TrialView | null;
   view: PricingView | null;
 }) {
   const [termId, setTermId] = useState(view?.defaultTermId ?? '');
   const [active, setActive] = useState(0);
   const rowRef = useRef<HTMLDivElement>(null);
 
-  const names = [payg.name, ...(view?.plans.map((plan) => plan.name) ?? [])];
+  const names = [
+    ...(trial ? [trial.name] : []),
+    ...(payg ? [payg.name] : []),
+    ...(view?.plans.map((plan) => plan.name) ?? []),
+  ];
   const baseTerm = view?.terms.find((term) => term.id === termId);
   const monthlyTerm = baseTerm?.months === 1;
 
@@ -225,19 +251,36 @@ export function PricingCards({
       <div className="pscroll" ref={rowRef}>
         {/* How many cards the plans make: a row with fewer than four sizes to them and sits centred (site.css). */}
         <div className="pgrid" data-plans={Math.min(names.length, 4)}>
-          <article className={payg.hot ? 'plan card hot' : 'plan card'}>
-            {payg.hot ? <span className="badge">{badge}</span> : null}
-            <h3 className="bn-name">{payg.name}</h3>
-            <p className="who">{payg.description}</p>
-            <p className="price">
-              <b>{payg.price}</b>
-              <span>{text.perMonth[language]}</span>
-            </p>
-            <PlanLines lines={payg.lines} more={payg.more} language={language} />
-            <a href={payg.signInUrl} className={payg.hot ? 'btn btn-accent' : 'btn btn-outline'}>
-              {payg.cta}
-            </a>
-          </article>
+          {trial ? (
+            <article className="plan card trial">
+              <h3 className="bn-name">{trial.name}</h3>
+              <p className="who">{trial.description}</p>
+              <p className="price">
+                <b>{trial.price}</b>
+                <span>{trial.days}</span>
+              </p>
+              <p className="credit">{trial.note}</p>
+              <PlanLines lines={trial.lines} more={trial.more} language={language} />
+              <a href={trial.signInUrl} className="btn btn-accent">
+                {trial.cta}
+              </a>
+            </article>
+          ) : null}
+          {payg ? (
+            <article className={payg.hot ? 'plan card hot' : 'plan card'}>
+              {payg.hot ? <span className="badge">{badge}</span> : null}
+              <h3 className="bn-name">{payg.name}</h3>
+              <p className="who">{payg.description}</p>
+              <p className="price">
+                <b>{payg.price}</b>
+                <span>{text.perMonth[language]}</span>
+              </p>
+              <PlanLines lines={payg.lines} more={payg.more} language={language} />
+              <a href={payg.signInUrl} className={payg.hot ? 'btn btn-accent' : 'btn btn-outline'}>
+                {payg.cta}
+              </a>
+            </article>
+          ) : null}
 
           {view?.plans.map((plan) => {
             const price = plan.prices[termId];
@@ -262,6 +305,7 @@ export function PricingCards({
                     <span>—</span>
                   </p>
                 )}
+                {plan.credit ? <p className="credit">{plan.credit}</p> : null}
                 <PlanLines lines={plan.lines} more={plan.more} language={language} />
                 <a href={href} className={plan.hot ? 'btn btn-accent' : 'btn btn-outline'}>
                   {language === 'bn'

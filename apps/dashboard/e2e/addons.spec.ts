@@ -82,7 +82,7 @@ test('lists every add-on with its price and one action, and how what the shop ha
   await expectAccessible(page);
 });
 
-test('buys from the balance: the amount for that many, the limit before and after, then the toast', async ({
+test('buys with credits: the amount for that many, the limit before and after, then the toast', async ({
   page,
 }) => {
   const log = await open(page);
@@ -97,7 +97,8 @@ test('buys from the balance: the amount for that many, the limit before and afte
     sheet(page).getByText(/^For the 20 days left to \d+ \w{3}; then ৳298 with the plan\.$/),
   ).toBeVisible();
   expect(log.calls.some((call) => call.path === '/addons/quote')).toBe(false);
-  await sheet(page).getByRole('button', { name: 'Buy · ৳199' }).click();
+  // CR-5: priced in taka, paid with credits: the button says the credits.
+  await sheet(page).getByRole('button', { name: 'Buy · 19,900 credits' }).click();
   await expect(
     page.getByRole('status').filter({
       hasText:
@@ -116,12 +117,12 @@ test('buys from the balance: the amount for that many, the limit before and afte
   });
 });
 
-test('pays by wallet when the balance is short, and then says the payment is being checked', async ({
+test('pays by wallet when the credits are short, and then says the payment is being checked', async ({
   page,
 }) => {
   const log = await open(page, {}, { money: { balance: '48.00' } });
   await row(page, 'Extra 500 products').getByRole('button', { name: 'Buy' }).click();
-  await expect(sheet(page).getByRole('radio', { name: /From the balance/ })).toHaveAttribute(
+  await expect(sheet(page).getByRole('radio', { name: /From your credits/ })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
@@ -130,7 +131,7 @@ test('pays by wallet when the balance is short, and then says the payment is bei
     'true',
   );
   await expect(sheet(page).getByRole('alert')).toContainText(
-    'this needs ৳99. Top up, or pay by bKash or Nagad.',
+    'You have 4,800 credits; this needs 9,900 credits. Top up, or pay by bKash or Nagad.',
   );
   await sheet(page).getByRole('switch', { name: 'Renew with the plan' }).click();
   await sheet(page).getByRole('button', { name: 'Go to the payment page · ৳99' }).click();
@@ -167,7 +168,7 @@ test('turns renewal off after saying what happens, and on again from the ending 
     .toEqual({ renews: true });
 });
 
-test("buys a pack from the balance only, opened from Usage's link, and says when its price changed", async ({
+test("buys a pack with credits only, opened from Usage's link, and says when its price changed", async ({
   page,
 }) => {
   const log = await open(page, { amountChangedTo: '25.00' }, {}, '/addons?pack=requests');
@@ -177,11 +178,11 @@ test("buys a pack from the balance only, opened from Usage's link, and says when
     'aria-checked',
     'true',
   );
-  await sheet(page).getByRole('button', { name: 'Buy · ৳20' }).click();
+  await sheet(page).getByRole('button', { name: 'Buy · 2,000 credits' }).click();
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'The amount is now ৳25. Check it and pay again.',
   );
-  await sheet(page).getByRole('button', { name: 'Buy · ৳25' }).click();
+  await sheet(page).getByRole('button', { name: 'Buy · 2,500 credits' }).click();
   await expect(
     page
       .getByRole('status')
@@ -194,7 +195,7 @@ test("buys a pack from the balance only, opened from Usage's link, and says when
   });
 });
 
-test('opens an add-on from its link, and a short balance greys the pack with Top up', async ({
+test('opens an add-on from its link, and short credits grey the pack with Top up', async ({
   page,
 }) => {
   await open(page, {}, {}, '/addons?buy=extra_seat');
@@ -203,13 +204,14 @@ test('opens an add-on from its link, and a short balance greys the pack with Top
 
   await page.unrouteAll();
   await open(page, {}, { money: { balance: '12.00' } }, '/addons?pack=requests');
+  // CR-4, CR-5: what the shop has and what the pack takes, both in credits.
   await expect(sheet(page).getByRole('alert')).toContainText(
-    'this pack needs ৳20. Packs are paid from the balance only.',
+    'You have 1,200 credits; this pack needs 2,000 credits. Packs are paid from your credits only.',
   );
-  await expect(sheet(page).getByRole('button', { name: 'Buy · ৳20' })).toBeDisabled();
+  await expect(sheet(page).getByRole('button', { name: 'Buy · 2,000 credits' })).toBeDisabled();
 });
 
-test('a trial buys none, grace renews first, and pay-as-you-go renews from the balance', async ({
+test('a trial buys none, grace renews first, and an add-on paid from credits renews from them', async ({
   page,
 }) => {
   await open(page, {}, { state: 'trial', periodEndDays: 27 });
@@ -232,6 +234,7 @@ test('a trial buys none, grace renews first, and pay-as-you-go renews from the b
   await expect(row(page, 'Extra 500 products')).toContainText('renews with the plan');
   await expect(row(page, 'Extra 500 products')).not.toContainText('until');
 
+  // An add-on that renews from credits at its own end -- today only a shop left on the old pay-as-you-go.
   await page.unrouteAll();
   await open(
     page,
@@ -239,9 +242,9 @@ test('a trial buys none, grace renews first, and pay-as-you-go renews from the b
     { state: 'pay_as_you_go' },
   );
   await expect(
-    main(page).getByText('1 add-on active · it renews from the balance at its own end'),
+    main(page).getByText('1 add-on active · it renews from your credits at its own end'),
   ).toBeVisible();
-  await expect(row(page, 'Extra 500 products')).toContainText('renews from the balance');
+  await expect(row(page, 'Extra 500 products')).toContainText('renews from your credits');
   await row(page, 'One seat').getByRole('button', { name: 'Buy' }).click();
   await expect(
     sheet(page).getByText(/^For 30 days, to \d+ \w{3}; then ৳49 from the balance every 30 days\.$/),
@@ -279,7 +282,7 @@ test('Plan and the pay-as-you-go page show what the shop has, with the way to al
     '/plan',
   );
   await expect(
-    main(page).getByText('Add-ons run in 30-day periods and renew from the balance.'),
+    main(page).getByText('Add-ons run in 30-day periods and renew from your credits.'),
   ).toBeVisible();
   await expect(main(page).getByRole('link', { name: 'Add-ons', exact: true })).toHaveAttribute(
     'href',

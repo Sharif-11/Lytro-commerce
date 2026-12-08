@@ -391,6 +391,8 @@ export class AddonRenewalService {
       type: LedgerEntryType.PlanPayment,
       amount: fromPaisa(toPaisa(payment.amount) - addons),
       reference,
+      // PREPAID-PLAN PP-10: a plan is paid from top-up credits only; prepaid credits are for usage, add-ons included.
+      topUpOnly: true,
     });
     if (addons > 0n) {
       await this.balance.charge(tx, {

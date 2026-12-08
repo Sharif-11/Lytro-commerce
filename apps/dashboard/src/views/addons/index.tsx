@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AddonKind, AddonRenewal, Permission, TenantState } from '@lytronix/validators';
-import { formatTaka, formatTakaExact } from '@lytronix/ui';
+import { formatTaka } from '@lytronix/ui';
 import { useAddonOffers, useSetAddonRenewal, useShopAddons } from '@/api/addons';
 import { useBalance } from '@/api/balance';
 import { useBillingPrices } from '@/api/billing';
@@ -11,6 +11,7 @@ import { ErrorBanner } from '@/components/error-banner';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { formatDayMonth } from '@/lib/dates';
+import { credits } from '@/lib/money';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
@@ -184,8 +185,8 @@ export function AddonsView({
           {t('aoShortBanner', {
             name: sizedName(short, t, i18n.language),
             date: formatDayMonth(short.expiresAt),
-            amount: formatTaka(shortOffer.renewalPrice * short.quantity),
-            balance: formatTakaExact(balance.data.amount),
+            amount: credits(shortOffer.renewalPrice * short.quantity, i18n.language),
+            balance: credits(balance.data.amount, i18n.language),
           })}
         </Banner>
       ) : null}

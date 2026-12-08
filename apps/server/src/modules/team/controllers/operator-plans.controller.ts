@@ -14,7 +14,8 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import { ApiError } from '../../../common/api-error';
+import { FieldProblemCode } from '@lytronix/validators';
+import { ApiError, FieldsError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import { SkipTenant } from '../../../common/decorators/skip-tenant';
 import { ResponseMessage } from '../../../common/decorators/response-message';
@@ -25,6 +26,7 @@ import {
   type OperatorSessionRequest,
 } from '../../operator/guards/operator-session.guard';
 import { PlanAssignmentService } from '../../billing/services/plan-assignment.service';
+import { BillingTermsService } from '../../billing/services/billing-terms.service';
 import { PlansService, type PlanOperator } from '../../billing/services/plans.service';
 import type { PlanAssignmentRecord } from '../../billing/types/plan-assignment';
 import type { OperatorPlanRecord, PlanRecord, PlanVersionRecord } from '../../billing/types/plan';
@@ -55,6 +57,7 @@ function operatorIdOf(request: OperatorSessionRequest): string {
 export class OperatorPlansController {
   constructor(
     @Inject(PlansService) private readonly plans: PlansService,
+    @Inject(BillingTermsService) private readonly terms: BillingTermsService,
     @Inject(PlanAssignmentService) private readonly assignments: PlanAssignmentService,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
   ) {}
@@ -84,6 +87,8 @@ export class OperatorPlansController {
         forSale: body.forSale,
         limits: body.limits,
         features: body.features,
+        // PREPAID-PLAN PP-3: a new plan has no prices yet, so its fee is checked once its 1-month price is set.
+        platformFee: feeOf(body.platformFee) ?? null,
       },
       this.operatorOf(request),
     );
@@ -102,12 +107,38 @@ export class OperatorPlansController {
   @ApiOperation({ summary: 'Update a plan (snapshots the prior version first)' })
   @ApiBody({ type: UpdatePlanDto })
   @ZodResponse({ type: PlanDto })
-  update(
+  async update(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(UpdatePlanDto.schema)) body: UpdatePlanDto,
     @Req() request: OperatorSessionRequest,
   ): Promise<PlanRecord> {
-    return this.plans.update(id, body, this.operatorOf(request));
+    const platformFee = feeOf(body.platformFee);
+    // PREPAID-PLAN PP-3: Lytro's fee is 0 to the plan's 1-month price; above it the seller would get less than nothing.
+    if (platformFee !== undefined && platformFee !== null) {
+      const monthly = await this.terms.findMonthlyPrice(id);
+      if (monthly !== null && Number(platformFee) > Number(monthly)) {
+        throw new FieldsError([
+          {
+            field: 'platformFee',
+            problem: FieldProblemCode.TooLarge,
+            messageKey: 'PlanFeeAboveTotal',
+          },
+        ]);
+      }
+    }
+    return this.plans.update(
+      id,
+      {
+        name: body.name,
+        description: body.description,
+        rank: body.rank,
+        forSale: body.forSale,
+        limits: body.limits,
+        features: body.features,
+        platformFee,
+      },
+      this.operatorOf(request),
+    );
   }
 
   // PLN-21: marks or unmarks the plan the pricing page highlights. Not a plan edit, so no new version.
@@ -162,4 +193,10 @@ export class OperatorPlansController {
   private operatorOf(request: OperatorSessionRequest): PlanOperator {
     return { operatorId: operatorIdOf(request), ip: this.clientIp.resolve(request) };
   }
+}
+
+/** PREPAID-PLAN PP-2: the editor's whole-taka fee as the money string the plan keeps; null clears it, undefined leaves it. */
+function feeOf(fee: number | null | undefined): string | null | undefined {
+  if (fee === undefined || fee === null) return fee;
+  return fee.toFixed(2);
 }

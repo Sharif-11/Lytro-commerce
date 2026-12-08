@@ -62,7 +62,8 @@ export interface OperatorShopSignIn {
  * own context (D8-8). The lists behind them load when their card is opened.
  */
 export interface OperatorShopFigures {
-  balance: { amount: string; frozen: boolean; held: string };
+  /** PREPAID-PLAN §10.2: `prepaid` is the prepaid pot inside the total. */
+  balance: { amount: string; prepaid: string; frozen: boolean; held: string };
   /** D8-31: each limit's use as the seller's usage page reads it, without its suggestions or pack offers. */
   usage: Pick<ShopUsage, 'cycleStart' | 'cycleEnd' | 'metrics' | 'payPerUse'>;
   /** The server faults of the last 24 hours. */

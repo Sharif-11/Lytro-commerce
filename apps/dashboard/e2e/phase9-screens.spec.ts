@@ -189,7 +189,7 @@ test("a top-up shows its own invoice, kind Top-up, as it is before Lytro's regis
   });
   await expect(main(page).getByRole('heading', { name: 'INV-000221' })).toBeVisible();
   await expect(main(page).getByText('Top-up', { exact: true })).toBeVisible();
-  await expect(main(page).getByText('Added to the balance', { exact: true })).toBeVisible();
+  await expect(main(page).getByText('Added to your credits', { exact: true })).toBeVisible();
   await expect(main(page).getByText('19 Oct 2026', { exact: true })).toBeVisible();
   await expect(main(page).getByText('Tax invoice (Mushak-6.3)')).toHaveCount(0);
   await expect(main(page).getByText(/VAT included/)).toHaveCount(0);
@@ -260,7 +260,7 @@ test('a plan paid from the balance shows no VAT, and once registered says why', 
   await page.reload();
   await expect(main(page).getByRole('heading', { name: 'INV-000215' })).toBeVisible();
   await expect(
-    main(page).getByText("Paid from the balance, so no VAT here; it is on the top-up's invoice."),
+    main(page).getByText("Paid from your credits, so no VAT here; it is on the top-up's invoice."),
   ).toBeVisible();
   await expect(main(page).getByText('Tax invoice (Mushak-6.3)')).toHaveCount(0);
 });

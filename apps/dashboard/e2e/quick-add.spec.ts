@@ -358,18 +358,16 @@ test('more settings: the groups, the colour link with one photo only, options in
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Panjabi');
 });
 
-test('the fee on top: what Save takes and the balance; short, it says so with Top up', async ({
+test('the fee on top: what Save takes and the credits; short, it says so with Top up', async ({
   page,
 }) => {
   await open(page, '/products/new', payg('500.00'));
-  await expect(main(page)).toContainText(
-    'Saving it takes ৳10 from the balance. The balance holds ৳500.',
-  );
+  await expect(main(page)).toContainText('Saving it takes 1,000 credits. You have 50,000 credits.');
   await expectAccessible(page);
 
   await open(page, '/products/new', payg('0.50'));
-  await expect(main(page)).toContainText('A new product costs ৳10.');
-  await expect(main(page)).toContainText('The balance holds ৳0.50');
+  await expect(main(page)).toContainText('A new product costs 1,000 credits.');
+  await expect(main(page)).toContainText('You have 50 credits');
   await main(page).getByRole('button', { name: 'Top up' }).first().click();
   await expect(page).toHaveURL(new RegExp(`/${SLUG}/balance\\?topup=1`));
 });

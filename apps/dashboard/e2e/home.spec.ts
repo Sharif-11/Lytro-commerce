@@ -28,7 +28,7 @@ test('shows a working shop: its jobs, its figures, the folded checklist and the 
   await expect(jobs(page).first()).toHaveAttribute('href', `/${SLUG}/stock`);
   await expect(jobs(page).nth(1)).toHaveAttribute('href', `/${SLUG}/balance`);
 
-  for (const text of ['5টি অ্যাক্টিভ', '1টি শেষ', '৳412.50', '6/10 SMS', 'প্ল্যানের দিন বাকি']) {
+  for (const text of ['5টি অ্যাক্টিভ', '1টি শেষ', '41,250', '6/10 SMS', 'প্ল্যানের দিন বাকি']) {
     await expect(main(page).getByText(text, { exact: true })).toBeVisible();
   }
 
@@ -259,7 +259,7 @@ test('lists every kind of job in the design order', async ({ page }) => {
     '4টি ব্যাচ 30 দিনে এক্সপায়ার হবে4',
     '৳500 টপ-আপ চেক হচ্ছে',
     'প্ল্যানের পেমেন্ট চেক হচ্ছে',
-    'ব্যালেন্স ৳12.50, SMS বন্ধ হতে পারে',
+    '1,250 ক্রেডিট বাকি, SMS বন্ধ হতে পারে',
     'ট্রায়াল 3 দিনে শেষ',
     '2 জন স্টাফ এখনো পাসওয়ার্ড সেট করেনি2',
   ]);
@@ -280,7 +280,7 @@ test('shows a staff member only the parts their role reaches (STF-11)', async ({
   await expect(jobs(page)).toHaveText(['2টি প্রোডাক্টের স্টক কম বা শেষ2']);
   await expect(main(page).getByText('স্টক কম', { exact: true })).toBeVisible();
   // No balance, no plan days, and no set-up checklist, which is the owner's.
-  await expect(main(page).getByText('ব্যালেন্স', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByText('ক্রেডিট', { exact: true })).toHaveCount(0);
   await expect(main(page).getByText('প্ল্যানের দিন বাকি')).toHaveCount(0);
   await expect(main(page).getByText(/শপ প্রস্তুত করুন/)).toHaveCount(0);
   await expect(main(page).locator('#shop-link').getByText('megh.lytro.app')).toBeVisible();
@@ -288,7 +288,7 @@ test('shows a staff member only the parts their role reaches (STF-11)', async ({
 
 test('leaves out the days left on pay-as-you-go, which has no period', async ({ page }) => {
   await open(page, { state: 'pay_as_you_go' });
-  await expect(main(page).getByText('৳412.50')).toBeVisible();
+  await expect(main(page).getByText('41,250', { exact: true })).toBeVisible();
   await expect(main(page).getByText('প্ল্যানের দিন বাকি')).toHaveCount(0);
 });
 

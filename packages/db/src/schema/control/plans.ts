@@ -3,6 +3,7 @@ import {
   boolean,
   integer,
   jsonb,
+  numeric,
   text,
   timestamp,
   unique,
@@ -36,6 +37,11 @@ export const plans = control.table(
     // PLN-21: the plan the pricing page highlights. A marketing mark, not a plan term: never in plan_versions, and
     // setting it never bumps `version`.
     suggested: boolean('suggested').notNull().default(false),
+    // PREPAID-PLAN PP-2 (the owner, 2026-12-07: any plan can have a platform fee and credit): Lytro's fee for one month,
+    // whole taka. The monthly credit is the plan's 1-month price less this fee; a term gives that x its months, and a
+    // term's discount comes off the fee, never the credit. Null = the fee is the whole price: no credits (every plan
+    // before this).
+    platformFee: numeric('platform_fee', { precision: 10, scale: 2 }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -70,6 +76,7 @@ export const planVersions = control.table(
     forSale: boolean('for_sale').notNull(),
     limits: jsonb('limits').$type<PlanLimits>().notNull(),
     features: jsonb('features').$type<Record<string, boolean>>().notNull(),
+    platformFee: numeric('platform_fee', { precision: 10, scale: 2 }),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique('plan_versions_plan_version_key').on(t.planId, t.version)],

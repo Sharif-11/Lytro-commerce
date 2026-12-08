@@ -19,6 +19,8 @@ export interface NewPlan {
   forSale: boolean;
   limits: PlanLimits;
   features: Record<string, boolean>;
+  /** PREPAID-PLAN PP-2: Lytro's fee for a month; null = the whole price (no credits). */
+  platformFee?: string | null;
 }
 
 export interface PlanEdit {
@@ -28,6 +30,7 @@ export interface PlanEdit {
   forSale?: boolean;
   limits?: PlanLimits;
   features?: Record<string, boolean>;
+  platformFee?: string | null;
 }
 
 // PLN-01 to PLN-12, PLN-16 to PLN-18: plan rows and their versioning.
@@ -95,6 +98,7 @@ export class PlansRepository {
       forSale: current.forSale,
       limits: current.limits,
       features: current.features,
+      platformFee: current.platformFee,
     });
     const [row] = await db
       .update(plans)

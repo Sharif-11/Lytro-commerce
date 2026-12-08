@@ -35,6 +35,7 @@ import {
   useSaveProduct,
 } from '@/api/products';
 import { useAddStocks } from '@/api/stock';
+import { credits } from '@/lib/money';
 import { quickAdditions, quickTotal } from '@/lib/quick-stock';
 import { BalanceNote } from '@/components/balance-note';
 import { ErrorBanner } from '@/components/error-banner';
@@ -81,7 +82,6 @@ import {
   sizePreset,
   withRowStock,
 } from '@/lib/quick-add';
-import { formatTakaExact } from '@lytronix/ui';
 import type { ProductDefaults } from '@/types/attribute';
 import { useBalanceGate } from '@/hooks/use-balance-gate';
 import { allows } from '@/shell/hubs';
@@ -1119,8 +1119,8 @@ function ProductPage({
       {product && !quickAdd ? <OfferCards product={product} /> : null}
       {quickAdd && fee && product === null ? (
         <QuickFee
-          need={formatTakaExact(fee.need.toFixed(2))}
-          have={formatTakaExact(fee.have.toFixed(2))}
+          need={credits(fee.need, i18n.language)}
+          have={credits(fee.have, i18n.language)}
           short={productShort !== null}
           onTopUp={
             allows(viewer, [Permission.BalanceManage])

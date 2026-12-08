@@ -39,7 +39,7 @@ test('the shop name opens the storefront in a new tab, wherever it shows', async
     await expect(
       page.getByRole('link', { name: VIEW_SHOP }).filter({ visible: true }),
     ).toHaveAttribute('href', 'https://megh.lytro.app');
-    await expect(page.getByRole('button', { name: /ব্যালেন্স/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /ক্রেডিট/ }).first()).toBeVisible();
   }
 });
 

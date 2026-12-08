@@ -76,6 +76,7 @@ function invoice(
     planSnapshot: kind === InvoiceKind.Addon ? null : {},
     amount,
     creditAmount,
+    prepaidCredit: '0',
     billingTermLabel: kind === InvoiceKind.Addon ? null : '1 month',
     shopName: 'Shop',
     ownerName: null,
