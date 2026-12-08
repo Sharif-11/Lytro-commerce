@@ -36,6 +36,12 @@ export interface PlanPrice {
   price: string;
 }
 
+/** The owner, 2026-12-08: the free trial as the first plan card -- the Trial plan's limits and how many days it runs. */
+export interface TrialPlan {
+  limits: PlanLimits;
+  days: number;
+}
+
 export interface PlanCatalogue {
   plans: Plan[];
   terms: BillingTerm[];
@@ -86,6 +92,11 @@ export class PlansApi {
   /** PYG-01: pay-as-you-go's own limits, for its card, or null when the backend cannot be reached. */
   payAsYouGo(): Promise<Plan | null> {
     return this.api.get<Plan>('/plans/pay-as-you-go');
+  }
+
+  /** The free trial's limits and days (GET /plans/trial); null when they can't be read, and the card is left out. */
+  trial(): Promise<TrialPlan | null> {
+    return this.api.get<TrialPlan>('/plans/trial');
   }
 
   /** PF-14: pay-as-you-go's API charge while fair use is on (free requests, the rate per 1,000), for the developer docs. */

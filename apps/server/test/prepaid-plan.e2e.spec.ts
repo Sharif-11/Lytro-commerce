@@ -21,6 +21,7 @@ import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase } from './support/database';
 import { FakeBkash } from './support/fake-bkash';
+import { getJson } from './support/http';
 import { payPage } from './support/pay-page';
 import { openShop, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
@@ -445,5 +446,17 @@ describeIfDatabase('the prepaid plan and credits (PREPAID-PLAN)', () => {
     const plain = await starter.post('/products', { name: 'Cotton kurti', basePrice: 950 });
     expect(plain.status, JSON.stringify(plain.body)).toBe(201);
     expect(await entries(starter)).toEqual([]);
+  });
+
+  it('the trial card (the owner, 2026-12-08): GET /plans/trial gives its limits and days, with no session', async () => {
+    const answer = await getJson(port, '/plans/trial', { host: 'localhost' });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const data = answer.body as { limits: Record<string, unknown>; days: number };
+    expect(data.days).toBe(30);
+    expect(Object.keys(data.limits).length).toBeGreaterThan(0);
+    await app.get(PlatformSettingsService).set(PlatformSettingKey.TrialDays, 14, OPERATOR_ID);
+    const shorter = await getJson(port, '/plans/trial', { host: 'localhost' });
+    expect((shorter.body as { days: number }).days).toBe(14);
+    await app.get(PlatformSettingsService).set(PlatformSettingKey.TrialDays, 30, OPERATOR_ID);
   });
 });

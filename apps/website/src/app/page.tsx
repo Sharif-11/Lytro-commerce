@@ -55,11 +55,12 @@ export default async function LandingPage() {
     revalidateSeconds: 60,
   });
   const plansApi = new PlansApi(api);
-  const [catalogue, rates, paygPlan, helpLine] = await Promise.all([
+  const [catalogue, rates, paygPlan, helpLine, trial] = await Promise.all([
     plansApi.catalogue(),
     plansApi.rates(),
     plansApi.payAsYouGo(),
     new HelpLineApi(env).current(),
+    plansApi.trial(),
   ]);
 
   return (
@@ -89,6 +90,7 @@ export default async function LandingPage() {
           language={language}
           catalogue={catalogue}
           paygPlan={paygPlan}
+          trial={trial}
           rates={rates}
           urls={urls}
         />

@@ -221,6 +221,7 @@ export const MESSAGE_KEYS = [
   'LimitOverrideRemoved',
   'PlansListed',
   'PayAsYouGoPlanRetrieved',
+  'TrialPlanRetrieved',
   'PaygApiChargeRetrieved',
   'PlanCreated',
   'PlanVersionsRetrieved',

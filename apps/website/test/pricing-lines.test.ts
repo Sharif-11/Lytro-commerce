@@ -425,3 +425,32 @@ describe('plan credits on the cards (PREPAID-PLAN PP-2, PP-15, §11)', () => {
     expect(builder('bn').lead(null)).toBe('সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু।');
   });
 });
+
+describe('the free-trial card (the owner, 2026-12-08)', () => {
+  const trial = { limits: { products: null, staff: 5, storage_mb: 500 }, days: 30 };
+  const catalogue = {
+    plans: [plan('Basic', 1, {}, { platformFee: '99.00' })],
+    terms: [MONTH],
+    prices: [{ planId: 'Basic', billingTermId: 'month', price: '149.00' }],
+  };
+
+  it('comes first, from the live trial: its price, days, note, limits and the cheapest plan after it', () => {
+    const card = builder('bn').cards(catalogue, null, RATES, trial).trial;
+    expect(card?.name).toBe('ফ্রি ট্রায়াল');
+    expect(card?.days).toBe('· ৩০ দিন');
+    expect(card?.note).toBe('সব ফিচার, পেমেন্ট লাগবে না');
+    expect(texts(card?.lines).length).toBeGreaterThan(0);
+    expect(texts(card?.more)).toEqual(['তারপর বেসিক ৳149 থেকে']);
+    expect(card?.cta).toBe('ফ্রি শপ খুলুন');
+  });
+
+  it('reads the trial_days setting, in the card and the lead', () => {
+    const short = { ...trial, days: 14 };
+    expect(builder('en').cards(catalogue, null, RATES, short).trial?.days).toBe('· 14 days');
+    expect(builder('en').lead(catalogue, 14)).toMatch(/free 14-day trial/);
+  });
+
+  it('is left out when the trial could not be read', () => {
+    expect(builder('bn').cards(catalogue, null, RATES, null).trial).toBeNull();
+  });
+});
