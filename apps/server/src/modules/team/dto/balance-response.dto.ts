@@ -5,6 +5,9 @@ import { ledgerEntryTypeOfRow, RateKey, TenantState, dateField } from '@lytronix
 // BAL-01, BAL-04: the balance, and the top-up bounds the sheet states before a quote (the quote still holds to them).
 export const balanceViewSchema = z.object({
   amount: z.string(),
+  // PREPAID-PLAN A2, §12 question 2: the credits a plan gave, part of `amount`. A plan is paid with top-up credits
+  // only, so the plan pay sheets say how many can pay for it; nothing else shows the split (CR-6).
+  prepaid: z.string(),
   frozen: z.boolean(),
   // WAL-21 (Slice 5.7): held for open checkouts at a wallet.
   held: z.string(),

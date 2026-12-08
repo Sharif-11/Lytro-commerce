@@ -27,6 +27,7 @@ import { StatusTag } from '@/components/ui/status-tag';
 import { Switch } from '@/components/ui/switch';
 import { useErrorText } from '@/hooks/use-error-text';
 import { formatDayMonth } from '@/lib/dates';
+import { credits } from '@/lib/money';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
@@ -456,7 +457,7 @@ function AutoRenew({
   tenant: MeTenant;
   amount: string | null;
 }): React.JSX.Element {
-  const { t } = useTranslation('money');
+  const { t, i18n } = useTranslation('money');
   const errorText = useErrorText();
   const setAutoRenew = useSetAutoRenew();
   const [on, setOn] = useState(tenant.autoRenewEnabled);
@@ -468,7 +469,7 @@ function AutoRenew({
           {tenant.periodEnd && amount
             ? t('autoRenewNote', {
                 date: formatDayMonth(tenant.periodEnd),
-                amount: taka(amount),
+                amount: credits(amount, i18n.language),
               })
             : null}
         </span>

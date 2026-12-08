@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
 import {
+  CREDITS_PER_TAKA,
+  creditsOf,
   SMS_REQUIRED_VARIABLE,
   SMS_TEMPLATE_MAX_LENGTH,
   SmsEvent,
@@ -317,8 +319,8 @@ export function NameSheet({
 }
 
 /**
- * The monthly cap (Part 37's `p37-sh-sms-cap`, SMS-13): at least ৳1, the rule written out, and Remove the cap. Under ৳1
- * is refused before it is sent (`p37-sh-sms-cap-bad`).
+ * The monthly cap (Part 37's `p37-sh-sms-cap`, SMS-13): at least 100 credits (৳1), the rule written out, and Remove the
+ * cap. Typed in whole credits (CR-4) and sent in taka; under 100 is refused before it is sent (`p37-sh-sms-cap-bad`).
  */
 export function CapSheet({
   settings,
@@ -334,7 +336,7 @@ export function CapSheet({
   const errorText = useErrorText();
   const save = useSaveSmsSettings();
   const [cap, setCap] = useState(
-    settings.monthlySpendCap ? String(Number(settings.monthlySpendCap)) : '',
+    settings.monthlySpendCap ? String(creditsOf(settings.monthlySpendCap)) : '',
   );
   const [problem, setProblem] = useState<string | null>(null);
   const send = (value: number | null): void => {
@@ -362,11 +364,11 @@ export function CapSheet({
           busy={save.isPending}
           onClick={() => {
             const value = Number(cap);
-            if (!cap.trim() || !Number.isFinite(value) || value < 1) {
+            if (!cap.trim() || !Number.isInteger(value) || value < CREDITS_PER_TAKA) {
               setProblem(t('p37CapMin'));
               return;
             }
-            send(value);
+            send(value / CREDITS_PER_TAKA);
           }}
         >
           {t('save')}
@@ -375,8 +377,8 @@ export function CapSheet({
     >
       <Field
         label={t('p37MonthlyCap')}
-        prefix="৳"
-        inputMode="decimal"
+        suffix={t('p37CapUnit')}
+        inputMode="numeric"
         value={cap}
         onChange={(event) => {
           setCap(event.target.value);

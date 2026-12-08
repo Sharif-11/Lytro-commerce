@@ -127,13 +127,33 @@ test('renews from the balance on one tap when it covers the amount', async ({ pa
     'aria-checked',
     'true',
   );
-  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳449 দিন' }).click();
+  // CR-5: the plan is priced in taka; paid with credits, the button says the credits.
+  await sheet(page).getByRole('button', { name: '44,900 ক্রেডিট দিয়ে দিন' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'রিনিউ হয়েছে · মেয়াদ' })).toBeVisible();
   expect(log.sent('POST', '/billing/quote')).toMatchObject({ amount: 449 });
   expect(log.sent('POST', '/billing/purchase')).toEqual({
     paymentId: 'payment-1',
     method: 'balance',
   });
+});
+
+test('only top-up credits pay for a plan: with credits a plan gave, the sheet says how many can', async ({
+  page,
+}) => {
+  // PREPAID-PLAN A2, §12 question 2 (sketch pp99-upgrade): 90,000 credits, 60,000 of them from the plan, so 30,000
+  // can pay -- short of ৳449's 44,900, so the wallets are chosen and the sheet says why.
+  await open(page, { money: { balance: '900.00', prepaid: '600.00' } });
+  await main(page).getByRole('button', { name: '৳449 দিয়ে রিনিউ করুন' }).click();
+  const fromCredits = sheet(page).getByRole('radio', { name: /ক্রেডিট থেকে/ });
+  await expect(fromCredits).toHaveAttribute('aria-disabled', 'true');
+  await expect(fromCredits).toContainText('প্ল্যানে দেওয়া যাবে 30,000 ক্রেডিট পর্যন্ত');
+  await expect(
+    sheet(page).getByText('প্ল্যানের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না।'),
+  ).toBeVisible();
+  await expect(sheet(page).getByRole('radio', { name: /^পেমেন্ট পেজে/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 });
 
 test('upgrades, and says so when the amount changed before the tap, charging nothing', async ({
@@ -145,7 +165,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(
     sheet(page).getByText('প্রোডাক্ট: 100 → 1,000 · স্টাফ সিট: 2 → 5 · মাসিক অর্ডার: 300 → 1,500'),
   ).toBeVisible();
-  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳400 দিন' }).click();
+  await sheet(page).getByRole('button', { name: '40,000 ক্রেডিট দিয়ে দিন' }).click();
 
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'অ্যামাউন্ট এখন ৳415। দেখে নিয়ে আবার পেমেন্ট করুন।',
@@ -153,7 +173,7 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   await expect(sheet(page).getByText('−৳284')).toBeVisible();
   expect(log.calls.some((call) => call.path === '/billing/upgrade/confirm')).toBe(false);
 
-  await sheet(page).getByRole('button', { name: 'ক্রেডিট থেকে ৳415 দিন' }).click();
+  await sheet(page).getByRole('button', { name: '41,500 ক্রেডিট দিয়ে দিন' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Growth প্ল্যান অ্যাক্টিভ হয়েছে' }),
   ).toBeVisible();

@@ -28,7 +28,7 @@ test('shows a working shop: its jobs, its figures, the folded checklist and the 
   await expect(jobs(page).first()).toHaveAttribute('href', `/${SLUG}/stock`);
   await expect(jobs(page).nth(1)).toHaveAttribute('href', `/${SLUG}/balance`);
 
-  for (const text of ['5টি অ্যাক্টিভ', '1টি শেষ', '৳412.50', '6/10 SMS', 'প্ল্যানের দিন বাকি']) {
+  for (const text of ['5টি অ্যাক্টিভ', '1টি শেষ', '41,250', '6/10 SMS', 'প্ল্যানের দিন বাকি']) {
     await expect(main(page).getByText(text, { exact: true })).toBeVisible();
   }
 
@@ -288,7 +288,7 @@ test('shows a staff member only the parts their role reaches (STF-11)', async ({
 
 test('leaves out the days left on pay-as-you-go, which has no period', async ({ page }) => {
   await open(page, { state: 'pay_as_you_go' });
-  await expect(main(page).getByText('৳412.50')).toBeVisible();
+  await expect(main(page).getByText('41,250', { exact: true })).toBeVisible();
   await expect(main(page).getByText('প্ল্যানের দিন বাকি')).toHaveCount(0);
 });
 

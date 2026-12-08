@@ -93,7 +93,7 @@ test('every reason a receipt asks staff has its own words', async ({ page }) => 
     [
       ['wallet', 'The SMS came from a different wallet than the shopper chose.'],
       ['old_receipt', "This SMS is older than the payment, so it wasn't matched by itself."],
-      ['low_balance', "Your balance was short, so this wasn't verified by itself."],
+      ['low_balance', "Your credits were short, so this wasn't verified by itself."],
       ['order_closed', 'The order was no longer open when the SMS came.'],
       ['transaction_id_used', 'This TrxID was already used on another payment.'],
       ['by_hand', 'You check this wallet by hand. The SMS says ৳500 arrived.'],
@@ -109,7 +109,7 @@ test('every reason a receipt asks staff has its own words', async ({ page }) => 
   for (const [at, words] of [
     'The SMS came from a different wallet than the shopper chose.',
     "This SMS is older than the payment, so it wasn't matched by itself.",
-    "Your balance was short, so this wasn't verified by itself.",
+    "Your credits were short, so this wasn't verified by itself.",
     'The order was no longer open when the SMS came.',
     'This TrxID was already used on another payment.',
     'You check this wallet by hand. The SMS says ৳500 arrived.',

@@ -55,7 +55,7 @@ test.describe('SMS settings', () => {
       );
     }
     await expect(main(page)).toContainText(
-      'SMS to customers start off, so your balance isn’t spent. Switch on the ones you want; each SMS is paid from the balance.',
+      'SMS to customers start off, so your credits aren’t spent. Switch on the ones you want; each SMS is paid from your credits.',
     );
   });
 
@@ -109,17 +109,18 @@ test.describe('SMS settings', () => {
       .toBe(true);
   });
 
-  test('the monthly limit is at least ৳1, counted over the cycle the server names', async ({
+  test('the monthly limit is at least 100 credits, counted over the cycle the server names', async ({
     page,
   }) => {
     const log = await open(page, '/settings/sms');
     await expect(main(page).getByText(/order SMS stop until 1 Dec/)).toBeVisible();
     await main(page).getByRole('button', { name: 'Set a limit' }).click();
     const cap = sheet(page, 'Monthly SMS limit');
-    await cap.getByLabel('Monthly SMS limit').fill('0.5');
+    await cap.getByLabel('Monthly SMS limit').fill('50');
     await cap.getByRole('button', { name: 'Save' }).click();
-    await expect(cap.getByText('Enter at least ৳1.')).toBeVisible();
-    await cap.getByLabel('Monthly SMS limit').fill('300');
+    await expect(cap.getByText('Enter at least 100 credits.')).toBeVisible();
+    // Typed in credits (CR-4), sent in taka.
+    await cap.getByLabel('Monthly SMS limit').fill('30000');
     await cap.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('SMS settings saved')).toBeVisible();
     expect(log.phase7.sms.at(-1)).toEqual({ monthlySpendCap: 300 });
@@ -163,7 +164,7 @@ test.describe('The SMS an action sends', () => {
       .getByRole('button', { name: 'Cancel the order' })
       .click();
     await expect(sheet(page, 'Cancel the order?')).toContainText(
-      'The customer is told by SMS that it is cancelled · ৳0.55 from the balance',
+      'The customer is told by SMS that it is cancelled · 55 credits',
     );
   });
 
@@ -185,7 +186,7 @@ test.describe('The SMS an action sends', () => {
   }) => {
     await open(page, '/orders/new');
     await expect(
-      main(page).getByText(/the customer gets the "Order placed" SMS · ৳0.55 from the balance/),
+      main(page).getByText(/the customer gets the "Order placed" SMS · 55 credits/),
     ).toBeVisible();
     await page.goto(`/${SLUG}/orders/o-47`);
     await expect(main(page).getByRole('heading', { name: 'SMS on this order' })).toBeVisible();
@@ -350,7 +351,9 @@ test.describe('Reading a message', () => {
       .getByRole('textbox', { name: "From the customer's message" })
       .fill('Sadia 01812445566');
     await main(page).getByRole('button', { name: 'Read the details' }).click();
-    await expect(main(page).getByText(/The balance can't pay for a read \(৳0.10\)/)).toBeVisible();
+    await expect(
+      main(page).getByText(/Your credits can't pay for a read \(10 credits\)/),
+    ).toBeVisible();
     await expect(main(page).getByRole('link', { name: '200 reads' })).toBeVisible();
   });
 });
@@ -362,7 +365,7 @@ test.describe('The reads allowance', () => {
     await expect(main(page).getByText('Address reads from messages · 200')).toBeVisible();
     // D7-64: 20 days left of the month buy 130 reads for ৳13, not the catalogue's 200.
     await expect(
-      main(page).getByText('130 reads this period, used before the balance'),
+      main(page).getByText('130 reads this period, used before your credits'),
     ).toBeVisible();
     // The reads row's own Buy: the smallest block holding both its name and the button.
     await main(page)
@@ -385,14 +388,14 @@ test.describe('The reads allowance', () => {
   test('Usage: reads against the pack, and at 90% the banner', async ({ page }) => {
     await open(page, '/usage', { reads: { used: 57 } });
     await expect(main(page).getByText(/57 of 200 · until/)).toBeVisible();
-    await expect(main(page).getByText('Then ৳0.10 a read from the balance')).toBeVisible();
+    await expect(main(page).getByText('Then 10 credits a read from your credits')).toBeVisible();
     await open(page, '/usage', { reads: { used: 180 }, readsOffered: true });
     await expect(main(page).getByText(/Address reads at 90%: 20 left until/)).toBeVisible();
   });
 
   test("Usage with no pack: the rate and this cycle's reads", async ({ page }) => {
     await open(page, '/usage');
-    await expect(main(page).getByText('No pack · ৳0.10 a read · 23 this cycle')).toBeVisible();
+    await expect(main(page).getByText('No pack · 10 credits a read · 23 this cycle')).toBeVisible();
   });
 });
 

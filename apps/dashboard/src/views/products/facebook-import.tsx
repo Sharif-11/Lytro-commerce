@@ -39,7 +39,7 @@ import { Switch } from '@/components/ui/switch';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { formatDayMonth } from '@/lib/dates';
-import { creditsNow } from '@/lib/money';
+import { creditsNow, signedTaka } from '@/lib/money';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 
@@ -844,7 +844,7 @@ function DraftForm({
                     setAmount(each);
                   }}
                 >
-                  {creditsNow(each)}
+                  {signedTaka(each)}
                 </Chip>
               ))}
               <Chip
@@ -868,7 +868,7 @@ function DraftForm({
               <AiMark />
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <b className="num mr-auto text-[20px]">{creditsNow(draft.photoPrice)}</b>
+              <b className="num mr-auto text-[20px]">{signedTaka(draft.photoPrice)}</b>
               <Button
                 size="sm"
                 busy={busy}

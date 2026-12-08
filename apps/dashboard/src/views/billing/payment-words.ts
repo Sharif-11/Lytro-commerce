@@ -1,5 +1,5 @@
 import { BillingPaymentState, PaymentCancelReason, PlanPaymentKind } from '@lytronix/validators';
-import { formatTaka } from '@lytronix/ui';
+import { credits, creditsNow } from '@/lib/money';
 import type { BillingPayment, Invoice } from '@/types/billing';
 
 // BIL-15: a request nothing was sent for lapses this long after it was made.
@@ -52,7 +52,7 @@ export function forLine(
   period: string | null,
 ): string {
   if (payment.kind === PlanPaymentKind.TopUp) {
-    const amount = formatTaka(payment.amount);
+    const amount = credits(payment.amount, language);
     return payment.state === BillingPaymentState.Paid
       ? t('blForTopUpDone', { amount })
       : t('blForTopUp', { amount });
@@ -163,7 +163,7 @@ export function timelineOf(payment: BillingPayment, t: T, invoice: Invoice | nul
     case BillingPaymentState.Paid: {
       const what =
         payment.kind === PlanPaymentKind.TopUp
-          ? t('blForTopUpDone', { amount: formatTaka(payment.amount) })
+          ? t('blForTopUpDone', { amount: creditsNow(payment.amount) })
           : payment.invoice
             ? `${t('blInvoice')} ${invoiceNumber(invoice?.number ?? payment.invoice.number, t)}`
             : '';

@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PUBLISHED_PRIVACY_VERSIONS } from '@lytronix/validators';
+import { PUBLISHED_PRIVACY_VERSIONS, PUBLISHED_TERMS_VERSIONS } from '@lytronix/validators';
 import { AppModule } from '../src/app/app.module';
 import { MAIL_PROVIDER } from '../src/modules/shared/mail/tokens';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
@@ -101,7 +101,7 @@ describeIfDatabase('sign-in by emailed code (AUTH-08, AUTH-12)', () => {
     );
     expect(account.rows).toEqual([
       {
-        terms_version: '2026-11-20',
+        terms_version: PUBLISHED_TERMS_VERSIONS[PUBLISHED_TERMS_VERSIONS.length - 1],
         privacy_version: PUBLISHED_PRIVACY_VERSIONS[PUBLISHED_PRIVACY_VERSIONS.length - 1],
       },
     ]);

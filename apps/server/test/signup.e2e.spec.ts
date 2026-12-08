@@ -4,7 +4,11 @@ import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlatformSettingKey, PUBLISHED_PRIVACY_VERSIONS } from '@lytronix/validators';
+import {
+  PlatformSettingKey,
+  PUBLISHED_PRIVACY_VERSIONS,
+  PUBLISHED_TERMS_VERSIONS,
+} from '@lytronix/validators';
 import type * as Validators from '@lytronix/validators';
 import { AppModule } from '../src/app/app.module';
 import { PlatformSettingsService } from '../src/modules/platform-settings/services/platform-settings.service';
@@ -305,7 +309,8 @@ describeIfDatabase('sign-up by phone, end to end', () => {
 });
 
 describeIfDatabase('what an account accepted (LEG-01)', () => {
-  const FIRST = '2026-11-20';
+  // The terms in force: the newest published version, which the newest migration sets (2026-12-08, PREPAID-PLAN).
+  const FIRST = PUBLISHED_TERMS_VERSIONS[PUBLISHED_TERMS_VERSIONS.length - 1];
   const LATER = '2027-01-15';
   // The privacy policy in force: the newest published version, which the newest migration sets (2026-11-25, MKT).
   const PRIVACY = PUBLISHED_PRIVACY_VERSIONS[PUBLISHED_PRIVACY_VERSIONS.length - 1];

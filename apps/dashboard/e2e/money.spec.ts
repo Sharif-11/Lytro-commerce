@@ -53,7 +53,7 @@ test('shows the balance, its statement with each row named, and the chips that r
   await expect(main(page).getByText('41,250 ক্রেডিট').first()).toBeVisible();
   await expect(main(page).getByText('6 / 10')).toBeVisible();
   await expect(main(page).getByText('ক্রেডিট টপ-আপ · TrxID 9F2KQ7')).toBeVisible();
-  await expect(main(page).getByText('1 × ৳0.55', { exact: false }).first()).toBeVisible();
+  await expect(main(page).getByText('1 × 55 ক্রেডিট', { exact: false }).first()).toBeVisible();
   await expect(main(page).getByText('পরে −8,585 ক্রেডিট')).toBeVisible();
 
   await main(page).getByRole('button', { name: 'ফি', exact: true }).click();

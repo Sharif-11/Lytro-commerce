@@ -33,7 +33,7 @@ export interface BalanceView extends BalanceSnapshot {
 export interface BalanceSnapshot {
   /** The total, both pots (CR-6): the one number the seller sees. */
   amount: string;
-  /** PREPAID-PLAN §10.2: the prepaid pot inside `amount`, for the console. */
+  /** PREPAID-PLAN §10.2, A2: the prepaid pot inside `amount`, for the console and the plan pay sheets. */
   prepaid: string;
   frozen: boolean;
   /** WAL-21 (Slice 5.7): held for open checkouts at a wallet, which ends by itself as each closes. */

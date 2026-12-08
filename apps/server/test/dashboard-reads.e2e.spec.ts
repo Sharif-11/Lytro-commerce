@@ -236,6 +236,7 @@ describeIfDatabase(
       const shop = await openShop(port, texts, 'reads');
       expect((await shop.get('/balance')).body).toEqual({
         amount: '0.00',
+        prepaid: '0.00',
         frozen: false,
         held: '0.00',
         topUpMin: 100,

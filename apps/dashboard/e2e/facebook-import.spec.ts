@@ -41,7 +41,7 @@ test('the start sheet shows the estimate and sends how far back and auto-publish
   const log = await open(page, '/settings/meta', fixture);
   await main(page).getByRole('button', { name: 'Bring products from the page' }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText('About 84 posts with AI · ৳42')).toBeVisible();
+  await expect(sheet.getByText('About 84 posts with AI · 4,200 credits')).toBeVisible();
   await expect(sheet.getByText('About 96 posts · 210 MB')).toBeVisible();
   await expect(sheet.getByText(/12 posts are left out without AI/)).toBeVisible();
   await sheet.getByRole('button', { name: '30 days' }).click();

@@ -1143,7 +1143,7 @@
   "qaTopUp": "Top up",
   "qaFeeShortB": "A new product costs {{need}}.",
   "qaFeeShort": "You have {{have}}, so top up first or it cannot be saved.",
-  "qaFeeOk": "Saving it takes {{need}} from your credits. You have {{have}}.",
+  "qaFeeOk": "Saving it takes {{need}}. You have {{have}}.",
   "qaCombo": "Making a combo pack?",
   "qaWelcome": "Your shop is ready! Add your first product, then share its link.",
   "qaLater": "Later",

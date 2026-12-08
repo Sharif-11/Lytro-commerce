@@ -123,6 +123,7 @@ export function shopFigures(shop: ShopFixture): Record<string, unknown> {
   return {
     balance: {
       amount: busy ? '1350.00' : '420.00',
+      prepaid: busy ? '49.00' : '0.00',
       frozen: shop.suspension !== null || LAPSED.includes(shop.state),
       held: '0.00',
     },

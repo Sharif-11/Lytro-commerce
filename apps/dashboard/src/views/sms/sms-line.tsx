@@ -34,7 +34,7 @@ export function SmsLine({
   const settings = useSmsSettings({ enabled: allows(viewer, [Permission.SmsRead]) });
   const setting = settings.data?.events.find((each) => each.event === event);
   if (!settings.data || !setting || (!setting.on && !saysOff)) return null;
-  const cost = `${creditsNow(setting.units * Number(settings.data.rate))} ${t('p37LineFrom')}`;
+  const cost = creditsNow(setting.units * Number(settings.data.rate));
   const text = setting.on
     ? t(words, { c: cost, m: cost, ...values })
     : t('p37LineOff', { e: menu(EVENT_WORDS[event][0]) });
