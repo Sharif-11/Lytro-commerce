@@ -113,7 +113,11 @@ export function T(props: {
   line?: number;
   style?: StyleProp<TextStyle>;
   lines?: number;
-  /** One line, cut at its edge rather than ended with "…": a label Android lays out a pixel short keeps its last letter. */
+  /**
+   * One line at its whole width, cut at its edge rather than ended with "…". Android lays a label out a pixel narrower
+   * than it measured it, and the last word ("কনফার্ম বাকি"'s বাকি) breaks onto a line that isn't shown: a trailing space
+   * is measured but hangs past the line's end, so the words keep that pixel.
+   */
   clip?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
@@ -136,7 +140,10 @@ export function T(props: {
         props.style,
       ]}
     >
-      {withTaka(props.children, props.weight)}
+      {withTaka(
+        props.clip && typeof props.children === 'string' ? `${props.children} ` : props.children,
+        props.weight,
+      )}
     </Text>
   );
 }

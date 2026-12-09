@@ -926,7 +926,7 @@ export function OrderBody(props: {
           </T>
           <View style={styles.pillRow}>
             <View style={[styles.pill, { backgroundColor: pillBg }]}>
-              {/* One line at its whole width: laid out a pixel short, "কনফার্ম বাকি" lost its second word. */}
+              {/* One line at its whole width (T's clip): "কনফার্ম বাকি" keeps its second word. */}
               <T size={13} weight={700} color={pillFg} clip>
                 {statusWord}
               </T>
