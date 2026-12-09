@@ -32,6 +32,12 @@ interface Screen {
   fullBleed?: boolean;
   /** How much of the content to compare, in dp, when the sketch draws something the app doesn't (the keyboard). */
   contentDp?: number;
+  /**
+   * What sits at the foot of the screen (a foot bar, a FAB, the camera's panel): `dp` of it, standing `aboveDp` over
+   * Android's navigation bar (the tab bar, on a tab). A phone's status and navigation bars differ from the sketch's 32 and
+   * 20 dp, so the foot is compared aligned to the bottom, the rest aligned to the top.
+   */
+  foot?: { dp: number; aboveDp?: number };
   /** A change made to the sketch's screen before it is drawn, for what the build leaves out on purpose (runs in the page). */
   edit?: (id: string) => void;
   /**
@@ -141,6 +147,7 @@ const SCREENS: readonly Screen[] = [
   {
     id: 'C-15',
     title: 'order',
+    foot: { dp: 70 },
     edit: (id) => {
       const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
       for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
@@ -159,7 +166,51 @@ const SCREENS: readonly Screen[] = [
   { id: 'C-63', title: 'payment-link-ready', edit: overOrder, bands: sheetAt(470) },
   { id: 'C-64', title: 'payment-void', edit: overOrder, bands: dialogAt(245, 555) },
   { id: 'C-66', title: 'order-delete', edit: overOrder, bands: dialogAt(257, 543) },
+  // PR C. The previews have no photos, so the sketch's are grey tiles, as a product without one shows (the camera's
+  // viewfinder and the product page's hero too).
+  // The FAB stands over the tab bar (76 dp above the gesture area); a foot bar, and the camera's panel with its tip, at
+  // the bottom.
+  { id: 'D-01', title: 'products', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
+  { id: 'D-04', title: 'product-page', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'D-06', title: 'product-camera', foot: { dp: 300 }, edit: greyPhotos },
+  { id: 'D-07', title: 'product-form', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'SH-15', title: 'share-photos-product', foot: { dp: 70 }, edit: greyPhotos },
 ];
+
+/**
+ * The sketch's sample photos, and any picture drawn as a background, as the app's empty photo tiles. And a number the
+ * sketch wraps in `.num` inside a flex row ("গ্যালারি থেকে 3টি ছবি এসেছে", "পরের ধাপ · 3টি ছবি") gets the row's gap on
+ * both sides, "3 টি": the line is joined back into one run of text, as the words are written.
+ */
+function greyPhotos(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  for (const box of Array.from(
+    phone?.querySelectorAll<HTMLElement>('[style*="sample-photos"]') ?? [],
+  ))
+    box.style.background = '#e8efed';
+  const inline = (node: ChildNode | null): boolean =>
+    node !== null &&
+    (node.nodeType === Node.TEXT_NODE || (node instanceof HTMLElement && node.matches('span.num')));
+  for (const num of Array.from(phone?.querySelectorAll<HTMLElement>('span.num') ?? [])) {
+    const row = num.parentElement;
+    if (!row || !getComputedStyle(row).display.includes('flex')) continue;
+    let start: ChildNode = num;
+    while (inline(start.previousSibling) && start.previousSibling) start = start.previousSibling;
+    let end: ChildNode = num;
+    while (inline(end.nextSibling) && end.nextSibling) end = end.nextSibling;
+    if (start === end) continue;
+    const run = document.createElement('span');
+    row.insertBefore(run, start);
+    let node: ChildNode | null = start;
+    while (node) {
+      const next: ChildNode | null = node === end ? null : node.nextSibling;
+      run.appendChild(node);
+      node = next;
+    }
+  }
+}
 
 /** A pixel drifts when its colour is further than this (0-255, the largest of R, G, B) from every pixel near it. */
 const COLOUR_TOLERANCE = 48;
@@ -242,7 +293,8 @@ async function shootApp(screen: Screen): Promise<Buffer> {
     `lytro://preview/${screen.id}`,
     PACKAGE,
   );
-  await sleep(2500);
+  // A slow emulator takes its time to draw the next screen.
+  await sleep(4000);
   return adb('exec-out', 'screencap', '-p');
 }
 
@@ -461,58 +513,93 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
     const shot = saved ? readFileSync(shotFile) : await shootApp(screen);
     if (!saved) writeFileSync(shotFile, shot);
     const appBottom = bars.bottom;
-    const bands = screen.bands
-      ? screen.bands.map((band) => bandRows(band, bars))
-      : [
-          screen.fullBleed
-            ? { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top }
-            : {
-                sketchTop: SKETCH_STATUS_DP * SCALE,
-                appTop: bars.top,
-                height: Math.min(
-                  appBottom - bars.top,
-                  (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
-                  (screen.contentDp ?? HEIGHT) * SCALE,
-                ),
-              },
-        ];
-    // Each band judged on its own; the screen's drift is theirs together, its crowding the worst of them.
-    const verdicts: Verdict[] = [];
-    for (const rows of bands)
-      verdicts.push(
-        await judge(page, readFileSync(reference), shot, rows, `${screen.id} ${screen.title}`),
-      );
-    const total = bands.reduce((sum, rows) => sum + rows.height, 0);
-    const verdict: Verdict = {
-      drift:
-        verdicts.reduce((sum, each, index) => sum + each.drift * (bands[index]?.height ?? 0), 0) /
-        total,
-      crowd: verdicts.reduce(
-        (worst, each) => (each.crowd.share > worst.share ? each.crowd : worst),
-        {
-          share: 0,
-          x: 0,
-          y: 0,
-        },
-      ),
-      sideBySide: verdicts[0]?.sideBySide ?? '',
-    };
     const file = join(outDir, `${screen.id}-${screen.title}-side-by-side.png`);
-    verdicts.forEach((each, index) => {
+    let verdict: Verdict;
+    // B2's sheets and dialogs are judged in bands (Screen.bands); C's screens with a foot (Screen.foot).
+    if (screen.bands) {
+      const bands = screen.bands.map((band) => bandRows(band, bars));
+      // Each band judged on its own; the screen's drift is theirs together, its crowding the worst of them.
+      const verdicts: Verdict[] = [];
+      for (const rows of bands)
+        verdicts.push(
+          await judge(page, readFileSync(reference), shot, rows, `${screen.id} ${screen.title}`),
+        );
+      const total = bands.reduce((sum, rows) => sum + rows.height, 0);
+      verdict = {
+        drift:
+          verdicts.reduce((sum, each, index) => sum + each.drift * (bands[index]?.height ?? 0), 0) /
+          total,
+        crowd: verdicts.reduce(
+          (worst, each) => (each.crowd.share > worst.share ? each.crowd : worst),
+          {
+            share: 0,
+            x: 0,
+            y: 0,
+          },
+        ),
+        sideBySide: verdicts[0]?.sideBySide ?? '',
+      };
+      verdicts.forEach((each, index) => {
+        writeFileSync(
+          index === 0 ? file : file.replace(/\.png$/, `-${String(index + 1)}.png`),
+          Buffer.from(each.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+        );
+      });
+      if (verdicts.length > 1)
+        console.log(
+          `  bands: ${verdicts
+            .map(
+              (each, index) =>
+                `${String(screen.bands?.[index]?.from)}-${String(screen.bands?.[index]?.to)} dp ${(each.drift * 100).toFixed(2)}% (crowd ${(each.crowd.share * 100).toFixed(0)}%)`,
+            )
+            .join(', ')}`,
+        );
+    } else {
+      const rows = screen.fullBleed
+        ? { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top }
+        : {
+            sketchTop: SKETCH_STATUS_DP * SCALE,
+            appTop: bars.top,
+            height: Math.min(
+              appBottom - bars.top,
+              (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
+              (screen.contentDp ?? HEIGHT) * SCALE,
+            ),
+          };
+      const above = (screen.foot?.aboveDp ?? 0) * SCALE;
+      const footRows = screen.foot
+        ? {
+            sketchTop: (HEIGHT - SKETCH_GESTURE_DP) * SCALE - above - screen.foot.dp * SCALE,
+            appTop: appBottom - above - screen.foot.dp * SCALE,
+            height: screen.foot.dp * SCALE,
+          }
+        : null;
+      if (footRows) rows.height = Math.min(rows.height, footRows.appTop - rows.appTop);
+      const sketchShot = readFileSync(reference);
+      verdict = await judge(page, sketchShot, shot, rows, `${screen.id} ${screen.title}`);
       writeFileSync(
-        index === 0 ? file : file.replace(/\.png$/, `-${String(index + 1)}.png`),
-        Buffer.from(each.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+        file,
+        Buffer.from(verdict.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
       );
-    });
-    if (verdicts.length > 1)
-      console.log(
-        `  bands: ${verdicts
-          .map(
-            (each, index) =>
-              `${String(screen.bands?.[index]?.from)}-${String(screen.bands?.[index]?.to)} dp ${(each.drift * 100).toFixed(2)}% (crowd ${(each.crowd.share * 100).toFixed(0)}%)`,
-          )
-          .join(', ')}`,
-      );
+      if (footRows) {
+        const foot = await judge(
+          page,
+          sketchShot,
+          shot,
+          footRows,
+          `${screen.id} ${screen.title} foot`,
+        );
+        writeFileSync(
+          join(outDir, `${screen.id}-${screen.title}-foot-side-by-side.png`),
+          Buffer.from(foot.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+        );
+        verdict.drift =
+          (verdict.drift * rows.height + foot.drift * footRows.height) /
+          (rows.height + footRows.height);
+        if (foot.crowd.share > verdict.crowd.share)
+          verdict.crowd = { ...foot.crowd, y: foot.crowd.y + Math.round(rows.height / SCALE) };
+      }
+    }
     const ok = verdict.drift <= DRIFT_LIMIT && verdict.crowd.share <= WINDOW_LIMIT;
     passed &&= ok;
     const crowd = verdict.crowd;

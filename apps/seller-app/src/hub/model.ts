@@ -59,14 +59,17 @@ export type ParcelReading =
   | 'returning'
   | 'problem';
 
-/** The permissions B's screens ask about (STF-11). The owner holds every one. */
+/** The permissions the native screens ask about (STF-11). The owner holds every one. */
 export type Permission =
   | 'orders:read'
   | 'orders:manage'
   | 'orders:delete'
   | 'payments:read'
   | 'payments:manage'
+  | 'inventory:read'
   | 'inventory:manage'
+  | 'products:read'
+  | 'products:manage'
   | 'balance:read';
 
 export interface Viewer {
@@ -495,9 +498,15 @@ export interface MeShop {
     suspended: boolean;
     periodEnd: string | null;
     logo: { urls: { thumbnail: string } } | null;
+    /** Slice 13: the shop's own domain while it serves; its product links use it (PR C). */
+    ownDomain?: string | null;
+    /** ONBOARDING-FLOW-DESIGN §7.2: still showing its sample products (D-37). */
+    sampleProducts?: boolean;
     /** PREPAID-PLAN PP-15: the plan charges usage fees (Basic); absent from a server before it. */
     usageFees?: boolean;
   } | null;
+  /** CS-4: a Lytro setup session; null for a person's own. */
+  setup?: { operator: string | null; endsAt: string } | null;
 }
 
 /** GET /balance: the shop's credits as taka (1 taka = 100 credits), what open checkouts hold, and a frozen one. */

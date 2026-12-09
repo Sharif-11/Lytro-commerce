@@ -14,6 +14,11 @@ export const PREVIEW_SCREENS = [
   'C-63',
   'C-64',
   'C-66',
+  'D-01',
+  'D-04',
+  'D-06',
+  'D-07',
+  'SH-15',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

@@ -13,8 +13,9 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { StockState, type ProductKind, type StockUnit } from '@lytronix/validators';
+import { ProductKind, StockState, StockTracking, type StockUnit } from '@lytronix/validators';
 import {
+  attributeOptions,
   catalogueState,
   orderLines,
   productDeliveryZones,
@@ -75,6 +76,13 @@ export interface ProductListFilter {
 export interface ProductListRow {
   product: SelectProduct;
   variantCount: number;
+  /** ATR-19: its live designs, for the seller app's row ("3টি ডিজাইন"). */
+  designCount: number;
+  /**
+   * INV-01: what it can sell now, its live variants' available together (a shared stock's, held by its own variant,
+   * INV-24); null for one that counts no stock, and for a combo, whose units are what its parts make (CMB-02).
+   */
+  available: string | null;
 }
 
 /** LIF-16: a product as the shop's export lists it. */
@@ -364,8 +372,68 @@ export class ProductRepository {
             )
             .groupBy(productVariants.productId);
     const variantsOf = new Map(variantCounts.map((row) => [row.productId, row.total]));
+    const ids = rows.map((row) => row.id);
+    const designCounts =
+      ids.length === 0
+        ? []
+        : await tx
+            .select({ productId: attributeOptions.productId, total: count() })
+            .from(attributeOptions)
+            .where(
+              and(
+                eq(attributeOptions.tenantId, tenantId),
+                inArray(attributeOptions.productId, ids),
+                isNull(attributeOptions.retiredAt),
+              ),
+            )
+            .groupBy(attributeOptions.productId);
+    const designsOf = new Map(designCounts.map((row) => [row.productId, row.total]));
+    // INV-01, INV-24: what each tracked product can sell, where it keeps its stock: its variants, or a shared stock's.
+    const tracked = rows.filter(
+      (row) => row.stockTracking === StockTracking.Tracked && row.kind === ProductKind.Standard,
+    );
+    const availability =
+      tracked.length === 0
+        ? []
+        : await tx
+            .select({
+              productId: productVariants.productId,
+              holder: productVariants.isStockHolder,
+              available: sql<string>`COALESCE(SUM(${stockLevels.available}), 0)::text`,
+            })
+            .from(productVariants)
+            .leftJoin(
+              stockLevels,
+              and(
+                eq(stockLevels.tenantId, productVariants.tenantId),
+                eq(stockLevels.variantId, productVariants.id),
+              ),
+            )
+            .where(
+              and(
+                eq(productVariants.tenantId, tenantId),
+                inArray(
+                  productVariants.productId,
+                  tracked.map((row) => row.id),
+                ),
+                isNull(productVariants.deletedAt),
+              ),
+            )
+            .groupBy(productVariants.productId, productVariants.isStockHolder);
+    const availableOf = (product: SelectProduct): string | null => {
+      if (!tracked.includes(product)) return null;
+      const found = availability.find(
+        (row) => row.productId === product.id && row.holder === product.sharedStock,
+      );
+      return Number(found?.available ?? 0).toFixed(3);
+    };
     return {
-      rows: rows.map((product) => ({ product, variantCount: variantsOf.get(product.id) ?? 0 })),
+      rows: rows.map((product) => ({
+        product,
+        variantCount: variantsOf.get(product.id) ?? 0,
+        designCount: designsOf.get(product.id) ?? 0,
+        available: availableOf(product),
+      })),
       total: totals[0]?.total ?? 0,
       counts,
     };

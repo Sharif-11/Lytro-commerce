@@ -27,6 +27,7 @@ const API = new Proxy(
 
 const HUB: Hub = {
   api: API,
+  catalogue: API as unknown as Hub['catalogue'],
   slug: 'megh-fashion',
   me: null,
   viewer: { isOwner: true, permissions: [] },
