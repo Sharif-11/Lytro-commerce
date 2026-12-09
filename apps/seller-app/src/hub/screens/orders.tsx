@@ -54,6 +54,9 @@ import {
   Thumb,
 } from '../ui/kit';
 import { hw, hwOf } from '../words';
+import { bannersOf } from '../../account/rules';
+import { BannerStack } from '../../account/views';
+import { bw } from '../../billing/words';
 import { shopLink } from './help-sheet';
 
 type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
@@ -235,6 +238,25 @@ export function OrdersScreen(): React.JSX.Element {
         </View>
       </TealHeader>
       <View style={[styles.body, { marginTop: 140 + insets.top }]}>
+        {/* C-88, C-89: Lytro's and the shop's bands above the tabs; a read-only shop's orders change nothing. */}
+        <BannerStack
+          banners={bannersOf(
+            {
+              summary: hub.notices,
+              state: hub.me?.tenant?.state ?? null,
+              periodEnd: hub.me?.tenant?.periodEnd ?? null,
+              emailBounced: hub.me?.emailBounced === true,
+              isOwner: hub.viewer.isOwner,
+              plans: allows(hub.viewer, 'payments:read'),
+              lifecycle: true,
+            },
+            new Date(),
+          )}
+          onAction={(to) => {
+            if (to === '/plan') navigation.navigate('Plans');
+            else navigation.navigate('Web', { path: `/${hub.slug}${to}` });
+          }}
+        />
         <View style={styles.tabsBar}>
           <ScrollView
             horizontal
@@ -383,10 +405,20 @@ export function OrdersScreen(): React.JSX.Element {
           />
         )}
       </View>
-      {manage ? (
+      {hub.viewer.readOnly === true && tab !== 'incomplete' ? (
+        <View style={styles.readOnlyNote} pointerEvents="none">
+          <Icon name="lock" size={20} color={color.onSurfaceVariant} />
+          <T size={13} color={color.onSurfaceVariant} style={{ flex: 1 }}>
+            {bw('readOnlyLine')}
+          </T>
+        </View>
+      ) : null}
+      {manage || hub.viewer.readOnly === true ? (
         <Pressable
           accessibilityRole="button"
-          style={styles.fab}
+          accessibilityState={{ disabled: !manage }}
+          disabled={!manage}
+          style={[styles.fab, manage ? null : { opacity: 0.4 }]}
           onPress={() => {
             navigation.navigate('NewOrder', { at: Date.now() });
           }}
@@ -850,6 +882,19 @@ const styles = StyleSheet.create({
     backgroundColor: color.secondaryContainer,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  readOnlyNote: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 84,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: color.surfaceLow,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
   },
   fab: {
     position: 'absolute',

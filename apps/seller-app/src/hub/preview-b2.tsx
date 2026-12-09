@@ -28,6 +28,10 @@ const API = new Proxy(
 const HUB: Hub = {
   api: API,
   catalogue: API as unknown as Hub['catalogue'],
+  billing: API as unknown as Hub['billing'],
+  account: API as unknown as Hub['account'],
+  notices: null,
+  reloadMe: () => Promise.resolve(null),
   slug: 'megh-fashion',
   me: null,
   viewer: { isOwner: true, permissions: [] },

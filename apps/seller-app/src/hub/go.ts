@@ -37,6 +37,24 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
     case 'Incomplete':
       navigation.navigate('Incomplete', { id: route.id });
       return;
+    case 'Wallet':
+      navigation.navigate('Tabs', {
+        screen: 'money',
+        params: route.topUp ? { topUp: true, at: Date.now() } : { at: Date.now() },
+      });
+      return;
+    case 'Plans':
+      navigation.navigate('Plans');
+      return;
+    case 'Billing':
+    case 'Usage':
+    case 'Addons':
+    case 'Invoices':
+      navigation.navigate(route.screen);
+      return;
+    case 'BillingPayment':
+      navigation.navigate('BillingPayment', { id: route.id });
+      return;
     case 'Web':
       navigation.navigate('Web', { path: route.path });
       return;

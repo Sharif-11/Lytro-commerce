@@ -175,7 +175,64 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-06', title: 'product-camera', foot: { dp: 300 }, edit: greyPhotos },
   { id: 'D-07', title: 'product-form', foot: { dp: 70 }, edit: greyPhotos },
   { id: 'SH-15', title: 'share-photos-product', foot: { dp: 70 }, edit: greyPhotos },
+  // PR F. The sketch's dashed "depends on…" notes are the designer's, never the app's; the rest of each edit is named.
+  { id: 'G-01', title: 'wallet-credits', contentDp: 672, edit: gEdit },
+  { id: 'G-05', title: 'plan-basic-trial', edit: gEdit },
+  { id: 'G-06', title: 'basic-pay', foot: { dp: 446 }, edit: gEdit },
+  { id: 'G-09', title: 'billing-trusted', edit: gEdit },
+  { id: 'G-46', title: 'pay-lytro-nagad-send-money', foot: { dp: 62 }, edit: gEdit },
+  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', foot: { dp: 62 }, edit: gEdit },
+  { id: 'G-56', title: 'pay-lytro-bank', foot: { dp: 62 }, edit: gEdit },
 ];
+
+/**
+ * PR F's changes to the G screens before they are drawn (runs in the page, so it carries everything it uses):
+ * - every screen: the dashed "depends on the Basic PR" notes go.
+ * - G-01: the history rows read the web's own row words (money:row.*): the API names no SMS event, order number or
+ *   product on a fee, so "SMS · নতুন অর্ডার", "অর্ডার ফি · #…" and "প্রোডাক্ট ফি · …" are drawn as "SMS চার্জ", "অর্ডার ফি"
+ *   and "প্রোডাক্ট ফি".
+ * - G-05, G-06: a plan's seats are "সিট" (the limit counts the owner, as the web's lSeats); Pro, below the fold, goes.
+ * - G-06: a wallet's line before a payment exists can't know its console way, so both read "Send Money করে TrxID দিন".
+ * - G-09: the paid row reads the web's renewal name, its invoice number (INV-000042) and chip (পেইড).
+ */
+function gEdit(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  for (const box of Array.from(phone.querySelectorAll<HTMLElement>('div'))) {
+    if (box.getAttribute('style')?.includes('dashed #8a6a00')) box.remove();
+  }
+  const words: [string, string][] = [
+    ['SMS · নতুন অর্ডার', 'SMS চার্জ'],
+    ['AI · মেসেজ থেকে ঠিকানা পড়া', 'মেসেজ থেকে ঠিকানা পড়া'],
+    ['বেসিক · নভেম্বর', 'বেসিক · ১ মাস · রিনিউ'],
+    ['bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে', 'Send Money করে TrxID দিন'],
+    ['নগদে পাঠিয়ে TrxID দিন', 'Send Money করে TrxID দিন'],
+  ];
+  for (const node of Array.from(phone.querySelectorAll<HTMLElement>('.h, .s, div, span'))) {
+    if (node.children.length > 0 && !node.classList.contains('h') && !node.classList.contains('s'))
+      continue;
+    const text = node.textContent;
+    for (const [from, to] of words) if (text === from) node.textContent = to;
+    if (text.startsWith('অর্ডার ফি · #')) node.textContent = 'অর্ডার ফি';
+    if (text.startsWith('প্রোডাক্ট ফি · ')) node.textContent = 'প্রোডাক্ট ফি';
+    if (text.startsWith('1 পার্ট · ')) node.textContent = text.replace('1 পার্ট · ', '');
+    if (text.startsWith('bKash · ইনভয়েস INV-2611-0042'))
+      node.textContent = 'bKash · ইনভয়েস INV-000042';
+    if (text === 'ভেরিফাইড') {
+      node.textContent = 'পেইড';
+      node.style.background = '#dcf2dc';
+      node.style.color = '#14521a';
+    }
+  }
+  for (const line of Array.from(phone.querySelectorAll<HTMLElement>('div'))) {
+    if (line.children.length === 0 || !line.innerHTML.includes('</span> স্টাফ')) continue;
+    if (line.closest('.card')?.textContent.includes('Pro')) continue;
+    line.innerHTML = line.innerHTML.replace('</span> স্টাফ', '</span> সিট');
+  }
+  for (const card of Array.from(phone.querySelectorAll<HTMLElement>('.card'))) {
+    if (card.querySelector('b')?.textContent === 'Pro') card.remove();
+  }
+}
 
 /**
  * The sketch's sample photos, and any picture drawn as a background, as the app's empty photo tiles. And a number the

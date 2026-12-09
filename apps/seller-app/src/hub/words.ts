@@ -70,8 +70,8 @@ const WORDS = {
   jobTopup: { bn: '{{amount}} টপ-আপ চেক হচ্ছে', en: '{{amount}} top-up being checked' },
   jobPlanPay: { bn: 'প্ল্যানের পেমেন্ট চেক হচ্ছে', en: 'Plan payment being checked' },
   jobBalance: {
-    bn: 'ব্যালেন্স {{amount}}, SMS বন্ধ হতে পারে',
-    en: 'Balance {{amount}}, SMS may stop',
+    bn: '{{amount}} বাকি, SMS বন্ধ হতে পারে',
+    en: '{{amount}} left, SMS may stop',
   },
   jobTrial: { bn: 'ট্রায়াল {{count}} দিনে শেষ', en: 'Trial ends in {{count}} days' },
   jobPlan: { bn: 'প্ল্যান {{count}} দিনে শেষ', en: 'Plan ends in {{count}} days' },

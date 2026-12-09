@@ -18,6 +18,8 @@ import type {
   SentSerials,
   Viewer,
 } from './model';
+import { creditsText as takaAsCredits } from '@lytronix/validators/common';
+import { currentLanguage } from '../i18n';
 import { LIVE_PARCEL_STATES } from './model';
 import { hw, type HubWordKey } from './words';
 
@@ -29,8 +31,13 @@ const DAY = 24 * HOUR;
 
 /** STF-11: the owner holds every permission; staff hold what their roles give. */
 export function allows(viewer: Viewer, permission: Permission): boolean {
+  // C-89: read-only until a plan is taken; paying Lytro, the credits and the notices still work.
+  if (viewer.readOnly === true && FROZEN.includes(permission)) return false;
   return viewer.isOwner || viewer.permissions.includes(permission);
 }
+
+/** What a read-only shop can't do (the server refuses every such write with ShopUnavailable). */
+const FROZEN: readonly Permission[] = ['orders:manage', 'orders:delete', 'inventory:manage'];
 
 /** ৳ and the amount with Latin digits and commas, the paisa only when there are some (the sketch's ৳1,970). */
 export function taka(amount: string | number): string {
@@ -436,7 +443,8 @@ export function jobsOf(
       icon: 'payments',
       text: hw(key, { amount }),
       count: null,
-      to: { kind: 'web', path: '/plan' },
+      // As the web: the payment itself, where its note is (PR F draws it natively).
+      to: { kind: 'web', path: `/billing/${stuck.id}` },
     });
   }
   const stock = home.stock;
@@ -483,7 +491,8 @@ export function jobsOf(
       key: 'balance',
       tone: 'red',
       icon: 'payments',
-      text: hw('jobBalance', { amount: taka(home.balance.amount) }),
+      // PREPAID-PLAN CR-3: what is left, in credits, as the web words it since #479.
+      text: hw('jobBalance', { amount: takaAsCredits(home.balance.amount, currentLanguage()) }),
       count: null,
       to: { kind: 'web', path: '/balance' },
     });

@@ -12,6 +12,15 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccountApi, type HelpLine, type NoticeSummary } from './account/account-api';
+import { promptsLeft } from './account/rules';
+import { NoticePrompt, SuspendedScreen } from './account/views';
+import { BillingApi } from './billing/billing-api';
+import { BillingPaymentScreen, BillingScreen } from './billing/screens/billing';
+import { AddonsScreen, InvoicesScreen, UsageScreen } from './billing/screens/extras';
+import { PayScreen } from './billing/screens/pay';
+import { PlansScreen } from './billing/screens/plans';
+import { WalletScreen } from './billing/screens/wallet';
 import { CatalogueApi } from './catalogue/catalogue-api';
 import type { SharedItem } from './catalogue/rules';
 import { CameraScreen } from './catalogue/screens/camera';
@@ -146,6 +155,8 @@ function Tabs(props: {
               <HomeScreen />
             ) : hub.id === 'orders' ? (
               <OrdersScreen />
+            ) : hub.id === 'money' ? (
+              <WalletScreen />
             ) : hub.id === 'shop' ? (
               <ProductsScreen />
             ) : (
@@ -166,8 +177,9 @@ function Tabs(props: {
 /**
  * SELLER-APP-PLAN SA-11, SA-25: the five tabs with the dashboard's words. Home and Orders are native (PR B: C-11…C-37,
  * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs; Shop is native (PR C: D-01…D-18,
- * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; Wallet
- * and Menu stay the dashboard's own pages until PR D. A page not yet native opens over the tabs as the dashboard's.
+ * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; the
+ * Wallet is native with PR F (G-01…G-56: credits, plans, billing, paying Lytro), its screens over the tabs; Menu stays
+ * the dashboard's own page until its PR. A page not yet native opens over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
@@ -182,6 +194,12 @@ export function ShopTabs(props: {
   const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
   const [ready, setReady] = useState(false);
   const api = useMemo(() => new HubApi(props.session.api), [props.session]);
+  const billing = useMemo(() => new BillingApi(props.session.api), [props.session]);
+  const account = useMemo(() => new AccountApi(props.session.api), [props.session]);
+  const [notices, setNotices] = useState<NoticeSummary | null>(null);
+  const [help, setHelp] = useState<HelpLine | null>(null);
+  // C-91: the important notices already put to the seller since the app opened (the web's "once a sign-in").
+  const [prompted, setPrompted] = useState<ReadonlySet<string>>(() => new Set());
   const catalogue = useMemo(() => new CatalogueApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
@@ -194,28 +212,67 @@ export function ShopTabs(props: {
       .then(setHome)
       .catch(() => undefined);
   }, [api]);
+  const reloadMe = useCallback(
+    () =>
+      api
+        .me()
+        .then((answer) => {
+          setMe(answer);
+          return answer;
+        })
+        .catch(() => null),
+    [api],
+  );
   useEffect(() => {
-    api
-      .me()
-      .then(setMe)
-      .catch(() => undefined);
+    void reloadMe();
     reloadHome();
-  }, [api, reloadHome]);
+  }, [reloadMe, reloadHome]);
+
+  const suspended = me?.tenant?.suspended === true;
+  // C-88, C-91: Lytro's notices, read again every minute as the web's shell does (a suspended shop reads none).
+  useEffect(() => {
+    if (suspended) {
+      void account
+        .helpLine()
+        .then(setHelp)
+        .catch(() => undefined);
+      return undefined;
+    }
+    const read = (): void => {
+      account
+        .noticeSummary()
+        .then(setNotices)
+        .catch(() => undefined);
+    };
+    read();
+    const every = setInterval(read, 60_000);
+    return () => {
+      clearInterval(every);
+    };
+  }, [account, suspended]);
 
   const hub: Hub = useMemo(
     () => ({
       api,
+      billing,
+      account,
+      notices,
       catalogue,
       slug,
       me,
-      viewer: { isOwner: me?.isOwner ?? false, permissions: me?.permissions ?? [] },
+      reloadMe,
+      viewer: {
+        isOwner: me?.isOwner ?? false,
+        permissions: me?.permissions ?? [],
+        readOnly: me?.tenant?.state === 'read_only',
+      },
       home,
       reloadHome,
       toast: (text, action) => {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
     }),
-    [api, catalogue, slug, me, home, reloadHome],
+    [api, billing, account, catalogue, notices, slug, me, reloadMe, home, reloadHome],
   );
 
   // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
@@ -236,6 +293,7 @@ export function ShopTabs(props: {
     onSharedTaken();
   }, [navigation, shared, ready, onSharedTaken]);
 
+  const prompt = promptsLeft(notices, prompted);
   // SH-15, SH-16: shared photos open a new product with them, once the shop's screens are up (SH-18).
   useEffect(() => {
     if (!photos || !ready) return;
@@ -251,7 +309,11 @@ export function ShopTabs(props: {
           setReady(true);
         }}
       >
-        <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <Stack.Navigator
+          key={suspended ? 'suspended' : 'open'}
+          initialRouteName={suspended ? 'Suspended' : 'Tabs'}
+          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+        >
           <Stack.Screen name="Tabs">
             {() => (
               <Tabs
@@ -272,6 +334,27 @@ export function ShopTabs(props: {
           <Stack.Screen name="Bell" component={BellScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="Incomplete" component={IncompleteScreen} />
+          <Stack.Screen name="Plans" component={PlansScreen} />
+          <Stack.Screen name="Billing" component={BillingScreen} />
+          <Stack.Screen name="BillingPayment" component={BillingPaymentScreen} />
+          <Stack.Screen name="Usage" component={UsageScreen} />
+          <Stack.Screen name="Addons" component={AddonsScreen} />
+          <Stack.Screen name="Invoices" component={InvoicesScreen} />
+          <Stack.Screen name="Pay" component={PayScreen} />
+          <Stack.Screen name="Suspended">
+            {() => (
+              <SuspendedScreen
+                help={help}
+                onCredits={() => {
+                  navigation.navigate('Credits');
+                }}
+                onSignOut={() => {
+                  void props.session.signOut().then(props.onSignedOut);
+                }}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="Credits" component={WalletScreen} />
           <Stack.Screen name="Product" component={ProductScreen} />
           <Stack.Screen name="ProductForm" component={ProductFormScreen} />
           <Stack.Screen
@@ -286,6 +369,25 @@ export function ShopTabs(props: {
           </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
+      {prompt && ready && !suspended ? (
+        <NoticePrompt
+          notice={prompt.notice}
+          n={prompt.n}
+          t={prompt.t}
+          onRead={() => {
+            setPrompted((was) => new Set([...was, prompt.notice.id]));
+            navigation.navigate('Web', { path: `/${slug}/notices/${prompt.notice.id}` });
+          }}
+          onLater={() => {
+            void account
+              .dismissNotice(prompt.notice.id)
+              .catch(() => undefined)
+              .finally(() => {
+                setPrompted((was) => new Set([...was, prompt.notice.id]));
+              });
+          }}
+        />
+      ) : null}
       <Toast toast={toast} bottom={104} />
     </HubContext.Provider>
   );
