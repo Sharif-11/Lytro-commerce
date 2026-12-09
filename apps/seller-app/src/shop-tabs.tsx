@@ -21,6 +21,14 @@ import { AddonsScreen, InvoicesScreen, UsageScreen } from './billing/screens/ext
 import { PayScreen } from './billing/screens/pay';
 import { PlansScreen } from './billing/screens/plans';
 import { WalletScreen } from './billing/screens/wallet';
+import { CatalogueApi } from './catalogue/catalogue-api';
+import type { SharedItem } from './catalogue/rules';
+import { CameraScreen } from './catalogue/screens/camera';
+import { ComboScreen } from './catalogue/screens/combo';
+import { ProductScreen } from './catalogue/screens/product';
+import { ProductFormScreen } from './catalogue/screens/product-form';
+import { ProductsScreen } from './catalogue/screens/products';
+import { StockHistoryScreen } from './catalogue/screens/stock-history';
 import { goTo } from './hub/go';
 import { HubApi } from './hub/hub-api';
 import { HubContext, type Hub, type RootParams, type TabParams } from './hub/hub-context';
@@ -52,6 +60,12 @@ export interface Target {
   at: number;
 }
 
+/** Photos (and a video) shared to "নতুন প্রোডাক্ট" (SH-15, SH-16), waiting until the shop's screens are up. */
+export interface SharedForProduct {
+  items: SharedItem[];
+  at: number;
+}
+
 /** What another app shared for New order (SH-01, SH-14), waiting until the shop's screens are up. */
 export interface SharedForOrder {
   text: string | null;
@@ -59,7 +73,7 @@ export interface SharedForOrder {
   at: number;
 }
 
-/** A tab still drawn by the dashboard's page (Shop, Wallet, Menu until PRs C and D), under the status bar. */
+/** A tab still drawn by the dashboard's page (Wallet and Menu until PR D), under the status bar. */
 function HubPage(props: {
   session: AppSession;
   slug: string;
@@ -143,6 +157,8 @@ function Tabs(props: {
               <OrdersScreen />
             ) : hub.id === 'money' ? (
               <WalletScreen />
+            ) : hub.id === 'shop' ? (
+              <ProductsScreen />
             ) : (
               <HubPage
                 session={props.session}
@@ -160,9 +176,10 @@ function Tabs(props: {
 
 /**
  * SELLER-APP-PLAN SA-11, SA-25: the five tabs with the dashboard's words. Home and Orders are native (PR B: C-11…C-37,
- * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs. The Wallet is native with PR F
- * (G-01…G-56: credits, plans, billing, paying Lytro), its screens over the tabs; Shop and Menu stay the dashboard's own
- * pages until their PRs. A page not yet native opens over the tabs as the dashboard's.
+ * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs; Shop is native (PR C: D-01…D-18,
+ * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; the
+ * Wallet is native with PR F (G-01…G-56: credits, plans, billing, paying Lytro), its screens over the tabs; Menu stays
+ * the dashboard's own page until its PR. A page not yet native opens over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
@@ -170,6 +187,8 @@ export function ShopTabs(props: {
   target: Target | null;
   shared: SharedForOrder | null;
   onSharedTaken: () => void;
+  photos: SharedForProduct | null;
+  onPhotosTaken: () => void;
   onSignedOut: () => void;
 }): React.JSX.Element {
   const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
@@ -181,10 +200,11 @@ export function ShopTabs(props: {
   const [help, setHelp] = useState<HelpLine | null>(null);
   // C-91: the important notices already put to the seller since the app opened (the web's "once a sign-in").
   const [prompted, setPrompted] = useState<ReadonlySet<string>>(() => new Set());
+  const catalogue = useMemo(() => new CatalogueApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
-  const { target, shared, onSharedTaken, slug } = props;
+  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug } = props;
 
   const reloadHome = useCallback(() => {
     api
@@ -237,6 +257,7 @@ export function ShopTabs(props: {
       billing,
       account,
       notices,
+      catalogue,
       slug,
       me,
       reloadMe,
@@ -251,7 +272,7 @@ export function ShopTabs(props: {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
     }),
-    [api, billing, account, notices, slug, me, reloadMe, home, reloadHome],
+    [api, billing, account, catalogue, notices, slug, me, reloadMe, home, reloadHome],
   );
 
   // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
@@ -273,6 +294,12 @@ export function ShopTabs(props: {
   }, [navigation, shared, ready, onSharedTaken]);
 
   const prompt = promptsLeft(notices, prompted);
+  // SH-15, SH-16: shared photos open a new product with them, once the shop's screens are up (SH-18).
+  useEffect(() => {
+    if (!photos || !ready) return;
+    navigation.navigate('ProductForm', { photos: photos.items, from: 'share', at: photos.at });
+    onPhotosTaken();
+  }, [navigation, photos, ready, onPhotosTaken]);
 
   return (
     <HubContext.Provider value={hub}>
@@ -328,6 +355,15 @@ export function ShopTabs(props: {
             )}
           </Stack.Screen>
           <Stack.Screen name="Credits" component={WalletScreen} />
+          <Stack.Screen name="Product" component={ProductScreen} />
+          <Stack.Screen name="ProductForm" component={ProductFormScreen} />
+          <Stack.Screen
+            name="Camera"
+            component={CameraScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen name="Combo" component={ComboScreen} />
+          <Stack.Screen name="StockHistory" component={StockHistoryScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>

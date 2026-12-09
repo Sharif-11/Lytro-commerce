@@ -1,21 +1,30 @@
 import { useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Image, KeyboardAvoidingView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { pickImages, putFile, type PickedImage } from '../../../modules/lytro-share/src';
 import { API_BASE } from '../../config';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub } from '../hub-context';
 import type { ChatMessage, ChatView } from '../model';
-import { clock, dayWord } from '../rules';
-import { Bar, IconButton, Note, SkeletonRows, T } from '../ui/kit';
+import { CHAT_PHOTOS_MAX as PHOTOS_MAX, clock, dayWord, photoRefused } from '../rules';
+import { Bar, Icon, IconButton, Note, SkeletonRows, T } from '../ui/kit';
 import { hw } from '../words';
 
 const twelve = (hour: number): number => (hour % 12 === 0 ? 12 : hour % 12);
 
 /**
  * C-31: লিট্রোর সাথে চ্যাট, the web's live chat (#456): the hours and whether someone is here, the thread by day, and
- * a message box. Read again every 15 seconds while open; read marks it read. Photos sent from the app wait for PR C's
- * camera; photos Lytro sends show here.
+ * a message box with photos, as the web takes them (LC-8): up to three from the phone's photo picker, each sent to its
+ * signed link before the message. Read again every 15 seconds while open; read marks it read.
  */
 export function ChatScreen(): React.JSX.Element {
   const hub = useHub();
@@ -24,6 +33,7 @@ export function ChatScreen(): React.JSX.Element {
   const [chat, setChat] = useState<ChatView | null>(null);
   const [typed, setTyped] = useState('');
   const [sending, setSending] = useState(false);
+  const [photos, setPhotos] = useState<PickedImage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<FlatList<ChatMessage>>(null);
 
@@ -51,13 +61,29 @@ export function ChatScreen(): React.JSX.Element {
 
   const send = (): void => {
     const body = typed.trim();
-    if (body === '' || sending) return;
+    if ((body === '' && photos.length === 0) || sending) return;
     setSending(true);
     setError(null);
-    hub.api
-      .sendChat(body)
+    const upload = async (): Promise<string[]> => {
+      const keys: string[] = [];
+      for (const photo of photos) {
+        const started = await hub.api.chatPhoto(photo.mime, photo.bytes);
+        const status = await putFile(
+          photo.uri,
+          started.upload.url,
+          started.upload.headers,
+          photo.bytes,
+        );
+        if (status < 200 || status >= 300) throw new Error('photo not sent');
+        keys.push(started.key);
+      }
+      return keys;
+    };
+    upload()
+      .then((keys) => hub.api.sendChat(body, keys))
       .then((message) => {
         setTyped('');
+        setPhotos([]);
         setChat((view) => (view ? { ...view, messages: [...view.messages, message] } : view));
       })
       .catch((failure: unknown) => {
@@ -66,6 +92,25 @@ export function ChatScreen(): React.JSX.Element {
       .finally(() => {
         setSending(false);
       });
+  };
+  const addPhotos = (): void => {
+    const room = PHOTOS_MAX - photos.length;
+    if (room <= 0) {
+      setError(hw('chatPhotosMax', { n: PHOTOS_MAX }));
+      return;
+    }
+    void pickImages(room).then((picked) => {
+      const fine = picked.filter((photo) => !photoRefused(photo));
+      const all = [...photos, ...fine];
+      setError(
+        fine.length < picked.length
+          ? hw('chatPhotoRefused')
+          : all.length > PHOTOS_MAX
+            ? hw('chatPhotosMax', { n: PHOTOS_MAX })
+            : null,
+      );
+      setPhotos(all.slice(0, PHOTOS_MAX));
+    });
   };
 
   const now = new Date();
@@ -139,15 +184,19 @@ export function ChatScreen(): React.JSX.Element {
                       {item.senderName ?? hw('chatLytro')}
                     </T>
                   ) : null}
-                  {item.photos
-                    .filter((photo) => !photo.removed)
-                    .map((photo) => (
+                  {item.photos.map((photo) =>
+                    photo.removed ? (
+                      <T key={photo.id} size={12.5} color={color.onSurfaceVariant}>
+                        {hw('chatPhotoGone')}
+                      </T>
+                    ) : (
                       <Image
                         key={photo.id}
                         source={{ uri: `${API_BASE}/chat/photos/${photo.id}` }}
                         style={styles.photo}
                       />
-                    ))}
+                    ),
+                  )}
                   {item.body !== '' ? (
                     <T size={14.5} color={mine ? '#06201c' : color.onSurface}>
                       {item.body}
@@ -171,7 +220,34 @@ export function ChatScreen(): React.JSX.Element {
           {error}
         </Note>
       ) : null}
+      {photos.length > 0 ? (
+        <View style={styles.picked}>
+          {photos.map((photo) => (
+            <View key={photo.uri}>
+              <Image source={{ uri: photo.uri }} style={styles.pickedPhoto} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={hw('chatPhotoRemove')}
+                hitSlop={8}
+                onPress={() => {
+                  setPhotos(photos.filter((each) => each.uri !== photo.uri));
+                }}
+                style={styles.unpick}
+              >
+                <Icon name="close" size={14} color="#fff" />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={[styles.compose, { paddingBottom: 8 + Math.max(insets.bottom, 20) }]}>
+        <IconButton
+          icon="camera"
+          label={hw('chatPhoto')}
+          size={20}
+          style={{ width: 44, height: 44 }}
+          onPress={addPhotos}
+        />
         <View style={styles.input}>
           <TextInput
             value={typed}
@@ -256,4 +332,23 @@ const styles = StyleSheet.create({
     maxHeight: 120,
   },
   send: { width: 46, height: 46, backgroundColor: color.primary },
+  picked: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingTop: 8,
+    paddingHorizontal: 14,
+    backgroundColor: color.surface,
+  },
+  pickedPhoto: { width: 64, height: 64, borderRadius: 12, backgroundColor: color.surfaceContainer },
+  unpick: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

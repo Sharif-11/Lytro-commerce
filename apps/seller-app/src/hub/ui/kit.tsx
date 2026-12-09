@@ -70,6 +70,15 @@ const GLYPH = {
   // PR F: the suspended shop's sign-out, a notice's megaphone.
   logout: 'logout',
   campaign: 'campaign',
+  // PR C: the camera (D-06), the photos and the product's menu (D-05).
+  image: 'image',
+  gallery: 'photo-library',
+  flip: 'switch-camera',
+  flashOn: 'flash-on',
+  flashOff: 'flash-off',
+  layers: 'layers',
+  delete: 'delete-outline',
+  unarchive: 'unarchive',
 } as const;
 export type IconName = keyof typeof GLYPH;
 
@@ -342,7 +351,7 @@ export function StatusChip(props: { tone: Tone | 'short'; label: string }): Reac
   const [bg, fg] = props.tone === 'short' ? ['#ffdad6', '#7a1a12'] : TONES[props.tone];
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
-      <T size={12} weight={600} color={fg} line={1.2}>
+      <T size={12} weight={600} color={fg} line={1.2} clip>
         {props.label}
       </T>
     </View>
@@ -405,6 +414,8 @@ export function Note(props: {
   icon?: IconName;
   children: React.ReactNode;
   sub?: React.ReactNode;
+  /** Under the words: a button or a bold line (C-42's address, C-49's ঠিক করুন). */
+  below?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const [bg, fg] = {
@@ -427,6 +438,7 @@ export function Note(props: {
             {props.sub}
           </T>
         ) : null}
+        {props.below}
       </View>
     </View>
   );
@@ -443,11 +455,6 @@ export function Sheet(props: {
   sub?: React.ReactNode;
   children: React.ReactNode;
   scroll?: boolean;
-  /**
-   * The space under the sheet's last line, above the phone's own bar. The sketch's 28 includes its 20dp gesture bar, so a
-   * sheet drawn exactly as the sketch passes 8 (PR F's sheets).
-   */
-  edge?: number;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
@@ -460,7 +467,13 @@ export function Sheet(props: {
     >
       <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
         <Pressable style={styles.scrim} onPress={props.onClose} accessibilityLabel="close" />
-        <View style={[styles.sheet, { paddingBottom: (props.edge ?? 28) + insets.bottom }]}>
+        {/* The sketch's 28 under the sheet holds its 20dp gesture bar, as the order page's foot does (C-15). */}
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: 28 + insets.bottom - Math.min(insets.bottom, 20) },
+          ]}
+        >
           <View style={styles.handle} />
           {props.title ? (
             <View>
@@ -480,7 +493,12 @@ export function Sheet(props: {
             </View>
           ) : null}
           {props.scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
+            // A first field's label sits above its box, as the sketch's does: room for it inside the scroll.
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 520, marginTop: -10 }}
+              contentContainerStyle={{ paddingTop: 10 }}
+            >
               {props.children}
             </ScrollView>
           ) : (
@@ -498,15 +516,19 @@ export function MenuRow(props: {
   label: string;
   sub?: string;
   red?: boolean;
+  /** Greyed: shown, can't be done yet (C-46's hold and cancel while booked). */
+  dim?: boolean;
   onPress: () => void;
 }): React.JSX.Element {
   const tint = props.red ? color.error : color.onSurfaceVariant;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: props.dim === true }}
+      disabled={props.dim}
       onPress={props.onPress}
       android_ripple={{ color: 'rgba(22,29,28,0.08)' }}
-      style={styles.menuRow}
+      style={[styles.menuRow, props.dim ? { opacity: 0.42 } : null]}
     >
       {typeof props.icon === 'string' ? <Icon name={props.icon} color={tint} /> : props.icon}
       <View style={{ flex: 1, marginLeft: 6 }}>
@@ -563,8 +585,10 @@ export function Stepper(props: {
   value: number;
   onChange: (value: number) => void;
   min?: number;
+  max?: number;
 }): React.JSX.Element {
   const min = props.min ?? 1;
+  const max = props.max ?? Number.POSITIVE_INFINITY;
   return (
     <View style={styles.stepper}>
       <Pressable
@@ -584,7 +608,7 @@ export function Stepper(props: {
         accessibilityLabel="+"
         hitSlop={8}
         onPress={() => {
-          props.onChange(props.value + 1);
+          props.onChange(Math.min(max, props.value + 1));
         }}
         style={styles.stepperSide}
       >
@@ -738,6 +762,7 @@ export const styles = StyleSheet.create({
   btnOutline: { borderWidth: 1, borderColor: color.outline },
   off: { opacity: 0.45 },
   st: {
+    flexShrink: 0,
     height: 24,
     paddingHorizontal: 9,
     borderRadius: 12,

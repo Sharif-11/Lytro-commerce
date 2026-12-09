@@ -48,7 +48,6 @@ import {
   DowngradeService,
   type DowngradeChecklist,
   type OverLimitItem,
-  type PayAsYouGoChoice,
 } from '../../billing/services/downgrade.service';
 import { LifecycleService } from '../../billing/services/lifecycle.service';
 import { PaymentCancellationService } from '../../billing/services/payment-cancellation.service';
@@ -88,7 +87,6 @@ import {
   InvoiceDto,
   InvoiceListDto,
   OverLimitItemListDto,
-  PayAsYouGoChoiceDto,
   PlanPaymentDto,
   UpgradeQuoteDto,
   ScheduledPlanChangeDto,
@@ -299,24 +297,8 @@ export class BillingController {
     return { ok: true };
   }
 
-  // PYG-01, PYG-10, LIF-15: scheduled for the period's end while a paid period runs, cancelled through
-  // `downgrade/cancel` and shown by `GET downgrade` like any scheduled change; at once for a lapsed shop, which
-  // only its owner can reach (DashboardGuard's lapsed carve-out).
-  @Post('pay-as-you-go')
-  @Dashboard({ lapsed: true })
-  @RequirePermission(Permission.PaymentsManage)
-  @ResponseMessage('PayAsYouGoChosen')
-  @ApiOperation({
-    summary: "Choose pay-as-you-go: at the paid period's end, or at once for a lapsed shop",
-  })
-  @ZodResponse({ type: PayAsYouGoChoiceDto })
-  choosePayAsYouGo(@Req() request: DashboardRequest): Promise<PayAsYouGoChoice> {
-    return this.downgrade.choosePayAsYouGo(
-      this.tenantIdOf(request),
-      this.clientIp.resolve(request),
-    );
-  }
-
+  // PREPAID-PLAN PP-14 (Basic replaces pay-as-you-go): there is no route to choose pay-as-you-go any more. The
+  // lifecycle's own switch stays in DowngradeService for shops already on it, and `close` below still serves them.
   // PYG-09: closing archives the shop and starts its deletion clock, so only the owner may do it. Deliberately
   // no @RequirePermission: PermissionGuard refuses every staff member on a route without one, whatever their role.
   @Post('close')

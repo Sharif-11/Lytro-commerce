@@ -5,6 +5,14 @@ import {
   SendMoneyPreview,
   WalletPreview,
 } from '../billing/preview-values';
+import {
+  CameraPreview,
+  FormPreview,
+  ProductPreview,
+  ProductsPreview,
+  SharedPreview,
+} from '../catalogue/preview-values';
+import { B2Preview } from '../hub/preview-b2';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { CodeScreen } from './sign-in/code';
@@ -79,6 +87,24 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <SendMoneyPreview method="bkash" />;
     case 'G-56':
       return <SendMoneyPreview method="bank" />;
+    case 'C-41':
+    case 'C-51':
+    case 'C-60':
+    case 'C-61':
+    case 'C-63':
+    case 'C-64':
+    case 'C-66':
+      return <B2Preview id={props.id} />;
+    case 'D-01':
+      return <ProductsPreview />;
+    case 'D-04':
+      return <ProductPreview />;
+    case 'D-06':
+      return <CameraPreview />;
+    case 'D-07':
+      return <FormPreview />;
+    case 'SH-15':
+      return <SharedPreview />;
     case 'C-05':
       return (
         <PasswordScreen

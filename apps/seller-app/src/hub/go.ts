@@ -2,11 +2,21 @@ import type { NavigationProp } from '@react-navigation/native';
 import type { RootParams } from './hub-context';
 import type { NativeRoute } from './links';
 
-/** Opens a link's screen: the native one where B draws it, else the dashboard's page inside the app. */
+/** Opens a link's screen: the native one where B or C draws it, else the dashboard's page inside the app. */
 export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute): void {
   switch (route.screen) {
     case 'Home':
       navigation.navigate('Tabs', { screen: 'home' });
+      return;
+    case 'Products':
+      navigation.navigate('Tabs', { screen: 'shop' });
+      return;
+    case 'Product':
+      navigation.navigate('Product', { id: route.id });
+      return;
+    case 'ProductForm':
+      if (route.id === null) navigation.navigate('Camera', { at: Date.now() });
+      else navigation.navigate('ProductForm', { id: route.id, at: Date.now() });
       return;
     case 'Orders':
       navigation.navigate('Tabs', {

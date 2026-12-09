@@ -4,17 +4,26 @@ import {
   type NavigationProp,
   type RouteProp,
 } from '@react-navigation/native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText } from '../../../modules/lytro-share/src';
 import { color, font } from '../../ui/theme';
-import { failureOf, useHub, useLoad, type RootParams } from '../hub-context';
-import { CANCEL_REASONS, type CancelReason, type CourierConnection, type Order } from '../model';
+import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../hub-context';
+import {
+  CANCEL_REASONS,
+  type CancelReason,
+  type CourierAdapter,
+  type CourierConnection,
+  type Order,
+  type OrderPayment,
+  type OrderSerialItem,
+} from '../model';
 import {
   choicesOf,
   clock,
   dayWord,
+  firstShortItem,
   laterAt,
   laterTimes,
   lineDetail,
@@ -29,7 +38,6 @@ import {
 import {
   Btn,
   Chip,
-  Choice,
   Icon,
   IconButton,
   MenuRow,
@@ -41,8 +49,28 @@ import {
   Thumb,
   type IconName,
 } from '../ui/kit';
+import { ErrorNote, LoadFailed } from '../ui/failure';
 import { FraudSheet } from '../ui/fraud';
 import { hw, hwOf } from '../words';
+import { BookFlow, CancelBookingDialog, LostNote, SettleSheet } from './order-courier';
+import {
+  PaymentLinkSheet,
+  PaymentsCard,
+  RecordPaymentSheet,
+  RefundDialog,
+  VoidDialog,
+} from './order-money';
+import {
+  DeleteDialog,
+  DeliverDialog,
+  HandOverDialog,
+  PictureView,
+  ReturnSheet,
+  SerialSheet,
+  ShipSheet,
+  StockCard,
+  useStep,
+} from './order-steps';
 
 type Open =
   | { kind: 'menu' }
@@ -50,6 +78,21 @@ type Open =
   | { kind: 'call' }
   | { kind: 'later'; note: string }
   | { kind: 'book' }
+  | { kind: 'ship' }
+  | {
+      kind: 'shipSerials';
+      input: { courierName: string; trackingCode: string; trackingLink: string };
+    }
+  | { kind: 'handover' }
+  | { kind: 'deliver' }
+  | { kind: 'return' }
+  | { kind: 'delete' }
+  | { kind: 'pay' }
+  | { kind: 'link' }
+  | { kind: 'void'; payment: OrderPayment }
+  | { kind: 'refund'; payment: OrderPayment }
+  | { kind: 'settle' }
+  | { kind: 'cancelBooking' }
   | null;
 
 /** The header's status pill colours, by the sketch's detHdr calls. */
@@ -63,9 +106,10 @@ const PILL: Record<string, [string, string]> = {
 };
 
 /**
- * C-15, C-18, C-20…C-22, C-34: one order. The teal header with what the customer pays and the status; the next step
- * (C-18), the booking (C-20) or the courier's news (C-21); the hold (C-34) and what is short (C-22); the customer and the
- * items. The one next step is amber at the foot, the rest in ⋮ (C-16). What isn't native yet opens the order's web page.
+ * C-15, C-18, C-20…C-22, C-34, C-46…C-66: one order. The teal header with what the customer pays and the status; the
+ * next step (C-18), the booking (C-20), a lost booking (C-49) or the courier's news (C-21); the hold (C-34) and what is
+ * short, its stock added here (C-22); the customer, the items and the payments. The one next step is amber at the foot,
+ * the rest in ⋮ (C-16, C-46): payments, delivered, returns, shipping by hand, the booking's cancel and delete.
  */
 export function OrderScreen(): React.JSX.Element {
   const hub = useHub();
@@ -76,8 +120,9 @@ export function OrderScreen(): React.JSX.Element {
   const [order, setOrder] = useState<Order | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [checking, setChecking] = useState(false);
+  const [picture, setPicture] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   useEffect(() => {
     if (loaded.data) setOrder(loaded.data);
@@ -87,6 +132,29 @@ export function OrderScreen(): React.JSX.Element {
   useEffect(() => {
     if (askedCall && order) setOpen({ kind: 'call' });
   }, [askedCall, order?.id]);
+  const can = order ? choicesOf(order, hub.viewer) : null;
+  // Whether booking or shipping by hand is the next step (by hand when no courier is connected), and whether Lytro asks
+  // a lost booking's courier by the order's number.
+  const lost = order?.parcel?.state === 'unknown';
+  const couriers = useLoad(
+    () =>
+      can?.book === true || lost
+        ? hub.api.couriers()
+        : Promise.resolve(null as CourierConnection[] | null),
+    [can?.book, lost],
+  );
+  const adapters = useLoad(
+    () =>
+      can?.cancelBooking === true ? hub.api.adapters() : Promise.resolve([] as CourierAdapter[]),
+    [can?.cancelBooking],
+  );
+  const needsSerials =
+    open?.kind === 'ship' || open?.kind === 'shipSerials' || open?.kind === 'handover';
+  const serials = useLoad(
+    () => (needsSerials ? hub.api.serials(id) : Promise.resolve(null as OrderSerialItem[] | null)),
+    [needsSerials],
+  );
+  const serialStep = useStep();
 
   const web = (): void => {
     navigation.navigate('Web', { path: `/${hub.slug}/orders/${id}` });
@@ -106,17 +174,18 @@ export function OrderScreen(): React.JSX.Element {
         changed(next, toast);
       })
       .catch((failure: unknown) => {
-        const said = failureOf(failure);
-        setError(
-          said.requestId ? `${said.text} ${hw('errorId', { id: said.requestId })}` : said.text,
-        );
+        setError(failureOf(failure));
       })
       .finally(() => {
         setBusy(false);
       });
   };
+  const close = (): void => {
+    setOpen(null);
+    setError(null);
+  };
 
-  if (!order) {
+  if (!order || !can) {
     return (
       <View style={styles.screen}>
         <TealHeader height={220}>
@@ -133,9 +202,11 @@ export function OrderScreen(): React.JSX.Element {
         </TealHeader>
         <View style={{ marginTop: 188 + insets.top }}>
           {loaded.error ? (
-            <Note kind="err" icon="warn">
-              {failureOf(loaded.error).text}
-            </Note>
+            <LoadFailed
+              title={hw('orderDidntLoad')}
+              failure={failureOf(loaded.error)}
+              onRetry={loaded.reload}
+            />
           ) : (
             <SkeletonRows rows={3} />
           )}
@@ -144,10 +215,17 @@ export function OrderScreen(): React.JSX.Element {
     );
   }
 
-  const can = choicesOf(order, hub.viewer);
   const now = new Date();
   const phone = order.customerPhone;
   const name = order.customerName ?? phone ?? '';
+  const connected = (couriers.data ?? []).filter((each) => !each.retiring || each.isDefault);
+  // With no courier connected, the next step is Mark shipped by hand (agreed 2026-11-06, as the web).
+  const byHand = can.book && couriers.data !== null && connected.length === 0;
+  const short = Number(order.short) > 0;
+  const stockItem = can.addStock ? firstShortItem(order) : null;
+  const asks =
+    (couriers.data ?? []).find((each) => each.courierKey === order.parcel?.courierKey)
+      ?.asksByOrderNumber === true;
   const call = (): void => {
     if (phone === null) return;
     void Linking.openURL(`tel:${phone}`);
@@ -169,6 +247,28 @@ export function OrderScreen(): React.JSX.Element {
   const shareTracking = (): void => {
     if (order.trackingLink) void Share.share({ message: order.trackingLink });
   };
+  const step = (
+    label: string,
+    onPress: () => void,
+    extra: {
+      icon?: IconName;
+      tone?: 'outline' | 'tonal';
+      disabled?: boolean;
+      busy?: boolean;
+    } = {},
+  ): React.JSX.Element => (
+    <Btn
+      icon={extra.icon}
+      tone={extra.tone}
+      label={label}
+      busy={extra.busy}
+      disabled={extra.disabled}
+      onPress={onPress}
+      style={{ flex: 1 }}
+    />
+  );
+  const sent = (input: { courierName: string; trackingCode: string; trackingLink: string }) =>
+    hw('shippedToast', { c: input.courierName, k: input.trackingCode || input.trackingLink });
 
   return (
     <View style={styles.screen}>
@@ -193,9 +293,57 @@ export function OrderScreen(): React.JSX.Element {
         onSync={() => {
           run(() => hub.api.syncParcel(order.id));
         }}
-        onAddStock={() => {
-          navigation.navigate('Web', { path: `/${hub.slug}/stock` });
-        }}
+        onPicture={setPicture}
+        top={
+          lost ? (
+            <LostNote
+              order={order}
+              asks={asks}
+              canSettle={can.settle}
+              onSettle={() => {
+                setOpen({ kind: 'settle' });
+              }}
+            />
+          ) : can.retry && order.parcel?.settleProblem ? (
+            <Note kind="info" icon="warn">
+              {order.parcel.settleProblem.startsWith('Serial')
+                ? hw('crStockProblem')
+                : hw('crStockProblemAny')}
+            </Note>
+          ) : null
+        }
+        stock={
+          stockItem && (order.status === 'confirmed' || order.status === 'processing') ? (
+            <StockCard
+              item={stockItem}
+              onAdded={(filled) => {
+                hub.toast(filled > 0 ? hw('stockFilled', { n: filled }) : hw('stockAdded'));
+                hub.reloadHome();
+                loaded.reload();
+              }}
+            />
+          ) : null
+        }
+        payments={
+          <PaymentsCard
+            order={order}
+            now={now}
+            canRecord={can.recordPayment}
+            canLink={can.paymentLink}
+            onRecord={() => {
+              setOpen({ kind: 'pay' });
+            }}
+            onLink={() => {
+              setOpen({ kind: 'link' });
+            }}
+            onVoid={(payment) => {
+              setOpen({ kind: 'void', payment });
+            }}
+            onRefund={(payment) => {
+              setOpen({ kind: 'refund', payment });
+            }}
+          />
+        }
       />
       <View
         style={[styles.foot, { paddingBottom: 30 + insets.bottom - Math.min(insets.bottom, 20) }]}
@@ -209,12 +357,29 @@ export function OrderScreen(): React.JSX.Element {
               onPress={call}
               style={{ flex: 1 }}
             />
-            {order.trackingLink ? (
+            {can.returnItems && can.coming ? (
+              <Btn
+                tone="tonal"
+                label={hw('returnItems')}
+                onPress={() => {
+                  setOpen({ kind: 'return' });
+                }}
+                style={{ flex: 1.3 }}
+              />
+            ) : order.trackingLink ? (
               <Btn
                 tone="tonal"
                 icon="share"
                 label={hw('trackingLink')}
                 onPress={shareTracking}
+                style={{ flex: 1.3 }}
+              />
+            ) : can.deliver ? (
+              <Btn
+                label={hw('deliveredBtn')}
+                onPress={() => {
+                  setOpen({ kind: 'deliver' });
+                }}
                 style={{ flex: 1.3 }}
               />
             ) : null}
@@ -230,7 +395,15 @@ export function OrderScreen(): React.JSX.Element {
               }}
               style={styles.more}
             />
-            {can.release ? (
+            {can.handOver ? (
+              step(
+                hw('handOver'),
+                () => {
+                  setOpen({ kind: 'handover' });
+                },
+                { disabled: short },
+              )
+            ) : can.release ? (
               <>
                 <Btn
                   tone="outline"
@@ -246,63 +419,74 @@ export function OrderScreen(): React.JSX.Element {
                 ) : null}
               </>
             ) : can.confirm ? (
-              <Btn
-                icon="check"
-                label={hw('confirmIt')}
-                busy={busy}
-                onPress={() => {
+              step(
+                hw('confirmIt'),
+                () => {
                   run(
                     () => hub.api.logCall(order.id, { outcome: 'confirmed' }),
                     hw('confirmedToast', { n: order.orderNumber }),
                   );
-                }}
-                style={{ flex: 1 }}
-              />
+                },
+                { icon: 'check', busy },
+              )
+            ) : can.settle ? (
+              // C-49: settled from the note above; booking again waits until then.
+              <View style={styles.greyStep}>
+                <Icon name="truck" size={20} color="#6a7875" />
+                <T size={15} weight={600} color="#6a7875">
+                  {hw('bookIt')}
+                </T>
+              </View>
+            ) : can.retry ? (
+              step(
+                hw('crTryAgain'),
+                () => {
+                  run(() => hub.api.settleParcel(order.id, { outcome: 'retry' }));
+                },
+                { busy },
+              )
             ) : can.book ? (
-              <Btn
-                icon="truck"
-                label={hw('bookIt')}
-                // OB-9: the order waits for stock (C-22); its book step waits too.
-                disabled={Number(order.short) > 0}
-                onPress={() => {
-                  setOpen({ kind: 'book' });
-                }}
-                style={{ flex: 1 }}
-              />
+              byHand ? (
+                step(
+                  hw('markShipped'),
+                  () => {
+                    setOpen({ kind: 'ship' });
+                  },
+                  // OB-9: the order waits for stock (C-22); its ship step waits too.
+                  { icon: 'truck', disabled: short },
+                )
+              ) : (
+                step(
+                  hw('bookIt'),
+                  () => {
+                    setOpen({ kind: 'book' });
+                  },
+                  { icon: 'truck', disabled: short || couriers.data === null },
+                )
+              )
             ) : order.parcel && order.trackingLink ? (
-              <Btn
-                tone="tonal"
-                icon="share"
-                label={hw('trackingLink')}
-                onPress={shareTracking}
-                style={{ flex: 1 }}
-              />
+              step(hw('trackingLink'), shareTracking, { icon: 'share', tone: 'tonal' })
+            ) : can.returnItems ? (
+              step(
+                hw('returnItems'),
+                () => {
+                  setOpen({ kind: 'return' });
+                },
+                { tone: 'outline' },
+              )
             ) : (
-              <Btn
-                tone="outline"
-                icon="web"
-                label={hw('onWeb')}
-                onPress={web}
-                style={{ flex: 1 }}
-              />
+              step(hw('onWeb'), web, { icon: 'web', tone: 'outline' })
             )}
           </>
         )}
       </View>
       {error && open === null ? (
         <View style={[styles.errorBar, { bottom: 96 + insets.bottom }]}>
-          <Note kind="err" icon="warn" style={{ marginBottom: 0 }}>
-            {error}
-          </Note>
+          <ErrorNote failure={error} saving={false} />
         </View>
       ) : null}
 
-      <Sheet
-        open={open?.kind === 'menu'}
-        onClose={() => {
-          setOpen(null);
-        }}
-      >
+      <Sheet open={open?.kind === 'menu'} onClose={close} scroll>
         <View style={styles.sheetHead}>
           <Thumb uri={order.items[0]?.thumbnail?.url} size={44} radius={12} />
           <View>
@@ -326,13 +510,70 @@ export function OrderScreen(): React.JSX.Element {
             onPress={whatsapp}
           />
         ) : null}
+        {can.cancelBooking ? (
+          <MenuRow
+            icon="close"
+            label={hw('crCancelBooking')}
+            sub={hw('crCancelBookingD')}
+            onPress={() => {
+              setOpen({ kind: 'cancelBooking' });
+            }}
+          />
+        ) : null}
         {can.edit ? (
           <MenuRow
             icon="edit"
             label={hw('editOrder')}
+            sub={can.editsBooked ? hw('crEditD') : undefined}
             onPress={() => {
               setOpen(null);
               navigation.navigate('EditOrder', { id: order.id });
+            }}
+          />
+        ) : null}
+        {can.book && !byHand ? (
+          <MenuRow
+            icon="truck"
+            label={hw('shipHand')}
+            sub={hw('shipHandD')}
+            onPress={() => {
+              setOpen({ kind: 'ship' });
+            }}
+          />
+        ) : null}
+        {can.deliver ? (
+          <MenuRow
+            icon="check"
+            label={hw('markDelivered')}
+            onPress={() => {
+              setOpen({ kind: 'deliver' });
+            }}
+          />
+        ) : null}
+        {can.returnItems ? (
+          <MenuRow
+            icon="undo"
+            label={hw('returnItems')}
+            onPress={() => {
+              setOpen({ kind: 'return' });
+            }}
+          />
+        ) : null}
+        {can.recordPayment ? (
+          <MenuRow
+            icon="pay"
+            label={hw('recordTitle')}
+            onPress={() => {
+              setOpen({ kind: 'pay' });
+            }}
+          />
+        ) : null}
+        {can.paymentLink ? (
+          <MenuRow
+            icon="link"
+            label={hw('linkSend')}
+            onPress={() => {
+              setOpen({ kind: 'link' });
             }}
           />
         ) : null}
@@ -344,6 +585,14 @@ export function OrderScreen(): React.JSX.Element {
               run(() => hub.api.setHold(order.id, true), hw('heldToast'));
             }}
           />
+        ) : can.booked && can.manage ? (
+          <MenuRow
+            icon="lock"
+            label={hw('putOnHold')}
+            sub={hw('crFirstBooking')}
+            dim
+            onPress={close}
+          />
         ) : null}
         <MenuRow
           icon="web"
@@ -354,19 +603,36 @@ export function OrderScreen(): React.JSX.Element {
             web();
           }}
         />
-        {can.cancel ? (
-          <>
-            <View style={styles.divider} />
-            <MenuRow
-              icon="close"
-              red
-              label={hw('cancelOrder')}
-              sub={hw('cancelOrderD')}
-              onPress={() => {
-                setOpen({ kind: 'cancel', fromCall: false, note: '' });
-              }}
-            />
-          </>
+        {can.cancel || can.delete ? <View style={styles.divider} /> : null}
+        {can.cancel && can.booked ? (
+          <MenuRow
+            icon="close"
+            label={hw('cancelShort')}
+            sub={hw('crFirstBooking')}
+            dim
+            onPress={close}
+          />
+        ) : can.cancel ? (
+          <MenuRow
+            icon="close"
+            red
+            label={hw('cancelOrder')}
+            sub={hw('cancelOrderD')}
+            onPress={() => {
+              setOpen({ kind: 'cancel', fromCall: false, note: '' });
+            }}
+          />
+        ) : null}
+        {can.delete ? (
+          <MenuRow
+            icon="delete-outline"
+            red
+            label={hw('deleteMenu')}
+            sub={hw('deleteMenuD')}
+            onPress={() => {
+              setOpen({ kind: 'delete' });
+            }}
+          />
         ) : null}
       </Sheet>
 
@@ -375,10 +641,7 @@ export function OrderScreen(): React.JSX.Element {
         order={order}
         busy={busy}
         error={error}
-        onClose={() => {
-          setOpen(null);
-          setError(null);
-        }}
+        onClose={close}
         onCancel={(reason, note) => {
           const fromCall = open?.kind === 'cancel' && open.fromCall;
           run(
@@ -401,10 +664,7 @@ export function OrderScreen(): React.JSX.Element {
         phone={phone ?? ''}
         busy={busy}
         error={error}
-        onClose={() => {
-          setOpen(null);
-          setError(null);
-        }}
+        onClose={close}
         onConfirmed={(note) => {
           run(
             () => hub.api.logCall(order.id, { outcome: 'confirmed', ...(note ? { note } : {}) }),
@@ -431,10 +691,7 @@ export function OrderScreen(): React.JSX.Element {
         now={now}
         busy={busy}
         error={error}
-        onClose={() => {
-          setOpen(null);
-          setError(null);
-        }}
+        onClose={close}
         onSave={(callBackAt, note) => {
           run(
             () =>
@@ -458,28 +715,138 @@ export function OrderScreen(): React.JSX.Element {
         />
       ) : null}
 
-      <BookSheet
+      <BookFlow
         open={open?.kind === 'book'}
         order={order}
-        error={error}
+        onClose={close}
+        onBooked={changed}
+        onLost={() => {
+          close();
+          loaded.reload();
+        }}
+        onShipByHand={() => {
+          setOpen({ kind: 'ship' });
+        }}
+      />
+
+      <ShipSheet
+        open={open?.kind === 'ship'}
+        order={order}
+        serials={serials.data}
+        onClose={close}
+        onNext={(input) => {
+          serialStep.setFailure(null);
+          setOpen({ kind: 'shipSerials', input });
+        }}
+        onDone={changed}
+      />
+      {open?.kind === 'shipSerials' ||
+      (open?.kind === 'handover' && (serials.data ?? []).length > 0) ? (
+        <SerialSheet
+          open
+          order={order}
+          items={serials.data ?? []}
+          label={open.kind === 'handover' ? hw('handOver') : hw('markShipped')}
+          busy={serialStep.busy}
+          failure={serialStep.failure}
+          onClose={close}
+          onSend={(picked) => {
+            if (open.kind === 'shipSerials') {
+              const input = open.input;
+              serialStep.go(
+                () =>
+                  hub.api.ship(order.id, {
+                    courierName: input.courierName,
+                    ...(input.trackingCode ? { trackingCode: input.trackingCode } : {}),
+                    ...(input.trackingLink ? { trackingLink: input.trackingLink } : {}),
+                    serials: picked,
+                  }),
+                (next) => {
+                  changed(next, sent(input));
+                },
+              );
+            } else {
+              serialStep.go(
+                () => hub.api.handOver(order.id, picked),
+                (next) => {
+                  changed(next, hw('handedToast', { a: taka(order.due) }));
+                },
+              );
+            }
+          }}
+        />
+      ) : null}
+      <HandOverDialog
+        open={open?.kind === 'handover' && serials.data !== null && serials.data.length === 0}
+        order={order}
+        onClose={close}
+        onDone={changed}
+      />
+      <DeliverDialog
+        open={open?.kind === 'deliver'}
+        order={order}
+        onClose={close}
+        onDone={changed}
+      />
+      <ReturnSheet open={open?.kind === 'return'} order={order} onClose={close} onDone={changed} />
+      <DeleteDialog
+        open={open?.kind === 'delete'}
+        order={order}
+        onClose={close}
+        onDeleted={() => {
+          setOpen(null);
+          hub.reloadHome();
+          hub.toast(hw('deletedToast', { n: order.orderNumber }));
+          navigation.goBack();
+        }}
+      />
+      <RecordPaymentSheet
+        open={open?.kind === 'pay'}
+        order={order}
+        onClose={close}
+        onSaved={changed}
+      />
+      <PaymentLinkSheet open={open?.kind === 'link'} order={order} onClose={close} />
+      <VoidDialog
+        payment={open?.kind === 'void' ? open.payment : null}
+        order={order}
+        onClose={close}
+        onDone={(next) => {
+          changed(next);
+        }}
+      />
+      <RefundDialog
+        payment={open?.kind === 'refund' ? open.payment : null}
+        order={order}
+        onClose={close}
+        onDone={(next) => {
+          changed(next);
+        }}
+      />
+      <SettleSheet
+        open={open?.kind === 'settle'}
+        order={order}
+        onClose={close}
+        onDone={(next) => {
+          changed(next);
+        }}
+      />
+      <PictureView
+        items={order.items}
+        at={picture}
+        onAt={setPicture}
         onClose={() => {
-          setOpen(null);
-          setError(null);
+          setPicture(null);
         }}
-        onWeb={() => {
-          setOpen(null);
-          web();
+      />
+      <CancelBookingDialog
+        open={open?.kind === 'cancelBooking'}
+        order={order}
+        adapters={adapters.data ?? []}
+        onClose={close}
+        onDone={(next) => {
+          changed(next, hw('crCbDone'));
         }}
-        onBooked={(next, courier) => {
-          changed(
-            next,
-            hw('bookedToast', {
-              c: courier,
-              k: next.parcel?.consignmentId ?? next.parcel?.trackingCode ?? '',
-            }),
-          );
-        }}
-        onError={setError}
       />
     </View>
   );
@@ -497,7 +864,14 @@ export function OrderBody(props: {
   onCheck: () => void;
   onCopy: (text: string) => void;
   onSync: () => void;
-  onAddStock: () => void;
+  /** C-67: an item's picture, large. */
+  onPicture?: (itemId: string) => void;
+  /** Above the rest: a lost booking (C-49) or a parcel whose stock couldn't be taken. */
+  top?: React.ReactNode;
+  /** Under the items: adding the stock the order waits for (C-22). */
+  stock?: React.ReactNode;
+  /** The payments, once there are some. */
+  payments?: React.ReactNode;
 }): React.JSX.Element {
   const { order, now } = props;
   const insets = useSafeAreaInsets();
@@ -524,11 +898,13 @@ export function OrderBody(props: {
         : hwOf('st_', order.status);
   const due = Number(order.due) > 0;
   const sub =
-    order.status === 'hold' && order.holdUntil
-      ? hw('holdCallAt', { t: `${dayWord(order.holdUntil, now)} ${clock(order.holdUntil)}` })
-      : order.status === 'confirmed' && order.confirmedAt
-        ? hw('confirmedAt', { d: dayWord(order.confirmedAt, now), t: clock(order.confirmedAt) })
-        : `${dayWord(order.createdAt, now)} ${clock(order.createdAt)}${order.source === 'storefront' ? ` · ${hw('src_storefront')}` : ''}`;
+    parcel?.state === 'unknown'
+      ? hw('crLostHead')
+      : order.status === 'hold' && order.holdUntil
+        ? hw('holdCallAt', { t: `${dayWord(order.holdUntil, now)} ${clock(order.holdUntil)}` })
+        : order.status === 'confirmed' && order.confirmedAt
+          ? hw('confirmedAt', { d: dayWord(order.confirmedAt, now), t: clock(order.confirmedAt) })
+          : `${dayWord(order.createdAt, now)} ${clock(order.createdAt)}${order.source === 'storefront' ? ` · ${hw('src_storefront')}` : ''}`;
   const firstShort = order.items.find((item) => shortOf(item) !== null) ?? null;
   const step = stepOf(order);
   return (
@@ -550,7 +926,8 @@ export function OrderBody(props: {
           </T>
           <View style={styles.pillRow}>
             <View style={[styles.pill, { backgroundColor: pillBg }]}>
-              <T size={13} weight={700} color={pillFg}>
+              {/* One line at its whole width: laid out a pixel short, "কনফার্ম বাকি" lost its second word. */}
+              <T size={13} weight={700} color={pillFg} clip>
                 {statusWord}
               </T>
             </View>
@@ -564,6 +941,7 @@ export function OrderBody(props: {
         style={{ flex: 1, marginTop: 164 + insets.top }}
         contentContainerStyle={{ paddingBottom: 110 }}
       >
+        {props.top}
         {order.status === 'hold' && order.holdUntil ? (
           <Note kind="calm" icon="clock">
             {hw('holdNote', { t: `${dayWord(order.holdUntil, now)} ${clock(order.holdUntil)}` })}
@@ -579,13 +957,6 @@ export function OrderBody(props: {
               <T size={13} color="#5c1410">
                 {hw('shortB')}
               </T>
-              <Btn
-                small
-                tone="filled"
-                label={hw('addStock')}
-                onPress={props.onAddStock}
-                style={{ alignSelf: 'flex-start', marginTop: 8 }}
-              />
             </View>
           </View>
         ) : null}
@@ -784,7 +1155,15 @@ export function OrderBody(props: {
             const short = shortOf(item);
             return (
               <View key={item.id} style={[styles.item, index > 0 && { marginTop: 12 }]}>
-                <Thumb uri={item.thumbnail?.url} size={64} radius={14} />
+                <Pressable
+                  disabled={!item.thumbnail || !props.onPicture}
+                  accessibilityRole="imagebutton"
+                  onPress={() => {
+                    props.onPicture?.(item.id);
+                  }}
+                >
+                  <Thumb uri={item.thumbnail?.url} size={64} radius={14} />
+                </Pressable>
                 <View style={{ flex: 1 }}>
                   <T size={15} weight={600}>
                     {item.productName}
@@ -807,6 +1186,8 @@ export function OrderBody(props: {
             );
           })}
         </View>
+        {props.stock}
+        {props.payments}
       </ScrollView>
     </>
   );
@@ -907,7 +1288,7 @@ function CancelSheet(props: {
   open: boolean;
   order: Order;
   busy: boolean;
-  error: string | null;
+  error: Failure | null;
   onClose: () => void;
   onCancel: (reason: CancelReason, note: string) => void;
 }): React.JSX.Element {
@@ -950,11 +1331,7 @@ function CancelSheet(props: {
       <Note kind="calm" icon="info">
         {hw('cancelHelp')}
       </Note>
-      {props.error ? (
-        <Note kind="err" icon="warn">
-          {props.error}
-        </Note>
-      ) : null}
+      <ErrorNote failure={props.error} />
       <View style={styles.sheetButtons}>
         <Btn tone="outline" label={hw('keep')} onPress={props.onClose} style={{ flex: 1 }} />
         <Btn
@@ -978,7 +1355,7 @@ function CallSheet(props: {
   name: string;
   phone: string;
   busy: boolean;
-  error: string | null;
+  error: Failure | null;
   onClose: () => void;
   onConfirmed: (note: string) => void;
   onNoAnswer: (note: string) => void;
@@ -1038,11 +1415,7 @@ function CallSheet(props: {
           placeholder={hw('callNotePh')}
         />
       </View>
-      {props.error ? (
-        <Note kind="err" icon="warn">
-          {props.error}
-        </Note>
-      ) : null}
+      <ErrorNote failure={props.error} />
     </Sheet>
   );
 }
@@ -1053,7 +1426,7 @@ function LaterSheet(props: {
   note: string;
   now: Date;
   busy: boolean;
-  error: string | null;
+  error: Failure | null;
   onClose: () => void;
   onSave: (callBackAt: string, note: string) => void;
 }): React.JSX.Element {
@@ -1127,11 +1500,7 @@ function LaterSheet(props: {
         </>
       ) : null}
       <NoteField label={hw('noteOptional')} value={note} onChange={setNote} />
-      {props.error ? (
-        <Note kind="err" icon="warn">
-          {props.error}
-        </Note>
-      ) : null}
+      <ErrorNote failure={props.error} />
       <View style={{ paddingHorizontal: 16 }}>
         <Btn
           label={hw('laterSave')}
@@ -1146,120 +1515,12 @@ function LaterSheet(props: {
   );
 }
 
-/** C-19: the connected couriers, the default first. Steadfast books in one tap; RedX and Pathao pick their area on the web page. */
-function BookSheet(props: {
-  open: boolean;
-  order: Order;
-  error: string | null;
-  onClose: () => void;
-  onWeb: () => void;
-  onBooked: (order: Order, courier: string) => void;
-  onError: (text: string | null) => void;
-}): React.JSX.Element {
-  const hub = useHub();
-  const couriers = useLoad(
-    () => (props.open ? hub.api.couriers() : Promise.resolve([] as CourierConnection[])),
-    [props.open],
-  );
-  const usable = (couriers.data ?? []).filter((each) => !each.retiring || each.isDefault);
-  const sorted = [...usable].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
-  const [chosen, setChosen] = useState<CourierConnection | null>(null);
-  const [busy, setBusy] = useState(false);
-  const key = useRef(`${props.order.id}-${String(Date.now())}`);
-  useEffect(() => {
-    if (props.open) {
-      setChosen(null);
-      key.current = `${props.order.id}-${String(Date.now())}`;
-    }
-  }, [props.open, props.order.id]);
-  const pick = chosen ?? sorted[0] ?? null;
-  const place = [props.order.location?.nameBn, props.order.district?.nameBn]
-    .filter(Boolean)
-    .join(', ');
-  const book = (): void => {
-    if (!pick) return;
-    if (pick.courierKey !== 'steadfast') {
-      props.onWeb();
-      return;
-    }
-    setBusy(true);
-    props.onError(null);
-    hub.api
-      .book(props.order.id, pick.courierKey, key.current)
-      .then((next) => {
-        if (next.parcel?.state === 'refused') {
-          props.onError(hw('bookRefused', { c: pick.name, m: next.parcel.refusal ?? '' }));
-          key.current = `${props.order.id}-${String(Date.now())}`;
-          return;
-        }
-        props.onBooked(next, pick.name);
-      })
-      .catch((failure: unknown) => {
-        const said = failureOf(failure);
-        props.onError(said.offline ? hw('bookNotAnswering', { c: pick.name }) : said.text);
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
-  return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={hw('bookT')}
-      sub={hw('bookD', { a: taka(props.order.due), p: place })}
-      scroll
-    >
-      {couriers.loading ? <SkeletonRows rows={2} /> : null}
-      {!couriers.loading && sorted.length === 0 ? <Note kind="calm">{hw('noCourier')}</Note> : null}
-      {sorted.map((each) => (
-        <Choice
-          key={each.courierKey}
-          on={pick?.courierKey === each.courierKey}
-          title={each.name}
-          sub={
-            each.courierKey === 'redx'
-              ? hw('bookRedx')
-              : each.courierKey === 'pathao'
-                ? hw('bookPathao')
-                : hw('bookReady')
-          }
-          onPress={() => {
-            setChosen(each);
-          }}
-          extra={
-            each.isDefault ? (
-              <View style={styles.defaultTag}>
-                <T size={11.5} weight={700} color="#06201c" line={1.3}>
-                  {hw('isDefault')}
-                </T>
-              </View>
-            ) : null
-          }
-        />
-      ))}
-      {props.error ? (
-        <Note kind="err" icon="warn">
-          {props.error}
-        </Note>
-      ) : null}
-      <View style={{ paddingHorizontal: 16, marginTop: 4 }}>
-        {pick ? (
-          <Btn icon="truck" label={hw('bookWith', { c: pick.name })} busy={busy} onPress={book} />
-        ) : (
-          <Btn tone="outline" icon="web" label={hw('onWeb')} onPress={props.onWeb} />
-        )}
-      </View>
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
   topRow: { marginTop: 4, marginHorizontal: 4, flexDirection: 'row', alignItems: 'center' },
   total: { position: 'absolute', left: 20, right: 20, top: 62 },
   pillRow: { flexDirection: 'row', gap: 8, marginTop: 6, alignItems: 'center' },
-  pill: { borderRadius: 14, paddingVertical: 3, paddingHorizontal: 12 },
+  pill: { borderRadius: 14, paddingVertical: 3, paddingHorizontal: 12, flexShrink: 0 },
   card: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -1348,6 +1609,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   more: { borderWidth: 1, borderColor: color.outline, width: 48, height: 48 },
+  greyStep: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#e8efed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   errorBar: { position: 'absolute', left: 0, right: 0 },
   sheetHead: {
     flexDirection: 'row',

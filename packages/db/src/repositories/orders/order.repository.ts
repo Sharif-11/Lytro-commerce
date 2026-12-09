@@ -31,6 +31,8 @@ import {
   type ParcelAttention,
   type ParcelReading,
   type ParcelState,
+  type OrderCourierFilter,
+  type OrderPaymentFilter,
 } from '@lytronix/validators';
 import {
   courierParcels,
@@ -40,6 +42,7 @@ import {
   orderPayments,
   orders,
   orderStatusHistory,
+  paymentSessions,
   stockReservations,
   stockShortfalls,
   type InsertOrder,
@@ -86,6 +89,31 @@ export interface OrderListFilter {
   shortOnly?: boolean;
   /** OB-10: only these orders, as a fill notice links to them. */
   ids?: string[] | null;
+  /** The seller app's C-13: only the orders booked with this courier, or shipped by hand. */
+  courier?: OrderCourierFilter | null;
+  /** C-13: only cash on delivery so far, an advance taken, or a transaction ID waiting to be verified. */
+  payment?: OrderPaymentFilter | null;
+}
+
+/** C-13: a booking out with its courier (booking, booked or lost) stands for the order, as in the list's parcel. */
+function liveParcelSql(courier: string | null): SQL {
+  return sql`EXISTS (SELECT 1 FROM ${courierParcels} p
+    WHERE p.tenant_id = ${orders.tenantId} AND p.order_id = ${orders.id}
+      AND p.state IN ('booking', 'booked', 'unknown')${courier === null ? sql`` : sql` AND p.courier_key = ${courier}`})`;
+}
+
+/** C-13: a live payment that isn't the cash a delivery collected: an advance, by hand, a link or a checkout. */
+function advanceSql(): SQL {
+  return sql`EXISTS (SELECT 1 FROM ${orderPayments} pm
+    WHERE pm.tenant_id = ${orders.tenantId} AND pm.order_id = ${orders.id}
+      AND pm.method <> 'cash_on_delivery' AND pm.voided_at IS NULL AND pm.refunded_at IS NULL)`;
+}
+
+/** C-13: a typed transaction ID waiting for staff, the listener or the gateway (the payments page's ভেরিফাই বাকি). */
+function toVerifySql(): SQL {
+  return sql`EXISTS (SELECT 1 FROM ${paymentSessions} s
+    WHERE s.tenant_id = ${orders.tenantId} AND s.order_id = ${orders.id}
+      AND s.transaction_id IS NOT NULL AND s.state IN ('checking', 'needs_review'))`;
 }
 
 /** Slice 6.7: an order's live parcel as its list row shows it. */
@@ -470,6 +498,14 @@ export class OrderRepository {
     if (filter.lockedOnly === true) conditions.push(eq(orders.access, OrderAccess.Locked));
     if (filter.shortOnly === true) conditions.push(shortOrderSql());
     if (filter.ids && filter.ids.length > 0) conditions.push(inArray(orders.id, filter.ids));
+    if (filter.courier === 'hand') {
+      conditions.push(and(isNotNull(orders.courierName), sql`NOT ${liveParcelSql(null)}`));
+    } else if (filter.courier) {
+      conditions.push(liveParcelSql(filter.courier));
+    }
+    if (filter.payment === 'cod') conditions.push(sql`NOT ${advanceSql()}`);
+    if (filter.payment === 'advance') conditions.push(advanceSql());
+    if (filter.payment === 'to_verify') conditions.push(toVerifySql());
     if (filter.search !== null) {
       const pattern = `%${escapeLike(filter.search)}%`;
       // PYG-22 (PF-26): a locked order is found by its number only, so searching names and numbers reveals no one.

@@ -136,6 +136,10 @@ export const productPageSchema = z.object({
       stockState: z.enum(StockState),
       primaryCategoryId: z.string().nullable(),
       variantCount: z.number(),
+      // The seller app's row (D-01): its designs, whether it counts stock, and what it can sell now (INV-01).
+      designCount: z.number(),
+      stockTracking: z.enum(StockTracking),
+      available: z.string().nullable(),
       // CMB-01 (Slice 4.8a): an ordinary product or a combo.
       kind: z.enum(ProductKind),
       image: imageViewSchema.nullable(),

@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { AccountApi, NoticeSummary } from '../account/account-api';
 import type { BillingApi } from '../billing/billing-api';
 import type { PayParams } from '../billing/screens/pay';
+import type { CatalogueApi } from '../catalogue/catalogue-api';
+import type { SharedItem } from '../catalogue/rules';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
@@ -16,10 +18,27 @@ export type OrdersParams =
 export interface TabParams extends Record<string, object | undefined> {
   home: undefined;
   orders: OrdersParams;
-  shop: undefined;
+  shop: ShopParams;
   /** PR F: the wallet tab, its top-up sheet opened (Home's টপ-আপ, a short balance). */
   money: { topUp?: boolean; at?: number } | undefined;
   menu: undefined;
+}
+
+/** The শপ tab's own targets: a product just saved, its share sheet opened over the list (D-14). */
+export type ShopParams =
+  | {
+      saved?: { id: string; name: string; price: string; thumb: string | null };
+      at?: number;
+    }
+  | undefined;
+
+/** The product form's start (D-06, D-07, SH-15): a saved product to edit, or the camera's shots or shared photos. */
+export interface ProductFormParams {
+  id?: string;
+  photos?: SharedItem[];
+  from?: 'camera' | 'share';
+  categoryId?: string;
+  at?: number;
 }
 
 /** New order's start: a shared or pasted message, the paste button lit (SH-12), a screenshot (SH-14), or an incomplete one (G-26). */
@@ -51,6 +70,11 @@ export interface RootParams extends Record<string, object | undefined> {
   /** C-90: a suspended shop's one screen, and its credits. */
   Suspended: undefined;
   Credits: undefined;
+  Product: { id: string };
+  ProductForm: ProductFormParams;
+  Camera: { at?: number; categoryId?: string } | undefined;
+  Combo: { id?: string } | undefined;
+  StockHistory: { id: string };
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -62,6 +86,8 @@ export interface Hub {
   account: AccountApi;
   /** GET /notices/summary, read again every minute as the web does; null until read (or for staff without it). */
   notices: NoticeSummary | null;
+  /** PR C: the catalogue's calls (products, stock, media). */
+  catalogue: CatalogueApi;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */
@@ -127,12 +153,20 @@ export interface Failure {
   text: string;
   code: string | null;
   requestId: string | null;
+  /** The server's details (a courier's own words, why a cancel wasn't answered); empty offline. */
+  details: Record<string, unknown>;
 }
 
 export function failureOf(error: unknown): Failure {
   if (error instanceof ApiClientError) {
     const text = error.message.trim() !== '' ? error.message : hw('somethingWrong');
-    return { offline: false, text, code: error.code, requestId: error.requestId };
+    return {
+      offline: false,
+      text,
+      code: error.code,
+      requestId: error.requestId,
+      details: error.details,
+    };
   }
-  return { offline: true, text: hw('offlineTap'), code: null, requestId: null };
+  return { offline: true, text: hw('offlineTap'), code: null, requestId: null, details: {} };
 }

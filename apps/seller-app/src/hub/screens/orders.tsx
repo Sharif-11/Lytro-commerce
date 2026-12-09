@@ -20,8 +20,25 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, font } from '../../ui/theme';
-import { LIST_TABS, listQuery, NO_FILTER, type ListFilter, type ListTab } from '../hub-api';
-import { failureOf, useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
+import {
+  COURIER_FILTERS,
+  LIST_TABS,
+  listQuery,
+  NO_FILTER,
+  PAYMENT_FILTERS,
+  type ListFilter,
+  type ListTab,
+} from '../hub-api';
+import {
+  failureOf,
+  useHub,
+  useLoad,
+  type Failure,
+  type RootParams,
+  type TabParams,
+} from '../hub-context';
+import { DatesSheet } from '../ui/dates-sheet';
+import { LoadFailed } from '../ui/failure';
 import type { IncompleteOrder, OrderSource, OrderSummary } from '../model';
 import { ago, allows, count, itemsLine, taka, toneOf } from '../rules';
 import {
@@ -29,7 +46,6 @@ import {
   Chip,
   Icon,
   IconButton,
-  Note,
   Sheet,
   SkeletonRows,
   StatusChip,
@@ -58,10 +74,12 @@ export function OrdersScreen(): React.JSX.Element {
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const [typed, setTyped] = useState('');
   const [filtering, setFiltering] = useState(false);
+  // C-68: the dates sheet, opened from the filter with what it had chosen.
+  const [dating, setDating] = useState<ListFilter | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [pages, setPages] = useState({ page: 0, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const search = useRef<React.ComponentRef<typeof TextInput>>(null);
   const insets = useSafeAreaInsets();
   const manage = allows(hub.viewer, 'orders:manage');
@@ -95,7 +113,7 @@ export function OrdersScreen(): React.JSX.Element {
           setFailed(null);
         })
         .catch((error: unknown) => {
-          setFailed(failureOf(error).text);
+          setFailed(failureOf(error));
         })
         .finally(() => {
           setLoading(false);
@@ -154,7 +172,13 @@ export function OrdersScreen(): React.JSX.Element {
     const at = COUNTED.indexOf(each);
     return at >= 0 ? (counts.data?.[at] ?? null) : null;
   };
-  const filtered = filter.span !== null || filter.source !== null || filter.short;
+  const filtered =
+    filter.span !== null ||
+    filter.source !== null ||
+    filter.courier !== null ||
+    filter.payment !== null ||
+    filter.from !== null ||
+    filter.short;
   const nothingAtAll =
     !loading &&
     orders.length === 0 &&
@@ -321,9 +345,15 @@ export function OrdersScreen(): React.JSX.Element {
             }}
             ListHeaderComponent={
               failed ? (
-                <Note kind="err" icon="warn" style={{ marginTop: 12 }}>
-                  {failed}
-                </Note>
+                <View style={{ marginTop: 6 }}>
+                  <LoadFailed
+                    title={hw('ordersDidntLoad')}
+                    failure={failed}
+                    onRetry={() => {
+                      load(1);
+                    }}
+                  />
+                </View>
               ) : undefined
             }
             ListEmptyComponent={
@@ -408,6 +438,23 @@ export function OrdersScreen(): React.JSX.Element {
         onApply={(next) => {
           setFilter({ ...next, q: filter.q });
           setFiltering(false);
+        }}
+        onDates={(draft) => {
+          setDating(draft);
+          setFiltering(false);
+        }}
+      />
+      <DatesSheet
+        open={dating !== null}
+        from={dating?.from ?? null}
+        to={dating?.to ?? null}
+        now={new Date()}
+        onClose={() => {
+          setDating(null);
+        }}
+        onApply={(range) => {
+          setFilter({ ...(dating ?? filter), ...range, span: null, q: filter.q });
+          setDating(null);
         }}
       />
     </View>
@@ -611,12 +658,14 @@ function Pill(props: { bg: string; fg: string; label: string }): React.JSX.Eleme
 
 const SOURCES: readonly OrderSource[] = ['storefront', 'dashboard', 'landing_page', 'api'];
 
-/** C-13: the filter sheet. The list's API filters by days, where it came from and the orders short of stock. */
+/** C-13: the filter sheet: the days, the courier, the payment, where it came from and the orders short of stock. */
 function FilterSheet(props: {
   open: boolean;
   filter: ListFilter;
   onClose: () => void;
   onApply: (filter: ListFilter) => void;
+  /** C-68: তারিখ বাছুন, with what is chosen so far. */
+  onDates: (draft: ListFilter) => void;
 }): React.JSX.Element {
   const [draft, setDraft] = useState(props.filter);
   useEffect(() => {
@@ -654,7 +703,49 @@ function FilterSheet(props: {
             label={label}
             on={draft.span === span}
             onPress={() => {
-              setDraft({ ...draft, span: draft.span === span ? null : span });
+              setDraft({
+                ...draft,
+                span: draft.span === span ? null : span,
+                from: null,
+                to: null,
+              });
+            }}
+          />
+        ))}
+        <Chip
+          label={hw('fPickDates')}
+          on={draft.from !== null}
+          onPress={() => {
+            props.onDates(draft);
+          }}
+        />
+      </View>
+      <T size={13.5} weight={600} style={styles.filterLabel}>
+        {hw('fCourier')}
+      </T>
+      <View style={styles.filterChips}>
+        {COURIER_FILTERS.map((courier) => (
+          <Chip
+            key={courier}
+            label={hwOf('fc_', courier)}
+            on={draft.courier === courier}
+            onPress={() => {
+              setDraft({ ...draft, courier: draft.courier === courier ? null : courier });
+            }}
+          />
+        ))}
+      </View>
+      <T size={13.5} weight={600} style={styles.filterLabel}>
+        {hw('fPayment')}
+      </T>
+      <View style={styles.filterChips}>
+        {PAYMENT_FILTERS.map((payment) => (
+          <Chip
+            key={payment}
+            label={hwOf('fp_', payment)}
+            on={draft.payment === payment}
+            onPress={() => {
+              setDraft({ ...draft, payment: draft.payment === payment ? null : payment });
             }}
           />
         ))}

@@ -525,7 +525,6 @@ export function TakeSheet(props: {
   return (
     <Sheet
       open
-      edge={8}
       onClose={props.onClose}
       title={
         props.term.months > 1
@@ -638,13 +637,7 @@ export function UpgradeSheet(props: {
   const [error, setError] = useState<string | null>(null);
   const credit = Number(option.credit ?? 0);
   return (
-    <Sheet
-      open
-      edge={8}
-      onClose={props.onClose}
-      title={bw('goTo', { plan: option.planName })}
-      scroll
-    >
+    <Sheet open onClose={props.onClose} title={bw('goTo', { plan: option.planName })} scroll>
       {changed ? (
         <Note kind="info" icon="warn">
           {bw('amountChanged', { amount: taka(changed) })}
@@ -733,7 +726,6 @@ function DowngradeSheet(props: {
   return (
     <Sheet
       open
-      edge={8}
       onClose={props.onClose}
       title={bw('dgTitle', { plan: props.card.plan.name })}
       sub={bw('dgWhen', { date: props.date })}

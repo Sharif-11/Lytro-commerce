@@ -434,6 +434,12 @@ describeIfDatabase("a product's photos as its designs (ATR-19, PD-2, PD-13, PD-1
       ]),
     );
     expect(held.get(String(stripe54?.id))).toBe(5);
+    // The seller app's row (D-01): its two designs, and what its variants can sell together.
+    const listed = await shop.get('/products');
+    expect(
+      (listed.body as { products: { designCount: number; available: string | null }[] })
+        .products[0],
+    ).toMatchObject({ designCount: 2, available: '10.000' });
   });
 
   it('refuses a new product whose photos come both ways, or whose designs are not new and keyed like ids', async () => {

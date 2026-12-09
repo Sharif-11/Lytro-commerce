@@ -84,6 +84,8 @@ export interface MeResponse {
         ownDomain: string | null;
         /** ONBOARDING-FLOW-DESIGN §7.2: the shop still shows its seller the sample products. */
         sampleProducts: boolean;
+        /** PREPAID-PLAN PP-15: the plan charges usage fees, so a booking takes the order fee (G-14). */
+        usageFees: boolean;
         /** PAYG-FAIR-USE-PLAN: fair use's switch, the shop's pause, and the prices the dashboard names. */
         fairUse: ShopFairUse;
       } & ShopStanding)
@@ -224,6 +226,7 @@ export class MeController {
               ownDomain: await this.domains.servingHost(tenant.id),
               // ONBOARDING-FLOW-DESIGN §7.2: the samples card and শপটা দেখুন's preview, while the samples show.
               sampleProducts: tenant.sampleProducts === SampleProductsState.Shown,
+              usageFees: tenant.usageFees,
               fairUse: await this.fairUseOf(tenant),
               ...(await this.standingOf(tenant)),
             },

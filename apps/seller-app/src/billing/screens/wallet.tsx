@@ -361,7 +361,6 @@ export function TopUpSheet(props: {
   return (
     <Sheet
       open={props.open}
-      edge={8}
       onClose={props.onClose}
       title={bw('creditTopUp')}
       sub={bw('topUpSub', {

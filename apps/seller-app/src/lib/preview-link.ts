@@ -18,6 +18,19 @@ export const PREVIEW_SCREENS = [
   'G-48',
   'G-50',
   'G-56',
+  // PR B2's sheets and dialogs over the order.
+  'C-41',
+  'C-51',
+  'C-60',
+  'C-61',
+  'C-63',
+  'C-64',
+  'C-66',
+  'D-01',
+  'D-04',
+  'D-06',
+  'D-07',
+  'SH-15',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

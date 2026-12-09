@@ -519,7 +519,8 @@ describeIfDatabase('add-ons on their own 30 days (PLN-14, PLN-18, PYG-10)', () =
     await buy(shop, 'extra_products');
     await buy(shop, 'extra_seat');
     await shop.patch(`/addons/mine/${await idOf(shop, 'extra_seat')}`, { renews: false });
-    expect((await shop.post('/billing/pay-as-you-go', {})).status).toBe(201);
+    // PP-14: no route chooses pay-as-you-go any more; the shop gets there through the service, as before.
+    await app.get(DowngradeService).choosePayAsYouGo(shop.tenantId);
     // The period ends: the switch takes effect, then the add-ons' tick.
     await endPeriod(shop, '-1 minute');
     await admin.query(

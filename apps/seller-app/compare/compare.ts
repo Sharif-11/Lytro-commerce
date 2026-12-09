@@ -33,12 +33,77 @@ interface Screen {
   /** How much of the content to compare, in dp, when the sketch draws something the app doesn't (the keyboard). */
   contentDp?: number;
   /**
-   * How much of the screen, in dp above the sketch's gesture bar, sits on the phone's own bottom bar (a sheet, a fixed
-   * button): compared from the bottom, the rest from the top.
+   * What sits at the foot of the screen (a foot bar, a FAB, the camera's panel): `dp` of it, standing `aboveDp` over
+   * Android's navigation bar (the tab bar, on a tab). A phone's status and navigation bars differ from the sketch's 32 and
+   * 20 dp, so the foot is compared aligned to the bottom, the rest aligned to the top.
    */
-  bottomDp?: number;
+  foot?: { dp: number; aboveDp?: number };
   /** A change made to the sketch's screen before it is drawn, for what the build leaves out on purpose (runs in the page). */
   edit?: (id: string) => void;
+  /**
+   * B2: bands of the sketch (dp from the phone's top), each laid beside the app where it is anchored: `top` under the
+   * status bar (the page), `bottom` over the gesture bar (a sheet, the foot), `middle` where it is on the whole screen
+   * (a dialog). Android's status bar is taller than the sketch's 32dp, so one alignment can't hold for a sheet and the
+   * page under it at once. Without bands the screen is one band from the top.
+   */
+  bands?: readonly { from: number; to: number; anchor: 'top' | 'middle' | 'bottom' }[];
+}
+
+const SCALE = 3;
+const WIDTH = 360;
+const HEIGHT = 800;
+const SKETCH_STATUS_DP = 32;
+const SKETCH_GESTURE_DP = 20;
+
+/**
+ * B2: a sheet or dialog over the order page. Its photos are grey tiles and its print button goes (label printing is a
+ * later PR); over C-18 and C-20 the customer card shows "এই নম্বর চেক করুন", as an order not yet checked does, in place
+ * of the delivery record the sketch draws there (the page's own sample). Runs in the page.
+ */
+function overOrder(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  const print = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find((button) =>
+    button.innerHTML.includes('M19 8H5c-1.66'),
+  );
+  print?.remove();
+  const record = Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []).find(
+    (box) =>
+      box.style.background === 'rgb(238, 248, 241)' && box.textContent.includes('ডেলিভারি রেকর্ড'),
+  );
+  if (record) {
+    // The sketch's own unchecked card (its custCard), from the page's script.
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const card = (new Function('return custCard(false)') as () => string)();
+    const holder = document.createElement('div');
+    holder.innerHTML = card;
+    const plain = holder.firstElementChild?.lastElementChild;
+    if (plain) record.replaceWith(plain);
+  }
+}
+
+/**
+ * Where two alignments meet, the page's edge sits up to 16dp apart (Android's status bar is 12dp taller, its gesture bar
+ * 4dp shorter than the sketch's): a seam that wide is left out between two bands.
+ */
+const SEAM_DP = 16;
+
+/** A bottom sheet from `top` (dp, as the sketch draws it): the page above from the top, the sheet from the bottom. */
+function sheetAt(top: number): Screen['bands'] {
+  return [
+    { from: SKETCH_STATUS_DP, to: top - SEAM_DP, anchor: 'top' },
+    { from: top, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
+
+/** A dialog from `top` to `bottom`: the page above from the top, the dialog where it is, the foot from the bottom. */
+function dialogAt(top: number, bottom: number): Screen['bands'] {
+  return [
+    { from: SKETCH_STATUS_DP, to: top - SEAM_DP, anchor: 'top' },
+    { from: top, to: bottom, anchor: 'middle' },
+    { from: bottom + SEAM_DP / 2, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
 }
 
 const SCREENS: readonly Screen[] = [
@@ -82,6 +147,7 @@ const SCREENS: readonly Screen[] = [
   {
     id: 'C-15',
     title: 'order',
+    foot: { dp: 70 },
     edit: (id) => {
       const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
       for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
@@ -92,14 +158,31 @@ const SCREENS: readonly Screen[] = [
       print?.remove();
     },
   },
+  // PR B2: the order's sheets and dialogs over C-15 (C13()), C-18 (C14()) and C-20 (C15()).
+  { id: 'C-41', title: 'book-redx-area', edit: overOrder, bands: sheetAt(339) },
+  { id: 'C-51', title: 'ship-by-hand', edit: overOrder, bands: sheetAt(305) },
+  { id: 'C-60', title: 'take-return', edit: overOrder, bands: sheetAt(247) },
+  { id: 'C-61', title: 'record-payment', edit: overOrder, bands: sheetAt(296) },
+  { id: 'C-63', title: 'payment-link-ready', edit: overOrder, bands: sheetAt(470) },
+  { id: 'C-64', title: 'payment-void', edit: overOrder, bands: dialogAt(245, 555) },
+  { id: 'C-66', title: 'order-delete', edit: overOrder, bands: dialogAt(257, 543) },
+  // PR C. The previews have no photos, so the sketch's are grey tiles, as a product without one shows (the camera's
+  // viewfinder and the product page's hero too).
+  // The FAB stands over the tab bar (76 dp above the gesture area); a foot bar, and the camera's panel with its tip, at
+  // the bottom.
+  { id: 'D-01', title: 'products', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
+  { id: 'D-04', title: 'product-page', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'D-06', title: 'product-camera', foot: { dp: 300 }, edit: greyPhotos },
+  { id: 'D-07', title: 'product-form', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'SH-15', title: 'share-photos-product', foot: { dp: 70 }, edit: greyPhotos },
   // PR F. The sketch's dashed "depends on…" notes are the designer's, never the app's; the rest of each edit is named.
   { id: 'G-01', title: 'wallet-credits', contentDp: 672, edit: gEdit },
   { id: 'G-05', title: 'plan-basic-trial', edit: gEdit },
-  { id: 'G-06', title: 'basic-pay', bottomDp: 446, edit: gEdit },
+  { id: 'G-06', title: 'basic-pay', foot: { dp: 446 }, edit: gEdit },
   { id: 'G-09', title: 'billing-trusted', edit: gEdit },
-  { id: 'G-46', title: 'pay-lytro-nagad-send-money', bottomDp: 62, edit: gEdit },
-  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', bottomDp: 62, edit: gEdit },
-  { id: 'G-56', title: 'pay-lytro-bank', bottomDp: 62, edit: gEdit },
+  { id: 'G-46', title: 'pay-lytro-nagad-send-money', foot: { dp: 62 }, edit: gEdit },
+  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', foot: { dp: 62 }, edit: gEdit },
+  { id: 'G-56', title: 'pay-lytro-bank', foot: { dp: 62 }, edit: gEdit },
 ];
 
 /**
@@ -151,11 +234,41 @@ function gEdit(id: string): void {
   }
 }
 
-const SCALE = 3;
-const WIDTH = 360;
-const HEIGHT = 800;
-const SKETCH_STATUS_DP = 32;
-const SKETCH_GESTURE_DP = 20;
+/**
+ * The sketch's sample photos, and any picture drawn as a background, as the app's empty photo tiles. And a number the
+ * sketch wraps in `.num` inside a flex row ("গ্যালারি থেকে 3টি ছবি এসেছে", "পরের ধাপ · 3টি ছবি") gets the row's gap on
+ * both sides, "3 টি": the line is joined back into one run of text, as the words are written.
+ */
+function greyPhotos(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  for (const box of Array.from(
+    phone?.querySelectorAll<HTMLElement>('[style*="sample-photos"]') ?? [],
+  ))
+    box.style.background = '#e8efed';
+  const inline = (node: ChildNode | null): boolean =>
+    node !== null &&
+    (node.nodeType === Node.TEXT_NODE || (node instanceof HTMLElement && node.matches('span.num')));
+  for (const num of Array.from(phone?.querySelectorAll<HTMLElement>('span.num') ?? [])) {
+    const row = num.parentElement;
+    if (!row || !getComputedStyle(row).display.includes('flex')) continue;
+    let start: ChildNode = num;
+    while (inline(start.previousSibling) && start.previousSibling) start = start.previousSibling;
+    let end: ChildNode = num;
+    while (inline(end.nextSibling) && end.nextSibling) end = end.nextSibling;
+    if (start === end) continue;
+    const run = document.createElement('span');
+    row.insertBefore(run, start);
+    let node: ChildNode | null = start;
+    while (node) {
+      const next: ChildNode | null = node === end ? null : node.nextSibling;
+      run.appendChild(node);
+      node = next;
+    }
+  }
+}
+
 /** A pixel drifts when its colour is further than this (0-255, the largest of R, G, B) from every pixel near it. */
 const COLOUR_TOLERANCE = 48;
 /** The share of a screen's pixels that may drift. */
@@ -237,7 +350,8 @@ async function shootApp(screen: Screen): Promise<Buffer> {
     `lytro://preview/${screen.id}`,
     PACKAGE,
   );
-  await sleep(2500);
+  // A slow emulator takes its time to draw the next screen.
+  await sleep(4000);
   return adb('exec-out', 'screencap', '-p');
 }
 
@@ -389,6 +503,30 @@ async function judge(
   );
 }
 
+/** A band's rows in the sketch's image and the app's, by where the band is anchored (Screen.bands). */
+function bandRows(
+  band: { from: number; to: number; anchor: 'top' | 'middle' | 'bottom' },
+  bars: { top: number; bottom: number },
+): { sketchTop: number; appTop: number; height: number } {
+  let sketchTop = band.from * SCALE;
+  let height = (band.to - band.from) * SCALE;
+  let appTop =
+    band.anchor === 'top'
+      ? bars.top + (band.from - SKETCH_STATUS_DP) * SCALE
+      : band.anchor === 'middle'
+        ? band.from * SCALE
+        : bars.bottom - (HEIGHT - SKETCH_GESTURE_DP - band.from) * SCALE;
+  // Inside Android's own bars only.
+  if (appTop < bars.top) {
+    const cut = bars.top - appTop;
+    sketchTop += cut;
+    appTop += cut;
+    height -= cut;
+  }
+  height = Math.max(0, Math.min(height, bars.bottom - appTop));
+  return { sketchTop, appTop, height };
+}
+
 async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
   const size = adb('shell', 'wm', 'size').toString();
   const wanted = `${String(WIDTH * SCALE)}x${String(HEIGHT * SCALE)}`;
@@ -432,67 +570,102 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
     const shot = saved ? readFileSync(shotFile) : await shootApp(screen);
     if (!saved) writeFileSync(shotFile, shot);
     const appBottom = bars.bottom;
-    const contentHeight = Math.min(
-      appBottom - bars.top,
-      (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
-      (screen.contentDp ?? HEIGHT) * SCALE,
-    );
-    // A sheet or a fixed button sits on the phone's own bar, not under the content: the phone's bars are taller than the
-    // sketch's (its status bar 32dp, its gesture bar 20dp), so that part is laid beside the sketch from the bottom.
-    const bottom = (screen.bottomDp ?? 0) * SCALE;
-    const bands: { name: string; rows: { sketchTop: number; appTop: number; height: number } }[] =
-      screen.fullBleed
-        ? [
-            {
-              name: '',
-              rows: { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top },
-            },
-          ]
-        : [
-            {
-              name: '',
-              rows: {
-                sketchTop: SKETCH_STATUS_DP * SCALE,
-                appTop: bars.top,
-                height: contentHeight - bottom,
-              },
-            },
-            ...(bottom > 0
-              ? [
-                  {
-                    name: '-bottom',
-                    rows: {
-                      sketchTop: (HEIGHT - SKETCH_GESTURE_DP) * SCALE - bottom,
-                      appTop: appBottom - bottom,
-                      height: bottom,
-                    },
-                  },
-                ]
-              : []),
-          ];
-    for (const band of bands) {
-      const verdict = await judge(
-        page,
-        readFileSync(reference),
-        shot,
-        band.rows,
-        `${screen.id} ${screen.title}${band.name}`,
-      );
-      const file = join(outDir, `${screen.id}-${screen.title}${band.name}-side-by-side.png`);
+    const file = join(outDir, `${screen.id}-${screen.title}-side-by-side.png`);
+    let verdict: Verdict;
+    // B2's sheets and dialogs are judged in bands (Screen.bands); C's screens with a foot (Screen.foot).
+    if (screen.bands) {
+      const bands = screen.bands.map((band) => bandRows(band, bars));
+      // Each band judged on its own; the screen's drift is theirs together, its crowding the worst of them.
+      const verdicts: Verdict[] = [];
+      for (const rows of bands)
+        verdicts.push(
+          await judge(page, readFileSync(reference), shot, rows, `${screen.id} ${screen.title}`),
+        );
+      const total = bands.reduce((sum, rows) => sum + rows.height, 0);
+      verdict = {
+        drift:
+          verdicts.reduce((sum, each, index) => sum + each.drift * (bands[index]?.height ?? 0), 0) /
+          total,
+        crowd: verdicts.reduce(
+          (worst, each) => (each.crowd.share > worst.share ? each.crowd : worst),
+          {
+            share: 0,
+            x: 0,
+            y: 0,
+          },
+        ),
+        sideBySide: verdicts[0]?.sideBySide ?? '',
+      };
+      verdicts.forEach((each, index) => {
+        writeFileSync(
+          index === 0 ? file : file.replace(/\.png$/, `-${String(index + 1)}.png`),
+          Buffer.from(each.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+        );
+      });
+      if (verdicts.length > 1)
+        console.log(
+          `  bands: ${verdicts
+            .map(
+              (each, index) =>
+                `${String(screen.bands?.[index]?.from)}-${String(screen.bands?.[index]?.to)} dp ${(each.drift * 100).toFixed(2)}% (crowd ${(each.crowd.share * 100).toFixed(0)}%)`,
+            )
+            .join(', ')}`,
+        );
+    } else {
+      const rows = screen.fullBleed
+        ? { sketchTop: bars.top, appTop: bars.top, height: appBottom - bars.top }
+        : {
+            sketchTop: SKETCH_STATUS_DP * SCALE,
+            appTop: bars.top,
+            height: Math.min(
+              appBottom - bars.top,
+              (HEIGHT - SKETCH_STATUS_DP - SKETCH_GESTURE_DP) * SCALE,
+              (screen.contentDp ?? HEIGHT) * SCALE,
+            ),
+          };
+      const above = (screen.foot?.aboveDp ?? 0) * SCALE;
+      const footRows = screen.foot
+        ? {
+            sketchTop: (HEIGHT - SKETCH_GESTURE_DP) * SCALE - above - screen.foot.dp * SCALE,
+            appTop: appBottom - above - screen.foot.dp * SCALE,
+            height: screen.foot.dp * SCALE,
+          }
+        : null;
+      if (footRows) rows.height = Math.min(rows.height, footRows.appTop - rows.appTop);
+      const sketchShot = readFileSync(reference);
+      verdict = await judge(page, sketchShot, shot, rows, `${screen.id} ${screen.title}`);
       writeFileSync(
         file,
         Buffer.from(verdict.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
       );
-      const ok = verdict.drift <= DRIFT_LIMIT && verdict.crowd.share <= WINDOW_LIMIT;
-      passed &&= ok;
-      const crowd = verdict.crowd;
-      console.log(
-        `  crowded at ${String(crowd.x)},${String(crowd.y)} dp: ${(crowd.share * 100).toFixed(0)}% of ${String(WINDOW_DP)}x${String(WINDOW_DP)} dp`,
-      );
-      console.log(
-        `${ok ? 'PASS' : 'FAIL'} ${screen.id} ${screen.title}${band.name}: ${(verdict.drift * 100).toFixed(2)}% drift  ${file}`,
-      );
+      if (footRows) {
+        const foot = await judge(
+          page,
+          sketchShot,
+          shot,
+          footRows,
+          `${screen.id} ${screen.title} foot`,
+        );
+        writeFileSync(
+          join(outDir, `${screen.id}-${screen.title}-foot-side-by-side.png`),
+          Buffer.from(foot.sideBySide.replace(/^data:image\/png;base64,/, ''), 'base64'),
+        );
+        verdict.drift =
+          (verdict.drift * rows.height + foot.drift * footRows.height) /
+          (rows.height + footRows.height);
+        if (foot.crowd.share > verdict.crowd.share)
+          verdict.crowd = { ...foot.crowd, y: foot.crowd.y + Math.round(rows.height / SCALE) };
+      }
     }
+    const ok = verdict.drift <= DRIFT_LIMIT && verdict.crowd.share <= WINDOW_LIMIT;
+    passed &&= ok;
+    const crowd = verdict.crowd;
+    console.log(
+      `  crowded at ${String(crowd.x)},${String(crowd.y)} dp: ${(crowd.share * 100).toFixed(0)}% of ${String(WINDOW_DP)}x${String(WINDOW_DP)} dp`,
+    );
+    console.log(
+      `${ok ? 'PASS' : 'FAIL'} ${screen.id} ${screen.title}: ${(verdict.drift * 100).toFixed(2)}% drift  ${file}`,
+    );
   }
   await browser.close();
   return passed;
