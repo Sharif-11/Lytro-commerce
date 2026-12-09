@@ -556,6 +556,15 @@ export const deliveryEstimateSchema = z
   });
 export type DeliveryEstimateInput = z.infer<typeof deliveryEstimateSchema>;
 
+// The seller app's order filter (SELLER-APP-DESIGN C-13): the orders booked with one courier, or shipped by hand.
+export const ORDER_COURIER_FILTERS = ['steadfast', 'pathao', 'redx', 'hand'] as const;
+export type OrderCourierFilter = (typeof ORDER_COURIER_FILTERS)[number];
+
+// C-13: the orders paid only by cash on delivery so far, with an advance (any live payment besides cash on delivery),
+// or with a typed transaction ID still waiting to be verified.
+export const ORDER_PAYMENT_FILTERS = ['cod', 'advance', 'to_verify'] as const;
+export type OrderPaymentFilter = (typeof ORDER_PAYMENT_FILTERS)[number];
+
 // GET orders (ORD-13, ORD-45, ORD-52): newest first, 20 a page; by the status shown, either axis, where it came from,
 // why it was cancelled, the days it was made (Asia/Dhaka), and a name, phone or order number.
 export const orderListQuerySchema = z.object({
@@ -580,6 +589,9 @@ export const orderListQuerySchema = z.object({
   access: z.literal('locked').optional(),
   // INV-25 (ORDERS-BEYOND-STOCK OB-11): only the orders still waiting for stock, the list's স্টক কম chip.
   short: z.literal('yes').optional(),
+  // The seller app's C-13 (SEC-12: one of a few known words): the courier's chips and the payment's.
+  courier: z.enum(ORDER_COURIER_FILTERS).optional(),
+  payment: z.enum(ORDER_PAYMENT_FILTERS).optional(),
   // OB-10 (the owner on #448): just these orders, as a fill notice links to them; up to 50, comma-separated.
   ids: z
     .string()

@@ -989,6 +989,31 @@ describeIfDatabase(
       await shipped(shop, order);
     });
 
+    it("filters the list by its courier and its payment (the seller app's C-13)", async () => {
+      const shop = await openShop(port, texts, 'list-filters');
+      const kurti = await product(shop, 'Filter kurti', 900, 5);
+      const byHand = await place(shop, kurti.variantId, 1);
+      const paid = await place(shop, kurti.variantId, 1);
+      type Ids = { orders: { id: string }[] };
+      const ids = async (query: string): Promise<string[]> =>
+        ((await shop.get(`/orders?${query}`)).body as Ids).orders.map((row) => row.id);
+      await shipped(shop, byHand);
+      expect(await ids('courier=hand')).toEqual([byHand.id]);
+      expect(await ids('courier=steadfast')).toEqual([]);
+      const recorded = await shop.post(`/orders/${paid.id}/payments`, {
+        method: 'cash',
+        amount: 100,
+      });
+      expect(recorded.status, JSON.stringify(recorded.body)).toBe(201);
+      expect(await ids('payment=advance')).toEqual([paid.id]);
+      expect(await ids('payment=cod')).toEqual([byHand.id]);
+      expect(await ids('payment=to_verify')).toEqual([]);
+      expect(await ids('courier=hand&payment=advance')).toEqual([]);
+      // SEC-12: an unknown word is refused, never read as no filter.
+      expect((await shop.get('/orders?courier=dhl')).status).toBe(400);
+      expect((await shop.get('/orders?payment=bkash')).status).toBe(400);
+    });
+
     it('tells the bell once per stock change which waiting orders can ship, leading to them (OB-10)', async () => {
       const shop = await openShop(port, texts, 'beyond-notice');
       const kurti = await product(shop, 'Notice kurti', 900, 0);

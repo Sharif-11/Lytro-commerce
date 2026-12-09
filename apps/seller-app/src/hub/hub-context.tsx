@@ -130,12 +130,20 @@ export interface Failure {
   text: string;
   code: string | null;
   requestId: string | null;
+  /** The server's details (a courier's own words, why a cancel wasn't answered); empty offline. */
+  details: Record<string, unknown>;
 }
 
 export function failureOf(error: unknown): Failure {
   if (error instanceof ApiClientError) {
     const text = error.message.trim() !== '' ? error.message : hw('somethingWrong');
-    return { offline: false, text, code: error.code, requestId: error.requestId };
+    return {
+      offline: false,
+      text,
+      code: error.code,
+      requestId: error.requestId,
+      details: error.details,
+    };
   }
-  return { offline: true, text: hw('offlineTap'), code: null, requestId: null };
+  return { offline: true, text: hw('offlineTap'), code: null, requestId: null, details: {} };
 }

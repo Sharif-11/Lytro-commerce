@@ -2,27 +2,29 @@ import { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { color, font } from '../../ui/theme';
 import { useHub, useLoad } from '../hub-context';
-import type { PickerItem, PickerProduct } from '../model';
-import { count, taka } from '../rules';
+import type { DraftLine, PickerItem, PickerProduct } from '../model';
+import {
+  addOnPrice,
+  answerFits,
+  choicesReady,
+  count,
+  modifierDefaults,
+  taka,
+  toggleOption,
+} from '../rules';
 import { hw } from '../words';
-import { Btn, Icon, Note, Sheet, SkeletonRows, Stepper, T, Thumb } from './kit';
+import { CheckBox } from './dialog';
+import { Field } from './field';
+import { Btn, Chip, Icon, Sheet, SkeletonRows, Stepper, T, Thumb } from './kit';
 
-/** One line of an order being made or edited, with what the screens show of it. */
-export interface DraftLine {
-  variantId: string;
-  quantity: number;
-  productName: string;
-  label: string;
-  price: string;
-  image: string | null;
-}
+export type { DraftLine } from '../model';
 
-/** A product the app can add by itself: one plain variant pick, no combo parts, add-ons or questions (C-38 is the web's). */
-function simple(product: PickerProduct): boolean {
+/** A product that asks more than its variant (C-38): a combo's choice parts, add-ons, or questions. */
+function asks(product: PickerProduct): boolean {
   return (
-    product.parts.length === 0 &&
-    product.asked.length === 0 &&
-    product.modifierGroups.every((group) => group.minSelect === 0)
+    product.parts.some((part) => part.variants.length > 1) ||
+    product.modifierGroups.length > 0 ||
+    product.asked.length > 0
   );
 }
 
@@ -191,7 +193,7 @@ export function AddItemSheet(props: {
 }
 
 /** C-37: which one (each variant with its stock; out of stock greyed) and how many. */
-function VariantSheet(props: {
+export function VariantSheet(props: {
   product: PickerItem | null;
   onClose: () => void;
   onAdd: (line: DraftLine) => void;
@@ -202,15 +204,28 @@ function VariantSheet(props: {
   const product = loaded.data;
   const [variant, setVariant] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [choosing, setChoosing] = useState(false);
   useEffect(() => {
     setVariant(null);
     setQuantity(1);
+    setChoosing(false);
   }, [id]);
   const variants = product?.variants ?? [];
   const inStock = (available: string | null): boolean => available === null || count(available) > 0;
   const chosen =
     variants.find((each) => each.variantId === variant) ??
     (variants.length === 1 ? variants[0] : undefined);
+  // C-38: a product that asks more goes on to its choices, straight away when it has one variant.
+  if (product && chosen && asks(product) && (choosing || variants.length === 1)) {
+    return (
+      <ChoicesSheet
+        product={product}
+        variant={chosen}
+        onClose={props.onClose}
+        onAdd={props.onAdd}
+      />
+    );
+  }
   return (
     <Sheet
       open={props.product !== null}
@@ -220,9 +235,7 @@ function VariantSheet(props: {
       scroll
     >
       {loaded.loading && !product ? <SkeletonRows rows={2} /> : null}
-      {product && !simple(product) ? (
-        <Note kind="info">{hw('comboOnWeb')}</Note>
-      ) : (
+      {
         <View style={styles.variants}>
           {variants.map((each) => {
             const on = chosen?.variantId === each.variantId;
@@ -251,8 +264,18 @@ function VariantSheet(props: {
             );
           })}
         </View>
-      )}
-      {product && simple(product) ? (
+      }
+      {product && asks(product) ? (
+        <View style={{ paddingHorizontal: 16 }}>
+          <Btn
+            label={hw('next2')}
+            disabled={chosen === undefined}
+            onPress={() => {
+              setChoosing(true);
+            }}
+          />
+        </View>
+      ) : product ? (
         <>
           <View style={styles.qty}>
             <T size={14} weight={600}>
@@ -283,7 +306,264 @@ function VariantSheet(props: {
   );
 }
 
+/** What a choice part's variant is called on a chip: its options, or its product's name. */
+const partLabel = (each: PickerProduct['parts'][number]['variants'][number]): string =>
+  each.label || each.productName;
+
+/**
+ * C-38: a combo's sizes and add-ons (the web's ChoicesSheet, CMB-03, MNU-02, ATR-08). A variant for each unit of each
+ * choice part (লাগবেই), out-of-stock ones greyed; each add-on group as chips when one is picked, ticks when more may be,
+ * a required one marked; what the product asks. Added once every unit is chosen and each group has what it needs.
+ */
+export function ChoicesSheet(props: {
+  product: PickerProduct;
+  variant: PickerProduct['variants'][number];
+  onClose: () => void;
+  onAdd: (line: DraftLine) => void;
+  preset?: { units: Record<number, (string | null)[]>; picked: Record<string, string[]> };
+}): React.JSX.Element {
+  const { product, variant } = props;
+  const choiceParts = product.parts.filter((part) => part.variants.length > 1);
+  const fixed = product.parts.filter((part) => part.variants.length === 1);
+  const [units, setUnits] = useState<Record<number, (string | null)[]>>(
+    () =>
+      props.preset?.units ??
+      Object.fromEntries(
+        choiceParts.map((part) => [
+          part.position,
+          Array.from({ length: Math.max(1, count(part.quantity)) }, () => null),
+        ]),
+      ),
+  );
+  const [picked, setPicked] = useState<Record<string, string[]>>(
+    () => props.preset?.picked ?? modifierDefaults(product.modifierGroups),
+  );
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const plus = addOnPrice(product.modifierGroups, picked);
+  const price = count(variant.price) + plus;
+  const ready = choicesReady(product, units, picked, answers);
+  const fixedText = fixed.flatMap((part) => part.variants.map(partLabel)).join(', ');
+  const add = (): void => {
+    const chosenOptions = product.modifierGroups.flatMap((group) =>
+      (picked[group.id] ?? []).flatMap((id) => {
+        const option = group.options.find((each) => each.id === id);
+        return option ? [option] : [];
+      }),
+    );
+    const partText = choiceParts.flatMap((part) =>
+      (units[part.position] ?? []).flatMap((id) => {
+        const each = part.variants.find((one) => one.variantId === id);
+        return each ? [partLabel(each)] : [];
+      }),
+    );
+    const optionText = chosenOptions.map((option) =>
+      count(option.priceChange) === 0 ? option.name : `${option.name} +${taka(option.priceChange)}`,
+    );
+    const captured = product.asked.flatMap((each) => {
+      const value = (answers[each.attributeId] ?? '').trim();
+      return value === '' ? [] : [{ attributeId: each.attributeId, value }];
+    });
+    props.onAdd({
+      variantId: variant.variantId,
+      quantity: 1,
+      productName: product.name,
+      label: variant.label,
+      price: price.toFixed(2),
+      image: variant.image,
+      ...(choiceParts.length > 0
+        ? {
+            choices: choiceParts.map((part) => ({
+              part: part.position,
+              variantIds: (units[part.position] ?? []).flatMap((each) => (each ? [each] : [])),
+            })),
+          }
+        : {}),
+      ...(product.modifierGroups.length > 0
+        ? {
+            modifiers: product.modifierGroups.map((group) => ({
+              groupId: group.id,
+              optionIds: picked[group.id] ?? [],
+            })),
+          }
+        : {}),
+      ...(captured.length > 0 ? { captured } : {}),
+      choiceText: [...partText, ...optionText].join(', '),
+    });
+  };
+  const tag = (
+    <View style={styles.required}>
+      <T size={12} weight={700} color="#7a1a12" line={1.3}>
+        {hw('required')}
+      </T>
+    </View>
+  );
+  return (
+    <Sheet
+      open
+      onClose={props.onClose}
+      title={[product.name, variant.label].filter(Boolean).join(' · ')}
+      sub={[fixed.length > 0 ? hw('comboFixed', { i: fixedText }) : null, taka(variant.price)]
+        .filter(Boolean)
+        .join(' · ')}
+      scroll
+    >
+      {choiceParts.map((part) => (
+        <View key={`part-${String(part.position)}`}>
+          <View style={styles.heading}>
+            <T size={14} weight={700}>
+              {hw('pickEach', { p: part.variants[0]?.productName ?? '' })}
+            </T>
+            {tag}
+          </View>
+          {(units[part.position] ?? []).map((unit, index) => (
+            <View key={String(index)} style={styles.chips}>
+              {(units[part.position] ?? []).length > 1 ? (
+                <T size={14} color={color.onSurfaceVariant} style={{ alignSelf: 'center' }}>
+                  {`${String(index + 1)}.`}
+                </T>
+              ) : null}
+              {part.variants.map((each) => {
+                const gone =
+                  !each.onSale || (each.available !== null && count(each.available) <= 0);
+                return (
+                  <Chip
+                    key={each.variantId}
+                    height={34}
+                    label={gone ? `${partLabel(each)} · ${hw('outOfStock')}` : partLabel(each)}
+                    on={unit === each.variantId}
+                    disabled={gone}
+                    onPress={() => {
+                      const next = [...(units[part.position] ?? [])];
+                      next[index] = each.variantId;
+                      setUnits({ ...units, [part.position]: next });
+                    }}
+                  />
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      ))}
+      {product.modifierGroups.map((group) => {
+        const chosen = picked[group.id] ?? [];
+        return (
+          <View key={group.id}>
+            <View style={styles.heading}>
+              <T size={14} weight={700}>
+                {group.name}
+              </T>
+              {group.minSelect > 0 ? (
+                tag
+              ) : group.maxSelect > 1 ? (
+                <T size={12.5} weight={500} color={color.onSurfaceVariant}>
+                  {`· ${hw('upTo', { n: group.maxSelect })}`}
+                </T>
+              ) : null}
+            </View>
+            {group.minSelect >= 1 && group.maxSelect === 1 ? (
+              <View style={styles.chips}>
+                {group.options.map((option) => (
+                  <Chip
+                    key={option.id}
+                    height={34}
+                    label={
+                      count(option.priceChange) === 0
+                        ? option.name
+                        : `${option.name} +${taka(option.priceChange)}`
+                    }
+                    on={chosen.includes(option.id)}
+                    onPress={() => {
+                      setPicked({ ...picked, [group.id]: toggleOption(group, chosen, option.id) });
+                    }}
+                  />
+                ))}
+              </View>
+            ) : (
+              <View style={{ paddingBottom: 6 }}>
+                {group.options.map((option) => {
+                  const on = chosen.includes(option.id);
+                  const full = !on && group.maxSelect > 1 && chosen.length >= group.maxSelect;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on, disabled: full }}
+                      disabled={full}
+                      onPress={() => {
+                        setPicked({
+                          ...picked,
+                          [group.id]: toggleOption(group, chosen, option.id),
+                        });
+                      }}
+                      style={[styles.option, full ? { opacity: 0.45 } : null]}
+                    >
+                      <CheckBox on={on} />
+                      <T size={15} style={{ flex: 1 }}>
+                        {option.name}
+                      </T>
+                      {count(option.priceChange) === 0 ? null : (
+                        <T size={14}>{`+${taka(option.priceChange)}`}</T>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        );
+      })}
+      {product.asked.map((each) => (
+        <Field
+          key={each.attributeId}
+          label={each.name}
+          value={answers[each.attributeId] ?? ''}
+          onChange={(text) => {
+            setAnswers({ ...answers, [each.attributeId]: text });
+          }}
+          keyboard={each.dataType === 'number_with_unit' ? 'decimal-pad' : undefined}
+          help={
+            answerFits(each, answers[each.attributeId] ?? '') ? hw('askedHelp') : hw('askedNumber')
+          }
+          labelBg="#fff"
+          max={200}
+        />
+      ))}
+      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+        <Btn label={hw('addToOrderAt', { a: taka(price) })} disabled={!ready} onPress={add} />
+      </View>
+    </Sheet>
+  );
+}
+
 const styles = StyleSheet.create({
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+    paddingHorizontal: 20,
+    paddingBottom: 6,
+  },
+  required: {
+    backgroundColor: '#ffdad6',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+  },
   search: {
     marginTop: 12,
     marginHorizontal: 16,
