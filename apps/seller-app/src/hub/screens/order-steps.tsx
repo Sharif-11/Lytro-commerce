@@ -988,7 +988,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 12,
-    alignItems: 'flex-start',
+    // The stepper spans the box, as drawn; the label laid out full width keeps its last letter ("নষ্ট", not "ন").
+    alignItems: 'stretch',
   },
   okBox: { backgroundColor: '#eef8f1' },
   badBox: { backgroundColor: '#fff1ef' },
