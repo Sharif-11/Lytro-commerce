@@ -96,7 +96,7 @@ const WORDS = {
   fcReplaceGo: { bn: 'ঠিক আছে, কানেক্ট করুন', en: 'OK, connect' },
   fcSetting: { bn: 'সব ঠিক করা হচ্ছে…', en: 'Setting it all up…' },
   fcSettingP: {
-    bn: '১০ সেকেন্ডের মতো লাগে। পেজ বন্ধ করলেও চলবে।',
+    bn: '10 সেকেন্ডের মতো লাগে। পেজ বন্ধ করলেও চলবে।',
     en: 'About 10 seconds. It carries on if you leave.',
   },
   fcNearly: { bn: 'প্রায় শেষ', en: 'Nearly done' },

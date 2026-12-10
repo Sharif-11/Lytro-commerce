@@ -220,7 +220,7 @@ const WORDS = {
   sdSumQuotes_one: { bn: '{{count}}টি মন্তব্য', en: '{{count}} quote' },
   sdSumQuotes_other: { bn: '{{count}}টি মন্তব্য', en: '{{count}} quotes' },
   sdAddHero: {
-    bn: 'বড় ছবি, শিরোনাম আর বোতাম; ৩টি পর্যন্ত স্লাইড',
+    bn: 'বড় ছবি, শিরোনাম আর বোতাম; 3টি পর্যন্ত স্লাইড',
     en: 'Big photo, headline and button; up to 3 slides',
   },
   sdAddProducts: {
@@ -243,7 +243,7 @@ const WORDS = {
   },
   sdAdd: { bn: 'সেকশন যোগ করুন', en: 'Add a section' },
   sdFull: {
-    bn: 'হোম পেজে সর্বোচ্চ ১২টি সেকশন। নতুন যোগ করতে একটা সরান।',
+    bn: 'হোম পেজে সর্বোচ্চ 12টি সেকশন। নতুন যোগ করতে একটা সরান।',
     en: 'A home page holds 12 sections at most. Remove one to add another.',
   },
   sdAddedEnd: { bn: '{{name}} ফুটারের উপরে যোগ হলো', en: '{{name}} added above the footer' },
@@ -346,7 +346,7 @@ const WORDS = {
     en: 'Your storefront is off, so the preview shows nothing. Turn it on in Storefront to see it.',
   },
   sdThemesNote: {
-    bn: 'প্রতিটি থিম আলাদা চেহারা: ফন্ট, রং, হিরো, ক্যাটাগরি আর কার্ডের ধরন। থিম বদলালে লেখা, ছবি আর সেকশন থাকে, শুধু চেহারা বদলায়। প্রতি থিমে ৩টি রঙের সেট ফ্রি; নিজের রং আর ফন্ট ব্র্যান্ড আইডেন্টিটি অ্যাড-অনে।',
+    bn: 'প্রতিটি থিম আলাদা চেহারা: ফন্ট, রং, হিরো, ক্যাটাগরি আর কার্ডের ধরন। থিম বদলালে লেখা, ছবি আর সেকশন থাকে, শুধু চেহারা বদলায়। প্রতি থিমে 3টি রঙের সেট ফ্রি; নিজের রং আর ফন্ট ব্র্যান্ড আইডেন্টিটি অ্যাড-অনে।',
     en: 'Each theme is a look: fonts, colours, hero, category and card styles. Switching keeps your words, photos and sections. Three colour sets per theme are free; your own colours and fonts come with the brand identity add-on.',
   },
   sdOn: { bn: 'চালু', en: 'On' },
@@ -359,7 +359,7 @@ const WORDS = {
   },
   sdHeaderCap: { bn: 'ফোনে আপনার দোকানের উপরে', en: 'At the top of your shop on a phone' },
   sdLogoHint: {
-    bn: 'স্বচ্ছ ব্যাকগ্রাউন্ডের PNG বা WebP সবচেয়ে ভালো · JPEG-ও চলবে · ৪০০ পিক্সেল বা বেশি চওড়া হলে পরিষ্কার দেখায়',
+    bn: 'স্বচ্ছ ব্যাকগ্রাউন্ডের PNG বা WebP সবচেয়ে ভালো · JPEG-ও চলবে · 400 পিক্সেল বা বেশি চওড়া হলে পরিষ্কার দেখায়',
     en: 'PNG or WebP with a transparent background works best · JPEG too · 400 px wide or more looks sharp',
   },
   sdChange: { bn: 'বদলান', en: 'Change' },
@@ -407,7 +407,7 @@ const WORDS = {
     en: 'Theme, logo and icon, home page sections',
   },
   sdAddWide: { bn: 'পুরো চওড়া একটা ছবি আর একটা বোতাম', en: 'One full-width photo and a button' },
-  sdAddQuotes: { bn: 'আপনার ক্রেতাদের মন্তব্য, ৬টি পর্যন্ত', en: 'Your customers’ words, up to 6' },
+  sdAddQuotes: { bn: 'আপনার ক্রেতাদের মন্তব্য, 6টি পর্যন্ত', en: 'Your customers’ words, up to 6' },
   sdAddAbout: {
     bn: 'একটা ছবি আর কয়েক লাইন আপনার দোকান নিয়ে',
     en: 'A photo and a few lines about your shop',
@@ -443,7 +443,7 @@ const WORDS = {
   plCardsTitle: { bn: 'দোকানে প্রোডাক্ট', en: 'Products in your shop' },
   plSwitch: { bn: 'প্রতিটি ডিজাইন আলাদা কার্ডে', en: 'Each design as its own card' },
   plSwitchLine: {
-    bn: '৬টি ডিজাইনের প্রোডাক্ট দোকানে ৬টি কার্ড, নিজের ছবি আর দামে।',
+    bn: '6টি ডিজাইনের প্রোডাক্ট দোকানে 6টি কার্ড, নিজের ছবি আর দামে।',
     en: 'A product in 6 designs shows as 6 cards, each with its own photo and price.',
   },
   plLive: {
@@ -508,7 +508,7 @@ const WORDS = {
   },
   sdAllLocked: { bn: 'সরানো বা বন্ধ করা যায় না', en: "Can't be moved or switched off" },
   sdAllWhat: {
-    bn: 'উপরের সারিগুলোতে যে প্রোডাক্ট দেখানো হয়নি, শপের এমন সব প্রোডাক্ট এখানে, ১২টি করে; ক্রেতা “আরও দেখুন” চাপলে বাকিগুলো আসে।',
+    bn: 'উপরের সারিগুলোতে যে প্রোডাক্ট দেখানো হয়নি, শপের এমন সব প্রোডাক্ট এখানে, 12টি করে; ক্রেতা “আরও দেখুন” চাপলে বাকিগুলো আসে।',
     en: "Every product of the shop the rows above didn't show is here, twelve at a time; shoppers tap “See more” for the rest.",
   },
   sdAllWhy: {
@@ -697,7 +697,7 @@ const WORDS = {
   ssHeroOverlay: { bn: 'পুরো ছবি', en: 'Full photo' },
   ssHeroTiles: { bn: 'স্লাইড আর দুই টাইল', en: 'Slide and two tiles' },
   ssHeroNote: {
-    bn: 'অটো রাখলে সবচেয়ে বেশি ছাড়ের ৩টি প্রোডাক্ট নিজে থেকে স্লাইড হয়, ছবি সেই প্রোডাক্টেরই। অফার শেষ হলে স্লাইডও সরে যায়।',
+    bn: 'অটো রাখলে সবচেয়ে বেশি ছাড়ের 3টি প্রোডাক্ট নিজে থেকে স্লাইড হয়, ছবি সেই প্রোডাক্টেরই। অফার শেষ হলে স্লাইডও সরে যায়।',
     en: 'On auto, your 3 biggest discounts become the slides, with their own photos, and leave when the offer ends.',
   },
   ssAddSlide: { bn: 'স্লাইড যোগ করুন', en: 'Add a slide' },
@@ -750,7 +750,7 @@ const WORDS = {
   ssLinkJustIn: { bn: 'নতুন এসেছে', en: 'Just in' },
   ssLinkJustInLine: { bn: 'সবচেয়ে নতুন আগে', en: 'Newest first' },
   ssLinkBest: { bn: 'সবচেয়ে বেশি বিক্রি', en: 'Best sellers' },
-  ssLinkBestLine: { bn: 'গত ৩০ দিনের অর্ডার থেকে', en: 'From the last 30 days of orders' },
+  ssLinkBestLine: { bn: 'গত 30 দিনের অর্ডার থেকে', en: 'From the last 30 days of orders' },
   ssLinkACategory: { bn: 'একটা ক্যাটাগরি', en: 'A category' },
   ssLinkAnOffer: { bn: 'একটা অফার', en: 'An offer' },
   ssLinkAProduct: { bn: 'একটা প্রোডাক্ট', en: 'A product' },
@@ -791,7 +791,7 @@ const WORDS = {
     en: 'Discounted products, biggest first',
   },
   ssSrcBest: { bn: 'সবচেয়ে বেশি বিক্রি', en: 'Best sellers' },
-  ssSrcBestLine: { bn: 'গত ৩০ দিনের অর্ডার থেকে', en: 'From the last 30 days of orders' },
+  ssSrcBestLine: { bn: 'গত 30 দিনের অর্ডার থেকে', en: 'From the last 30 days of orders' },
   ssSrcCategory: { bn: 'একটা ক্যাটাগরির প্রোডাক্ট', en: 'One category' },
   ssSrcCategoryLine: { bn: 'সেই ক্যাটাগরির প্রোডাক্ট', en: 'The products filed under it' },
   ssSrcOffer: { bn: 'একটা অফার', en: 'An offer' },
@@ -801,7 +801,7 @@ const WORDS = {
   },
   ssSrcPicked: { bn: 'হাতে বাছাই', en: 'Hand-picked' },
   ssSrcPickedLine: {
-    bn: 'নিজে প্রোডাক্ট বেছে নিন, ১২টি পর্যন্ত',
+    bn: 'নিজে প্রোডাক্ট বেছে নিন, 12টি পর্যন্ত',
     en: 'Choose them yourself, up to 12',
   },
   ssPickedDefault: { bn: 'আমাদের পছন্দ', en: 'Our picks' },
@@ -816,7 +816,7 @@ const WORDS = {
   ssCarousel: { bn: 'ক্যারোসেল (সোয়াইপ)', en: 'Carousel (swipe)' },
   ssHowMany: { bn: 'কয়টি প্রোডাক্ট', en: 'How many' },
   ssBadgesNote: {
-    bn: 'ব্যাজ নিজে থেকে বসে: ছাড়ের %, “নতুন” (১৪ দিনের ভেতরে যোগ করা) আর “সেরা বিক্রি”। স্টক শেষ হলে প্রোডাক্ট সারি থেকে সরে যায়।',
+    bn: 'ব্যাজ নিজে থেকে বসে: ছাড়ের %, “নতুন” (14 দিনের ভেতরে যোগ করা) আর “সেরা বিক্রি”। স্টক শেষ হলে প্রোডাক্ট সারি থেকে সরে যায়।',
     en: 'Badges set themselves: the discount %, “New” (added in the last 14 days) and “Best seller”. Sold-out products leave the row.',
   },
   ssTitle: { bn: 'শিরোনাম', en: 'Title' },
@@ -930,12 +930,12 @@ const WORDS = {
   ssSlidesNewest: { bn: 'নতুন', en: 'Newest' },
   ssSlidesBest: { bn: 'বেশি বিক্রি', en: 'Best sellers' },
   ssSlidesOffersHint: {
-    bn: 'সবচেয়ে বেশি ছাড়ের ৩টি প্রোডাক্ট; ছাড় না থাকলে সবচেয়ে নতুন ৩টি।',
+    bn: 'সবচেয়ে বেশি ছাড়ের 3টি প্রোডাক্ট; ছাড় না থাকলে সবচেয়ে নতুন 3টি।',
     en: 'Your 3 biggest discounts; with nothing on sale, your 3 newest.',
   },
-  ssSlidesNewestHint: { bn: 'সবচেয়ে নতুন ৩টি প্রোডাক্ট।', en: 'Your 3 newest products.' },
+  ssSlidesNewestHint: { bn: 'সবচেয়ে নতুন 3টি প্রোডাক্ট।', en: 'Your 3 newest products.' },
   ssSlidesBestHint: {
-    bn: 'গত ৩০ দিনে সবচেয়ে বেশি বিক্রি ৩টি; বিক্রি না থাকলে সবচেয়ে নতুন ৩টি।',
+    bn: 'গত 30 দিনে সবচেয়ে বেশি বিক্রি 3টি; বিক্রি না থাকলে সবচেয়ে নতুন 3টি।',
     en: 'Your 3 best sellers of the last 30 days; with none, your 3 newest.',
   },
   ssTilesShow: { bn: 'টাইলে দেখাবে', en: 'The tiles show' },
@@ -958,7 +958,7 @@ const WORDS = {
   ssLayoutSide: { bn: 'পাশাপাশি', en: 'Side by side' },
   ssLayoutBigTwo: { bn: 'বড় আর দুটো', en: 'Big + two' },
   ssLayoutHint: {
-    bn: 'নিজে না বাছলে সংখ্যা দেখে সাজায়: ১টি পুরো চওড়া, ২টি পাশাপাশি, ৩টি বড় আর দুটো।',
+    bn: 'নিজে না বাছলে সংখ্যা দেখে সাজায়: 1টি পুরো চওড়া, 2টি পাশাপাশি, 3টি বড় আর দুটো।',
     en: 'Left alone, the number decides: 1 full width, 2 side by side, 3 big + two.',
   },
   ssBannersAutoNote: {
@@ -984,22 +984,22 @@ const WORDS = {
   ssBarOwnLine: { bn: 'নিজের লেখা', en: 'Your own words' },
   ssAddLine: { bn: 'নিজের লাইন যোগ করুন', en: 'Add a line of your own' },
   ssBarSeen: { bn: 'দোকানে যেমন দেখাবে: দুটো করে', en: 'As shoppers see it: two at a time' },
-  ssBarAfter: { bn: '৪ সেকেন্ড পর', en: 'After 4 seconds' },
+  ssBarAfter: { bn: '4 সেকেন্ড পর', en: 'After 4 seconds' },
   ssBarAgain: { bn: 'তারপর আবার প্রথম দুটো', en: 'Then the first two again' },
   ssBarNote: {
-    bn: 'অফারের লাইন শুধু অফার চললে দেখায়, শেষ হলে নিজে সরে যায়। ফোনে (৬৪০ পিক্সেলের কম চওড়া) একটা করে, এক লাইনে দেখায়। ক্রেতা পেজ নিচে স্ক্রল করলে লাইনটা সরে যায়, হেডার উপরে থাকে; একেবারে উপরে ফিরলে আবার দেখায়।',
+    bn: 'অফারের লাইন শুধু অফার চললে দেখায়, শেষ হলে নিজে সরে যায়। ফোনে (640 পিক্সেলের কম চওড়া) একটা করে, এক লাইনে দেখায়। ক্রেতা পেজ নিচে স্ক্রল করলে লাইনটা সরে যায়, হেডার উপরে থাকে; একেবারে উপরে ফিরলে আবার দেখায়।',
     en: 'The offers line shows only while something is on sale. On a phone (under 640 px wide) one at a time, on one line. When a shopper scrolls down the bar leaves and the header stays; back at the top, it returns.',
   },
   ssLineTitle: { bn: 'নিজের লাইন', en: 'Your line' },
   ssLineNote: {
-    bn: '৪০ অক্ষর পর্যন্ত, যাতে দুটো লাইন ফোনে একসাথে ধরে। দোকানে কেমন দেখাচ্ছে, প্রিভিউতে দেখুন।',
+    bn: '40 অক্ষর পর্যন্ত, যাতে দুটো লাইন ফোনে একসাথে ধরে। দোকানে কেমন দেখাচ্ছে, প্রিভিউতে দেখুন।',
     en: 'Up to 40 characters, so two fit a phone together. The preview shows how it looks.',
   },
   ssCollectionNote: {
     bn: 'টাইলে বা ব্যানারে চাপ দিলে ক্রেতা সেই কালেকশনের পেজে যায়: অফার, নতুন, বেশি বিক্রি বা ক্যাটাগরি।',
     en: "A tap takes shoppers to that collection's page: the offers, new, best sellers or the category.",
   },
-  ssGridLines: { bn: 'গ্রিড ৪টি করে পুরো লাইনে দেখায়।', en: 'A grid shows whole lines of four.' },
+  ssGridLines: { bn: 'গ্রিড 4টি করে পুরো লাইনে দেখায়।', en: 'A grid shows whole lines of four.' },
   bfBody: { bn: 'বডি টেক্সট', en: 'Body text' },
   bfBodyTitle: { bn: 'বডি টেক্সটের ফন্ট', en: 'Font for body text' },
   bfChange: { bn: 'বদলান', en: 'Change' },

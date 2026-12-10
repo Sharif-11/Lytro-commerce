@@ -264,7 +264,7 @@ export function DomainBody(props: {
               {sw('dmLost', { address: props.address })}
             </Note>
           ) : null}
-          <Note kind="calm" icon="info" sub={sw('dmNoCname')}>
+          <Note kind="calm" icon="infoFilled" sub={sw('dmNoCname')}>
             {sw('dmAddThese')}
           </Note>
           <Records records={domain.records} onCopy={props.onCopy} />
@@ -326,7 +326,7 @@ function Records(props: {
 }): React.JSX.Element {
   return (
     <View style={styles.table}>
-      {props.records.map((record, at) => (
+      {props.records.map((record) => (
         <Pressable
           key={`${record.type} ${record.name} ${record.value}`}
           accessibilityRole="button"
@@ -335,7 +335,7 @@ function Records(props: {
             props.onCopy(record);
           }}
           android_ripple={{ color: 'rgba(22,29,28,0.08)' }}
-          style={[styles.record, at < props.records.length - 1 ? styles.recordLine : null]}
+          style={[styles.record, styles.recordLine]}
         >
           <T size={13.5} weight={700} style={[styles.latin, { width: 44 }]}>
             {record.type}

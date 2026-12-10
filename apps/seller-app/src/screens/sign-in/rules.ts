@@ -15,7 +15,7 @@ export interface HandoverWelcome {
 
 /** C-09: what is ready, in the web's order -- the products, the categories, the design and logo, the delivery charges. */
 export function readyLines(welcome: Pick<HandoverWelcome, 'productCount' | 'categoryCount'>): {
-  icon: 'inventory-2' | 'category' | 'storefront' | 'local-shipping';
+  icon: 'inventory-2' | 'apps' | 'storefront' | 'local-shipping';
   text: string;
 }[] {
   return [
@@ -32,7 +32,7 @@ export function readyLines(welcome: Pick<HandoverWelcome, 'productCount' | 'cate
     ...(welcome.categoryCount > 0
       ? [
           {
-            icon: 'category' as const,
+            icon: 'apps' as const,
             text: t(welcome.categoryCount === 1 ? 'takeCategoriesOne' : 'takeCategories', {
               count: welcome.categoryCount,
             }),
