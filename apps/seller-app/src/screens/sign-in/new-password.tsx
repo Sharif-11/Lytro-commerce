@@ -8,7 +8,7 @@ import { AppBar } from '../../ui/brand-bar';
 import { AmberButton } from '../../ui/buttons';
 import { Head } from '../../ui/head';
 import { OutlinedField } from '../../ui/outlined-field';
-import { color, typeStyle, ui } from '../../ui/theme';
+import { HANG, color, typeStyle, ui } from '../../ui/theme';
 import type { AppSession } from '../../session/app-session';
 import { PasswordRules, refusalWords, useBack } from './staff';
 
@@ -61,7 +61,7 @@ export function NewPasswordScreen(props: {
         />
         <View style={styles.fieldTop}>
           <OutlinedField
-            label={t('newPassword')}
+            label={`${t('newPassword')}${HANG}`}
             focused={focus}
             invalid={error !== null}
             value={props.password}
@@ -91,7 +91,7 @@ export function NewPasswordScreen(props: {
         ) : null}
         <PasswordRules check={check} />
         <View style={styles.side}>
-          <AmberButton label={t('savePassword')} busy={props.busy} onPress={save} />
+          <AmberButton label={`${t('savePassword')}${HANG}`} busy={props.busy} onPress={save} />
         </View>
       </ScrollView>
     </SafeAreaView>

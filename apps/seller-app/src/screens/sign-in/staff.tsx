@@ -14,7 +14,7 @@ import { AppBar } from '../../ui/brand-bar';
 import { AmberButton } from '../../ui/buttons';
 import { Head } from '../../ui/head';
 import { OutlinedField } from '../../ui/outlined-field';
-import { color, typeStyle, ui } from '../../ui/theme';
+import { HANG, color, typeStyle, ui } from '../../ui/theme';
 
 /**
  * G-34 (the web's staff-sign-in, AUTH-31): staff sign in with their phone and the password the owner set. A forgotten
@@ -42,7 +42,7 @@ export function StaffSignInScreen(props: {
         <Head title={t('staffTitle')} lead={t('staffLead')} under="bar" loose />
         <View style={styles.fieldTop}>
           <OutlinedField
-            label={t('phone')}
+            label={`${t('phone')}${HANG}`}
             focused={focus === 'phone'}
             invalid={props.phoneInvalid}
             value={props.phone}
@@ -60,7 +60,7 @@ export function StaffSignInScreen(props: {
             maxLength={14}
           />
           <OutlinedField
-            label={t('password')}
+            label={`${t('password')}${HANG}`}
             focused={focus === 'password'}
             value={props.password}
             onChangeText={props.onPassword}
@@ -86,7 +86,7 @@ export function StaffSignInScreen(props: {
           </Text>
         ) : null}
         <View style={styles.side}>
-          <AmberButton label={t('signIn')} busy={props.busy} onPress={props.onSignIn} />
+          <AmberButton label={`${t('signIn')}${HANG}`} busy={props.busy} onPress={props.onSignIn} />
         </View>
         <Text textBreakStrategy="simple" style={styles.note}>
           {t('staffForgot')}
@@ -117,7 +117,7 @@ export function PasswordRules(props: { check: PasswordRuleCheck }): React.JSX.El
               textBreakStrategy="simple"
               style={[styles.ruleText, { color: met ? MET : color.onSurfaceVariant }]}
             >
-              {label}
+              {`${label}${HANG}`}
             </Text>
           </View>
         );

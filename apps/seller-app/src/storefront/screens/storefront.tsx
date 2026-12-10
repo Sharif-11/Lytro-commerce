@@ -224,6 +224,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceLowest,
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  host: { fontFamily: 'sans-serif-medium', fontWeight: '600' },
+  host: { fontFamily: 'sans-serif', fontWeight: '600' },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 8 },
 });

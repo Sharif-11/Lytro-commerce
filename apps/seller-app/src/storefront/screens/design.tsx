@@ -1,3 +1,4 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import type { StorefrontDesign, StorefrontSection } from '@lytronix/validators/storefront';
 import { StorefrontSectionKind } from '@lytronix/validators/storefront';
@@ -480,7 +481,8 @@ export function DesignBody(props: {
                   </T>
                 </View>
                 <View style={styles.lock} accessibilityLabel={sw('sdAllLocked')}>
-                  <Icon name="lock" size={16} color={color.onSurfaceVariant} />
+                  {/* The sketch's filled lock (the kit's lock is the outline). */}
+                  <MaterialIcons name="lock" size={16} color={color.onSurfaceVariant} />
                 </View>
               </Pressable>
             ) : (

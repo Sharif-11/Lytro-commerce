@@ -12,7 +12,7 @@ import { AppBar, Mark } from '../../ui/brand-bar';
 import { AmberButton } from '../../ui/buttons';
 import { OutlinedField } from '../../ui/outlined-field';
 import { TermsBox } from '../../ui/terms-box';
-import { color, font, typeStyle, ui } from '../../ui/theme';
+import { HANG, color, font, typeStyle, ui } from '../../ui/theme';
 import type { AppSession } from '../../session/app-session';
 import { readyLines, type HandoverWelcome } from './rules';
 import { PasswordRules, refusalWords, useBack } from './staff';
@@ -26,6 +26,8 @@ export type { HandoverWelcome } from './rules';
 export function HandoverWelcomeScreen(props: {
   welcome: HandoverWelcome;
   onStart: () => void;
+  /** The site the shop's address is on (the preview build draws the sketch's lytro.app). */
+  site?: string;
 }): React.JSX.Element {
   useLanguage();
   const insets = useSafeAreaInsets();
@@ -59,7 +61,11 @@ export function HandoverWelcomeScreen(props: {
           ) : null}
         </View>
       </TealHeader>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 110 + insets.bottom }]}>
+      {/* The header is laid over the screen's top (the sketch's hdr): the words start under it. */}
+      <ScrollView
+        style={{ marginTop: 286 - 32 + insets.top }}
+        contentContainerStyle={[styles.body, { paddingBottom: 110 + insets.bottom }]}
+      >
         <Text textBreakStrategy="simple" style={styles.group}>
           {t('takeReady')}
         </Text>
@@ -68,7 +74,9 @@ export function HandoverWelcomeScreen(props: {
             key={line.text}
             icon={line.icon}
             text={line.text}
-            {...(line.icon === 'storefront' ? { sub: shopHost(welcome.slug, null, SITE_URL) } : {})}
+            {...(line.icon === 'storefront'
+              ? { sub: shopHost(welcome.slug, null, props.site ?? SITE_URL) }
+              : {})}
           />
         ))}
         <Text textBreakStrategy="simple" style={[styles.group, styles.groupLater]}>
@@ -78,7 +86,7 @@ export function HandoverWelcomeScreen(props: {
         <Line icon="local-shipping" text={t('takeCourier')} yours />
       </ScrollView>
       <View style={[styles.foot, { bottom: 34 + Math.max(0, insets.bottom - 20) }]}>
-        <AmberButton label={t('takeStart')} onPress={props.onStart} />
+        <AmberButton label={`${t('takeStart')}${HANG}`} onPress={props.onStart} />
       </View>
     </View>
   );
@@ -160,7 +168,7 @@ export function TakeOverScreen(props: {
           {t('takeTermsLead')}
         </Text>
         <OutlinedField
-          label={t('newPassword')}
+          label={`${t('newPassword')}${HANG}`}
           focused={focus}
           invalid={error !== null}
           value={props.password}
@@ -194,7 +202,7 @@ export function TakeOverScreen(props: {
       </ScrollView>
       <View style={[styles.foot, { bottom: 34 + Math.max(0, insets.bottom - 20) }]}>
         <AmberButton
-          label={t('takeShop')}
+          label={`${t('takeShop')}${HANG}`}
           busy={props.busy}
           disabled={!props.agreed}
           onPress={take}

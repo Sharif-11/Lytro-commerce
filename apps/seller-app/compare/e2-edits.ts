@@ -129,12 +129,18 @@ export function e2Edit(id: string): void {
       setRow('নতুন প্রোডাক্ট', 'নতুন এসেছে', `অটো: নতুন ${n('8')}টি প্রোডাক্ট · গ্রিড`);
       setRow('কাস্টমারের কথা', 'ক্রেতাদের কথা', 'বন্ধ');
       setRow('আমাদের কথা', 'দোকানের কথা', '“শপের গল্প”');
-      row('নতুন এসেছে')?.insertAdjacentHTML(
-        'afterend',
+      // Where the home puts it (SB-32): after the last row of products shown, so before the story (the quotes are off).
+      row('দোকানের কথা')?.insertAdjacentHTML(
+        'beforebegin',
         `<div class="li" style="padding:9px 16px"><span style="width:18px"></span><div class="tx"><div class="h" style="font-size:15px">সব প্রোডাক্ট</div><div class="s">সব সময় শেষে থাকে, বাকি সব প্রোডাক্ট এখানে</div></div><span style="width:30px;height:30px;border-radius:8px;background:#eef5f3;display:flex;align-items:center;justify-content:center;color:#3a4644">${sketch("ic('lock', 'xs')")}</span></div>`,
       );
       const add = all('span.btn').find((node) => node.textContent.trim() === 'সেকশন যোগ');
       if (add?.lastChild) add.lastChild.textContent = 'সেকশন যোগ করুন';
+      // The draft's own link under the list (the web's খসড়া বাদ দিন).
+      add?.parentElement?.insertAdjacentHTML(
+        'afterend',
+        '<div style="padding:8px 8px 0"><span class="tbtn" style="display:inline-flex;height:48px;align-items:center;padding:0 22px;font-size:15px">খসড়া বাদ দিন</span></div>',
+      );
       swap('পাবলিশ করুন', 'প্রকাশ করুন');
       if (id === 'F-25') {
         swap(`বড় ব্যানার · স্লাইড ${n('1')}`, `হিরো স্লাইড · স্লাইড ${n('1')}`);
@@ -202,6 +208,20 @@ export function e2Edit(id: string): void {
           node.style.borderRadius === '12px',
       );
       ok?.remove();
+      // The web's dark-ground logo and square icon (BRN-02), each uploaded with its own button.
+      const picture = (title: string, hint: string): string =>
+        `<div class="li" style="padding:9px 16px"><div style="width:40px;height:40px;border-radius:10px;background:#e8efed;flex:none"></div><div class="tx"><div class="h" style="font-size:15px">${title}</div><div class="s">${hint}</div></div><span class="btn sm o">আপলোড</span></div>`;
+      row('লোগো ও আইকন')?.insertAdjacentHTML(
+        'afterend',
+        picture(
+          'গাঢ় ব্যাকগ্রাউন্ডের লোগো',
+          'স্টোরফ্রন্টের ফুটারের মতো গাঢ় জায়গায় দেখায়। স্বচ্ছ ব্যাকগ্রাউন্ডে সাদা বা হালকা রঙের লোগো সবচেয়ে ভালো লাগে।',
+        ) +
+          picture(
+            'চৌকো আইকন',
+            `ইনস্টল করা অ্যাপ আর ব্রাউজার ট্যাবের আইকন। চৌকো, অন্তত ${n('512')} × ${n('512')} px।`,
+          ),
+      );
       break;
     }
     // F-30: the web's field (dmField), its records note (dmAddThese, dmNoCname), the waiting line and its hint
@@ -244,6 +264,9 @@ export function e2Edit(id: string): void {
       const tab = phone.querySelector<HTMLElement>('.tab .t');
       if (tab) tab.textContent = 'প্রোডাক্ট লিস্ট';
       swap('দোকানে যে ক্রমে দেখাবে · চেপে ধরে টেনে সরান', 'দোকানে যে ক্রমে দেখাবে · টেনে সরান');
+      // Nothing moved yet, so ক্রম সেভ করুন is off (the kit's 0.45).
+      const save = leaf('ক্রম সেভ করুন');
+      if (save) save.style.opacity = '0.45';
       break;
     }
     // F-18: the web's longer lines (fcNever, fcAdvancedD).
@@ -300,6 +323,25 @@ export function e2Edit(id: string): void {
           `<div style="font-size:12px;color:#3a4644">লিংক বানানো ${n('3')} ডিসেম্বর ${n('2026')}</div>`,
         );
       }
+      // The web's steps in Commerce Manager (fdSteps, fdS1…fdS4) and নতুন লিংক, under the feed's line.
+      const lead = inner('div', (node) =>
+        node.textContent.trim().startsWith('Commerce Manager-এ এই লিংক দিলে'),
+      );
+      const steps = [
+        'Catalog → Data sources → Add items → Data feed',
+        '"Use a URL" বেছে লিংকটা দিন, "Hourly" রাখুন',
+        'Currency BDT রাখুন',
+        'প্রথম সিঙ্কের পর শপে ভ্যারিয়েন্টগুলো মিলিয়ে দেখুন',
+      ]
+        .map(
+          (step, at) =>
+            `<div style="display:flex;gap:10px;padding:4px 20px;font-size:14px"><span style="width:22px;height:22px;border-radius:50%;background:#161d1c;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${n(String(at + 1))}</span><span style="flex:1">${step}</span></div>`,
+        )
+        .join('');
+      lead?.insertAdjacentHTML(
+        'afterend',
+        `<div style="padding:10px 20px 6px;font-size:13px;font-weight:700;color:#3a4644">Commerce Manager-এ যা করবেন</div>${steps}<div style="padding:0 16px 8px"><span class="btn sm o">নতুন লিংক</span></div>`,
+      );
       break;
     }
     // G-35: the web's lead (staffPwLead: সেট করুন).
@@ -338,7 +380,8 @@ export function e2Edit(id: string): void {
         .find((node) => node.textContent.includes('নতুন শপ খুলুন'))
         ?.parentElement?.remove();
       drop('পরে মেনু থেকে যেকোনো সময় শপ বদলাতে পারবেন');
-      swap('স্টাফ · অর্ডার দেখেন', 'স্টাফ');
+      const role = inner('div', (node) => node.textContent.includes('স্টাফ · অর্ডার দেখেন'));
+      if (role) role.textContent = role.textContent.replace('স্টাফ · অর্ডার দেখেন', 'স্টাফ');
       const tiles = ['megh', 'rodh-fashion', 'nayvella'];
       const colour = (slug: string): string => {
         let sum = 0;

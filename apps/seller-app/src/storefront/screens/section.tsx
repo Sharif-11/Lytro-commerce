@@ -37,7 +37,17 @@ import {
 } from '@lytronix/validators/storefront';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+
+/** How tall a section's fields may stand before they scroll under the sheet's foot. */
+const SHEET_BODY_MAX = 430;
 import { Switch } from '../../catalogue/ui';
 import { failureOf, useHub } from '../../hub/hub-context';
 import { Segments } from '../../hub/ui/dialog';
@@ -546,8 +556,16 @@ export function SectionEditor(props: {
           };
 
   return (
-    <Sheet open onClose={back} title={title} scroll>
-      {body}
+    <Sheet open onClose={back} title={title}>
+      {/* The fields scroll; হয়েছে stays at the sheet's foot, as the sketch draws it. A first field's label sits above
+          its box: room for it inside the scroll. */}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{ maxHeight: SHEET_BODY_MAX, marginTop: -10 }}
+        contentContainerStyle={{ paddingTop: 10 }}
+      >
+        {body}
+      </ScrollView>
       {foot ? <View style={styles.foot}>{foot}</View> : null}
     </Sheet>
   );
@@ -1346,9 +1364,12 @@ function PhotoField(props: {
   const clamp = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
   return (
     <View style={styles.photoWrap}>
-      <T size={12} color={color.onSurfaceVariant} style={{ paddingBottom: 4 }}>
-        {props.label}
-      </T>
+      {/* A slide's or banner's photo stands under the sheet's title, unlabelled, as drawn; the story's is optional. */}
+      {props.wide ? null : (
+        <T size={12} color={color.onSurfaceVariant} style={{ paddingBottom: 4 }}>
+          {props.label}
+        </T>
+      )}
       <Pressable
         accessibilityRole="imagebutton"
         accessibilityLabel={

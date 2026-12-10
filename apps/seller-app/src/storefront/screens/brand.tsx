@@ -668,7 +668,7 @@ function ColourSheet(props: {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 6 },
+  head: { paddingHorizontal: 20, paddingBottom: 6 },
   swatches: {
     flexDirection: 'row',
     gap: 12,

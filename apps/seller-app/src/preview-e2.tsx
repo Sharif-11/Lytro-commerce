@@ -281,6 +281,7 @@ export function E2Preview(props: { id: PreviewScreenId }): React.JSX.Element | n
             { slug: 'nayvella', shopName: 'নায়ভেলা', role: 'staff' },
           ]}
           onPick={nothing}
+          site="https://lytro.app"
         />
       );
     case 'C-09':
@@ -296,6 +297,7 @@ export function E2Preview(props: { id: PreviewScreenId }): React.JSX.Element | n
             termsOwed: true,
           }}
           onStart={nothing}
+          site="https://lytro.app"
         />
       );
     case 'C-10':

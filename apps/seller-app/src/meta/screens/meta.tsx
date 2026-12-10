@@ -656,7 +656,7 @@ function Connected(props: {
         </View>
       ))}
       {!props.ended && props.feed ? (
-        <View style={styles.feed}>
+        <View style={[styles.feed, { marginTop: 12 }]}>
           <T size={12} color={color.onSurfaceVariant}>
             {`${mw('fcFeedTitle')} · ${mw('fcFeedAdded')}`}
           </T>
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
   cancelRow: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 8 },
   feed: {
     marginHorizontal: 16,
-    marginVertical: 12,
+    marginBottom: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,

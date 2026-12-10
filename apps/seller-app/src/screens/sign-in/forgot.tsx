@@ -10,7 +10,7 @@ import { CODE_LENGTH } from '../../ui/code-boxes';
 import { Head } from '../../ui/head';
 import { useHumanCheck } from '../../ui/human-check';
 import { OutlinedField } from '../../ui/outlined-field';
-import { color, typeStyle, ui } from '../../ui/theme';
+import { HANG, color, typeStyle, ui } from '../../ui/theme';
 import { CodeScreen } from './code';
 
 /** What POST /auth/forgot-password answers (the web's CodeIssued). */
@@ -196,7 +196,7 @@ export function ForgotScreen(props: {
         <Head title={t('resetTitle')} lead={t('resetLead')} under="bar" />
         <View style={styles.fieldTop}>
           <OutlinedField
-            label={t('phone')}
+            label={`${t('phone')}${HANG}`}
             focused={focus}
             invalid={props.phoneInvalid}
             value={props.phone}
@@ -222,7 +222,11 @@ export function ForgotScreen(props: {
           </Text>
         ) : null}
         <View style={styles.side}>
-          <AmberButton label={t('resetSend')} busy={props.busy} onPress={props.onSend} />
+          <AmberButton
+            label={`${t('resetSend')}${HANG}`}
+            busy={props.busy}
+            onPress={props.onSend}
+          />
         </View>
         <Text textBreakStrategy="simple" style={styles.note}>
           {t('resetSame')}

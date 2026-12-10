@@ -328,13 +328,14 @@ export function ProductOrderBody(props: {
               {sw('plFind')}
             </T>
           </View>
+          {/* The sketch's search mark sits first in the box. */}
+          <Icon name="search" size={20} color={color.onSurfaceVariant} />
           <TextInput
             value={props.query}
             onChangeText={props.onQuery}
             style={styles.searchInput}
             returnKeyType="search"
           />
-          <Icon name="search" size={20} color={color.onSurfaceVariant} />
         </View>
         <T size={12.5} weight={700} color={color.onSurfaceVariant} style={styles.pane}>
           {searching ? sw('plSearching') : sw('plPane')}
@@ -415,6 +416,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    marginLeft: 8,
     fontFamily: font.regular,
     fontSize: 16,
     color: color.onSurface,
