@@ -13,7 +13,7 @@ import { failureOf, useHub, type Failure, type RootParams } from '../../hub/hub-
 import { routeOf } from '../../hub/links';
 import { allows, taka } from '../../hub/rules';
 import { LoadFailed } from '../../hub/ui/failure';
-import { AppBar, Btn, Note, SkeletonRows, T } from '../../hub/ui/kit';
+import { AppBar, Btn, Icon, Note, SkeletonRows, T } from '../../hub/ui/kit';
 import { color } from '../../ui/theme';
 import type {
   ListenerPhones,
@@ -406,9 +406,13 @@ export function PaymentsBody(props: {
   const phonesLine =
     health && props.tab !== 'payouts' && someWalletListens(props.methods) ? (
       health.kind === 'online' ? (
-        <Note kind="calm" icon="sms" style={styles.note}>
-          {yw('phoneSeen', { count: health.minutes })}
-        </Note>
+        // C-28's own line: 13px on the low surface, the SMS icon in teal, centred.
+        <View style={styles.seen}>
+          <Icon name="sms" size={20} color={color.primary} />
+          <T size={13} line={1.45} style={{ flex: 1 }}>
+            {yw('phoneSeen', { count: health.minutes })}
+          </T>
+        </View>
       ) : health.kind === 'offline' ? (
         <Note
           kind="info"
@@ -598,6 +602,17 @@ function TotalLine(props: { count: number; amount: string }): React.JSX.Element 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
   note: { marginHorizontal: 16, marginBottom: 10 },
+  seen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: color.surfaceLow,
+  },
   noteBtn: { flexDirection: 'row', marginTop: 8 },
   quiet: { paddingHorizontal: 20, paddingTop: 24, textAlign: 'center' },
 });

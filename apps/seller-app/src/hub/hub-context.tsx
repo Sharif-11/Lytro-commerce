@@ -11,6 +11,7 @@ import type { NoticesApi } from '../notices/notices-api';
 import type { OffersApi } from '../offers/offers-api';
 import type { ShopPayment, PhoneReceipt, CourierPayout } from '../payments/model';
 import type { PaymentsApi } from '../payments/payments-api';
+import type { PurchasingApi } from '../purchasing/purchasing-api';
 import type { SalesApi } from '../sales/sales-api';
 import type { StockApi } from '../stock/stock-api';
 import type { HubApi, ListTab } from './hub-api';
@@ -32,7 +33,7 @@ export interface TabParams extends Record<string, object | undefined> {
 }
 
 /** The শপ hub's sections drawn natively (C2): the products (D-01), the offers (D-26) and the stock (D-19). */
-export type ShopSection = 'products' | 'offers' | 'stock';
+export type ShopSection = 'products' | 'offers' | 'stock' | 'purchases';
 
 /** The শপ tab's own targets: a section, or a product just saved with its share sheet opened over the list (D-14). */
 export type ShopParams =
@@ -117,6 +118,11 @@ export interface RootParams extends Record<string, object | undefined> {
   Notices: undefined;
   Notice: { id: string };
   Activity: undefined;
+  /** E-17…E-22: a purchase (new, a draft, or placed), the suppliers, the stock's value and the expiring batches. */
+  Purchase: { id?: string; at?: number } | undefined;
+  Suppliers: undefined;
+  StockValue: undefined;
+  Expiring: undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -142,6 +148,8 @@ export interface Hub {
   sales: SalesApi;
   /** PR D: Lytro's notices and the activity log. */
   board: NoticesApi;
+  /** PR D: purchases, suppliers, the stock's value and the expiring batches. */
+  purchasing: PurchasingApi;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */

@@ -32,6 +32,11 @@ export type NativeRoute =
   | { screen: 'Notices' }
   | { screen: 'Notice'; id: string }
   | { screen: 'Activity' }
+  | { screen: 'Purchases' }
+  | { screen: 'Purchase'; id: string }
+  | { screen: 'Suppliers' }
+  | { screen: 'StockValue' }
+  | { screen: 'Expiring' }
   | { screen: 'Web'; path: string };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,9 +66,11 @@ export function routeOf(slug: string, link: string): NativeRoute {
         return { screen: 'ProductForm', id };
     }
   }
-  // C2 (D-19…D-25, G-39): the stock and its counts; stock value and expiring batches stay the web's (E-21, E-22).
+  // C2 (D-19…D-25, G-39): the stock and its counts; PR D: its value and its expiring batches (E-21, E-22).
   if (parts[0] === 'stock') {
     if (parts.length === 1) return { screen: 'Stock' };
+    if (parts[1] === 'value' && parts.length === 2) return { screen: 'StockValue' };
+    if (parts[1] === 'expiring' && parts.length === 2) return { screen: 'Expiring' };
     if (parts[1] === 'checks' && parts.length === 2) return { screen: 'StockCounts' };
     if (parts[1] === 'checks' && parts[2] === 'new' && parts.length === 3)
       return { screen: 'StockCount' };
@@ -130,6 +137,13 @@ export function routeOf(slug: string, link: string): NativeRoute {
       return { screen: 'Notice', id: parts[1] };
   }
   if (parts.length === 1 && parts[0] === 'activity') return { screen: 'Activity' };
+  // PR D (E-17…E-20): the শপ hub's purchases, one purchase, and the suppliers.
+  if (parts[0] === 'purchases') {
+    if (parts.length === 1) return { screen: 'Purchases' };
+    if (parts[1] === 'suppliers' && parts.length === 2) return { screen: 'Suppliers' };
+    if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+      return { screen: 'Purchase', id: parts[1] };
+  }
   return {
     screen: 'Web',
     path: `${prefix}${rest.startsWith('/') || rest === '' ? rest : `/${rest}`}`,

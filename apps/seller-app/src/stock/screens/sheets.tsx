@@ -895,6 +895,8 @@ export function SerialsSheet(props: {
  */
 export function ProductPickSheet(props: {
   open: boolean;
+  /** PR D: purchasing asks its own question ("কোন প্রোডাক্ট অর্ডার করবেন?"), without the note. */
+  title?: string;
   onClose: () => void;
   onPick: (product: StockProduct) => void;
 }): React.JSX.Element {
@@ -917,7 +919,12 @@ export function ProductPickSheet(props: {
     [props.open, search],
   );
   return (
-    <Sheet open={props.open} onClose={props.onClose} title={sw('pickTitle')} sub={sw('pickNote')}>
+    <Sheet
+      open={props.open}
+      onClose={props.onClose}
+      title={props.title ?? sw('pickTitle')}
+      {...(props.title ? {} : { sub: sw('pickNote') })}
+    >
       <View style={styles.searchBox}>
         <Icon name="search" size={20} color={color.onSurfaceVariant} />
         <TextInput

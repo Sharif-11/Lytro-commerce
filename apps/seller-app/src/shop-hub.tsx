@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ProductsScreen } from './catalogue/screens/products';
 import type { ShopSection, TabParams } from './hub/hub-context';
 import { OffersScreen } from './offers/screens/offers';
+import { PurchasesScreen } from './purchasing/screens/purchases';
 import { StockScreen } from './stock/screens/stock';
 
 /**
@@ -18,5 +19,6 @@ export function ShopHub(): React.JSX.Element {
   }, [asked, route.params?.at]);
   if (section === 'stock') return <StockScreen />;
   if (section === 'offers') return <OffersScreen />;
+  if (section === 'purchases') return <PurchasesScreen />;
   return <ProductsScreen />;
 }

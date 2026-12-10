@@ -59,6 +59,10 @@ import {
   ReceiptScreen,
 } from './payments/screens/payment-pages';
 import { PaymentsScreen } from './payments/screens/payments';
+import { PurchasingApi } from './purchasing/purchasing-api';
+import { PurchaseScreen } from './purchasing/screens/purchase';
+import { ExpiringScreen, StockValueScreen } from './purchasing/screens/stock-pages';
+import { SuppliersScreen } from './purchasing/screens/suppliers';
 import { SalesApi } from './sales/sales-api';
 import { ProductSalesScreen } from './sales/screens/product-sales';
 import { SalesScreen } from './sales/screens/sales';
@@ -231,6 +235,7 @@ export function ShopTabs(props: {
   const payments = useMemo(() => new PaymentsApi(props.session.api), [props.session]);
   const sales = useMemo(() => new SalesApi(props.session.api), [props.session]);
   const board = useMemo(() => new NoticesApi(props.session.api), [props.session]);
+  const purchasing = useMemo(() => new PurchasingApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -294,6 +299,7 @@ export function ShopTabs(props: {
       payments,
       sales,
       board,
+      purchasing,
       slug,
       me,
       reloadMe,
@@ -319,6 +325,7 @@ export function ShopTabs(props: {
       payments,
       sales,
       board,
+      purchasing,
       notices,
       slug,
       me,
@@ -435,6 +442,10 @@ export function ShopTabs(props: {
           <Stack.Screen name="Notices" component={NoticesScreen} />
           <Stack.Screen name="Notice" component={NoticeScreen} />
           <Stack.Screen name="Activity" component={ActivityScreen} />
+          <Stack.Screen name="Purchase" component={PurchaseScreen} />
+          <Stack.Screen name="Suppliers" component={SuppliersScreen} />
+          <Stack.Screen name="StockValue" component={StockValueScreen} />
+          <Stack.Screen name="Expiring" component={ExpiringScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>

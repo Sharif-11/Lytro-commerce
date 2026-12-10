@@ -34,6 +34,7 @@ const HUB: Hub = {
   payments: API as unknown as Hub['payments'],
   sales: API as unknown as Hub['sales'],
   board: API as unknown as Hub['board'],
+  purchasing: API as unknown as Hub['purchasing'],
   billing: API as unknown as Hub['billing'],
   account: API as unknown as Hub['account'],
   notices: null,
