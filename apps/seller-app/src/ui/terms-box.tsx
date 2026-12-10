@@ -27,6 +27,10 @@ export function TermsBox(props: {
   onChange: (agreed: boolean) => void;
   /** The room above the box: 18 under O-01's Facebook row, 8 on O-01b and 10 on O-01d. */
   top?: number;
+  /** E2 (C-10): the words, the welcome's by default. */
+  words?: 'terms' | 'takeTerms';
+  /** E2 (C-10): the box drawn as its tonal card, 14 inside, the words at 14. */
+  card?: boolean;
 }): React.JSX.Element {
   useLanguage();
   const toggle = (): void => {
@@ -38,7 +42,11 @@ export function TermsBox(props: {
         accessibilityRole="checkbox"
         accessibilityState={{ checked: props.agreed }}
         onPress={toggle}
-        style={[styles.row, props.top === undefined ? null : { paddingTop: props.top }]}
+        style={[
+          styles.row,
+          props.top === undefined ? null : { paddingTop: props.top },
+          props.card ? styles.card : null,
+        ]}
       >
         <View style={[styles.box, props.agreed ? styles.ticked : styles.empty]}>
           {props.agreed ? <MaterialIcons name="check" size={16} color={color.onPrimary} /> : null}
@@ -46,13 +54,13 @@ export function TermsBox(props: {
         {/* Words, not nested spans: on Android (React Native 0.88) a pressable span inside a Text loses the underline the
             sketch draws, so each word is its own Text and the line wraps between words. */}
         <View style={styles.words}>
-          {richParts(t('terms')).flatMap((part, index) =>
+          {richParts(t(props.words ?? 'terms')).flatMap((part, index) =>
             wordsOf(part.text).map((word, at) =>
               part.link === null ? (
                 <Text
                   textBreakStrategy="simple"
                   key={`${String(index)}-${String(at)}`}
-                  style={styles.text}
+                  style={[styles.text, props.card ? styles.cardText : null]}
                 >
                   {word}
                 </Text>
@@ -60,7 +68,7 @@ export function TermsBox(props: {
                 <Text
                   textBreakStrategy="simple"
                   key={`${String(index)}-${String(at)}`}
-                  style={[styles.text, styles.link]}
+                  style={[styles.text, props.card ? styles.cardText : null, styles.link]}
                   onPress={() => {
                     const url = part.link === null ? undefined : LINKS[part.link];
                     if (url) void Linking.openURL(url).catch(() => undefined);
@@ -98,6 +106,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ticked: { backgroundColor: color.primary },
+  card: {
+    marginHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: color.surfaceLow,
+    gap: 12,
+  },
+  cardText: { fontSize: 14, lineHeight: 21 },
   empty: { borderWidth: 2, borderColor: color.onSurfaceVariant },
   words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
   text: typeStyle(13, undefined, 1.5),

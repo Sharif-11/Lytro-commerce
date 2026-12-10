@@ -217,8 +217,8 @@ export function MenuScreen(): React.JSX.Element {
         : null,
     shops: (hub.me?.shops ?? []).length > 1,
   };
-  // The shop's pages go through the shared link router: native where a PR draws them (the activity, the notices), the
-  // dashboard's page inside the app where none does yet (Meta, E2).
+  // The shop's pages go through the shared link router: native where a PR draws them (the activity, the notices, E2's
+  // Meta), the dashboard's page inside the app where none does.
   const open = (path: string): void => {
     goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
   };
@@ -232,8 +232,8 @@ export function MenuScreen(): React.JSX.Element {
               navigation.navigate('Search');
               return;
             case 'shops':
-              // C-08, the shop picker, is E2's: the dashboard's page inside the app.
-              navigation.navigate('Web', { path: '/shops' });
+              // C-08, the shop picker (E2), over the shop.
+              hub.pickShop();
               return;
             case 'team':
               navigation.navigate('Team');

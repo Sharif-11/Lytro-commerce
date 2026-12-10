@@ -103,19 +103,24 @@ export function BrandBar(props: {
   );
 }
 
-/** The sketch's `bar(title)`: the plain top app bar with back and a title (C-05). */
-export function AppBar(props: { title: string; onBack: () => void }): React.JSX.Element {
+/**
+ * The sketch's `bar(title)`: the plain top app bar with back and a title (C-05); without back (`bar(t, { back: false })`,
+ * G-35 and C-08), the title stands 16 from the edge.
+ */
+export function AppBar(props: { title: string; onBack?: () => void }): React.JSX.Element {
   return (
-    <View style={styles.appBar}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('back')}
-        onPress={props.onBack}
-        style={styles.back}
-        android_ripple={{ color: 'rgba(22,29,28,0.12)', borderless: true, radius: 24 }}
-      >
-        <MaterialIcons name="arrow-back" size={24} color={color.onSurface} />
-      </Pressable>
+    <View style={[styles.appBar, props.onBack ? null : { paddingLeft: 16 }]}>
+      {props.onBack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('back')}
+          onPress={props.onBack}
+          style={styles.back}
+          android_ripple={{ color: 'rgba(22,29,28,0.12)', borderless: true, radius: 24 }}
+        >
+          <MaterialIcons name="arrow-back" size={24} color={color.onSurface} />
+        </Pressable>
+      ) : null}
       <Text textBreakStrategy="simple" style={styles.appBarTitle} numberOfLines={1}>
         {props.title}
       </Text>

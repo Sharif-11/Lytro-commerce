@@ -24,6 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { argv, env, exit } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
+import { e2Edit } from './e2-edits.ts';
 import {
   e1Catalogue,
   e1Couriers,
@@ -287,6 +288,28 @@ const SCREENS: readonly Screen[] = [
   },
   { id: 'E-21', title: 'stock-value', edit: dEdit },
   { id: 'E-22', title: 'expiring', edit: dEdit },
+  // E2: the storefront, Facebook ও Meta, and the rest of sign-in. A foot bar is 70dp; F-25's sheet and F-27's dialog
+  // in bands, measured on the sketch; C-06 down to the keyboard it draws; C-09's and C-10's button stands 14dp over the
+  // gesture bar. e2-edits.ts names what is built otherwise on purpose.
+  { id: 'F-18', title: 'facebook-connect', edit: e2Edit },
+  { id: 'F-19', title: 'facebook-connecting', edit: e2Edit },
+  { id: 'F-20', title: 'facebook-connected', edit: e2Edit },
+  { id: 'F-21', title: 'facebook-advanced', foot: { dp: 70 }, edit: e2Edit },
+  { id: 'F-22', title: 'storefront', edit: e2Edit },
+  { id: 'F-23', title: 'themes', foot: { dp: 70 }, edit: e2Edit },
+  { id: 'F-24', title: 'design-editor', foot: { dp: 70 }, edit: e2Edit },
+  { id: 'F-25', title: 'design-section', edit: [e2Edit, greyPhotos], bands: sheetAt(314) },
+  { id: 'F-26', title: 'brand', foot: { dp: 70 }, edit: e2Edit },
+  { id: 'F-27', title: 'publish', edit: e2Edit, bands: dialogAt(281, 519) },
+  { id: 'F-30', title: 'domain', foot: { dp: 70 }, edit: e2Edit },
+  { id: 'G-37', title: 'storefront-product-order', foot: { dp: 70 }, edit: [e2Edit, greyPhotos] },
+  { id: 'G-34', title: 'staff-sign-in' },
+  { id: 'G-35', title: 'staff-set-password', edit: e2Edit },
+  { id: 'G-36', title: 'reset-new-password', edit: e2Edit },
+  { id: 'C-06', title: 'forgot-password', contentDp: 510, edit: e2Edit },
+  { id: 'C-08', title: 'shop-picker', edit: e2Edit },
+  { id: 'C-09', title: 'created-shop-welcome', foot: { dp: 62 }, edit: e2Edit },
+  { id: 'C-10', title: 'created-shop-take-over', foot: { dp: 62 }, edit: e2Edit },
 ];
 
 /**

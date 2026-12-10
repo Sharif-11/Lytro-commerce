@@ -129,7 +129,7 @@ export interface SettingsGroup {
 
 /**
  * F-02's groups, in the sketch's order, each row as the web's settings row (its title, line and who sees it). A group
- * with no row for this person goes. The storefront, brand, domain and Meta pages are E2's: the dashboard's page.
+ * with no row for this person goes. The storefront, brand, domain and Meta pages are E2's, by their web paths.
  */
 export function settingsGroups(viewer: Viewer, taxSub: string): SettingsGroup[] {
   const may = (anyOf: readonly string[] | 'owner'): boolean =>

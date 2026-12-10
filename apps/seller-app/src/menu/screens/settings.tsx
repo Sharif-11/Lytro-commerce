@@ -12,8 +12,8 @@ import { mw } from '../words';
 
 /**
  * F-02, the settings (the web's `settings`, in the sketch's three groups): each row the web's, as its permission allows
- * (STF-11). A row opens its native screen (E1), or the dashboard's page inside the app for E2's storefront, brand,
- * domain and Meta.
+ * (STF-11). A row opens its native screen: E1's by name, E2's storefront, brand, domain and Meta through the link
+ * router.
  */
 export function SettingsBody(props: {
   viewer: Viewer;
@@ -54,7 +54,7 @@ export function SettingsScreen(): React.JSX.Element {
       viewer={hub.viewer}
       taxSub={taxLine(taxes.data)}
       onOpen={(to) => {
-        // E2's pages through the shared link router: the dashboard's page until a PR draws them.
+        // E2's pages through the shared link router (storefrontRoute).
         if ('web' in to) goTo(navigation, routeOf(hub.slug, `/${hub.slug}${to.web}`));
         else navigation.navigate(to.screen);
       }}
