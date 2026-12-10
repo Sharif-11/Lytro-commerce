@@ -517,6 +517,11 @@ export interface FunnelFigures {
 export interface MeShop {
   isOwner: boolean;
   permissions: string[];
+  /** E1 (F-01): the person's own name in this shop, and the roles they hold (none for the owner). */
+  name?: string | null;
+  roles?: string[];
+  /** E1 (F-01): every shop the person may open; more than one offers বদলান. */
+  shops?: { slug: string; shopName: string; role: 'owner' | 'staff' }[];
   /** C-88: Lytro's email to the owner bounces. */
   emailBounced?: boolean;
   tenant: {

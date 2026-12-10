@@ -20,6 +20,22 @@ import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { OffersPreview } from '../offers/preview-values';
 import { StockPreview } from '../stock/preview-values';
+import { ApiKeysPreview } from '../api-keys/preview-values';
+import { CategoriesPreview } from '../categories/preview-values';
+import { CouriersPreview } from '../couriers/preview-values';
+import { DeliveryPreview } from '../delivery/preview-values';
+import { ExportPreview } from '../export/preview-values';
+import { FraudRulePreview } from '../fraud-rule/preview-values';
+import { ListenerPreview } from '../listener/preview-values';
+import { MenuPreview, SettingsPreview } from '../menu/preview-values';
+import { NoticesPreview } from '../notices/preview-values';
+import { PayMethodsPreview } from '../pay-methods/preview-values';
+import { ProfilePreview } from '../profile/preview-values';
+import { ShopDetailsPreview } from '../shop-details/preview-values';
+import { SmsPreview } from '../sms/preview-values';
+import { TaxPreview } from '../tax/preview-values';
+import { TeamPreview } from '../team/preview-values';
+import { TutorialsPreview } from '../tutorials/preview-values';
 import { CodeScreen } from './sign-in/code';
 import { PasswordScreen } from './sign-in/password';
 import { WelcomeScreen } from './sign-in/welcome';
@@ -140,6 +156,58 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
           <PeoplePreview id={props.id} />
         </HubContext.Provider>
       );
+    // E1: the menu and the shop's settings (each wraps the preview hub where it needs one).
+    case 'F-01':
+      return <MenuPreview />;
+    case 'F-02':
+      return <SettingsPreview />;
+    case 'F-03':
+    case 'F-04':
+    case 'F-05':
+    case 'F-06':
+      return <TeamPreview id={props.id} />;
+    case 'F-07':
+      return <ShopDetailsPreview />;
+    case 'F-08':
+    case 'F-09':
+      return <CouriersPreview id={props.id} />;
+    case 'F-10':
+    case 'F-10b':
+    case 'F-11':
+    case 'F-37':
+    case 'F-37b':
+    case 'F-38':
+    case 'F-38b':
+      return <PayMethodsPreview id={props.id} />;
+    case 'F-12':
+    case 'F-13':
+    case 'F-14':
+    case 'O-25':
+      return <SmsPreview id={props.id} />;
+    case 'F-15':
+    case 'S-07':
+      return <NoticesPreview id={props.id} />;
+    case 'F-16':
+      return <FraudRulePreview />;
+    case 'F-17':
+      return <TaxPreview />;
+    case 'F-28':
+      return <DeliveryPreview />;
+    case 'F-29':
+      return <CategoriesPreview />;
+    case 'F-31':
+      return <ListenerPreview />;
+    case 'F-32':
+      return <ApiKeysPreview />;
+    case 'F-33':
+      return <ExportPreview />;
+    case 'F-34':
+    case 'F-35':
+      return <TutorialsPreview id={props.id} />;
+    case 'F-36':
+    case 'O-26':
+    case 'O-27':
+      return <ProfilePreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

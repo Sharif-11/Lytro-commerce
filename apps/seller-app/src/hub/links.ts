@@ -25,6 +25,31 @@ export type NativeRoute =
   | { screen: 'Usage' }
   | { screen: 'Addons' }
   | { screen: 'Invoices' }
+  // E1: the menu and the shop's settings.
+  | { screen: 'Menu' }
+  | {
+      screen:
+        | 'Settings'
+        | 'Team'
+        | 'ShopDetails'
+        | 'Couriers'
+        | 'PaymentMethods'
+        | 'NotificationPrefs'
+        | 'FraudChecks'
+        | 'Tax'
+        | 'Delivery'
+        | 'Listener'
+        | 'ApiKeys'
+        | 'Export'
+        | 'Tutorials'
+        | 'Account';
+    }
+  | { screen: 'TeamRoles' }
+  | { screen: 'Courier'; key: string }
+  | { screen: 'Sms'; tab: 'settings' | 'log' | 'report' }
+  | { screen: 'Categories'; tab: 'categories' | 'attributes' | 'option-sets' }
+  /** The developer docs, web-only on purpose (SELLER-APP-DESIGN §7f): lytro.app/developers in a Custom Tab. */
+  | { screen: 'Docs' }
   | { screen: 'Web'; path: string };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,8 +134,62 @@ export function routeOf(slug: string, link: string): NativeRoute {
   if (parts.length === 1 && parts[0] === 'addons' && !params.has('buy') && !params.has('pack'))
     return { screen: 'Addons' };
   if (parts.length === 1 && parts[0] === 'invoices') return { screen: 'Invoices' };
+  const native = settingsRoute(parts, params);
+  if (native) return native;
   return {
     screen: 'Web',
     path: `${prefix}${rest.startsWith('/') || rest === '' ? rest : `/${rest}`}`,
   };
+}
+
+/** E1's own pages, by the dashboard's paths: the shop's settings each a screen (E2's stay the dashboard's). */
+const SETTINGS_PAGES: Record<string, NativeRoute> = {
+  shop: { screen: 'ShopDetails' },
+  couriers: { screen: 'Couriers' },
+  'payment-methods': { screen: 'PaymentMethods' },
+  notifications: { screen: 'NotificationPrefs' },
+  'fraud-checks': { screen: 'FraudChecks' },
+  tax: { screen: 'Tax' },
+  listener: { screen: 'Listener' },
+  'api-keys': { screen: 'ApiKeys' },
+  export: { screen: 'Export' },
+  developers: { screen: 'Docs' },
+};
+
+const COURIER_KEYS = ['steadfast', 'pathao', 'redx'];
+
+/**
+ * E1 (F-01…F-38): the menu, the settings and their pages, the team and its roles, delivery, categories (and the
+ * attributes and option sets as its tabs), the tutorials and the account. The storefront, its design and domain, the
+ * brand and Meta (E2) are not here, so they stay the dashboard's.
+ */
+function settingsRoute(parts: readonly string[], params: URLSearchParams): NativeRoute | null {
+  const [first, second, third] = parts;
+  if (parts.length === 1) {
+    if (first === 'menu') return { screen: 'Menu' };
+    if (first === 'settings' || first === 'more') return { screen: 'Settings' };
+    if (first === 'team') return { screen: 'Team' };
+    if (first === 'delivery') return { screen: 'Delivery' };
+    if (first === 'categories') return { screen: 'Categories', tab: 'categories' };
+    if (first === 'attributes') return { screen: 'Categories', tab: 'attributes' };
+    if (first === 'tutorials') return { screen: 'Tutorials' };
+    if (first === 'account') return { screen: 'Account' };
+  }
+  if (parts.length === 2 && first === 'team' && second === 'roles') return { screen: 'TeamRoles' };
+  if (parts.length === 2 && first === 'attributes' && second === 'option-sets')
+    return { screen: 'Categories', tab: 'option-sets' };
+  if (first !== 'settings' || second === undefined) return null;
+  if (parts.length === 2 && second === 'sms') {
+    const tab = params.get('tab');
+    return { screen: 'Sms', tab: tab === 'log' || tab === 'report' ? tab : 'settings' };
+  }
+  if (parts.length === 2) return SETTINGS_PAGES[second] ?? null;
+  if (
+    parts.length === 3 &&
+    second === 'couriers' &&
+    third !== undefined &&
+    COURIER_KEYS.includes(third)
+  )
+    return { screen: 'Courier', key: third };
+  return null;
 }

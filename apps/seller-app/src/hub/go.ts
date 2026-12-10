@@ -1,4 +1,5 @@
 import type { NavigationProp } from '@react-navigation/native';
+import { DEVELOPERS_URL, openInTab } from '../lib/custom-tab';
 import type { RootParams } from './hub-context';
 import type { NativeRoute } from './links';
 
@@ -85,6 +86,38 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
       return;
     case 'BillingPayment':
       navigation.navigate('BillingPayment', { id: route.id });
+      return;
+    case 'Menu':
+      navigation.navigate('Tabs', { screen: 'menu' });
+      return;
+    case 'Settings':
+    case 'Team':
+    case 'ShopDetails':
+    case 'Couriers':
+    case 'PaymentMethods':
+    case 'NotificationPrefs':
+    case 'FraudChecks':
+    case 'Tax':
+    case 'Delivery':
+    case 'Listener':
+    case 'ApiKeys':
+    case 'Export':
+    case 'Tutorials':
+    case 'Account':
+    case 'TeamRoles':
+      navigation.navigate(route.screen);
+      return;
+    case 'Courier':
+      navigation.navigate('Courier', { key: route.key });
+      return;
+    case 'Sms':
+      navigation.navigate('Sms', { tab: route.tab });
+      return;
+    case 'Categories':
+      navigation.navigate('Categories', { tab: route.tab });
+      return;
+    case 'Docs':
+      openInTab(DEVELOPERS_URL);
       return;
     case 'Web':
       navigation.navigate('Web', { path: route.path });
