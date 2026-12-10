@@ -83,6 +83,26 @@ export const PREVIEW_SCREENS = [
   'F-36',
   'O-26',
   'O-27',
+  // PR D: the shoppers' payments, sales, notices and activity, purchasing, stock value and expiring batches.
+  'C-28b',
+  'C-29b',
+  'C-72',
+  'C-69b',
+  'C-71b',
+  'C-74b',
+  'C-75',
+  'C-76',
+  'E-01',
+  'E-03',
+  'E-14',
+  'E-15',
+  'E-16',
+  'E-17',
+  'E-18',
+  'E-19',
+  'E-20',
+  'E-21',
+  'E-22',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

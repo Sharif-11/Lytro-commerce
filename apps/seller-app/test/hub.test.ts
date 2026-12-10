@@ -319,7 +319,11 @@ describe('links into the native screens', () => {
   });
 
   it("leaves the rest to the dashboard's page", () => {
-    expect(routeOf('megh', '/payments')).toEqual({ screen: 'Web', path: '/megh/payments' });
+    // PR D made the payments native; the Facebook import's prices stay the dashboard's.
+    expect(routeOf('megh', '/products/facebook/prices')).toEqual({
+      screen: 'Web',
+      path: '/megh/products/facebook/prices',
+    });
     expect(routeOf('megh', '/orders?ids=a,b')).toEqual({
       screen: 'Web',
       path: '/megh/orders?ids=a,b',

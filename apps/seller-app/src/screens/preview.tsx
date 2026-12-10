@@ -19,6 +19,7 @@ import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { OffersPreview } from '../offers/preview-values';
+import { DPreview } from '../preview-d';
 import { StockPreview } from '../stock/preview-values';
 import { ApiKeysPreview } from '../api-keys/preview-values';
 import { CategoriesPreview } from '../categories/preview-values';
@@ -28,7 +29,7 @@ import { ExportPreview } from '../export/preview-values';
 import { FraudRulePreview } from '../fraud-rule/preview-values';
 import { ListenerPreview } from '../listener/preview-values';
 import { MenuPreview, SettingsPreview } from '../menu/preview-values';
-import { NoticesPreview } from '../notices/preview-values';
+import { NoticesPreview } from '../notify/preview-values';
 import { PayMethodsPreview } from '../pay-methods/preview-values';
 import { ProfilePreview } from '../profile/preview-values';
 import { ShopDetailsPreview } from '../shop-details/preview-values';
@@ -208,6 +209,26 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'O-26':
     case 'O-27':
       return <ProfilePreview id={props.id} />;
+    case 'C-28b':
+    case 'C-29b':
+    case 'C-72':
+    case 'C-69b':
+    case 'C-71b':
+    case 'C-74b':
+    case 'C-75':
+    case 'C-76':
+    case 'E-01':
+    case 'E-03':
+    case 'E-14':
+    case 'E-15':
+    case 'E-16':
+    case 'E-17':
+    case 'E-18':
+    case 'E-19':
+    case 'E-20':
+    case 'E-21':
+    case 'E-22':
+      return <DPreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

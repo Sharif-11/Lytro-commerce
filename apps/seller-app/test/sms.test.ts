@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/i18n', () => ({ currentLanguage: () => 'bn' }));
 
 const sms = await import('../src/sms/rules');
-const notices = await import('../src/notices/rules');
+const notices = await import('../src/notify/rules');
 const tax = await import('../src/tax/rules');
 type SmsSettings = import('../src/sms/model').SmsSettings;
 type SmsEventSetting = import('../src/sms/model').SmsEventSetting;
 type SmsLogRow = import('../src/sms/model').SmsLogRow;
-type NotificationSwitch = import('../src/notices/model').NotificationSwitch;
+type NotificationSwitch = import('../src/notify/model').NotificationSwitch;
 
 const PLACED = 'অর্ডার {order_number} পেয়েছি, মোট ৳{amount}। ধন্যবাদ!';
 

@@ -13,7 +13,7 @@ import { session } from '../../session/app-session';
 import { Divider, LeadTile, Page } from '../../settings/kit';
 import { Mark } from '../../ui/brand-bar';
 import { color } from '../../ui/theme';
-import { NoticesApi } from '../notices-api';
+import { NotifyApi } from '../notify-api';
 import { channelLine, channelLook } from '../rules';
 import { nw } from '../words';
 
@@ -46,7 +46,7 @@ function openChannel(id: string | null): void {
 export function PhoneNotificationsScreen(): React.JSX.Element {
   const hub = useHub();
   const navigation = useNavigation<Nav>();
-  const api = useMemo(() => new NoticesApi(hub.client), [hub.client]);
+  const api = useMemo(() => new NotifyApi(hub.client), [hub.client]);
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
   const read = useCallback(() => {

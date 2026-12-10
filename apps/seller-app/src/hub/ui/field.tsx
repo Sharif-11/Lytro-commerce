@@ -42,6 +42,8 @@ export function Field(props: {
   focusLook?: boolean;
   /** A problem with what is typed, under the box in red. */
   error?: string;
+  /** PR D: a pressed box without the drop-down mark (a day opened in a calendar, E-18). */
+  noMark?: boolean;
 }): React.JSX.Element {
   const [typing, setFocused] = useState(false);
   const focused = typing || props.focused === true || props.focusLook === true;
@@ -82,7 +84,7 @@ export function Field(props: {
           >
             {props.value === '' ? (props.placeholder ?? ' ') : props.value}
           </T>
-          <Icon name="arrow-drop-down" size={22} />
+          {props.noMark ? null : <Icon name="arrow-drop-down" size={22} />}
         </Pressable>
       ) : (
         <View

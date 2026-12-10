@@ -8,7 +8,7 @@ import { pushPermission } from '../../push/push';
 import { Group, Heading, Lead, Page, SetRow, SwitchRow } from '../../settings/kit';
 import { color } from '../../ui/theme';
 import type { NotificationSwitch } from '../model';
-import { NoticesApi } from '../notices-api';
+import { NotifyApi } from '../notify-api';
 import { flipped, languageLine, mailLine, offAfter, prefGroups, soundLine } from '../rules';
 import { nw } from '../words';
 
@@ -23,7 +23,7 @@ type Nav = NavigationProp<RootParams>;
 export function NotificationPrefsScreen(): React.JSX.Element {
   const hub = useHub();
   const navigation = useNavigation<Nav>();
-  const api = useMemo(() => new NoticesApi(hub.client), [hub.client]);
+  const api = useMemo(() => new NotifyApi(hub.client), [hub.client]);
   const [kinds, setKinds] = useState<NotificationSwitch[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [granted, setGranted] = useState(false);

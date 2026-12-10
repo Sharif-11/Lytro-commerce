@@ -12,12 +12,19 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
     case 'Products':
     case 'Stock':
     case 'Offers':
+    case 'Purchases':
       // The শপ tab's sections (C2): the products, the stock and the offers under the hub's chips.
       navigation.navigate('Tabs', {
         screen: 'shop',
         params: {
           section:
-            route.screen === 'Stock' ? 'stock' : route.screen === 'Offers' ? 'offers' : 'products',
+            route.screen === 'Stock'
+              ? 'stock'
+              : route.screen === 'Offers'
+                ? 'offers'
+                : route.screen === 'Purchases'
+                  ? 'purchases'
+                  : 'products',
           at: Date.now(),
         },
       });
@@ -118,6 +125,26 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
       return;
     case 'Docs':
       openInTab(DEVELOPERS_URL);
+      return;
+    case 'Payments':
+      navigation.navigate('Payments', route.tab ? { tab: route.tab, at: Date.now() } : undefined);
+      return;
+    case 'Sales':
+    case 'Notices':
+    case 'Activity':
+    case 'Suppliers':
+    case 'StockValue':
+    case 'Expiring':
+      navigation.navigate(route.screen);
+      return;
+    case 'ProductSales':
+      navigation.navigate('ProductSales', { id: route.id });
+      return;
+    case 'Notice':
+      navigation.navigate('Notice', { id: route.id });
+      return;
+    case 'Purchase':
+      navigation.navigate('Purchase', { id: route.id });
       return;
     case 'Web':
       navigation.navigate('Web', { path: route.path });

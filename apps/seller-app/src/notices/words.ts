@@ -1,155 +1,93 @@
 import { currentLanguage } from '../i18n';
 
 /**
- * F-15's and S-07's words, Bangla first. F-15's are the dashboard's own (apps/dashboard/src/i18n/locales/menu, `p37Nk*`,
- * `p37Gr*`, `p37Prefs*`, `p37Mail*`, `p37Lang*`, `sNotif`); S-07's and the sound row's are the approved sketch's
- * (docs/brand/lytro-seller-app-v2.html, S-07, F-15), the app's own screen. Digits stay Latin.
+ * Lytro's notices' and the activity log's words (PR D: E-14…E-16), Bangla first: the dashboard's own
+ * (apps/dashboard/src/i18n/locales/menu p37* and act*, shell p37*), the category and severity words F already holds
+ * (billing/words.ts, C-91), and the approved sketch's where it draws the app's own. Digits stay Latin.
  */
 const WORDS = {
-  title: { bn: 'নোটিফিকেশন', en: 'Notifications' },
-  // F-15
-  soundRow: { bn: 'সাউন্ড আর এই ফোন', en: 'Sound and this phone' },
-  soundOn: {
-    bn: 'নতুন অর্ডার: লিট্রোর অর্ডার টোন · চালু',
-    en: "New orders: Lytro's order tone · on",
-  },
-  soundOff: {
-    bn: 'নতুন অর্ডার: লিট্রোর অর্ডার টোন · বন্ধ',
-    en: "New orders: Lytro's order tone · off",
-  },
+  title: { bn: 'Lytro-র নোটিশ', en: 'Notices from Lytro' },
   lead: {
-    bn: 'কোন খবর নোটিফিকেশনে পাবেন, বেছে নিন। টাকা আর অ্যাকাউন্টের খবর সবসময় আসবে।',
-    en: 'Choose the news you get as notifications. Money and account news always comes.',
+    bn: 'Lytro-র ঘোষণা: রেট, মেইনটেন্যান্স, নতুন ফিচার আর নীতি। 24 মাস থাকে।',
+    en: "Lytro's announcements: rates, maintenance, new features and policy. Kept for 24 months.",
   },
-  staffD: {
-    bn: 'আপনার রোলে যা দেখা যায়, শুধু সেগুলোর খবর আসে।',
-    en: 'Only news of what your role can see reaches you.',
+  unread: { bn: '{{count}}টি না পড়া', en: '{{count}} unread' },
+  search: { bn: 'নোটিশে সার্চ', en: 'Search notices' },
+  empty: {
+    bn: 'Lytro এখনো কোনো নোটিশ দেয়নি। দিলে এখানে আর বেলে দেখাবে।',
+    en: 'No notices from Lytro yet. They show here and in the bell.',
   },
-  saved: { bn: 'সেভ হয়েছে', en: 'Saved' },
-  locked: { bn: 'সবসময় চালু', en: 'Always on' },
-  loadFailed: { bn: 'নোটিফিকেশন সেটিংস লোড হয়নি', en: "The notification settings didn't load" },
-  mailT: { bn: 'ইমেইল', en: 'Email' },
-  mailD: {
-    bn: '{{e}}-এ যায়: লিমিট আর ক্রেডিটের সতর্কতা, প্ল্যান ও রিনিউ, আর Lytro-র গুরুত্বপূর্ণ ও জরুরি নোটিশ। এগুলো বন্ধ করা যায় না।',
-    en: "Goes to {{e}}: limit and credits warnings, plan and renewal news, and Lytro's important and urgent notices. These can't be switched off.",
+  none: { bn: '"{{q}}"-এর সাথে কোনো নোটিশ মেলেনি।', en: 'No notice matches "{{q}}".' },
+  readOnly: {
+    bn: 'প্ল্যান শেষ হলেও মালিক নোটিশ পড়তে আর "বুঝেছি" চাপতে পারেন।',
+    en: 'With the plan ended, the owner can still read notices and press "I understand".',
   },
-  mailNone: {
-    bn: 'লিমিট আর ক্রেডিটের সতর্কতা, প্ল্যানের খবর আর Lytro-র গুরুত্বপূর্ণ নোটিশ ইমেইলে পেতে অ্যাকাউন্টে একটা ইমেইল দিন।',
-    en: "Add an email in your account to get limit and credits warnings, plan news and Lytro's important notices by email.",
+  all: { bn: 'সব', en: 'All' },
+  pinned: { bn: 'পিন করা', en: 'Pinned' },
+  updated: { bn: 'আপডেট {{d}}', en: 'Updated {{d}}' },
+  needsAck: { bn: '"বুঝেছি" চাপুন', en: 'Press "I understand"' },
+  acked: { bn: 'বুঝেছি {{d}}', en: 'Understood {{d}}' },
+  published: { bn: '{{d}}-এ প্রকাশ', en: 'Published {{d}}' },
+  updatedLong: { bn: '{{d}}-এ আপডেট হয়েছে', en: 'Updated {{d}}' },
+  window: { bn: '{{d}}, {{a}}–{{b}}', en: '{{d}}, {{a}}–{{b}}' },
+  onlyEn: { bn: 'এই নোটিশ শুধু ইংরেজিতে আছে।', en: 'This notice is only in English.' },
+  onlyBn: { bn: 'এই নোটিশ শুধু বাংলায় আছে।', en: 'This notice is only in Bangla.' },
+  notice: { bn: 'নোটিশ', en: 'Notice' },
+  understand: { bn: 'বুঝেছি', en: 'I understand' },
+  ackToast: { bn: '"বুঝেছি" জানানো হয়েছে', en: '"I understand" recorded' },
+  ackDone: { bn: 'আপনি {{d}}-এ "বুঝেছি" চেপেছেন।', en: 'You pressed "I understand" on {{d}}.' },
+  ackStaffDone: {
+    bn: 'মালিক {{d}}-এ "বুঝেছি" চেপেছেন।',
+    en: 'The owner pressed "I understand" on {{d}}.',
   },
-  language: { bn: 'ভাষা', en: 'Language' },
-  langLine: {
-    bn: 'ইমেইল আর পুশ আসে আপনার বাছাই করা ভাষায়: {{l}}। ভাষা বদলাতে অ্যাকাউন্টে যান।',
-    en: 'Email and push come in the language you chose: {{l}}. Change it in your account.',
+  ackStaff: { bn: 'মালিককে "বুঝেছি" চাপতে হবে।', en: 'The owner needs to press "I understand".' },
+  ackAsk: { bn: 'পড়া হলে "বুঝেছি" চাপুন।', en: 'Once read, press "I understand".' },
+  cdLead: { bn: 'শুরু হতে বাকি', en: 'Starts in' },
+  cdDays: { bn: 'দিন', en: 'days' },
+  cdHours: { bn: 'ঘণ্টা', en: 'hours' },
+  cdMins: { bn: 'মিনিট', en: 'minutes' },
+  maintIn: { bn: 'মেইনটেন্যান্স', en: 'Maintenance' },
+  maintNow: {
+    bn: 'মেইনটেন্যান্স চলছে, {{e}} পর্যন্ত। কিছু কাজ হয়তো হবে না; সেভ করা কিছু হারাবে না।',
+    en: 'Maintenance under way until {{e}}. Some actions may fail; nothing saved is lost.',
   },
-  langBn: { bn: 'বাংলা', en: 'Bangla' },
-  langEn: { bn: 'ইংরেজি', en: 'English' },
-  account: { bn: 'অ্যাকাউন্ট', en: 'Account' },
-  'gr.orders': { bn: 'অর্ডার', en: 'Orders' },
-  'gr.payments': { bn: 'পেমেন্ট', en: 'Payments' },
-  'gr.couriers': { bn: 'কুরিয়ার', en: 'Couriers' },
-  'gr.stock': { bn: 'স্টক', en: 'Stock' },
-  'gr.media': { bn: 'ছবি ও ভিডিও', en: 'Photos and video' },
-  'gr.account': { bn: 'অ্যাকাউন্ট', en: 'Account' },
-  'nk.order_placed': { bn: 'নতুন অর্ডার', en: 'New orders' },
-  'nkD.order_placed': {
-    bn: 'স্টোরফ্রন্ট, ল্যান্ডিং পেজ বা API থেকে',
-    en: 'From the storefront, a landing page or the API',
+  didntLoad: { bn: 'নোটিশ লোড হয়নি', en: "Notices didn't load" },
+  showEarlier: { bn: 'আগেরগুলো দেখুন', en: 'Show earlier' },
+  // E-16: the activity log.
+  activity: { bn: 'অ্যাক্টিভিটি', en: 'Activity' },
+  fSignins: { bn: 'লগইন', en: 'Sign-ins' },
+  fStaff: { bn: 'স্টাফ ও রোল', en: 'Staff and roles' },
+  fMoney: { bn: 'টাকা', en: 'Money' },
+  fStock: { bn: 'প্রোডাক্ট ও স্টক', en: 'Products and stock' },
+  fFailed: { bn: 'শুধু ফেইলড', en: 'Failed only' },
+  actorSupport: { bn: 'Lytro সাপোর্ট', en: 'Lytro support' },
+  actorSystem: { bn: 'সিস্টেম', en: 'System' },
+  actorKey: { bn: 'API কী', en: 'An API key' },
+  actorSomeone: { bn: 'কেউ', en: 'Someone' },
+  actEmpty: {
+    bn: 'এখনো কোনো অ্যাক্টিভিটি নেই। লগইন, পরিবর্তন আর পেমেন্ট এখানে দেখাবে।',
+    en: 'No activity yet. Sign-ins, changes and payments will show here.',
   },
-  'nk.payment_to_verify': { bn: 'ভেরিফাই করার পেমেন্ট', en: 'Payments to verify' },
-  'nk.payment_verified': {
-    bn: 'নিজে থেকে ভেরিফাই হওয়া পেমেন্ট',
-    en: 'Payments verified by themselves',
+  actFailedEmpty: { bn: 'এই সময়ে কিছু ফেইল করেনি।', en: 'Nothing failed in this period.' },
+  actFilterEmpty: { bn: 'এই সময়ে এমন কিছু হয়নি।', en: 'Nothing of this kind in this period.' },
+  actShowAll: { bn: 'সব দেখুন', en: 'Show all' },
+  retention: {
+    bn: '{{plan}} প্ল্যানে {{days}} দিনের অ্যাক্টিভিটি থাকে।',
+    en: '{{plan}} keeps {{days}} days of activity.',
   },
-  'nkD.payment_verified': {
-    bn: 'লিসেনার ফোন বা গেটওয়ে যেগুলো মিলিয়েছে',
-    en: 'Matched by a listener phone or the gateway',
-  },
-  'nk.money_for_closed_order': { bn: 'বন্ধ অর্ডারে টাকা এসেছে', en: 'Money for a closed order' },
-  'nk.gateway_attention': { bn: 'গেটওয়েতে সমস্যা', en: 'A gateway needs attention' },
-  'nk.payment_method_retiring': {
-    bn: 'পেমেন্ট মেথড রিটায়ার হচ্ছে',
-    en: 'A payment method being retired',
-  },
-  'nk.payment_method_back': { bn: 'পেমেন্ট মেথড আবার চালু', en: 'A payment method back' },
-  'nk.listener_phone': { bn: 'লিসেনার ফোন', en: 'Listener phones' },
-  'nk.parcel_attention': { bn: 'যে পার্সেল দেখতে হবে', en: 'Parcels that need a look' },
-  'nk.parcel_moved': { bn: 'পার্সেলের খবর', en: 'Parcel news' },
-  'nkD.parcel_moved': {
-    bn: 'কুরিয়ারের কাছে, ডেলিভারি, ফেরত আসছে',
-    en: 'With the courier, delivered, coming back',
-  },
-  'nk.courier_connection': { bn: 'কুরিয়ার কানেকশনে সমস্যা', en: 'Courier connections' },
-  'nk.courier_retiring': { bn: 'কুরিয়ার রিটায়ার হচ্ছে', en: 'A courier being retired' },
-  'nk.courier_back': { bn: 'কুরিয়ার আবার চালু', en: 'A courier back' },
-  'nk.low_stock': { bn: 'স্টক কম', en: 'Low stock' },
-  'nk.batch_expiring': { bn: 'ব্যাচের মেয়াদ শেষ হচ্ছে', en: 'Batches expiring' },
-  'nk.held_stock_expired': { bn: 'অর্ডারে রাখা স্টকের মেয়াদ শেষ', en: 'Held stock expired' },
-  'nk.media_failed': { bn: 'আপলোড নেওয়া যায়নি', en: 'Uploads refused' },
-  'nk.low_balance': { bn: 'ক্রেডিট কম', en: 'Low credits' },
-  'nk.usage_warning': { bn: 'লিমিটের সতর্কতা', en: 'Limit warnings' },
-  'nk.renewal_reminder': { bn: 'প্ল্যান রিনিউ', en: 'Plan renewal' },
-  'nk.account_notice': { bn: 'প্ল্যান ও অ্যাকাউন্টের খবর', en: 'Plan and account news' },
-  'nk.email_bounced': { bn: 'ইমেইল পৌঁছাচ্ছে না', en: 'Email not arriving' },
-  'nk.lytro_notice': { bn: 'Lytro-র নোটিশ', en: "Lytro's notices" },
-
-  // S-07 (the sketch's own)
-  phoneOn: { bn: 'এই ফোনে নোটিফিকেশন চালু', en: 'Notifications are on for this phone' },
-  phoneOnD: {
-    bn: 'অ্যাপ বন্ধ থাকলেও অর্ডারের খবর আসবে',
-    en: 'Order news arrives even with the app closed',
-  },
-  phoneOff: { bn: 'এই ফোনে নোটিফিকেশন বন্ধ', en: 'Notifications are off for this phone' },
-  phoneOffD: {
-    bn: 'নতুন অর্ডার এলে ফোনে নোটিফিকেশন আসবে, অ্যাপ বন্ধ থাকলেও।',
-    en: 'A new order comes to your phone as a notification, even with the app closed.',
-  },
-  turnOn: { bn: 'চালু করুন', en: 'Turn on' },
-  turnOnInSettings: { bn: 'সেটিংসে চালু করুন', en: 'Turn on in Settings' },
-  badgeT: { bn: 'অ্যাপ আইকনে সংখ্যা', en: 'The number on the app icon' },
-  badgeD: {
-    bn: 'এখন {{n}}টি না পড়া · ঘণ্টার সংখ্যাই',
-    en: 'Now {{n}} unread · the bell’s number',
-  },
-  soundT: { bn: 'সাউন্ড আর কাঁপা', en: 'Sound and vibration' },
-  soundHint: { bn: '▶ চাপলে সাউন্ড টেস্ট', en: '▶ plays a test' },
-  'ch.new_order_v1': {
-    bn: 'লিট্রোর অর্ডার টোন · কাঁপবে · স্ক্রিনের উপরে আসবে',
-    en: "Lytro's order tone · vibrates · shows over the screen",
-  },
-  'ch.payment_v1': { bn: 'নরম টোন · একবার কাঁপবে', en: 'A soft tone · vibrates once' },
-  'ch.lytro_chat_v1': { bn: 'ফোনের মেসেজের সাউন্ড', en: "The phone's message sound" },
-  'ch.other_v1': {
-    bn: 'ফোনের সাধারণ সাউন্ড · কুরিয়ার, স্টক, অ্যাকাউন্টের খবর',
-    en: "The phone's usual sound · courier, stock and account news",
-  },
-  change: { bn: 'ফোনের সেটিংসে বদলান ↗', en: "Change in the phone's settings ↗" },
-  testBody: { bn: 'এমন সাউন্ড বাজবে', en: 'This is how it sounds' },
-  testOff: {
-    bn: 'এই ফোনে নোটিফিকেশন বন্ধ, তাই সাউন্ড বাজবে না। আগে চালু করুন।',
-    en: 'Notifications are off for this phone, so no sound plays. Turn them on first.',
-  },
-  dnd: {
-    bn: 'ফোন সাইলেন্ট বা Do Not Disturb-এ থাকলে সাউন্ড বাজবে না, নোটিফিকেশন ঠিকই আসবে।',
-    en: 'On silent or Do Not Disturb no sound plays; the notification still arrives.',
-  },
-  whichT: { bn: 'কোন খবর আসবে', en: 'Which news comes' },
-  whichD: { bn: 'বেল, পুশ আর ইমেইল', en: 'The bell, push and email' },
+  activityDidntLoad: { bn: 'অ্যাক্টিভিটি লোড হয়নি', en: "Activity didn't load" },
+  today: { bn: 'আজ', en: 'Today' },
+  yesterday: { bn: 'গতকাল', en: 'Yesterday' },
+  daysAgo: { bn: '{{n}} দিন আগে', en: '{{n}} days ago' },
 } as const;
 
 export type NoticeWordKey = keyof typeof WORDS;
 
-/** One of the notifications' lines in the app's language, its {{names}} filled in. */
+/** One of the notices' or the activity's lines in the app's language, its {{names}} filled in. */
 export function nw(key: NoticeWordKey, values: Record<string, string | number> = {}): string {
   const text: string = WORDS[key][currentLanguage()];
   return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
     const value = values[name];
     return value === undefined ? '' : String(value);
   });
-}
-
-/** A word by a server value's own key ("nk.order_placed"), or null when the app has none. */
-export function nwOf(prefix: string, value: string): string | null {
-  const key = `${prefix}.${value}`;
-  return key in WORDS ? nw(key as NoticeWordKey) : null;
 }

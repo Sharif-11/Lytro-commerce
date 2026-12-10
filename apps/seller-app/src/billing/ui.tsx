@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bkash from '../../assets/wallets/bkash.png';
 import nagad from '../../assets/wallets/nagad.png';
 import { AppBar, Btn, Icon, T, type IconName } from '../hub/ui/kit';
-import { color } from '../ui/theme';
+import { color, HANG } from '../ui/theme';
 import type { ChipTone } from './rules';
 import { walletName } from './rules';
 import { bw } from './words';
@@ -277,13 +277,16 @@ const PILLS: Record<ChipTone | 'new', [string, string]> = {
   new: ['#ffefcc', '#5a3c00'],
 };
 
-/** The sketch's `G.pill`: a state in its tone. */
+/**
+ * The sketch's `G.pill`: a state in its tone. Its word ends with theme's hair space (HANG), not kit's whole `clip` space,
+ * which widened G-05's and G-09's pills by 4dp (PR D's Part 0).
+ */
 export function Pill(props: { label: string; tone: ChipTone | 'new' }): React.JSX.Element {
   const [bg, fg] = PILLS[props.tone];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <T size={12.5} weight={700} color={fg} line={1.25} clip>
-        {props.label}
+      <T size={12.5} weight={700} color={fg} line={1.25}>
+        {props.label + HANG}
       </T>
     </View>
   );
@@ -294,8 +297,8 @@ export function StateChip(props: { label: string; tone: ChipTone }): React.JSX.E
   const [bg, fg] = props.tone === 'c' ? ['#d3f2ee', '#043f3a'] : PILLS[props.tone];
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
-      <T size={12} weight={600} color={fg} line={1.2} clip>
-        {props.label}
+      <T size={12} weight={600} color={fg} line={1.2}>
+        {props.label + HANG}
       </T>
     </View>
   );
@@ -559,12 +562,13 @@ export const styles = StyleSheet.create({
   },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.outline },
   radioOn: { borderWidth: 6, borderColor: color.primary, backgroundColor: '#fff' },
+  // The sketch's ring is an inset shadow that takes no room; Android's 2dp border does, so the padding gives it back.
   opt: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 16,
     marginHorizontal: 16,
     marginBottom: 8,

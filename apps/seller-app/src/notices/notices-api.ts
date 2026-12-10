@@ -1,42 +1,56 @@
 import type { ApiClient } from '@lytronix/api-client';
-import type { Identity, NotificationSwitch } from './model';
+import type { ActivityPage, NoticeBoardPage, NoticeCategory, NoticeView } from './model';
+
+/** The board's page, as the web reads it (apps/dashboard/src/api/notices.ts). */
+const NOTICES_PAGE = 20;
+/** The activity's page (apps/dashboard/src/api/activity.ts). */
+const ACTIVITY_PAGE = 50;
 
 /**
- * Settings › Notifications (F-15) and this phone's notifications (S-07): the calls the dashboard makes for the same
- * page (apps/dashboard/src/api/notifications.ts, identities.ts, me.ts). Each person's own, so no permission is needed.
+ * The dashboard API calls Lytro's notices and the activity log make (PR D: E-14…E-16), through the app's session: the
+ * ones the dashboard makes (apps/dashboard/src/api/notices.ts, activity.ts). No route is new.
  */
 export class NoticesApi {
   constructor(private readonly api: ApiClient) {}
 
-  preferences(): Promise<NotificationSwitch[]> {
-    return this.api
-      .get<{ kinds: NotificationSwitch[] }>('/notifications/preferences')
-      .then((found) => found.kinds);
+  /** GET /notices (NTC-03): pinned first, then newest, by category or words, a page at a time. */
+  board(
+    filter: { category: NoticeCategory | null; q: string },
+    offset: number,
+  ): Promise<NoticeBoardPage> {
+    const query = new URLSearchParams({ limit: String(NOTICES_PAGE), offset: String(offset) });
+    if (filter.category) query.set('category', filter.category);
+    if (filter.q.trim()) query.set('q', filter.q.trim());
+    return this.api.get<NoticeBoardPage>(`/notices?${query.toString()}`);
   }
 
-  /** PUT /notifications/preferences: the whole list switched off; answers the kinds as they now are. */
-  save(off: string[]): Promise<NotificationSwitch[]> {
-    return this.api
-      .put<{ kinds: NotificationSwitch[] }>('/notifications/preferences', { off })
-      .then((saved) => saved.kinds);
+  notice(id: string): Promise<NoticeView> {
+    return this.api.get<NoticeView>(`/notices/${encodeURIComponent(id)}`);
   }
 
-  /** The owner's email, where the money and plan mail goes (null without one). */
-  email(): Promise<string | null> {
-    return this.api
-      .get<{ identities: Identity[] }>('/me/identities')
-      .then((found) => found.identities.find((each) => each.kind === 'email')?.value ?? null);
+  /** POST /notices/:id/read (NTC-09): the person opened it. */
+  read(id: string): Promise<{ unread: number }> {
+    return this.api.post<{ unread: number }>(`/notices/${encodeURIComponent(id)}/read`, {});
   }
 
-  /** I18N-01: the language email and push come in, as /me answers it in this shop. */
-  language(): Promise<'bn' | 'en'> {
-    return this.api
-      .get<{ language?: 'bn' | 'en' | null }>('/me')
-      .then((me) => (me.language === 'en' ? 'en' : 'bn'));
+  /** POST /notices/:id/acknowledge (NTC-05): the owner's "বুঝেছি", once for the shop. */
+  acknowledge(id: string): Promise<{ acknowledgedAt: string }> {
+    return this.api.post<{ acknowledgedAt: string }>(
+      `/notices/${encodeURIComponent(id)}/acknowledge`,
+      {},
+    );
   }
 
-  /** S-07: the bell's unread, the number on the app's icon. */
-  unread(): Promise<number> {
-    return this.api.get<{ unread: number }>('/notifications?limit=1').then((page) => page.unread);
+  /** GET /activity (AUD-04): newest first, a chip's actions or the failures, a cursor at a time. */
+  activity(
+    filter: { actions?: readonly string[]; result?: string },
+    cursor: string | null,
+  ): Promise<ActivityPage> {
+    const params = new URLSearchParams();
+    if (filter.actions && filter.actions.length > 0) params.set('action', filter.actions.join(','));
+    if (filter.result) params.set('result', filter.result);
+    params.set('limit', String(ACTIVITY_PAGE));
+    if (cursor) params.set('cursor', cursor);
+    return this.api.get<ActivityPage>(`/activity?${params.toString()}`);
   }
 }

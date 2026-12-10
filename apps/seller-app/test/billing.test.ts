@@ -319,6 +319,24 @@ describe('paying Lytro: the method picker (G-40) from the console ways', () => {
     ]);
   });
 
+  it("gives a step the page's line: 19.5 for plain words, 21.38 where a key word rises over them (PR D)", () => {
+    const steps = rules.walletSteps('nagad', '01811223344', '349');
+    expect(steps.map((step) => rules.stepLine(step))).toEqual([21.38, 21.38, 21.38, 21.38, 21.38]);
+    expect(rules.stepLine([{ text: 'পাঠানোর পর উপরের বক্সে রেফারেন্স দিয়ে ভেরিফাই করুন।' }])).toBe(
+      19.5,
+    );
+    // Nagad's first step wraps with its key words on the first line only: the mean of 21.38 and 19.5.
+    const first = steps[0] ?? [];
+    expect(
+      rules.stepLineOf(
+        ['*167# ডায়াল করে আপনার NAGAD মোবাইল ', 'মেনুতে যান অথবা অ্যাপে যান।'],
+        first,
+      ),
+    ).toBe(20.44);
+    expect(rules.stepLineOf(['*167# ডায়াল করে আপনার NAGAD মোবাইল মেনুতে'], first)).toBe(21.38);
+    expect(rules.stepLineOf([], first)).toBe(21.38);
+  });
+
   it("counts the page's window down and checks an ID's shape before sending it", () => {
     expect(
       rules.countdown(new Date(NOW.getTime() + (29 * 60 + 40) * 1000).toISOString(), NOW),

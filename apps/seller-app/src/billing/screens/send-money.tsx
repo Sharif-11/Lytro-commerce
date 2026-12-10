@@ -8,15 +8,24 @@ import {
   TextInput,
   View,
   type StyleProp,
+  type TextProps,
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bkash from '../../../assets/wallets/bkash.png';
 import nagad from '../../../assets/wallets/nagad.png';
 import { Bar, Icon, IconButton } from '../../hub/ui/kit';
-import { pageFont } from '../../ui/theme';
+import { HANG, pageFont } from '../../ui/theme';
 import type { PayMethod } from '../model';
-import { bankSteps, countdown, stepAmount, walletSteps, type StepPart } from '../rules';
+import {
+  bankSteps,
+  countdown,
+  stepAmount,
+  stepLine,
+  stepLineOf,
+  walletSteps,
+  type StepPart,
+} from '../rules';
 import { bw } from '../words';
 
 /** The page's wallet colours (apps/server/assets/pay/page.css `.ccard`), the bank teal-700. */
@@ -223,23 +232,47 @@ function HeadMark(props: { method: string }): React.JSX.Element {
   );
 }
 
+/**
+ * How far a step's words stand over the middle of a কপি on their line: the page sets the button `vertical-align: middle`
+ * against the words' x-height (measured on the sketch's G-56: 2.5 dp).
+ */
+const COPY_LIFT = 2.5;
+
 /** One step: its words, the key ones in the page's pale yellow, the number with its black কপি. */
 function Step(props: { parts: StepPart[]; onCopy: (value: string) => void }): React.JSX.Element {
   const copy = props.parts.find((part) => part.copy !== undefined)?.copy;
+  // Laid out once at the taller line, then at the lines' own: a step wrapped with a key word on one line only.
+  const [line, setLine] = useState(() => stepLine(props.parts));
+  // A কপি beside the words (rather than wrapped under them) holds the row's line, and the words sit over its middle.
+  const [besideWords, setBesideWords] = useState(false);
   return (
     <View style={styles.step}>
-      <PageText size={12} color="#fff" line={19.5}>
-        {/* The space after the last word: Android may lay a line out a pixel short, and a last word that no longer
-            fits drops to a hidden second line ("BRAC Bank" read "BRAC"). A space at a line's end needs no room. */}
+      <PageText
+        size={12}
+        color="#fff"
+        line={line}
+        style={besideWords ? { transform: [{ translateY: -COPY_LIFT }] } : null}
+        onTextLayout={(event) => {
+          const next = stepLineOf(
+            event.nativeEvent.lines.map((each) => each.text),
+            props.parts,
+          );
+          if (Math.abs(next - line) > 0.05) setLine(next);
+        }}
+      >
+        {/* The hair space after the last word (HANG): Android may lay a line out a pixel short, and a last word that
+            no longer fits drops to a hidden second line ("BRAC Bank" read "BRAC"). A whole space pushed a কপি beside the
+            words 3.4dp past the page's 8. */}
         {props.parts.map((part, index) =>
           part.hl ? (
-            <PageText key={index} size={16} weight={700} color="#fef9c3" line={20.8}>
+            <PageText key={index} size={16} weight={700} color="#fef9c3" line={line}>
               {part.text}
             </PageText>
           ) : (
             part.text
           ),
-        )}{' '}
+        )}
+        {HANG}
       </PageText>
       {copy !== undefined ? (
         <Pressable
@@ -247,6 +280,9 @@ function Step(props: { parts: StepPart[]; onCopy: (value: string) => void }): Re
           accessibilityLabel={`${bw('ppCopy')} ${copy}`}
           onPress={() => {
             props.onCopy(copy);
+          }}
+          onLayout={(event) => {
+            setBesideWords(event.nativeEvent.layout.y < 1);
           }}
           style={styles.copy}
         >
@@ -313,6 +349,7 @@ function PageText(props: {
   color?: string;
   line?: number;
   style?: StyleProp<TextStyle>;
+  onTextLayout?: TextProps['onTextLayout'];
   children: React.ReactNode;
 }): React.JSX.Element {
   const family =
@@ -326,6 +363,7 @@ function PageText(props: {
   return (
     <Text
       textBreakStrategy="simple"
+      {...(props.onTextLayout ? { onTextLayout: props.onTextLayout } : {})}
       style={[
         {
           fontFamily: family,
