@@ -218,7 +218,7 @@ export function ShopTabs(props: {
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
-  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug } = props;
+  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut } = props;
 
   const reloadHome = useCallback(() => {
     api
@@ -288,6 +288,10 @@ export function ShopTabs(props: {
       toast: (text, action) => {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
+      client: props.session.api,
+      signOut: () => {
+        void props.session.signOut().then(onSignedOut);
+      },
     }),
     [
       api,
@@ -303,6 +307,8 @@ export function ShopTabs(props: {
       reloadMe,
       home,
       reloadHome,
+      props.session,
+      onSignedOut,
     ],
   );
 

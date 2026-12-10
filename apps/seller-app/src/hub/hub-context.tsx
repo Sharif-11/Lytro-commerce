@@ -1,4 +1,4 @@
-import { ApiClientError } from '@lytronix/api-client';
+import { ApiClientError, type ApiClient } from '@lytronix/api-client';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { AccountApi, NoticeSummary } from '../account/account-api';
@@ -96,6 +96,49 @@ export interface RootParams extends Record<string, object | undefined> {
   Customer: { id: string };
   /** C2 (D-31): the one search, from Home's header. */
   Search: { q?: string } | undefined;
+  // E1: the menu's settings (F-02…F-38, O-25…O-27, S-07).
+  /** F-02: the settings, grouped. */
+  Settings: undefined;
+  /** F-03…F-06: the team and its seats. */
+  Team: undefined;
+  /** F-05: the roles and their permissions (the web's team/roles), one opened. */
+  TeamRoles: { roleId?: string } | undefined;
+  /** F-07: the shop's details. */
+  ShopDetails: undefined;
+  /** F-08: the couriers. */
+  Couriers: undefined;
+  /** F-09 and the web's settings/couriers/$courierKey: one courier's connection. */
+  Courier: { key: string };
+  /** F-10, F-11, F-37, F-38: the payment methods. */
+  PaymentMethods: undefined;
+  /** F-12…F-14, O-25: SMS, on its settings, log or report. */
+  Sms: { tab?: 'settings' | 'log' | 'report' } | undefined;
+  /** F-15: which notices come where. */
+  NotificationPrefs: undefined;
+  /** S-07: this phone's notifications (channels, sound test, the phone's settings). */
+  PhoneNotifications: undefined;
+  /** F-16: the fake-order check. */
+  FraudChecks: undefined;
+  /** F-17: tax. */
+  Tax: undefined;
+  /** F-28: the delivery zones. */
+  Delivery: undefined;
+  /** F-29: categories, attributes and option sets. */
+  Categories: { tab?: 'categories' | 'attributes' | 'option-sets' } | undefined;
+  /** F-31: the listener phone. */
+  Listener: undefined;
+  /** F-32: API keys. */
+  ApiKeys: undefined;
+  /** F-33: the export. */
+  Export: undefined;
+  /** F-34: the video tutorials. */
+  Tutorials: undefined;
+  /** F-35: one tutorial playing, 9:16. */
+  TutorialPlay: { id: string };
+  /** F-36: the account. */
+  Account: undefined;
+  /** O-26, O-27: the ways to sign in. */
+  SignInWays: undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -123,6 +166,10 @@ export interface Hub {
   home: HomeView | null;
   reloadHome: () => void;
   toast: (text: string, action?: ToastLine['action']) => void;
+  /** E1: the session's own client, for a module's API class (`new TeamApi(hub.client)`). */
+  client: ApiClient;
+  /** E1: signs out on the server and on this phone, and goes to the sign-in (F-01, F-36). */
+  signOut: () => void;
 }
 
 export const HubContext = createContext<Hub | null>(null);

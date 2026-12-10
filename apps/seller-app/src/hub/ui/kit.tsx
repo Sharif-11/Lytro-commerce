@@ -81,6 +81,15 @@ const GLYPH = {
   layers: 'layers',
   delete: 'delete-outline',
   unarchive: 'unarchive',
+  // E1: the menu's and the settings' rows (the sketch's receipt, flash, spark, apps, download, cash, expand).
+  receipt: 'receipt',
+  flash: 'flash-on',
+  spark: 'auto-awesome',
+  apps: 'apps',
+  download: 'file-download',
+  cash: 'attach-money',
+  expand: 'expand-more',
+  store: 'store',
 } as const;
 export type IconName = keyof typeof GLYPH;
 

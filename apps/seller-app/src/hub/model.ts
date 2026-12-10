@@ -74,7 +74,24 @@ export type Permission =
   | 'customers:manage'
   // PR F: the wallet's own (a top-up is the balance's).
   | 'balance:read'
-  | 'balance:manage';
+  | 'balance:manage'
+  // E1: the menu's and the settings' (the web's shell/hubs and settings rows).
+  | 'staff:read'
+  | 'staff:manage'
+  | 'audit:read'
+  | 'notices:read'
+  | 'chat:read'
+  | 'settings:manage'
+  | 'couriers:manage'
+  | 'wallets:read'
+  | 'wallets:manage'
+  | 'listener:read'
+  | 'listener:manage'
+  | 'sms:read'
+  | 'sms:manage'
+  | 'fraud:read'
+  | 'fraud:manage'
+  | 'keys:manage';
 
 export interface Viewer {
   isOwner: boolean;
