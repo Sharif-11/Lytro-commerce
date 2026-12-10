@@ -1,12 +1,12 @@
 import { ApiClientError } from '@lytronix/api-client';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { copyText } from '../../../modules/lytro-share/src';
-import { SITE_URL } from '../../config';
 import { failureOf, useHub, type Failure } from '../../hub/hub-context';
 import { dayKey, dayName, dhaka, isoDay, monthGrid } from '../../hub/rules';
 import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
+import { DEVELOPERS_URL, openInTab } from '../../lib/custom-tab';
 import { Field } from '../../hub/ui/field';
 import { Btn, Icon, Note, Sheet, SkeletonRows, T } from '../../hub/ui/kit';
 import { hw, type HubWordKey } from '../../hub/words';
@@ -28,8 +28,6 @@ import {
 } from '../rules';
 import { kw } from '../words';
 
-/** The developer docs (§7.48, SELLER-APP-DESIGN §7f "web-only on purpose"): lytro.app's own page, outside the app. */
-const DOCS_URL = `${SITE_URL}/developers`;
 /** API-01: a key's name at most (the validators' API_KEY_NAME_MAX_LENGTH). */
 const NAME_MAX = 60;
 
@@ -90,7 +88,7 @@ export function ApiKeysScreen(): React.JSX.Element {
       onEdit={setEditing}
       onRevoke={setRevoking}
       onDocs={() => {
-        void Linking.openURL(DOCS_URL).catch(() => undefined);
+        openInTab(DEVELOPERS_URL);
       }}
       sheets={
         <>
