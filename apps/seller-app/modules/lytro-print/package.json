@@ -1,0 +1,7 @@
+{
+  "name": "lytro-print",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bluetooth label printing (SELLER-APP-PLAN SA-12, SA-13, SA-21): the printers near the phone, pairing one, sending a label's bytes over SPP, the label drawn as a picture, and Share as PDF.",
+  "main": "src/index.ts"
+}

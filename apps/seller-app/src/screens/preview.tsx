@@ -19,6 +19,7 @@ import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { OffersPreview } from '../offers/preview-values';
+import { PrintPreview } from '../print/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
 import { StockPreview } from '../stock/preview-values';
@@ -230,6 +231,14 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'E-21':
     case 'E-22':
       return <DPreview id={props.id} />;
+    case 'C-23':
+    case 'C-24':
+    case 'C-53':
+    case 'C-54':
+    case 'C-55':
+    case 'C-56':
+    case 'C-57':
+      return <PrintPreview id={props.id} />;
     case 'F-18':
     case 'F-19':
     case 'F-20':

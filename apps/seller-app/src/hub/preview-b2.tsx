@@ -216,6 +216,7 @@ function Base(props: { order: Order; step: React.JSX.Element }): React.JSX.Eleme
         now={NOW}
         onBack={nothing}
         onMenu={nothing}
+        onPrint={nothing}
         onCall={nothing}
         onWhatsapp={nothing}
         onCheck={nothing}

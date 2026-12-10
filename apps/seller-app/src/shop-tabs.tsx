@@ -93,6 +93,11 @@ import { AccountScreen } from './profile/screens/account';
 import { SignInWaysScreen } from './profile/screens/sign-in-ways';
 import { ShopDetailsScreen } from './shop-details/screens/shop-details';
 import { SmsScreen } from './sms/screens/sms';
+import { tabBarStyle } from './hub/ui/tab-bar';
+import { PrintScreen } from './print/screens/print';
+import { PrinterFindScreen } from './print/screens/printer-find';
+import { PrinterPaperScreen } from './print/screens/printer-paper';
+import { PrinterTestScreen } from './print/screens/printer-test';
 import { TaxScreen } from './tax/screens/tax';
 import { TeamRolesScreen } from './team/screens/roles';
 import { TeamScreen } from './team/screens/team';
@@ -161,7 +166,7 @@ function Tabs(props: {
         headerShown: false,
         tabBarActiveTintColor: color.onSurface,
         tabBarInactiveTintColor: color.onSurfaceVariant,
-        tabBarStyle: [styles.tabBar, { height: 76 + insets.bottom, paddingBottom: insets.bottom }],
+        tabBarStyle: tabBarStyle(insets.bottom),
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: { paddingTop: 12 },
         tabBarBadgeStyle: styles.badge,
@@ -498,6 +503,11 @@ export function ShopTabs(props: {
           <Stack.Screen name="Suppliers" component={SuppliersScreen} />
           <Stack.Screen name="StockValue" component={StockValueScreen} />
           <Stack.Screen name="Expiring" component={ExpiringScreen} />
+          {/* Label printing (SA-12, SA-21): C-23, C-24, C-57; C-54…C-56. */}
+          <Stack.Screen name="Print" component={PrintScreen} />
+          <Stack.Screen name="PrinterFind" component={PrinterFindScreen} />
+          <Stack.Screen name="PrinterPaper" component={PrinterPaperScreen} />
+          <Stack.Screen name="PrinterTest" component={PrinterTestScreen} />
           <Stack.Screen name="Storefront" component={StorefrontScreen} />
           <Stack.Screen name="StorefrontDesign" component={DesignScreen} />
           <Stack.Screen name="StorefrontThemes" component={ThemesScreen} />
@@ -537,7 +547,6 @@ export function ShopTabs(props: {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.surface },
-  tabBar: { backgroundColor: color.surfaceContainer, borderTopWidth: 0, elevation: 0 },
   tabLabel: { fontFamily: font.medium, fontSize: 12, marginTop: 4 },
   pill: { width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pillOn: { backgroundColor: color.secondaryContainer },

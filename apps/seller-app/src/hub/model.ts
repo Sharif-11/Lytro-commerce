@@ -168,6 +168,8 @@ export interface OrderItem {
   returnedQuantity: string;
   /** Its weight as ordered, for the courier's weight (null when the product has none). */
   weightKg?: string | null;
+  /** PD-9: a design's line prints its SKU on the label (C-23). */
+  sku?: string | null;
 }
 
 /** CMB-04: one item inside a combo line, its units in one combo. */
@@ -209,6 +211,8 @@ export interface OrderParcel {
   reading: ParcelReading | null;
   lastNewsAt: string | null;
   news: ParcelNews[];
+  /** The weight sent with the booking, kg: the label's Weight row (C-23); absent from an older answer. */
+  weightKg?: string | null;
 }
 
 export type PaymentMethod =

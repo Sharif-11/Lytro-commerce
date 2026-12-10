@@ -132,6 +132,11 @@ export function OrderScreen(): React.JSX.Element {
   useEffect(() => {
     if (askedCall && order) setOpen({ kind: 'call' });
   }, [askedCall, order?.id]);
+  // C-24: back from a print, শিপড মার্ক করুন opens the ship sheet.
+  const askedShip = route.params.ship === true;
+  useEffect(() => {
+    if (askedShip && order) setOpen({ kind: 'ship' });
+  }, [askedShip, order?.id]);
   const can = order ? choicesOf(order, hub.viewer) : null;
   // Whether booking or shipping by hand is the next step (by hand when no courier is connected), and whether Lytro asks
   // a lost booking's courier by the order's number.
@@ -158,6 +163,11 @@ export function OrderScreen(): React.JSX.Element {
 
   const web = (): void => {
     navigation.navigate('Web', { path: `/${hub.slug}/orders/${id}` });
+  };
+  // SA-12 (C-23): the label, printed natively.
+  const printLabel = (): void => {
+    setOpen(null);
+    navigation.navigate('Print', { ids: [id] });
   };
   const changed = (next: Order, toast?: string): void => {
     setOrder(next);
@@ -282,6 +292,7 @@ export function OrderScreen(): React.JSX.Element {
         onMenu={() => {
           setOpen({ kind: 'menu' });
         }}
+        {...(can.print ? { onPrint: printLabel } : {})}
         onCall={call}
         onWhatsapp={whatsapp}
         onCheck={() => {
@@ -386,15 +397,18 @@ export function OrderScreen(): React.JSX.Element {
           </>
         ) : (
           <>
-            <IconButton
-              icon="more"
-              label="more"
-              tint={color.onSurface}
-              onPress={() => {
-                setOpen({ kind: 'menu' });
-              }}
-              style={styles.more}
-            />
+            {/* C-20: a booked order's foot is its tracking link and its label; ⋮ stays in the header. */}
+            {can.booked && can.print && order.trackingLink && !can.retry && !can.settle ? null : (
+              <IconButton
+                icon="more"
+                label="more"
+                tint={color.onSurface}
+                onPress={() => {
+                  setOpen({ kind: 'menu' });
+                }}
+                style={styles.more}
+              />
+            )}
             {can.handOver ? (
               step(
                 hw('handOver'),
@@ -464,6 +478,25 @@ export function OrderScreen(): React.JSX.Element {
                   { icon: 'truck', disabled: short || couriers.data === null },
                 )
               )
+            ) : can.booked && can.print ? (
+              // C-20: booked and waiting for the pickup: the tracking link, and the label to stick on.
+              <>
+                {order.trackingLink ? (
+                  <Btn
+                    tone="outline"
+                    icon="share"
+                    label={hw('trackingLink')}
+                    onPress={shareTracking}
+                    style={{ flex: 1 }}
+                  />
+                ) : null}
+                <Btn
+                  icon="print"
+                  label={hw('printLabel')}
+                  onPress={printLabel}
+                  style={{ flex: 1.3 }}
+                />
+              </>
             ) : order.parcel && order.trackingLink ? (
               step(hw('trackingLink'), shareTracking, { icon: 'share', tone: 'tonal' })
             ) : can.returnItems ? (
@@ -531,6 +564,7 @@ export function OrderScreen(): React.JSX.Element {
             }}
           />
         ) : null}
+        {can.print ? <MenuRow icon="print" label={hw('printLabel')} onPress={printLabel} /> : null}
         {can.book && !byHand ? (
           <MenuRow
             icon="truck"
@@ -859,6 +893,8 @@ export function OrderBody(props: {
   now: Date;
   onBack: () => void;
   onMenu: () => void;
+  /** C-15, C-23: the header's print, for an order whose label prints (its address shown). */
+  onPrint?: () => void;
   onCall: () => void;
   onWhatsapp: () => void;
   onCheck: () => void;
@@ -915,6 +951,9 @@ export function OrderBody(props: {
           <T size={16} weight={600} color="#fff" style={{ flex: 1 }}>
             {hw('orderNo', { n: order.orderNumber })}
           </T>
+          {props.onPrint ? (
+            <IconButton icon="print" label={hw('printLabel')} tint="#fff" onPress={props.onPrint} />
+          ) : null}
           <IconButton icon="more" label="more" tint="#fff" onPress={props.onMenu} />
         </View>
         <View style={styles.total}>

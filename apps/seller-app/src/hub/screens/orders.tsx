@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  BackHandler,
   FlatList,
   Linking,
   PanResponder,
@@ -57,10 +58,13 @@ import { hw, hwOf } from '../words';
 import { bannersOf } from '../../account/rules';
 import { BannerStack } from '../../account/views';
 import { bw } from '../../billing/words';
+import { allOrNone, toggled } from '../../print/select';
+import { SelectBar, SelectFoot, SelectRow } from '../../print/screens/orders-select';
+import { tabBarStyle } from '../ui/tab-bar';
 import { shopLink } from './help-sheet';
 
 type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
-type Tab = ListTab | 'incomplete';
+export type Tab = ListTab | 'incomplete';
 
 const COUNTED: readonly ListTab[] = ['pending', 'confirmed', 'shipped'];
 const PAGE = 20;
@@ -83,6 +87,23 @@ export function OrdersScreen(): React.JSX.Element {
   const search = useRef<React.ComponentRef<typeof TextInput>>(null);
   const insets = useSafeAreaInsets();
   const manage = allows(hub.viewer, 'orders:manage');
+  // C-53: the orders picked to print their labels (press and hold a row), in the order picked; null while not picking.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const picking = picked !== null;
+  // While picking, the foot bar stands where the tabs were, and Android's back lets go of the picks.
+  useEffect(() => {
+    navigation.setOptions({
+      tabBarStyle: picking ? { display: 'none' } : tabBarStyle(insets.bottom),
+    });
+    if (!picking) return undefined;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPicked(null);
+      return true;
+    });
+    return () => {
+      back.remove();
+    };
+  }, [picking, navigation, insets.bottom]);
   const counts = useLoad(
     () =>
       Promise.all(
@@ -190,54 +211,66 @@ export function OrdersScreen(): React.JSX.Element {
 
   return (
     <View style={styles.screen}>
-      <TealHeader height={172}>
-        <View style={styles.titleRow}>
-          <T size={22} weight={700} color="#fff" style={{ flex: 1, paddingLeft: 12 }}>
-            {hw('orders')}
-          </T>
-          <IconButton
-            icon="chat"
-            label={hw('chatT')}
-            tint="#fff"
-            onPress={() => {
-              navigation.navigate('Chat');
-            }}
-          />
-          <IconButton
-            icon="tune"
-            label={hw('filter')}
-            tint="#fff"
-            dot={filtered}
-            onPress={() => {
-              setFiltering(true);
-            }}
-          />
-        </View>
-        <View style={styles.searchBox}>
-          <Icon name="search" size={20} color={color.onSurfaceVariant} />
-          <TextInput
-            ref={search}
-            value={typed}
-            onChangeText={setTyped}
-            placeholder={hw('searchPh')}
-            placeholderTextColor={color.onSurfaceVariant}
-            returnKeyType="search"
-            style={styles.searchInput}
-          />
-          {typed !== '' ? (
+      {picked !== null ? (
+        <SelectBar
+          count={picked.length}
+          onClose={() => {
+            setPicked(null);
+          }}
+          onAll={() => {
+            setPicked(allOrNone(picked, orders));
+          }}
+        />
+      ) : (
+        <TealHeader height={172}>
+          <View style={styles.titleRow}>
+            <T size={22} weight={700} color="#fff" style={{ flex: 1, paddingLeft: 12 }}>
+              {hw('orders')}
+            </T>
             <IconButton
-              icon="close"
-              label={hw('clear')}
-              size={20}
-              style={{ width: 36, height: 36 }}
+              icon="chat"
+              label={hw('chatT')}
+              tint="#fff"
               onPress={() => {
-                setTyped('');
+                navigation.navigate('Chat');
               }}
             />
-          ) : null}
-        </View>
-      </TealHeader>
-      <View style={[styles.body, { marginTop: 140 + insets.top }]}>
+            <IconButton
+              icon="tune"
+              label={hw('filter')}
+              tint="#fff"
+              dot={filtered}
+              onPress={() => {
+                setFiltering(true);
+              }}
+            />
+          </View>
+          <View style={styles.searchBox}>
+            <Icon name="search" size={20} color={color.onSurfaceVariant} />
+            <TextInput
+              ref={search}
+              value={typed}
+              onChangeText={setTyped}
+              placeholder={hw('searchPh')}
+              placeholderTextColor={color.onSurfaceVariant}
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+            {typed !== '' ? (
+              <IconButton
+                icon="close"
+                label={hw('clear')}
+                size={20}
+                style={{ width: 36, height: 36 }}
+                onPress={() => {
+                  setTyped('');
+                }}
+              />
+            ) : null}
+          </View>
+        </TealHeader>
+      )}
+      <View style={[styles.body, { marginTop: picking ? 0 : 140 + insets.top }]}>
         {/* C-88, C-89: Lytro's and the shop's bands above the tabs; a read-only shop's orders change nothing. */}
         <BannerStack
           banners={bannersOf(
@@ -257,62 +290,7 @@ export function OrdersScreen(): React.JSX.Element {
             else navigation.navigate('Web', { path: `/${hub.slug}${to}` });
           }}
         />
-        <View style={styles.tabsBar}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabs}
-          >
-            {tabs.map((each) => {
-              const on = tab === each;
-              const n = countOf(each);
-              return (
-                <Pressable
-                  key={each}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    setTab(each);
-                  }}
-                  style={[styles.tab, on && styles.tabOn]}
-                >
-                  {each === 'incomplete' ? (
-                    <Icon
-                      name="call"
-                      size={16}
-                      color={on ? color.primary : color.onSurfaceVariant}
-                    />
-                  ) : null}
-                  <T
-                    size={14}
-                    weight={on ? 700 : 500}
-                    color={on ? color.primary : color.onSurfaceVariant}
-                    lines={1}
-                  >
-                    {hwOf('tab_', each)}
-                  </T>
-                  {n !== null && n > 0 ? (
-                    <View
-                      style={[
-                        styles.tabCount,
-                        each === 'incomplete' ? styles.incCount : on ? styles.tabCountOn : null,
-                      ]}
-                    >
-                      <T
-                        size={12}
-                        weight={500}
-                        line={1.6}
-                        color={each === 'incomplete' ? '#5a3c00' : on ? '#fff' : color.onSurface}
-                      >
-                        {String(n)}
-                      </T>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
+        <OrderTabs tabs={tabs} tab={tab} countOf={countOf} onTab={setTab} />
         {tab === 'incomplete' ? (
           <IncompleteList
             items={incomplete.data ?? []}
@@ -366,7 +344,7 @@ export function OrdersScreen(): React.JSX.Element {
               )
             }
             ListFooterComponent={
-              orders.length > 0 && tab === 'pending' && manage ? (
+              orders.length > 0 && tab === 'pending' && manage && !picking ? (
                 <View style={styles.hint}>
                   <Icon name="info" size={20} />
                   <T size={13} color={color.onSurfaceVariant}>
@@ -377,35 +355,61 @@ export function OrdersScreen(): React.JSX.Element {
                 <View style={{ height: 88 }} />
               )
             }
-            renderItem={({ item }) => (
-              <OrderRow
-                order={item}
-                now={new Date()}
-                onOpen={() => {
-                  navigation.navigate('Order', { id: item.id });
-                }}
-                onConfirm={
-                  manage &&
-                  (item.status === 'pending' || item.status === 'hold') &&
-                  item.access !== 'locked'
-                    ? () => {
-                        confirm(item);
-                      }
-                    : null
-                }
-                onCall={
-                  manage && item.customerPhone !== null && item.access !== 'locked'
-                    ? () => {
-                        call(item);
-                      }
-                    : null
-                }
-              />
-            )}
+            renderItem={({ item }) =>
+              picked !== null ? (
+                <SelectRow
+                  order={item}
+                  on={picked.includes(item.id)}
+                  onPress={() => {
+                    setPicked(toggled(picked, item));
+                  }}
+                />
+              ) : (
+                <OrderRow
+                  order={item}
+                  now={new Date()}
+                  onOpen={() => {
+                    navigation.navigate('Order', { id: item.id });
+                  }}
+                  onPick={
+                    manage
+                      ? () => {
+                          setPicked(toggled([], item));
+                        }
+                      : null
+                  }
+                  onConfirm={
+                    manage &&
+                    (item.status === 'pending' || item.status === 'hold') &&
+                    item.access !== 'locked'
+                      ? () => {
+                          confirm(item);
+                        }
+                      : null
+                  }
+                  onCall={
+                    manage && item.customerPhone !== null && item.access !== 'locked'
+                      ? () => {
+                          call(item);
+                        }
+                      : null
+                  }
+                />
+              )
+            }
           />
         )}
       </View>
-      {hub.viewer.readOnly === true && tab !== 'incomplete' ? (
+      {picked !== null ? (
+        <SelectFoot
+          count={picked.length}
+          onPrint={() => {
+            navigation.navigate('Print', { ids: picked });
+            setPicked(null);
+          }}
+        />
+      ) : null}
+      {hub.viewer.readOnly === true && tab !== 'incomplete' && !picking ? (
         <View style={styles.readOnlyNote} pointerEvents="none">
           <Icon name="lock" size={20} color={color.onSurfaceVariant} />
           <T size={13} color={color.onSurfaceVariant} style={{ flex: 1 }}>
@@ -413,7 +417,7 @@ export function OrdersScreen(): React.JSX.Element {
           </T>
         </View>
       ) : null}
-      {manage || hub.viewer.readOnly === true ? (
+      {(manage || hub.viewer.readOnly === true) && !picking ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !manage }}
@@ -461,6 +465,69 @@ export function OrdersScreen(): React.JSX.Element {
   );
 }
 
+/** The list's tabs (C-12, C-53), each with its count where the list counts it. */
+export function OrderTabs(props: {
+  tabs: readonly Tab[];
+  tab: Tab;
+  countOf: (tab: Tab) => number | null;
+  onTab: (tab: Tab) => void;
+}): React.JSX.Element {
+  return (
+    <View style={styles.tabsBar}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabs}
+      >
+        {props.tabs.map((each) => {
+          const on = props.tab === each;
+          const n = props.countOf(each);
+          return (
+            <Pressable
+              key={each}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                props.onTab(each);
+              }}
+              style={[styles.tab, on && styles.tabOn]}
+            >
+              {each === 'incomplete' ? (
+                <Icon name="call" size={16} color={on ? color.primary : color.onSurfaceVariant} />
+              ) : null}
+              <T
+                size={14}
+                weight={on ? 700 : 500}
+                color={on ? color.primary : color.onSurfaceVariant}
+                lines={1}
+              >
+                {hwOf('tab_', each)}
+              </T>
+              {n !== null && n > 0 ? (
+                <View
+                  style={[
+                    styles.tabCount,
+                    each === 'incomplete' ? styles.incCount : on ? styles.tabCountOn : null,
+                  ]}
+                >
+                  <T
+                    size={12}
+                    weight={500}
+                    line={1.6}
+                    color={each === 'incomplete' ? '#5a3c00' : on ? '#fff' : color.onSurface}
+                  >
+                    {String(n)}
+                  </T>
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 /** One order's row (C-12): its photo, who, how much, where or what, its status, how long ago. Swipes when it may. */
 export function OrderRow(props: {
   order: OrderSummary;
@@ -468,6 +535,8 @@ export function OrderRow(props: {
   onOpen: () => void;
   onConfirm: (() => void) | null;
   onCall: (() => void) | null;
+  /** C-53: press and hold to start picking orders to print. */
+  onPick?: (() => void) | null;
 }): React.JSX.Element {
   const { order } = props;
   const x = useRef(new Animated.Value(0)).current;
@@ -514,6 +583,7 @@ export function OrderRow(props: {
       >
         <Pressable
           onPress={props.onOpen}
+          {...(props.onPick ? { onLongPress: props.onPick } : {})}
           android_ripple={{ color: 'rgba(22,29,28,0.06)' }}
           style={styles.row}
         >

@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.lytro.print'
+version = '1.0.0'
+
+android {
+  namespace "app.lytro.print"
+}
+
+dependencies {
+  implementation "androidx.core:core:1.13.1"
+}

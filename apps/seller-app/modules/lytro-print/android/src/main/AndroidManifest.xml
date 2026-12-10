@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- SA-12, SA-13: a Bluetooth label printer. A phone without Bluetooth still installs the app (Share as PDF). -->
+  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+  <!-- Android 11 and older: Bluetooth itself, and the location Android asks for before it finds nearby devices. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+  <!-- Android 12 and up: "Nearby devices", asked once on the seller's tap; finding a printer never reads the location. -->
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <application>
+    <!-- Share as PDF: the label's PDF handed to the app the seller picks, read-only. -->
+    <provider
+      android:name="app.lytro.print.LytroPrintFileProvider"
+      android:authorities="${applicationId}.lytroprint"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/lytro_print_paths" />
+    </provider>
+  </application>
+</manifest>
