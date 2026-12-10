@@ -70,6 +70,8 @@ export type Permission =
   | 'inventory:manage'
   | 'products:read'
   | 'products:manage'
+  | 'customers:read'
+  | 'customers:manage'
   // PR F: the wallet's own (a top-up is the balance's).
   | 'balance:read'
   | 'balance:manage';

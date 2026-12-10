@@ -20,7 +20,7 @@ import {
   dateField,
 } from '@lytronix/validators';
 
-import { variantAttributeViewSchema } from './catalogue-response.dto';
+import { imageViewSchema, variantAttributeViewSchema } from './catalogue-response.dto';
 
 // DTO classes built from the shared schemas, so each request shape is written once (ENGINEERING §4).
 export class SetStockDto extends createZodDto(setStockSchema) {}
@@ -117,6 +117,7 @@ export const stockPageSchema = z.object({
       serialTracked: z.boolean(),
       serialFormat: z.enum(SerialFormat),
       splits: z.array(variantAttributeViewSchema),
+      image: imageViewSchema.nullable(),
     }),
   ),
   page: z.number(),

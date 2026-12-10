@@ -2,14 +2,45 @@ import type { NavigationProp } from '@react-navigation/native';
 import type { RootParams } from './hub-context';
 import type { NativeRoute } from './links';
 
-/** Opens a link's screen: the native one where B or C draws it, else the dashboard's page inside the app. */
+/** Opens a link's screen: the native one where B, C or C2 draws it, else the dashboard's page inside the app. */
 export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute): void {
   switch (route.screen) {
     case 'Home':
       navigation.navigate('Tabs', { screen: 'home' });
       return;
     case 'Products':
-      navigation.navigate('Tabs', { screen: 'shop' });
+    case 'Stock':
+    case 'Offers':
+      // The শপ tab's sections (C2): the products, the stock and the offers under the hub's chips.
+      navigation.navigate('Tabs', {
+        screen: 'shop',
+        params: {
+          section:
+            route.screen === 'Stock' ? 'stock' : route.screen === 'Offers' ? 'offers' : 'products',
+          at: Date.now(),
+        },
+      });
+      return;
+    case 'StockCounts':
+      navigation.navigate('StockCounts');
+      return;
+    case 'StockCount':
+      navigation.navigate('StockCount', { at: Date.now() });
+      return;
+    case 'StockCheck':
+      navigation.navigate('StockCheck', { id: route.id });
+      return;
+    case 'Offer':
+      navigation.navigate('Offer', route.id === null ? { at: Date.now() } : { id: route.id });
+      return;
+    case 'Customers':
+      navigation.navigate('Customers', route.q ? { q: route.q } : undefined);
+      return;
+    case 'Customer':
+      navigation.navigate('Customer', { id: route.id });
+      return;
+    case 'Search':
+      navigation.navigate('Search', route.q ? { q: route.q } : undefined);
       return;
     case 'Product':
       navigation.navigate('Product', { id: route.id });

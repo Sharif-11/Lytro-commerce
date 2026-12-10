@@ -12,9 +12,14 @@ import {
   ProductsPreview,
   SharedPreview,
 } from '../catalogue/preview-values';
+import { PeoplePreview } from '../customers/preview-values';
+import { HubContext } from '../hub/hub-context';
 import { B2Preview } from '../hub/preview-b2';
+import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
+import { OffersPreview } from '../offers/preview-values';
+import { StockPreview } from '../stock/preview-values';
 import { CodeScreen } from './sign-in/code';
 import { PasswordScreen } from './sign-in/password';
 import { WelcomeScreen } from './sign-in/welcome';
@@ -105,6 +110,30 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <FormPreview />;
     case 'SH-15':
       return <SharedPreview />;
+    case 'D-19':
+    case 'D-20':
+    case 'D-21':
+    case 'D-22':
+    case 'D-23':
+    case 'D-25':
+    case 'G-39':
+      return <StockPreview id={props.id} />;
+    case 'D-26':
+    case 'D-27':
+      return (
+        <HubContext.Provider value={PREVIEW_HUB}>
+          <OffersPreview id={props.id} />
+        </HubContext.Provider>
+      );
+    case 'D-28':
+    case 'D-29':
+    case 'D-30':
+    case 'D-31':
+      return (
+        <HubContext.Provider value={PREVIEW_HUB}>
+          <PeoplePreview id={props.id} />
+        </HubContext.Provider>
+      );
     case 'C-05':
       return (
         <PasswordScreen

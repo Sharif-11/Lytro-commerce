@@ -115,6 +115,8 @@ export interface ProductDetail {
   stockTracking: StockTracking;
   batchTracked: boolean;
   serialTracked: boolean;
+  /** INV-14: what a serial is (an IMEI or any code); C2's add stock reads it. */
+  serialFormat?: 'imei' | 'any';
   sharedStock: boolean;
   sizeChart: SizeChartView | null;
   deliveryZoneIds: string[];

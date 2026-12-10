@@ -8,14 +8,17 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { goTo } from '../../hub/go';
 import {
   failureOf,
   useHub,
   useLoad,
   type RootParams,
   type ShopParams,
+  type ShopSection,
   type TabParams,
 } from '../../hub/hub-context';
+import { routeOf } from '../../hub/links';
 import { allows, taka } from '../../hub/rules';
 import {
   AppBar,
@@ -47,14 +50,56 @@ import { cw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
 
-/** The শপ hub's own chips (the sketch's `shopTabs`): products native, the rest the dashboard's pages for now. */
+/**
+ * The শপ hub's own chips (the sketch's `shopTabs`): products, offers and stock native (C, C2), categories and purchases
+ * the dashboard's pages for now (PRs E and D).
+ */
 const SHOP_TABS = [
-  { key: 'tabProducts', path: null },
-  { key: 'tabOffers', path: '/offers' },
-  { key: 'tabCategories', path: '/categories' },
-  { key: 'tabStock', path: '/stock' },
-  { key: 'tabPurchases', path: '/purchases' },
+  { key: 'tabProducts', section: 'products', path: '/products' },
+  { key: 'tabOffers', section: 'offers', path: '/offers' },
+  { key: 'tabCategories', section: null, path: '/categories' },
+  { key: 'tabStock', section: 'stock', path: '/stock' },
+  { key: 'tabPurchases', section: null, path: '/purchases' },
 ] as const;
+
+/**
+ * The শপ hub's header (the sketch's `shopPage`): শপ with search and the filter, then the hub's chips with the section
+ * on. A chip opens its section, or the dashboard's page where it isn't native yet (`onHub` takes the shop's path).
+ */
+export function ShopHeader(props: {
+  on: ShopSection;
+  onSearch: () => void;
+  onFilter: () => void;
+  onHub: (path: string) => void;
+}): React.JSX.Element {
+  return (
+    <>
+      <AppBar
+        title={cw('shopTitle')}
+        actions={[
+          { icon: 'search', label: cw('search'), onPress: props.onSearch },
+          { icon: 'tune', label: cw('filter'), onPress: props.onFilter },
+        ]}
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.hubChips}
+      >
+        {SHOP_TABS.map((tab) => (
+          <Chip
+            key={tab.key}
+            label={cw(tab.key)}
+            on={tab.section === props.on}
+            onPress={() => {
+              if (tab.section !== props.on) props.onHub(tab.path);
+            }}
+          />
+        ))}
+      </ScrollView>
+    </>
+  );
+}
 
 /** D-01…D-03: the শপ hub's products, filtered by category or archived, searched, with "প্রোডাক্ট যোগ". */
 export function ProductsScreen(): React.JSX.Element {
@@ -164,7 +209,7 @@ export function ProductsScreen(): React.JSX.Element {
         else hub.toast(cw('inactiveShare'));
       }}
       onHub={(path) => {
-        navigation.navigate('Web', { path: `/${hub.slug}${path}` });
+        goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
       }}
       onAdd={manage ? add : null}
       sheets={
@@ -285,37 +330,14 @@ export function ProductsBody(props: {
           </View>
         </View>
       ) : (
-        <>
-          <AppBar
-            title={cw('shopTitle')}
-            actions={[
-              {
-                icon: 'search',
-                label: cw('search'),
-                onPress: () => {
-                  props.onSearch(true);
-                },
-              },
-              { icon: 'tune', label: cw('filter'), onPress: props.onFilter },
-            ]}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.hubChips}
-          >
-            {SHOP_TABS.map((tab) => (
-              <Chip
-                key={tab.key}
-                label={cw(tab.key)}
-                on={tab.path === null}
-                onPress={() => {
-                  if (tab.path !== null) props.onHub(tab.path);
-                }}
-              />
-            ))}
-          </ScrollView>
-        </>
+        <ShopHeader
+          on="products"
+          onSearch={() => {
+            props.onSearch(true);
+          }}
+          onFilter={props.onFilter}
+          onHub={props.onHub}
+        />
       )}
       {countLine !== null && !nothingAtAll ? (
         <T
