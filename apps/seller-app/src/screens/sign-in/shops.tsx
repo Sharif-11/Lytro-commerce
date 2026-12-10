@@ -10,6 +10,7 @@ import type { Me } from '../../session/app-session';
 import { AppBar } from '../../ui/brand-bar';
 import { color, font, typeStyle, ui } from '../../ui/theme';
 import { tileColour } from './rules';
+import { useBack } from './staff';
 
 /**
  * C-08 (the web's /shops, TEN-31): someone in several shops picks one -- each with its letter, its name, its address and
@@ -19,12 +20,17 @@ import { tileColour } from './rules';
 export function ShopPickerScreen(props: {
   shops: Me['shops'];
   onPick: (slug: string) => void;
+  /** From the menu's বদলান: back to the shop it was opened in (the first launch has none, as drawn). */
+  onBack?: () => void;
+  /** The site the shops' addresses are on (the preview build draws the sketch's lytro.app). */
+  site?: string;
 }): React.JSX.Element {
   useLanguage();
+  useBack(props.onBack);
   return (
     <SafeAreaView style={ui.screen} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <AppBar title="" />
+        <AppBar title="" {...(props.onBack ? { onBack: props.onBack } : {})} />
         <Text textBreakStrategy="simple" style={[ui.title, styles.title]}>
           {t('pickShop')}
         </Text>
@@ -51,7 +57,7 @@ export function ShopPickerScreen(props: {
                     {shop.shopName}
                   </Text>
                   <Text textBreakStrategy="simple" style={styles.sub} numberOfLines={1}>
-                    {`${shopHost(shop.slug, null, SITE_URL)} · ${shop.role === 'owner' ? t('owner') : t('staff')}`}
+                    {`${shopHost(shop.slug, null, props.site ?? SITE_URL)} · ${shop.role === 'owner' ? t('owner') : t('staff')}`}
                   </Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={color.onSurfaceVariant} />

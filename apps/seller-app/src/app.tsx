@@ -56,7 +56,8 @@ type Phase =
   | { kind: 'forgot' }
   | { kind: 'password'; for: NewPasswordFor }
   | { kind: 'handover'; welcome: HandoverWelcome }
-  | { kind: 'pick'; shops: Me['shops'] }
+  /** C-08; `from` is the shop the menu's বদলান opened it in, to go back to. */
+  | { kind: 'pick'; shops: Me['shops']; from?: string }
   | { kind: 'notify'; slug: string }
   | { kind: 'shop'; slug: string };
 
@@ -298,6 +299,13 @@ export function App(): React.JSX.Element {
           onPick={(slug) => {
             void openShop(slug);
           }}
+          {...(phase.from === undefined
+            ? {}
+            : {
+                onBack: () => {
+                  if (phase.from !== undefined) setPhase({ kind: 'shop', slug: phase.from });
+                },
+              })}
         />
       );
       break;
@@ -329,6 +337,9 @@ export function App(): React.JSX.Element {
             photos={forProduct}
             onPhotosTaken={takenForProduct}
             onSignedOut={signedOut}
+            onPickShop={(shops) => {
+              setPhase({ kind: 'pick', shops, from: phase.slug });
+            }}
           />
         </View>
       );

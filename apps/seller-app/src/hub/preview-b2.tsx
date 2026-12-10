@@ -47,6 +47,9 @@ const HUB: Hub = {
   home: null,
   reloadHome: nothing,
   toast: nothing,
+  client: API as unknown as Hub['client'],
+  signOut: nothing,
+  pickShop: nothing,
 };
 
 function line(
