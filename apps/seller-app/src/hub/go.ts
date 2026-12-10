@@ -102,6 +102,13 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
     case 'Suppliers':
     case 'StockValue':
     case 'Expiring':
+    case 'Storefront':
+    case 'StorefrontDesign':
+    case 'StorefrontThemes':
+    case 'StorefrontDomain':
+    case 'StorefrontProductOrder':
+    case 'Brand':
+    case 'Meta':
       navigation.navigate(route.screen);
       return;
     case 'ProductSales':

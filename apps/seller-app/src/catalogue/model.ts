@@ -225,7 +225,8 @@ export interface DeliverySettings {
 }
 
 export type MediaKind = 'image' | 'video';
-export type MediaPurpose = 'product_image' | 'product_video' | 'size_chart_image';
+/** E2: a storefront's photo and the brand's pictures are uploaded as the shop's (the web's MediaPurpose.ShopLogo). */
+export type MediaPurpose = 'product_image' | 'product_video' | 'size_chart_image' | 'shop_logo';
 
 export interface MediaView {
   id: string;

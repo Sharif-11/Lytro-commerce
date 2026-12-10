@@ -82,7 +82,9 @@ export type Permission =
   | 'wallets:read'
   | 'couriers:manage'
   | 'audit:read'
-  | 'notices:read';
+  | 'notices:read'
+  // E2: the storefront's, the brand's and Meta's (the web's settings rows).
+  | 'settings:manage';
 
 export interface Viewer {
   isOwner: boolean;

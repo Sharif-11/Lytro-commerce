@@ -63,6 +63,15 @@ import { PurchasingApi } from './purchasing/purchasing-api';
 import { PurchaseScreen } from './purchasing/screens/purchase';
 import { ExpiringScreen, StockValueScreen } from './purchasing/screens/stock-pages';
 import { SuppliersScreen } from './purchasing/screens/suppliers';
+import { MetaApi } from './meta/meta-api';
+import { MetaScreen } from './meta/screens/meta';
+import { BrandScreen } from './storefront/screens/brand';
+import { DesignScreen } from './storefront/screens/design';
+import { DomainScreen } from './storefront/screens/domain';
+import { ProductOrderScreen } from './storefront/screens/product-order';
+import { StorefrontScreen } from './storefront/screens/storefront';
+import { ThemesScreen } from './storefront/screens/themes';
+import { StorefrontApi } from './storefront/storefront-api';
 import { SalesApi } from './sales/sales-api';
 import { ProductSalesScreen } from './sales/screens/product-sales';
 import { SalesScreen } from './sales/screens/sales';
@@ -236,6 +245,8 @@ export function ShopTabs(props: {
   const sales = useMemo(() => new SalesApi(props.session.api), [props.session]);
   const board = useMemo(() => new NoticesApi(props.session.api), [props.session]);
   const purchasing = useMemo(() => new PurchasingApi(props.session.api), [props.session]);
+  const storefront = useMemo(() => new StorefrontApi(props.session.api), [props.session]);
+  const meta = useMemo(() => new MetaApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -300,6 +311,8 @@ export function ShopTabs(props: {
       sales,
       board,
       purchasing,
+      storefront,
+      meta,
       slug,
       me,
       reloadMe,
@@ -326,6 +339,8 @@ export function ShopTabs(props: {
       sales,
       board,
       purchasing,
+      storefront,
+      meta,
       notices,
       slug,
       me,
@@ -446,6 +461,13 @@ export function ShopTabs(props: {
           <Stack.Screen name="Suppliers" component={SuppliersScreen} />
           <Stack.Screen name="StockValue" component={StockValueScreen} />
           <Stack.Screen name="Expiring" component={ExpiringScreen} />
+          <Stack.Screen name="Storefront" component={StorefrontScreen} />
+          <Stack.Screen name="StorefrontDesign" component={DesignScreen} />
+          <Stack.Screen name="StorefrontThemes" component={ThemesScreen} />
+          <Stack.Screen name="StorefrontDomain" component={DomainScreen} />
+          <Stack.Screen name="StorefrontProductOrder" component={ProductOrderScreen} />
+          <Stack.Screen name="Brand" component={BrandScreen} />
+          <Stack.Screen name="Meta" component={MetaScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>

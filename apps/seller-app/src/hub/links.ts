@@ -37,6 +37,17 @@ export type NativeRoute =
   | { screen: 'Suppliers' }
   | { screen: 'StockValue' }
   | { screen: 'Expiring' }
+  // E2: the storefront, its design, themes, domain and product order, the brand, and Facebook ও Meta.
+  | {
+      screen:
+        | 'Storefront'
+        | 'StorefrontDesign'
+        | 'StorefrontThemes'
+        | 'StorefrontDomain'
+        | 'StorefrontProductOrder'
+        | 'Brand'
+        | 'Meta';
+    }
   | { screen: 'Web'; path: string };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -144,8 +155,28 @@ export function routeOf(slug: string, link: string): NativeRoute {
     if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
       return { screen: 'Purchase', id: parts[1] };
   }
+  const storefront = storefrontRoute(parts, params);
+  if (storefront) return storefront;
   return {
     screen: 'Web',
     path: `${prefix}${rest.startsWith('/') || rest === '' ? rest : `/${rest}`}`,
   };
+}
+
+/**
+ * E2 (F-18…F-27, F-30, G-37): the storefront's pages, the brand and Facebook ও Meta. The design's logo and icon
+ * (`settings/storefront/design/brand`) stay the dashboard's, and so does Meta's page coming back from Meta's window with
+ * its code (`?fbcode=`), which the web's own page finishes.
+ */
+function storefrontRoute(parts: readonly string[], params: URLSearchParams): NativeRoute | null {
+  if (parts[0] !== 'settings') return null;
+  const path = parts.slice(1).join('/');
+  if (path === 'storefront') return { screen: 'Storefront' };
+  if (path === 'storefront/design') return { screen: 'StorefrontDesign' };
+  if (path === 'storefront/design/themes') return { screen: 'StorefrontThemes' };
+  if (path === 'storefront/design/products') return { screen: 'StorefrontProductOrder' };
+  if (path === 'storefront/domain') return { screen: 'StorefrontDomain' };
+  if (path === 'brand') return { screen: 'Brand' };
+  if (path === 'meta' && !params.has('fbcode')) return { screen: 'Meta' };
+  return null;
 }

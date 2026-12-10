@@ -24,6 +24,8 @@ export const PREVIEW_HUB: Hub = {
   sales: API as unknown as Hub['sales'],
   board: API as unknown as Hub['board'],
   purchasing: API as unknown as Hub['purchasing'],
+  storefront: API as unknown as Hub['storefront'],
+  meta: API as unknown as Hub['meta'],
   billing: API as unknown as Hub['billing'],
   account: API as unknown as Hub['account'],
   notices: null,
