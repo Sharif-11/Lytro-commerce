@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Keyboard,
   Pressable,
@@ -47,6 +48,8 @@ export function WelcomeScreen(props: {
   agreed: boolean;
   onAgreed: (agreed: boolean) => void;
   busy: boolean;
+  /** The Google row's own wait, while Google's sheet and then the server answer. */
+  googleBusy?: boolean;
   error: string | null;
   phoneInvalid: boolean;
   onGoOn: () => void;
@@ -163,6 +166,7 @@ export function WelcomeScreen(props: {
                       label={t('google')}
                       onPress={props.onGoogle}
                       disabled={!props.agreed || props.busy}
+                      busy={props.googleBusy === true}
                     />
                     <OrLine label={t('orPhone')} style={styles.orPhone} />
                   </>
@@ -200,7 +204,7 @@ export function WelcomeScreen(props: {
                   <FilledButton
                     label={t('goOn')}
                     busy={props.busy}
-                    disabled={!props.agreed}
+                    disabled={!props.agreed || props.googleBusy === true}
                     onPress={props.onGoOn}
                   />
                 </View>
@@ -364,32 +368,40 @@ function WayButton(props: {
   label: string;
   onPress: () => void;
   disabled: boolean;
+  busy?: boolean;
 }): React.JSX.Element {
   const google = props.tone === 'google';
+  const busy = props.busy === true;
   return (
     <View
       style={[
         styles.wayOuter,
         google ? styles.google : styles.facebook,
-        props.disabled && styles.wayOff,
+        props.disabled && !busy && styles.wayOff,
       ]}
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: props.disabled }}
-        disabled={props.disabled}
+        accessibilityState={{ disabled: props.disabled || busy, busy }}
+        disabled={props.disabled || busy}
         onPress={props.onPress}
         android_ripple={{ color: 'rgba(22,29,28,0.12)' }}
         style={styles.way}
       >
-        <Image
-          source={google ? googleMark : facebookMark}
-          style={styles.wayMark}
-          accessibilityIgnoresInvertColors
-        />
-        <Text textBreakStrategy="simple" style={styles.wayText}>
-          {props.label}
-        </Text>
+        {busy ? (
+          <ActivityIndicator color={color.primary} />
+        ) : (
+          <>
+            <Image
+              source={google ? googleMark : facebookMark}
+              style={styles.wayMark}
+              accessibilityIgnoresInvertColors
+            />
+            <Text textBreakStrategy="simple" style={styles.wayText}>
+              {props.label}
+            </Text>
+          </>
+        )}
       </Pressable>
     </View>
   );

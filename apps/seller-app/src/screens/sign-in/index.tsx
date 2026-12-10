@@ -69,6 +69,8 @@ export function SignInScreen(props: {
   const human = useHumanCheck();
   const [providers, setProviders] = useState<Providers | null>(null);
   const [googleFailed, setGoogleFailed] = useState(false);
+  // Which button shows the wait: the phone's এগিয়ে যান, or the Google row while its sheet and the server answer.
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   // O-01d: which other ways in are live. Offline or refused, none: the phone is always there.
   useEffect(() => {
@@ -171,19 +173,25 @@ export function SignInScreen(props: {
    * but the seller's own cancel (the owner's Android client not registered yet, say) shows the web's words and hides
    * the row for this session, so the phone is the way in.
    */
-  const google = (clientId: string): Promise<void> =>
-    run(async () => {
-      const { nonce } = await session.api.post<{ nonce: string }>('/auth/google/nonce');
-      const answer = await signInWithGoogle(clientId, nonce);
-      if (answer.outcome === 'cancelled') return;
-      if (answer.outcome !== 'token') {
-        setGoogleFailed(true);
-        throw new Error(t('googleNotConfirmed'));
-      }
-      await finish(
-        await session.api.post<SignedIn>('/auth/google/id-token', { idToken: answer.idToken }),
-      );
-    });
+  const google = async (clientId: string): Promise<void> => {
+    setGoogleBusy(true);
+    try {
+      await run(async () => {
+        const { nonce } = await session.api.post<{ nonce: string }>('/auth/google/nonce');
+        const answer = await signInWithGoogle(clientId, nonce);
+        if (answer.outcome === 'cancelled') return;
+        if (answer.outcome !== 'token') {
+          setGoogleFailed(true);
+          throw new Error(t('googleNotConfirmed'));
+        }
+        await finish(
+          await session.api.post<SignedIn>('/auth/google/id-token', { idToken: answer.idToken }),
+        );
+      });
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   if (step.kind === 'code') {
     const expired = secondsUntil(step.expiresAt, now) === 0;
@@ -264,7 +272,8 @@ export function SignInScreen(props: {
       }}
       agreed={agreed}
       onAgreed={setAgreed}
-      busy={busy}
+      busy={busy && !googleBusy}
+      googleBusy={googleBusy}
       error={error}
       phoneInvalid={phoneInvalid}
       onGoOn={() => {
@@ -285,7 +294,7 @@ export function SignInScreen(props: {
         googleClientId === null
           ? undefined
           : () => {
-              if (agreed) void google(googleClientId);
+              if (agreed && !busy) void google(googleClientId);
             }
       }
       // O-01d's Facebook row is built and off (config.ts FACEBOOK_SIGN_IN): O-04's hand-off comes with Meta.
