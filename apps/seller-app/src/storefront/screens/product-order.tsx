@@ -396,10 +396,10 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceLow,
     justifyContent: 'center',
   },
+  // Right under the lead's 8dp, as the sketch's `.tf`: a 4dp margin stood the list 4dp low (the polish, G-37).
   search: {
     marginHorizontal: 16,
     marginBottom: 14,
-    marginTop: 4,
     minHeight: 56,
     borderWidth: 1,
     borderColor: color.outline,
