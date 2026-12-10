@@ -46,8 +46,11 @@ import { NewOrderScreen } from './hub/screens/new-order';
 import { OrderScreen } from './hub/screens/order';
 import { OrdersScreen } from './hub/screens/orders';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
+import { hw } from './hub/words';
 import { currentLanguage, useLanguage } from './i18n';
 import { HUBS, type HubId } from './lib/hubs';
+import { watchForUpdates } from './lib/app-update';
+import { useNet } from './lib/net';
 import { NoticesApi } from './notices/notices-api';
 import { ActivityScreen, NoticeScreen, NoticesScreen } from './notices/screens/notices';
 import { OffersApi } from './offers/offers-api';
@@ -278,6 +281,17 @@ export function ShopTabs(props: {
     void reloadMe();
     reloadHome();
   }, [reloadMe, reloadHome]);
+  // C-92: one watch for a newer Lytro on Play, for the shop's tabs to show.
+  useEffect(() => {
+    watchForUpdates();
+  }, []);
+  // C-95: back online, the shop's figures are read again ("নতুন তথ্য আনা হচ্ছে").
+  const { round } = useNet();
+  useEffect(() => {
+    if (round === 0) return;
+    void reloadMe();
+    reloadHome();
+  }, [round]);
 
   const suspended = me?.tenant?.suspended === true;
   // C-88, C-91: Lytro's notices, read again every minute as the web's shell does (a suspended shop reads none).
@@ -329,7 +343,11 @@ export function ShopTabs(props: {
       home,
       reloadHome,
       toast: (text, action) => {
-        setToast({ text, ...(action ? { action } : {}), at: Date.now() });
+        // C-98: a tap that saves at once, with no internet, says so with বন্ধ করুন (the sketch's snack).
+        const close =
+          text === hw('offlineTap') ? { label: hw('close'), onPress: () => undefined } : null;
+        const shown = action ?? close;
+        setToast({ text, ...(shown ? { action: shown } : {}), at: Date.now() });
       },
       client: props.session.api,
       signOut: () => {

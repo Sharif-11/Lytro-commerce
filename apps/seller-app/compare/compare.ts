@@ -153,7 +153,14 @@ function aroundLabel(
 }
 
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
-const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 447 };
+const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 383 };
+
+/** C-92's card, as the sketch lays it out: 96dp from the phone's foot (the tab bar and the gesture bar), 80dp tall. */
+const UPDATE_CARD = { from: 624, to: 704 };
+/** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
+const ORDERS_TABS_END = 270;
+/** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
+const POLISH_SHEET_TOP = { 'C-97': 224 };
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
@@ -175,11 +182,7 @@ const SCREENS: readonly Screen[] = [
     title: 'home',
     // Down to the tab bar (800 - 96 - 32): the tabs are React Navigation's, outside the preview's screen.
     contentDp: 672,
-    edit: (id) => {
-      const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
-      for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
-        photo.style.background = '#e8efed';
-    },
+    edit: homeEdit,
   },
   {
     id: 'C-15',
@@ -333,19 +336,118 @@ const SCREENS: readonly Screen[] = [
   { id: 'C-08', title: 'shop-picker', edit: e2Edit },
   { id: 'C-09', title: 'created-shop-welcome', foot: { dp: 62 }, edit: e2Edit },
   { id: 'C-10', title: 'created-shop-take-over', foot: { dp: 62 }, edit: e2Edit },
+  // The polish's new screens. C-92: the update card alone, from the foot (W92 draws it over an older Orders list; the
+  // app shows it on Home and Orders, over whatever the list holds). C-94, C-95: the real Orders tab judged on its header, the bar and the tabs
+  // (W94's rows are an older row than C-12's, which this PR leaves alone). C-96: a page that never loaded. C-97: C-61's
+  // sheet as built (polishEdit), with no internet.
+  { id: 'C-92', title: 'update-ready', bands: [{ ...UPDATE_CARD, anchor: 'bottom' }] },
+  {
+    id: 'C-94',
+    title: 'offline',
+    edit: ordersPrint,
+    bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }],
+  },
+  {
+    id: 'C-95',
+    title: 'online-again',
+    edit: ordersPrint,
+    bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }],
+  },
+  { id: 'C-96', title: 'offline-page' },
+  {
+    id: 'C-97',
+    title: 'offline-save',
+    // The order page under it as C-61's (B2's overOrder). The preview draws the page without its own no-internet bar,
+    // as W97 does (in the app the page under the sheet says it too).
+    edit: [polishEdit, overOrder],
+    bands: sheetAt(POLISH_SHEET_TOP['C-97']),
+  },
 ];
+
+/**
+ * C-11, Home: its photos as grey tiles; and the balance pill in credits, as every balance has read since the
+ * Basic plan (#479: "credits show everywhere the balance did"), the preview's ৳1,240 as 124,000 ক্রেডিট. Runs in the
+ * page.
+ */
+function homeEdit(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  const pill = Array.from(phone?.querySelectorAll<HTMLElement>('span') ?? []).find(
+    (span) => span.style.marginLeft === 'auto' && span.textContent.trim() === '৳1,240',
+  );
+  if (pill) pill.innerHTML = '<span class="num">124,000</span> ক্রেডিট';
+}
+
+/**
+ * The Orders header's print mark (the owner, 2026-12-10: as the web's printer button, a tap starts picking orders to
+ * print), drawn between chat and the filter; and the অসম্পূর্ণ tab after the first, as the list has had it since the
+ * incomplete orders came (G-24: its call mark, no count while there are none). Runs in the page.
+ */
+function ordersPrint(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  const chat = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find(
+    (button) => button.parentElement?.textContent.trim() === 'অর্ডার',
+  );
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const print = (new Function("return ic('print')") as () => string)();
+  chat?.insertAdjacentHTML('afterend', `<span class="ibtn" style="color:#fff">${print}</span>`);
+  const first = Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []).find(
+    (tab) => tab.style.borderBottom.includes('3px') && tab.textContent.startsWith('কনফার্ম বাকি'),
+  );
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const call = (new Function("return ic('call', 'xs')") as () => string)();
+  first?.insertAdjacentHTML(
+    'afterend',
+    `<div style="padding:12px 10px 10px;font-size:14px;font-weight:500;color:#3a4644;border-bottom:3px solid transparent;display:flex;gap:6px;align-items:center;white-space:nowrap">${call}অসম্পূর্ণ</div>`,
+  );
+}
+
+/**
+ * The polish's screens as built, made in the sketch before it is drawn (runs in the page, so it carries what it uses):
+ * - C-97: the sheet is C-61's as built and drawn (W61: how it came, the sender, the due line), not W97's shorter one,
+ *   with W97's note under the due line and its save button greyed; the wallets' marks, as the app draws them (LOGO).
+ */
+function polishEdit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const sketch = (code: string): string =>
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    (new Function(`return ${code}`) as () => string)();
+  if (id === 'C-97') {
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const logo = new Function('h', 'return LOGO(h)') as (h: string) => string;
+    phone.innerHTML = logo(sketch('W61()'));
+    const due = Array.from(phone.querySelectorAll<HTMLElement>('.sheet div')).find((node) =>
+      node.textContent.startsWith('ডিউ'),
+    );
+    due?.insertAdjacentHTML(
+      'afterend',
+      sketch(
+        "nt('<b>ইন্টারনেট নেই।</b> যা লিখেছেন তা এই পেজে আছে। ইন্টারনেট ফিরলে সেভ করুন।', 'calm', 'cloudoff')",
+      ),
+    );
+    const save = Array.from(phone.querySelectorAll<HTMLElement>('.sheet span.btn.am')).find(
+      (button) => button.textContent.includes('সেভ করুন'),
+    );
+    if (save) save.style.opacity = '.4';
+  }
+  for (const photo of Array.from(phone.querySelectorAll<HTMLElement>('.ph')))
+    photo.style.background = '#e8efed';
+}
 
 /**
  * PR D: what is built otherwise on purpose, made in the sketch before it is drawn (runs in the page, so it carries
  * everything it uses):
- * - C-28b, C-29b, C-72: the web's words (অ্যাপ্রুভ, the listener phone's line "লিসেনার ফোন N মিনিট আগে দেখা গেছে"); a
- *   card names its order only (GET /payments has no customer); the third card, verified by the phone while the list was
- *   open, goes (the tab lists what waits). C-29b adds the web's "কত টাকা এসেছে" (verify what arrived) and the amount on
- *   the button; C-72's page takes the wallets' marks, as C-28b.
+ * - C-28b, C-29b, C-72: the web's words (অ্যাপ্রুভ, the listener phone's line "লিসেনার ফোন N মিনিট আগে দেখা গেছে");
+ *   the third card, verified by the phone while the list was open, goes (the tab lists what waits). C-29b adds the web's
+ *   "কত টাকা এসেছে" (verify what arrived) and the amount on the button; C-72's page takes the wallets' marks, as C-28b.
+ *   (The polish: a card names its customer, as drawn, since GET /payments gives the order's.)
  * - C-75: as drawn.
  * - E-01: the period button in the bar; the bars named as the web names months (Jul…Dec).
  * - E-14: search in the bar; a window's time with two-digit hours (02:00).
- * - E-17: the web's status words; E-19 over it.
+ * - E-17: the web's status words; E-19 over it. E-19 (the polish): under each item, "ফেরত দিলে লিখুন", which opens the
+ *   web's rejected units and their reason.
  * - E-21: the server's figures: no retail value, the units as "86টি", the losses titled and counted as the web's.
  * - E-22: the web's এক্সপায়ার্ড and its line under the lead.
  */
@@ -380,13 +482,6 @@ function dEdit(id: string): void {
         const icon = node.firstElementChild?.outerHTML ?? '';
         node.innerHTML = `${icon}লিসেনার ফোন 4 মিনিট আগে দেখা গেছে`;
       }
-    }
-    for (const node of all('div')) {
-      const text = node.textContent;
-      // The sheet reads the order, so it names the customer (C-29b's head keeps the name).
-      if (node.closest('.sheet')) continue;
-      if (node.children.length === 1 && / · অর্ডার /.test(text) && !text.includes('৳'))
-        node.innerHTML = node.innerHTML.replace(/^[^<]*· অর্ডার /, 'অর্ডার ');
     }
     // The tabs run on past রিজেক্টেড (the sketch's C22 draws three).
     const chips = phone.querySelector('.chips');
@@ -436,6 +531,13 @@ function dEdit(id: string): void {
       });
       break;
     }
+    case 'E-19':
+      for (const item of all('.sheet .li'))
+        item.insertAdjacentHTML(
+          'afterend',
+          '<div style="padding:0 10px 2px;margin-top:-6px"><span class="tbtn" style="display:inline-block">ফেরত দিলে লিখুন</span></div>',
+        );
+      break;
     case 'E-14':
       bar('search');
       for (const node of all('.s'))

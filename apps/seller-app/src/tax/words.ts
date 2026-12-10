@@ -38,6 +38,14 @@ const WORDS = {
   },
   ok: { bn: 'ঠিক আছে', en: 'OK' },
   delete: { bn: 'ডিলিট', en: 'Delete' },
+  // The polish: deleting a class asks first.
+  deleteT: { bn: '{{name}} ডিলিট করবেন?', en: 'Delete {{name}}?' },
+  deleteP: {
+    bn: 'এটা আর ফেরত আনা যাবে না। আগের অর্ডারে রেট যেমন ছিল থাকবে।',
+    en: "It can't be brought back. Past orders keep their rate.",
+  },
+  deleteBtn: { bn: 'ডিলিট করুন', en: 'Delete' },
+  cancel: { bn: 'ক্যানসেল', en: 'Cancel' },
   save: { bn: 'সেভ করুন', en: 'Save' },
   loadFailed: { bn: 'ট্যাক্স ক্লাস লোড হয়নি', en: "The tax classes didn't load" },
 } as const;

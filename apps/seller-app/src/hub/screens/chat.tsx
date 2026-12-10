@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { pickImages, putFile, type PickedImage } from '../../../modules/lytro-share/src';
+import * as ImagePicker from 'expo-image-picker';
+import { putFile, type PickedImage } from '../../../modules/lytro-share/src';
 import { API_BASE } from '../../config';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub } from '../hub-context';
@@ -26,6 +27,29 @@ const twelve = (hour: number): number => (hour % 12 === 0 ? 12 : hour % 12);
  * a message box with photos, as the web takes them (LC-8): up to three from the phone's photo picker, each sent to its
  * signed link before the message. Read again every 15 seconds while open; read marks it read.
  */
+/**
+ * C-31 (LC-8): up to `max` photos for Lytro chat from Android's photo picker, through expo-image-picker (the app's one
+ * picker, the polish), each with its type and size so the chat refuses one it doesn't take before sending anything; the
+ * file as picked (no editing), sent as it is by putFile. Cancelled: none.
+ */
+async function pickPhotos(max: number): Promise<PickedImage[]> {
+  const answer = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: max > 1,
+    selectionLimit: max,
+    quality: 1,
+  });
+  if (answer.canceled) return [];
+  return Promise.all(
+    answer.assets.map(async (asset) => ({
+      uri: asset.uri,
+      mime: asset.mimeType ?? 'image/jpeg',
+      // The size the picker read, else the file's own (a provider that doesn't say).
+      bytes: asset.fileSize ?? (await (await fetch(asset.uri)).blob()).size,
+    })),
+  );
+}
+
 export function ChatScreen(): React.JSX.Element {
   const hub = useHub();
   const navigation = useNavigation();
@@ -99,7 +123,7 @@ export function ChatScreen(): React.JSX.Element {
       setError(hw('chatPhotosMax', { n: PHOTOS_MAX }));
       return;
     }
-    void pickImages(room).then((picked) => {
+    void pickPhotos(room).then((picked) => {
       const fine = picked.filter((photo) => !photoRefused(photo));
       const all = [...photos, ...fine];
       setError(

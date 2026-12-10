@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 
-import { dateField } from '@lytronix/validators';
+import { dateField, exportDownloadQuerySchema } from '@lytronix/validators';
 
 // LIF-16/17: never includes the file bytes -- that's the download route's own concern.
 export const dataExportSchema = z.object({
@@ -17,3 +17,5 @@ export const dataExportSchema = z.object({
 });
 export class DataExportDto extends createZodDto(dataExportSchema) {}
 export class DataExportListDto extends createZodDto(dataExportSchema.array()) {}
+// The seller app's polish: the shop a download is for, named in its address (LIF-16).
+export class ExportDownloadQueryDto extends createZodDto(exportDownloadQuerySchema) {}

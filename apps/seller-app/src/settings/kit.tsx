@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FootBar } from '../billing/ui';
-import { AppBar, Icon, T, type IconName } from '../hub/ui/kit';
+import { AppBar, Icon, SaveScope, T, useSaveScope, type IconName } from '../hub/ui/kit';
 import { color } from '../ui/theme';
 
 export { FootBar } from '../billing/ui';
@@ -40,29 +40,32 @@ export function Page(props: {
 }): React.JSX.Element {
   const navigation = useContext(NavigationContext);
   const insets = useSafeAreaInsets();
+  const scope = useSaveScope();
   const room = props.foot ? 96 : props.fab ? 96 : 24;
   return (
-    <View style={styles.page}>
-      <AppBar
-        title={props.title}
-        {...(props.sub !== undefined ? { sub: props.sub } : {})}
-        onBack={props.onBack ?? (() => navigation?.goBack())}
-        {...(props.actions ? { actions: props.actions } : {})}
-      />
-      {props.bare ? (
-        props.children
-      ) : (
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: room + insets.bottom }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {props.children}
-        </ScrollView>
-      )}
-      {props.foot ? <FootBar>{props.foot}</FootBar> : null}
-      {props.fab}
-      {props.over}
-    </View>
+    <SaveScope.Provider value={scope}>
+      <View style={styles.page}>
+        <AppBar
+          title={props.title}
+          {...(props.sub !== undefined ? { sub: props.sub } : {})}
+          onBack={props.onBack ?? (() => navigation?.goBack())}
+          {...(props.actions ? { actions: props.actions } : {})}
+        />
+        {props.bare ? (
+          props.children
+        ) : (
+          <ScrollView
+            contentContainerStyle={{ paddingBottom: room + insets.bottom }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {props.children}
+          </ScrollView>
+        )}
+        {props.foot ? <FootBar>{props.foot}</FootBar> : null}
+        {props.fab}
+        {props.over}
+      </View>
+    </SaveScope.Provider>
   );
 }
 
@@ -163,9 +166,17 @@ export function Lead(props: {
   size?: number;
   line?: number;
   bottom?: number;
+  /** The right padding where a line must wrap where the sketch's does (20 unless told otherwise). */
+  right?: number;
 }): React.JSX.Element {
   return (
-    <View style={[styles.leadLine, { paddingBottom: props.bottom ?? 8 }]}>
+    <View
+      style={[
+        styles.leadLine,
+        { paddingBottom: props.bottom ?? 8 },
+        props.right === undefined ? null : { paddingRight: props.right },
+      ]}
+    >
       <T size={props.size ?? 13.5} color={color.onSurfaceVariant} line={props.line ?? 1.45}>
         {props.children}
       </T>

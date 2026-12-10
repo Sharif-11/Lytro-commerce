@@ -129,7 +129,7 @@ export class PaymentsList {
       id: row.id,
       kind: row.kind,
       status: row.status,
-      order: { id: row.orderId, orderNumber: row.orderNumber },
+      order: { id: row.orderId, orderNumber: row.orderNumber, customerName: row.customerName },
       method: row.method,
       amount: row.amount,
       senderNumber: row.senderNumber,

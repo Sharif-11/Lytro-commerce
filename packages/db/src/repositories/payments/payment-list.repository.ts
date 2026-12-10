@@ -18,6 +18,8 @@ export interface PaymentListRow {
   status: PaymentListStatus;
   orderId: string;
   orderNumber: string;
+  /** The order's customer, as the order names them; null when it names none, or once erased (CUS-07). */
+  customerName: string | null;
   method: PaymentMethod;
   amount: string;
   senderNumber: string | null;
@@ -57,6 +59,7 @@ interface RawRow extends Record<string, unknown> {
   status: PaymentListStatus;
   order_id: string;
   order_number: string;
+  customer_name: string | null;
   method: PaymentMethod;
   amount: string;
   sender_number: string | null;
@@ -112,6 +115,7 @@ export class PaymentListRepository {
         status: row.status,
         orderId: row.order_id,
         orderNumber: row.order_number,
+        customerName: row.customer_name,
         method: row.method,
         amount: row.amount,
         senderNumber: row.sender_number,
@@ -146,7 +150,7 @@ export class PaymentListRepository {
       SELECT s.id, 'session' AS kind,
              CASE WHEN s.state = 'failed' THEN ${PaymentListStatus.Rejected} ELSE ${PaymentListStatus.ToVerify} END
                AS status,
-             s.order_id, o.order_number, s.method, s.amount::text AS amount, s.sender_number, s.transaction_id,
+             s.order_id, o.order_number, o.customer_name, s.method, s.amount::text AS amount, s.sender_number, s.transaction_id,
              s.submitted_at AS at, s.source, s.id AS session_id, NULL::tenant.verification_level AS verification_level,
              s.decided_by, s.decided_at, s.reject_reason, s.reject_note AS note, s.test, s.review_reason,
              m.amount::text AS receipt_amount, m.sender_number AS receipt_sender, m.received_at AS receipt_at
@@ -161,7 +165,7 @@ export class PaymentListRepository {
              CASE WHEN p.voided_at IS NOT NULL THEN ${PaymentListStatus.Voided}
                   WHEN p.refunded_at IS NOT NULL THEN ${PaymentListStatus.Refunded}
                   ELSE ${PaymentListStatus.Verified} END AS status,
-             p.order_id, o.order_number, p.method, p.amount::text AS amount, p.sender_number, p.transaction_id,
+             p.order_id, o.order_number, o.customer_name, p.method, p.amount::text AS amount, p.sender_number, p.transaction_id,
              p.verified_at AS at, s.source, p.session_id, p.verification_level,
              coalesce(p.voided_by, p.refunded_by, p.verified_by) AS decided_by,
              coalesce(p.voided_at, p.refunded_at, p.verified_at) AS decided_at,

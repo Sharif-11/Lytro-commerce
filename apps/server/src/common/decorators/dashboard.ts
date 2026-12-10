@@ -15,6 +15,11 @@ export interface DashboardOptions {
   /** LIF-06: a write route still allowed in `read_only` (purchase/renewal/upgrade confirm, password change,
    * sign-out). Every other write is refused `tenant_offline`; every GET is already allowed regardless. */
   readOnlyWrite?: boolean;
+  /**
+   * LIF-16 (the seller app's polish, 2026-12-10): with no shop header, the shop may be named by `?shop=<slug>` -- a file
+   * Android's own downloader fetches again without the app's headers. The same membership check as the header's.
+   */
+  shopInQuery?: boolean;
 }
 
 /** Marks a dashboard route. The DashboardGuard picks the shop from the host and the session, not from the global tenant guard. */

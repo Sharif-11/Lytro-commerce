@@ -14,7 +14,8 @@ export interface PaymentListItem {
   /** `session`: a transaction ID typed on the page, to verify or rejected; `payment`: money in on the order. */
   kind: 'session' | 'payment';
   status: PaymentListStatus;
-  order: { id: string; orderNumber: string };
+  /** The seller app's polish: the order's customer as it names them (null when none, or erased), for the cards. */
+  order: { id: string; orderNumber: string; customerName: string | null };
   method: PaymentMethod;
   amount: string;
   senderNumber: string | null;

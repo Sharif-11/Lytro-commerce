@@ -2,6 +2,9 @@ import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navig
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUpdateReady } from '../../lib/app-update';
+import { NetBar } from '../../ui/net-bar';
+import { UpdateReady } from '../ui/update-ready';
 import { color } from '../../ui/theme';
 import { bannersOf, setupOf, type Banner, type SetupItem } from '../../account/rules';
 import { BannerStack, SetupCard } from '../../account/views';
@@ -37,6 +40,8 @@ const JOB_TONE: Record<Job['tone'], [string, string]> = {
  */
 export function HomeScreen(): React.JSX.Element {
   const hub = useHub();
+  // C-92: a newer Lytro downloaded from Play, just above the tab bar.
+  const update = useUpdateReady();
   const navigation = useNavigation<Nav>();
   const newest = useLoad(
     () => hub.api.orders('status=pending&page=1&limit=1').then((page) => page.orders[0] ?? null),
@@ -204,6 +209,7 @@ export function HomeScreen(): React.JSX.Element {
         }}
         chat={chat.data}
       />
+      {update.ready ? <UpdateReady bottom={0} onUpdate={update.restart} /> : null}
     </View>
   );
 }
@@ -341,6 +347,7 @@ export function HomeBody(props: {
           ) : undefined
         }
       >
+        <NetBar />
         <View style={styles.actions}>
           <QuickAction
             icon="add"

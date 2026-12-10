@@ -108,6 +108,8 @@
     "plan_assigned": "The shop was put on a plan",
     "plan_extended": "The shop's plan was extended",
     "owner_sign_in_reset": "Lytro reset the owner's sign-in",
+    "signed_out_everywhere": "{{actor}} signed out on every other device",
+    "sign_in_way_added": "{{actor}} added a way to sign in",
     "shop_created_by_lytro": "Lytro set this shop up for you",
     "setup_mode_opened": "Lytro opened setup mode",
     "shop_handed_over": "Lytro made your sign-in to hand the shop over",

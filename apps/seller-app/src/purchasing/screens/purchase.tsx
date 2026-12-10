@@ -11,6 +11,7 @@ import { dayMonth } from '../../billing/rules';
 import { failureOf, useHub, type Failure, type RootParams } from '../../hub/hub-context';
 import { allows, isoDay, taka } from '../../hub/rules';
 import { DatesSheet } from '../../hub/ui/dates-sheet';
+import { TextButton } from '../../hub/ui/dialog';
 import { LoadFailed } from '../../hub/ui/failure';
 import { Field } from '../../hub/ui/field';
 import { Btn, Choice, Icon, Note, Sheet, SkeletonRows, Stepper, T, Thumb } from '../../hub/ui/kit';
@@ -18,6 +19,7 @@ import { linesOf } from '../../stock/rules';
 import type { StockProduct } from '../../stock/model';
 import { ProductPickSheet } from '../../stock/screens/sheets';
 import { amount } from '../../stock/rules';
+import { PURCHASE_REASON_MAX_LENGTH } from '@lytronix/validators/common';
 import { color } from '../../ui/theme';
 import type { Purchase, PurchaseItem, Supplier } from '../model';
 import {
@@ -33,8 +35,10 @@ import {
   leftAfter,
   purchaseNumber,
   purchaseStatus,
+  reasonNeeded,
   receiveBody,
   takenNow,
+  withRejected,
   type Arrival,
   type DraftItem,
 } from '../rules';
@@ -686,7 +690,9 @@ function PurchasePage(props: {
 /**
  * E-19: মাল এসেছে (the web's ReceiveSheet; PUR-04, INV-12, INV-14). Each outstanding item starts with all of it arriving;
  * the stepper takes what came. What didn't stays open ("Nটি বাকি থাকবে"), to come later or to close short. A batch
- * product takes its code and expiry, a serial one its IMEIs (the rest added later on the stock page).
+ * product takes its code and expiry, a serial one its IMEIs (the rest added later on the stock page). The polish (the
+ * web's rejected units): "ফেরত দিলে লিখুন" opens how many went back and why; taken gives way to them, and they stay
+ * outstanding.
  */
 export function ReceiveSheet(props: {
   open: boolean;
@@ -701,10 +707,14 @@ export function ReceiveSheet(props: {
 }): React.JSX.Element {
   const { purchase } = props;
   const [arrivals, setArrivals] = useState<Arrival[]>(props.start ?? arrivalsOf(purchase));
+  // The items whose "ফেরত দিলে লিখুন" was tapped.
+  const [returning, setReturning] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (props.open) setArrivals(props.start ?? arrivalsOf(purchase));
+    if (!props.open) return;
+    setArrivals(props.start ?? arrivalsOf(purchase));
+    setReturning(new Set());
   }, [props.open]);
   const today = isoDay(props.now);
   const left = leftAfter(purchase, arrivals);
@@ -737,12 +747,61 @@ export function ReceiveSheet(props: {
               <Stepper
                 value={arrival.accepted}
                 min={0}
-                max={amount(item.outstanding)}
+                max={amount(item.outstanding) - arrival.rejected}
                 onChange={(accepted) => {
                   change(arrival.itemId, { accepted });
                 }}
               />
             </View>
+            {returning.has(arrival.itemId) || arrival.rejected > 0 ? (
+              <>
+                <View style={styles.receiveRow}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T size={15} weight={500} line={1.35}>
+                      {uw('rejected')}
+                    </T>
+                    <T size={13} color={color.onSurfaceVariant}>
+                      {uw('rejectedStays')}
+                    </T>
+                  </View>
+                  <Stepper
+                    value={arrival.rejected}
+                    min={0}
+                    max={amount(item.outstanding)}
+                    onChange={(rejected) => {
+                      setArrivals((now) =>
+                        now.map((each) =>
+                          each.itemId === arrival.itemId
+                            ? withRejected(each, amount(item.outstanding), rejected)
+                            : each,
+                        ),
+                      );
+                    }}
+                  />
+                </View>
+                {arrival.rejected > 0 ? (
+                  <Field
+                    label={uw('rejectReason')}
+                    value={arrival.reason}
+                    placeholder={uw('rejectReasonPh')}
+                    labelBg="#fff"
+                    max={PURCHASE_REASON_MAX_LENGTH}
+                    onChange={(reason) => {
+                      change(arrival.itemId, { reason });
+                    }}
+                    {...(reasonNeeded(arrival) ? { help: uw('rejectReasonPh') } : {})}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <TextButton
+                label={uw('rejectAdd')}
+                onPress={() => {
+                  setReturning((now) => new Set(now).add(arrival.itemId));
+                }}
+                style={styles.rejectAdd}
+              />
+            )}
             {item.batchTracked && arrival.accepted > 0 ? (
               <View style={styles.batch}>
                 <Field
@@ -819,7 +878,7 @@ export function ReceiveSheet(props: {
           />
         ) : null}
         <Btn
-          label={uw('takeN', { n: taken })}
+          label={taken > 0 ? uw('takeN', { n: taken }) : uw('recordDelivery')}
           busy={busy}
           disabled={!arrivalsReady(purchase, arrivals, today)}
           onPress={() => {
@@ -939,6 +998,8 @@ const styles = StyleSheet.create({
   },
   batch: { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
   later: { paddingHorizontal: 20, paddingBottom: 8 },
+  // The sketch's `.tbtn` under an item, in from the row's own edge.
+  rejectAdd: { alignSelf: 'flex-start', marginLeft: 10, marginTop: -6, marginBottom: 2 },
   note: { marginHorizontal: 16, marginBottom: 12 },
   buttons: { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
 });

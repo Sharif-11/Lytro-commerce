@@ -4,7 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
-import { LoadFailed } from '../../hub/ui/failure';
+import { Dialog, DialogText } from '../../hub/ui/dialog';
+import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
 import { Btn, Icon, SkeletonRows, T } from '../../hub/ui/kit';
 import { useLanguage, words } from '../../i18n';
 import { PhoneSheet } from '../../pay-methods/phone-sheet';
@@ -13,7 +14,7 @@ import { LANGUAGE_KEY } from '../../ui/brand-bar';
 import { color } from '../../ui/theme';
 import { ProfileApi } from '../profile-api';
 import { headOf, heldOf, initialOf, languageName, passwordLine, waysLine } from '../rules';
-import { EmailSheet, LanguageSheet, PasswordSheet } from '../sheets';
+import { EmailSheet, LanguageSheet, NameSheet, PasswordSheet } from '../sheets';
 import { pw, pwIn } from '../words';
 
 /** F-36's figures, read from GET /me and GET /me/identities. */
@@ -27,18 +28,21 @@ export interface AccountView {
 }
 
 /**
- * F-36 (the web's Account, TENANT-DASHBOARD-DESIGN §7.17): the round mark and name with the phone, then the password,
- * the ways to sign in (O-26), the email, the language, and লগআউট. A sign-in made on the staff page shows only its
- * password and the language, and how to reach the person's own account (TEN-31).
+ * F-36 (the web's Account, TENANT-DASHBOARD-DESIGN §7.17): the round mark and name with the phone, then the name, the
+ * password, the ways to sign in (O-26), the email, the language, and সব ডিভাইস থেকে লগআউট (the polish: PUT /me/name and
+ * POST /me/signout-everywhere; the menu keeps লগআউট for this phone). A sign-in made on the staff page shows only its
+ * password and the language, how to reach the person's own account (TEN-31), and লগআউট.
  */
 export function AccountBody(props: {
   view: AccountView | null;
   language: 'bn' | 'en';
+  onName: () => void;
   onPassword: () => void;
   onWays: () => void;
   onEmail: () => void;
   onLanguage: () => void;
   onSignOut: () => void;
+  onSignOutEverywhere: () => void;
   failure?: React.ReactNode;
   over?: React.ReactNode;
 }): React.JSX.Element {
@@ -75,7 +79,13 @@ export function AccountBody(props: {
           </View>
           {view.staffOf !== null ? (
             <Group title={pw('staffTitle', { shop: view.staffOf })} />
-          ) : null}
+          ) : (
+            <SetRow
+              icon={<MaterialIcons name="edit" size={20} color={color.primary} />}
+              title={pw('name')}
+              onPress={props.onName}
+            />
+          )}
           <SetRow
             icon={<MaterialIcons name="lock" size={20} color={color.primary} />}
             title={pw('password')}
@@ -114,7 +124,11 @@ export function AccountBody(props: {
           />
           {view.staffOf !== null ? <Lead>{pw('staffNote')}</Lead> : null}
           <View style={styles.out}>
-            <Btn tone="outline" label={pw('signOut')} onPress={props.onSignOut} />
+            {view.staffOf === null ? (
+              <Btn tone="outline" label={pw('outEverywhere')} onPress={props.onSignOutEverywhere} />
+            ) : (
+              <Btn tone="outline" label={pw('signOut')} onPress={props.onSignOut} />
+            )}
           </View>
         </>
       )}
@@ -142,7 +156,11 @@ export function AccountScreen(): React.JSX.Element {
     if (shown.current) reload();
     shown.current = true;
   }, [focused, reload]);
-  const [sheet, setSheet] = useState<'password' | 'email' | 'phone' | 'language' | null>(null);
+  const [sheet, setSheet] = useState<
+    'name' | 'password' | 'email' | 'phone' | 'language' | 'out' | null
+  >(null);
+  const [leaving, setLeaving] = useState(false);
+  const [outFailure, setOutFailure] = useState<ReturnType<typeof failureOf> | null>(null);
   const data = load.data;
   const staff = data?.me.signIn === 'staff';
   const identities = data?.identities ?? [];
@@ -163,10 +181,29 @@ export function AccountScreen(): React.JSX.Element {
   const close = (): void => {
     setSheet(null);
   };
+  const signOutEverywhere = (): void => {
+    setLeaving(true);
+    setOutFailure(null);
+    api
+      .signOutEverywhere()
+      .then(() => {
+        close();
+        hub.toast(pw('outDone'));
+      })
+      .catch((error: unknown) => {
+        setOutFailure(failureOf(error));
+      })
+      .finally(() => {
+        setLeaving(false);
+      });
+  };
   return (
     <AccountBody
       view={view}
       language={language}
+      onName={() => {
+        setSheet('name');
+      }}
       onPassword={() => {
         // Without a phone there is no password sign-in yet: adding one turns it on (O-26's line).
         setSheet(staff || heldOf(identities, 'phone') !== null ? 'password' : 'phone');
@@ -182,6 +219,10 @@ export function AccountScreen(): React.JSX.Element {
         setSheet('language');
       }}
       onSignOut={hub.signOut}
+      onSignOutEverywhere={() => {
+        setOutFailure(null);
+        setSheet('out');
+      }}
       failure={
         load.error && !data ? (
           <LoadFailed title={pw('loadFailed')} failure={failureOf(load.error)} onRetry={reload} />
@@ -189,6 +230,37 @@ export function AccountScreen(): React.JSX.Element {
       }
       over={
         <>
+          <NameSheet
+            open={sheet === 'name'}
+            name={data?.me.name ?? null}
+            api={api}
+            onClose={close}
+            onSaved={() => {
+              close();
+              hub.toast(pw('nameSaved'));
+              reload();
+              void hub.reloadMe();
+            }}
+          />
+          <Dialog
+            open={sheet === 'out'}
+            onClose={close}
+            title={pw('outTitle')}
+            buttons={
+              <>
+                <Btn
+                  tone="danger"
+                  label={pw('outBtn')}
+                  busy={leaving}
+                  onPress={signOutEverywhere}
+                />
+                <Btn tone="text" label={pw('cancel')} onPress={close} />
+              </>
+            }
+          >
+            <DialogText>{pw('outCons')}</DialogText>
+            <ErrorNote failure={outFailure} saving={false} />
+          </Dialog>
           <PasswordSheet
             open={sheet === 'password'}
             staff={staff}

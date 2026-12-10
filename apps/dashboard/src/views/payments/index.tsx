@@ -164,6 +164,7 @@ function WaitingRow({
               .filter(Boolean)
               .join(' · '),
             <>
+              {payment.order.customerName ? `${payment.order.customerName} · ` : null}
               <Link
                 to="/$shop/orders/$orderId"
                 params={{ shop: slug, orderId: payment.order.id }}
@@ -315,7 +316,10 @@ function PaymentList({
                       payment.transactionId
                         ? `TrxID ${payment.transactionId}`
                         : words.method(payment.method),
-                      `#${payment.order.orderNumber}`,
+                      // The order's customer, as the seller app's cards name them (GET /payments since its polish).
+                      payment.order.customerName
+                        ? `${payment.order.customerName} · #${payment.order.orderNumber}`
+                        : `#${payment.order.orderNumber}`,
                     ]}
                   />
                   <StatusTag tone={status.tone}>{status.word}</StatusTag>

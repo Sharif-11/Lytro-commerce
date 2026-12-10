@@ -160,9 +160,10 @@ export class OauthService {
 
   /**
    * Adds a provider account to a signed-in subscriber. An account already held by someone else is refused (AUTH-08),
-   * unless that someone is a forgotten account holding nothing but it (SELLER-APP-DESIGN §3.2), which gives it up.
+   * unless that someone is a forgotten account holding nothing but it (SELLER-APP-DESIGN §3.2), which gives it up. The
+   * web's callback, and the seller app's Google ID token (GoogleAppSignIn.link).
    */
-  private async attach(
+  async attach(
     subscriberId: string,
     kind: IdentityKind,
     accountId: string,

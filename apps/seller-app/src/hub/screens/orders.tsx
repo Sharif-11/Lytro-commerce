@@ -20,6 +20,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UPDATE_CARD_ROOM, useUpdateReady } from '../../lib/app-update';
+import { useNet } from '../../lib/net';
+import { NetBar } from '../../ui/net-bar';
+import { UpdateReady } from '../ui/update-ready';
 import { color, font } from '../../ui/theme';
 import {
   COURIER_FILTERS,
@@ -60,6 +64,7 @@ import { BannerStack } from '../../account/views';
 import { bw } from '../../billing/words';
 import { allOrNone, toggled } from '../../print/select';
 import { SelectBar, SelectFoot, SelectRow } from '../../print/screens/orders-select';
+import { pw } from '../../print/words';
 import { tabBarStyle } from '../ui/tab-bar';
 import { shopLink } from './help-sheet';
 
@@ -155,6 +160,14 @@ export function OrdersScreen(): React.JSX.Element {
     }, [load]),
   );
 
+  // C-92: a newer Lytro downloaded, its card just above the tab bar (the FAB stands over it).
+  const update = useUpdateReady();
+  // C-95: back online, the list reads again (the hub's figures and counts follow Home's).
+  const { round } = useNet();
+  useEffect(() => {
+    if (round > 0) load(1);
+  }, [round]);
+
   // The search waits for a pause in typing.
   useEffect(() => {
     const wait = setTimeout(() => {
@@ -235,6 +248,18 @@ export function OrdersScreen(): React.JSX.Element {
                 navigation.navigate('Chat');
               }}
             />
+            {/* C-53 (the owner, 2026-12-10): as the web's printer button, a tap starts picking orders to print;
+                press and hold on a row still does too. */}
+            {manage ? (
+              <IconButton
+                icon="print"
+                label={pw('select')}
+                tint="#fff"
+                onPress={() => {
+                  setPicked([]);
+                }}
+              />
+            ) : null}
             <IconButton
               icon="tune"
               label={hw('filter')}
@@ -271,6 +296,8 @@ export function OrdersScreen(): React.JSX.Element {
         </TealHeader>
       )}
       <View style={[styles.body, { marginTop: picking ? 0 : 140 + insets.top }]}>
+        {/* C-94, C-95: no internet, and back again, under the header. */}
+        <NetBar />
         {/* C-88, C-89: Lytro's and the shop's bands above the tabs; a read-only shop's orders change nothing. */}
         <BannerStack
           banners={bannersOf(
@@ -400,6 +427,7 @@ export function OrdersScreen(): React.JSX.Element {
           />
         )}
       </View>
+      {update.ready && !picking ? <UpdateReady bottom={0} onUpdate={update.restart} /> : null}
       {picked !== null ? (
         <SelectFoot
           count={picked.length}
@@ -422,7 +450,11 @@ export function OrdersScreen(): React.JSX.Element {
           accessibilityRole="button"
           accessibilityState={{ disabled: !manage }}
           disabled={!manage}
-          style={[styles.fab, manage ? null : { opacity: 0.4 }]}
+          style={[
+            styles.fab,
+            update.ready ? { bottom: 16 + UPDATE_CARD_ROOM } : null,
+            manage ? null : { opacity: 0.4 },
+          ]}
           onPress={() => {
             navigation.navigate('NewOrder', { at: Date.now() });
           }}

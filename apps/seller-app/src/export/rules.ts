@@ -36,7 +36,11 @@ export function preparing(list: readonly DataExport[] | null): boolean {
   return list?.some((each) => each.status === 'pending') ?? false;
 }
 
-/** The ready file's route, under the API's base (`…/api/v1`). */
-export function downloadUrl(apiBase: string, id: string): string {
-  return `${apiBase.replace(/\/+$/, '')}/exports/${encodeURIComponent(id)}/download`;
+/**
+ * The ready file's route, under the API's base (`…/api/v1`), naming its shop (`?shop=`): Android's downloader fetches
+ * the file again with the session's cookie but without the shop header, so an owner of several shops would get the
+ * shop the session started on (the polish; the server checks the shop as it checks the header).
+ */
+export function downloadUrl(apiBase: string, id: string, shop: string): string {
+  return `${apiBase.replace(/\/+$/, '')}/exports/${encodeURIComponent(id)}/download?shop=${encodeURIComponent(shop)}`;
 }

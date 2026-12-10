@@ -39,6 +39,14 @@ const never = (): Promise<void> => new Promise<void>(() => undefined);
 /** The sketch's moment: 10:42 in Dhaka on 3 December (its status bar). */
 const NOW = new Date('2026-12-03T04:42:00.000Z');
 
+/** The sketch's customers of its orders (C22, W69): GET /payments names them since the polish. */
+const CUSTOMERS: Readonly<Record<string, string>> = {
+  '261203-0003': 'মারিয়া আহমেদ',
+  '261202-0018': 'আরিফ রহমান',
+  '261203-0001': 'আরিফ রহমান',
+  '261202-0016': 'তানিয়া',
+};
+
 /** A payment as GET /payments gives it, the sketch's values. */
 function payment(
   id: string,
@@ -54,7 +62,7 @@ function payment(
     id,
     kind: 'session',
     status,
-    order: { id: `o-${id}`, orderNumber },
+    order: { id: `o-${id}`, orderNumber, customerName: CUSTOMERS[orderNumber] ?? null },
     method,
     amount,
     senderNumber: sender,
@@ -796,8 +804,24 @@ function Screen(props: { id: DPreviewId }): React.JSX.Element {
             now={NOW}
             manage
             start={[
-              { itemId: 'i1', accepted: 20, code: '', expiresOn: '', serials: '' },
-              { itemId: 'i2', accepted: 6, code: '', expiresOn: '', serials: '' },
+              {
+                itemId: 'i1',
+                accepted: 20,
+                rejected: 0,
+                reason: '',
+                code: '',
+                expiresOn: '',
+                serials: '',
+              },
+              {
+                itemId: 'i2',
+                accepted: 6,
+                rejected: 0,
+                reason: '',
+                code: '',
+                expiresOn: '',
+                serials: '',
+              },
             ]}
             onClose={nothing}
             onCloseShort={nothing}

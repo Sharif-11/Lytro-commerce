@@ -1,7 +1,15 @@
 import { FontAwesome, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { NavigationContext } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -17,6 +25,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNet } from '../../lib/net';
+import { NetBar } from '../../ui/net-bar';
 import { color, font, typeStyle } from '../../ui/theme';
 import type { Tone } from '../rules';
 
@@ -34,7 +44,8 @@ const GLYPH = {
   truck: 'local-shipping',
   pay: 'payments',
   call: 'call',
-  info: 'info-outline',
+  // The sketch's own `info` and `warn` are Material's filled marks (C-29b, C-72: the polish).
+  info: 'info',
   /** C2: the sketch's filled info mark (D-20's note). */
   infoFilled: 'info',
   back: 'arrow-back',
@@ -44,7 +55,7 @@ const GLYPH = {
   shield: 'verified-user',
   chev: 'chevron-right',
   edit: 'edit',
-  lock: 'lock-outline',
+  lock: 'lock',
   close: 'close',
   person: 'person-outline',
   clock: 'schedule',
@@ -52,7 +63,7 @@ const GLYPH = {
   share: 'share',
   refresh: 'refresh',
   copy: 'content-copy',
-  warn: 'warning-amber',
+  warn: 'warning',
   cloudoff: 'cloud-off',
   sms: 'sms',
   orders: 'receipt-long',
@@ -127,7 +138,8 @@ export function T(props: {
   /**
    * One line at its whole width, cut at its edge rather than ended with "…". Android lays a label out a pixel narrower
    * than it measured it, and the last word ("কনফার্ম বাকি"'s বাকি) breaks onto a line that isn't shown: a trailing space
-   * is measured but hangs past the line's end, so the words keep that pixel.
+   * is measured but hangs past the line's end, so the words keep that pixel. A whole space: a hair space (HANG) was
+   * too little for F-15's "সবসময় চালু", which lost চালু (the polish), though C-15's pill is 3dp wider for it.
    */
   clip?: boolean;
   children: React.ReactNode;
@@ -222,7 +234,7 @@ export function TealHeader(props: {
   );
 }
 
-/** The sketch's `.tab`: a 64dp app bar with back, the title and its actions. */
+/** The sketch's `.tab`: a 64dp app bar with back, the title and its actions; no internet's bar under it (C-94). */
 export function AppBar(props: {
   title: string;
   sub?: React.ReactNode;
@@ -257,6 +269,7 @@ export function AppBar(props: {
           />
         ))}
       </View>
+      <NetBar />
     </View>
   );
 }
@@ -309,7 +322,11 @@ export function Btn(props: {
   textColor?: string;
 }): React.JSX.Element {
   const tone = props.tone ?? 'amber';
-  const off = props.disabled === true || props.busy === true;
+  // C-97: in a sheet or page that saves, its main button waits while there is no internet; what's typed stays.
+  const saving = useContext(SaveScope)?.saves === true;
+  const { online } = useNet();
+  const waits = saving && !online && (tone === 'amber' || tone === 'filled' || tone === 'danger');
+  const off = props.disabled === true || props.busy === true || waits;
   const fg =
     props.textColor ??
     (tone === 'amber'
@@ -430,6 +447,13 @@ export function Thumb(props: {
 export function Note(props: {
   kind?: 'info' | 'ok' | 'err' | 'calm' | 'blue' | 'grey';
   icon?: IconName;
+  /** A note the sketch writes at 13 on its own line height (C-29's), not nt()'s 13.5 at 1.5. */
+  small?: boolean;
+  /**
+   * A one-line note the sketch fits to the dp (F-09's RedX line): Android measures Hind Siliguri a few dp wider than
+   * Chrome, so the words may run into the padding rather than wrap their last word.
+   */
+  fit?: boolean;
   children: React.ReactNode;
   sub?: React.ReactNode;
   /** Under the words: a button or a bold line (C-42's address, C-49's ঠিক করুন). */
@@ -447,8 +471,8 @@ export function Note(props: {
   return (
     <View style={[styles.note, { backgroundColor: bg }, props.style]}>
       <Icon name={props.icon ?? 'info'} size={20} color={fg} />
-      <View style={{ flex: 1 }}>
-        <T size={13.5} color={fg} line={1.5}>
+      <View style={props.fit ? { flex: 1, marginRight: -8 } : { flex: 1 }}>
+        <T size={props.small ? 13 : 13.5} color={fg} line={props.small ? 1.45 : 1.5}>
           {props.children}
         </T>
         {props.sub ? (
@@ -460,6 +484,23 @@ export function Note(props: {
       </View>
     </View>
   );
+}
+
+/**
+ * C-97 (the polish): a sheet or page that saves -- one holding an ErrorNote, which marks it -- so its main button waits
+ * while the phone has no internet.
+ */
+export const SaveScope = createContext<{ saves: boolean; mark: (on: boolean) => void } | null>(
+  null,
+);
+
+/** The scope a sheet or page gives its children (SaveScope): it saves while any ErrorNote in it is shown. */
+export function useSaveScope(): { saves: boolean; mark: (on: boolean) => void } {
+  const [notes, setNotes] = useState(0);
+  const mark = useCallback((on: boolean) => {
+    setNotes((n) => Math.max(0, n + (on ? 1 : -1)));
+  }, []);
+  return useMemo(() => ({ saves: notes > 0, mark }), [notes, mark]);
 }
 
 /**
@@ -475,6 +516,7 @@ export function Sheet(props: {
   scroll?: boolean;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
+  const scope = useSaveScope();
   return (
     <Modal
       visible={props.open}
@@ -483,47 +525,49 @@ export function Sheet(props: {
       onRequestClose={props.onClose}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-        <Pressable style={styles.scrim} onPress={props.onClose} accessibilityLabel="close" />
-        {/* The sketch's 28 under the sheet holds its 20dp gesture bar, as the order page's foot does (C-15). */}
-        <View
-          style={[
-            styles.sheet,
-            { paddingBottom: 28 + insets.bottom - Math.min(insets.bottom, 20) },
-          ]}
-        >
-          <View style={styles.handle} />
-          {props.title ? (
-            <View>
-              <T
-                size={20}
-                weight={700}
-                line={1.3}
-                style={[styles.sheetTitle, { paddingBottom: props.sub ? 4 : 12 }]}
-              >
-                {props.title}
-              </T>
-              {props.sub ? (
-                <T size={13.5} color={color.onSurfaceVariant} line={1.5} style={styles.sheetSub}>
-                  {props.sub}
+      <SaveScope.Provider value={scope}>
+        <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
+          <Pressable style={styles.scrim} onPress={props.onClose} accessibilityLabel="close" />
+          {/* The sketch's 28 under the sheet holds its 20dp gesture bar, as the order page's foot does (C-15). */}
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: 28 + insets.bottom - Math.min(insets.bottom, 20) },
+            ]}
+          >
+            <View style={styles.handle} />
+            {props.title ? (
+              <View>
+                <T
+                  size={20}
+                  weight={700}
+                  line={1.3}
+                  style={[styles.sheetTitle, { paddingBottom: props.sub ? 4 : 12 }]}
+                >
+                  {props.title}
                 </T>
-              ) : null}
-            </View>
-          ) : null}
-          {props.scroll ? (
-            // A first field's label sits above its box, as the sketch's does: room for it inside the scroll.
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              style={{ maxHeight: 520, marginTop: -10 }}
-              contentContainerStyle={{ paddingTop: 10 }}
-            >
-              {props.children}
-            </ScrollView>
-          ) : (
-            props.children
-          )}
-        </View>
-      </KeyboardAvoidingView>
+                {props.sub ? (
+                  <T size={13.5} color={color.onSurfaceVariant} line={1.5} style={styles.sheetSub}>
+                    {props.sub}
+                  </T>
+                ) : null}
+              </View>
+            ) : null}
+            {props.scroll ? (
+              // A first field's label sits above its box, as the sketch's does: room for it inside the scroll.
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                style={{ maxHeight: 520, marginTop: -10 }}
+                contentContainerStyle={{ paddingTop: 10 }}
+              >
+                {props.children}
+              </ScrollView>
+            ) : (
+              props.children
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </SaveScope.Provider>
     </Modal>
   );
 }

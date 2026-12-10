@@ -8,6 +8,11 @@ const sales = await import('../src/sales/rules');
 const purchasing = await import('../src/purchasing/rules');
 const notices = await import('../src/notices/rules');
 const { ACTIVITY_GROUPS } = await import('../src/notices/groups');
+// The whole validators package takes about a second to load: loaded here, while the file is collected, not inside a
+// test, where a busy machine (every package's tests at once) pushed it past the 5-second test timeout once.
+const validators = (await import('@lytronix/validators')) as unknown as {
+  ACTIVITY_GROUPS: Record<string, readonly string[]>;
+};
 const { routeOf } = await import('../src/hub/links');
 type ShopPayment = import('../src/payments/model').ShopPayment;
 type Purchase = import('../src/purchasing/model').Purchase;
@@ -19,7 +24,7 @@ function payment(over: Partial<ShopPayment> = {}): ShopPayment {
     id: 'p1',
     kind: 'session',
     status: 'to_verify',
-    order: { id: 'o1', orderNumber: '261203-0003' },
+    order: { id: 'o1', orderNumber: '261203-0003', customerName: null },
     method: 'bkash',
     amount: '500.00',
     senderNumber: '01712345678',
@@ -88,6 +93,16 @@ describe("shoppers' payments (C-28…C-79)", () => {
     );
     expect(payments.reviewLineOf(payment(), false)).toBeNull();
     expect(payments.reviewLineOf(payment({ method: 'nagad' }), true)).toBeNull();
+  });
+
+  // The polish: GET /payments names the order's customer, as C-28b's card draws it.
+  it("names the order's customer on a card, or the order alone when it names none", () => {
+    expect(
+      payments.whoOf(
+        payment({ order: { id: 'o1', orderNumber: '261203-0003', customerName: 'মারিয়া আহমেদ' } }),
+      ),
+    ).toBe('মারিয়া আহমেদ · অর্ডার #261203-0003');
+    expect(payments.whoOf(payment())).toBe('অর্ডার #261203-0003');
   });
 
   it('approves what arrived: the SMS amount first, what stays due, never nothing', () => {
@@ -296,6 +311,64 @@ describe('purchasing (E-17…E-22)', () => {
     expect(purchasing.serialsOf('35 123\n35 123\n 99 ')).toEqual(['35', '123', '99']);
   });
 
+  // The polish (the web's receive sheet): units sent back, with why; they stay outstanding.
+  it('sends rejected units with their reason, taken giving way so the two never pass what is outstanding', () => {
+    const order = purchase();
+    const start = purchasing.arrivalsOf(order);
+    expect(start.every((each) => each.rejected === 0 && each.reason === '')).toBe(true);
+    const a = start.find((each) => each.itemId === 'a');
+    if (!a) throw new Error('no item a');
+    const sentBack = purchasing.withRejected(a, 20, 2);
+    expect(sentBack).toMatchObject({ accepted: 18, rejected: 2 });
+    expect(purchasing.withRejected(a, 20, 25)).toMatchObject({ accepted: 0, rejected: 20 });
+    const arrivals = start.map((each) => (each.itemId === 'a' ? sentBack : each));
+    // A reason is needed for what goes back.
+    expect(purchasing.reasonNeeded(sentBack)).toBe(true);
+    expect(purchasing.arrivalsReady(order, arrivals, '2026-12-03')).toBe(false);
+    const why = arrivals.map((each) =>
+      each.itemId === 'a' ? { ...each, reason: '  সেলাই ছেঁড়া ' } : each,
+    );
+    expect(purchasing.arrivalsReady(order, why, '2026-12-03')).toBe(true);
+    expect(purchasing.receiveBody(order, why).items[0]).toEqual({
+      itemId: 'a',
+      accepted: 18,
+      rejected: 2,
+      rejectReason: 'সেলাই ছেঁড়া',
+      unitCost: 720,
+    });
+    // Rejected stays outstanding: the delivery leaves it open.
+    expect(purchasing.leftAfter(order, why)).toBe(2);
+    expect(purchasing.takenNow(why)).toBe(31);
+    expect(purchasing.rejectedNow(why)).toBe(2);
+  });
+
+  it('records a delivery of nothing but rejects, with no batch for what never came', () => {
+    const order = purchase();
+    const arrivals = purchasing
+      .arrivalsOf(order)
+      .map((each) =>
+        each.itemId === 'batch'
+          ? { ...each, accepted: 0, rejected: 3, reason: 'মেয়াদ শেষ', code: 'AV-1' }
+          : { ...each, accepted: 0 },
+      );
+    expect(purchasing.takenNow(arrivals)).toBe(0);
+    expect(purchasing.arrivalsReady(order, arrivals, '2026-12-03')).toBe(true);
+    expect(purchasing.receiveBody(order, arrivals)).toEqual({
+      items: [
+        { itemId: 'batch', accepted: 0, rejected: 3, rejectReason: 'মেয়াদ শেষ', unitCost: 90 },
+      ],
+    });
+    // Taken and sent back together past what is outstanding, or a reason past its limit, is refused.
+    const over = arrivals.map((each) =>
+      each.itemId === 'batch' ? { ...each, accepted: 1, rejected: 3 } : each,
+    );
+    expect(purchasing.arrivalsReady(order, over, '2026-12-03')).toBe(false);
+    const long = arrivals.map((each) =>
+      each.itemId === 'batch' ? { ...each, reason: 'ক'.repeat(201) } : each,
+    );
+    expect(purchasing.arrivalsReady(order, long, '2026-12-03')).toBe(false);
+  });
+
   it('totals a draft at its known costs and sends its lines', () => {
     const items = [
       { variantId: 'v1', productId: 'p1', name: 'কুর্তি', quantity: 20, cost: '720' },
@@ -334,10 +407,7 @@ describe("Lytro's notices and the activity (E-14…E-16)", () => {
     ]);
   });
 
-  it("asks the server for a chip's own actions, the same groups as the validators'", async () => {
-    const validators = (await import('@lytronix/validators')) as unknown as {
-      ACTIVITY_GROUPS: Record<string, readonly string[]>;
-    };
+  it("asks the server for a chip's own actions, the same groups as the validators'", () => {
     expect(ACTIVITY_GROUPS).toEqual(validators.ACTIVITY_GROUPS);
     expect(notices.activityFilter('failed')).toEqual({ result: 'failure' });
     expect(notices.activityFilter('all')).toEqual({});

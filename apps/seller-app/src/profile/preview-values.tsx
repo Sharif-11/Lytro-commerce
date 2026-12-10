@@ -31,11 +31,13 @@ export function ProfilePreview(props: { id: 'F-36' | 'O-26' | 'O-27' }): React.J
           email: { value: 'rumana.megh@gmail.com', bounced: false },
         }}
         language="bn"
+        onName={nothing}
         onPassword={nothing}
         onWays={nothing}
         onEmail={nothing}
         onLanguage={nothing}
         onSignOut={nothing}
+        onSignOutEverywhere={nothing}
       />
     );
   return (

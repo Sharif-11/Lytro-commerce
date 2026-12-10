@@ -293,7 +293,7 @@ export function MetaBody(props: {
       {step.kind === 'connect' ? (
         <>
           <View style={styles.connectHead}>
-            <Icon name="facebook" size={36} color={META_BLUE} />
+            <FacebookMark size={36} color={META_BLUE} />
             <T size={19} weight={700} style={{ flex: 1 }}>
               {mw('fcTitle')}
             </T>
@@ -328,7 +328,7 @@ export function MetaBody(props: {
               onPress={props.onConnect}
               style={[styles.goButton, props.manage ? null : { opacity: 0.45 }]}
             >
-              <Icon name="facebook" size={20} color="#fff" />
+              <FacebookMark size={20} color="#fff" />
               <T size={15} weight={600} color="#fff" clip>
                 {mw('fcGo')}
               </T>
@@ -395,8 +395,10 @@ function Manual(props: {
   onRegenerate: () => void;
 }): React.JSX.Element {
   const set = props.tracking.conversionsApiConnected && !props.replacing;
+  // The web has no line above the fields, so the first one's label needs room under the bar, else the page cuts
+  // it in half (the polish, F-21).
   return (
-    <View>
+    <View style={styles.manual}>
       <Field
         label={mw('adPixel')}
         value={props.pixel}
@@ -482,7 +484,10 @@ function Manual(props: {
           </T>
         </View>
       ) : null}
-      <Lead size={12.5}>{mw('fdLead')}</Lead>
+      {/* The sketch's line sits right on the steps' heading (no 8dp under it: the polish, F-21). */}
+      <Lead size={12.5} bottom={0}>
+        {mw('fdLead')}
+      </Lead>
       <T size={13} weight={700} color={color.onSurfaceVariant} style={styles.stepsHead}>
         {mw('fdSteps')}
       </T>
@@ -610,7 +615,7 @@ function Connected(props: {
         </Note>
       ) : null}
       <Card style={styles.pageCard}>
-        <Icon name="facebook" size={32} color={META_BLUE} />
+        <FacebookMark size={32} color={META_BLUE} />
         <View style={{ flex: 1 }}>
           <T size={16} weight={700} lines={1}>
             {connection.pageName ?? mw('fcPageFallback')}
@@ -693,6 +698,22 @@ function Connected(props: {
   );
 }
 
+/**
+ * Facebook's round mark as the sketch's `fb(size)` draws it, the circle filling the box: Material's glyph keeps a
+ * twelfth of its box empty each side, so it is drawn a fifth larger (24/20) over a box of the size (the polish, F-18).
+ */
+function FacebookMark(props: { size: number; color: string }): React.JSX.Element {
+  // Scaled, not grown: the drawing may pass the box without the row's own layout moving, and nothing clips it.
+  return (
+    <View
+      style={{ width: props.size, height: props.size, transform: [{ scale: 1.2 }] }}
+      pointerEvents="none"
+    >
+      <Icon name="facebook" size={props.size} color={props.color} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   connectHead: {
     flexDirection: 'row',
@@ -720,7 +741,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  never: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 8 },
+  // The sketch's line just fits its two lines in Chrome; Android measures Hind Siliguri a few dp wider, so the words
+  // may run into the right padding rather than wrap a word onto a third line (the polish, F-18).
+  never: { paddingTop: 4, paddingLeft: 20, paddingRight: 14, paddingBottom: 8 },
   fold: {
     marginHorizontal: 16,
     paddingVertical: 8,
@@ -751,6 +774,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     backgroundColor: color.surface,
   },
+  manual: { paddingTop: 10 },
   cancelRow: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 8 },
   feed: {
     marginHorizontal: 16,

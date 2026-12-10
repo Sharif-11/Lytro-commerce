@@ -21,6 +21,8 @@ export interface DashboardRequest {
   headers: Record<string, string | string[] | undefined>;
   method?: string;
   ip?: string;
+  /** The query, for a route that takes its shop from `?shop=` (DashboardOptions.shopInQuery). */
+  query?: Record<string, unknown>;
   /** The session as this request sees it: the shop it names, and who the person acts as there (TEN-31). */
   session?: SessionRecord;
   /** The session exactly as it was signed in, before the guard narrowed it to one shop. */
@@ -55,7 +57,11 @@ export class DashboardGuard implements CanActivate {
 
     // The shop comes from the page: app.lytro.app/<slug>/... names it in SHOP_HEADER. The steps right after sign-up
     // (checkout, set-up) have no slug in their path and work on the shop the session started on.
-    const slug = headerValue(request.headers[SHOP_HEADER])?.trim().toLowerCase() || null;
+    const named = options.shopInQuery === true ? request.query?.['shop'] : undefined;
+    const slug =
+      headerValue(request.headers[SHOP_HEADER])?.trim().toLowerCase() ||
+      (typeof named === 'string' ? named.trim().toLowerCase() : '') ||
+      null;
     const membership =
       slug === null
         ? await this.memberships.ofSession(session)

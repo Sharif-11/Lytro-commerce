@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.lytro.updates'
+version = '1.0.0'
+
+android {
+  namespace "app.lytro.updates"
+}
+
+// C-92 (the seller app's polish): Google Play's in-app updates, flexible (the update downloads while the seller works).
+// Google's free library; it answers only for a copy installed from Play.
+dependencies {
+  implementation "com.google.android.play:app-update:2.1.0"
+}

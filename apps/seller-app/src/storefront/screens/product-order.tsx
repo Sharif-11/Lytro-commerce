@@ -319,7 +319,8 @@ export function ProductOrderBody(props: {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}
       >
-        <Lead size={13} line={1.5}>
+        {/* Chrome wraps "উপরে" to the third line, a dp short; Android just fits it, so the line is kept as wide. */}
+        <Lead size={13} line={1.5} right={22}>
           {sw('plNote')}
         </Lead>
         <View style={styles.search}>
@@ -378,10 +379,10 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   compact: { backgroundColor: color.surfaceLow },
+  // The sketch's held card: 8dp in from each side, the row's own 16dp padding inside it (the polish, G-37).
   lifted: {
     marginVertical: 2,
     marginHorizontal: 8,
-    paddingHorizontal: 8,
     borderRadius: 12,
     transform: [{ scale: 1.02 }],
     elevation: 8,
@@ -395,10 +396,10 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceLow,
     justifyContent: 'center',
   },
+  // Right under the lead's 8dp, as the sketch's `.tf`: a 4dp margin stood the list 4dp low (the polish, G-37).
   search: {
     marginHorizontal: 16,
     marginBottom: 14,
-    marginTop: 4,
     minHeight: 56,
     borderWidth: 1,
     borderColor: color.outline,

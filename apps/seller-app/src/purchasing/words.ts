@@ -70,6 +70,13 @@ const WORDS = {
     en: '{{n}} will stay outstanding. If it comes later, "It arrived" again; if not, "Close short".',
   },
   takeN: { bn: '{{n}}টি স্টকে নিন', en: 'Take {{n}} into stock' },
+  // The polish (the web's receive sheet: rcvRejected, rcvReason, rcvReasonPh, rcvBtn): units sent back, and why.
+  rejectAdd: { bn: 'ফেরত দিলে লিখুন', en: 'Sent some back?' },
+  rejected: { bn: 'ফেরত', en: 'Rejected' },
+  rejectedStays: { bn: 'বাকি হিসেবে থাকবে', en: 'Stays outstanding' },
+  rejectReason: { bn: 'ফেরতের কারণ', en: 'Reject reason' },
+  rejectReasonPh: { bn: 'যেমন: সেলাই ছেঁড়া', en: 'e.g. torn seams' },
+  recordDelivery: { bn: 'ডেলিভারি লিখুন', en: 'Record the delivery' },
   batchCode: { bn: 'ব্যাচ কোড', en: 'Batch code' },
   expiry: { bn: 'মেয়াদ', en: 'Expiry' },
   imeis: { bn: 'IMEI, প্রতি লাইনে একটা', en: 'IMEIs, one a line' },

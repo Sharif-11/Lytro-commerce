@@ -34,7 +34,8 @@ export interface ShopPayment {
   /** `session`: a transaction ID typed on the page, to verify or rejected; `payment`: money in on the order. */
   kind: 'session' | 'payment';
   status: PaymentListStatus;
-  order: { id: string; orderNumber: string };
+  /** The order's customer as it names them; null when it names none, or once erased. */
+  order: { id: string; orderNumber: string; customerName: string | null };
   method: PaymentMethod;
   amount: string;
   senderNumber: string | null;

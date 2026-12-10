@@ -266,9 +266,9 @@ describe('the export (F-33)', () => {
     expect(exporting.preparing(null)).toBe(false);
   });
 
-  it("downloads from the export's own route under the API", () => {
-    expect(exporting.downloadUrl('https://app.lytro.app/api/v1/', 'e 1')).toBe(
-      'https://app.lytro.app/api/v1/exports/e%201/download',
+  it("downloads from the export's own route under the API, naming its shop for Android's downloader", () => {
+    expect(exporting.downloadUrl('https://app.lytro.app/api/v1/', 'e 1', 'megh-fashion')).toBe(
+      'https://app.lytro.app/api/v1/exports/e%201/download?shop=megh-fashion',
     );
   });
 });

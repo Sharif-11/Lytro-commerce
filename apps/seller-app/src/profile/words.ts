@@ -29,6 +29,21 @@ const WORDS = {
     en: 'Saved: email and push now come in English',
   },
   signOut: { bn: 'লগআউট', en: 'Sign out' },
+  // The polish (F-36): the person's own name, and signing every other device out.
+  name: { bn: 'নাম', en: 'Name' },
+  nameTitle: { bn: 'নাম বদলান', en: 'Change your name' },
+  yourName: { bn: 'আপনার নাম', en: 'Your name' },
+  save: { bn: 'সেভ করুন', en: 'Save' },
+  nameSaved: { bn: 'নাম সেভ হয়েছে', en: 'Name saved' },
+  outEverywhere: { bn: 'সব ডিভাইস থেকে লগআউট', en: 'Sign out on every device' },
+  outTitle: { bn: 'সব ডিভাইস থেকে লগআউট করবেন?', en: 'Sign out on every device?' },
+  outCons: {
+    bn: 'এই ফোন ছাড়া আর যেসব ফোন বা ব্রাউজারে আপনার অ্যাকাউন্ট খোলা আছে, সবখান থেকে লগআউট হবে। সেগুলোতে আর অর্ডারের নোটিফিকেশনও যাবে না।',
+    en: 'Every other phone or browser your account is open on signs out, and stops getting order alerts. This phone stays signed in.',
+  },
+  outBtn: { bn: 'লগআউট করুন', en: 'Sign out' },
+  cancel: { bn: 'ক্যানসেল', en: 'Cancel' },
+  outDone: { bn: 'অন্য সব ডিভাইস থেকে লগআউট হয়েছে', en: 'Signed out on every other device' },
   staffTitle: { bn: '{{shop}}-এ স্টাফ হিসেবে লগইন', en: 'Signed in as staff of {{shop}}' },
   staffNote: {
     bn: 'শপের দেওয়া পাসওয়ার্ড দিয়ে লগইন করেছেন। ইমেইল বা Google যোগ করতে, বা নিজের শপ খুলতে, নিজের ফোন দিয়ে লগইন করুন।',
@@ -52,6 +67,7 @@ const WORDS = {
   add: { bn: 'যোগ করুন', en: 'Add' },
   addEmail: { bn: 'ইমেইল যোগ', en: 'Add email' },
   connect: { bn: 'কানেক্ট', en: 'Connect' },
+  connected: { bn: '{{provider}} কানেক্ট হয়েছে', en: '{{provider}} connected' },
   remove: { bn: 'সরান', en: 'Remove' },
   keep: { bn: 'রাখুন', en: 'Keep it' },
   recoveryNote: {

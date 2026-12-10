@@ -44,10 +44,11 @@ function useOrderOf(payment: ShopPayment): Order | null {
   return order;
 }
 
-/** "মারিয়া আহমেদ · অর্ডার #261203-0003", or the order alone until it is read. */
+/** "মারিয়া আহমেদ · অর্ডার #261203-0003": the list's name, else the order's once read, else the order alone. */
 function whoLine(payment: ShopPayment, order: Order | null): string {
   const ref = yw('orderNo', { order: orderRef(payment.order.orderNumber) });
-  return order?.customerName ? `${order.customerName} · ${ref}` : ref;
+  const name = payment.order.customerName ?? order?.customerName ?? null;
+  return name ? `${name} · ${ref}` : ref;
 }
 
 /**
@@ -131,7 +132,7 @@ export function ApproveSheet(props: {
           {yw('leftDue', { amount: taka(figures.leftDue) })}
         </Note>
       ) : null}
-      <Note kind="info" icon="info" style={styles.note}>
+      <Note kind="info" icon="info" small style={styles.note}>
         {line?.text ?? yw('checkInApp', { wallet: methodName(payment.method) })}
       </Note>
       {error ? (
@@ -234,7 +235,7 @@ export function RejectSheet(props: {
           </T>
         </>
       ) : null}
-      <Note kind="info" icon="warn" style={styles.note}>
+      <Note kind="info" icon="warn" style={styles.rejectNote}>
         {payment.source === 'checkout'
           ? yw('rejectCheckout', { order: orderRef(payment.order.orderNumber) })
           : yw('rejectLink')}
@@ -409,6 +410,8 @@ const styles = StyleSheet.create({
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9 },
   kvLine: { borderTopWidth: 1, borderTopColor: color.outlineVariant },
   note: { marginHorizontal: 16, marginBottom: 14 },
+  // C-72: the sketch's nt(), 12dp over the buttons (the polish).
+  rejectNote: { marginHorizontal: 16, marginBottom: 12 },
   noteHelp: { paddingHorizontal: 20, paddingBottom: 10 },
   buttons: { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
   rejectBtn: { borderColor: color.error },

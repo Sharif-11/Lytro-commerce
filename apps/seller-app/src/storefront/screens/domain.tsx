@@ -256,7 +256,14 @@ export function DomainBody(props: {
         )
       }
     >
-      <Field label={sw('dmField')} value={domain.hostname} readOnly labelBg={color.surface} />
+      {/* The page's first line: room under the bar for the label, else the page cuts it in half (the polish). */}
+      <Field
+        label={sw('dmField')}
+        value={domain.hostname}
+        readOnly
+        labelBg={color.surface}
+        style={styles.first}
+      />
       {step.kind === 'records' ? (
         <>
           {step.lost ? (
@@ -337,13 +344,14 @@ function Records(props: {
           android_ripple={{ color: 'rgba(22,29,28,0.08)' }}
           style={[styles.record, styles.recordLine]}
         >
-          <T size={13.5} weight={700} style={[styles.latin, { width: 44 }]}>
+          {/* The sketch's `font: 13.5px Roboto`: Roboto's own line height (1.17), the type bold (the polish, F-30). */}
+          <T size={13.5} line={1.17} style={[styles.latin, styles.bold, { width: 44 }]}>
             {record.type}
           </T>
-          <T size={13.5} style={[styles.latin, { width: 60 }]} lines={1}>
+          <T size={13.5} line={1.17} style={[styles.latin, { width: 60 }]} lines={1}>
             {record.name}
           </T>
-          <T size={13.5} style={[styles.latin, { flex: 1 }]}>
+          <T size={13.5} line={1.17} style={[styles.latin, { flex: 1 }]}>
             {record.value}
           </T>
           <Icon name="copy" size={16} color={color.onSurfaceVariant} />
@@ -357,6 +365,7 @@ function Records(props: {
 const STATUS_AMBER = '#8a5a00';
 
 const styles = StyleSheet.create({
+  first: { marginTop: 10 },
   offer: { paddingVertical: 14, paddingHorizontal: 16 },
   table: {
     marginHorizontal: 16,
@@ -374,6 +383,7 @@ const styles = StyleSheet.create({
   },
   recordLine: { borderBottomWidth: 1, borderBottomColor: color.outlineVariant },
   latin: { fontFamily: 'sans-serif' },
+  bold: { fontWeight: '700' },
   status: {
     flexDirection: 'row',
     gap: 8,

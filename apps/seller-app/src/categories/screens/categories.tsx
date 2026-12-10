@@ -8,6 +8,7 @@ import { refusalOf as uploadRefusal } from '../../catalogue/catalogue-api';
 import type { MediaPurpose } from '../../catalogue/model';
 import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../../hub/hub-context';
 import { allows } from '../../hub/rules';
+import { Dialog, DialogText } from '../../hub/ui/dialog';
 import { LoadFailed } from '../../hub/ui/failure';
 import { Btn, Icon, Note, SkeletonRows, T } from '../../hub/ui/kit';
 import { currentLanguage } from '../../i18n';
@@ -102,6 +103,8 @@ export function CategoriesScreen(): React.JSX.Element {
   const [moving, setMoving] = useState<Category | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // The polish (the owner 2026-12-10): an option set is deleted only once asked.
+  const [dropping, setDropping] = useState<OptionSet | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [query, setQuery] = useState('');
   const [openAttr, setOpenAttr] = useState<string | null>(null);
@@ -330,9 +333,7 @@ export function CategoriesScreen(): React.JSX.Element {
       onBringBack={(each) => {
         quick(each.id, () => api.updateAttribute(each.id, { retired: false }), attributes.reload);
       }}
-      onDeleteSet={(set) => {
-        quick(set.id, () => api.deleteOptionSet(set.id), sets.reload);
-      }}
+      onDeleteSet={setDropping}
       over={
         <>
           {sheet ? (
@@ -384,6 +385,43 @@ export function CategoriesScreen(): React.JSX.Element {
               setMoving(null);
             }}
           />
+          <Dialog
+            open={dropping !== null}
+            onClose={() => {
+              setDropping(null);
+            }}
+            title={kw('setDeleteT', { name: dropping?.name ?? '' })}
+            buttons={
+              <>
+                <Btn
+                  tone="danger"
+                  label={kw('deleteBtn')}
+                  busy={dropping !== null && busy === dropping.id}
+                  onPress={() => {
+                    const gone = dropping;
+                    if (!gone) return;
+                    quick(
+                      gone.id,
+                      () => api.deleteOptionSet(gone.id),
+                      () => {
+                        setDropping(null);
+                        sets.reload();
+                      },
+                    );
+                  }}
+                />
+                <Btn
+                  tone="text"
+                  label={kw('cancel')}
+                  onPress={() => {
+                    setDropping(null);
+                  }}
+                />
+              </>
+            }
+          >
+            <DialogText>{kw('setDeleteP')}</DialogText>
+          </Dialog>
           <DeleteDialog
             category={deleting}
             subCount={deleting ? subCount(all, deleting.id) : 0}

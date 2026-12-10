@@ -650,8 +650,8 @@ export function e1Links(id: string): void {
 
 /**
  * F-34…F-36, O-26, O-27 as built (the web's tutorials, account and identities): Latin digits, the series' real names
- * and the web's lead; no নাম row (no route renames a person), লগআউট in place of "everywhere" (no such route); the web's
- * ইমেইল যোগ and কানেক্ট, and no refused-add box under Facebook (the app can't add it, so it can't be refused there).
+ * and the web's lead; the web's ইমেইল যোগ and কানেক্ট, and no refused-add box under Facebook (Facebook's কানেক্ট opens
+ * the browser, so it can't be refused there). The polish built F-36's নাম row and সব ডিভাইস থেকে লগআউট as drawn.
  */
 export function e1Profile(id: string): void {
   const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
@@ -689,15 +689,11 @@ export function e1Profile(id: string): void {
       set('কীভাবে প্রোডাক্ট যোগ করবেন', 'প্রোডাক্ট যোগ');
       break;
     case 'F-36': {
-      all('.li')
-        .find((li) => li.querySelector('.h')?.textContent === 'নাম')
-        ?.remove();
+      // The polish: the name row and সব ডিভাইস থেকে লগআউট are built (PUT /me/name, POST /me/signout-everywhere).
       const ways = all('.li')
         .find((li) => li.querySelector('.h')?.textContent === 'লগইনের উপায়')
         ?.querySelector('.s');
       if (ways) ways.textContent = 'ফোন, ইমেইল, Google';
-      const out = all('span.btn').find((button) => button.textContent === 'সব ডিভাইস থেকে লগআউট');
-      if (out) out.textContent = 'লগআউট';
       break;
     }
     case 'O-26':

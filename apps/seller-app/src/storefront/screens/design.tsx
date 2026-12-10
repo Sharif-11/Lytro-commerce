@@ -587,7 +587,12 @@ function SectionRowView(props: {
       disabled={props.lifted}
       style={[styles.row, props.lifted ? styles.lifted : null]}
     >
-      <Icon name="drag-indicator" size={20} color={color.outline} />
+      {/* The sketch's 18dp "⋮⋮", its dots at the row's edge: Material's mark keeps 4dp empty on its left (the polish). */}
+      <View style={styles.handleBox}>
+        <View style={{ marginLeft: -4 }}>
+          <Icon name="drag-indicator" size={20} color={color.outline} />
+        </View>
+      </View>
       <View style={styles.tx}>
         <T
           size={15}
@@ -709,7 +714,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   lifted: { borderRadius: 12, marginHorizontal: 8, paddingHorizontal: 8, elevation: 8 },
-  handle: { width: 20 },
+  handle: { width: 18 },
+  handleBox: { width: 18 },
   tx: { flex: 1, minWidth: 0 },
   lock: {
     width: 30,

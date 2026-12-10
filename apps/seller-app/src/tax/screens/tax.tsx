@@ -318,7 +318,10 @@ export function NewClassSheet(props: {
   );
 }
 
-/** A class (the web's `sh-tax31-edit`): its name or rate; ডিলিট is refused while products use it. */
+/**
+ * A class (the web's `sh-tax31-edit`): its name or rate; ডিলিট asks first (the polish) and is refused while products use
+ * it.
+ */
 export function EditClassSheet(props: {
   open: boolean;
   each: TaxClass;
@@ -329,6 +332,7 @@ export function EditClassSheet(props: {
   const [name, setName] = useState(props.each.name);
   const [rate, setRate] = useState(rateText(props.each.rate));
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
+  const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<{
     fields: Record<string, string>;
     failure: Failure | null;
@@ -368,10 +372,39 @@ export function EditClassSheet(props: {
       <TextButton
         label={tw('delete')}
         onPress={() => {
-          run('delete', props.onDelete);
+          setAsking(true);
         }}
         style={{ marginLeft: 6, marginBottom: 6 }}
       />
+      <Dialog
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        title={tw('deleteT', { name: props.each.name })}
+        buttons={
+          <>
+            <Btn
+              tone="danger"
+              label={tw('deleteBtn')}
+              busy={busy === 'delete'}
+              onPress={() => {
+                setAsking(false);
+                run('delete', props.onDelete);
+              }}
+            />
+            <Btn
+              tone="text"
+              label={tw('cancel')}
+              onPress={() => {
+                setAsking(false);
+              }}
+            />
+          </>
+        }
+      >
+        <DialogText>{tw('deleteP')}</DialogText>
+      </Dialog>
       <ErrorNote failure={problem.failure} />
       <View style={styles.pad}>
         <Btn

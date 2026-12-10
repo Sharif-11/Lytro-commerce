@@ -220,7 +220,9 @@ export function e2Edit(id: string): void {
           picture(
             'চৌকো আইকন',
             `ইনস্টল করা অ্যাপ আর ব্রাউজার ট্যাবের আইকন। চৌকো, অন্তত ${n('512')} × ${n('512')} px।`,
-          ),
+          ) +
+          // The polish: the web's corners (brShape) next, as built, the soft ones chosen.
+          `<div style="padding:0 20px 6px;font-size:14px;font-weight:700">কোণা</div><div style="display:flex;margin:0 16px 14px;border:1px solid var(--outline);border-radius:20px;overflow:hidden">${['চৌকো', '✓ নরম', 'গোল'].map((word, at) => `<span style="flex:1;text-align:center;padding:9px 0;font-size:14px;font-weight:600;${at === 1 ? 'background:#cde8e3;color:#06201c' : ''}">${word}</span>`).join('')}</div>`,
       );
       break;
     }
@@ -228,6 +230,9 @@ export function e2Edit(id: string): void {
     // (dmWaiting, dmWaitHint), and the twin's records apart, optional (dmTwinT, dmTwinHint); সরিয়ে দিন.
     case 'F-30': {
       label('ডোমেইন', 'আপনার ডোমেইন');
+      // The app keeps 10dp under the bar for the first field's label (the polish).
+      const field = all('.tf')[0];
+      if (field) field.style.marginTop = '10px';
       const note = inner(
         'div',
         (node) =>
@@ -244,6 +249,14 @@ export function e2Edit(id: string): void {
           node.children.length === 2 &&
           node.textContent.includes('169.40.116.71'),
       );
+      // The polish: each record copies with a tap, its mark at the row's end (as built).
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval
+      const copy = (new Function("return ic('copy', 'xs', 'color:#3a4644')") as () => string)();
+      for (const record of Array.from(table?.children ?? [])) {
+        if (!(record instanceof HTMLElement)) continue;
+        record.style.gridTemplateColumns = '44px 60px 1fr 16px';
+        record.insertAdjacentHTML('beforeend', copy);
+      }
       const www = table?.children[1] as HTMLElement | undefined;
       www?.remove();
       const status = inner('div', (node) => node.textContent.includes('রেকর্ডের অপেক্ষায় ·'));
@@ -286,9 +299,16 @@ export function e2Edit(id: string): void {
       break;
     // F-20: each part ticked as the web draws it, the pixel's ID named, and the feed Lytro added (fcFeedTitle, fcFeedP).
     case 'F-20': {
+      // The polish: the tick as the app's (Material's check, the sketch's own ic('check')), and the web's date with its
+      // year.
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval
+      const check = (new Function("return ic('check', 'xs')") as () => string)();
       for (const tag of all('.st')) {
-        tag.outerHTML =
-          '<span style="width:24px;height:24px;border-radius:50%;background:#dcf2dc;color:#14521a;display:flex;align-items:center;justify-content:center;flex:none">✓</span>';
+        tag.outerHTML = `<span style="width:24px;height:24px;border-radius:50%;background:#dcf2dc;color:#14521a;display:flex;align-items:center;justify-content:center;flex:none">${check}</span>`;
+      }
+      for (const line of all('div.muted')) {
+        if (line.textContent.trim() === 'ফেসবুক পেজ · কানেক্ট হয়েছে 3 ডিসেম্বর')
+          line.innerHTML = `ফেসবুক পেজ · কানেক্ট হয়েছে ${n('3')} ডিসেম্বর ${n('2026')}`;
       }
       setRow('পিক্সেল', null, `${n('1234567890123456')} · ব্রাউজার থেকে ইভেন্ট যাচ্ছে`);
       const leave = all('span.btn').find((node) => node.textContent.trim() === 'ডিসকানেক্ট');
@@ -307,7 +327,11 @@ export function e2Edit(id: string): void {
         'beforeend',
         '<span class="help" style="bottom:-19px">যুক্ত</span>',
       );
-      if (pixel) pixel.style.marginBottom = '28px';
+      // With the line above gone, the app keeps 10dp under the bar for the field's label (the polish).
+      if (pixel) {
+        pixel.style.marginTop = '10px';
+        pixel.style.marginBottom = '28px';
+      }
       const token = all('.tf').find((node) => node.textContent.includes('Conversions API টোকেন'));
       token?.insertAdjacentHTML(
         'afterend',

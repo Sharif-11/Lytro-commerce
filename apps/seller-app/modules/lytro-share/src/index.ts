@@ -7,7 +7,7 @@ export type SharePayload =
   | { kind: 'images'; uris: string[]; mime: string; target?: string; mimes?: string[] }
   | { kind: 'link'; link: string };
 
-/** C-31: a photo picked from Android's photo picker, with its type and size as its provider gives them. */
+/** C-31: a photo picked for Lytro chat (expo-image-picker, the one picker), with its type and size. */
 export interface PickedImage {
   uri: string;
   mime: string;
@@ -15,7 +15,6 @@ export interface PickedImage {
 }
 
 interface LytroShareNative {
-  pickImages(max: number): Promise<PickedImage[]>;
   putFile(
     uri: string,
     url: string,
@@ -55,11 +54,6 @@ export function readClipboardText(): string | null {
 /** Copies a line the seller asked for (a consignment, an error ID, a link). */
 export function copyText(text: string): boolean {
   return native?.copyText(text) ?? false;
-}
-
-/** C-31: up to `max` photos from Android's photo picker; none when cancelled or outside an Android build. */
-export function pickImages(max: number): Promise<PickedImage[]> {
-  return native ? native.pickImages(max) : Promise.resolve([]);
 }
 
 /** C-31 (LC-8): a picked photo PUT to its signed link; the HTTP status, 0 when it couldn't be read or sent. */

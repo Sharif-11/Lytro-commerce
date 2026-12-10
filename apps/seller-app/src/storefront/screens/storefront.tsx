@@ -167,7 +167,8 @@ export function StorefrontBody(props: {
     <Page title={sw('sStore')} over={props.over}>
       <View style={styles.card}>
         <View style={styles.cardHead}>
-          <T size={12} color={color.onSurfaceVariant} line={1.45}>
+          {/* Kept whole: Android dropped its স্টোরফ্রন্ট (the polish, F-22). */}
+          <T size={12} color={color.onSurfaceVariant} line={1.45} clip>
             {sw('sfLink')}
           </T>
           {on ? null : (
@@ -176,7 +177,7 @@ export function StorefrontBody(props: {
             </T>
           )}
         </View>
-        <T size={16} weight={600} line={1.45} style={styles.host}>
+        <T size={16} weight={600} line={1.17} style={styles.host}>
           {props.host}
         </T>
         <View style={styles.buttons}>
@@ -224,6 +225,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceLowest,
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  host: { fontFamily: 'sans-serif', fontWeight: '600' },
+  // The sketch's `font: 600 16px Roboto`: the shorthand sets Roboto's own line height (1.17), not the page's 1.45, and
+  // Android draws Roboto's 600 as its regular, so bold (the polish, F-22).
+  host: { fontFamily: 'sans-serif', fontWeight: '700' },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 8 },
 });

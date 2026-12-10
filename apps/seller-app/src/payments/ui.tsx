@@ -4,7 +4,7 @@ import { taka, type Tone } from '../hub/rules';
 import { Btn, Icon, StatusChip, T } from '../hub/ui/kit';
 import { color, HANG } from '../ui/theme';
 import type { ShopPayment } from './model';
-import { methodName, orderRef, type ReviewLine } from './rules';
+import { methodName, whoOf, type ReviewLine } from './rules';
 import { yw } from './words';
 
 /**
@@ -97,7 +97,7 @@ export function WaitingCard(props: {
             {taka(payment.amount)}
           </T>
           <T size={12.5} color={color.onSurfaceVariant} lines={1}>
-            {yw('orderNo', { order: orderRef(payment.order.orderNumber) })}
+            {whoOf(payment)}
           </T>
         </View>
       </View>

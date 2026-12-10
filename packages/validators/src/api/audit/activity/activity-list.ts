@@ -38,6 +38,8 @@ export const ACTIVITY_GROUPS = {
     AuditAction.PasswordChanged,
     AuditAction.PasswordReset,
     AuditAction.OwnerSignInReset,
+    AuditAction.SignedOutEverywhere,
+    AuditAction.SignInWayAdded,
   ],
   staff: [
     AuditAction.StaffCreated,

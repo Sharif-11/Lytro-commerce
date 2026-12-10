@@ -224,6 +224,10 @@ export enum AuditAction {
   PlanExtended = 'plan_extended',
   // ADM-04, D8-5 (Slice 8.3): the operator signed the owner out everywhere and sent a reset code.
   OwnerSignInReset = 'owner_sign_in_reset',
+  // SELLER-APP-DESIGN F-36, O-26 (the seller app's polish, owner 2026-12-10): the person ended every other session of
+  // their account, and added a Google sign-in from the app (the summary names the kind).
+  SignedOutEverywhere = 'signed_out_everywhere',
+  SignInWayAdded = 'sign_in_way_added',
   // ADM-13, D8-13 (Slice 8.3): the operator took the shop offline to delete its data on request.
   ShopDataDeletionRequested = 'shop_data_deletion_requested',
   // OPERATOR-CREATED-SHOPS-PLAN CS-4, CS-7: Lytro made the shop for its seller from the console, opened setup mode in
@@ -549,6 +553,8 @@ export const MONEY_RELATED_AUDIT_ACTIONS: ReadonlySet<AuditAction> = new Set([
   AuditAction.PlanAssigned,
   AuditAction.PlanExtended,
   AuditAction.OwnerSignInReset,
+  AuditAction.SignedOutEverywhere,
+  AuditAction.SignInWayAdded,
   AuditAction.PlanPurchased,
   AuditAction.ManualPaymentRecorded,
   AuditAction.ManualPaymentReversed,
