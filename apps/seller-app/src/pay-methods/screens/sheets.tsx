@@ -106,7 +106,7 @@ export function WalletSheet(props: {
           set({ type: key as WalletType });
         }}
       />
-      <T size={13} color={color.onSurfaceVariant} style={styles.hint}>
+      <T size={13.5} color={color.onSurfaceVariant} style={styles.hint}>
         {typeHint(typed.type)}
       </T>
       <Field
@@ -752,7 +752,8 @@ export function RemoveKeysDialog(props: {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
-  hint: { paddingHorizontal: 20, marginTop: -4, marginBottom: 14 },
+  // F-38b: under the segments' own 12dp, 13.5 as the sketch writes it (the polish).
+  hint: { paddingHorizontal: 20, marginBottom: 14 },
   // Right under the last field's own 14dp, as the sketch's `padding:0 16px` draws the button.
   foot: { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
   head: {

@@ -182,11 +182,7 @@ const SCREENS: readonly Screen[] = [
     title: 'home',
     // Down to the tab bar (800 - 96 - 32): the tabs are React Navigation's, outside the preview's screen.
     contentDp: 672,
-    edit: (id) => {
-      const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
-      for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
-        photo.style.background = '#e8efed';
-    },
+    edit: homeEdit,
   },
   {
     id: 'C-15',
@@ -349,7 +345,7 @@ const SCREENS: readonly Screen[] = [
     title: 'update-ready',
     contentDp: 672,
     foot: { dp: UPDATE_CARD_DP, aboveDp: 76 },
-    edit: polishEdit,
+    edit: homeEdit,
   },
   {
     id: 'C-94',
@@ -374,6 +370,21 @@ const SCREENS: readonly Screen[] = [
 ];
 
 /**
+ * C-11 and C-92, Home: its photos as grey tiles; and the balance pill in credits, as every balance has read since the
+ * Basic plan (#479: "credits show everywhere the balance did"), the preview's ৳1,240 as 124,000 ক্রেডিট. Runs in the
+ * page.
+ */
+function homeEdit(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
+    photo.style.background = '#e8efed';
+  const pill = Array.from(phone?.querySelectorAll<HTMLElement>('span') ?? []).find(
+    (span) => span.style.marginLeft === 'auto' && span.textContent.trim() === '৳1,240',
+  );
+  if (pill) pill.innerHTML = '<span class="num">124,000</span> ক্রেডিট';
+}
+
+/**
  * The Orders header's print mark (the owner, 2026-12-10: as the web's printer button, a tap starts picking orders to
  * print), drawn between chat and the filter. Runs in the page.
  */
@@ -389,7 +400,6 @@ function ordersPrint(id: string): void {
 
 /**
  * The polish's screens as built, made in the sketch before it is drawn (runs in the page, so it carries what it uses):
- * - C-92: Home's photos as grey tiles, as C-11's.
  * - C-97: the sheet is C-61's as built and drawn (W61: how it came, the sender, the due line), not W97's shorter one,
  *   with W97's note under the due line and its save button greyed.
  */

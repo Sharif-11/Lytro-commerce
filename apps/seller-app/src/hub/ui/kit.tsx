@@ -27,7 +27,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNet } from '../../lib/net';
 import { NetBar } from '../../ui/net-bar';
-import { color, font, typeStyle } from '../../ui/theme';
+import { color, font, HANG, typeStyle } from '../../ui/theme';
 import type { Tone } from '../rules';
 
 /** The sketch's icon names (its `P` paths), drawn with Material's own glyphs. */
@@ -138,7 +138,8 @@ export function T(props: {
   /**
    * One line at its whole width, cut at its edge rather than ended with "…". Android lays a label out a pixel narrower
    * than it measured it, and the last word ("কনফার্ম বাকি"'s বাকি) breaks onto a line that isn't shown: a trailing space
-   * is measured but hangs past the line's end, so the words keep that pixel.
+   * is measured but hangs past the line's end, so the words keep that pixel. A hair space (HANG, the polish): a whole
+   * space widened C-15's pill by 3dp past the sketch's.
    */
   clip?: boolean;
   children: React.ReactNode;
@@ -163,7 +164,9 @@ export function T(props: {
       ]}
     >
       {withTaka(
-        props.clip && typeof props.children === 'string' ? `${props.children} ` : props.children,
+        props.clip && typeof props.children === 'string'
+          ? `${props.children}${HANG}`
+          : props.children,
         props.weight,
       )}
     </Text>

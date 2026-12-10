@@ -574,6 +574,9 @@ Drawn from the current code (`origin/main` f9ea0d50), with the old sketch's Wave
   number is free; after it, the ৳7 isn't returned (the built line on the cancel sheet).
 - **The update banner** is an over-the-air update already downloaded (EAS Update). "আপডেট" restarts into it; the
   banner says nothing typed is lost, and on a form the restart keeps what's typed. A version the server refuses is the Wave 0 force-update screen.
+  As built (the polish, 2026-12-10): there is no EAS Update yet, so it is Google Play's own flexible in-app update
+  (our `lytro-updates` module). Play's sheet offers a newer version once; it downloads while the seller works, and
+  the banner shows on Home once it is in. A copy installed from download.lytro.app is never offered one.
 - **The printer** is remembered per phone, not per shop. A seller with two printers picks on the print screen
   (বদলান).
 - **The listener phone line** follows the web's rule (VER-07) for when a paired phone counts as quiet; "no phone
