@@ -2,11 +2,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SITE_URL } from '../config';
 import { richParts, t, useLanguage } from '../i18n';
-import { color, typeStyle } from './theme';
+import { color, HANG, typeStyle } from './theme';
 
-/** A line's words, each with the space after it, so the words can sit side by side and wrap like text. */
+/**
+ * A line's words, each with the space after it, so the words can sit side by side and wrap like text; a word with no
+ * space after it (a link's last, the line's last) ends with a hair space, so Android never drops its last letter (HANG).
+ */
 function wordsOf(text: string): string[] {
-  return text.match(/\S+\s*|\s+/g) ?? [];
+  return (text.match(/\S+\s*|\s+/g) ?? []).map((word) => (/\s$/.test(word) ? word : word + HANG));
 }
 
 const LINKS: Record<string, string> = {

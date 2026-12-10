@@ -23,7 +23,7 @@ import { LanguageChip, Mark } from '../../ui/brand-bar';
 import { FilledButton, TextButton } from '../../ui/buttons';
 import { OutlinedField } from '../../ui/outlined-field';
 import { TermsBox } from '../../ui/terms-box';
-import { color, font, typeStyle, ui } from '../../ui/theme';
+import { color, font, HANG, typeStyle, ui } from '../../ui/theme';
 import {
   foldedAfter,
   PHOTO_GAP,
@@ -338,10 +338,10 @@ function OrderCard(props: { compact: boolean; top: number }): React.JSX.Element 
       </View>
       <View>
         <Text textBreakStrategy="simple" style={small ? styles.cardWhenCompact : styles.cardWhen}>
-          {t('sampleOrder')}
+          {t('sampleOrder') + HANG}
         </Text>
         <Text textBreakStrategy="simple" style={small ? styles.cardWhoCompact : styles.cardWho}>
-          {`${t('sampleCustomer')} · ৳1,320`}
+          {`${t('sampleCustomer')} · ৳1,320${HANG}`}
         </Text>
       </View>
     </View>
@@ -354,7 +354,7 @@ function OrLine(props: { label: string; style: StyleProp<ViewStyle> }): React.JS
     <View style={[styles.orLine, props.style]}>
       <View style={styles.rule} />
       <Text textBreakStrategy="simple" style={styles.orText}>
-        {props.label}
+        {props.label + HANG}
       </Text>
       <View style={styles.rule} />
     </View>
@@ -400,7 +400,7 @@ function WayButton(props: {
               accessibilityIgnoresInvertColors
             />
             <Text textBreakStrategy="simple" style={styles.wayText}>
-              {props.label}
+              {props.label + HANG}
             </Text>
           </>
         )}
