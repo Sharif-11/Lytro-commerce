@@ -324,7 +324,7 @@ function dEdit(id: string): void {
         note.innerHTML = note.innerHTML.replace('তারপর ভেরিফাই করুন।', 'তারপর অ্যাপ্রুভ করুন।');
         note.insertAdjacentHTML(
           'beforebegin',
-          `${sketch("tfw('কত টাকা এসেছে', '৳<span class=\"num\">500</span>', false, '#fff', 'margin-bottom:4px')")}<div style="padding:0 20px 7px;font-size:12.5px" class="muted">চাওয়া হয়েছিল ${n('৳500')}। যতটা এসেছে ততটাই লিখুন।</div>`,
+          `${sketch("tfw('কত টাকা এসেছে', '৳<span class=\"num\">500</span>', false, '#fff', 'margin-bottom:1px')")}<div style="padding:0 20px 10px;font-size:12.5px" class="muted">চাওয়া হয়েছিল ${n('৳500')}। যতটা এসেছে ততটাই লিখুন।</div>`,
         );
       }
       for (const button of Array.from(sheet?.querySelectorAll<HTMLElement>('span.btn') ?? [])) {
