@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HubContext } from './hub/hub-context';
 import type { Order } from './hub/model';
 import { PREVIEW_HUB } from './hub/preview-hub';
@@ -72,15 +73,19 @@ function payment(
 }
 
 const WAITING = [
-  payment(
-    'p1',
-    'bkash',
-    '500',
-    '01712345678',
-    '9F7KQ2LM1A',
-    '261203-0003',
-    '2026-12-03T04:31:00.000Z',
-  ),
+  // The phone read its SMS, so no "no SMS yet" line under it (C-28 draws none).
+  {
+    ...payment(
+      'p1',
+      'bkash',
+      '500',
+      '01712345678',
+      '9F7KQ2LM1A',
+      '261203-0003',
+      '2026-12-03T04:31:00.000Z',
+    ),
+    receipt: { amount: '500', senderNumber: '01712345678', receivedAt: '2026-12-03T04:31:00.000Z' },
+  },
   payment(
     'p2',
     'nagad',
@@ -473,23 +478,27 @@ const SUPPLIERS: Supplier[] = [
 }));
 
 function Purchases(): React.JSX.Element {
+  const insets = useSafeAreaInsets();
   return (
-    <PurchasesBody
-      segment="open"
-      rows={PURCHASES}
-      drafts={null}
-      loading={false}
-      failure={null}
-      none={false}
-      onSegment={nothing}
-      onHub={nothing}
-      onOpen={nothing}
-      onSuppliers={nothing}
-      onSearch={nothing}
-      onAdd={nothing}
-      onMore={nothing}
-      onRetry={nothing}
-    />
+    // The শপ hub's tab bar under the section (76dp), as C2's previews leave room for it.
+    <View style={{ flex: 1, paddingBottom: 76 + insets.bottom }}>
+      <PurchasesBody
+        segment="open"
+        rows={PURCHASES}
+        drafts={null}
+        loading={false}
+        failure={null}
+        none={false}
+        onSegment={nothing}
+        onHub={nothing}
+        onOpen={nothing}
+        onSuppliers={nothing}
+        onSearch={nothing}
+        onAdd={nothing}
+        onMore={nothing}
+        onRetry={nothing}
+      />
+    </View>
   );
 }
 
@@ -518,7 +527,7 @@ function Screen(props: { id: DPreviewId }): React.JSX.Element {
           <Payments />
           <RejectSheet
             payment={WAITING[0] as ShopPayment}
-            start={{ reason: 'other', note: '৳300 এসেছে, ৳500 নয়। বাকিটা পাঠান।' }}
+            start={{ reason: 'other', note: '৳300 এসেছে, ৳500 নয়। বাকিটা পাঠান।', focused: true }}
             onClose={nothing}
             onReject={never}
           />

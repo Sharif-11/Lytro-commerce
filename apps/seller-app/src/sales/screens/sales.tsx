@@ -8,7 +8,7 @@ import { DatesSheet } from '../../hub/ui/dates-sheet';
 import { LoadFailed } from '../../hub/ui/failure';
 import { Note, Sheet, SkeletonRows, T, Thumb } from '../../hub/ui/kit';
 import { unitsText } from '../../stock/rules';
-import { color } from '../../ui/theme';
+import { color, HANG } from '../../ui/theme';
 import type { BestSeller, SalesBucket, SalesPeriod, SalesRead } from '../model';
 import {
   barHeights,
@@ -291,7 +291,7 @@ export function SalesBody(props: {
                 </T>
                 <Pressable accessibilityRole="button" onPress={props.onAll} hitSlop={8}>
                   <T size={13} weight={600} color={color.primary}>
-                    {saw('seeAll')}
+                    {saw('seeAll') + HANG}
                   </T>
                 </Pressable>
               </View>
@@ -425,11 +425,12 @@ const styles = StyleSheet.create({
   bar: { alignSelf: 'stretch', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   barNames: { flexDirection: 'row', gap: 10, paddingTop: 4, paddingHorizontal: 20 },
   hidden: { paddingTop: 10, paddingHorizontal: 20 },
+  // The sketch's `sec()` sets its own 12dp over the heading (the class's 18 is overridden).
   sec: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 18,
+    paddingTop: 12,
     paddingHorizontal: 16,
     paddingBottom: 8,
   },

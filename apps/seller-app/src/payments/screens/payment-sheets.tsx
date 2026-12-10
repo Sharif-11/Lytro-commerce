@@ -187,7 +187,7 @@ export function ApproveSheet(props: {
 export function RejectSheet(props: {
   payment: ShopPayment;
   /** The preview build's choice (the sketch's অন্য কারণ with its note). */
-  start?: { reason: PaymentRejectReason; note: string };
+  start?: { reason: PaymentRejectReason; note: string; focused?: boolean };
   onClose: () => void;
   onReject: (reason: PaymentRejectReason, note?: string) => Promise<void>;
 }): React.JSX.Element {
@@ -222,8 +222,8 @@ export function RejectSheet(props: {
           <Field
             label={yw('note')}
             value={note}
-            multiline
             max={500}
+            {...(props.start?.focused ? { focusLook: true } : {})}
             labelBg="#fff"
             style={{ marginTop: 6, marginBottom: 4 }}
             onChange={setNote}

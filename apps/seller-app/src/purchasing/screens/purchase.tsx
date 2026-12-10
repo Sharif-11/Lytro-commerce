@@ -220,10 +220,10 @@ export function PurchaseForm(props: {
                 }}
                 style={{ flex: 1, minWidth: 0 }}
               >
-                <T size={15} weight={600} lines={1}>
+                <T size={15} weight={600}>
                   {item.name}
                 </T>
-                <T size={12.5} color={color.onSurfaceVariant} lines={1}>
+                <T size={12.5} color={color.onSurfaceVariant}>
                   {costOf(item.cost) === null
                     ? uw('noCost')
                     : uw('unitCostIs', { amount: taka(costOf(item.cost) ?? 0) })}
@@ -264,6 +264,7 @@ export function PurchaseForm(props: {
         value={expectedOn ? dayMonth(`${expectedOn}T06:00:00.000Z`) : ''}
         labelBg={color.surface}
         style={{ marginTop: 14 }}
+        noMark
         onPress={() => {
           setDates(true);
         }}
@@ -273,7 +274,6 @@ export function PurchaseForm(props: {
         value={notes}
         placeholder={uw('notesPh')}
         labelBg={color.surface}
-        multiline
         max={500}
         onChange={setNotes}
       />

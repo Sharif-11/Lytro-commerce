@@ -124,7 +124,7 @@ function fadeOver(fade: { top: number; button: number }): Screen['bands'] {
 }
 
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
-const D_SHEET_TOP = { 'C-29b': 291, 'C-72': 299, 'E-19': 447 };
+const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 447 };
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
@@ -222,14 +222,24 @@ const SCREENS: readonly Screen[] = [
   // PR D. The payments in their logo variants (C-28b…C-74b); C-72's page gets the same marks. A sheet is judged from
   // the bottom; dEdit draws into the sketch what is built otherwise on purpose (below).
   { id: 'C-28b', title: 'payments-logos', contentDp: 672, edit: dEdit },
-  { id: 'C-29b', title: 'payment-verify-logos', edit: dEdit, bands: sheetAt(D_SHEET_TOP['C-29b']) },
+  {
+    id: 'C-29b',
+    title: 'payment-verify-logos',
+    edit: [dEdit, greyPhotos],
+    bands: sheetAt(D_SHEET_TOP['C-29b']),
+  },
   { id: 'C-72', title: 'payment-reject', edit: dEdit, bands: sheetAt(D_SHEET_TOP['C-72']) },
   { id: 'C-75', title: 'courier-payouts', edit: dEdit },
   { id: 'E-01', title: 'sales', edit: [dEdit, greyPhotos] },
   { id: 'E-14', title: 'notices', edit: dEdit },
   { id: 'E-17', title: 'purchases', foot: { dp: 120, aboveDp: 76 }, edit: dEdit },
   { id: 'E-18', title: 'purchase-new', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'E-19', title: 'purchase-receive', edit: dEdit, bands: sheetAt(D_SHEET_TOP['E-19']) },
+  {
+    id: 'E-19',
+    title: 'purchase-receive',
+    edit: [dEdit, greyPhotos],
+    bands: sheetAt(D_SHEET_TOP['E-19']),
+  },
   { id: 'E-21', title: 'stock-value', edit: dEdit },
   { id: 'E-22', title: 'expiring', edit: dEdit },
 ];
@@ -287,6 +297,11 @@ function dEdit(id: string): void {
       if (node.children.length === 1 && / · অর্ডার /.test(text) && !text.includes('৳'))
         node.innerHTML = node.innerHTML.replace(/^[^<]*· অর্ডার /, 'অর্ডার ');
     }
+    // The tabs run on past রিজেক্টেড (the sketch's C22 draws three).
+    const chips = phone.querySelector('.chips');
+    if (chips && chips.children.length === 3)
+      for (const word of ['রিফান্ডেড', 'ভয়েড', 'ফোনের রিসিট', 'কুরিয়ার পেআউট'])
+        chips.insertAdjacentHTML('beforeend', `<span class="chip">${word}</span>`);
     const cards = all('.card').filter((card) => card.textContent.includes('TrxID'));
     cards[2]?.remove();
     for (const button of all('span.btn')) {
@@ -309,7 +324,7 @@ function dEdit(id: string): void {
         note.innerHTML = note.innerHTML.replace('তারপর ভেরিফাই করুন।', 'তারপর অ্যাপ্রুভ করুন।');
         note.insertAdjacentHTML(
           'beforebegin',
-          `${sketch("tfw('কত টাকা এসেছে', '৳<span class=\"num\">500</span>', false, '#fff', 'margin-bottom:4px')")}<div style="padding:0 20px 14px;font-size:12.5px" class="muted">চাওয়া হয়েছিল ${n('৳500')}। যতটা এসেছে ততটাই লিখুন।</div>`,
+          `${sketch("tfw('কত টাকা এসেছে', '৳<span class=\"num\">500</span>', false, '#fff', 'margin-bottom:4px')")}<div style="padding:0 20px 7px;font-size:12.5px" class="muted">চাওয়া হয়েছিল ${n('৳500')}। যতটা এসেছে ততটাই লিখুন।</div>`,
         );
       }
       for (const button of Array.from(sheet?.querySelectorAll<HTMLElement>('span.btn') ?? [])) {
@@ -320,6 +335,9 @@ function dEdit(id: string): void {
     }
     case 'E-01': {
       bar('cal');
+      // The web writes taka in thousands (formatTaka, en-US), not lakhs.
+      for (const node of all('.num'))
+        if (node.textContent === '৳1,24,500') node.textContent = '৳124,500';
       const months = ['জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
       const english = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       months.forEach((month, index) => {

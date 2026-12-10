@@ -9,7 +9,7 @@ import { allows, taka } from '../../hub/rules';
 import { LoadFailed } from '../../hub/ui/failure';
 import { Icon, SkeletonRows, StatusChip, T } from '../../hub/ui/kit';
 import { TabChips } from '../../payments/ui';
-import { color } from '../../ui/theme';
+import { color, HANG } from '../../ui/theme';
 import type { PurchaseSummary } from '../model';
 import { PURCHASE_SEGMENTS, purchaseLine, purchaseStatus, type PurchaseSegment } from '../rules';
 import { uw } from '../words';
@@ -171,7 +171,7 @@ export function PurchasesBody(props: {
               style={styles.suppliers}
             >
               <T size={14} weight={600} color={color.primary}>
-                {uw('suppliers')}
+                {uw('suppliers') + HANG}
               </T>
             </Pressable>
           </View>
@@ -198,7 +198,7 @@ export function PurchasesBody(props: {
                   {purchaseLine(item)}
                 </T>
               </View>
-              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <View style={{ alignItems: 'flex-end' }}>
                 {item.total !== undefined ? (
                   <T size={14} weight={700}>
                     {taka(item.total)}

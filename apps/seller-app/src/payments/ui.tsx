@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { PayMark } from '../billing/ui';
 import { taka, type Tone } from '../hub/rules';
 import { Btn, Icon, StatusChip, T } from '../hub/ui/kit';
-import { color } from '../ui/theme';
+import { color, HANG } from '../ui/theme';
 import type { ShopPayment } from './model';
 import { methodName, orderRef, type ReviewLine } from './rules';
 import { yw } from './words';
@@ -69,8 +69,8 @@ export function TabChips<K extends string>(props: {
               weight={500}
               color={on ? color.onSecondaryContainer : color.onSurfaceVariant}
             >
-              {tab.label}
-              {tab.count ? ` ${String(tab.count)}` : ''}
+              {/* A hair space at the end (HANG): laid out again under a sheet, Android dropped a chip's last letter. */}
+              {`${tab.label}${tab.count ? ` ${String(tab.count)}` : ''}${HANG}`}
             </T>
           </Pressable>
         );
