@@ -251,6 +251,9 @@ export function choicesOf(order: Order, viewer: Viewer) {
     paymentLink: manage && order.status !== 'cancelled' && due && !counter,
     // OB-12 (C-22): stock added from the order itself.
     addStock: allows(viewer, 'inventory:manage'),
+    // ORD-19 amended (C-16, C-23): every order prints its label, for anyone who may see it -- once its address shows
+    // (PF-29), as the web's `print`.
+    print: !unconfirmed,
   };
 }
 

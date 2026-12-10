@@ -181,6 +181,7 @@ export function OrderPreview(): React.JSX.Element {
         now={NOW}
         onBack={nothing}
         onMenu={nothing}
+        onPrint={nothing}
         onCall={nothing}
         onWhatsapp={nothing}
         onCheck={nothing}

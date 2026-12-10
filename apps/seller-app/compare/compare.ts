@@ -35,6 +35,7 @@ import {
   e1Sms,
   e1Team,
 } from './e1-edits.ts';
+import { printEdit } from './print-edits.ts';
 
 interface Screen {
   /** The sketch's id, also the preview link's: lytro://preview/<id>. */
@@ -68,18 +69,14 @@ const SKETCH_STATUS_DP = 32;
 const SKETCH_GESTURE_DP = 20;
 
 /**
- * B2: a sheet or dialog over the order page. Its photos are grey tiles and its print button goes (label printing is a
- * later PR); over C-18 and C-20 the customer card shows "এই নম্বর চেক করুন", as an order not yet checked does, in place
- * of the delivery record the sketch draws there (the page's own sample). Runs in the page.
+ * B2: a sheet or dialog over the order page. Its photos are grey tiles; over C-18 and C-20 the customer card shows "এই
+ * নম্বর চেক করুন", as an order not yet checked does, in place of the delivery record the sketch draws there (the page's
+ * own sample). The header's print stays: label printing is native (C-23). Runs in the page.
  */
 function overOrder(id: string): void {
   const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
   for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
     photo.style.background = '#e8efed';
-  const print = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find((button) =>
-    button.innerHTML.includes('M19 8H5c-1.66'),
-  );
-  print?.remove();
   const record = Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []).find(
     (box) =>
       box.style.background === 'rgb(238, 248, 241)' && box.textContent.includes('ডেলিভারি রেকর্ড'),
@@ -134,6 +131,27 @@ function fadeOver(fade: { top: number; button: number }): Screen['bands'] {
   ];
 }
 
+/**
+ * Label printing (C-23, C-24, C-57): the page from the top down to the label, and on from under it (the sizes and the
+ * copies); the label's own band left out, because it is the web's label and the sketch draws an outline of one (the
+ * fake printer's bytes check it); the foot (and C-24's snackbar) from the bottom. In dp, measured on the sketch after
+ * printEdit: the label from 174 to 426 at 3 × 3, its shadow 10dp around.
+ */
+function aroundLabel(
+  labelTop: number,
+  labelBottom: number | null,
+  pageEnd: number | null,
+  footTop: number,
+): Screen['bands'] {
+  return [
+    { from: SKETCH_STATUS_DP, to: labelTop, anchor: 'top' },
+    ...(labelBottom !== null && pageEnd !== null
+      ? [{ from: labelBottom, to: pageEnd, anchor: 'top' as const }]
+      : []),
+    { from: footTop, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
+
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
 const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 447 };
 
@@ -157,8 +175,8 @@ const SCREENS: readonly Screen[] = [
   // Above Gboard's "From Messages" chip (bottom 266 + 40) and the keyboard the sketch draws: 800 - 306 - 32.
   { id: 'O-02', title: 'code', contentDp: 462 },
   { id: 'C-05', title: 'password' },
-  // PR B. The preview has no photos, so the sketch's are grey tiles, as an order without one shows; C-15 has no label
-  // print (C-23 is a later PR).
+  // PR B. The preview has no photos, so the sketch's are grey tiles, as an order without one shows. C-15's header
+  // prints the label (C-23, native since the printing PR).
   {
     id: 'C-11',
     title: 'home',
@@ -178,10 +196,6 @@ const SCREENS: readonly Screen[] = [
       const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
       for (const photo of Array.from(phone?.querySelectorAll<HTMLElement>('.ph') ?? []))
         photo.style.background = '#e8efed';
-      const print = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find((button) =>
-        button.innerHTML.includes('M19 8H5c-1.66'),
-      );
-      print?.remove();
     },
   },
   // PR B2: the order's sheets and dialogs over C-15 (C13()), C-18 (C14()) and C-20 (C15()).
@@ -295,6 +309,15 @@ const SCREENS: readonly Screen[] = [
   },
   { id: 'E-21', title: 'stock-value', edit: dEdit },
   { id: 'E-22', title: 'expiring', edit: dEdit },
+  // Label printing (SA-12, SA-21). The label itself is the web's (#395), not the sketch's outline: its band is left
+  // out (aroundLabel) and the label is checked by the fake printer's bytes. printEdit names the rest.
+  { id: 'C-23', title: 'label-print', edit: printEdit, bands: aroundLabel(164, 436, 560, 708) },
+  { id: 'C-24', title: 'print-done', edit: printEdit, bands: aroundLabel(164, 436, 560, 644) },
+  { id: 'C-53', title: 'orders-select-print', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'C-54', title: 'printer-find' },
+  { id: 'C-55', title: 'printer-paper', foot: { dp: 70 } },
+  { id: 'C-56', title: 'printer-test', foot: { dp: 112 }, edit: printEdit },
+  { id: 'C-57', title: 'print-roll-58', edit: printEdit, bands: aroundLabel(160, null, null, 708) },
   // E2: the storefront, Facebook ও Meta, and the rest of sign-in. A foot bar is 70dp; F-25's sheet and F-27's dialog
   // in bands, measured on the sketch; C-06 down to the keyboard it draws; C-09's and C-10's button stands 14dp over the
   // gesture bar. e2-edits.ts names what is built otherwise on purpose.
