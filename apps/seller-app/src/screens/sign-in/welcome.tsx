@@ -106,7 +106,9 @@ export function WelcomeScreen(props: {
 
   // A short phone or a large display size: the photos give up height first, then the screen scrolls (§3.6).
   const room =
-    space === null || rest === null ? Number.POSITIVE_INFINITY : space - 12 - rows.under - rest;
+    space === null || rest === null
+      ? Number.POSITIVE_INFINITY
+      : space - PHOTOS_TOP - rows.under - rest - FOOT;
   const photos = photoHeight(room, ways.compact);
 
   return (
@@ -122,7 +124,7 @@ export function WelcomeScreen(props: {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
-            keyboard ? { paddingBottom: keyboard.under } : null,
+            keyboard ? { paddingBottom: FOOT + keyboard.under } : null,
           ]}
         >
           {folded ? null : (
@@ -407,13 +409,17 @@ function WayButton(props: {
   );
 }
 
+/** The photo row's room above it (the sketch's 44, under its 32dp status bar), and the screen's own room at its foot. */
+const PHOTOS_TOP = 12;
+const FOOT = 16;
+
 const styles = StyleSheet.create({
   frame: { flex: 1 },
-  content: { paddingBottom: 16 },
+  content: { paddingBottom: FOOT },
   photos: {
     flexDirection: 'row',
     gap: PHOTO_GAP,
-    marginTop: 12,
+    marginTop: PHOTOS_TOP,
     marginHorizontal: 16,
   },
   photoColumn: { gap: PHOTO_GAP },
