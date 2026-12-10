@@ -522,6 +522,26 @@ export function stepLine(parts: readonly StepPart[]): number {
   return Math.round((above + below) * 100) / 100;
 }
 
+/**
+ * A laid-out step's one line height: CSS gives each line its own (21.38 with a key word on it, 19.5 without), Android
+ * one for the paragraph, so a step wrapped with a key word on one line only takes their mean, and stands as tall as
+ * the page's (Nagad's first step: 21.38 + 19.5).
+ */
+export function stepLineOf(lines: readonly string[], parts: readonly StepPart[]): number {
+  if (lines.length === 0) return stepLine(parts);
+  const keys = parts
+    .filter((part) => part.hl)
+    .map((part) => part.text.trim())
+    .filter(Boolean);
+  const plain = stepLine([]);
+  const keyed = stepLine([{ text: '', hl: true }]);
+  const total = lines.reduce(
+    (sum, line) => sum + (keys.some((key) => line.includes(key)) ? keyed : plain),
+    0,
+  );
+  return Math.round((total / lines.length) * 100) / 100;
+}
+
 /** The amount as the page writes it in the steps: "349", "1,947.50". */
 export function stepAmount(amount: string): string {
   return Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });

@@ -107,6 +107,22 @@ function dialogAt(top: number, bottom: number): Screen['bands'] {
   ];
 }
 
+/**
+ * PR D: the Send Money page's fixed button (G-46, G-46b, G-56) stands on the gesture bar under a 28dp fade
+ * (`ppPage`: 28 over the 52dp button, 30 under it with the gesture bar). The page scrolls under the fade from the top
+ * and the fade sits on the bottom, so where they overlap neither alignment holds: the 12dp status-bar difference
+ * moved the card's last row and edge through the fade. The page is judged from the top down to the fade, the button
+ * from the bottom, and the fade left out, as a seam is.
+ */
+const SEND_MONEY_FADE = { top: 690, button: 718 };
+
+function fadeOver(fade: { top: number; button: number }): Screen['bands'] {
+  return [
+    { from: SKETCH_STATUS_DP, to: fade.top, anchor: 'top' },
+    { from: fade.button, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
+
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
 const D_SHEET_TOP = { 'C-29b': 291, 'C-72': 299, 'E-19': 447 };
 
@@ -172,9 +188,20 @@ const SCREENS: readonly Screen[] = [
   { id: 'G-05', title: 'plan-basic-trial', edit: gEdit },
   { id: 'G-06', title: 'basic-pay', foot: { dp: 446 }, edit: gEdit },
   { id: 'G-09', title: 'billing-trusted', edit: gEdit },
-  { id: 'G-46', title: 'pay-lytro-nagad-send-money', foot: { dp: 62 }, edit: gEdit },
-  { id: 'G-46b', title: 'pay-lytro-bkash-send-money', foot: { dp: 62 }, edit: gEdit },
-  { id: 'G-56', title: 'pay-lytro-bank', foot: { dp: 62 }, edit: gEdit },
+  // PR D: the page from the top, the fixed button from the bottom, and the fade between them (fadeOver) left out.
+  {
+    id: 'G-46',
+    title: 'pay-lytro-nagad-send-money',
+    edit: gEdit,
+    bands: fadeOver(SEND_MONEY_FADE),
+  },
+  {
+    id: 'G-46b',
+    title: 'pay-lytro-bkash-send-money',
+    edit: gEdit,
+    bands: fadeOver(SEND_MONEY_FADE),
+  },
+  { id: 'G-56', title: 'pay-lytro-bank', edit: gEdit, bands: fadeOver(SEND_MONEY_FADE) },
   // C2. The stock and the offers are the শপ hub's sections, their FAB over the tab bar as D-01's; the counts, an offer,
   // the customers and the search open over the tabs (the customers' list is compared down to the sketch's tab bar, the
   // search down to the keyboard it draws). The sheets and the dialog are judged in bands, as B2's; c2Edit names what is
@@ -242,11 +269,11 @@ function dEdit(id: string): void {
   };
   const payments = (): void => {
     // C-72's page takes the wallets' marks, as the sketch's LOGO() draws C-28b.
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    if (id === 'C-72')
-      phone.innerHTML = (new Function('h', 'return LOGO(h)') as (h: string) => string)(
-        phone.innerHTML,
-      );
+    if (id === 'C-72') {
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval
+      const logo = new Function('h', 'return LOGO(h)') as (h: string) => string;
+      phone.innerHTML = logo(phone.innerHTML);
+    }
     for (const node of all('div')) {
       if (node.children.length === 1 && node.textContent.includes('লিসেনার অ্যাপ চালু থাকলে')) {
         const icon = node.firstElementChild?.outerHTML ?? '';
