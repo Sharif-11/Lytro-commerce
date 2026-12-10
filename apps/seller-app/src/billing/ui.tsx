@@ -277,13 +277,20 @@ const PILLS: Record<ChipTone | 'new', [string, string]> = {
   new: ['#ffefcc', '#5a3c00'],
 };
 
+/**
+ * A hair space to end a pill's word with (PR D's Part 0): Android may draw a label a pixel narrower than it measured
+ * it, and the last word then drops to a line that isn't shown. kit's `clip` keeps that pixel with a whole space, which
+ * also widens the pill by the space (4dp past G-05's and G-09's pills); a hair space keeps the pixel and the width.
+ */
+const HAIR = '\u200a';
+
 /** The sketch's `G.pill`: a state in its tone. */
 export function Pill(props: { label: string; tone: ChipTone | 'new' }): React.JSX.Element {
   const [bg, fg] = PILLS[props.tone];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <T size={12.5} weight={700} color={fg} line={1.25} clip>
-        {props.label}
+      <T size={12.5} weight={700} color={fg} line={1.25}>
+        {props.label + HAIR}
       </T>
     </View>
   );
@@ -294,8 +301,8 @@ export function StateChip(props: { label: string; tone: ChipTone }): React.JSX.E
   const [bg, fg] = props.tone === 'c' ? ['#d3f2ee', '#043f3a'] : PILLS[props.tone];
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
-      <T size={12} weight={600} color={fg} line={1.2} clip>
-        {props.label}
+      <T size={12} weight={600} color={fg} line={1.2}>
+        {props.label + HAIR}
       </T>
     </View>
   );
@@ -559,12 +566,13 @@ export const styles = StyleSheet.create({
   },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.outline },
   radioOn: { borderWidth: 6, borderColor: color.primary, backgroundColor: '#fff' },
+  // The sketch's ring is an inset shadow that takes no room; Android's 2dp border does, so the padding gives it back.
   opt: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 16,
     marginHorizontal: 16,
     marginBottom: 8,
