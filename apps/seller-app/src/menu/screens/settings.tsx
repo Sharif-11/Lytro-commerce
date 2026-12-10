@@ -1,6 +1,8 @@
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useMemo } from 'react';
+import { goTo } from '../../hub/go';
 import { useHub, useLoad, type RootParams } from '../../hub/hub-context';
+import { routeOf } from '../../hub/links';
 import type { Viewer } from '../../hub/model';
 import { Icon } from '../../hub/ui/kit';
 import { Group, Page, SetRow } from '../../settings/kit';
@@ -52,7 +54,8 @@ export function SettingsScreen(): React.JSX.Element {
       viewer={hub.viewer}
       taxSub={taxLine(taxes.data)}
       onOpen={(to) => {
-        if ('web' in to) navigation.navigate('Web', { path: `/${hub.slug}${to.web}` });
+        // E2's pages through the shared link router: the dashboard's page until a PR draws them.
+        if ('web' in to) goTo(navigation, routeOf(hub.slug, `/${hub.slug}${to.web}`));
         else navigation.navigate(to.screen);
       }}
     />

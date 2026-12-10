@@ -1,7 +1,9 @@
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { goTo } from '../../hub/go';
 import { useHub, useLoad, type RootParams } from '../../hub/hub-context';
+import { routeOf } from '../../hub/links';
 import type { ChatView, MeShop } from '../../hub/model';
 import { HelpSheet } from '../../hub/screens/help-sheet';
 import { AppBar, Icon, T } from '../../hub/ui/kit';
@@ -215,8 +217,10 @@ export function MenuScreen(): React.JSX.Element {
         : null,
     shops: (hub.me?.shops ?? []).length > 1,
   };
-  const web = (path: string): void => {
-    navigation.navigate('Web', { path: `/${hub.slug}${path}` });
+  // The shop's pages go through the shared link router: native where a PR draws them (the activity, the notices), the
+  // dashboard's page inside the app where none does yet (Meta, E2).
+  const open = (path: string): void => {
+    goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
   };
   return (
     <>
@@ -235,7 +239,7 @@ export function MenuScreen(): React.JSX.Element {
               navigation.navigate('Team');
               return;
             case 'activity':
-              web('/activity');
+              open('/activity');
               return;
             case 'billing':
               navigation.navigate('Billing');
@@ -244,13 +248,13 @@ export function MenuScreen(): React.JSX.Element {
               navigation.navigate('Usage');
               return;
             case 'notices':
-              web('/notices');
+              open('/notices');
               return;
             case 'settings':
               navigation.navigate('Settings');
               return;
             case 'ads':
-              web('/settings/meta');
+              open('/settings/meta');
               return;
             case 'chat':
               navigation.navigate('Chat');

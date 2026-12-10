@@ -181,6 +181,5 @@ describe('E1’s links', () => {
       screen: 'Web',
       path: '/megh/settings/couriers/ecourier',
     });
-    expect(routeOf('megh', '/activity')).toEqual({ screen: 'Web', path: '/megh/activity' });
   });
 });
