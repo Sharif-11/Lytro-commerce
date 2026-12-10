@@ -1,0 +1,36 @@
+/**
+ * Google's own "G" for O-26's row, as the sketch draws it (its `gg()`, Google's four colours), at 3x of 20dp. The app
+ * has no SVG renderer, so it is this picture, drawn from the sketch's own paths.
+ */
+export const GOOGLE_PNG =
+  'data:image/png;base64,' +
+  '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';

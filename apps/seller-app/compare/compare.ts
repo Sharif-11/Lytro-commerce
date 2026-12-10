@@ -24,6 +24,16 @@ import { dirname, join, resolve } from 'node:path';
 import { argv, env, exit } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
+import {
+  e1Catalogue,
+  e1Couriers,
+  e1Links,
+  e1Menu,
+  e1Pay,
+  e1Profile,
+  e1Sms,
+  e1Team,
+} from './e1-edits.ts';
 
 interface Screen {
   /** The sketch's id, also the preview link's: lytro://preview/<id>. */
@@ -219,6 +229,41 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-29', title: 'customer', edit: [c2Edit, greyPhotos] },
   { id: 'D-30', title: 'customer-erase', edit: [c2Edit, greyPhotos], bands: dialogAt(245, 555) },
   { id: 'D-31', title: 'search-all', contentDp: 510, edit: [c2Edit, greyPhotos] },
+  // E1: the menu and the shop's settings. The menu is a tab (down to the sketch's tab bar, as G-01); an extended FAB
+  // stands 20dp over the gesture bar (a 76dp foot), a foot bar is 70dp; sheets and dialogs in bands, measured on the
+  // sketch after its edit. e1-edits.ts names what is built otherwise on purpose. F-10b, F-37b and F-38b are the
+  // sketch's own variants with the wallets' marks, which the build draws.
+  { id: 'F-01', title: 'menu', contentDp: 672, edit: e1Menu },
+  { id: 'F-02', title: 'settings', edit: e1Menu },
+  { id: 'F-03', title: 'team', foot: { dp: 76 }, edit: e1Team },
+  { id: 'F-04', title: 'staff-add', edit: e1Team, bands: sheetAt(334) },
+  { id: 'F-05', title: 'role', foot: { dp: 70 }, edit: e1Team },
+  { id: 'F-06', title: 'seats-full', edit: e1Team, bands: dialogAt(270, 530) },
+  { id: 'F-07', title: 'shop-details', foot: { dp: 70 }, edit: e1Team },
+  { id: 'F-08', title: 'couriers', edit: e1Couriers },
+  { id: 'F-09', title: 'courier-connect', edit: e1Couriers, bands: sheetAt(440) },
+  { id: 'F-10b', title: 'payment-methods-logos' },
+  { id: 'F-11', title: 'payment-verify-phone', bands: sheetAt(542) },
+  { id: 'F-37b', title: 'payment-methods-with-phone-logos', foot: { dp: 76 }, edit: e1Pay },
+  { id: 'F-38b', title: 'payment-account-add-logos', edit: e1Pay, bands: sheetAt(293) },
+  { id: 'F-12', title: 'sms', edit: e1Sms },
+  { id: 'F-13', title: 'sms-log', edit: e1Sms },
+  { id: 'F-14', title: 'sms-name', edit: e1Sms, bands: sheetAt(434) },
+  { id: 'O-25', title: 'settings-sms-phone-prompt' },
+  { id: 'F-15', title: 'notification-prefs', edit: e1Sms },
+  { id: 'S-07', title: 'notification-settings' },
+  { id: 'F-16', title: 'fraud-check', edit: e1Couriers },
+  { id: 'F-17', title: 'tax', foot: { dp: 76 }, edit: e1Sms },
+  { id: 'F-28', title: 'delivery', foot: { dp: 76 }, edit: e1Catalogue },
+  { id: 'F-29', title: 'categories', foot: { dp: 76 }, edit: e1Catalogue },
+  { id: 'F-31', title: 'listener', foot: { dp: 70 }, edit: e1Links },
+  { id: 'F-32', title: 'api-keys', foot: { dp: 76 }, edit: e1Links },
+  { id: 'F-33', title: 'export', foot: { dp: 70 }, edit: e1Links },
+  { id: 'F-34', title: 'tutorials', edit: [e1Profile, greyPhotos] },
+  { id: 'F-35', title: 'tutorial-play', foot: { dp: 150 }, edit: [e1Profile, greyPhotos] },
+  { id: 'F-36', title: 'account', edit: e1Profile },
+  { id: 'O-26', title: 'settings-sign-in-ways', edit: e1Profile },
+  { id: 'O-27', title: 'sign-in-ways-last-one', edit: e1Profile, bands: dialogAt(270, 507) },
   // PR D. The payments in their logo variants (C-28b…C-74b); C-72's page gets the same marks. A sheet is judged from
   // the bottom; dEdit draws into the sketch what is built otherwise on purpose (below).
   { id: 'C-28b', title: 'payments-logos', contentDp: 672, edit: dEdit },

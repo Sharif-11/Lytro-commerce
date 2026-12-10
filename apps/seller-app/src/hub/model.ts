@@ -82,7 +82,18 @@ export type Permission =
   | 'wallets:read'
   | 'couriers:manage'
   | 'audit:read'
-  | 'notices:read';
+  | 'notices:read'
+  // E1: the menu's and the settings' (the web's shell/hubs and settings rows).
+  | 'staff:read'
+  | 'staff:manage'
+  | 'chat:read'
+  | 'settings:manage'
+  | 'wallets:manage'
+  | 'sms:read'
+  | 'sms:manage'
+  | 'fraud:read'
+  | 'fraud:manage'
+  | 'keys:manage';
 
 export interface Viewer {
   isOwner: boolean;
@@ -508,6 +519,11 @@ export interface FunnelFigures {
 export interface MeShop {
   isOwner: boolean;
   permissions: string[];
+  /** E1 (F-01): the person's own name in this shop, and the roles they hold (none for the owner). */
+  name?: string | null;
+  roles?: string[];
+  /** E1 (F-01): every shop the person may open; more than one offers বদলান. */
+  shops?: { slug: string; shopName: string; role: 'owner' | 'staff' }[];
   /** C-88: Lytro's email to the owner bounces. */
   emailBounced?: boolean;
   tenant: {

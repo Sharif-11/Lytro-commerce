@@ -46,8 +46,8 @@ import { NewOrderScreen } from './hub/screens/new-order';
 import { OrderScreen } from './hub/screens/order';
 import { OrdersScreen } from './hub/screens/orders';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
-import { currentLanguage } from './i18n';
-import { HUBS, hubPath, type HubId } from './lib/hubs';
+import { currentLanguage, useLanguage } from './i18n';
+import { HUBS, type HubId } from './lib/hubs';
 import { NoticesApi } from './notices/notices-api';
 import { ActivityScreen, NoticeScreen, NoticesScreen } from './notices/screens/notices';
 import { OffersApi } from './offers/offers-api';
@@ -67,6 +67,28 @@ import { SalesApi } from './sales/sales-api';
 import { ProductSalesScreen } from './sales/screens/product-sales';
 import { SalesScreen } from './sales/screens/sales';
 import { OfferScreen } from './offers/screens/offer';
+import { ApiKeysScreen } from './api-keys/screens/api-keys';
+import { CategoriesScreen } from './categories/screens/categories';
+import { CourierScreen } from './couriers/screens/courier';
+import { CouriersScreen } from './couriers/screens/couriers';
+import { DeliveryScreen } from './delivery/screens/delivery';
+import { ExportScreen } from './export/screens/export';
+import { FraudChecksScreen } from './fraud-rule/screens/fraud-rule';
+import { ListenerScreen } from './listener/screens/listener';
+import { MenuScreen } from './menu/screens/menu';
+import { SettingsScreen } from './menu/screens/settings';
+import { PhoneNotificationsScreen } from './notify/screens/phone';
+import { NotificationPrefsScreen } from './notify/screens/prefs';
+import { PaymentMethodsScreen } from './pay-methods/screens/payment-methods';
+import { AccountScreen } from './profile/screens/account';
+import { SignInWaysScreen } from './profile/screens/sign-in-ways';
+import { ShopDetailsScreen } from './shop-details/screens/shop-details';
+import { SmsScreen } from './sms/screens/sms';
+import { TaxScreen } from './tax/screens/tax';
+import { TeamRolesScreen } from './team/screens/roles';
+import { TeamScreen } from './team/screens/team';
+import { TutorialPlayScreen } from './tutorials/screens/play';
+import { TutorialsScreen } from './tutorials/screens/tutorials';
 import type { AppSession } from './session/app-session';
 import { ShopHub } from './shop-hub';
 import { StockApi } from './stock/stock-api';
@@ -97,28 +119,6 @@ export interface SharedForOrder {
   text: string | null;
   shot: boolean;
   at: number;
-}
-
-/** A tab still drawn by the dashboard's page (Wallet and Menu until PR D), under the status bar. */
-function HubPage(props: {
-  session: AppSession;
-  slug: string;
-  hub: HubId;
-  onSignedOut: () => void;
-}): React.JSX.Element {
-  const focused = useIsFocused();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.page, { paddingTop: insets.top }]}>
-      <Bar />
-      <WebScreen
-        session={props.session}
-        path={hubPath(props.slug, props.hub)}
-        focused={focused}
-        onSignedOut={props.onSignedOut}
-      />
-    </View>
-  );
 }
 
 /** A dashboard page over the tabs, for what isn't native yet (an order's payments, the stock, the plan…). */
@@ -186,12 +186,7 @@ function Tabs(props: {
             ) : hub.id === 'shop' ? (
               <ShopHub />
             ) : (
-              <HubPage
-                session={props.session}
-                slug={props.slug}
-                hub={hub.id}
-                onSignedOut={props.onSignedOut}
-              />
+              <MenuScreen />
             )
           }
         </Tab.Screen>
@@ -206,8 +201,8 @@ function Tabs(props: {
  * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; the
  * shop's offers and stock are its sections, and the counts, an offer, the customers and the one search open over the
  * tabs (C2: D-19…D-31, G-39); Wallet is native with PR F (G-01…G-56: credits, plans, billing, paying Lytro), its
- * screens over the tabs; Menu stays the dashboard's own page until its PR. A page not yet native opens over the tabs as
- * the dashboard's.
+ * screens over the tabs; Menu is native with E1 (F-01…F-38, O-25…O-27, S-07), its settings over the tabs. A page not
+ * yet native (E2's storefront, domain, Meta, the activity and the notices) opens over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
@@ -239,7 +234,9 @@ export function ShopTabs(props: {
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
-  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug } = props;
+  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut } = props;
+  // F-36: a language picked on the account redraws every screen that reads the hub, and the tabs' titles.
+  const language = useLanguage();
 
   const reloadHome = useCallback(() => {
     api
@@ -313,6 +310,10 @@ export function ShopTabs(props: {
       toast: (text, action) => {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
+      client: props.session.api,
+      signOut: () => {
+        void props.session.signOut().then(onSignedOut);
+      },
     }),
     [
       api,
@@ -332,6 +333,9 @@ export function ShopTabs(props: {
       reloadMe,
       home,
       reloadHome,
+      props.session,
+      onSignedOut,
+      language,
     ],
   );
 
@@ -431,6 +435,32 @@ export function ShopTabs(props: {
           <Stack.Screen name="Customers" component={CustomersScreen} />
           <Stack.Screen name="Customer" component={CustomerScreen} />
           <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
+          {/* E1: the menu's settings (F-02…F-38, O-25…O-27, S-07). */}
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="Team" component={TeamScreen} />
+          <Stack.Screen name="TeamRoles" component={TeamRolesScreen} />
+          <Stack.Screen name="ShopDetails" component={ShopDetailsScreen} />
+          <Stack.Screen name="Couriers" component={CouriersScreen} />
+          <Stack.Screen name="Courier" component={CourierScreen} />
+          <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
+          <Stack.Screen name="Sms" component={SmsScreen} />
+          <Stack.Screen name="NotificationPrefs" component={NotificationPrefsScreen} />
+          <Stack.Screen name="PhoneNotifications" component={PhoneNotificationsScreen} />
+          <Stack.Screen name="FraudChecks" component={FraudChecksScreen} />
+          <Stack.Screen name="Tax" component={TaxScreen} />
+          <Stack.Screen name="Delivery" component={DeliveryScreen} />
+          <Stack.Screen name="Categories" component={CategoriesScreen} />
+          <Stack.Screen name="Listener" component={ListenerScreen} />
+          <Stack.Screen name="ApiKeys" component={ApiKeysScreen} />
+          <Stack.Screen name="Export" component={ExportScreen} />
+          <Stack.Screen name="Tutorials" component={TutorialsScreen} />
+          <Stack.Screen
+            name="TutorialPlay"
+            component={TutorialPlayScreen}
+            options={{ animation: 'fade' }}
+          />
+          <Stack.Screen name="Account" component={AccountScreen} />
+          <Stack.Screen name="SignInWays" component={SignInWaysScreen} />
           {/* PR D: the shoppers' payments, sales, Lytro's notices and the activity log. */}
           <Stack.Screen name="Payments" component={PaymentsScreen} />
           <Stack.Screen name="Payment" component={PaymentScreen} />

@@ -328,9 +328,10 @@ describe('links into the native screens', () => {
       screen: 'Web',
       path: '/megh/orders?ids=a,b',
     });
-    expect(routeOf('megh', '/megh/settings/couriers')).toEqual({
+    // E1 makes the couriers native; the storefront stays the dashboard's (E2).
+    expect(routeOf('megh', '/megh/settings/storefront')).toEqual({
       screen: 'Web',
-      path: '/megh/settings/couriers',
+      path: '/megh/settings/storefront',
     });
   });
 });
