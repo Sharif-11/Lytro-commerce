@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VariantAttribute } from '../catalogue/model';
-import { HubContext, type Hub } from '../hub/hub-context';
-import type { HubApi } from '../hub/hub-api';
+import { HubContext } from '../hub/hub-context';
+import { PREVIEW_HUB } from '../hub/preview-hub';
 import { color } from '../ui/theme';
 import type { StockCheckSummary, StockProduct, StockVariant } from './model';
 import { countLinesOf, leadText, type CountDraft } from './rules';
@@ -15,32 +15,6 @@ const nothing = (): void => undefined;
 
 /** The sketch's moment: 10:42 in Dhaka on 3 December. */
 const NOW = new Date('2026-12-03T04:42:00.000Z');
-
-/** No server in a preview: every read waits forever, so a sheet shows what its preset gives it. */
-const API = new Proxy(
-  {},
-  {
-    get: () => () => new Promise<never>(() => undefined),
-  },
-) as HubApi;
-
-const HUB: Hub = {
-  api: API,
-  catalogue: API as unknown as Hub['catalogue'],
-  stock: API as unknown as Hub['stock'],
-  offers: API as unknown as Hub['offers'],
-  people: API as unknown as Hub['people'],
-  billing: API as unknown as Hub['billing'],
-  account: API as unknown as Hub['account'],
-  notices: null,
-  reloadMe: () => Promise.resolve(null),
-  slug: 'megh-fashion',
-  me: null,
-  viewer: { isOwner: true, permissions: [] },
-  home: null,
-  reloadHome: nothing,
-  toast: nothing,
-};
 
 /** Attributes with the sketch's option names: each [attribute, [ids, values]]. */
 function splits(...attributes: [string, [string, string][]][]): VariantAttribute[] {
@@ -404,5 +378,5 @@ export function StockPreview(props: {
       );
       break;
   }
-  return <HubContext.Provider value={HUB}>{screen}</HubContext.Provider>;
+  return <HubContext.Provider value={PREVIEW_HUB}>{screen}</HubContext.Provider>;
 }

@@ -184,7 +184,7 @@ export function AddStockSheet(props: {
         scroll
       >
         {!kind.tracked ? (
-          <Note kind="info" icon="info">
+          <Note kind="info" icon="infoFilled">
             {sw('startsCounting')}
           </Note>
         ) : null}
@@ -305,17 +305,26 @@ export function AddStockSheet(props: {
               max={40}
               style={{ marginTop: 8 }}
             />
-            <Field
-              label={sw('expiry')}
-              value={draft.expiresOn ? dayYear(draft.expiresOn) : ''}
-              placeholder={sw('noExpiry')}
+            {/* A tap opens the calendar; drawn as the sketch's plain field, with no drop-down mark. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={sw('expiry')}
               onPress={() => {
                 setPicking(true);
               }}
-              focusLook={props.look?.expiryFocused}
-              labelBg="#fff"
-              error={past ? sw('expiryPast') : undefined}
-            />
+            >
+              <View pointerEvents="none">
+                <Field
+                  label={sw('expiry')}
+                  value={draft.expiresOn ? dayYear(draft.expiresOn) : ''}
+                  placeholder={sw('noExpiry')}
+                  readOnly
+                  focusLook={props.look?.expiryFocused}
+                  labelBg="#fff"
+                  error={past ? sw('expiryPast') : undefined}
+                />
+              </View>
+            </Pressable>
             <Note kind="calm" icon="clock">
               {sw('batchNote')}
             </Note>

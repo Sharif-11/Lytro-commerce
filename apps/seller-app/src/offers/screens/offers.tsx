@@ -217,7 +217,7 @@ export function OffersBody(props: {
       {props.onAdd && !props.searching ? (
         <Pressable accessibilityRole="button" style={styles.fab} onPress={props.onAdd}>
           <Icon name="add" color={color.onAccent} />
-          <T size={15} weight={600} color={color.onAccent}>
+          <T size={15} weight={600} color={color.onAccent} clip>
             {ow('addOffer')}
           </T>
         </Pressable>

@@ -507,7 +507,10 @@ function CountRow(props: {
               <Icon name="check" size={20} color={color.outlineVariant} />
             </Pressable>
           ) : change === 0 ? (
-            <Icon name="check" size={20} color="#14521a" />
+            // The sketch's tick sits on the line's baseline, a little over the row's middle.
+            <View style={{ transform: [{ translateY: -3 }] }}>
+              <Icon name="check" size={20} color="#14521a" />
+            </View>
           ) : (
             <T size={14} weight={700} color={change < 0 ? color.error : '#14521a'}>
               {changeText(change)}

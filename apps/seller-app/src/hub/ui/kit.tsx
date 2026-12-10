@@ -35,6 +35,8 @@ const GLYPH = {
   pay: 'payments',
   call: 'call',
   info: 'info-outline',
+  /** C2: the sketch's filled info mark (D-20's note). */
+  infoFilled: 'info',
   back: 'arrow-back',
   print: 'print',
   more: 'more-vert',

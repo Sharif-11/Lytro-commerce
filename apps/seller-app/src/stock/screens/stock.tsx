@@ -393,7 +393,7 @@ export function StockBody(props: {
       {props.onAdd && !props.searching ? (
         <Pressable accessibilityRole="button" style={styles.fab} onPress={props.onAdd}>
           <Icon name="box" color={color.onAccent} />
-          <T size={15} weight={600} color={color.onAccent}>
+          <T size={15} weight={600} color={color.onAccent} clip>
             {sw('addStock')}
           </T>
         </Pressable>
