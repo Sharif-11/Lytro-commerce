@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the labels' PDFs are shared (LytroPrintModule `pdf`). -->
+<paths>
+  <cache-path name="labels" path="labels/" />
+</paths>

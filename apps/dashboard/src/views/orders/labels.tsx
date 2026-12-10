@@ -2,7 +2,17 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
-import { monogramLetter } from '@lytronix/validators';
+import {
+  barsOf,
+  code128,
+  formatPrintedAt,
+  labelCode,
+  labelCourier,
+  labelId,
+  labelItemParts,
+  labelWeightKg,
+  monogramLetter,
+} from '@lytronix/validators';
 import { useLocations } from '@/api/delivery';
 import { useShopSettings } from '@/api/shop-settings';
 import { Icon } from '@/components/icon';
@@ -10,13 +20,10 @@ import { Button } from '@/components/ui/button';
 import { QrCode } from '@/components/ui/qr-code';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { code128 } from '@/lib/code128';
-import { formatPrintedAt } from '@/lib/dates';
 import { bangladeshiPhone } from '@/lib/phone';
 import { useShell } from '@/shell/shell-context';
-import { hasDesign, type Order } from '@/types/orders';
+import type { Order } from '@/types/orders';
 import { Segments } from '../product/value-sheet';
-import { labelCode, labelCourier, labelId, labelWeightKg } from './label-facts';
 import { atCounter, useOrderWords } from './order-words';
 
 /** The two thermal label sizes (agreed 2026-10-31, ORD-19 amended), in inches. */
@@ -43,13 +50,7 @@ function keepSize(size: LabelSize): void {
 /** The parcel's ID as Code 128 bars, scaled to the width it is given. */
 function Barcode({ value, className }: { value: string; className: string }): React.JSX.Element {
   const modules = code128(value);
-  const bars: { at: number; width: number }[] = [];
-  for (let at = 0; at < modules.length; at += 1) {
-    if (modules[at] !== '1') continue;
-    const last = bars[bars.length - 1];
-    if (last && last.at + last.width === at) last.width += 1;
-    else bars.push({ at, width: 1 });
-  }
+  const bars = barsOf(modules);
   return (
     <svg
       role="img"
@@ -286,7 +287,6 @@ export function OrderLabel({
  */
 function LabelItems({ order }: { order: Order }): React.JSX.Element {
   const { t } = useTranslation('orders');
-  const words = useOrderWords();
   // The sentence's own words around the list, as the language puts them.
   const [before = '', after = ''] = t('labelItems', {
     count: order.items.length,
@@ -296,10 +296,7 @@ function LabelItems({ order }: { order: Order }): React.JSX.Element {
     <>
       {before}
       {order.items.map((item, index) => {
-        const quantity = `×${String(Number(item.quantity))}`;
-        const details = hasDesign(item)
-          ? [words.variant(item), item.sku].filter((each): each is string => Boolean(each))
-          : [];
+        const { quantity, details } = labelItemParts(item);
         return (
           <span key={item.id}>
             {index > 0 ? ', ' : null}

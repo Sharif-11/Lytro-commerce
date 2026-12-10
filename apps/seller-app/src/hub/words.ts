@@ -236,10 +236,9 @@ const WORDS = {
   cancelOrder: { bn: 'অর্ডার ক্যানসেল করুন', en: 'Cancel the order' },
   cancelOrderD: { bn: 'রাখা স্টক ফিরে যাবে', en: 'Its stock goes back' },
   onWeb: { bn: 'পুরো অর্ডারের পেজ', en: "The order's full page" },
-  onWebD: {
-    bn: 'টাইমলাইন, SMS আর লেবেল প্রিন্ট',
-    en: 'Timeline, SMS and label printing',
-  },
+  onWebD: { bn: 'টাইমলাইন আর SMS', en: 'Timeline and SMS' },
+  // C-16, C-20: label printing, native (SA-12).
+  printLabel: { bn: 'লেবেল প্রিন্ট', en: 'Print label' },
   waGreeting: {
     bn: 'আসসালামু আলাইকুম, {{shop}} থেকে বলছি। আপনার অর্ডার #{{n}}: {{items}}। মোট {{total}}।',
     en: 'Hello from {{shop}}. Your order #{{n}}: {{items}}. Total {{total}}.',

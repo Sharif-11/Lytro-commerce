@@ -103,6 +103,14 @@ export const PREVIEW_SCREENS = [
   'E-20',
   'E-21',
   'E-22',
+  // Label printing (SA-12, SA-21): the print page, a print done, picking orders, and setting up a printer.
+  'C-23',
+  'C-24',
+  'C-53',
+  'C-54',
+  'C-55',
+  'C-56',
+  'C-57',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

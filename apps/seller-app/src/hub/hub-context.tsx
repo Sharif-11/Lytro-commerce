@@ -11,6 +11,7 @@ import type { NoticesApi } from '../notices/notices-api';
 import type { OffersApi } from '../offers/offers-api';
 import type { ShopPayment, PhoneReceipt, CourierPayout } from '../payments/model';
 import type { PaymentsApi } from '../payments/payments-api';
+import type { Paper } from '../print/paper';
 import type { PurchasingApi } from '../purchasing/purchasing-api';
 import type { SalesApi } from '../sales/sales-api';
 import type { StockApi } from '../stock/stock-api';
@@ -64,7 +65,8 @@ export interface NewOrderParams {
 
 export interface RootParams extends Record<string, object | undefined> {
   Tabs: NavigatorScreenParams<TabParams> | undefined;
-  Order: { id: string; call?: boolean };
+  /** `ship`: C-24's শিপড মার্ক করুন, back from a print, opens the ship sheet. */
+  Order: { id: string; call?: boolean; ship?: boolean };
   NewOrder: NewOrderParams | undefined;
   EditOrder: { id: string };
   Bell: undefined;
@@ -166,6 +168,15 @@ export interface RootParams extends Record<string, object | undefined> {
   Suppliers: undefined;
   StockValue: undefined;
   Expiring: undefined;
+  // Label printing (SA-12, SA-21).
+  /** C-23, C-24, C-57: the labels of one order or of those picked in the list (C-53). */
+  Print: { ids: string[] };
+  /** C-54: finding a printer. */
+  PrinterFind: undefined;
+  /** C-55: its paper (`paper`: what to start from). */
+  PrinterPaper: { address: string; name: string; paper?: Paper };
+  /** C-56: the test print. */
+  PrinterTest: { address: string; name: string; paper: Paper };
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
