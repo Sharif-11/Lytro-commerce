@@ -698,16 +698,16 @@ function Connected(props: {
 
 /**
  * Facebook's round mark as the sketch's `fb(size)` draws it, the circle filling the box: Material's glyph keeps a
- * twelfth of its box empty each side, so it is drawn a sixth larger inside a box of the size (the polish, F-18).
+ * twelfth of its box empty each side, so it is drawn a fifth larger (24/20) over a box of the size (the polish, F-18).
  */
 function FacebookMark(props: { size: number; color: string }): React.JSX.Element {
-  const glyph = Math.round((props.size * 24) / 20);
-  const shift = (glyph - props.size) / 2;
+  // Scaled, not grown: the drawing may pass the box without the row's own layout moving, and nothing clips it.
   return (
-    <View style={{ width: props.size, height: props.size }}>
-      <View style={{ position: 'absolute', left: -shift, top: -shift }}>
-        <Icon name="facebook" size={glyph} color={props.color} />
-      </View>
+    <View
+      style={{ width: props.size, height: props.size, transform: [{ scale: 1.2 }] }}
+      pointerEvents="none"
+    >
+      <Icon name="facebook" size={props.size} color={props.color} />
     </View>
   );
 }
