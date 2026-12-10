@@ -1,0 +1,7 @@
+{
+  "name": "lytro-google",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sign in with Google in the seller app (SELLER-APP-DESIGN §3.6, O-01d, O-03): Android's Credential Manager hands back Google's ID token for the server to check.",
+  "main": "src/index.ts"
+}

@@ -1,6 +1,8 @@
 import { bdMobileNumber } from '@lytronix/validators/common';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
+import { googleOnPhone, signInWithGoogle } from '../../../modules/lytro-google/src';
+import { FACEBOOK_SIGN_IN } from '../../config';
 import { t } from '../../i18n';
 import type { AppSession, SignedIn } from '../../session/app-session';
 import { CODE_LENGTH } from '../../ui/code-boxes';
@@ -8,11 +10,21 @@ import { useHumanCheck } from '../../ui/human-check';
 import { CodeScreen } from './code';
 import { PasswordScreen } from './password';
 import { WelcomeScreen } from './welcome';
+import { liveWays } from './welcome-layout';
 
 /** What POST /auth/phone/code answers (the web's useRequestSigninCode). */
 interface CodeIssued {
   expiresInSeconds?: number;
   resendAfterSeconds?: number;
+}
+
+/**
+ * What GET /auth/providers answers: the sign-in providers switched on, and the web client ID the app's Google sign-in
+ * asks Google for, set only once the owner's Android client is registered (null: the Google row stays hidden).
+ */
+interface Providers {
+  providers: string[];
+  appGoogleClientId?: string | null;
 }
 
 type Step =
@@ -32,8 +44,9 @@ function secondsUntil(at: number, now: number): number {
 }
 
 /**
- * SELLER-APP-PLAN SA-18, SA-23, SA-38: the web's one way in, drawn as sketch O-01, O-02 and C-05. The phone number,
- * then the code it texts (filled from the SMS by the keyboard) or a password. A new number goes on to create the shop
+ * SELLER-APP-PLAN SA-18, SA-23, SA-38: the web's one way in, drawn as sketch O-01b (O-01c while typing), O-02 and C-05.
+ * The phone number, then the code it texts (filled from the SMS by the keyboard) or a password; Google too once the
+ * server names its client for the app (O-01d). A new number goes on to create the shop
  * in the dashboard's own pages; a staff member signs in on the web's staff page, and a forgotten password is reset on
  * the web's own, both inside the app.
  */
@@ -54,6 +67,30 @@ export function SignInScreen(props: {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const human = useHumanCheck();
+  const [providers, setProviders] = useState<Providers | null>(null);
+  const [googleFailed, setGoogleFailed] = useState(false);
+
+  // O-01d: which other ways in are live. Offline or refused, none: the phone is always there.
+  useEffect(() => {
+    let current = true;
+    session.api
+      .get<Providers>('/auth/providers')
+      .then((answer) => {
+        if (current) setProviders(answer);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [session]);
+  const googleClientId = providers?.appGoogleClientId ?? null;
+  const live = liveWays({
+    googleClientId,
+    googleOnPhone,
+    googleFailed,
+    facebookListed: providers?.providers.includes('facebook') ?? false,
+    facebookSwitch: FACEBOOK_SIGN_IN,
+  });
 
   // The code screen's two clocks: until it can be sent again, and until it stops working.
   useEffect(() => {
@@ -127,6 +164,26 @@ export function SignInScreen(props: {
     await session.signedIn(answer.csrfToken);
     onSignedIn(answer);
   };
+
+  /**
+   * O-01d, O-03: Google's own account sheet, for a one-time nonce the server issued, then the server checks the ID token
+   * and signs the account in as the web's Google sign-in does (no phone step after it). The sheet failing for any reason
+   * but the seller's own cancel (the owner's Android client not registered yet, say) shows the web's words and hides
+   * the row for this session, so the phone is the way in.
+   */
+  const google = (clientId: string): Promise<void> =>
+    run(async () => {
+      const { nonce } = await session.api.post<{ nonce: string }>('/auth/google/nonce');
+      const answer = await signInWithGoogle(clientId, nonce);
+      if (answer.outcome === 'cancelled') return;
+      if (answer.outcome !== 'token') {
+        setGoogleFailed(true);
+        throw new Error(t('googleNotConfirmed'));
+      }
+      await finish(
+        await session.api.post<SignedIn>('/auth/google/id-token', { idToken: answer.idToken }),
+      );
+    });
 
   if (step.kind === 'code') {
     const expired = secondsUntil(step.expiresAt, now) === 0;
@@ -223,6 +280,15 @@ export function SignInScreen(props: {
       onStaff={() => {
         onWebPage('/staff-sign-in');
       }}
+      live={live}
+      onGoogle={
+        googleClientId === null
+          ? undefined
+          : () => {
+              if (agreed) void google(googleClientId);
+            }
+      }
+      // O-01d's Facebook row is built and off (config.ts FACEBOOK_SIGN_IN): O-04's hand-off comes with Meta.
       humanCheck={human.element}
     />
   );

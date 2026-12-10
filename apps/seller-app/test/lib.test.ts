@@ -61,7 +61,9 @@ describe('a shop reached in the web view', () => {
 
 describe('the preview build (compare/)', () => {
   it('opens only the screens the comparison draws', () => {
-    expect(previewIdOf('lytro://preview/O-01')).toBe('O-01');
+    expect(previewIdOf('lytro://preview/O-01b')).toBe('O-01b');
+    expect(previewIdOf('lytro://preview/o-01c')).toBe('O-01c');
+    expect(previewIdOf('lytro://preview/O-01')).toBeNull();
     expect(previewIdOf('lytro://preview/c-05')).toBe('C-05');
     expect(previewIdOf('lytro://preview/X-99')).toBeNull();
     expect(previewIdOf('lytro://new-order')).toBeNull();

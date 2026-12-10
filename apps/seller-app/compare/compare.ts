@@ -108,26 +108,14 @@ function dialogAt(top: number, bottom: number): Screen['bands'] {
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
-  {
-    id: 'O-01',
-    title: 'welcome',
-    // Google and Facebook are not offered in the app yet: their rows and অথবা lines go, and the phone field sits 22px
-    // under the heading as on the sketch's other forms (C-03, C-05).
-    edit: (id) => {
-      const scroll = document.querySelector(`.device[data-id="${id}"] .scroll`);
-      for (const row of Array.from(scroll?.children ?? [])) {
-        const text = row.textContent;
-        if (
-          text.includes('গুগল দিয়ে') ||
-          text.includes('ফেসবুক দিয়ে') ||
-          text.trim().startsWith('অথবা')
-        )
-          row.remove();
-      }
-      const field = scroll?.querySelector<HTMLElement>('.tf');
-      if (field) field.style.marginTop = '22px';
-    },
-  },
+  // The welcome with the phone (SELLER-APP-DESIGN §3.6): O-01b as built, Google and Facebook hidden until they are live.
+  // Its photos are the sketch's own files, bundled. The order card's ৳ is Hind Siliguri's in the app and the browser's
+  // fallback in the sketch: a known drift, accepted.
+  { id: 'O-01b', title: 'welcome-with-phone' },
+  // While typing, down to under the password link: the sketch draws the keyboard over the rest, the preview none.
+  { id: 'O-01c', title: 'welcome-typing', contentDp: 306 },
+  // O-01d with both rows shown, as they will be once each way is live.
+  { id: 'O-01d', title: 'welcome-three-ways-photos' },
   // Above Gboard's "From Messages" chip (bottom 266 + 40) and the keyboard the sketch draws: 800 - 306 - 32.
   { id: 'O-02', title: 'code', contentDp: 462 },
   { id: 'C-05', title: 'password' },
