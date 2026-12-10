@@ -24,7 +24,16 @@ import { dirname, join, resolve } from 'node:path';
 import { argv, env, exit } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
-import { e1Catalogue, e1Couriers, e1Links, e1Menu, e1Profile, e1Sms, e1Team } from './e1-edits.ts';
+import {
+  e1Catalogue,
+  e1Couriers,
+  e1Links,
+  e1Menu,
+  e1Pay,
+  e1Profile,
+  e1Sms,
+  e1Team,
+} from './e1-edits.ts';
 
 interface Screen {
   /** The sketch's id, also the preview link's: lytro://preview/<id>. */
@@ -205,8 +214,8 @@ const SCREENS: readonly Screen[] = [
   { id: 'F-09', title: 'courier-connect', edit: e1Couriers, bands: sheetAt(440) },
   { id: 'F-10b', title: 'payment-methods-logos' },
   { id: 'F-11', title: 'payment-verify-phone', bands: sheetAt(542) },
-  { id: 'F-37b', title: 'payment-methods-with-phone-logos', foot: { dp: 76 } },
-  { id: 'F-38b', title: 'payment-account-add-logos', bands: sheetAt(486) },
+  { id: 'F-37b', title: 'payment-methods-with-phone-logos', foot: { dp: 76 }, edit: e1Pay },
+  { id: 'F-38b', title: 'payment-account-add-logos', edit: e1Pay, bands: sheetAt(293) },
   { id: 'F-12', title: 'sms', edit: e1Sms },
   { id: 'F-13', title: 'sms-log', edit: e1Sms },
   { id: 'F-14', title: 'sms-name', edit: e1Sms, bands: sheetAt(434) },

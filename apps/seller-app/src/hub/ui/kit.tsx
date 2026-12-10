@@ -56,7 +56,7 @@ const GLYPH = {
   cloudoff: 'cloud-off',
   sms: 'sms',
   orders: 'receipt-long',
-  play: 'play-arrow',
+  play: 'play-circle-filled',
   minus: 'remove',
   link: 'link',
   send: 'send',

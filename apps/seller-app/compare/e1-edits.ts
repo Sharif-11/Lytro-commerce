@@ -171,7 +171,59 @@ export function e1Team(id: string): void {
       (node) => node.children.length === 0 && node.textContent === 'লিংক এখন বদলানো যায় না',
     );
     if (line) line.textContent = 'লিংক একবারই ঠিক হয়; নাম বদলালেও বদলায় না।';
+    const card = all('div').find(
+      (node) => node.children.length > 0 && node.textContent === 'WhatsApp যোগ করুন',
+    );
+    if (card?.lastChild) card.lastChild.textContent = 'WhatsApp যোগ';
+    const facebook = all('.tf').find((node) => node.textContent.includes('Facebook পেজের লিংক'));
+    facebook?.insertAdjacentHTML(
+      'afterend',
+      sketch(
+        `tfw('Messenger লিংক বা ইউজারনেম', '<span style="font-family:Roboto">m.me/ meghfashion</span>', false, 'var(--surface)')`,
+      ) + sketch(`tfw('ইমেইল', '&nbsp;', false, 'var(--surface)')`),
+    );
   }
+}
+
+/**
+ * F-37b, F-38b as built (the web's settings/payment-methods): the web's lead, a bank with no account says so, the web's
+ * cash-on-delivery line under the listener's note; the account sheet adds the web's hint, the number named by its
+ * wallet, the account's name and the note for customers.
+ */
+export function e1Pay(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(phone.querySelectorAll<HTMLElement>(selector));
+  const sketch = (code: string): string =>
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    (new Function(`return ${code}`) as () => string)();
+  const lead = all('.scroll > div.muted')[0];
+  if (lead)
+    lead.textContent =
+      'কাস্টমার যেসব ওয়ালেট বা ব্যাংকে টাকা পাঠাবে। টাকা সরাসরি আপনার অ্যাকাউন্টে আসে, Lytro-র মাধ্যমে আসে না।';
+  const bank = all('.li .s').find((node) => node.textContent.startsWith('ডাচ-বাংলা'));
+  if (bank) bank.textContent = 'কোনো অ্যাকাউন্ট নেই';
+  const note = all('.scroll > div').find((node) => node.textContent.startsWith('1টি ফোন পেয়ার'));
+  note?.insertAdjacentHTML(
+    'afterend',
+    '<div style="padding:0 20px 8px;font-size:13.5px" class="muted">ক্যাশ অন ডেলিভারির জন্য এখানে কিছু সেট করতে হয় না। কোন প্রোডাক্টে অ্যাডভান্স লাগবে, সেটা প্রোডাক্টেই ঠিক করবেন।</div>',
+  );
+  if (id !== 'F-38b') return;
+  const sheet = phone.querySelector<HTMLElement>('.sheet');
+  const field = sheet?.querySelector<HTMLElement>('.tf');
+  if (!field) return;
+  field.insertAdjacentHTML(
+    'beforebegin',
+    '<div style="padding:0 20px 14px;font-size:13.5px" class="muted">কাস্টমার Send Money করবে।</div>',
+  );
+  const label = field.querySelector('label');
+  if (label) label.textContent = 'Rocket নম্বর';
+  field.insertAdjacentHTML(
+    'afterend',
+    sketch(`tfw('অ্যাকাউন্টের নাম', 'রুমানা আক্তার', false, '#fff')`) +
+      sketch(`tfw('কাস্টমারের জন্য নোট (অপশনাল)', '&nbsp;', false, '#fff', 'min-height:76px')`),
+  );
 }
 
 /**

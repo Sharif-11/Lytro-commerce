@@ -68,7 +68,8 @@ export function EventRow(props: {
         android_ripple={{ color: 'rgba(22,29,28,0.08)' }}
       >
         <View style={styles.titleLine}>
-          <T size={15} weight={500} line={1.35}>
+          {/* One line, cut at its edge: in a wrapping row Android dropped the last word ("অর্ডার পেয়েছি"). */}
+          <T size={15} weight={500} line={1.35} clip>
             {name}
           </T>
           {props.setting.edited ? (

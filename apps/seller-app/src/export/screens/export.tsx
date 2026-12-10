@@ -203,7 +203,7 @@ function ExportRow(props: {
         <T size={15} weight={500} line={1.35} lines={1}>
           {requestedLine(props.each)}
         </T>
-        <T size={13} color={color.onSurfaceVariant} line={1.4} lines={1}>
+        <T size={13} color={color.onSurfaceVariant} line={1.4} lines={2}>
           {exportLine(props.each)}
         </T>
       </View>

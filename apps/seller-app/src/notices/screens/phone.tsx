@@ -232,7 +232,7 @@ export function PhoneBody(props: {
         );
       })}
       <View style={styles.dnd}>
-        <Icon name="info" size={20} color="#4a3200" />
+        <Icon name="infoFilled" size={20} color="#4a3200" />
         <T size={13} color="#4a3200" line={1.5} style={{ flex: 1 }}>
           {nw('dnd')}
         </T>

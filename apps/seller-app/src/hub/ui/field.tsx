@@ -52,7 +52,7 @@ export function Field(props: {
   const label = (
     <View style={styles.labelRow} pointerEvents="none">
       <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
-        <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3}>
+        <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3} clip>
           {props.label}
         </T>
         {check ? <Mark text={hw('readCheck')} bg="#ffefcc" fg="#6b4a00" /> : null}
