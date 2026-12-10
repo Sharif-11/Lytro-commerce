@@ -40,7 +40,7 @@ interface Screen {
    */
   foot?: { dp: number; aboveDp?: number };
   /** A change made to the sketch's screen before it is drawn, for what the build leaves out on purpose (runs in the page). */
-  edit?: (id: string) => void;
+  edit?: ((id: string) => void) | readonly ((id: string) => void)[];
   /**
    * B2: bands of the sketch (dp from the phone's top), each laid beside the app where it is anchored: `top` under the
    * status bar (the page), `bottom` over the gesture bar (a sheet, the foot), `middle` where it is on the whole screen
@@ -186,20 +186,21 @@ const SCREENS: readonly Screen[] = [
   { id: 'G-56', title: 'pay-lytro-bank', foot: { dp: 62 }, edit: gEdit },
   // C2. The stock and the offers are the শপ hub's sections, their FAB over the tab bar as D-01's; the counts, an offer,
   // the customers and the search open over the tabs (the customers' list is compared down to the sketch's tab bar, the
-  // search down to the keyboard it draws). The sheets and the dialog are judged in bands, as B2's.
+  // search down to the keyboard it draws). The sheets and the dialog are judged in bands, as B2's; c2Edit names what is
+  // built otherwise on purpose.
   { id: 'D-19', title: 'stock', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
-  { id: 'D-20', title: 'stock-add-start', edit: greyPhotos, bands: sheetAt(0) },
-  { id: 'D-21', title: 'stock-batch-expiry', edit: greyPhotos, bands: sheetAt(0) },
-  { id: 'D-22', title: 'stock-serials', edit: greyPhotos, bands: sheetAt(0) },
-  { id: 'D-23', title: 'stock-count', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'D-25', title: 'stock-write-off', edit: greyPhotos, bands: sheetAt(0) },
-  { id: 'G-39', title: 'stock-checks', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'D-26', title: 'offers', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
-  { id: 'D-27', title: 'offer-new', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'D-28', title: 'customers', contentDp: 672, edit: greyPhotos },
-  { id: 'D-29', title: 'customer', edit: greyPhotos },
-  { id: 'D-30', title: 'customer-erase', edit: greyPhotos, bands: dialogAt(0, 0) },
-  { id: 'D-31', title: 'search-all', contentDp: 510, edit: greyPhotos },
+  { id: 'D-20', title: 'stock-add-start', edit: [c2Edit, greyPhotos], bands: sheetAt(345) },
+  { id: 'D-21', title: 'stock-batch-expiry', edit: greyPhotos, bands: sheetAt(375) },
+  { id: 'D-22', title: 'stock-serials', edit: [c2Edit, greyPhotos], bands: sheetAt(477) },
+  { id: 'D-23', title: 'stock-count', foot: { dp: 70 }, edit: [c2Edit, greyPhotos] },
+  { id: 'D-25', title: 'stock-write-off', edit: greyPhotos, bands: sheetAt(450) },
+  { id: 'G-39', title: 'stock-checks', foot: { dp: 70 }, edit: [c2Edit, greyPhotos] },
+  { id: 'D-26', title: 'offers', foot: { dp: 120, aboveDp: 76 }, edit: [c2Edit, greyPhotos] },
+  { id: 'D-27', title: 'offer-new', foot: { dp: 70 }, edit: [c2Edit, greyPhotos] },
+  { id: 'D-28', title: 'customers', contentDp: 672, edit: [c2Edit, greyPhotos] },
+  { id: 'D-29', title: 'customer', edit: [c2Edit, greyPhotos] },
+  { id: 'D-30', title: 'customer-erase', edit: [c2Edit, greyPhotos], bands: dialogAt(245, 555) },
+  { id: 'D-31', title: 'search-all', contentDp: 510, edit: [c2Edit, greyPhotos] },
 ];
 
 /**
@@ -248,6 +249,151 @@ function gEdit(id: string): void {
   }
   for (const card of Array.from(phone.querySelectorAll<HTMLElement>('.card'))) {
     if (card.querySelector('b')?.textContent === 'Pro') card.remove();
+  }
+}
+
+/**
+ * C2: what is built otherwise on purpose, made in the sketch before it is drawn (runs in the page):
+ * - D-20: the cost's label is the web's ("প্রতি ইউনিটের দাম").
+ * - D-22: no স্ক্যান (the app's camera has no barcode reader, as B2's C-52), so the box takes the row.
+ * - D-23: ⋮ to add to the count or drop it, which the sketch has no way to do.
+ * - G-39: the running count first; a past count's line in the web's words (lines and changes).
+ * - D-26, D-27: the server's offers (no end dates, no free delivery, no অফার-chip switch), the web's words and foot.
+ * - D-28…D-31: the list's own figures (orders and spend; it has no area), the customer's last order day for the
+ *   delivered-spend box the server has no figure for, the web's erase text, and no empty products group.
+ */
+function c2Edit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(phone.querySelectorAll<HTMLElement>(selector));
+  const holding = (selector: string, text: string): HTMLElement | undefined =>
+    all(selector).find((node) => node.textContent.includes(text));
+  const leaf = (text: string): HTMLElement | undefined =>
+    all('div, span, label, b').find(
+      (node) => node.children.length === 0 && node.textContent.trim() === text,
+    );
+  const sketch = (code: string): string =>
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    (new Function(`return ${code}`) as () => string)();
+  const n = (digits: string): string => `<span class="num">${digits}</span>`;
+  const customer = (): void => {
+    const box = all('div').find(
+      (node) => node.children[0]?.textContent === 'ডেলিভারড অর্ডারে' && node.children.length === 2,
+    );
+    const [label, value] = box ? Array.from(box.children) : [];
+    if (label) label.textContent = 'শেষ অর্ডার';
+    if (value) {
+      value.classList.remove('num');
+      value.textContent = 'আজ';
+    }
+    const delivered = all('div').find(
+      (node) =>
+        node.children.length === 0 &&
+        node.textContent === 'ডেলিভারড' &&
+        node.style.fontSize === '12.5px',
+    );
+    if (delivered) delivered.innerHTML = `ডেলিভারড · ${n('28/11')}`;
+  };
+  switch (id) {
+    case 'D-20': {
+      const label = leaf('প্রতি ইউনিটের খরচ (অপশনাল)');
+      if (label) label.textContent = 'প্রতি ইউনিটের দাম (অপশনাল)';
+      break;
+    }
+    case 'D-22':
+      holding('span.btn.t', 'স্ক্যান')?.remove();
+      break;
+    case 'D-23':
+      phone
+        .querySelector('.tab')
+        ?.insertAdjacentHTML('beforeend', `<span class="ibtn">${sketch("ic('more')")}</span>`);
+      break;
+    case 'G-39': {
+      const rows = all('.li');
+      const [whole, running, panjabi] = rows;
+      if (whole && running) whole.before(running);
+      const sub = (row: HTMLElement | undefined, html: string): void => {
+        const line = row?.querySelector<HTMLElement>('.s');
+        if (line) line.innerHTML = html;
+      };
+      sub(whole, `${n('5')} ডিসেম্বর · ${n('48')}টি লাইন · ${n('3')}টি বদলেছে`);
+      sub(panjabi, `${n('20')} নভেম্বর · ${n('9')}টি লাইন · ${n('0')}টি বদলেছে`);
+      break;
+    }
+    case 'D-26': {
+      const lines = [
+        `${n('15%')} ছাড় · ${n('14')}টি প্রোডাক্ট · ${n('5')} ডিসেম্বর থেকে`,
+        `${n('৳200')} ছাড় · ${n('6')}টি প্রোডাক্ট · ${n('1')} ডিসেম্বর থেকে`,
+        `${n('20%')} ছাড় · ${n('14')}টি প্রোডাক্ট`,
+        `${n('10%')} ছাড় · ${n('8')}টি প্রোডাক্ট · ${n('25')} অক্টোবর শেষ`,
+      ];
+      all('.card').forEach((card, index) => {
+        const state = card.querySelector<HTMLElement>('.st');
+        if (state && state.textContent === 'চালু') state.textContent = 'চলছে';
+        const line = card.children[1];
+        if (line && lines[index]) line.innerHTML = lines[index];
+        const name = card.querySelector('b');
+        if (index === 1 && name) name.innerHTML = `শাড়িতে ${n('৳200')} ছাড়`;
+      });
+      break;
+    }
+    case 'D-27': {
+      const pill = all('div').find(
+        (node) => node.style.borderRadius === '20px' && node.children.length === 3,
+      );
+      pill?.children[2]?.remove();
+      const label = leaf('কত শতাংশ');
+      if (label) label.textContent = 'কত শতাংশ ছাড়';
+      const products = holding('.li', 'কোন প্রোডাক্টে')?.querySelector('.s');
+      if (products) products.innerHTML = `${n('14')}টি প্রোডাক্ট`;
+      holding('.li', 'কবে থেকে কবে')?.remove();
+      holding('.li', 'চিপে দেখান')?.remove();
+      const foot = all('div').find(
+        (node) => node.style.position === 'absolute' && node.textContent === 'অফার সেভ করুন',
+      );
+      if (foot)
+        foot.innerHTML =
+          '<span class="btn o" style="flex:1">পরে শুরু করব</span><span class="btn am" style="flex:1">অফার শুরু করুন</span>';
+      break;
+    }
+    case 'D-28': {
+      const lines = [
+        `${n('7')}টি অর্ডার · মোট ${n('৳11,420')} · অ্যাকাউন্ট আছে`,
+        `${n('3')}টি অর্ডার · মোট ${n('৳3,750')}`,
+        `${n('1')}টি অর্ডার · মোট ${n('৳1,250')}`,
+        `${n('12')}টি অর্ডার · মোট ${n('৳18,600')} · অ্যাকাউন্ট আছে`,
+      ];
+      all('.li .s').forEach((line, index) => {
+        if (lines[index]) line.innerHTML = lines[index];
+      });
+      break;
+    }
+    case 'D-29':
+      customer();
+      break;
+    case 'D-30': {
+      customer();
+      const dialog = all('div').find((node) => node.style.transform === 'translateY(-50%)');
+      const body = dialog?.children[1];
+      if (body)
+        body.textContent =
+          'নাম, ফোন, ঠিকানা, সেভ করা ঠিকানা আর স্টোরফ্রন্ট অ্যাকাউন্ট মুছে যাবে, আর ফেরত আনা যাবে না। অর্ডারগুলো থাকবে তাদের আইটেম আর টাকার হিসাব নিয়ে, কাস্টমারের তথ্য ছাড়া।';
+      break;
+    }
+    case 'D-31': {
+      const heading = all('div').find(
+        (node) => node.children.length === 0 && node.textContent === 'প্রোডাক্ট',
+      );
+      heading?.nextElementSibling?.remove();
+      heading?.remove();
+      const found = all('.li .s.num')[0];
+      if (found) {
+        found.classList.remove('num');
+        found.innerHTML = `${n('01711234567')} · ${n('7')}টি অর্ডার`;
+      }
+      break;
+    }
   }
 }
 
@@ -332,7 +478,8 @@ async function drawSketch(only: readonly string[]): Promise<void> {
       waitUntil: 'networkidle',
     });
     await page.addStyleTag({ content: '.phone{border-radius:0 !important}' });
-    if (screen.edit) await page.evaluate(screen.edit, screen.id);
+    // C2: several edits run in turn (the screen's own, then the photos as grey tiles).
+    for (const edit of [screen.edit ?? []].flat()) await page.evaluate(edit, screen.id);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const file = join(REFERENCES, `${screen.id}-${screen.title}.png`);
     await page.locator(`.device[data-id="${screen.id}"] .phone`).screenshot({ path: file });
