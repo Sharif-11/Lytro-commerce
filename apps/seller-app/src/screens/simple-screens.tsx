@@ -1,9 +1,8 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '../i18n';
-import type { Me } from '../session/app-session';
 import { AmberButton, TextButton } from '../ui/buttons';
-import { color, font, typeStyle, ui } from '../ui/theme';
+import { ui } from '../ui/theme';
 
 /** Where a too-old app sends the seller (SA-16, SA-33): the download page until the Play listing exists. */
 const UPDATE_URL = 'https://download.lytro.app';
@@ -55,50 +54,8 @@ export function NotifyScreen(props: {
   );
 }
 
-/** TEN-31: someone in several shops picks one, as on the web's /shops. */
-export function ShopPickerScreen(props: {
-  shops: Me['shops'];
-  onPick: (slug: string) => void;
-}): React.JSX.Element {
-  return (
-    <SafeAreaView style={ui.screen}>
-      <ScrollView contentContainerStyle={ui.pad}>
-        <Text textBreakStrategy="simple" style={ui.title}>
-          {t('pickShop')}
-        </Text>
-        {props.shops.map((shop) => (
-          <Pressable
-            key={shop.slug}
-            accessibilityRole="button"
-            style={styles.shop}
-            onPress={() => {
-              props.onPick(shop.slug);
-            }}
-          >
-            <Text textBreakStrategy="simple" style={styles.shopName}>
-              {shop.shopName}
-            </Text>
-            <Text textBreakStrategy="simple" style={styles.role}>
-              {shop.role === 'owner' ? t('owner') : t('staff')}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   bar: { padding: 20, gap: 4 },
   later: { alignItems: 'center', paddingVertical: 14 },
-  shop: {
-    backgroundColor: color.surfaceLowest,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: color.outlineVariant,
-  },
-  shopName: typeStyle(17, font.semibold),
-  role: { ...typeStyle(14), color: color.onSurfaceVariant, marginTop: 2 },
 });

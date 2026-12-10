@@ -29,8 +29,13 @@ import {
   registerPhone,
 } from './push/push';
 import { PreviewScreen } from './screens/preview';
-import { NotifyScreen, ShopPickerScreen, UpdateScreen } from './screens/simple-screens';
+import { NotifyScreen, UpdateScreen } from './screens/simple-screens';
 import { SignInScreen } from './screens/sign-in';
+import { ForgotFlow } from './screens/sign-in/forgot';
+import { Handover, type HandoverWelcome } from './screens/sign-in/handover';
+import { NewPassword, type NewPasswordFor } from './screens/sign-in/new-password';
+import { ShopPickerScreen } from './screens/sign-in/shops';
+import { StaffSignIn } from './screens/sign-in/staff';
 import { SplashScreen } from './screens/splash';
 import { session, type Me, type SignedIn } from './session/app-session';
 import { ShopTabs, type SharedForOrder, type SharedForProduct, type Target } from './shop-tabs';
@@ -44,11 +49,13 @@ type Phase =
   | { kind: 'boot' }
   | { kind: 'signed-out' }
   | { kind: 'update' }
-  /**
-   * A dashboard page inside the app until a shop opens: sign-up's steps (create shop, password, the shop type, the
-   * tour), the staff sign-in and the password reset.
-   */
+  /** A dashboard page inside the app until a shop opens: sign-up's steps (create shop, password, the shop type, the tour). */
   | { kind: 'web'; path: string }
+  // E2: the staff sign-in (G-34), the password reset (C-06), a new password (G-35, G-36) and a shop Lytro set up (C-09, C-10).
+  | { kind: 'staff' }
+  | { kind: 'forgot' }
+  | { kind: 'password'; for: NewPasswordFor }
+  | { kind: 'handover'; welcome: HandoverWelcome }
   | { kind: 'pick'; shops: Me['shops'] }
   | { kind: 'notify'; slug: string }
   | { kind: 'shop'; slug: string };
@@ -178,16 +185,35 @@ export function App(): React.JSX.Element {
     };
   }, []);
 
+  /**
+   * E2: a session that must set a password (a reset, an owner's reset of a staff member, a shop Lytro set up): a shop
+   * Lytro set up welcomes its seller and takes the terms (C-09, C-10, CS-8; GET /setup/welcome answers 404 for any
+   * other), else the new password (G-36).
+   */
+  const mustSetPassword = useCallback(async (): Promise<void> => {
+    const welcome = await session.api.get<HandoverWelcome>('/setup/welcome').catch(() => null);
+    if (welcome?.termsOwed === true) setPhase({ kind: 'handover', welcome });
+    else setPhase({ kind: 'password', for: 'reset' });
+  }, []);
+
+  const reboot = useCallback(() => {
+    setPhase({ kind: 'boot' });
+    void boot();
+  }, [boot]);
+
   const onSignedIn = (answer: SignedIn): void => {
     if (answer.next === 'create-shop' || answer.next === 'verify-phone') {
       setPhase({ kind: 'web', path: '/create-shop' });
     } else if (answer.next === 'set-password') {
-      setPhase({ kind: 'web', path: '/set-password?required=true' });
+      void mustSetPassword();
     } else {
-      setPhase({ kind: 'boot' });
-      void boot();
+      reboot();
     }
   };
+
+  const toSignIn = useCallback(() => {
+    setPhase({ kind: 'signed-out' });
+  }, []);
 
   let screen: React.JSX.Element;
   switch (phase.kind) {
@@ -200,13 +226,55 @@ export function App(): React.JSX.Element {
           session={session}
           onSignedIn={onSignedIn}
           onWebPage={(path) => {
-            setPhase({ kind: 'web', path });
+            // E2: the staff sign-in and the password reset are native now.
+            if (path === '/staff-sign-in') setPhase({ kind: 'staff' });
+            else if (path === '/forgot-password') setPhase({ kind: 'forgot' });
+            else setPhase({ kind: 'web', path });
           }}
         />
       );
       break;
     case 'update':
       screen = <UpdateScreen />;
+      break;
+    case 'staff':
+      screen = (
+        <StaffSignIn
+          session={session}
+          onBack={toSignIn}
+          onSignedIn={(answer) => {
+            if (answer.next === 'set-password') setPhase({ kind: 'password', for: 'staff' });
+            else reboot();
+          }}
+        />
+      );
+      break;
+    case 'forgot':
+      screen = (
+        <ForgotFlow
+          session={session}
+          onBack={toSignIn}
+          onVerified={() => {
+            void mustSetPassword();
+          }}
+        />
+      );
+      break;
+    case 'password':
+      screen = (
+        <NewPassword
+          session={session}
+          for={phase.for}
+          onDone={reboot}
+          // G-35 has no way back: the shop opens only with the member's own password.
+          {...(phase.for === 'reset' ? { onBack: signedOut } : {})}
+        />
+      );
+      break;
+    case 'handover':
+      screen = (
+        <Handover session={session} welcome={phase.welcome} onDone={reboot} onBack={signedOut} />
+      );
       break;
     case 'web':
       screen = (

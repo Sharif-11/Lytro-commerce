@@ -76,7 +76,7 @@ export function ThemePicture(props: {
   height: number;
 }): React.JSX.Element {
   const tokens = STOREFRONT_THEMES[props.theme].tokens;
-  const ground = tokens['hero-bg'] ?? color.surfaceContainer;
+  const ground = solidOf(tokens['hero-bg']) ?? color.surfaceContainer;
   return (
     <View style={[styles.picture, { height: props.height, backgroundColor: ground }]}>
       {props.uri ? (
@@ -85,12 +85,21 @@ export function ThemePicture(props: {
         <>
           <View style={styles.pictureBar} />
           <View
-            style={[styles.picturePill, { backgroundColor: tokens['accent'] ?? color.accent }]}
+            style={[
+              styles.picturePill,
+              { backgroundColor: solidOf(tokens['accent']) ?? color.accent },
+            ]}
           />
         </>
       )}
     </View>
   );
+}
+
+/** A theme token as one colour: itself, or a gradient's first colour (React Native draws no CSS gradient). */
+export function solidOf(css: string | undefined): string | null {
+  if (!css) return null;
+  return /#[0-9a-f]{6}\b/i.exec(css)?.[0] ?? null;
 }
 
 const styles = StyleSheet.create({

@@ -126,6 +126,8 @@ export function SectionEditor(props: {
   onSave: (section: StorefrontSection) => void;
   onRemove: (id: string) => void;
   onClose: () => void;
+  /** Opens on one of the hero's slides (the preview build's F-25, the sketch's slide 1). */
+  openSlide?: number;
 }): React.JSX.Element {
   const first =
     props.target.mode === 'edit'
@@ -134,17 +136,23 @@ export function SectionEditor(props: {
   const [section, setSection] = useState<StorefrontSection>(first);
   const wide = first.kind === StorefrontSectionKind.WideBanner;
   // A wide banner is one item: its sheet opens on the item itself.
-  const [step, setStep] = useState<Step>(() =>
-    first.kind === StorefrontSectionKind.WideBanner
-      ? {
-          kind: 'item',
-          at: 0,
-          draft:
-            props.target.mode === 'edit' ? itemDraftOf(first.banner) : newItemDraft(sw('ssShop')),
-          tried: false,
-        }
-      : { kind: 'main' },
-  );
+  const [step, setStep] = useState<Step>(() => {
+    if (first.kind === StorefrontSectionKind.WideBanner)
+      return {
+        kind: 'item',
+        at: 0,
+        draft:
+          props.target.mode === 'edit' ? itemDraftOf(first.banner) : newItemDraft(sw('ssShop')),
+        tried: false,
+      };
+    const slide =
+      first.kind === StorefrontSectionKind.Hero && props.openSlide !== undefined
+        ? first.slides[props.openSlide]
+        : undefined;
+    return slide && props.openSlide !== undefined
+      ? { kind: 'item', at: props.openSlide, draft: itemDraftOf(slide), tried: false }
+      : { kind: 'main' };
+  });
   const [tried, setTried] = useState(false);
   const [images, setImages] = useState<Record<string, ImageView>>({});
   const [learned, setLearned] = useState<{
