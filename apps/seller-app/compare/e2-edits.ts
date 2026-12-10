@@ -324,7 +324,11 @@ export function e2Edit(id: string): void {
         'beforeend',
         '<span class="help" style="bottom:-19px">যুক্ত</span>',
       );
-      if (pixel) pixel.style.marginBottom = '28px';
+      // With the line above gone, the app keeps 10dp under the bar for the field's label (the polish).
+      if (pixel) {
+        pixel.style.marginTop = '10px';
+        pixel.style.marginBottom = '28px';
+      }
       const token = all('.tf').find((node) => node.textContent.includes('Conversions API টোকেন'));
       token?.insertAdjacentHTML(
         'afterend',

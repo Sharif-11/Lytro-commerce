@@ -395,8 +395,10 @@ function Manual(props: {
   onRegenerate: () => void;
 }): React.JSX.Element {
   const set = props.tracking.conversionsApiConnected && !props.replacing;
+  // The web has no line above the fields, so the first one's label needs room under the bar, else the page cuts
+  // it in half (the polish, F-21).
   return (
-    <View>
+    <View style={styles.manual}>
       <Field
         label={mw('adPixel')}
         value={props.pixel}
@@ -772,6 +774,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     backgroundColor: color.surface,
   },
+  manual: { paddingTop: 10 },
   cancelRow: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 8 },
   feed: {
     marginHorizontal: 16,
