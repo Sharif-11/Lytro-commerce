@@ -5,9 +5,12 @@ import {
   ProductsPreview,
   SharedPreview,
 } from '../catalogue/preview-values';
+import { PeoplePreview } from '../customers/preview-values';
 import { B2Preview } from '../hub/preview-b2';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
+import { OffersPreview } from '../offers/preview-values';
+import { StockPreview } from '../stock/preview-values';
 import { CodeScreen } from './sign-in/code';
 import { PasswordScreen } from './sign-in/password';
 import { WelcomeScreen } from './sign-in/welcome';
@@ -76,6 +79,22 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <FormPreview />;
     case 'SH-15':
       return <SharedPreview />;
+    case 'D-19':
+    case 'D-20':
+    case 'D-21':
+    case 'D-22':
+    case 'D-23':
+    case 'D-25':
+    case 'G-39':
+      return <StockPreview id={props.id} />;
+    case 'D-26':
+    case 'D-27':
+      return <OffersPreview id={props.id} />;
+    case 'D-28':
+    case 'D-29':
+    case 'D-30':
+    case 'D-31':
+      return <PeoplePreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

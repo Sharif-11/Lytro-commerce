@@ -18,8 +18,11 @@ import { CameraScreen } from './catalogue/screens/camera';
 import { ComboScreen } from './catalogue/screens/combo';
 import { ProductScreen } from './catalogue/screens/product';
 import { ProductFormScreen } from './catalogue/screens/product-form';
-import { ProductsScreen } from './catalogue/screens/products';
 import { StockHistoryScreen } from './catalogue/screens/stock-history';
+import { CustomersApi } from './customers/customers-api';
+import { CustomerScreen } from './customers/screens/customer';
+import { CustomersScreen } from './customers/screens/customers';
+import { SearchScreen } from './customers/screens/search';
 import { goTo } from './hub/go';
 import { HubApi } from './hub/hub-api';
 import { HubContext, type Hub, type RootParams, type TabParams } from './hub/hub-context';
@@ -36,7 +39,13 @@ import { OrdersScreen } from './hub/screens/orders';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
 import { currentLanguage } from './i18n';
 import { HUBS, hubPath, type HubId } from './lib/hubs';
+import { OffersApi } from './offers/offers-api';
+import { OfferScreen } from './offers/screens/offer';
 import type { AppSession } from './session/app-session';
+import { ShopHub } from './shop-hub';
+import { StockApi } from './stock/stock-api';
+import { StockCountScreen } from './stock/screens/count';
+import { StockCheckScreen, StockCountsScreen } from './stock/screens/counts';
 import { color, font } from './ui/theme';
 import { WebScreen } from './web/web-screen';
 
@@ -147,7 +156,7 @@ function Tabs(props: {
             ) : hub.id === 'orders' ? (
               <OrdersScreen />
             ) : hub.id === 'shop' ? (
-              <ProductsScreen />
+              <ShopHub />
             ) : (
               <HubPage
                 session={props.session}
@@ -166,8 +175,10 @@ function Tabs(props: {
 /**
  * SELLER-APP-PLAN SA-11, SA-25: the five tabs with the dashboard's words. Home and Orders are native (PR B: C-11…C-37,
  * SH, G-23…G-27), with the order, New order, the bell and the chat over the tabs; Shop is native (PR C: D-01…D-18,
- * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; Wallet
- * and Menu stay the dashboard's own pages until PR D. A page not yet native opens over the tabs as the dashboard's.
+ * D-37, D-38, SH-15…SH-18), with a product, its form, the camera, a combo and its stock history over the tabs; the
+ * shop's offers and stock are its sections and the counts, an offer, the customers and the one search open over the tabs
+ * (C2: D-19…D-31, G-39); Wallet and Menu stay the dashboard's own pages until PRs D and E. A page not yet native opens
+ * over the tabs as the dashboard's.
  */
 export function ShopTabs(props: {
   session: AppSession;
@@ -183,6 +194,9 @@ export function ShopTabs(props: {
   const [ready, setReady] = useState(false);
   const api = useMemo(() => new HubApi(props.session.api), [props.session]);
   const catalogue = useMemo(() => new CatalogueApi(props.session.api), [props.session]);
+  const stock = useMemo(() => new StockApi(props.session.api), [props.session]);
+  const offers = useMemo(() => new OffersApi(props.session.api), [props.session]);
+  const people = useMemo(() => new CustomersApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -206,6 +220,9 @@ export function ShopTabs(props: {
     () => ({
       api,
       catalogue,
+      stock,
+      offers,
+      people,
       slug,
       me,
       viewer: { isOwner: me?.isOwner ?? false, permissions: me?.permissions ?? [] },
@@ -215,7 +232,7 @@ export function ShopTabs(props: {
         setToast({ text, ...(action ? { action } : {}), at: Date.now() });
       },
     }),
-    [api, catalogue, slug, me, home, reloadHome],
+    [api, catalogue, stock, offers, people, slug, me, home, reloadHome],
   );
 
   // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
@@ -281,6 +298,13 @@ export function ShopTabs(props: {
           />
           <Stack.Screen name="Combo" component={ComboScreen} />
           <Stack.Screen name="StockHistory" component={StockHistoryScreen} />
+          <Stack.Screen name="StockCount" component={StockCountScreen} />
+          <Stack.Screen name="StockCounts" component={StockCountsScreen} />
+          <Stack.Screen name="StockCheck" component={StockCheckScreen} />
+          <Stack.Screen name="Offer" component={OfferScreen} />
+          <Stack.Screen name="Customers" component={CustomersScreen} />
+          <Stack.Screen name="Customer" component={CustomerScreen} />
+          <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>

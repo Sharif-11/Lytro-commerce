@@ -458,7 +458,8 @@ export function jobsOf(
       icon: 'schedule',
       text: hw('jobExpiring', { count: stock.expiringBatches }),
       count: stock.expiringBatches,
-      to: { kind: 'web', path: '/stock' },
+      // The expiring batches are the web's page (E-22); the native stock list doesn't show them.
+      to: { kind: 'web', path: '/stock/expiring' },
     });
   if (home.topUpsBeingChecked && home.topUpsBeingChecked.count > 0)
     push({

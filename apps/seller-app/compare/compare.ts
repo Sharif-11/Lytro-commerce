@@ -5,6 +5,7 @@
  *   node compare/compare.ts sketch          the reference images, drawn from the sketch (compare/sketch/*.png, kept)
  *   node compare/compare.ts app [out-dir]   the app's screens from a preview build, each laid beside its reference
  *   node compare/compare.ts app <out-dir> --saved   the same, judging the app's screenshots already in out-dir
+ *   ... --only=D-19,D-23                    just those screens (and `sketch D-19 D-23` draws just those)
  *
  * The app must be a preview build (LYTRO_PREVIEW=1, CI's `seller-app-preview-apk`): `lytro://preview/<id>` opens one
  * screen with the sketch's own sample values. The phone is set to the sketch's 360 x 800 dp (1080 x 2400 at density
@@ -175,6 +176,22 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-06', title: 'product-camera', foot: { dp: 300 }, edit: greyPhotos },
   { id: 'D-07', title: 'product-form', foot: { dp: 70 }, edit: greyPhotos },
   { id: 'SH-15', title: 'share-photos-product', foot: { dp: 70 }, edit: greyPhotos },
+  // C2. The stock and the offers are the শপ hub's sections, their FAB over the tab bar as D-01's; the counts, an offer,
+  // the customers and the search open over the tabs (the customers' list is compared down to the sketch's tab bar, the
+  // search down to the keyboard it draws). The sheets and the dialog are judged in bands, as B2's.
+  { id: 'D-19', title: 'stock', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
+  { id: 'D-20', title: 'stock-add-start', edit: greyPhotos, bands: sheetAt(0) },
+  { id: 'D-21', title: 'stock-batch-expiry', edit: greyPhotos, bands: sheetAt(0) },
+  { id: 'D-22', title: 'stock-serials', edit: greyPhotos, bands: sheetAt(0) },
+  { id: 'D-23', title: 'stock-count', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'D-25', title: 'stock-write-off', edit: greyPhotos, bands: sheetAt(0) },
+  { id: 'G-39', title: 'stock-checks', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'D-26', title: 'offers', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
+  { id: 'D-27', title: 'offer-new', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'D-28', title: 'customers', contentDp: 672, edit: greyPhotos },
+  { id: 'D-29', title: 'customer', edit: greyPhotos },
+  { id: 'D-30', title: 'customer-erase', edit: greyPhotos, bands: dialogAt(0, 0) },
+  { id: 'D-31', title: 'search-all', contentDp: 510, edit: greyPhotos },
 ];
 
 /**
@@ -245,14 +262,14 @@ function sleep(ms: number): Promise<void> {
 }
 
 /** Draws each sketch screen alone, square-cornered, at 3x: 1080 x 2400, as the phone's own screenshot. */
-async function drawSketch(): Promise<void> {
+async function drawSketch(only: readonly string[]): Promise<void> {
   mkdirSync(REFERENCES, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({
     viewport: { width: 1200, height: 1000 },
     deviceScaleFactor: SCALE,
   });
-  for (const screen of SCREENS) {
+  for (const screen of SCREENS.filter((each) => only.length === 0 || only.includes(each.id))) {
     // A query of its own each time: the sketch draws the screen in its address's hash only as the page loads.
     await page.goto(`${pathToFileURL(SKETCH_HTML).href}?screen=${screen.id}#${screen.id}`, {
       waitUntil: 'networkidle',
@@ -470,7 +487,11 @@ function bandRows(
   return { sketchTop, appTop, height };
 }
 
-async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
+async function compareApp(
+  outDir: string,
+  saved: boolean,
+  only: readonly string[],
+): Promise<boolean> {
   const size = adb('shell', 'wm', 'size').toString();
   const wanted = `${String(WIDTH * SCALE)}x${String(HEIGHT * SCALE)}`;
   if (!size.includes(wanted)) {
@@ -505,7 +526,7 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   let passed = true;
-  for (const screen of SCREENS) {
+  for (const screen of SCREENS.filter((each) => only.length === 0 || only.includes(each.id))) {
     const reference = join(REFERENCES, `${screen.id}-${screen.title}.png`);
     if (!existsSync(reference))
       throw new Error(`No reference ${reference}: run "node compare/compare.ts sketch"`);
@@ -614,11 +635,15 @@ async function compareApp(outDir: string, saved: boolean): Promise<boolean> {
   return passed;
 }
 
-const [command, out, flag] = argv.slice(2);
+// C2: `--only=D-19,D-23` (or the ids after `sketch`) draws or compares just those screens.
+const [command, ...rest] = argv.slice(2);
+const onlyFlag = rest.find((each) => each.startsWith('--only='));
+const ids = (onlyFlag ? onlyFlag.slice('--only='.length).split(',') : []).filter(Boolean);
 if (command === 'sketch') {
-  await drawSketch();
+  await drawSketch([...ids, ...rest.filter((each) => !each.startsWith('--'))]);
 } else if (command === 'app') {
-  const passed = await compareApp(resolve(out ?? join(here, 'out')), flag === '--saved');
+  const out = rest.find((each) => !each.startsWith('--'));
+  const passed = await compareApp(resolve(out ?? join(here, 'out')), rest.includes('--saved'), ids);
   exit(passed ? 0 : 1);
 } else {
   console.log('node compare/compare.ts sketch | app [out-dir]');

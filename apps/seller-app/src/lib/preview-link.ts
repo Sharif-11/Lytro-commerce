@@ -19,6 +19,20 @@ export const PREVIEW_SCREENS = [
   'D-06',
   'D-07',
   'SH-15',
+  // C2: the stock, the counts, the offers, the customers and the one search.
+  'D-19',
+  'D-20',
+  'D-21',
+  'D-22',
+  'D-23',
+  'D-25',
+  'G-39',
+  'D-26',
+  'D-27',
+  'D-28',
+  'D-29',
+  'D-30',
+  'D-31',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

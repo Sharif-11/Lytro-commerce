@@ -70,6 +70,8 @@ export type Permission =
   | 'inventory:manage'
   | 'products:read'
   | 'products:manage'
+  | 'customers:read'
+  | 'customers:manage'
   | 'balance:read';
 
 export interface Viewer {

@@ -1,7 +1,16 @@
-/** Where a dashboard link lands in the app: a native screen (PRs B, C), or the dashboard's page inside the app. */
+/** Where a dashboard link lands in the app: a native screen (PRs B, C, C2), or the dashboard's page inside the app. */
 export type NativeRoute =
   | { screen: 'Home' }
   | { screen: 'Products' }
+  | { screen: 'Stock' }
+  | { screen: 'StockCounts' }
+  | { screen: 'StockCount' }
+  | { screen: 'StockCheck'; id: string }
+  | { screen: 'Offers' }
+  | { screen: 'Offer'; id: string | null }
+  | { screen: 'Customers'; q: string }
+  | { screen: 'Customer'; id: string }
+  | { screen: 'Search'; q: string }
   | { screen: 'Product'; id: string }
   | { screen: 'ProductForm'; id: string | null }
   | { screen: 'Orders'; tab?: 'incomplete'; search?: boolean }
@@ -37,6 +46,30 @@ export function routeOf(slug: string, link: string): NativeRoute {
         return { screen: 'ProductForm', id };
     }
   }
+  // C2 (D-19…D-25, G-39): the stock and its counts; stock value and expiring batches stay the web's (E-21, E-22).
+  if (parts[0] === 'stock') {
+    if (parts.length === 1) return { screen: 'Stock' };
+    if (parts[1] === 'checks' && parts.length === 2) return { screen: 'StockCounts' };
+    if (parts[1] === 'checks' && parts[2] === 'new' && parts.length === 3)
+      return { screen: 'StockCount' };
+    if (parts[1] === 'checks' && parts.length === 3 && parts[2] !== undefined && ID.test(parts[2]))
+      return { screen: 'StockCheck', id: parts[2] };
+  }
+  // C2 (D-26, D-27): the offers, a new one and one to change.
+  if (parts[0] === 'offers') {
+    if (parts.length === 1) return { screen: 'Offers' };
+    if (parts[1] === 'new' && parts.length === 2) return { screen: 'Offer', id: null };
+    if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+      return { screen: 'Offer', id: parts[1] };
+  }
+  // C2 (D-28…D-31): the customers, one customer, and the one search.
+  if (parts[0] === 'customers') {
+    if (parts.length === 1) return { screen: 'Customers', q: params.get('q') ?? '' };
+    if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+      return { screen: 'Customer', id: parts[1] };
+  }
+  if (parts[0] === 'search' && parts.length === 1)
+    return { screen: 'Search', q: params.get('q') ?? '' };
   if (parts[0] === 'orders') {
     if (parts.length === 1 && !params.has('ids'))
       return params.get('search') === '1'

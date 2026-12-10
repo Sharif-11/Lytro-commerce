@@ -3,7 +3,9 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../../ui/theme';
+import { goTo } from '../go';
 import { useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
+import { routeOf } from '../links';
 import type { FunnelFigures, HomeView, OrderSummary } from '../model';
 import { ago, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
 import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
@@ -48,8 +50,9 @@ export function HomeScreen(): React.JSX.Element {
     }, []),
   );
 
+  // A shop path opens its native screen where there is one (C2: the stock, D-19), else the dashboard's page.
   const openWeb = (path: string): void => {
-    navigation.navigate('Web', { path: `/${hub.slug}${path}` });
+    goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
   };
   const confirmNewest = (order: OrderSummary): void => {
     void hub.api
@@ -88,7 +91,8 @@ export function HomeScreen(): React.JSX.Element {
           }, 600);
         }}
         onSearch={() => {
-          navigation.navigate('orders', { search: true, at: Date.now() });
+          // D-31: the one search, across orders, customers and products.
+          navigation.navigate('Search');
         }}
         onChat={() => {
           if (chat.data?.enabled === true) navigation.navigate('Chat');
