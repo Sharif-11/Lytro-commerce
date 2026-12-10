@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { barsOf, code128 } from '@lytronix/validators/common';
 import { currentLanguage } from '../i18n';
+import { font, typeStyle } from '../ui/theme';
 import type { LabelFacts } from './facts';
 import { PAPER_SIZES, type Paper } from './paper';
 import { QR_MARGIN, qrRuns } from './qr';
@@ -397,14 +398,12 @@ export function TestLabel(props: {
         gap: 6,
       }}
     >
-      <Text style={{ fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#111' }}>
-        {props.title}
-      </Text>
-      <Text style={{ fontSize: 12, lineHeight: 17, color: '#111' }}>
+      <Text style={{ ...typeStyle(14, font.bold), color: '#111' }}>{props.title}</Text>
+      <Text style={{ ...typeStyle(12), color: '#111' }}>
         {props.shopName} · {props.paperName}
       </Text>
       <View style={styles.testBox}>
-        <Text style={{ fontSize: 11, lineHeight: 15, color: '#111', textAlign: 'center' }}>
+        <Text style={{ ...typeStyle(11), color: '#111', textAlign: 'center' }}>
           {props.boxLine}
         </Text>
       </View>
