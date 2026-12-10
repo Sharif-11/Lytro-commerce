@@ -240,7 +240,7 @@ export function NoticesBody(props: {
             >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <NoticeTags notice={item} />
-                <T size={15} weight={item.read ? 500 : 700} line={1.35}>
+                <T size={15} weight={500} line={1.35}>
                   {item.title}
                 </T>
                 <T size={13} color={color.onSurfaceVariant} line={1.4}>

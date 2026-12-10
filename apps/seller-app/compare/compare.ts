@@ -107,6 +107,9 @@ function dialogAt(top: number, bottom: number): Screen['bands'] {
   ];
 }
 
+/** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
+const D_SHEET_TOP = { 'C-29b': 291, 'C-72': 299, 'E-19': 447 };
+
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
   // The welcome with the phone (SELLER-APP-DESIGN §3.6): O-01b as built, Google and Facebook hidden until they are live.
@@ -189,7 +192,160 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-29', title: 'customer', edit: [c2Edit, greyPhotos] },
   { id: 'D-30', title: 'customer-erase', edit: [c2Edit, greyPhotos], bands: dialogAt(245, 555) },
   { id: 'D-31', title: 'search-all', contentDp: 510, edit: [c2Edit, greyPhotos] },
+  // PR D. The payments in their logo variants (C-28b…C-74b); C-72's page gets the same marks. A sheet is judged from
+  // the bottom; dEdit draws into the sketch what is built otherwise on purpose (below).
+  { id: 'C-28b', title: 'payments-logos', contentDp: 672, edit: dEdit },
+  { id: 'C-29b', title: 'payment-verify-logos', edit: dEdit, bands: sheetAt(D_SHEET_TOP['C-29b']) },
+  { id: 'C-72', title: 'payment-reject', edit: dEdit, bands: sheetAt(D_SHEET_TOP['C-72']) },
+  { id: 'C-75', title: 'courier-payouts', edit: dEdit },
+  { id: 'E-01', title: 'sales', edit: [dEdit, greyPhotos] },
+  { id: 'E-14', title: 'notices', edit: dEdit },
+  { id: 'E-17', title: 'purchases', foot: { dp: 120, aboveDp: 76 }, edit: dEdit },
+  { id: 'E-18', title: 'purchase-new', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'E-19', title: 'purchase-receive', edit: dEdit, bands: sheetAt(D_SHEET_TOP['E-19']) },
+  { id: 'E-21', title: 'stock-value', edit: dEdit },
+  { id: 'E-22', title: 'expiring', edit: dEdit },
 ];
+
+/**
+ * PR D: what is built otherwise on purpose, made in the sketch before it is drawn (runs in the page, so it carries
+ * everything it uses):
+ * - C-28b, C-29b, C-72: the web's words (অ্যাপ্রুভ, the listener phone's line "লিসেনার ফোন N মিনিট আগে দেখা গেছে"); a
+ *   card names its order only (GET /payments has no customer); the third card, verified by the phone while the list was
+ *   open, goes (the tab lists what waits). C-29b adds the web's "কত টাকা এসেছে" (verify what arrived) and the amount on
+ *   the button; C-72's page takes the wallets' marks, as C-28b.
+ * - C-75: as drawn.
+ * - E-01: the period button in the bar; the bars named as the web names months (Jul…Dec).
+ * - E-14: search in the bar; a window's time with two-digit hours (02:00).
+ * - E-17: the web's status words; E-19 over it.
+ * - E-21: the server's figures: no retail value, the units as "86টি", the losses titled and counted as the web's.
+ * - E-22: the web's এক্সপায়ার্ড and its line under the lead.
+ */
+function dEdit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(phone.querySelectorAll<HTMLElement>(selector));
+  const sketch = (code: string): string =>
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    (new Function(`return ${code}`) as () => string)();
+  const n = (digits: string): string => `<span class="num">${digits}</span>`;
+  const swap = (from: string, to: string): void => {
+    for (const node of all('div, span, b, label')) {
+      if (node.children.length === 0 && node.textContent.trim() === from) node.textContent = to;
+    }
+  };
+  const bar = (icon: string): void => {
+    phone
+      .querySelector('.tab')
+      ?.insertAdjacentHTML('beforeend', `<span class="ibtn">${sketch(`ic('${icon}')`)}</span>`);
+  };
+  const payments = (): void => {
+    // C-72's page takes the wallets' marks, as the sketch's LOGO() draws C-28b.
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    if (id === 'C-72')
+      phone.innerHTML = (new Function('h', 'return LOGO(h)') as (h: string) => string)(
+        phone.innerHTML,
+      );
+    for (const node of all('div')) {
+      if (node.children.length === 1 && node.textContent.includes('লিসেনার অ্যাপ চালু থাকলে')) {
+        const icon = node.firstElementChild?.outerHTML ?? '';
+        node.innerHTML = `${icon}লিসেনার ফোন 4 মিনিট আগে দেখা গেছে`;
+      }
+    }
+    for (const node of all('div')) {
+      const text = node.textContent;
+      // The sheet reads the order, so it names the customer (C-29b's head keeps the name).
+      if (node.closest('.sheet')) continue;
+      if (node.children.length === 1 && / · অর্ডার /.test(text) && !text.includes('৳'))
+        node.innerHTML = node.innerHTML.replace(/^[^<]*· অর্ডার /, 'অর্ডার ');
+    }
+    const cards = all('.card').filter((card) => card.textContent.includes('TrxID'));
+    cards[2]?.remove();
+    for (const button of all('span.btn')) {
+      if (button.textContent.trim() === 'ভেরিফাই করুন')
+        button.innerHTML = button.innerHTML.replace('ভেরিফাই করুন', 'অ্যাপ্রুভ');
+    }
+  };
+  switch (id) {
+    case 'C-28b':
+    case 'C-72':
+      payments();
+      break;
+    case 'C-29b': {
+      payments();
+      const sheet = phone.querySelector<HTMLElement>('.sheet');
+      const note = Array.from(sheet?.querySelectorAll<HTMLElement>('div') ?? []).find((node) =>
+        node.textContent.startsWith('আপনার bKash অ্যাপে'),
+      );
+      if (note) {
+        note.innerHTML = note.innerHTML.replace('তারপর ভেরিফাই করুন।', 'তারপর অ্যাপ্রুভ করুন।');
+        note.insertAdjacentHTML(
+          'beforebegin',
+          `${sketch("tfw('কত টাকা এসেছে', '৳<span class=\"num\">500</span>', false, '#fff', 'margin-bottom:4px')")}<div style="padding:0 20px 14px;font-size:12.5px" class="muted">চাওয়া হয়েছিল ${n('৳500')}। যতটা এসেছে ততটাই লিখুন।</div>`,
+        );
+      }
+      for (const button of Array.from(sheet?.querySelectorAll<HTMLElement>('span.btn') ?? [])) {
+        if (button.textContent.includes('অ্যাপ্রুভ'))
+          button.innerHTML = button.innerHTML.replace('অ্যাপ্রুভ', `${n('৳500')} অ্যাপ্রুভ`);
+      }
+      break;
+    }
+    case 'E-01': {
+      bar('cal');
+      const months = ['জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
+      const english = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      months.forEach((month, index) => {
+        swap(month, english[index] ?? month);
+      });
+      break;
+    }
+    case 'E-14':
+      bar('search');
+      for (const node of all('.s'))
+        node.innerHTML = node.innerHTML.replace(
+          /<span class="num">2<\/span>:<span class="num">00<\/span>–<span class="num">2<\/span>:<span class="num">30<\/span>/,
+          `${n('02:00')}–${n('02:30')}`,
+        );
+      break;
+    case 'E-21': {
+      const tileRow = all('div').find(
+        (node) => node.children.length === 3 && node.textContent.includes('বিক্রি দামে'),
+      );
+      tileRow?.children[1]?.remove();
+      swap('স্টকের দাম', 'হাতে থাকা মালের দাম');
+      const units = Array.from(tileRow?.children ?? [])[1]?.querySelector<HTMLElement>('.num');
+      if (units) units.textContent = '86টি';
+      for (const node of all('div')) {
+        if (node.children.length === 0 && node.textContent === 'নষ্ট / হারানো · এই মাস')
+          node.innerHTML = `এ মাসের লোকসান · ${n('৳3,910')}`;
+      }
+      for (const row of all('div')) {
+        const value = row.children[1];
+        if (
+          row.children.length !== 2 ||
+          !(value instanceof HTMLElement) ||
+          value.style.color !== 'rgb(186, 26, 26)'
+        )
+          continue;
+        if (row.textContent.startsWith('এক্সপায়ার্ড')) row.remove();
+        else
+          value.innerHTML = value.innerHTML.replace(
+            /^<span class="num">(\d+)<\/span>/,
+            '<span class="num">$1</span>টি',
+          );
+      }
+      break;
+    }
+    case 'E-22':
+      for (const node of all('div')) {
+        if (node.children.length > 0 && node.textContent.startsWith('30 দিনের মধ্যে'))
+          node.innerHTML = `${n('30')} দিনের মধ্যে · মেয়াদ শেষ হলে ওই ব্যাচ বিক্রির হিসাব থেকে বাদ যায়।`;
+      }
+      swap('মেয়াদ শেষ', 'এক্সপায়ার্ড');
+      break;
+  }
+}
 
 /**
  * PR F's changes to the G screens before they are drawn (runs in the page, so it carries everything it uses):
@@ -471,7 +627,13 @@ async function drawSketch(only: readonly string[]): Promise<void> {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const file = join(REFERENCES, `${screen.id}-${screen.title}.png`);
     await page.locator(`.device[data-id="${screen.id}"] .phone`).screenshot({ path: file });
-    console.log(`drew ${file}`);
+    // PR D: where a sheet starts, for its bands (sheetAt).
+    const sheetTop = await page.evaluate(
+      (id) =>
+        document.querySelector<HTMLElement>(`.device[data-id="${id}"] .sheet`)?.offsetTop ?? null,
+      screen.id,
+    );
+    console.log(`drew ${file}${sheetTop === null ? '' : ` (sheet at ${String(sheetTop)} dp)`}`);
   }
   await browser.close();
 }

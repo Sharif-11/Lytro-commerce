@@ -41,12 +41,14 @@ export function TabChips<K extends string>(props: {
   tabs: readonly { key: K; label: string; count?: number }[];
   on: K;
   onPick: (key: K) => void;
+  /** The space under the row: C-28's 10dp, E-17's 6. */
+  bottom?: number;
 }): React.JSX.Element {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chips}
+      contentContainerStyle={[styles.chips, { marginBottom: props.bottom ?? 10 }]}
       style={{ flexGrow: 0 }}
     >
       {props.tabs.map((tab) => {
@@ -264,7 +266,7 @@ const styles = StyleSheet.create({
   tile: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   // The sketch's tile word is Roboto 700 11px, the phone's own sans-serif.
   tileWord: { fontFamily: 'sans-serif', fontWeight: '700' },
-  chips: { gap: 8, paddingHorizontal: 16, marginBottom: 10 },
+  chips: { gap: 8, paddingHorizontal: 16 },
   chip: {
     height: 32,
     paddingHorizontal: 12,

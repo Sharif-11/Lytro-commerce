@@ -657,6 +657,7 @@ function PurchasePage(props: {
         onClose={() => {
           setReceiving(false);
         }}
+        manage={props.manage}
         onCloseShort={() => {
           setReceiving(false);
           setClosing(true);
@@ -693,6 +694,7 @@ export function ReceiveSheet(props: {
   now: Date;
   /** The preview build's counts (the sketch's 20 and 6). */
   start?: Arrival[];
+  manage: boolean;
   onClose: () => void;
   onCloseShort: () => void;
   onReceive: (body: ReturnType<typeof receiveBody>) => Promise<void>;
@@ -794,11 +796,25 @@ export function ReceiveSheet(props: {
         </Note>
       ) : null}
       <View style={styles.buttons}>
-        {left > 0 && purchase.receipts.length > 0 ? (
+        {left > 0 && props.manage ? (
           <Btn
             tone="outline"
             label={uw('closeShortBtn')}
-            onPress={props.onCloseShort}
+            disabled={busy || !arrivalsReady(purchase, arrivals, today)}
+            onPress={() => {
+              // What came goes into stock first; the rest is closed short with its reason (PUR-06).
+              setBusy(true);
+              setError(null);
+              props
+                .onReceive(receiveBody(purchase, arrivals))
+                .then(props.onCloseShort)
+                .catch((failure: unknown) => {
+                  setError(failureOf(failure).text);
+                })
+                .finally(() => {
+                  setBusy(false);
+                });
+            }}
             style={{ flex: 1 }}
           />
         ) : null}

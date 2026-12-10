@@ -11,13 +11,7 @@ import { Icon, SkeletonRows, StatusChip, T } from '../../hub/ui/kit';
 import { TabChips } from '../../payments/ui';
 import { color } from '../../ui/theme';
 import type { PurchaseSummary } from '../model';
-import {
-  PURCHASE_SEGMENTS,
-  purchaseLine,
-  purchaseNumber,
-  purchaseStatus,
-  type PurchaseSegment,
-} from '../rules';
+import { PURCHASE_SEGMENTS, purchaseLine, purchaseStatus, type PurchaseSegment } from '../rules';
 import { uw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
@@ -141,6 +135,7 @@ export function PurchasesBody(props: {
         }))}
         on={props.segment}
         onPick={props.onSegment}
+        bottom={6}
       />
       {props.failure ? (
         <LoadFailed title={uw('didntLoad')} failure={props.failure} onRetry={props.onRetry} />
@@ -183,7 +178,6 @@ export function PurchasesBody(props: {
         }
         renderItem={({ item }) => {
           const state = purchaseStatus(item.status);
-          const number = purchaseNumber(item.number);
           return (
             <Pressable
               accessibilityRole="button"
@@ -201,7 +195,7 @@ export function PurchasesBody(props: {
                   {item.supplier?.name ?? uw('noSupplier')}
                 </T>
                 <T size={13} color={color.onSurfaceVariant} line={1.4} lines={1}>
-                  {number ? `${number} · ${purchaseLine(item)}` : purchaseLine(item)}
+                  {purchaseLine(item)}
                 </T>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>

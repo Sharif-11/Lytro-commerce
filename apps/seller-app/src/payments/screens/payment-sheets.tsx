@@ -5,7 +5,8 @@ import type { Order } from '../../hub/model';
 import { isoDay, taka } from '../../hub/rules';
 import { DatesSheet } from '../../hub/ui/dates-sheet';
 import { Field } from '../../hub/ui/field';
-import { Btn, Chip, Choice, Note, Sheet, T } from '../../hub/ui/kit';
+import { Opt } from '../../billing/ui';
+import { Btn, Chip, Note, Sheet, T } from '../../hub/ui/kit';
 import { color } from '../../ui/theme';
 import type { PaymentFilter, PaymentMethod, PaymentRejectReason, ShopPayment } from '../model';
 import {
@@ -207,7 +208,7 @@ export function RejectSheet(props: {
   return (
     <Sheet open onClose={props.onClose} title={yw('rejectTitle')} sub={sub}>
       {REJECT_REASONS.map((each) => (
-        <Choice
+        <Opt
           key={each}
           on={reason === each}
           title={rejectWord(each)}

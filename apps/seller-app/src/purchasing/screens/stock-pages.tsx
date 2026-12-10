@@ -17,7 +17,8 @@ type Nav = NavigationProp<RootParams>;
 
 /**
  * E-21: the stock's value and this month's losses (the web's /stock/value; INV-18, D3-9), for whoever may see costs:
- * what is on hand at average cost and in which units, this month's losses by reason, then by category.
+ * what is on hand at average cost and in which units, and this month's losses by reason (as drawn: the web's split by
+ * category is left to the dashboard).
  */
 export function StockValueScreen(): React.JSX.Element {
   const hub = useHub();
@@ -91,25 +92,6 @@ export function StockValueBody(props: {
               {uw('unknownCost')}
             </T>
           ) : null}
-          {data.stockValue.byCategory.length > 0 ? (
-            <>
-              <T size={15} weight={700} style={styles.heading}>
-                {uw('svByCat')}
-              </T>
-              <View style={styles.kvs}>
-                {data.stockValue.byCategory.map((each) => (
-                  <Kv
-                    key={each.categoryId ?? 'none'}
-                    k={each.name ?? uw('uncategorized')}
-                    v={taka(each.value)}
-                  />
-                ))}
-              </View>
-            </>
-          ) : null}
-          <T size={12.5} color={color.onSurfaceVariant} style={styles.muted}>
-            {uw('svGate')}
-          </T>
         </>
       )}
     </MenuPage>

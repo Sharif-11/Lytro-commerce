@@ -13,7 +13,7 @@ const WORDS = {
   suppliers: { bn: 'সাপ্লায়ার', en: 'Suppliers' },
   newPurchase: { bn: 'সাপ্লায়ারকে অর্ডার', en: 'Order from supplier' },
   draft: { bn: 'ড্রাফট', en: 'Draft' },
-  ordered: { bn: 'অর্ডার করা', en: 'Ordered' },
+  ordered: { bn: 'অর্ডার দেওয়া', en: 'Ordered' },
   partial: { bn: 'আংশিক এসেছে', en: 'Partly received' },
   received: { bn: 'মাল এসেছে', en: 'Received' },
   closedShort: { bn: 'কম মালে বন্ধ', en: 'Closed short' },
