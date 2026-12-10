@@ -57,6 +57,15 @@ export const pageFont = {
   bold: 'HindSiliguriPage-Bold',
 } as const;
 
+/**
+ * A hair space to end a short label with. Android may draw a label a pixel narrower than it measured it (seen on the
+ * welcome opened a second time: "পাসওয়ার্ড দিয়ে লগইন করুন" lost করুন, "টার্মস" its স); the last word then breaks
+ * onto a line that isn't shown. A space at a line's end hangs past it, so the words keep that pixel (as kit.tsx's `clip`
+ * does with a whole space). It takes a little room, so it ends centred or left-aligned labels only: C-05's
+ * right-aligned link would move.
+ */
+export const HANG = '\u200a';
+
 /** A text style at the sketch's size, weight and line height (the sketch's phone sets 1.45). */
 export function typeStyle(
   size: number,

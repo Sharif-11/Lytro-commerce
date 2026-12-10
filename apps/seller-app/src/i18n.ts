@@ -12,10 +12,26 @@ const WORDS = {
   languageChip: { bn: 'EN', en: 'বাং' },
   languageChipLabel: { bn: 'Switch to English', en: 'বাংলায় দেখুন' },
   back: { bn: 'পেছনে', en: 'Back' },
-  welcome: { bn: 'লিট্রোতে স্বাগতম', en: 'Welcome to Lytro' },
-  welcomeLead: {
-    bn: 'নতুন শপ খুলুন, বা আপনার শপে লগইন করুন।',
-    en: 'Open a new shop, or sign in to yours.',
+  // O-01b (SELLER-APP-DESIGN §3.6): the words over the phone box, and the sample order on the photos.
+  welcomeHead: {
+    bn: 'ফেসবুকের অর্ডার,\nএক জায়গায়, ঝামেলা ছাড়া',
+    en: 'Facebook orders,\nin one place, no hassle.',
+  },
+  welcomeLine: {
+    bn: 'অর্ডার, কুরিয়ার, পেমেন্ট আর শপের লিংক, সব এই অ্যাপে।',
+    en: 'Orders, couriers, payments and your shop link, all in this app.',
+  },
+  sampleOrder: { bn: 'নতুন অর্ডার · এইমাত্র', en: 'New order · just now' },
+  sampleCustomer: { bn: 'রুমানা', en: 'Rumana' },
+  // O-01d: the web's own words (onboarding google, facebook, or) and the sketch's line over the phone.
+  google: { bn: 'গুগল দিয়ে চালিয়ে যান', en: 'Continue with Google' },
+  facebook: { bn: 'ফেসবুক দিয়ে চালিয়ে যান', en: 'Continue with Facebook' },
+  or: { bn: 'অথবা', en: 'or' },
+  orPhone: { bn: 'অথবা ফোন নম্বর দিয়ে', en: 'or with your phone number' },
+  // The server's GoogleSignInNotConfirmed, for Google's sheet failing before the server is asked.
+  googleNotConfirmed: {
+    bn: 'গুগল আপনার লগইন কনফার্ম করেনি।',
+    en: 'Google did not confirm your sign-in.',
   },
   phone: { bn: 'ফোন নম্বর', en: 'Phone number' },
   goOn: { bn: 'এগিয়ে যান', en: 'Continue' },

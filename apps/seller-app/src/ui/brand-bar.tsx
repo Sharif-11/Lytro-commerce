@@ -1,6 +1,14 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { t, useLanguage, words, type Language } from '../i18n';
 import { MARK_PNG } from './mark-image';
 import { color, font, typeStyle } from './theme';
@@ -25,8 +33,8 @@ export function Mark(props: { size: number }): React.JSX.Element {
   );
 }
 
-/** The `.chip` with EN (or বাং): the language switch, drawn on the sign-in screens' bar. */
-export function LanguageChip(): React.JSX.Element {
+/** The `.chip` with EN (or বাং): the language switch, drawn on the sign-in screens' bar and O-01b's brand line. */
+export function LanguageChip(props: { style?: StyleProp<ViewStyle> } = {}): React.JSX.Element {
   const language = useLanguage();
   const next: Language = language === 'bn' ? 'en' : 'bn';
   return (
@@ -38,7 +46,7 @@ export function LanguageChip(): React.JSX.Element {
         words.set(next);
         void SecureStore.setItemAsync(LANGUAGE_KEY, next);
       }}
-      style={styles.chip}
+      style={[styles.chip, props.style]}
     >
       <Text textBreakStrategy="simple" style={styles.chipText}>
         {t('languageChip')}

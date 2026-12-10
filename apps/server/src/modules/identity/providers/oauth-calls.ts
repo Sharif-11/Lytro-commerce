@@ -38,13 +38,18 @@ export class OauthCalls {
         return response;
       });
     } catch {
-      throw new ApiError(
-        'service_unavailable',
-        'SignInProviderNotAnswering',
-        { provider: this.service },
-        TRY_AGAIN_SECONDS,
-        { provider: this.service },
-      );
+      throw this.notAnswering();
     }
+  }
+
+  /** "Google isn't answering right now. Try again in a minute, or sign in with your phone number." */
+  notAnswering(): ApiError {
+    return new ApiError(
+      'service_unavailable',
+      'SignInProviderNotAnswering',
+      { provider: this.service },
+      TRY_AGAIN_SECONDS,
+      { provider: this.service },
+    );
   }
 }

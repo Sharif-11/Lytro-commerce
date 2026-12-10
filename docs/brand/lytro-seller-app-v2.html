@@ -2394,6 +2394,69 @@ function O01() {
  </div>${gbar()}`;
 }
 
+// O-01b · owner 2026-12-08: "merge login screen with welcome screen" — C-02's photos and words, and the phone on the
+// same screen: icon → splash → this → the code → in, or পাসওয়ার্ড দিয়ে লগইন করুন → C-05 → in. Google and Facebook
+// join later as rows under the phone, on this same screen. fashion-7 replaces C-02's red shirt (its label shows a
+// brand's logo).
+const welcomeBrand = () => `<div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:9px;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(18)}</div><b style="font-size:19px;flex:1">লিট্রো</b><span class="chip" style="height:30px">EN</span></div>
+  <div style="font-size:24px;font-weight:700;line-height:1.3;margin-top:12px">ফেসবুকের অর্ডার,<br>এক জায়গায়, ঝামেলা ছাড়া</div>`;
+function O01B() {
+  return `<div style="position:absolute;inset:0;background:#f4fbf9"></div>${sbar()}
+ <div style="position:absolute;top:44px;left:16px;right:16px;display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:118px 100px;gap:8px">
+  <div style="grid-row:span 2;border-radius:22px;background:url('sample-photos/builder/fashion-5-tall.jpg') center/cover"></div>
+  <div style="border-radius:22px;background:url('sample-photos/builder/fashion-6.jpg') center/cover"></div>
+  <div style="border-radius:22px;background:url('sample-photos/builder/fashion-7.jpg') center 30%/cover"></div></div>
+ <div style="position:absolute;top:218px;left:24px;right:128px;background:#fff;border-radius:16px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.14);display:flex;gap:10px;align-items:center">
+  <div style="width:30px;height:30px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(15)}</div><div><div style="font-size:12px;color:#3a4644">নতুন অর্ডার · এইমাত্র</div><div style="font-size:14px;font-weight:700">রুমানা · <span class="num">৳1,320</span></div></div></div>
+ <div style="position:absolute;top:290px;left:24px;right:16px">${welcomeBrand()}
+  <div style="font-size:14.5px;color:#3a4644;margin-top:6px;line-height:1.45">অর্ডার, কুরিয়ার, পেমেন্ট আর শপের লিংক, সব এই অ্যাপে।</div></div>
+ <div style="position:absolute;top:446px;left:0;right:0">
+  <div class="tf"><label style="background:#f4fbf9">ফোন নম্বর</label><span class="muted num" style="font-size:17px">01XXXXXXXXX</span></div>
+  <div style="padding:0 16px"><span class="btn f" style="width:100%">এগিয়ে যান</span></div>
+  <div style="text-align:center;margin-top:6px"><span class="tbtn">পাসওয়ার্ড দিয়ে লগইন করুন</span></div>
+  <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 24px 0;font-size:13px;line-height:1.5">${tick()}<span>আমি <span style="color:#006b63;text-decoration:underline">টার্মস</span> আর <span style="color:#006b63;text-decoration:underline">প্রাইভেসি পলিসি</span> মেনে নিচ্ছি।</span></div>
+  <div style="text-align:center;margin-top:4px"><span class="tbtn" style="font-size:13.5px">স্টাফ? এখানে লগইন করুন</span></div>
+ </div>${gbar()}`;
+}
+
+// O-01c · typing the number: the photos and the line under the words fold away, so the box and এগিয়ে যান sit above
+// the keyboard; the terms and the staff link are under it, a scroll away. Closing the keyboard brings the photos back.
+function O01C() {
+  return `<div style="position:absolute;inset:0;background:#f4fbf9"></div>${sbar()}
+ <div style="position:absolute;top:52px;left:24px;right:16px">${welcomeBrand()}</div>
+ <div style="position:absolute;top:188px;left:0;right:0">
+  <div class="tf focus"><label style="background:#f4fbf9">ফোন নম্বর</label><span class="num" style="font-size:17px">01711234567</span><span style="display:inline-block;width:2px;height:20px;background:var(--primary);vertical-align:-4px;margin-left:1px"></span></div>
+  <div style="padding:0 16px"><span class="btn f" style="width:100%">এগিয়ে যান</span></div>
+  <div style="text-align:center;margin-top:6px"><span class="tbtn">পাসওয়ার্ড দিয়ে লগইন করুন</span></div>
+ </div>${kbd()}${gbar()}`;
+}
+
+// O-01d · owner 2026-12-08: "can we incorporate facebook and gmail in this way" — O-01b with §3.3's order: Google
+// first, then the phone, then Facebook. The photo row is shorter and the line under the words goes, so all three fit
+// above the gesture bar. Each row shows only once its way is live (Google: the app's OAuth client and the ID-token
+// route; Facebook: Meta live again); with both hidden this is O-01b.
+function O01D() {
+  return `<div style="position:absolute;inset:0;background:#f4fbf9"></div>${sbar()}
+ <div style="position:absolute;top:44px;left:16px;right:16px;display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:98px 82px;gap:8px">
+  <div style="grid-row:span 2;border-radius:20px;background:url('sample-photos/builder/fashion-5-tall.jpg') center 20%/cover"></div>
+  <div style="border-radius:20px;background:url('sample-photos/builder/fashion-6.jpg') center 30%/cover"></div>
+  <div style="border-radius:20px;background:url('sample-photos/builder/fashion-7.jpg') center 30%/cover"></div></div>
+ <div style="position:absolute;top:180px;left:24px;right:128px;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.14);display:flex;gap:8px;align-items:center">
+  <div style="width:26px;height:26px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center">${mark(13)}</div><div><div style="font-size:11.5px;color:#3a4644">নতুন অর্ডার · এইমাত্র</div><div style="font-size:13px;font-weight:700">রুমানা · <span class="num">৳1,320</span></div></div></div>
+ <div style="position:absolute;top:244px;left:24px;right:16px">${welcomeBrand()}</div>
+ <div style="position:absolute;top:366px;left:0;right:0">
+  <div style="padding:0 16px"><span class="btn" style="width:100%;height:48px;background:#fff;color:#1f1f1f;box-shadow:0 0 0 1px #c4ccc9,0 1px 3px rgba(0,0,0,.08);gap:12px">${gg(20)}গুগল দিয়ে চালিয়ে যান</span></div>
+  ${orLine('অথবা ফোন নম্বর দিয়ে').replace('padding:14px 24px', 'padding:10px 24px 14px')}
+  <div class="tf" style="margin-bottom:10px"><label style="background:#f4fbf9">ফোন নম্বর</label><span class="muted num" style="font-size:17px">01XXXXXXXXX</span></div>
+  <div style="padding:0 16px"><span class="btn f" style="width:100%">এগিয়ে যান</span></div>
+  <div style="text-align:center;margin-top:2px"><span class="tbtn">পাসওয়ার্ড দিয়ে লগইন করুন</span></div>
+  ${orLine().replace('padding:14px 24px', 'padding:8px 24px 12px')}
+  <div style="padding:0 16px"><span class="btn o" style="width:100%;height:48px;color:#1f1f1f;gap:12px">${fb(20)}ফেসবুক দিয়ে চালিয়ে যান</span></div>
+  <div style="display:flex;gap:10px;align-items:flex-start;padding:10px 24px 0;font-size:13px;line-height:1.5">${tick()}<span>আমি <span style="color:#006b63;text-decoration:underline">টার্মস</span> আর <span style="color:#006b63;text-decoration:underline">প্রাইভেসি পলিসি</span> মেনে নিচ্ছি।</span></div>
+  <div style="text-align:center"><span class="tbtn" style="font-size:13.5px">স্টাফ? এখানে লগইন করুন</span></div>
+ </div>${gbar()}`;
+}
+
 // O-02 · the phone path's code, Gboard's SMS suggestion fills it
 function O02() {
   return `${sbar()}<div class="scroll">${oTop(1)}
@@ -3401,6 +3464,9 @@ function G56() {
 
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
+  ['O-01b', 'h', 'welcome-with-phone', O01B, 'O · স্বাগতম আর ফোন নম্বর এক স্ক্রিনে: ছবি আর কথা, তারপর ফোন নম্বর, পাসওয়ার্ড দিয়ে লগইন, টার্মস, স্টাফ (owner 2026-12-08)'],
+  ['O-01c', 'h', 'welcome-typing', O01C, 'O · নম্বর লিখছেন: ছবি সরে যায়, ঘর আর এগিয়ে যান কিবোর্ডের উপরে'],
+  ['O-01d', 'h', 'welcome-three-ways-photos', O01D, 'O · ছবির স্বাগতমে তিন পথ: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; যেটা চালু নেই সেটা দেখায় না (owner 2026-12-08)'],
   ['O-02', 'h', 'phone-code-autofill', O02, 'O · ফোনের পথ: SMS কোড, কিবোর্ডের সাজেশনে এক ট্যাপে বসে'],
   ['O-03', 'h', 'google-account-sheet', O03, 'O · গুগল: Android-এর নিজের অ্যাকাউন্ট শিট (Credential Manager), এক ট্যাপ'],
   ['O-04', 'h', 'facebook-hand-off', O04, 'O · ফেসবুক: Facebook অ্যাপ, না থাকলে Custom Tab; ফিরে এলে "লগইন হচ্ছে…"'],

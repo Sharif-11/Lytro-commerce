@@ -21,7 +21,7 @@ import { SignupRateLimiter } from './signup-rate-limiter';
 import type { SessionContext } from '../types/session';
 import type { OauthAttached, OauthSignedIn } from '../types/oauth';
 import { OAUTH_PROVIDERS, OAUTH_STATE_STORE, SIGNUP_GATEWAY, SIGNUP_SETTINGS } from '../tokens';
-import type { OauthProviderPort } from '../ports/oauth-provider';
+import type { OauthProfile, OauthProviderPort } from '../ports/oauth-provider';
 import type { OauthStateStore } from '../ports/oauth-state-store';
 import type { SignupGateway } from '../ports/signup-gateway';
 import type { SignupSettings } from '../ports/signup-settings';
@@ -30,6 +30,10 @@ import { ForgottenProviderAccounts } from './forgotten-provider-accounts';
 
 // AUTH-24: a provider sign-in must come back with the state it started with, within this window.
 export const OAUTH_STATE_TTL_MS = 10 * MINUTE_MS;
+
+// SELLER-APP-DESIGN §3.6: the seller app's Google nonces are kept as a provider sign-in's states are, marked by this
+// in place of a PKCE verifier, so a nonce never completes the web's redirect and a web state never stands for a nonce.
+export const APP_NONCE_VERIFIER = 'seller-app-id-token';
 
 /** Google and Facebook sign-in, and adding them to an account (AUTH-24, AUTH-26, AUTH-27). Only enabled providers are offered. */
 @Injectable()
@@ -80,7 +84,7 @@ export class OauthService {
   ): Promise<OauthSignedIn | OauthAttached> {
     const provider = this.find(name);
     const attempt = await this.states.consume(state, provider.provider, this.settings.now());
-    if (attempt === null) {
+    if (attempt === null || attempt.codeVerifier === APP_NONCE_VERIFIER) {
       throw new FieldsError([
         {
           field: 'state',
@@ -100,7 +104,18 @@ export class OauthService {
     if (attempt.attachToSubscriberId !== null) {
       return this.attach(attempt.attachToSubscriberId, kind, profile.accountId);
     }
+    return this.signInWithProfile(kind, profile, context);
+  }
 
+  /**
+   * Signs in the account a provider confirmed, making it (with no password) when new: the web's callback above, and the
+   * seller app's Google ID token (GoogleAppSignIn). No phone step after it (AUTH-28 as amended 2026-12-03).
+   */
+  async signInWithProfile(
+    kind: IdentityKind,
+    profile: OauthProfile,
+    context: SessionContext,
+  ): Promise<OauthSignedIn> {
     const existing = await this.gateway.run((tx) =>
       this.gateway.findSubscriberByIdentity(tx, kind, profile.accountId),
     );
