@@ -72,7 +72,7 @@ export function e2Edit(id: string): void {
         ['সতেজ', '#fff8ec', '#f08a1c'],
         ['উজ্জ্বল', '#e8efff', '#ffc61a'],
         ['কোমল', '#fde4ee', '#f2639e'],
-        ['স্টুডিও', '#f4f4f2', '#111111'],
+        ['স্টুডিও', '#13213c', '#c9583a'],
       ];
       const grid = all('div').find((node) => node.style.gridTemplateColumns === '1fr 1fr');
       Array.from(grid?.children ?? []).forEach((tile, at) => {
@@ -91,7 +91,7 @@ export function e2Edit(id: string): void {
       if (note) {
         note.innerHTML =
           'প্রতিটি থিম আলাদা চেহারা: ফন্ট, রং, হিরো, ক্যাটাগরি আর কার্ডের ধরন। থিম বদলালে লেখা, ছবি আর সেকশন থাকে, শুধু চেহারা বদলায়। প্রতি থিমে 3টি রঙের সেট ফ্রি; নিজের রং আর ফন্ট ব্র্যান্ড আইডেন্টিটি অ্যাড-অনে।';
-        const dots = ['#1c1915', '#123c33', '#4a1220']
+        const dots = ['#c8a14b', '#d79aa3', '#1f6f5c']
           .map(
             (swatch, at) =>
               `<span style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;${at === 0 ? 'box-shadow:inset 0 0 0 2px #006b63' : ''}"><i style="width:22px;height:22px;border-radius:50%;background:${swatch}"></i></span>`,
@@ -103,7 +103,12 @@ export function e2Edit(id: string): void {
         );
         note.style.padding = '0 20px 8px';
       }
-      swap('এই থিম নিন', 'রাজকীয় থিম নিন');
+      // The theme in use can't be taken again: its button is off (the kit's 0.45).
+      const take = leaf('এই থিম নিন');
+      if (take) {
+        take.textContent = 'রাজকীয় থিম নিন';
+        take.style.opacity = '0.45';
+      }
       break;
     }
     // F-24, F-25, F-27: the web's section names and lines (sdK*, sdSum*), its lead (sdSectionsSub), the logo row's line,
