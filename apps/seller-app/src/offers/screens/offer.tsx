@@ -454,6 +454,7 @@ export function OfferBody(props: {
                   size={13.5}
                   weight={600}
                   color={on ? color.onSecondaryContainer : color.onSurface}
+                  clip
                 >
                   {ow(each.key)}
                 </T>
