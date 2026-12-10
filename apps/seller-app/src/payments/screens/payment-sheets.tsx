@@ -84,7 +84,7 @@ export function ApproveSheet(props: {
       <View style={styles.head}>
         <MethodTile method={payment.method} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={22} weight={700} line={1.3}>
+          <T size={22} weight={700}>
             {taka(payment.amount)}
           </T>
           <T size={13} color={color.onSurfaceVariant} lines={1}>
@@ -109,6 +109,7 @@ export function ApproveSheet(props: {
         value={typed}
         prefix="৳"
         keyboard="decimal-pad"
+        style={{ marginTop: -2 }}
         onChange={(text) => {
           setTyped(text.replace(/[^\d.]/g, ''));
           setTooMuch(false);
@@ -225,7 +226,7 @@ export function RejectSheet(props: {
             max={500}
             {...(props.start?.focused ? { focusLook: true } : {})}
             labelBg="#fff"
-            style={{ marginTop: 6, marginBottom: 4 }}
+            style={{ marginTop: 0, marginBottom: 14 }}
             onChange={setNote}
           />
           <T size={12.5} color={color.onSurfaceVariant} style={styles.noteHelp}>

@@ -93,7 +93,7 @@ export function WaitingCard(props: {
       <View style={styles.cardTop}>
         <MethodTile method={payment.method} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={18} weight={700} line={1.3}>
+          <T size={18} weight={700}>
             {taka(payment.amount)}
           </T>
           <T size={12.5} color={color.onSurfaceVariant} lines={1}>
@@ -177,7 +177,7 @@ export function PayRow(props: {
       <MethodTile method={props.method} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.rowTop}>
-          <T size={16.5} weight={700} line={1.35}>
+          <T size={16.5} weight={700}>
             {props.amount}
           </T>
           <StatusChip tone={props.state.tone} label={props.state.word} />
@@ -224,7 +224,7 @@ export function MoneyHead(props: {
     <View style={styles.head}>
       <MethodTile method={props.method} />
       <View>
-        <T size={26} weight={700} line={1.3}>
+        <T size={26} weight={700}>
           {props.amount}
         </T>
         <View style={{ flexDirection: 'row' }}>
