@@ -98,7 +98,8 @@ export function TextButton(props: {
       style={[styles.tbtn, props.style]}
     >
       {props.icon ? <Icon name={props.icon} size={16} color={color.primary} /> : null}
-      <T size={14} weight={600} color={color.primary}>
+      {/* One line, kept whole: Android dropped the last word of F-14's "শপের নাম ব্যবহার করুন" (T's clip). */}
+      <T size={14} weight={600} color={color.primary} clip>
         {props.label}
       </T>
     </Pressable>

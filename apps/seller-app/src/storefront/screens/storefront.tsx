@@ -167,7 +167,8 @@ export function StorefrontBody(props: {
     <Page title={sw('sStore')} over={props.over}>
       <View style={styles.card}>
         <View style={styles.cardHead}>
-          <T size={12} color={color.onSurfaceVariant} line={1.45}>
+          {/* Kept whole: Android dropped its স্টোরফ্রন্ট (the polish, F-22). */}
+          <T size={12} color={color.onSurfaceVariant} line={1.45} clip>
             {sw('sfLink')}
           </T>
           {on ? null : (

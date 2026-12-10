@@ -96,7 +96,11 @@ export function Field(props: {
           ]}
         >
           {label}
-          {props.prefix ? <T size={16}>{props.prefix}</T> : null}
+          {props.prefix ? (
+            <T size={16} style={{ marginRight: 2 }}>
+              {props.prefix}
+            </T>
+          ) : null}
           <TextInput
             editable={props.readOnly !== true}
             value={props.value}

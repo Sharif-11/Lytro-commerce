@@ -230,6 +230,9 @@ export function e2Edit(id: string): void {
     // (dmWaiting, dmWaitHint), and the twin's records apart, optional (dmTwinT, dmTwinHint); সরিয়ে দিন.
     case 'F-30': {
       label('ডোমেইন', 'আপনার ডোমেইন');
+      // The app keeps 10dp under the bar for the first field's label (the polish).
+      const field = all('.tf')[0];
+      if (field) field.style.marginTop = '10px';
       const note = inner(
         'div',
         (node) =>

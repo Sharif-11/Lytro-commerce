@@ -256,7 +256,14 @@ export function DomainBody(props: {
         )
       }
     >
-      <Field label={sw('dmField')} value={domain.hostname} readOnly labelBg={color.surface} />
+      {/* The page's first line: room under the bar for the label, else the page cuts it in half (the polish). */}
+      <Field
+        label={sw('dmField')}
+        value={domain.hostname}
+        readOnly
+        labelBg={color.surface}
+        style={styles.first}
+      />
       {step.kind === 'records' ? (
         <>
           {step.lost ? (
@@ -358,6 +365,7 @@ function Records(props: {
 const STATUS_AMBER = '#8a5a00';
 
 const styles = StyleSheet.create({
+  first: { marginTop: 10 },
   offer: { paddingVertical: 14, paddingHorizontal: 16 },
   table: {
     marginHorizontal: 16,
