@@ -10,6 +10,7 @@ import {
   oauthCallbackSchema,
   verifyEmailCodeSchema,
   verifySigninCodeSchema,
+  googleIdTokenSchema,
 } from '@lytronix/validators';
 import { createZodDto } from 'nestjs-zod';
 
@@ -25,3 +26,4 @@ export class VerifyEmailCodeDto extends createZodDto(verifyEmailCodeSchema) {}
 export class CreateShopDto extends createZodDto(createShopSchema) {}
 export class AddressCheckQueryDto extends createZodDto(addressCheckQuerySchema) {}
 export class OauthCallbackDto extends createZodDto(oauthCallbackSchema) {}
+export class GoogleIdTokenDto extends createZodDto(googleIdTokenSchema) {}

@@ -185,6 +185,7 @@ export const MESSAGE_KEYS = [
   'IdentitiesListed',
   'IdentityAdded',
   'OauthRedirectReady',
+  'GoogleSignInReady',
   'IdentityRemoved',
   'ProfileRetrieved',
   'HomeRetrieved',

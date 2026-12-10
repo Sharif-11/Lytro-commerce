@@ -4,9 +4,12 @@ import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app/app.module';
+import { GoogleIdTokens } from '../src/modules/identity/services/google-id-tokens';
+import { GOOGLE_ID_TOKENS } from '../src/modules/identity/tokens';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase } from './support/database';
+import { TEST_GOOGLE_CLIENT_ID, TestGoogle } from './support/google-tokens';
 import { SmsCapture } from './support/sms-capture';
 import { postJson } from './support/http';
 
@@ -25,6 +28,7 @@ let app: INestApplication;
 let port: number;
 let admin: pg.Client;
 const texts = new SmsCapture();
+const google = new TestGoogle();
 
 const post = (path: string, payload: unknown) => postJson(port, path, payload);
 
@@ -55,6 +59,9 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(SMS_PROVIDER)
     .useValue(texts.provider)
+    // SELLER-APP-DESIGN §3.6: the seller app's Google sign-up, on, with the tests' own Google.
+    .overrideProvider(GOOGLE_ID_TOKENS)
+    .useValue(new GoogleIdTokens(TEST_GOOGLE_CLIENT_ID, google))
     .compile();
   ({ app, port } = await listenOn(moduleRef));
 });
@@ -83,6 +90,15 @@ describeIfDatabase('sign-up is capped per client IP (SUP-08, P1-N01)', () => {
     expect(refused.status).toBe(429);
     expect(refused.headers['retry-after']).toBe(String(60 * 60));
     expect(refused.body).toMatchObject({ error: { code: 'rate_limited' } });
+
+    // The seller app's Google sign-up counts against the same cap (SELLER-APP-DESIGN §3.6).
+    const issued = await post('/auth/google/nonce', {});
+    const nonce = (issued.body as { nonce: string }).nonce;
+    const byGoogle = await post('/auth/google/id-token', {
+      idToken: google.token({ sub: 'capped-google-account', nonce }),
+    });
+    expect(byGoogle.status).toBe(429);
+    expect(byGoogle.body).toMatchObject({ error: { code: 'rate_limited' } });
 
     // The cap counts new accounts only — the very first phone, already a subscriber, signs back in freely,
     // even though the IP is over its new-account cap right now.

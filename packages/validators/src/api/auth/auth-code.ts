@@ -57,6 +57,15 @@ export const oauthCallbackSchema = z.object({
 });
 export type OauthCallbackInput = z.infer<typeof oauthCallbackSchema>;
 
+// POST auth/google/id-token — the seller app's Google sign-in (SELLER-APP-DESIGN §3.6, O-01d): the ID token Android's
+// Credential Manager gave for the web client and the server's one-time nonce. Google's ID tokens are about 1,200
+// characters; SEC-12 bounds it well above that.
+export const GOOGLE_ID_TOKEN_MAX_LENGTH = 4096;
+export const googleIdTokenSchema = z.object({
+  idToken: z.string().min(1).max(GOOGLE_ID_TOKEN_MAX_LENGTH),
+});
+export type GoogleIdTokenInput = z.infer<typeof googleIdTokenSchema>;
+
 // POST auth/forgot-password/email — a reset code to a verified email (AUTH-27).
 export const forgotPasswordEmailSchema = z.object({
   email: emailField,

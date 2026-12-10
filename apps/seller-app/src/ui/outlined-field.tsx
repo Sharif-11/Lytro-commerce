@@ -1,4 +1,12 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
 import { color, font, typeStyle } from './theme';
 
 /**
@@ -20,9 +28,11 @@ export function OutlinedField(
     /** The value's size: the sketch draws the phone at 17px on O-01, 16px elsewhere. */
     size?: number;
     trailing?: React.ReactNode;
+    /** The box's own spacing where a sketch draws it otherwise (O-01d: 10 under it). */
+    boxStyle?: StyleProp<ViewStyle>;
   },
 ): React.JSX.Element {
-  const { label, focused, invalid = false, size = 16, trailing, style, ...input } = props;
+  const { label, focused, invalid = false, size = 16, trailing, style, boxStyle, ...input } = props;
   const tone = invalid ? color.error : focused ? color.primary : null;
   const border = focused || invalid ? 2 : 1;
   // As the sketch's CSS lays it out: the value's line (the field's 16px at 1.45, or the value's own if larger) inside a
@@ -30,7 +40,9 @@ export function OutlinedField(
   const line = Math.max(16, size) * 1.45;
   const height = Math.max(line, 56 - 28 - 2 * border);
   return (
-    <View style={[styles.box, { borderWidth: border }, tone ? { borderColor: tone } : null]}>
+    <View
+      style={[styles.box, { borderWidth: border }, tone ? { borderColor: tone } : null, boxStyle]}
+    >
       <Text textBreakStrategy="simple" style={[styles.label, tone ? { color: tone } : null]}>
         {label}
       </Text>
