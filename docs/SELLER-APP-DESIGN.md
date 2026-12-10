@@ -345,6 +345,16 @@ screens; PNGs in `Desktop/Lytro screenshots/no-phone-signup/`).
 - Bundled in the app, so they load offline: fashion-5 (chikankari kurti), fashion-6 (saree) and fashion-7 (a palm-print shirt). All are under the Pexels licence (sample-photos/builder/CREDITS.txt).
 - fashion-7 replaces C-02's red polo: its collar label shows another brand's logo.
 
+**Built (PR #486, approved 2026-12-10):**
+- O-01b replaces O-01 in the app; O-01c folds as the box is tapped and while the keyboard shows. On a short phone the
+  photo row gives up height first, down to half, then the screen scrolls.
+- Google: the app's own module `modules/lytro-google` (Credential Manager, "Sign in with Google") and two server
+  routes, `POST /auth/google/nonce` and `POST /auth/google/id-token` (API-CONTRACT §2). The row shows only when
+  `GET /auth/providers` names `appGoogleClientId`, which needs `GOOGLE_APP_SIGN_IN_ENABLED` on the server. If Google's
+  sheet fails for any reason but the seller's cancel, the row goes for the session and the web's words show.
+- Facebook: the row is built and off (`FACEBOOK_SIGN_IN` in the app's config.ts) until Meta is live again and O-04 is
+  built.
+
 ## 4. Notifications: the icon's count and the order sound (owner 2026-12-03)
 
 The owner: "we need a notification count badge on app icon when there is new notification and with a sharp sound".
@@ -942,7 +952,7 @@ bKash and Nagad show their original marks (`docs/brand/third-party/bkash.png` an
 **Sign-in:**
 - **Google:** Android's Credential Manager ("Sign in with Google"). It needs an **Android OAuth client with the release
   key's SHA-1** (the upload key and Play's app-signing key both) **plus the web client ID**, which the server checks
-  the ID token against. GOOGLE_SIGN_IN_ENABLED switches it, as on the web.
+  the ID token against. GOOGLE_APP_SIGN_IN_ENABLED switches it, on top of the web's GOOGLE_SIGN_IN_ENABLED (§3.6).
 - **Facebook:** the Facebook Login SDK, or a Custom Tab when the app isn't installed.
   - It uses the **same Meta app as Facebook connect (1697608545401547)**, so there is ONE app review.
   - FACEBOOK_SIGN_IN_ENABLED switches it.

@@ -31,3 +31,9 @@ export const phoneSignedInBodySchema = signedInBodySchema.extend({
   suggestPassword: z.boolean(),
 });
 export class PhoneSignedInBodyDto extends createZodDto(phoneSignedInBodySchema) {}
+
+// AUTH-24, AUTH-27: a provider sign-in, with `recovery` naming a Facebook-only account once (null otherwise).
+export const oauthSignedInBodySchema = signedInBodySchema.extend({
+  recovery: z.enum(['facebook-only']).nullable(),
+});
+export class OauthSignedInBodyDto extends createZodDto(oauthSignedInBodySchema) {}

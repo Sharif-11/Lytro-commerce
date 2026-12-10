@@ -255,6 +255,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   offer: { en: 'Offer', bn: 'অফার' },
   // A listed item's own id, whose meaning varies by its list (a design's, so far); its message names it.
   id: null,
+  // SELLER-APP-DESIGN §3.6: the app's Google sign-in token, which the app fills and never shows (as `state`).
+  idToken: null,
   // MORE-ORDERS-PLAN MO-1: a shopper's browser event copied to the shop's Meta pixel, and the items it names.
   event: { en: 'Event', bn: 'ইভেন্ট' },
   eventId: { en: 'Event ID', bn: 'ইভেন্ট আইডি' },

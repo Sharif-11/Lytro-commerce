@@ -225,6 +225,9 @@ GEMINI_API_KEY=
 # GOOGLE_SIGN_IN_ENABLED=true
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
+# The seller app's Google sign-in (SELLER-APP-DESIGN §3.6), on top of the web's: only once the app's Android OAuth
+# client (app.lytro.seller and the release key's SHA-1) is registered in the same Google Cloud project.
+# GOOGLE_APP_SIGN_IN_ENABLED=true
 
 # Facebook sign-in. Its redirect address in Meta: https://app.$PLATFORM_DOMAIN/auth/oauth/facebook/callback
 # FACEBOOK_SIGN_IN_ENABLED=true

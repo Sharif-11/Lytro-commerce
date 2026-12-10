@@ -229,6 +229,13 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // SELLER-APP-DESIGN §3.6 (O-01d): the seller app's Google sign-in, which hands the server Google's ID token for the
+  // web client above. Off until the owner has registered the app's Android OAuth client (app.lytro.seller and the
+  // release key's SHA-1) in the same Google Cloud project; until then Android's Credential Manager refuses it.
+  GOOGLE_APP_SIGN_IN_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   FACEBOOK_SIGN_IN_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
@@ -314,6 +321,14 @@ const envWithEdgeRule = envSchema.superRefine((value, ctx) => {
       code: 'custom',
       path: ['GOOGLE_CLIENT_ID'],
       message: 'required when GOOGLE_SIGN_IN_ENABLED is true',
+    });
+  }
+  if (value.GOOGLE_APP_SIGN_IN_ENABLED && !value.GOOGLE_SIGN_IN_ENABLED) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['GOOGLE_APP_SIGN_IN_ENABLED'],
+      message:
+        "needs GOOGLE_SIGN_IN_ENABLED: the app's Google sign-in checks tokens for the web's client",
     });
   }
   if (value.FACEBOOK_SIGN_IN_ENABLED && (!value.FACEBOOK_APP_ID || !value.FACEBOOK_APP_SECRET)) {

@@ -39,6 +39,10 @@ import { IdentitiesService } from './services/identities.service';
 import { DrizzleOauthStateStore } from '../../database/adapters/oauth-state.adapter';
 import { FacebookOauthProvider } from './providers/facebook-oauth.provider';
 import { GoogleOauthProvider } from './providers/google-oauth.provider';
+import { GoogleCertsKeys } from './providers/google-signing-keys.provider';
+import { GoogleAppSignIn } from './services/google-app-sign-in';
+import { GoogleIdTokens } from './services/google-id-tokens';
+import type { GoogleSigningKeys } from './ports/google-signing-keys';
 import { OauthCalls } from './providers/oauth-calls';
 import { OutsideCalls } from '../shared/outside-calls/services/outside-calls';
 import { LegalAcceptance } from './services/legal-acceptance';
@@ -84,7 +88,9 @@ import {
   CODE_SMS_PER_IP,
   FACEBOOK_PROVIDER,
   HAND_OFF_STORE,
+  GOOGLE_ID_TOKENS,
   GOOGLE_PROVIDER,
+  GOOGLE_SIGNING_KEYS,
   OAUTH_PROVIDERS,
   OAUTH_STATE_STORE,
   OTP_SECRET,
@@ -181,6 +187,22 @@ import {
     },
     { provide: OAUTH_STATE_STORE, useClass: DrizzleOauthStateStore },
     OauthService,
+    // SELLER-APP-DESIGN §3.6: the seller app's Google sign-in, on once the owner's Android client is registered.
+    {
+      provide: GOOGLE_SIGNING_KEYS,
+      inject: [OutsideCalls],
+      useFactory: (outside: OutsideCalls): GoogleSigningKeys =>
+        new GoogleCertsKeys(new OauthCalls('google', outside.breaker('google'))),
+    },
+    {
+      provide: GOOGLE_ID_TOKENS,
+      inject: [ENV, GOOGLE_SIGNING_KEYS],
+      useFactory: (env: Env, keys: GoogleSigningKeys): GoogleIdTokens | null =>
+        env.GOOGLE_SIGN_IN_ENABLED && env.GOOGLE_APP_SIGN_IN_ENABLED && env.GOOGLE_CLIENT_ID
+          ? new GoogleIdTokens(env.GOOGLE_CLIENT_ID, keys)
+          : null,
+    },
+    GoogleAppSignIn,
     ForgottenProviderAccounts,
     IdentitiesService,
     { provide: SIGN_IN_FAILURE_STORE, useClass: DrizzleSignInFailureStore },
