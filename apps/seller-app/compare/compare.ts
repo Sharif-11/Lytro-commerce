@@ -381,7 +381,8 @@ function homeEdit(id: string): void {
 
 /**
  * The Orders header's print mark (the owner, 2026-12-10: as the web's printer button, a tap starts picking orders to
- * print), drawn between chat and the filter. Runs in the page.
+ * print), drawn between chat and the filter; and the অসম্পূর্ণ tab after the first, as the list has had it since the
+ * incomplete orders came (G-24: its call mark, no count while there are none). Runs in the page.
  */
 function ordersPrint(id: string): void {
   const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
@@ -391,6 +392,15 @@ function ordersPrint(id: string): void {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   const print = (new Function("return ic('print')") as () => string)();
   chat?.insertAdjacentHTML('afterend', `<span class="ibtn" style="color:#fff">${print}</span>`);
+  const first = Array.from(phone?.querySelectorAll<HTMLElement>('div') ?? []).find(
+    (tab) => tab.style.borderBottom.includes('3px') && tab.textContent.startsWith('কনফার্ম বাকি'),
+  );
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const call = (new Function("return ic('call', 'xs')") as () => string)();
+  first?.insertAdjacentHTML(
+    'afterend',
+    `<div style="padding:12px 10px 10px;font-size:14px;font-weight:500;color:#3a4644;border-bottom:3px solid transparent;display:flex;gap:6px;align-items:center;white-space:nowrap">${call}অসম্পূর্ণ</div>`,
+  );
 }
 
 /**
