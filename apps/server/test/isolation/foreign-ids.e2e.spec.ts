@@ -65,8 +65,18 @@ const BODIES: Readonly<Record<string, Body | ((by: Caller) => Body)>> = {
   'POST /attributes/:id/options/batch': { values: ['Wool'] },
   'POST /balance/top-up/:id/evidence': (by) => ({ evidenceKey: by.evidenceKey }),
   'POST /balance/top-up/:id/page': { from: 'balance' },
+  'POST /balance/top-up/:id/pay': {
+    method: 'nagad',
+    transactionId: 'WALKID01',
+    senderNumber: '01711234567',
+  },
   'POST /billing/payments/:id/evidence': (by) => ({ evidenceKey: by.evidenceKey }),
   'POST /billing/payments/:id/page': { from: 'billing' },
+  'POST /billing/payments/:id/pay': {
+    method: 'nagad',
+    transactionId: 'WALKID02',
+    senderNumber: '01711234567',
+  },
   'POST /categories/:id/move': { parentId: null, afterId: null },
   'POST /customers/:id/password': { password: 'shopper-pass-2468' },
   'POST /orders/:id/calls': { outcome: 'no_answer' },

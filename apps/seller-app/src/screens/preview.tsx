@@ -1,3 +1,18 @@
+import {
+  BillingPreview,
+  PayPreview,
+  PlansPreview,
+  SendMoneyPreview,
+  WalletPreview,
+} from '../billing/preview-values';
+import {
+  CameraPreview,
+  FormPreview,
+  ProductPreview,
+  ProductsPreview,
+  SharedPreview,
+} from '../catalogue/preview-values';
+import { B2Preview } from '../hub/preview-b2';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { CodeScreen } from './sign-in/code';
@@ -50,6 +65,46 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <HomePreview />;
     case 'C-15':
       return <OrderPreview />;
+    case 'G-01':
+      return <WalletPreview />;
+    case 'G-04':
+      return <WalletPreview topUp />;
+    case 'G-05':
+      return <PlansPreview />;
+    case 'G-06':
+      return <PlansPreview take />;
+    case 'G-09':
+      return <BillingPreview />;
+    case 'G-40':
+      return <PayPreview screen="pick" />;
+    case 'G-48':
+      return <PayPreview screen="checking" />;
+    case 'G-50':
+      return <PayPreview screen="trusted" />;
+    case 'G-46':
+      return <SendMoneyPreview method="nagad" />;
+    case 'G-46b':
+      return <SendMoneyPreview method="bkash" />;
+    case 'G-56':
+      return <SendMoneyPreview method="bank" />;
+    case 'C-41':
+    case 'C-51':
+    case 'C-60':
+    case 'C-61':
+    case 'C-63':
+    case 'C-64':
+    case 'C-66':
+      return <B2Preview id={props.id} />;
+    case 'D-01':
+      return <ProductsPreview />;
+    case 'D-04':
+      return <ProductPreview />;
+    case 'D-06':
+      return <CameraPreview />;
+    case 'D-07':
+      return <FormPreview />;
+    case 'SH-15':
+      return <SharedPreview />;
     case 'C-05':
       return (
         <PasswordScreen

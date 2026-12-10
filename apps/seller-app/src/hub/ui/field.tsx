@@ -30,24 +30,42 @@ export function Field(props: {
   help?: string;
   max?: number;
   labelBg?: string;
+  /** Shown, never typed in (C-62's amount, which the server sets). */
+  readOnly?: boolean;
+  /** Drawn focused, as the sketch draws the field being filled (B2's previews; C's say focusLook). */
+  focused?: boolean;
+  boxStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
+  /** Text before what is typed (the price's ৳). */
+  prefix?: string;
+  /** Drawn focused without the keyboard (the preview build's screens, as the sketch draws a field being typed in). */
+  focusLook?: boolean;
+  /** A problem with what is typed, under the box in red. */
+  error?: string;
 }): React.JSX.Element {
-  const [focused, setFocused] = useState(false);
+  const [typing, setFocused] = useState(false);
+  const focused = typing || props.focused === true || props.focusLook === true;
   const check = props.mark === 'check';
-  const edge = focused ? styles.focus : check ? styles.check : null;
+  const edge = props.error ? styles.bad : focused ? styles.focus : check ? styles.check : null;
+  // The label sits in the border, laid out in a full-width row rather than measured on its own: Android re-used an
+  // absolutely placed label's measure between screens and dropped its last letter ("নাম" drawn "না"; C's ef1e59de).
   const label = (
-    <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
-      <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3}>
-        {props.label}
-      </T>
-      {check ? <Mark text={hw('readCheck')} bg="#ffefcc" fg="#6b4a00" /> : null}
-      {props.mark === 'missing' ? (
-        <Mark text={hw('readMissing')} bg="#eef1f0" fg="#3a4644" />
-      ) : null}
+    <View style={styles.labelRow} pointerEvents="none">
+      <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
+        <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3}>
+          {props.label}
+        </T>
+        {check ? <Mark text={hw('readCheck')} bg="#ffefcc" fg="#6b4a00" /> : null}
+        {props.mark === 'missing' ? (
+          <Mark text={hw('readMissing')} bg="#eef1f0" fg="#3a4644" />
+        ) : null}
+      </View>
     </View>
   );
   return (
-    <View style={[styles.wrap, props.help ? { marginBottom: 28 } : null, props.style]}>
+    <View
+      style={[styles.wrap, props.help || props.error ? { marginBottom: 28 } : null, props.style]}
+    >
       {props.onPress ? (
         <Pressable
           accessibilityRole="button"
@@ -72,10 +90,17 @@ export function Field(props: {
             styles.box,
             edge,
             props.multiline ? { minHeight: 76, alignItems: 'flex-start' } : null,
+            props.boxStyle,
           ]}
         >
           {label}
+          {props.prefix ? (
+            <T size={16} style={{ marginRight: 2 }}>
+              {props.prefix}
+            </T>
+          ) : null}
           <TextInput
+            editable={props.readOnly !== true}
             value={props.value}
             onChangeText={props.onChange}
             onFocus={() => {
@@ -93,7 +118,11 @@ export function Field(props: {
           />
         </View>
       )}
-      {props.help ? (
+      {props.error ? (
+        <T size={12} color={color.error} style={styles.help}>
+          {props.error}
+        </T>
+      ) : props.help ? (
         <T size={12} color={color.onSurfaceVariant} style={styles.help}>
           {props.help}
         </T>
@@ -127,10 +156,9 @@ const styles = StyleSheet.create({
   },
   focus: { borderWidth: 2, borderColor: color.primary, paddingHorizontal: 13 },
   check: { borderWidth: 2, borderColor: color.accent, paddingHorizontal: 13 },
+  bad: { borderWidth: 2, borderColor: color.error, paddingHorizontal: 13 },
+  labelRow: { position: 'absolute', top: -10, left: 10, right: 10, flexDirection: 'row' },
   label: {
-    position: 'absolute',
-    top: -10,
-    left: 10,
     paddingHorizontal: 4,
     flexDirection: 'row',
     alignItems: 'center',

@@ -46,6 +46,17 @@ export const font = {
 
 export type FontFamily = (typeof font)[keyof typeof font];
 
+/**
+ * The web payment page's type (apps/server/assets/pay/page.css): Hind Siliguri for both scripts, Latin letters and
+ * digits included. Only the Send Money and bank screens use it (SELLER-APP-DESIGN §7f).
+ */
+export const pageFont = {
+  regular: 'HindSiliguriPage-Regular',
+  medium: 'HindSiliguriPage-Medium',
+  semibold: 'HindSiliguriPage-SemiBold',
+  bold: 'HindSiliguriPage-Bold',
+} as const;
+
 /** A text style at the sketch's size, weight and line height (the sketch's phone sets 1.45). */
 export function typeStyle(
   size: number,

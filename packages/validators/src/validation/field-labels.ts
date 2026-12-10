@@ -169,6 +169,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   contentType: { en: 'File type', bn: 'ফাইলের ধরন' },
   conversionsApiToken: { en: 'Conversions API token', bn: 'কনভার্সন API টোকেন' },
   corners: { en: 'Corners', bn: 'কোণা' },
+  // The seller app's C-13: GET orders' courier chip.
+  courier: { en: 'Courier', bn: 'কুরিয়ার' },
   courierCancelled: { en: 'Cancelled at the courier', bn: 'কুরিয়ারে ক্যানসেল করা হয়েছে' },
   courierKey: { en: 'Courier', bn: 'কুরিয়ার' },
   courierName: { en: 'Courier', bn: 'কুরিয়ার' },

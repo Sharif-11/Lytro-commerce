@@ -113,6 +113,10 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /balance/top-up/:id/cancel': "another shop's top-up payment id answers not_found",
   // Checked in test/lytro-payment-page.e2e.spec.ts: a shop opens the payment page only for its own payment.
   'POST /balance/top-up/:id/page': "another shop's top-up payment id answers not_found",
+  // Checked in test/lytro-payment-page.e2e.spec.ts: the seller app's own payment screens (G-40…G-56) read and pay only
+  // the session shop's own payment.
+  'GET /balance/top-up/:id/pay': "another shop's top-up payment id answers not_found",
+  'POST /balance/top-up/:id/pay': "another shop's top-up payment id answers not_found",
   'POST /billing/quote': 'creates a purchase quote scoped to the session shop only',
   'POST /billing/auto-renew': "toggles only the session shop's own auto-renew setting",
   'POST /billing/purchase': "another shop's payment id answers not_found",
@@ -124,6 +128,8 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // Checked in test/payment-requests.e2e.spec.ts: a shop closes only its own request, and prices only its own plan.
   'POST /billing/payments/:id/cancel': "another shop's payment id answers not_found",
   'POST /billing/payments/:id/page': "another shop's payment id answers not_found",
+  'GET /billing/payments/:id/pay': "another shop's payment id answers not_found",
+  'POST /billing/payments/:id/pay': "another shop's payment id answers not_found",
   'GET /billing/prices': "prices against the session shop's own plan and add-ons only",
   'POST /billing/upgrade/quote': 'creates an upgrade quote scoped to the session shop only',
   'POST /billing/upgrade/confirm': "another shop's payment id answers not_found",
@@ -133,8 +139,6 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /billing/downgrade/cancel': "cancels only the session shop's own scheduled downgrade",
   'GET /billing/cancellation': "returns only the session shop's own cancellation status",
   'GET /billing/downgrade': "returns only the session shop's own scheduled downgrade",
-  'POST /billing/pay-as-you-go':
-    "switches or schedules only the session shop's own move to pay-as-you-go",
   'POST /billing/close':
     "closes only the session shop's own pay-as-you-go shop, and only for its owner",
   // Checked in test/lifecycle.e2e.spec.ts: a shop cancels/undoes only its own subscription.

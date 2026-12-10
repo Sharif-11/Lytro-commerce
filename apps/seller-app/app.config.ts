@@ -39,6 +39,12 @@ const config: ExpoConfig = {
           './assets/fonts/HindSiliguri-Medium.ttf',
           './assets/fonts/HindSiliguri-SemiBold.ttf',
           './assets/fonts/HindSiliguri-Bold.ttf',
+          // PR F: the web payment page's own Hind Siliguri, Latin letters too, for the Send Money screens only
+          // (G-46, G-46b, G-47, G-56: "Hind Siliguri for both scripts, as on the page").
+          './assets/fonts/HindSiliguriPage-Regular.ttf',
+          './assets/fonts/HindSiliguriPage-Medium.ttf',
+          './assets/fonts/HindSiliguriPage-SemiBold.ttf',
+          './assets/fonts/HindSiliguriPage-Bold.ttf',
         ],
       },
     ],
@@ -54,6 +60,10 @@ const config: ExpoConfig = {
     ],
     // SELLER-APP-DESIGN §7e: shared text and photos, Direct Share, the icon's shortcuts.
     './plugins/with-share-targets',
+    // PR C (D-06): the camera first, asked for on the tap that opens it; no microphone (photos only).
+    ['expo-camera', { recordAudioAndroid: false, barcodeScannerEnabled: false }],
+    // D-07, D-13: more photos from the gallery (Android's own photo picker, no permission), or one more shot.
+    ['expo-image-picker', { microphonePermission: false }],
     // SA-19: Android 7 and up, the lowest the SDK allows.
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],
   ],

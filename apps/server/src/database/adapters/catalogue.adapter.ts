@@ -526,7 +526,12 @@ export class DrizzleProductStore implements ProductStore {
     tenantId: string,
     filter: ProductListFilter,
   ): Promise<{
-    rows: { product: ProductRecord; variantCount: number }[];
+    rows: {
+      product: ProductRecord;
+      variantCount: number;
+      designCount: number;
+      available: string | null;
+    }[];
     total: number;
     counts: ProductStateCounts;
   }> {
