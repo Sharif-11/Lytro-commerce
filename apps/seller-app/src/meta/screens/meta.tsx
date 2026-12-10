@@ -293,7 +293,7 @@ export function MetaBody(props: {
       {step.kind === 'connect' ? (
         <>
           <View style={styles.connectHead}>
-            <Icon name="facebook" size={36} color={META_BLUE} />
+            <FacebookMark size={36} color={META_BLUE} />
             <T size={19} weight={700} style={{ flex: 1 }}>
               {mw('fcTitle')}
             </T>
@@ -328,7 +328,7 @@ export function MetaBody(props: {
               onPress={props.onConnect}
               style={[styles.goButton, props.manage ? null : { opacity: 0.45 }]}
             >
-              <Icon name="facebook" size={20} color="#fff" />
+              <FacebookMark size={20} color="#fff" />
               <T size={15} weight={600} color="#fff" clip>
                 {mw('fcGo')}
               </T>
@@ -610,7 +610,7 @@ function Connected(props: {
         </Note>
       ) : null}
       <Card style={styles.pageCard}>
-        <Icon name="facebook" size={32} color={META_BLUE} />
+        <FacebookMark size={32} color={META_BLUE} />
         <View style={{ flex: 1 }}>
           <T size={16} weight={700} lines={1}>
             {connection.pageName ?? mw('fcPageFallback')}
@@ -693,6 +693,22 @@ function Connected(props: {
   );
 }
 
+/**
+ * Facebook's round mark as the sketch's `fb(size)` draws it, the circle filling the box: Material's glyph keeps a
+ * twelfth of its box empty each side, so it is drawn a sixth larger inside a box of the size (the polish, F-18).
+ */
+function FacebookMark(props: { size: number; color: string }): React.JSX.Element {
+  const glyph = Math.round((props.size * 24) / 20);
+  const shift = (glyph - props.size) / 2;
+  return (
+    <View style={{ width: props.size, height: props.size }}>
+      <View style={{ position: 'absolute', left: -shift, top: -shift }}>
+        <Icon name="facebook" size={glyph} color={props.color} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   connectHead: {
     flexDirection: 'row',
@@ -720,7 +736,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  never: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 8 },
+  // The sketch's line just fits its two lines in Chrome; Android measures Hind Siliguri a few dp wider, so the words
+  // may run into the right padding rather than wrap a word onto a third line (the polish, F-18).
+  never: { paddingTop: 4, paddingLeft: 20, paddingRight: 14, paddingBottom: 8 },
   fold: {
     marginHorizontal: 16,
     paddingVertical: 8,

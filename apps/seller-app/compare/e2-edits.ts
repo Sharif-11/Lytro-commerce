@@ -286,9 +286,16 @@ export function e2Edit(id: string): void {
       break;
     // F-20: each part ticked as the web draws it, the pixel's ID named, and the feed Lytro added (fcFeedTitle, fcFeedP).
     case 'F-20': {
+      // The polish: the tick as the app's (Material's check, the sketch's own ic('check')), and the web's date with its
+      // year.
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval
+      const check = (new Function("return ic('check', 'xs')") as () => string)();
       for (const tag of all('.st')) {
-        tag.outerHTML =
-          '<span style="width:24px;height:24px;border-radius:50%;background:#dcf2dc;color:#14521a;display:flex;align-items:center;justify-content:center;flex:none">✓</span>';
+        tag.outerHTML = `<span style="width:24px;height:24px;border-radius:50%;background:#dcf2dc;color:#14521a;display:flex;align-items:center;justify-content:center;flex:none">${check}</span>`;
+      }
+      for (const line of all('div.muted')) {
+        if (line.textContent.trim() === 'ফেসবুক পেজ · কানেক্ট হয়েছে 3 ডিসেম্বর')
+          line.innerHTML = `ফেসবুক পেজ · কানেক্ট হয়েছে ${n('3')} ডিসেম্বর ${n('2026')}`;
       }
       setRow('পিক্সেল', null, `${n('1234567890123456')} · ব্রাউজার থেকে ইভেন্ট যাচ্ছে`);
       const leave = all('span.btn').find((node) => node.textContent.trim() === 'ডিসকানেক্ট');
