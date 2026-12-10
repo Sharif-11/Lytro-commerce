@@ -323,20 +323,25 @@ function Photos(props: {
           radius={rows.radius}
         />
       </View>
-      <OrderCard compact={compact} top={height - 52} />
+      <OrderCard compact={compact} top={height - 52} rowWidth={props.width - 32} />
     </View>
   );
 }
 
-/** The sample new order over the photos' foot: the mark, "নতুন অর্ডার · এইমাত্র", and রুমানা's ৳1,320. */
-function OrderCard(props: { compact: boolean; top: number }): React.JSX.Element {
+/**
+ * The sample new order over the photos' foot: the mark, "নতুন অর্ডার · এইমাত্র", and রুমানা's ৳1,320. It is drawn 208dp
+ * wide from 8dp in (the sketch's left 24, right 128); on a narrower screen it keeps that width as long as the row
+ * allows, and its words wrap inside it rather than run past its edge.
+ */
+function OrderCard(props: { compact: boolean; top: number; rowWidth: number }): React.JSX.Element {
   const small = props.compact;
+  const right = Math.max(8, props.rowWidth - 8 - CARD_WIDTH);
   return (
-    <View style={[styles.card, small ? styles.cardCompact : null, { top: props.top }]}>
+    <View style={[styles.card, small ? styles.cardCompact : null, { top: props.top, right }]}>
       <View style={[styles.cardMark, small ? styles.cardMarkCompact : null]}>
         <Mark size={small ? 13 : 15} />
       </View>
-      <View>
+      <View style={styles.cardWords}>
         <Text textBreakStrategy="simple" style={small ? styles.cardWhenCompact : styles.cardWhen}>
           {t('sampleOrder') + HANG}
         </Text>
@@ -412,6 +417,8 @@ function WayButton(props: {
 /** The photo row's room above it (the sketch's 44, under its 32dp status bar), and the screen's own room at its foot. */
 const PHOTOS_TOP = 12;
 const FOOT = 16;
+/** The order card's width as drawn. */
+const CARD_WIDTH = 208;
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
@@ -426,7 +433,6 @@ const styles = StyleSheet.create({
   card: {
     position: 'absolute',
     left: 8,
-    right: 112,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -446,6 +452,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardMarkCompact: { width: 26, height: 26, borderRadius: 13 },
+  cardWords: { flexShrink: 1 },
   cardWhen: { ...typeStyle(12), color: color.onSurfaceVariant },
   cardWhenCompact: { ...typeStyle(11.5), color: color.onSurfaceVariant },
   cardWho: typeStyle(14, font.bold),
