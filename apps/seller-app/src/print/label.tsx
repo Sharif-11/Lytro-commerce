@@ -364,9 +364,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#111',
     borderRadius: 4,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
   },
 });
 
@@ -403,9 +401,7 @@ export function TestLabel(props: {
         {props.shopName} · {props.paperName}
       </Text>
       <View style={styles.testBox}>
-        <Text style={{ ...typeStyle(11), color: '#111', textAlign: 'center' }}>
-          {props.boxLine}
-        </Text>
+        <Text style={{ ...typeStyle(11), color: '#111' }}>{props.boxLine}</Text>
       </View>
       <Bars modules={TEST_MODULES} height={26} />
     </View>

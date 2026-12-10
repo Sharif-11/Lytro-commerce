@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHub, type RootParams } from '../../hub/hub-context';
 import { AppBar, Btn, Note, T } from '../../hub/ui/kit';
-import { color } from '../../ui/theme';
+import { color, HANG } from '../../ui/theme';
 import { printFailure } from '../failure';
 import { TestLabel, type LabelView } from '../label';
 import type { Paper } from '../paper';
@@ -182,7 +182,7 @@ export function TestBody(props: {
       ) : (
         <>
           <T size={18} weight={700} style={styles.question}>
-            {phase === 'again' ? pw('testAgainSent') : pw('testQuestion')}
+            {phase === 'again' ? pw('testAgainSent') : `${pw('testQuestion')}${HANG}`}
           </T>
           <T size={13.5} color={color.onSurfaceVariant} style={styles.line}>
             {pw('testLine')}

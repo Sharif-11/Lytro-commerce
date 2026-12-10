@@ -40,7 +40,7 @@ export function PrinterCard(props: {
         <Icon name="print" size={20} color={color.onSecondaryContainer} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={14.5} weight={600} lines={1}>
+        <T size={14.5} weight={600} clip>
           {props.name ?? pw('noPrinter')}
         </T>
         {props.name === null ? (
@@ -48,17 +48,17 @@ export function PrinterCard(props: {
             {pw('noPrinterLine')}
           </T>
         ) : props.off ? (
-          <T size={12.5} color={color.error}>
+          <T size={12.5} color={color.error} clip>
             {pw('bluetoothOff')}
           </T>
         ) : roll ? (
-          <T size={12.5} color="#14521a">
+          <T size={12.5} color="#14521a" clip>
             {pw('rollConnected', { mm: props.paper === 'roll58' ? 58 : 80 })}
           </T>
         ) : (
           <View style={styles.status}>
             <View style={styles.dot} />
-            <T size={12.5} color="#14521a">
+            <T size={12.5} color="#14521a" clip>
               {pw('connected')}
             </T>
           </View>
@@ -94,10 +94,10 @@ export function PaperChoice(props: {
     >
       <View style={[kit.radio, props.on ? kit.radioOn : null]} />
       <View style={{ flex: 1 }}>
-        <T size={15} weight={600}>
+        <T size={15} weight={600} clip>
           {props.title}
         </T>
-        <T size={12.5} color={color.onSurfaceVariant} line={1.4}>
+        <T size={12.5} color={color.onSurfaceVariant} line={1.4} clip>
           {props.sub}
         </T>
       </View>
@@ -123,7 +123,7 @@ export function PrintedSnack(props: {
   return (
     <View style={[styles.snack, { bottom: props.bottom }]}>
       <Icon name="check" size={20} color="#86d6cc" />
-      <T size={14} color="#eef3f2" line={1.4} style={{ flex: 1, marginLeft: 6 }}>
+      <T size={14} color="#eef3f2" line={22 / 14} style={{ flex: 1, marginLeft: 6 }} clip>
         {props.text}
       </T>
       <Pressable accessibilityRole="button" onPress={props.onAction} hitSlop={8}>

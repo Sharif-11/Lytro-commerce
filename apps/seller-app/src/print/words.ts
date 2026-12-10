@@ -85,10 +85,6 @@ const WORDS = {
     bn: 'ঠিকানা দেখা যায়নি: আগে অর্ডারটা খুলুন',
     en: "The address isn't shown yet: open the order first",
   },
-  longPressHint: {
-    bn: 'অনেকগুলো লেবেল একসাথে: অর্ডারে চেপে ধরুন',
-    en: 'Many labels at once: press and hold an order',
-  },
 
   // C-54: finding a printer.
   printerTitle: { bn: 'প্রিন্টার', en: 'Printer' },

@@ -253,7 +253,7 @@ export function PrintBody(props: {
         {sticker ? (
           <>
             <View style={{ paddingHorizontal: 16 }}>
-              <T size={14} weight={600} style={{ marginBottom: 8 }}>
+              <T size={14} weight={600} style={{ marginBottom: 8 }} clip>
                 {pw('labelSize')}
               </T>
               <View style={styles.chips}>
@@ -270,7 +270,7 @@ export function PrintBody(props: {
               </View>
             </View>
             <View style={styles.copies}>
-              <T size={14} weight={600}>
+              <T size={14} weight={600} clip>
                 {pw('copies')}
               </T>
               <Copies value={props.copies} onChange={props.onCopies} />

@@ -13,7 +13,7 @@ import {
 } from '../../../modules/lytro-print/src';
 import type { RootParams } from '../../hub/hub-context';
 import { AppBar, Btn, Icon, Note, T } from '../../hub/ui/kit';
-import { color } from '../../ui/theme';
+import { color, HANG } from '../../ui/theme';
 import { FAKE_PRINTER_ON, savedPrinter } from '../print-job';
 import { FAKE_PRINTER, kindOf, printerLists, type BluetoothDevice } from '../printers';
 import { pw } from '../words';
@@ -174,10 +174,10 @@ export function FindBody(props: {
             <Icon name="bluetooth" size={28} color={color.primary} />
           </View>
           <T size={18} weight={700} line={1.45} style={styles.center}>
-            {title}
+            {`${title}${HANG}`}
           </T>
           <T size={13.5} color={color.onSurfaceVariant} style={[styles.center, { marginTop: 4 }]}>
-            {line}
+            {`${line}${HANG}`}
           </T>
           {state === 'done' ? (
             <Btn
@@ -212,7 +212,7 @@ export function FindBody(props: {
         ) : null}
         {props.paired.length > 0 ? (
           <>
-            <T size={13} weight={700} color={color.onSurfaceVariant} style={styles.group}>
+            <T size={13} weight={700} color={color.onSurfaceVariant} style={styles.group} clip>
               {pw('pairedGroup')}
             </T>
             {props.paired.map((device) => (
@@ -235,6 +235,7 @@ export function FindBody(props: {
               weight={700}
               color={color.onSurfaceVariant}
               style={[styles.group, { paddingTop: 10 }]}
+              clip
             >
               {pw('nearbyGroup')}
             </T>
@@ -256,7 +257,7 @@ export function FindBody(props: {
             ) : null}
           </>
         ) : null}
-        <Note kind="calm" icon="info" style={{ marginTop: 0 }}>
+        <Note kind="calm" icon="infoFilled" style={{ marginTop: 0 }}>
           {pw('leftOut')}
         </Note>
       </ScrollView>
@@ -286,10 +287,10 @@ function PrinterRow(props: {
         <Icon name="print" size={20} color="#043b36" />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={15.5} weight={500} line={1.35} lines={1}>
+        <T size={15.5} weight={500} line={1.35} clip>
           {fake ? pw('fakePrinter') : (device.name ?? device.address)}
         </T>
-        <T size={13} color={color.onSurfaceVariant} line={1.4}>
+        <T size={13} color={color.onSurfaceVariant} line={1.4} clip>
           {fake
             ? pw('fakePrinterLine')
             : props.busy

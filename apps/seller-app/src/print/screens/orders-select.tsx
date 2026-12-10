@@ -27,7 +27,7 @@ export function SelectBar(props: {
           tint={color.onSurface}
           onPress={props.onClose}
         />
-        <T size={19} weight={500} line={1.47} style={{ flex: 1 }} lines={1}>
+        <T size={19} weight={500} line={1.47} style={{ flex: 1 }} clip>
           {pw('selectedN', { count: props.count })}
         </T>
         <Pressable accessibilityRole="button" onPress={props.onAll} hitSlop={6} style={styles.all}>
@@ -64,10 +64,10 @@ export function SelectRow(props: {
       {state === 'ok' ? <CheckBox on={props.on} /> : <View style={{ width: 20 }} />}
       <Thumb uri={order.thumbs[0]} size={48} radius={12} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={15.5} weight={500} line={1.35} lines={1}>
+        <T size={15.5} weight={500} line={1.35} clip>
           {who}
         </T>
-        <T size={12.5} color={color.onSurfaceVariant} lines={1}>
+        <T size={12.5} color={color.onSurfaceVariant} clip>
           {courier ? `#${order.orderNumber} · ${courier}` : `#${order.orderNumber}`}
         </T>
         {state !== 'ok' ? (
