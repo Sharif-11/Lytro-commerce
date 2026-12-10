@@ -95,6 +95,86 @@ const WORDS = {
   pickShop: { bn: 'কোন শপে যাবেন?', en: 'Which shop?' },
   owner: { bn: 'মালিক', en: 'Owner' },
   staff: { bn: 'স্টাফ', en: 'Staff' },
+  // E2: the rest of sign-in (G-34, G-35, C-06, G-36, C-08, C-09, C-10), the web's onboarding words.
+  staffTitle: { bn: 'স্টাফ লগইন', en: 'Staff sign-in' },
+  staffLead: {
+    bn: 'শপের মালিক যে ফোন নম্বর আর পাসওয়ার্ড দিয়েছেন, সেটা দিয়ে লগইন করুন।',
+    en: "Sign in with the phone number and password the shop's owner gave you.",
+  },
+  staffForgot: {
+    bn: 'পাসওয়ার্ড ভুলে গেলে মালিককে বলুন, তিনি নতুন করে দিতে পারবেন।',
+    en: 'If you forget the password, ask the owner; they can set a new one.',
+  },
+  newPasswordTitle: { bn: 'নতুন পাসওয়ার্ড দিন', en: 'Choose a new password' },
+  staffPasswordLead: {
+    bn: 'শপের মালিক আপনাকে একটা অস্থায়ী পাসওয়ার্ড দিয়েছেন। চালিয়ে যেতে নিজের পাসওয়ার্ড সেট করুন।',
+    en: 'Your shop’s owner gave you a temporary password. Choose your own to continue.',
+  },
+  newPasswordLead: {
+    bn: 'এগিয়ে যেতে একটা নতুন পাসওয়ার্ড লাগবে।',
+    en: 'A new password is needed to continue.',
+  },
+  newPassword: { bn: 'নতুন পাসওয়ার্ড', en: 'New password' },
+  savePassword: { bn: 'পাসওয়ার্ড সেভ করুন', en: 'Save password' },
+  rulesNotMet: {
+    bn: 'পাসওয়ার্ডটা নিয়ম অনুযায়ী হয়নি।',
+    en: 'The password does not meet the rules.',
+  },
+  ruleLength: { bn: '{{min}} থেকে {{max}} অক্ষর', en: '{{min}} to {{max}} characters' },
+  ruleDigit: { bn: 'অন্তত একটা সংখ্যা', en: 'At least one digit' },
+  ruleNotPhone: { bn: 'আপনার ফোন নম্বর নয়', en: 'Not your phone number' },
+  resetBar: { bn: 'পাসওয়ার্ড রিসেট', en: 'Password reset' },
+  resetTitle: { bn: 'পাসওয়ার্ড রিসেট করুন', en: 'Reset your password' },
+  resetLead: {
+    bn: 'আপনার ফোন নম্বর দিন, একটা রিসেট কোড পাঠানো হবে।',
+    en: 'Enter your phone number and we send a reset code.',
+  },
+  resetSend: { bn: 'রিসেট কোড পাঠান', en: 'Send the reset code' },
+  resetSame: {
+    bn: 'এই নম্বরে অ্যাকাউন্ট থাকলে কোড চলে যাবে। কোড না এলে নম্বরটা আবার দেখুন।',
+    en: 'If the number has an account, a code is on its way. If none arrives, check the number.',
+  },
+  resetCode: { bn: 'রিসেট কোড দিন', en: 'Enter the reset code' },
+  takeTitle: { bn: 'Lytro আপনার জন্য এই শপ সাজিয়েছে', en: 'Lytro set this shop up for you' },
+  takeLead: {
+    bn: 'আপনার ফেসবুক পেজের প্রোডাক্ট দিয়ে। দেখে নিন, তারপর শপটা আপনার।',
+    en: 'With the products from your Facebook page. Have a look, then it is yours.',
+  },
+  takeReady: { bn: 'তৈরি আছে', en: 'Ready' },
+  takeProducts: {
+    bn: '{{count}}টি প্রোডাক্ট, ছবি, দাম, সাইজ আর স্টকসহ',
+    en: '{{count}} products with photos, prices, sizes and stock',
+  },
+  takeProductsOne: {
+    bn: '{{count}}টি প্রোডাক্ট, ছবি, দাম, সাইজ আর স্টকসহ',
+    en: '{{count}} product with photos, prices, sizes and stock',
+  },
+  takeCategories: { bn: '{{count}}টি ক্যাটাগরি', en: '{{count}} categories' },
+  takeCategoriesOne: { bn: '{{count}}টি ক্যাটাগরি', en: '{{count}} category' },
+  takeDesign: { bn: 'শপের ডিজাইন আর লোগো', en: 'The shop’s design and logo' },
+  takeDelivery: { bn: 'ডেলিভারি চার্জ', en: 'Delivery charges' },
+  takeYours: { bn: 'যা শুধু আপনি দেবেন', en: 'Only you add' },
+  takeWallet: {
+    bn: 'বিকাশ/নগদ নম্বর, যেখানে টাকা আসবে',
+    en: 'Your bKash/Nagad number, where money arrives',
+  },
+  takeCourier: { bn: 'কুরিয়ার সংযোগ', en: 'Your courier' },
+  takeStart: { bn: 'শুরু করুন', en: 'Get started' },
+  takeTermsTitle: { bn: 'শপটা আপনার করে নিন', en: 'Make the shop yours' },
+  takeTermsLead: {
+    bn: 'নিজের পাসওয়ার্ড দিন; Lytro-র দেওয়া অস্থায়ী পাসওয়ার্ড আর কাজ করবে না।',
+    en: 'Set your own password; the temporary one Lytro gave you stops working.',
+  },
+  takeTerms: {
+    bn: 'আমি Lytro-র <terms>শর্তাবলি</terms> আর <privacy>প্রাইভেসি পলিসি</privacy> মেনে নিচ্ছি',
+    en: 'I accept Lytro’s <terms>terms</terms> and <privacy>privacy policy</privacy>',
+  },
+  takeTermsNote: {
+    bn: 'অ্যাকাউন্ট খোলার সময় যেভাবে নেওয়া হয়, এখানেও তাই রেকর্ড হবে।',
+    en: 'Recorded exactly as at sign-up.',
+  },
+  takeShop: { bn: 'শপ নিন, অর্ডার নেওয়া শুরু করুন', en: 'Take the shop and start taking orders' },
+  opening: { bn: 'আপনার শপ খোলা হচ্ছে…', en: 'Opening your shop…' },
 } as const;
 
 export type WordKey = keyof typeof WORDS;

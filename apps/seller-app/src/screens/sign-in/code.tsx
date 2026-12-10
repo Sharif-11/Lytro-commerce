@@ -27,6 +27,8 @@ export function CodeScreen(props: {
   onOtherNumber: () => void;
   autoFocus?: boolean;
   humanCheck?: React.ReactNode;
+  /** E2: the reset code's title ("রিসেট কোড দিন") in place of the sign-in's. */
+  title?: string;
 }): React.JSX.Element {
   useLanguage();
   const note = props.error ?? (props.expired ? t('codeExpired') : null);
@@ -34,7 +36,7 @@ export function CodeScreen(props: {
     <SafeAreaView style={ui.screen} edges={['top', 'bottom']}>
       <ScrollView keyboardShouldPersistTaps="handled">
         <BrandBar onBack={props.onOtherNumber} step={1} />
-        <Head title={t('codeTitle')} lead={t('codeLead', { phone: props.phone })} />
+        <Head title={props.title ?? t('codeTitle')} lead={t('codeLead', { phone: props.phone })} />
         <View style={styles.boxes}>
           <CodeBoxes
             value={props.code}

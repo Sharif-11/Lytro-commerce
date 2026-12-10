@@ -45,6 +45,10 @@
       "types": "./dist/db/plans/plan-limits.d.ts",
       "default": "./dist/db/plans/plan-limits.js"
     },
+    "./storefront": {
+      "types": "./dist/api/shops/storefront-design.d.ts",
+      "default": "./dist/api/shops/storefront-design.js"
+    },
     "./developer-api": {
       "types": "./dist/developer-api/index.d.ts",
       "default": "./dist/developer-api/index.js"

@@ -111,6 +111,26 @@ export const PREVIEW_SCREENS = [
   'C-55',
   'C-56',
   'C-57',
+  // E2: the storefront, Facebook ও Meta, and the rest of sign-in.
+  'F-18',
+  'F-19',
+  'F-20',
+  'F-21',
+  'F-22',
+  'F-23',
+  'F-24',
+  'F-25',
+  'F-26',
+  'F-27',
+  'F-30',
+  'G-37',
+  'G-34',
+  'G-35',
+  'G-36',
+  'C-06',
+  'C-08',
+  'C-09',
+  'C-10',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

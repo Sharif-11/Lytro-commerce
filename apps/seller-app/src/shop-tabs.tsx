@@ -63,6 +63,15 @@ import { PurchasingApi } from './purchasing/purchasing-api';
 import { PurchaseScreen } from './purchasing/screens/purchase';
 import { ExpiringScreen, StockValueScreen } from './purchasing/screens/stock-pages';
 import { SuppliersScreen } from './purchasing/screens/suppliers';
+import { MetaApi } from './meta/meta-api';
+import { MetaScreen } from './meta/screens/meta';
+import { BrandScreen } from './storefront/screens/brand';
+import { DesignScreen } from './storefront/screens/design';
+import { DomainScreen } from './storefront/screens/domain';
+import { ProductOrderScreen } from './storefront/screens/product-order';
+import { StorefrontScreen } from './storefront/screens/storefront';
+import { ThemesScreen } from './storefront/screens/themes';
+import { StorefrontApi } from './storefront/storefront-api';
 import { SalesApi } from './sales/sales-api';
 import { ProductSalesScreen } from './sales/screens/product-sales';
 import { SalesScreen } from './sales/screens/sales';
@@ -218,6 +227,8 @@ export function ShopTabs(props: {
   photos: SharedForProduct | null;
   onPhotosTaken: () => void;
   onSignedOut: () => void;
+  /** E2: the menu's বদলান: the shop picker (C-08) with the person's shops. */
+  onPickShop: (shops: { slug: string; shopName: string; role: 'owner' | 'staff' }[]) => void;
 }): React.JSX.Element {
   const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
   const [ready, setReady] = useState(false);
@@ -236,10 +247,13 @@ export function ShopTabs(props: {
   const sales = useMemo(() => new SalesApi(props.session.api), [props.session]);
   const board = useMemo(() => new NoticesApi(props.session.api), [props.session]);
   const purchasing = useMemo(() => new PurchasingApi(props.session.api), [props.session]);
+  const storefront = useMemo(() => new StorefrontApi(props.session.api), [props.session]);
+  const meta = useMemo(() => new MetaApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
-  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut } = props;
+  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut, onPickShop } =
+    props;
   // F-36: a language picked on the account redraws every screen that reads the hub, and the tabs' titles.
   const language = useLanguage();
 
@@ -302,6 +316,8 @@ export function ShopTabs(props: {
       sales,
       board,
       purchasing,
+      storefront,
+      meta,
       slug,
       me,
       reloadMe,
@@ -319,6 +335,9 @@ export function ShopTabs(props: {
       signOut: () => {
         void props.session.signOut().then(onSignedOut);
       },
+      pickShop: () => {
+        onPickShop(me?.shops ?? []);
+      },
     }),
     [
       api,
@@ -332,6 +351,8 @@ export function ShopTabs(props: {
       sales,
       board,
       purchasing,
+      storefront,
+      meta,
       notices,
       slug,
       me,
@@ -340,6 +361,7 @@ export function ShopTabs(props: {
       reloadHome,
       props.session,
       onSignedOut,
+      onPickShop,
       language,
     ],
   );
@@ -486,6 +508,13 @@ export function ShopTabs(props: {
           <Stack.Screen name="PrinterFind" component={PrinterFindScreen} />
           <Stack.Screen name="PrinterPaper" component={PrinterPaperScreen} />
           <Stack.Screen name="PrinterTest" component={PrinterTestScreen} />
+          <Stack.Screen name="Storefront" component={StorefrontScreen} />
+          <Stack.Screen name="StorefrontDesign" component={DesignScreen} />
+          <Stack.Screen name="StorefrontThemes" component={ThemesScreen} />
+          <Stack.Screen name="StorefrontDomain" component={DomainScreen} />
+          <Stack.Screen name="StorefrontProductOrder" component={ProductOrderScreen} />
+          <Stack.Screen name="Brand" component={BrandScreen} />
+          <Stack.Screen name="Meta" component={MetaScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>

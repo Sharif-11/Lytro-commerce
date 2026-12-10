@@ -47,13 +47,12 @@ function secondsUntil(at: number, now: number): number {
  * SELLER-APP-PLAN SA-18, SA-23, SA-38: the web's one way in, drawn as sketch O-01b (O-01c while typing), O-02 and C-05.
  * The phone number, then the code it texts (filled from the SMS by the keyboard) or a password; Google too once the
  * server names its client for the app (O-01d). A new number goes on to create the shop
- * in the dashboard's own pages; a staff member signs in on the web's staff page, and a forgotten password is reset on
- * the web's own, both inside the app.
+ * in the dashboard's own pages; the staff sign-in (G-34) and a forgotten password (C-06) are the app's own screens (E2).
  */
 export function SignInScreen(props: {
   session: AppSession;
   onSignedIn: (answer: SignedIn) => void;
-  /** A dashboard page to show inside the app: the staff sign-in, the password reset. */
+  /** Where the staff and forgot links go: their native screens (E2: /staff-sign-in, /forgot-password). */
   onWebPage: (path: string) => void;
 }): React.JSX.Element {
   const { session, onSignedIn, onWebPage } = props;

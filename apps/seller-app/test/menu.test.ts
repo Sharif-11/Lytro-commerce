@@ -167,16 +167,10 @@ describe('E1’s links', () => {
     expect(routeOf('megh', '/account')).toEqual({ screen: 'Account' });
   });
 
-  it('send the developer docs to the browser and keep E2’s pages the dashboard’s', () => {
+  it('send the developer docs to the browser and E2’s pages to E2’s screens', () => {
     expect(routeOf('megh', '/settings/developers')).toEqual({ screen: 'Docs' });
-    expect(routeOf('megh', '/settings/storefront')).toEqual({
-      screen: 'Web',
-      path: '/megh/settings/storefront',
-    });
-    expect(routeOf('megh', '/settings/meta')).toEqual({
-      screen: 'Web',
-      path: '/megh/settings/meta',
-    });
+    expect(routeOf('megh', '/settings/storefront')).toEqual({ screen: 'Storefront' });
+    expect(routeOf('megh', '/settings/meta')).toEqual({ screen: 'Meta' });
     expect(routeOf('megh', '/settings/couriers/ecourier')).toEqual({
       screen: 'Web',
       path: '/megh/settings/couriers/ecourier',

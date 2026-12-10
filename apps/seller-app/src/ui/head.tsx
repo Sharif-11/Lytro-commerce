@@ -9,6 +9,8 @@ export function Head(props: {
   title: string;
   lead?: string;
   under?: 'brand' | 'bar';
+  /** Under a plain bar, the lead at 1.5 as `oHead`'s (G-34, G-35), not the phone's 1.45 (C-05, G-36). */
+  loose?: boolean;
 }): React.JSX.Element {
   const underBar = props.under === 'bar';
   return (
@@ -19,7 +21,7 @@ export function Head(props: {
       {props.lead ? (
         <Text
           textBreakStrategy="simple"
-          style={[ui.lead, styles.lead, underBar && styles.leadTight]}
+          style={[ui.lead, styles.lead, underBar && props.loose !== true && styles.leadTight]}
         >
           {props.lead}
         </Text>

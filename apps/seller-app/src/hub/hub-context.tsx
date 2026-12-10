@@ -15,6 +15,8 @@ import type { Paper } from '../print/paper';
 import type { PurchasingApi } from '../purchasing/purchasing-api';
 import type { SalesApi } from '../sales/sales-api';
 import type { StockApi } from '../stock/stock-api';
+import type { MetaApi } from '../meta/meta-api';
+import type { StorefrontApi } from '../storefront/storefront-api';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
@@ -177,6 +179,14 @@ export interface RootParams extends Record<string, object | undefined> {
   PrinterPaper: { address: string; name: string; paper?: Paper };
   /** C-56: the test print. */
   PrinterTest: { address: string; name: string; paper: Paper };
+  // E2: the storefront (F-22…F-27, F-30, G-37) and Facebook ও Meta (F-18…F-21).
+  Storefront: undefined;
+  StorefrontDesign: undefined;
+  StorefrontThemes: undefined;
+  StorefrontDomain: undefined;
+  StorefrontProductOrder: undefined;
+  Brand: undefined;
+  Meta: undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -204,6 +214,10 @@ export interface Hub {
   board: NoticesApi;
   /** PR D: purchases, suppliers, the stock's value and the expiring batches. */
   purchasing: PurchasingApi;
+  /** E2: the storefront, its design, domain and brand. */
+  storefront: StorefrontApi;
+  /** E2: Facebook ও Meta: the pixel, the Conversions API token, the feed and the connection. */
+  meta: MetaApi;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */
@@ -216,6 +230,8 @@ export interface Hub {
   client: ApiClient;
   /** E1: signs out on the server and on this phone, and goes to the sign-in (F-01, F-36). */
   signOut: () => void;
+  /** E2: the shop picker (C-08) over the shop, for the menu's বদলান. */
+  pickShop: () => void;
 }
 
 export const HubContext = createContext<Hub | null>(null);
