@@ -108,6 +108,8 @@
     "plan_assigned": "শপের প্ল্যান সেট করা হয়েছে",
     "plan_extended": "শপের প্ল্যানের মেয়াদ বাড়ানো হয়েছে",
     "owner_sign_in_reset": "Lytro মালিকের লগইন রিসেট করেছে",
+    "signed_out_everywhere": "{{actor}} অন্য সব ডিভাইস থেকে লগআউট করেছেন",
+    "sign_in_way_added": "{{actor}} লগইনের নতুন উপায় যোগ করেছেন",
     "shop_created_by_lytro": "Lytro আপনার জন্য শপটা বানিয়েছে",
     "setup_mode_opened": "Lytro সেটআপ মোড খুলেছে",
     "shop_handed_over": "হস্তান্তরের জন্য Lytro আপনার সাইন-ইন বানিয়েছে",

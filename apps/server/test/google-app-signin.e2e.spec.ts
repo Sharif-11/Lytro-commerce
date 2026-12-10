@@ -346,3 +346,137 @@ describeIfDatabase("the app's Google sign-in and the account's ways in (AUTH-26)
     expect(await kindsOf(sessionOf(await appSignIn(sub)))).toEqual(['email', 'google']);
   });
 });
+
+// The seller app's polish (owner 2026-12-10, O-26's কানেক্ট): the same ID token and nonce add Google to the SIGNED-IN
+// account, natively, instead of the web's redirect in a browser.
+describeIfDatabase("adding Google from the app's account page (AUTH-26, O-26)", () => {
+  async function emailAccount(): Promise<Record<string, string>> {
+    const email = `link.${fresh()}@example.com`;
+    await postJson(port, '/auth/email/code', { email });
+    return sessionOf(
+      await postJson(port, '/auth/email/verify', { email, code: mail.codeFor(email) }),
+    );
+  }
+
+  async function linkNonce(headers: Record<string, string>): Promise<string> {
+    const issued = await postJson(port, '/me/identities/google/nonce', {}, headers);
+    expect(issued.status, JSON.stringify(issued.body)).toBe(200);
+    return (issued.body as { nonce: string }).nonce;
+  }
+
+  function link(headers: Record<string, string>, idToken: string): Promise<HttpResult> {
+    return postJson(port, '/me/identities/google/id-token', { idToken }, headers);
+  }
+
+  it('adds the Google account to the signed-in account, which it then signs into', async () => {
+    const headers = await emailAccount();
+    const sub = `g-${fresh()}`;
+    const added = await link(headers, google.token({ sub, nonce: await linkNonce(headers) }));
+    expect(added.status, JSON.stringify(added.body)).toBe(200);
+    expect(added.body).toEqual({ attached: 'google' });
+    expect(await kindsOf(headers)).toEqual(['email', 'google']);
+    // The app's Google sign-in now opens this same account.
+    expect(await kindsOf(sessionOf(await appSignIn(sub)))).toEqual(['email', 'google']);
+    expect(await googleAccounts(sub)).toBe(1);
+  });
+
+  it("refuses a Google account another person holds, in AUTH-26's words", async () => {
+    const sub = `g-${fresh()}`;
+    const holder = sessionOf(await appSignIn(sub));
+    // The holder has another way in, so it keeps its Google sign-in (§3.5).
+    const email = `holder.${fresh()}@example.com`;
+    await postJson(port, '/me/identities/code', { kind: 'email', value: email }, holder);
+    await postJson(
+      port,
+      '/me/identities/verify',
+      { kind: 'email', value: email, code: mail.codeFor(email) },
+      holder,
+    );
+    const other = await emailAccount();
+    const refused = await link(other, google.token({ sub, nonce: await linkNonce(other) }));
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({
+      error: {
+        code: 'conflict',
+        message: 'এই অ্যাকাউন্টটি যুক্ত করা যাচ্ছে না। অন্য একটি ব্যবহার করুন।',
+      },
+    });
+    expect(await kindsOf(other)).toEqual(['email']);
+    expect(await kindsOf(sessionOf(await appSignIn(sub)))).toEqual(['email', 'google']);
+  });
+
+  it("takes a forgotten account's Google sign-in, as the web's adding does", async () => {
+    const sub = `g-${fresh()}`;
+    const forgotten = await appSignIn(sub);
+    expect(forgotten.body).toMatchObject({ next: 'create-shop' });
+    const real = await emailAccount();
+    expect((await link(real, google.token({ sub, nonce: await linkNonce(real) }))).status).toBe(
+      200,
+    );
+    expect(await kindsOf(sessionOf(await appSignIn(sub)))).toEqual(['email', 'google']);
+  });
+
+  it("never mixes the nonces: a sign-in's can't add, an adding one can't sign in or add to another account", async () => {
+    const headers = await emailAccount();
+    const sub = `g-${fresh()}`;
+    const signInNonce = await nonce();
+    const viaSignIn = await link(headers, google.token({ sub, nonce: signInNonce }));
+    expect(viaSignIn.status).toBe(400);
+    expect(viaSignIn.body).toMatchObject({
+      error: { details: { fields: [{ field: 'idToken', problem: 'expired' }] } },
+    });
+    const addingNonce = await linkNonce(headers);
+    expect((await signIn(google.token({ sub, nonce: addingNonce }))).status).toBe(400);
+    const someoneElse = await emailAccount();
+    const theirs = await linkNonce(someoneElse);
+    expect((await link(headers, google.token({ sub, nonce: theirs }))).status).toBe(400);
+    expect(await kindsOf(headers)).toEqual(['email']);
+    expect(await kindsOf(someoneElse)).toEqual(['email']);
+  });
+
+  it('refuses a forged token before spending the nonce, and a missing or overlong one (SEC-12)', async () => {
+    const headers = await emailAccount();
+    const issued = await linkNonce(headers);
+    const forged = await link(
+      headers,
+      google.token({ sub: `g-${fresh()}`, nonce: issued }, { forged: true }),
+    );
+    expect(forged.status).toBe(401);
+    expect((await link(headers, google.token({ sub: `g-${fresh()}`, nonce: issued }))).status).toBe(
+      200,
+    );
+    expect((await postJson(port, '/me/identities/google/id-token', {}, headers)).status).toBe(400);
+    const long = await link(headers, 'x'.repeat(4097));
+    expect(long.body).toMatchObject({
+      error: { details: { fields: [{ field: 'idToken', problem: 'too_long' }] } },
+    });
+  });
+
+  it("writes the adding to the shop's activity log", async () => {
+    const headers = await emailAccount();
+    const shop = await postJson(
+      port,
+      '/shops',
+      { ownerName: 'Link Owner', shopName: `Link ${fresh()}` },
+      headers,
+    );
+    expect(shop.status).toBe(201);
+    const slug = (shop.body as { address: string }).address;
+    const inShop = { ...headers, 'x-lytro-shop': slug };
+    const added = await link(
+      inShop,
+      google.token({ sub: `g-${fresh()}`, nonce: await linkNonce(inShop) }),
+    );
+    expect(added.status).toBe(200);
+    const logged = await admin.query<{ summary: unknown }>(
+      `SELECT log.summary FROM tenant.activity_log log JOIN control.tenants shop ON shop.id = log.tenant_id
+       WHERE shop.slug = $1 AND log.action = 'sign_in_way_added'`,
+      [slug],
+    );
+    expect(logged.rows.map((row) => row.summary)).toEqual([{ kind: 'google' }]);
+  });
+
+  it('needs a signed-in account', async () => {
+    expect((await postJson(port, '/me/identities/google/nonce', {}, PLATFORM)).status).toBe(401);
+  });
+});

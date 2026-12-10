@@ -1,7 +1,9 @@
 import { ApiClientError } from '@lytronix/api-client';
 import { useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { googleOnPhone, signInWithGoogle } from '../../../modules/lytro-google/src';
 import { APP_HOST } from '../../config';
+import { t } from '../../i18n';
 import { failureOf, useHub, useLoad } from '../../hub/hub-context';
 import { Dialog, DialogText } from '../../hub/ui/dialog';
 import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
@@ -26,9 +28,10 @@ import { pw } from '../words';
 
 /**
  * O-26 (the web's Account identities, AUTH-26; SELLER-APP-DESIGN §3.5): the phone, the email, Google and Facebook,
- * each with its add or সরান, then the password. A phone is added from the phone sheet, an email with its code; Google
- * and Facebook sign in through their own pages, which the app doesn't host yet, so their কানেক্ট opens the dashboard's
- * account page in the phone's browser.
+ * each with its add or সরান, then the password. A phone is added from the phone sheet, an email with its code. Google's
+ * কানেক্ট is native (the polish): Android's account sheet, then the server adds the account it chose (as #486's sign-in
+ * does), while the app's Google sign-in is on; until then, and for Facebook, it opens the dashboard's account page in
+ * the phone's browser.
  */
 export function SignInWaysBody(props: {
   rows: WayRow[] | null;
@@ -139,11 +142,11 @@ export function SignInWaysScreen(): React.JSX.Element {
   const hub = useHub();
   const api = useMemo(() => new ProfileApi(hub.client), [hub.client]);
   const load = useLoad(async () => {
-    const [identities, providers] = await Promise.all([
+    const [identities, offered] = await Promise.all([
       api.identities(),
-      api.providers().catch(() => []),
+      api.signInProviders().catch(() => ({ providers: [], appGoogleClientId: null })),
     ]);
-    return { identities, providers };
+    return { identities, providers: offered.providers, googleClientId: offered.appGoogleClientId };
   }, [api]);
   const { reload } = load;
   const [sheet, setSheet] = useState<'email' | 'phone' | 'password' | null>(null);
@@ -156,6 +159,31 @@ export function SignInWaysScreen(): React.JSX.Element {
   const phone = heldOf(identities, 'phone');
   const close = (): void => {
     setSheet(null);
+  };
+
+  /**
+   * Google's own account sheet for a nonce issued to this account, then the server adds the account chosen: "Google
+   * কানেক্ট হয়েছে" (the web's idConnected). One someone else holds is refused in AUTH-26's words, the server's own;
+   * the seller's own cancel says nothing.
+   */
+  const connectGoogle = async (clientId: string): Promise<void> => {
+    setBusy(true);
+    try {
+      const { nonce } = await api.googleNonce();
+      const answer = await signInWithGoogle(clientId, nonce);
+      if (answer.outcome === 'cancelled') return;
+      if (answer.outcome !== 'token') {
+        hub.toast(t('googleNotConfirmed'));
+        return;
+      }
+      await api.linkGoogle(answer.idToken);
+      hub.toast(pw('connected', { provider: providerName('google') }));
+      reload();
+    } catch (error: unknown) {
+      hub.toast(failureOf(error).text);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const remove = (): void => {
@@ -188,9 +216,12 @@ export function SignInWaysScreen(): React.JSX.Element {
       password={passwordLine(identities, false)}
       recovery={phone !== null}
       onAdd={(row) => {
+        const googleClientId = load.data?.googleClientId ?? null;
         if (row.kind === 'phone') setSheet('phone');
         else if (row.kind === 'email') setSheet('email');
-        else void Linking.openURL(`${APP_HOST}/${encodeURIComponent(hub.slug)}/account`);
+        else if (row.kind === 'google' && googleClientId !== null && googleOnPhone) {
+          if (!busy) void connectGoogle(googleClientId);
+        } else void Linking.openURL(`${APP_HOST}/${encodeURIComponent(hub.slug)}/account`);
       }}
       onRemove={(row) => {
         if (!row.held) return;

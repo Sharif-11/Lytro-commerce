@@ -585,6 +585,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     bn: 'আপনার পাসওয়ার্ড পরিবর্তন হয়েছে।',
   },
   SignedOut: { en: 'Signed out successfully.', bn: 'সফলভাবে লগআউট হয়েছে।' },
+  SignedOutEverywhere: {
+    en: 'Signed out on every other device.',
+    bn: 'অন্য সব ডিভাইস থেকে লগআউট হয়েছে।',
+  },
+  NameSaved: { en: 'Name saved.', bn: 'নাম সেভ হয়েছে।' },
 
   IdentitiesListed: { en: 'Identities retrieved.', bn: 'আইডেন্টিটিগুলো পাওয়া গেছে।' },
   IdentityAdded: {

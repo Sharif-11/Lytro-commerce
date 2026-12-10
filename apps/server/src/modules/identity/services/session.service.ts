@@ -36,6 +36,14 @@ export class SessionService {
     return this.store.revokeAllForSubscriber(tx, subscriberId, at);
   }
 
+  /**
+   * SELLER-APP-DESIGN F-36 (the owner, 2026-12-10): ends every other live session of the account, in the caller's unit of
+   * work, as a password change does (AUTH-20); the phones they held hear nothing more. How many ended.
+   */
+  endOthers(tx: Transaction, session: SessionRecord): Promise<number> {
+    return this.store.revokeOthers(tx, session.subscriberId, session.id, this.clock.now());
+  }
+
   /** ADM-03, D8-27: when each account last signed in to the shop, by its subscriber id. */
   async lastSignInsOf(tenantId: string): Promise<Map<string, Date>> {
     const rows = await this.store.lastSignInsOf(tenantId);

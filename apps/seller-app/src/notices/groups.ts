@@ -10,6 +10,8 @@ export const ACTIVITY_GROUPS = {
     'password_changed',
     'password_reset',
     'owner_sign_in_reset',
+    'signed_out_everywhere',
+    'sign_in_way_added',
   ],
   staff: [
     'staff_created',

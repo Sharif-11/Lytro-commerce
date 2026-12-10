@@ -269,6 +269,12 @@ const WORDS = {
     en: 'A set fills an attribute’s options on a product in one tap.',
   },
   delete: { bn: 'ডিলিট', en: 'Delete' },
+  // The polish: deleting a set asks first.
+  setDeleteT: { bn: '"{{name}}" সেট ডিলিট করবেন?', en: 'Delete the "{{name}}" set?' },
+  setDeleteP: {
+    bn: 'সেটটা আর দেখাবে না। আগে থেকে প্রোডাক্টে বসানো অপশনগুলো যেমন আছে তেমনই থাকবে।',
+    en: 'The set stops showing. Options already on products stay as they are.',
+  },
   noSets: { bn: 'এখনো কোনো সেট নেই।', en: 'No sets yet.' },
 } as const;
 

@@ -49,6 +49,7 @@ import { LegalAcceptance } from './services/legal-acceptance';
 import { OauthService } from './services/oauth.service';
 import { ForgottenProviderAccounts } from './services/forgotten-provider-accounts';
 import { MeController } from './controllers/me.controller';
+import { MeAccountController } from './controllers/me-account.controller';
 import { ShopsController } from './controllers/shops.controller';
 import { HandOffController } from './controllers/hand-off.controller';
 import { SignInHandOff } from './services/sign-in-hand-off';
@@ -62,6 +63,7 @@ import { SessionGuard } from './guards/session.guard';
 import { ForgotPasswordService } from './services/forgot-password.service';
 import { OneTimeCodeService } from './services/one-time-code.service';
 import { OwnerSignInResetService } from './services/owner-sign-in-reset.service';
+import { MeAccount } from './services/me-account';
 import { OneTimeCodeHasher } from './services/one-time-code-hasher';
 import { PasswordHasher } from './services/password-hasher';
 import { PasswordService } from './services/password.service';
@@ -145,6 +147,8 @@ import {
     SetupController,
     ShopsController,
     MeController,
+    // The seller app's polish (F-36, O-26): sign out everywhere, the person's own name, Google's কানেক্ট.
+    MeAccountController,
     OauthController,
     IdentitiesController,
     HandOffController,
@@ -297,6 +301,7 @@ import {
         redis === null ? new MemoryHandOffStore() : new RedisHandOffStore(redis),
     },
     SignInHandOff,
+    MeAccount,
   ],
   // The session and dashboard gates, shared with the team routes (staff) so those routes apply the same rules.
   exports: [

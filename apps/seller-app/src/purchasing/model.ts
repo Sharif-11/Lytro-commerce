@@ -114,6 +114,9 @@ export interface PurchaseDraft {
 export interface ReceivedItem {
   itemId: string;
   accepted: number;
+  /** PUR-04: units sent back, with why (the polish, as the web's receive sheet); they stay outstanding. */
+  rejected?: number;
+  rejectReason?: string;
   unitCost?: number | null;
   batch?: { batchCode?: string; expiresOn?: string };
   serials?: string[];

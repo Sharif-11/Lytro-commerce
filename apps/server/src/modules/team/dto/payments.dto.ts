@@ -23,7 +23,7 @@ export const paymentListItemSchema = z.object({
   id: z.string(),
   kind: z.enum(['session', 'payment']),
   status: z.enum(PaymentListStatus),
-  order: z.object({ id: z.string(), orderNumber: z.string() }),
+  order: z.object({ id: z.string(), orderNumber: z.string(), customerName: z.string().nullable() }),
   method: z.enum(PaymentMethod),
   amount: z.string(),
   senderNumber: z.string().nullable(),

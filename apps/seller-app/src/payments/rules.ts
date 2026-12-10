@@ -132,6 +132,15 @@ export function receiptStatusOf(status: PhoneReceipt['status']): { word: string;
 /** "#261203-0003", as every payment names its order. */
 export const orderRef = (orderNumber: string): string => `#${orderNumber}`;
 
+/**
+ * C-28b's card line, "মারিয়া আহমেদ · অর্ডার #261203-0003": the order's customer as GET /payments names them (the
+ * seller app's polish), or the order alone when it names none or the customer was erased.
+ */
+export function whoOf(payment: Pick<ShopPayment, 'order'>): string {
+  const ref = yw('orderNo', { order: orderRef(payment.order.orderNumber) });
+  return payment.order.customerName ? `${payment.order.customerName} · ${ref}` : ref;
+}
+
 export interface ReviewLine {
   tone: 'warn' | 'calm';
   text: string;

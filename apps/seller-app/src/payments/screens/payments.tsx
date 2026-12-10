@@ -565,10 +565,12 @@ export function PaymentsBody(props: {
                 method={payment.method}
                 amount={taka(payment.amount)}
                 state={statusOf(payment)}
+                // C-69b's "মারিয়া আহমেদ · #261203-0003"; with no name (none given, or erased), what was paid with.
                 line={[
-                  payment.transactionId
-                    ? `TrxID ${payment.transactionId}`
-                    : methodName(payment.method),
+                  payment.order.customerName ??
+                    (payment.transactionId
+                      ? `TrxID ${payment.transactionId}`
+                      : methodName(payment.method)),
                   orderRef(payment.order.orderNumber),
                 ].join(' · ')}
                 onPress={() => {

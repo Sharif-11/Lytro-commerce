@@ -21,8 +21,47 @@ export class ProfileApi {
 
   /** GET /auth/providers: Google and Facebook while their sign-in is switched on. */
   async providers(): Promise<OauthProvider[]> {
-    const answer = await this.api.get<{ providers: OauthProvider[] }>('/auth/providers');
-    return answer.providers;
+    return (await this.signInProviders()).providers;
+  }
+
+  /**
+   * GET /auth/providers whole: the providers, and the web client the app asks Google's account sheet for -- null while
+   * the app's Google sign-in is off, when কানেক্ট keeps opening the dashboard's page in the browser.
+   */
+  async signInProviders(): Promise<{
+    providers: OauthProvider[];
+    appGoogleClientId: string | null;
+  }> {
+    const answer = await this.api.get<{
+      providers: OauthProvider[];
+      appGoogleClientId?: string | null;
+    }>('/auth/providers');
+    return { providers: answer.providers, appGoogleClientId: answer.appGoogleClientId ?? null };
+  }
+
+  /** POST /me/identities/google/nonce (the polish): a one-time nonce issued to this account, for adding Google. */
+  googleNonce(): Promise<{ nonce: string }> {
+    return this.api.post<{ nonce: string }>('/me/identities/google/nonce');
+  }
+
+  /**
+   * POST /me/identities/google/id-token: adds the Google account Credential Manager chose. One held by someone else is
+   * refused with `conflict` in AUTH-26's words (AccountCannotBeAdded), which the app shows as the server says them.
+   */
+  linkGoogle(idToken: string): Promise<{ attached: OauthProvider }> {
+    return this.api.post<{ attached: OauthProvider }>('/me/identities/google/id-token', {
+      idToken,
+    });
+  }
+
+  /** PUT /me/name (the polish, F-36): the person's own name in this shop. */
+  rename(name: string): Promise<{ name: string }> {
+    return this.api.put<{ name: string }>('/me/name', { name });
+  }
+
+  /** POST /me/signout-everywhere (the polish, F-36): every other session ends; this one stays. How many ended. */
+  signOutEverywhere(): Promise<{ ended: number }> {
+    return this.api.post<{ ended: number }>('/me/signout-everywhere');
   }
 
   /** POST /me/identities/code: a code to the email (or number) being added. */

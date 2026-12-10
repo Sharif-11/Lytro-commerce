@@ -333,6 +333,14 @@ export const ACT_WORDS: Readonly<Record<string, { bn: string; en: string }>> = {
     bn: 'Lytro মালিকের লগইন রিসেট করেছে',
     en: "Lytro reset the owner's sign-in",
   },
+  signed_out_everywhere: {
+    bn: '{{actor}} অন্য সব ডিভাইস থেকে লগআউট করেছেন',
+    en: '{{actor}} signed out on every other device',
+  },
+  sign_in_way_added: {
+    bn: '{{actor}} লগইনের নতুন উপায় যোগ করেছেন',
+    en: '{{actor}} added a way to sign in',
+  },
   shop_created_by_lytro: {
     bn: 'Lytro আপনার জন্য শপটা বানিয়েছে',
     en: 'Lytro set this shop up for you',

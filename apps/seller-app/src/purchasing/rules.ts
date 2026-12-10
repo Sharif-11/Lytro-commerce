@@ -1,3 +1,4 @@
+import { PURCHASE_REASON_MAX_LENGTH } from '@lytronix/validators/common';
 import type { Tone } from '../hub/rules';
 import { amount, unitsText } from '../stock/rules';
 import type {
@@ -110,6 +111,9 @@ export function draftItemsOf(
 export interface Arrival {
   itemId: string;
   accepted: number;
+  /** The polish (the web's receive sheet, PUR-04): units sent back, and why; they stay outstanding. */
+  rejected: number;
+  reason: string;
   code: string;
   expiresOn: string;
   serials: string;
@@ -122,6 +126,8 @@ export function arrivalsOf(purchase: Purchase): Arrival[] {
     .map((item) => ({
       itemId: item.id,
       accepted: amount(item.outstanding),
+      rejected: 0,
+      reason: '',
       code: '',
       expiresOn: '',
       serials: '',
@@ -153,20 +159,47 @@ export function leftAfter(purchase: Purchase, arrivals: readonly Arrival[]): num
 export const takenNow = (arrivals: readonly Arrival[]): number =>
   arrivals.reduce((sum, arrival) => sum + Math.max(0, arrival.accepted), 0);
 
+/** How many are sent back with this delivery. */
+export const rejectedNow = (arrivals: readonly Arrival[]): number =>
+  arrivals.reduce((sum, arrival) => sum + Math.max(0, arrival.rejected), 0);
+
+/** An item's arrival is sent when anything was taken or sent back (the web's `sent`). */
+const sent = (arrival: Arrival): boolean => arrival.accepted + arrival.rejected > 0;
+
 /**
- * A delivery can be recorded: something arrives, nothing more than is outstanding, no expiry already past (the web's
- * arrivalOk, PUR-04).
+ * The rejected stepper moved: what was taken gives way, so taken and sent back together never pass what is
+ * outstanding (the server's rule, PUR-04).
+ */
+export function withRejected(arrival: Arrival, outstanding: number, rejected: number): Arrival {
+  const sentBack = Math.min(Math.max(0, rejected), outstanding);
+  return {
+    ...arrival,
+    rejected: sentBack,
+    accepted: Math.min(arrival.accepted, outstanding - sentBack),
+  };
+}
+
+/** Units sent back need their reason (PUR-04), at most PURCHASE_REASON_MAX_LENGTH characters. */
+export const reasonNeeded = (arrival: Arrival): boolean =>
+  arrival.rejected > 0 && arrival.reason.trim() === '';
+
+/**
+ * A delivery can be recorded: something arrives or goes back, taken and sent back no more than is outstanding, a reason
+ * for anything sent back, no expiry already past (the web's arrivalOk, PUR-04).
  */
 export function arrivalsReady(
   purchase: Purchase,
   arrivals: readonly Arrival[],
   today: string,
 ): boolean {
-  if (takenNow(arrivals) <= 0) return false;
+  if (!arrivals.some(sent)) return false;
   return arrivals.every((arrival) => {
     const item = purchase.items.find((each) => each.id === arrival.itemId);
     if (!item) return false;
-    if (arrival.accepted < 0 || arrival.accepted > amount(item.outstanding)) return false;
+    if (arrival.accepted < 0 || arrival.rejected < 0) return false;
+    if (arrival.accepted + arrival.rejected > amount(item.outstanding)) return false;
+    if (reasonNeeded(arrival) || arrival.reason.trim().length > PURCHASE_REASON_MAX_LENGTH)
+      return false;
     return arrival.expiresOn === '' || arrival.expiresOn >= today;
   });
 }
@@ -180,28 +213,31 @@ export function receiveBody(
   arrivals: readonly Arrival[],
 ): { items: ReceivedItem[] } {
   return {
-    items: arrivals
-      .filter((arrival) => arrival.accepted > 0)
-      .map((arrival) => {
-        const item = purchase.items.find((each) => each.id === arrival.itemId);
-        const serials = item?.serialTracked
-          ? serialsOf(arrival.serials).slice(0, arrival.accepted)
-          : [];
-        const batch =
-          item?.batchTracked && (arrival.code.trim() !== '' || arrival.expiresOn !== '')
-            ? {
-                ...(arrival.code.trim() !== '' ? { batchCode: arrival.code.trim() } : {}),
-                ...(arrival.expiresOn !== '' ? { expiresOn: arrival.expiresOn } : {}),
-              }
-            : null;
-        return {
-          itemId: arrival.itemId,
-          accepted: arrival.accepted,
-          unitCost: item?.unitCost == null ? null : Number(item.unitCost),
-          ...(batch ? { batch } : {}),
-          ...(serials.length > 0 ? { serials } : {}),
-        };
-      }),
+    items: arrivals.filter(sent).map((arrival) => {
+      const item = purchase.items.find((each) => each.id === arrival.itemId);
+      const serials = item?.serialTracked
+        ? serialsOf(arrival.serials).slice(0, arrival.accepted)
+        : [];
+      const batch =
+        item?.batchTracked &&
+        arrival.accepted > 0 &&
+        (arrival.code.trim() !== '' || arrival.expiresOn !== '')
+          ? {
+              ...(arrival.code.trim() !== '' ? { batchCode: arrival.code.trim() } : {}),
+              ...(arrival.expiresOn !== '' ? { expiresOn: arrival.expiresOn } : {}),
+            }
+          : null;
+      return {
+        itemId: arrival.itemId,
+        accepted: arrival.accepted,
+        ...(arrival.rejected > 0
+          ? { rejected: arrival.rejected, rejectReason: arrival.reason.trim() }
+          : {}),
+        unitCost: item?.unitCost == null ? null : Number(item.unitCost),
+        ...(batch ? { batch } : {}),
+        ...(serials.length > 0 ? { serials } : {}),
+      };
+    }),
   };
 }
 

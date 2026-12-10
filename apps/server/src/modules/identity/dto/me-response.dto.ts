@@ -99,5 +99,11 @@ export const meLanguageResponseSchema = z.object({
 });
 export class MeLanguageResponseDto extends createZodDto(meLanguageResponseSchema) {}
 
+// SELLER-APP-DESIGN F-36 (the seller app's polish): the name as kept, and how many other sessions ended.
+export class MeNameResponseDto extends createZodDto(z.object({ name: z.string() })) {}
+export class SignedOutEverywhereDto extends createZodDto(
+  z.object({ ended: z.number().int().nonnegative() }),
+) {}
+
 // VISIT-COUNTER-PLAN §4: the one-time marker the dashboard's "open the shop" links carry.
 export class OpenMarkerResponseDto extends createZodDto(z.object({ marker: z.string() })) {}

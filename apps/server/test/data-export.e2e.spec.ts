@@ -53,8 +53,7 @@ interface Owner {
   csrfToken: string;
 }
 
-async function owner(): Promise<Owner> {
-  const phone = texts.freshPhone();
+async function owner(phone = texts.freshPhone()): Promise<Owner> {
   const slug = freshSlug();
   await post('/auth/phone/code', { phone });
   const entered = await post('/auth/phone/verify', { phone, code: texts.codeFor(phone) });
@@ -510,5 +509,97 @@ describeIfDatabase('cross-tenant isolation (TEN-03)', () => {
 
     const crossDownload = await get(`/exports/${exportId}/download`, shopCall(theirs));
     expect(crossDownload.status).toBe(404);
+  });
+});
+
+// The seller app's polish: Android's downloader fetches the file again with the session's cookie but none of the app's
+// headers, so the app names the shop in the address. It must be one the person may open.
+describeIfDatabase('naming the shop in the download address (?shop=, LIF-16)', () => {
+  async function readyExport(who: Owner): Promise<string> {
+    const requested = await post('/exports', {}, shopCall(who));
+    const exportId = (requested.body as { id: string }).id;
+    await dataExport.generate(await tenantIdOf(who.slug), exportId);
+    return exportId;
+  }
+  const cookieOnly = (who: Owner): Record<string, string> => ({
+    cookie: who.cookie,
+    host: 'localhost',
+  });
+
+  it('downloads with the shop named in the address and no shop header, as a phone downloader asks', async () => {
+    const who = await owner();
+    const exportId = await readyExport(who);
+    const downloaded = await getBinary(
+      port,
+      `/exports/${exportId}/download?shop=${who.slug.toUpperCase()}`,
+      cookieOnly(who),
+    );
+    expect(downloaded.status).toBe(200);
+    expect(downloaded.body.subarray(0, 2).toString('latin1')).toBe('PK');
+  });
+
+  it('opens the shop the address names, not the one the session started on', async () => {
+    const employer = await owner();
+    await admin.query(
+      `UPDATE control.tenants SET plan_id = (SELECT id FROM control.plans WHERE name = 'Starter'), plan_snapshot = (SELECT limits FROM control.plans WHERE name = 'Starter')
+       WHERE slug = $1`,
+      [employer.slug],
+    );
+    // A person who works in one shop opens a shop of their own.
+    const phone = texts.freshPhone();
+    const role = (
+      await post(
+        '/roles',
+        { name: `Role ${randomUUID().slice(0, 6)}`, permissions: [] },
+        shopCall(employer),
+      )
+    ).body as { id: string };
+    const hired = await post(
+      '/staff',
+      { phone, password: STAFF_PASSWORD, roleIds: [role.id] },
+      shopCall(employer),
+    );
+    expect(hired.status, JSON.stringify(hired.body)).toBe(201);
+    const who = await owner(phone);
+    const exportId = await readyExport(who);
+    // In the shop where the person is staff, the owner-only download is refused, never the other shop's file given.
+    const there = await get(`/exports/${exportId}/download?shop=${employer.slug}`, cookieOnly(who));
+    expect(there.status).toBe(403);
+    expect(errorOf(there)).toMatchObject({ code: 'forbidden' });
+    const own = await getBinary(
+      port,
+      `/exports/${exportId}/download?shop=${who.slug}`,
+      cookieOnly(who),
+    );
+    expect(own.status).toBe(200);
+  });
+
+  it("answers 404 for another person's shop, and for a header and an address naming two shops", async () => {
+    const mine = await owner();
+    const theirs = await owner();
+    const exportId = await readyExport(mine);
+    const foreign = await get(
+      `/exports/${exportId}/download?shop=${theirs.slug}`,
+      cookieOnly(mine),
+    );
+    expect(foreign.status).toBe(404);
+    expect(errorOf(foreign)).toMatchObject({ code: 'not_found' });
+    const both = await get(`/exports/${exportId}/download?shop=${theirs.slug}`, shopCall(mine));
+    expect(both.status).toBe(404);
+    const unknown = await get(
+      `/exports/${exportId}/download?shop=no-such-shop-at-all`,
+      cookieOnly(mine),
+    );
+    expect(unknown.status).toBe(404);
+  });
+
+  it('refuses an address too long to be a shop (SEC-12)', async () => {
+    const who = await owner();
+    const exportId = await readyExport(who);
+    const long = await get(`/exports/${exportId}/download?shop=${'a'.repeat(31)}`, shopCall(who));
+    expect(long.status).toBe(400);
+    expect(errorOf(long)).toMatchObject({
+      details: { fields: [{ field: 'shop', problem: 'too_long' }] },
+    });
   });
 });

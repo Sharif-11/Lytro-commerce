@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from '@lytronix/validators/common';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { failureOf, type Failure } from '../hub/hub-context';
@@ -100,6 +101,54 @@ export function PasswordSheet(props: {
           onPress={save}
           busy={busy}
           disabled={!passwordReady(current, next)}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/** F-36's নাম (the polish): the person's own name in this shop, which the menu's card shows. 1 to 60 characters. */
+export function NameSheet(props: {
+  open: boolean;
+  name: string | null;
+  api: ProfileApi;
+  onClose: () => void;
+  onSaved: (name: string) => void;
+}): React.JSX.Element {
+  const [name, setName] = useState(props.name ?? '');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  useEffect(() => {
+    if (!props.open) return;
+    setName(props.name ?? '');
+    setFailure(null);
+  }, [props.open]);
+  const typed = name.trim();
+  const save = (): void => {
+    setBusy(true);
+    setFailure(null);
+    props.api
+      .rename(typed)
+      .then((saved) => {
+        props.onSaved(saved.name);
+      })
+      .catch((error: unknown) => {
+        setFailure(failureOf(error));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return (
+    <Sheet open={props.open} onClose={props.onClose} title={pw('nameTitle')}>
+      <Field label={pw('yourName')} value={name} onChange={setName} max={NAME_MAX_LENGTH} />
+      <ErrorNote failure={failure} />
+      <View style={styles.foot}>
+        <Btn
+          label={pw('save')}
+          onPress={save}
+          busy={busy}
+          disabled={typed === '' || typed === (props.name ?? '')}
         />
       </View>
     </Sheet>

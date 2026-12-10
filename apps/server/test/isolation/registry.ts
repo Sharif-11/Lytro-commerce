@@ -27,6 +27,15 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /me/identities/oauth/:provider/start':
     'attaches the provider account to the session account only',
   'DELETE /me/identities/:id': 'another account identity answers 404; the last identity is refused',
+  // The seller app's polish (F-36, O-26), checked in test/google-app-signin.e2e.spec.ts and test/me-account.e2e.spec.ts:
+  // a nonce adds Google to the account it was issued to only, and a Google account another person holds is refused;
+  // signing out everywhere ends only the session account's own other sessions; a name is kept on the session person's
+  // own row in the named shop only.
+  'POST /me/identities/google/nonce': 'the nonce adds Google to the session account only',
+  'POST /me/identities/google/id-token':
+    'adds Google to the session account only, with its own nonce; a held account is refused',
+  'POST /me/signout-everywhere': "ends only the session account's own other sessions",
+  'PUT /me/name': "keeps the name on the session person's own row in the named shop only",
   // Slice 7.3, checked in test/email.e2e.spec.ts: the language is kept on the person's own row in the shop the call
   // names, the owner's row for an owner's session.
   'PUT /me/language': "keeps the language on the session person's own row in the named shop only",
@@ -153,7 +162,10 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // Slice 11, checked in test/dashboard-reads.e2e.spec.ts: Home counts and the checklist's tick are the session shop's.
   'GET /home': "counts only the session shop's own products, batches, balance, payments and staff",
   'POST /home/link-shared': "records the share on the session shop's own settings only",
-  'GET /exports/:id/download': "another shop's export id answers not_found, never its content",
+  // The seller app's polish: `?shop=` names only a shop the person owns; another shop's address answers 404, as does an
+  // address and a header naming two shops (test/data-export.e2e.spec.ts).
+  'GET /exports/:id/download':
+    "another shop's export id answers not_found, never its content; ?shop= of another shop answers 404",
   // Checked in test/catalogue-products.e2e.spec.ts and test/catalogue-library.e2e.spec.ts (Phase 3 Slice 1), and at the
   // data layer in test/catalogue-db.e2e.spec.ts. GET /presets is platform data, the same for every shop.
   'GET /presets': 'returns the same platform-wide shop types regardless of which shop calls it',

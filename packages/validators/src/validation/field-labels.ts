@@ -400,6 +400,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   sharedOpeningStock: { en: 'Opening shared stock', bn: 'শুরুর শেয়ার্ড স্টক' },
   sharedOpeningUnitCost: { en: 'Opening shared unit cost', bn: 'শুরুর শেয়ার্ড প্রতি ইউনিটের দাম' },
   sharedStock: { en: 'Shared stock', bn: 'শেয়ার্ড স্টক' },
+  // LIF-16: the shop an export's download is for, named in its address (the seller app's downloader).
+  shop: { en: 'Shop', bn: 'শপ' },
   shopBefore: { en: 'Page', bn: 'পেজ' },
   shopName: { en: 'Shop name', bn: 'শপের নাম' },
   shopperNote: { en: 'Note for the shop', bn: 'শপের জন্য নোট' },

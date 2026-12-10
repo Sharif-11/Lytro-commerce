@@ -1,15 +1,20 @@
-import { Controller, Get, Inject, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Inject, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import { Dashboard } from '../../../common/decorators/dashboard';
 import { ResponseMessage } from '../../../common/decorators/response-message';
+import { ZodValidationPipe } from '../../../common/pipes/validation.pipe';
 import { DashboardGuard, type DashboardRequest } from '../../identity/guards/dashboard.guard';
 import { SessionGuard } from '../../identity/guards/session.guard';
 import { DataExportService } from '../../data-export/services/data-export.service';
 import type { DataExportRecord } from '../../data-export/types/data-export';
-import { DataExportDto, DataExportListDto } from '../dto/data-export-response.dto';
+import {
+  DataExportDto,
+  DataExportListDto,
+  ExportDownloadQueryDto,
+} from '../dto/data-export-response.dto';
 import { PausedWhileDegraded } from '../../degraded-mode/paused-while-degraded';
 
 // Minimal shape of the raw response object this controller writes to directly for the download route --
@@ -56,14 +61,28 @@ export class DataExportController {
     return this.exports.list(this.ownerTenantIdOf(request));
   }
 
+  // The seller app's polish: Android's downloader fetches the file again without the shop header, so the app names the
+  // shop in the address (`?shop=`), checked as the header is: a shop the person doesn't own answers 404.
   @Get(':id/download')
+  @Dashboard({ lapsed: true, shopInQuery: true })
   @ApiOperation({ summary: 'Download a ready export' })
+  @ApiQuery({
+    name: 'shop',
+    required: false,
+    type: String,
+    description: "The shop's address, when no shop header can be sent (a phone's downloader)",
+  })
   async download(
     @Param('id') id: string,
+    @Query(new ZodValidationPipe(ExportDownloadQueryDto.schema)) query: ExportDownloadQueryDto,
     @Req() request: DashboardRequest,
     @Res() response: RawResponse,
   ): Promise<void> {
     const tenantId = this.ownerTenantIdOf(request);
+    // A header and an address naming two shops: neither is trusted.
+    if (query.shop !== undefined && request.tenant?.slug !== query.shop) {
+      throw new ApiError('not_found', 'PageNotFound', {});
+    }
     const file = await this.exports.download(tenantId, id, this.clientIp.resolve(request));
     response
       .status(200)

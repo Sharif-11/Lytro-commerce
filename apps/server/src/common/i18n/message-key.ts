@@ -180,6 +180,9 @@ export const MESSAGE_KEYS = [
   'PasswordSet',
   'PasswordChanged',
   'SignedOut',
+  // The seller app's polish (F-36): every other session ended, and the person's own name.
+  'SignedOutEverywhere',
+  'NameSaved',
 
   // Success -- identities / shop
   'IdentitiesListed',

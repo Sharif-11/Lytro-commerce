@@ -119,6 +119,22 @@ export class StaffService {
     );
   }
 
+  /**
+   * SELLER-APP-DESIGN F-36 (the seller app's polish, owner 2026-12-10): the signed-in person's own name in this shop --
+   * the owner's row when `userId` is null, which the team's own rename never touches (STF-12). The name kept.
+   */
+  setOwnName(tenant: StaffTenant, userId: string | null, name: string): Promise<string> {
+    return this.store.run(tenant.id, async (tx) => {
+      const row =
+        userId === null
+          ? await this.store.findOwner(tx, tenant.id)
+          : (await this.store.findByIds(tx, tenant.id, [userId]))[0];
+      if (!row) throw new ApiError('not_found', 'StaffNotFound', {});
+      const renamed = await this.store.setName(tx, tenant.id, row.id, name);
+      return renamed?.name ?? name;
+    });
+  }
+
   /** I18N-01: the language a person chose in this shop; null until they choose. */
   languageOf(tenant: StaffTenant, userId: string | null): Promise<Language | null> {
     return this.store.run(tenant.id, (tx) => this.store.languageOf(tx, tenant.id, userId));

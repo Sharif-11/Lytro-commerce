@@ -99,7 +99,7 @@ export function ExportScreen(): React.JSX.Element {
       onRetry={load}
       onRequest={ask}
       onDownload={(each) => {
-        setDownload({ url: downloadUrl(API_BASE, each.id), at: Date.now() });
+        setDownload({ url: downloadUrl(API_BASE, each.id, hub.slug), at: Date.now() });
       }}
       hidden={
         download ? (
