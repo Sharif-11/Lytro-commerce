@@ -19,6 +19,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNet } from '../../lib/net';
+import { NetBar } from '../../ui/net-bar';
 import { color, font } from '../../ui/theme';
 import {
   COURIER_FILTERS,
@@ -134,6 +136,12 @@ export function OrdersScreen(): React.JSX.Element {
     }, [load]),
   );
 
+  // C-95: back online, the list reads again (the hub's figures and counts follow Home's).
+  const { round } = useNet();
+  useEffect(() => {
+    if (round > 0) load(1);
+  }, [round]);
+
   // The search waits for a pause in typing.
   useEffect(() => {
     const wait = setTimeout(() => {
@@ -238,6 +246,8 @@ export function OrdersScreen(): React.JSX.Element {
         </View>
       </TealHeader>
       <View style={[styles.body, { marginTop: 140 + insets.top }]}>
+        {/* C-94, C-95: no internet, and back again, under the header. */}
+        <NetBar />
         {/* C-88, C-89: Lytro's and the shop's bands above the tabs; a read-only shop's orders change nothing. */}
         <BannerStack
           banners={bannersOf(

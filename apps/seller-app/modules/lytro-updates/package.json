@@ -1,0 +1,7 @@
+{
+  "name": "lytro-updates",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A newer Lytro from Google Play, in the seller app (C-92): Play's own in-app update downloads it while the seller works, and the app restarts into it when they tap আপডেট.",
+  "main": "src/index.ts"
+}

@@ -14,6 +14,7 @@ import {
 } from '../modules/lytro-share/src';
 import { APP_VERSION, PREVIEW } from './config';
 import { hubOfPath } from './lib/hubs';
+import { NetProvider } from './lib/net';
 import { previewIdOf } from './lib/preview-link';
 import { shareRoute, sharedItems } from './lib/share-route';
 import { shopPathOf } from './lib/shop-path';
@@ -351,15 +352,20 @@ export function App(): React.JSX.Element {
   // Keyed by the screen, so each opens fresh rather than reusing the last one's views.
   if (previewId !== null) screen = <PreviewScreen key={previewId} id={previewId} />;
 
+  // C-94…C-97: a shop's pages draw no internet's bar under their own header; elsewhere (sign-in, the steps before a
+  // shop) the app's one bar at the top says it.
+  const inShop = phase.kind === 'shop' && previewId === null;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {online || previewId !== null ? null : (
+      {online || previewId !== null || inShop ? null : (
         <SafeAreaView edges={['top']} style={styles.offline}>
           <Text style={styles.offlineText}>{t('offline')}</Text>
         </SafeAreaView>
       )}
-      {screen}
+      <NetProvider online={online} pageBars={inShop}>
+        {screen}
+      </NetProvider>
       {phase.kind === 'signed-out' && shared !== null && shared.kind !== 'link' ? (
         // SH-18: signed out, the share waits; a line says where it will be once signed in.
         <SafeAreaView edges={['top']} style={styles.waits} pointerEvents="none">

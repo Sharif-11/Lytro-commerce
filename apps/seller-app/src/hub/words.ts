@@ -1007,6 +1007,27 @@ const WORDS = {
     en: "No internet, so it didn't happen. Try again once you are back online.",
   },
   close: { bn: 'বন্ধ করুন', en: 'Close' },
+  // The polish: no internet (C-94…C-97, the sketch's words) and an update ready (C-92, the app's own words).
+  netOffT: { bn: 'ইন্টারনেট নেই', en: 'No internet' },
+  netOffD: { bn: 'আগে লোড হওয়া তথ্য দেখা যাচ্ছে', en: 'Showing what loaded before' },
+  netRetry: { bn: 'আবার চেষ্টা করুন', en: 'Try again' },
+  netBackT: { bn: 'আবার অনলাইন', en: 'Back online' },
+  netBackD: { bn: 'নতুন তথ্য আনা হচ্ছে', en: 'Getting the latest' },
+  offlinePageD: {
+    bn: 'এই পেজটা এখনো লোড হয়নি। ইন্টারনেট ফিরলে নিজে থেকেই আসবে।',
+    en: "This page hasn't loaded yet. It comes by itself once you're back online.",
+  },
+  offlineSaveB: { bn: 'ইন্টারনেট নেই।', en: 'No internet.' },
+  offlineSave: {
+    bn: 'যা লিখেছেন তা এই পেজে আছে। ইন্টারনেট ফিরলে সেভ করুন।',
+    en: "What you typed stays on this page. Save once you're back online.",
+  },
+  updateReadyT: { bn: 'লিট্রোর নতুন আপডেট রেডি', en: 'A new Lytro update is ready' },
+  updateReadyD: {
+    bn: 'এক সেকেন্ডে অ্যাপ আবার খুলবে, লেখা কিছু হারাবে না',
+    en: 'The app reopens in a second; nothing you typed is lost',
+  },
+  updateBtn: { bn: 'আপডেট', en: 'Update' },
 } as const;
 
 export type HubWordKey = keyof typeof WORDS;

@@ -12,6 +12,7 @@ import { creditsOf } from '@lytronix/validators/common';
 import { failureOf, useHub, useLoad, type RootParams, type TabParams } from '../../hub/hub-context';
 import { taka } from '../../hub/rules';
 import { Icon, IconButton, MenuRow, Note, Sheet, T, TealHeader } from '../../hub/ui/kit';
+import { NetBar } from '../../ui/net-bar';
 import { color } from '../../ui/theme';
 import type { Balance, BillingPayment, LedgerEntry } from '../model';
 import { credits, isPrepaidCancel, ledgerRow, topUpNotice, topUpPresets } from '../rules';
@@ -233,6 +234,7 @@ export function WalletBody(props: {
           ) : undefined
         }
       >
+        <NetBar />
         {closed && cancel ? (
           <>
             <Banner

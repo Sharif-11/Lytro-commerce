@@ -21,6 +21,7 @@ import type { PreviewScreenId } from '../lib/preview-link';
 import { OffersPreview } from '../offers/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
+import { PolishPreview } from '../preview-polish';
 import { StockPreview } from '../stock/preview-values';
 import { ApiKeysPreview } from '../api-keys/preview-values';
 import { CategoriesPreview } from '../categories/preview-values';
@@ -250,6 +251,12 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'C-09':
     case 'C-10':
       return <E2Preview id={props.id} />;
+    case 'C-92':
+    case 'C-94':
+    case 'C-95':
+    case 'C-96':
+    case 'C-97':
+      return <PolishPreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

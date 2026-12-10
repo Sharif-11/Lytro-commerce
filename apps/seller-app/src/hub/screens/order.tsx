@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText } from '../../../modules/lytro-share/src';
+import { NetBar } from '../../ui/net-bar';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../hub-context';
 import {
@@ -201,6 +202,7 @@ export function OrderScreen(): React.JSX.Element {
           </View>
         </TealHeader>
         <View style={{ marginTop: 188 + insets.top }}>
+          <NetBar />
           {loaded.error ? (
             <LoadFailed
               title={hw('orderDidntLoad')}
@@ -941,6 +943,7 @@ export function OrderBody(props: {
         style={{ flex: 1, marginTop: 164 + insets.top }}
         contentContainerStyle={{ paddingBottom: 110 }}
       >
+        <NetBar />
         {props.top}
         {order.status === 'hold' && order.holdUntil ? (
           <Note kind="calm" icon="clock">

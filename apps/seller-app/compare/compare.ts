@@ -137,6 +137,13 @@ function fadeOver(fade: { top: number; button: number }): Screen['bands'] {
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
 const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 447 };
 
+/** C-92's card: 12 + the two lines (14.5 and 12.5 at 1.45) + 12, as the sketch lays it out. */
+const UPDATE_CARD_DP = 64;
+/** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
+const ORDERS_TABS_END = 270;
+/** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
+const POLISH_SHEET_TOP = { 'C-97': 200 };
+
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
   // The welcome with the phone (SELLER-APP-DESIGN §3.6): O-01b as built, Google and Facebook hidden until they are live.
@@ -310,19 +317,67 @@ const SCREENS: readonly Screen[] = [
   { id: 'C-08', title: 'shop-picker', edit: e2Edit },
   { id: 'C-09', title: 'created-shop-welcome', foot: { dp: 62 }, edit: e2Edit },
   { id: 'C-10', title: 'created-shop-take-over', foot: { dp: 62 }, edit: e2Edit },
+  // The polish's new screens. C-92: Home down to the update card, and the card itself 76dp over the gesture bar (the
+  // tab bar under it is React Navigation's). C-94, C-95: the real Orders tab judged on its header, the bar and the tabs
+  // (W94's rows are an older row than C-12's, which this PR leaves alone). C-96: a page that never loaded. C-97: C-61's
+  // sheet as built (polishEdit), with no internet.
+  {
+    id: 'C-92',
+    title: 'update-ready',
+    contentDp: 672,
+    foot: { dp: UPDATE_CARD_DP, aboveDp: 76 },
+    edit: polishEdit,
+  },
+  { id: 'C-94', title: 'offline', bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }] },
+  { id: 'C-95', title: 'online-again', bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }] },
+  { id: 'C-96', title: 'offline-page' },
+  { id: 'C-97', title: 'offline-save', edit: polishEdit, bands: sheetAt(POLISH_SHEET_TOP['C-97']) },
 ];
+
+/**
+ * The polish's screens as built, made in the sketch before it is drawn (runs in the page, so it carries what it uses):
+ * - C-92: Home's photos as grey tiles, as C-11's.
+ * - C-97: the sheet is C-61's as built and drawn (W61: how it came, the sender, the due line), not W97's shorter one,
+ *   with W97's note under the due line and its save button greyed.
+ */
+function polishEdit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const sketch = (code: string): string =>
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    (new Function(`return ${code}`) as () => string)();
+  if (id === 'C-97') {
+    phone.innerHTML = sketch('W61()');
+    const due = Array.from(phone.querySelectorAll<HTMLElement>('.sheet div')).find((node) =>
+      node.textContent.startsWith('ডিউ'),
+    );
+    due?.insertAdjacentHTML(
+      'afterend',
+      sketch(
+        "nt('<b>ইন্টারনেট নেই।</b> যা লিখেছেন তা এই পেজে আছে। ইন্টারনেট ফিরলে সেভ করুন।', 'calm', 'cloudoff')",
+      ),
+    );
+    const save = Array.from(phone.querySelectorAll<HTMLElement>('.sheet span.btn.am')).find(
+      (button) => button.textContent.includes('সেভ করুন'),
+    );
+    if (save) save.style.opacity = '.4';
+  }
+  for (const photo of Array.from(phone.querySelectorAll<HTMLElement>('.ph')))
+    photo.style.background = '#e8efed';
+}
 
 /**
  * PR D: what is built otherwise on purpose, made in the sketch before it is drawn (runs in the page, so it carries
  * everything it uses):
- * - C-28b, C-29b, C-72: the web's words (অ্যাপ্রুভ, the listener phone's line "লিসেনার ফোন N মিনিট আগে দেখা গেছে"); a
- *   card names its order only (GET /payments has no customer); the third card, verified by the phone while the list was
- *   open, goes (the tab lists what waits). C-29b adds the web's "কত টাকা এসেছে" (verify what arrived) and the amount on
- *   the button; C-72's page takes the wallets' marks, as C-28b.
+ * - C-28b, C-29b, C-72: the web's words (অ্যাপ্রুভ, the listener phone's line "লিসেনার ফোন N মিনিট আগে দেখা গেছে");
+ *   the third card, verified by the phone while the list was open, goes (the tab lists what waits). C-29b adds the web's
+ *   "কত টাকা এসেছে" (verify what arrived) and the amount on the button; C-72's page takes the wallets' marks, as C-28b.
+ *   (The polish: a card names its customer, as drawn, since GET /payments gives the order's.)
  * - C-75: as drawn.
  * - E-01: the period button in the bar; the bars named as the web names months (Jul…Dec).
  * - E-14: search in the bar; a window's time with two-digit hours (02:00).
- * - E-17: the web's status words; E-19 over it.
+ * - E-17: the web's status words; E-19 over it. E-19 (the polish): under each item, "ফেরত দিলে লিখুন", which opens the
+ *   web's rejected units and their reason.
  * - E-21: the server's figures: no retail value, the units as "86টি", the losses titled and counted as the web's.
  * - E-22: the web's এক্সপায়ার্ড and its line under the lead.
  */
@@ -357,13 +412,6 @@ function dEdit(id: string): void {
         const icon = node.firstElementChild?.outerHTML ?? '';
         node.innerHTML = `${icon}লিসেনার ফোন 4 মিনিট আগে দেখা গেছে`;
       }
-    }
-    for (const node of all('div')) {
-      const text = node.textContent;
-      // The sheet reads the order, so it names the customer (C-29b's head keeps the name).
-      if (node.closest('.sheet')) continue;
-      if (node.children.length === 1 && / · অর্ডার /.test(text) && !text.includes('৳'))
-        node.innerHTML = node.innerHTML.replace(/^[^<]*· অর্ডার /, 'অর্ডার ');
     }
     // The tabs run on past রিজেক্টেড (the sketch's C22 draws three).
     const chips = phone.querySelector('.chips');
@@ -413,6 +461,13 @@ function dEdit(id: string): void {
       });
       break;
     }
+    case 'E-19':
+      for (const item of all('.sheet .li'))
+        item.insertAdjacentHTML(
+          'afterend',
+          '<div style="padding:0 10px 2px;margin-top:-6px"><span class="tbtn" style="display:inline-block">ফেরত দিলে লিখুন</span></div>',
+        );
+      break;
     case 'E-14':
       bar('search');
       for (const node of all('.s'))

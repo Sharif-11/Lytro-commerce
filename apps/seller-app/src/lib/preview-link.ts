@@ -123,6 +123,12 @@ export const PREVIEW_SCREENS = [
   'C-08',
   'C-09',
   'C-10',
+  // The polish: the update ready (C-92) and no internet (C-94…C-97).
+  'C-92',
+  'C-94',
+  'C-95',
+  'C-96',
+  'C-97',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
