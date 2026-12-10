@@ -62,6 +62,7 @@ import { BannerStack } from '../../account/views';
 import { bw } from '../../billing/words';
 import { allOrNone, toggled } from '../../print/select';
 import { SelectBar, SelectFoot, SelectRow } from '../../print/screens/orders-select';
+import { pw } from '../../print/words';
 import { tabBarStyle } from '../ui/tab-bar';
 import { shopLink } from './help-sheet';
 
@@ -243,6 +244,18 @@ export function OrdersScreen(): React.JSX.Element {
                 navigation.navigate('Chat');
               }}
             />
+            {/* C-53 (the owner, 2026-12-10): as the web's printer button, a tap starts picking orders to print;
+                press and hold on a row still does too. */}
+            {manage ? (
+              <IconButton
+                icon="print"
+                label={pw('select')}
+                tint="#fff"
+                onPress={() => {
+                  setPicked([]);
+                }}
+              />
+            ) : null}
             <IconButton
               icon="tune"
               label={hw('filter')}

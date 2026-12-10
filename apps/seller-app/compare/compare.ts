@@ -351,11 +351,35 @@ const SCREENS: readonly Screen[] = [
     foot: { dp: UPDATE_CARD_DP, aboveDp: 76 },
     edit: polishEdit,
   },
-  { id: 'C-94', title: 'offline', bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }] },
-  { id: 'C-95', title: 'online-again', bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }] },
+  {
+    id: 'C-94',
+    title: 'offline',
+    edit: ordersPrint,
+    bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }],
+  },
+  {
+    id: 'C-95',
+    title: 'online-again',
+    edit: ordersPrint,
+    bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }],
+  },
   { id: 'C-96', title: 'offline-page' },
   { id: 'C-97', title: 'offline-save', edit: polishEdit, bands: sheetAt(POLISH_SHEET_TOP['C-97']) },
 ];
+
+/**
+ * The Orders header's print mark (the owner, 2026-12-10: as the web's printer button, a tap starts picking orders to
+ * print), drawn between chat and the filter. Runs in the page.
+ */
+function ordersPrint(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  const chat = Array.from(phone?.querySelectorAll<HTMLElement>('.ibtn') ?? []).find(
+    (button) => button.parentElement?.textContent.trim() === 'অর্ডার',
+  );
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const print = (new Function("return ic('print')") as () => string)();
+  chat?.insertAdjacentHTML('afterend', `<span class="ibtn" style="color:#fff">${print}</span>`);
+}
 
 /**
  * The polish's screens as built, made in the sketch before it is drawn (runs in the page, so it carries what it uses):

@@ -81,6 +81,8 @@ const WORDS = {
   // C-53: picking orders to print (the web's selectedN, printN; the sketch's "সব").
   selectedN: { bn: '{{count}}টি সিলেক্টেড', en: '{{count}} selected' },
   selectAll: { bn: 'সব', en: 'All' },
+  // The Orders header's print mark (the owner, 2026-12-10), the web's "সিলেক্ট".
+  select: { bn: 'সিলেক্ট', en: 'Select' },
   notYetPrintable: {
     bn: 'ঠিকানা দেখা যায়নি: আগে অর্ডারটা খুলুন',
     en: "The address isn't shown yet: open the order first",
