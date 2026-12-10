@@ -592,6 +592,8 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     bn: 'এই লগইন মাধ্যমটি যুক্ত হয়েছে।',
   },
   OauthRedirectReady: { en: 'Redirect ready.', bn: 'রিডাইরেক্ট তৈরি হয়েছে।' },
+  // SELLER-APP-DESIGN §3.6: the app's one-time nonce for Google's account sheet.
+  GoogleSignInReady: { en: 'Google sign-in is ready.', bn: 'গুগল লগইন রেডি।' },
   IdentityRemoved: {
     en: 'This sign-in method has been removed.',
     bn: 'এই লগইন মাধ্যমটি রিমুভ হয়েছে।',

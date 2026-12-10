@@ -2,11 +2,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SITE_URL } from '../config';
 import { richParts, t, useLanguage } from '../i18n';
-import { color, typeStyle } from './theme';
+import { color, HANG, typeStyle } from './theme';
 
-/** A line's words, each with the space after it, so the words can sit side by side and wrap like text. */
+/**
+ * A line's words, each with the space after it, so the words can sit side by side and wrap like text; a word with no
+ * space after it (a link's last, the line's last) ends with a hair space, so Android never drops its last letter (HANG).
+ */
 function wordsOf(text: string): string[] {
-  return text.match(/\S+\s*|\s+/g) ?? [];
+  return (text.match(/\S+\s*|\s+/g) ?? []).map((word) => (/\s$/.test(word) ? word : word + HANG));
 }
 
 const LINKS: Record<string, string> = {
@@ -22,6 +25,8 @@ const LINKS: Record<string, string> = {
 export function TermsBox(props: {
   agreed: boolean;
   onChange: (agreed: boolean) => void;
+  /** The room above the box: 18 under O-01's Facebook row, 8 on O-01b and 10 on O-01d. */
+  top?: number;
 }): React.JSX.Element {
   useLanguage();
   const toggle = (): void => {
@@ -33,7 +38,7 @@ export function TermsBox(props: {
         accessibilityRole="checkbox"
         accessibilityState={{ checked: props.agreed }}
         onPress={toggle}
-        style={styles.row}
+        style={[styles.row, props.top === undefined ? null : { paddingTop: props.top }]}
       >
         <View style={[styles.box, props.agreed ? styles.ticked : styles.empty]}>
           {props.agreed ? <MaterialIcons name="check" size={16} color={color.onPrimary} /> : null}

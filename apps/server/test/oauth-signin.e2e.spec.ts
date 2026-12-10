@@ -105,7 +105,8 @@ afterAll(async () => {
 describeIfDatabase('Google and Facebook sign-in (AUTH-24, AUTH-27)', () => {
   it('lists the enabled providers', async () => {
     const response = await get('/auth/providers');
-    expect(response.body).toEqual({ providers: ['google', 'facebook'] });
+    // The app's Google sign-in is off here (GOOGLE_APP_SIGN_IN_ENABLED): no client named for it.
+    expect(response.body).toEqual({ providers: ['google', 'facebook'], appGoogleClientId: null });
   });
 
   it('refuses an unknown provider', async () => {

@@ -23,3 +23,9 @@ export const USER_AGENT_MARK = `LytroSellerApp/${APP_VERSION}`;
  * the sketch's own sample values, so it can be laid beside the sketch (apps/seller-app/compare).
  */
 export const PREVIEW = extra.preview === true;
+
+/**
+ * SELLER-APP-DESIGN §3.6 (O-01d): the welcome's Facebook row. Built, and off: Meta locked the developer account on
+ * 2026-12-03 and the sign-in's login config is empty; O-04's hand-off is the flow that comes with it.
+ */
+export const FACEBOOK_SIGN_IN = false;

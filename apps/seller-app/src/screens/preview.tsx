@@ -36,10 +36,12 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
   switch (props.id) {
     case 'C-01':
       return <SplashScreen />;
-    case 'O-01':
+    case 'O-01b':
+    case 'O-01c':
+    case 'O-01d':
       return (
         <WelcomeScreen
-          phone=""
+          phone={props.id === 'O-01c' ? '01711234567' : ''}
           onPhone={nothing}
           agreed
           onAgreed={nothing}
@@ -49,6 +51,10 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
           onGoOn={nothing}
           onUsePassword={nothing}
           onStaff={nothing}
+          live={{ google: props.id === 'O-01d', facebook: props.id === 'O-01d' }}
+          onGoogle={nothing}
+          onFacebook={nothing}
+          typing={props.id === 'O-01c'}
         />
       );
     case 'O-02':

@@ -17,6 +17,10 @@ export const GOOGLE_PROVIDER = Symbol('GOOGLE_PROVIDER');
 export const FACEBOOK_PROVIDER = Symbol('FACEBOOK_PROVIDER');
 export const OAUTH_PROVIDERS = Symbol('OAUTH_PROVIDERS');
 export const OAUTH_STATE_STORE = Symbol('OAUTH_STATE_STORE');
+// SELLER-APP-DESIGN §3.6: the seller app's Google sign-in -- Google's ID-token keys, and the checker for the web client
+// (null while GOOGLE_APP_SIGN_IN_ENABLED is off; the e2e suite gives its own, with keys it signs with).
+export const GOOGLE_SIGNING_KEYS = Symbol('GOOGLE_SIGNING_KEYS');
+export const GOOGLE_ID_TOKENS = Symbol('GOOGLE_ID_TOKENS');
 // 2026-11-20: how the bot check reaches Cloudflare's Siteverify (fetch; the e2e suites answer as Cloudflare would).
 export const TURNSTILE_FETCH = Symbol('TURNSTILE_FETCH');
 // OPERATOR-CREATED-SHOPS-PLAN: a shop Lytro created, as sign-in and setup mode see it.

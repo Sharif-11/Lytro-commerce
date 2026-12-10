@@ -1,7 +1,10 @@
 /** The screens a preview build shows by the sketch's id (apps/seller-app/compare). */
 export const PREVIEW_SCREENS = [
   'C-01',
-  'O-01',
+  // The welcome with the phone (O-01b), while typing (O-01c), and with Google and Facebook live (O-01d).
+  'O-01b',
+  'O-01c',
+  'O-01d',
   'O-02',
   'C-05',
   'C-11',
