@@ -1,4 +1,4 @@
-import type { StockState, VariantAttribute } from '../catalogue/model';
+import type { ProductDetail, ProductStock, StockState, VariantAttribute } from '../catalogue/model';
 import { clock, dayWord, dhaka, isoDay, splitList, taka } from '../hub/rules';
 import { hw, type HubWordKey } from '../hub/words';
 import type {
@@ -80,6 +80,40 @@ export function linesOf(product: StockProduct): StockLine[] {
       missing: each.missingSerials ?? 0,
       avgCost: each.avgCost == null ? null : Number(each.avgCost),
     }));
+}
+
+/**
+ * The product page's স্টক যোগ (D-04 → D-20…D-22): the product and its stock as the stock list reads them, so the same
+ * sheet adds to it. A product not counted yet keeps its stock in batches only once its own row says so.
+ */
+export function stockProductOf(product: ProductDetail, stock: ProductStock | null): StockProduct {
+  return {
+    productId: product.id,
+    stockUnit: product.stockUnit,
+    stockTracking: product.stockTracking,
+    state: stock?.state ?? product.stockState,
+    shared: stock?.shared ? { ...stock.shared, incoming: '0', state: stock.state } : null,
+    variants: (
+      stock?.variants ??
+      product.variants.map((variant) => ({
+        variantId: variant.id,
+        optionIds: variant.optionIds,
+        retired: false,
+        onHand: null,
+        reserved: null,
+        available: '0',
+        state: variant.stockState,
+      }))
+    ).map((row) => ({ ...row, missingSerials: null, incoming: null })),
+    combo: product.kind === 'combo' ? { canMake: null } : null,
+    name: product.name,
+    active: product.active,
+    batchTracked: product.batchTracked,
+    batchesOnCount: false,
+    serialTracked: product.serialTracked,
+    serialFormat: product.serialFormat ?? 'any',
+    splits: product.variantAttributes,
+  };
 }
 
 /** D-19's list holds only the products whose stock is counted; a combo holds none of its own. */

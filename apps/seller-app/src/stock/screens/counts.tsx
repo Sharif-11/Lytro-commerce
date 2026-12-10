@@ -10,17 +10,17 @@ import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { FootBar } from '../../catalogue/ui';
 import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../../hub/hub-context';
 import { allows, taka } from '../../hub/rules';
+import { Dialog, DialogText } from '../../hub/ui/dialog';
 import { LoadFailed } from '../../hub/ui/failure';
 import { AppBar, Btn, Icon, SkeletonRows, StatusChip, T } from '../../hub/ui/kit';
 import { color } from '../../ui/theme';
-import { readDraft } from '../draft';
+import { dropDraft, readDraft } from '../draft';
 import type { StockCheck, StockCheckSummary } from '../model';
 import {
   amount,
   changeText,
   checkLine,
   checkLineName,
-  checkNet,
   checkTitle,
   draftLine,
   scopeTitle,
@@ -33,8 +33,8 @@ type Nav = NavigationProp<RootParams>;
 
 /**
  * G-39, the counts (the web's stock/checks): the running one (kept on the phone until saved) first, then the past ones
- * newest first -- each its note or number, when, who counted, how many lines and how many changed, and what it came to
- * for someone who may see costs (or মিলেছে). The foot starts a new count, or carries on the running one.
+ * newest first -- each its note or number, when, who counted, how many lines and how many changed. A past one opens
+ * with its lines; the running one carries on. নতুন গোনা শুরু starts one, dropping the running one first (asked).
  */
 export function StockCountsScreen(): React.JSX.Element {
   const hub = useHub();
@@ -45,6 +45,7 @@ export function StockCountsScreen(): React.JSX.Element {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [draft, setDraft] = useState<CountDraft | null>(null);
+  const [dropping, setDropping] = useState(false);
 
   const load = useCallback(
     (at: number) => {
@@ -73,6 +74,10 @@ export function StockCountsScreen(): React.JSX.Element {
     }, [load, hub.slug]),
   );
 
+  const count = (): void => {
+    navigation.navigate('StockCount', { at: Date.now() });
+  };
+
   return (
     <CountsBody
       checks={checks}
@@ -94,9 +99,46 @@ export function StockCountsScreen(): React.JSX.Element {
       onOpen={(check) => {
         navigation.navigate('StockCheck', { id: check.id });
       }}
-      onCount={() => {
-        navigation.navigate('StockCount', { at: Date.now() });
+      onCount={count}
+      onNew={() => {
+        if (draft) setDropping(true);
+        else count();
       }}
+      dialog={
+        <Dialog
+          open={dropping}
+          onClose={() => {
+            setDropping(false);
+          }}
+          title={sw('discardTitle')}
+          buttons={
+            <>
+              <Btn
+                tone="danger"
+                label={sw('discard')}
+                onPress={() => {
+                  setDropping(false);
+                  void dropDraft(hub.slug).then(() => {
+                    setDraft(null);
+                    count();
+                  });
+                }}
+                style={{ alignSelf: 'stretch' }}
+              />
+              <Btn
+                tone="text"
+                label={sw('keep')}
+                onPress={() => {
+                  setDropping(false);
+                }}
+                style={{ alignSelf: 'stretch' }}
+              />
+            </>
+          }
+        >
+          <DialogText>{sw('discardBody')}</DialogText>
+        </Dialog>
+      }
     />
   );
 }
@@ -114,7 +156,11 @@ export function CountsBody(props: {
   onRetry: () => void;
   onMore: () => void;
   onOpen: (check: StockCheckSummary) => void;
+  /** The running count, carried on. */
   onCount: () => void;
+  /** নতুন গোনা শুরু. */
+  onNew: () => void;
+  dialog?: React.ReactNode;
 }): React.JSX.Element {
   const draft = props.draft;
   return (
@@ -164,38 +210,23 @@ export function CountsBody(props: {
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => {
-          const net = checkNet(item);
-          return (
-            <CountRowView
-              title={checkTitle(item)}
-              sub={checkLine(item, props.now)}
-              chip={
-                item.totals.changed === 0 ? (
-                  <StatusChip tone="x" label={sw('matched')} />
-                ) : net !== null ? (
-                  <StatusChip
-                    tone={net < 0 ? 'short' : 'd'}
-                    label={`${net < 0 ? '−' : '+'}${taka(Math.abs(net))}`}
-                  />
-                ) : null
-              }
-              onPress={() => {
-                props.onOpen(item);
-              }}
-            />
-          );
-        }}
+        renderItem={({ item }) => (
+          <CountRowView
+            title={checkTitle(item)}
+            sub={checkLine(item, props.now)}
+            chip={<StatusChip tone="d" label={sw('ended')} />}
+            onPress={() => {
+              props.onOpen(item);
+            }}
+          />
+        )}
       />
       {props.manage ? (
         <FootBar>
-          <Btn
-            label={sw(draft ? 'goOnCount' : 'newCount')}
-            onPress={props.onCount}
-            style={{ flex: 1 }}
-          />
+          <Btn label={sw('newCount')} onPress={props.onNew} style={{ flex: 1 }} />
         </FootBar>
       ) : null}
+      {props.dialog}
     </View>
   );
 }

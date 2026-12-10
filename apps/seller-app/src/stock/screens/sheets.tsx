@@ -188,7 +188,7 @@ export function AddStockSheet(props: {
             {sw('startsCounting')}
           </Note>
         ) : null}
-        {one ? (
+        {one && props.variantId === null ? (
           <VariantChips lines={lines} value={line?.variantId ?? null} onChange={setVariantId} />
         ) : null}
         {!one
@@ -509,7 +509,7 @@ export function CostSheet(props: {
   return (
     <Sheet open={props.open} onClose={props.onClose} title={sw('costTitle')} sub={sw('costSub')}>
       <VariantChips
-        lines={lines}
+        lines={props.variantId === null ? lines : []}
         value={line?.variantId ?? null}
         onChange={(id) => {
           setVariantId(id);
@@ -638,7 +638,7 @@ export function WriteOffSheet(props: {
       scroll
     >
       <VariantChips
-        lines={lines}
+        lines={props.variantId === null ? lines : []}
         value={line?.variantId ?? null}
         onChange={(id) => {
           setVariantId(id);

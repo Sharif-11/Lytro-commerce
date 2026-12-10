@@ -163,8 +163,8 @@ const WORDS = {
   // D-23: count stock
   countTitle: { bn: 'স্টক গুনুন', en: 'Count stock' },
   countLead: {
-    bn: 'কী গুনবেন বেছে নিন: কয়েকটি প্রোডাক্ট, বা একটি ক্যাটাগরির সব।',
-    en: 'Pick what to count: a few products, or all of one category.',
+    bn: 'কী গুনবেন বেছে নিন: কয়েকটি প্রোডাক্ট, বা সব।',
+    en: 'Pick what to count: a few products, or all of them.',
   },
   pickToCount: { bn: 'প্রোডাক্ট বা ক্যাটাগরি সিলেক্ট করুন', en: 'Pick products or a category' },
   expected: { bn: 'হিসাবে {{n}}', en: '{{n}} on record' },
@@ -210,6 +210,7 @@ const WORDS = {
   // G-39: the counts
   countsTitle: { bn: 'স্টক গোনা', en: 'Stock counts' },
   running: { bn: 'চলছে', en: 'Running' },
+  ended: { bn: 'শেষ', en: 'Done' },
   countedOf: { bn: '{{all}}টার মধ্যে {{n}}টা গোনা', en: '{{n}} of {{all}} counted' },
   countNo: { bn: 'গণনা #{{n}}', en: 'Count #{{n}}' },
   checkBy: { bn: 'গুনেছেন {{name}}', en: 'Counted by {{name}}' },
