@@ -35,6 +35,8 @@ import {
   type StockCell,
 } from '../rules';
 import { Dialog, DialogButton, FootBar, Section } from '../ui';
+import { stockProductOf } from '../../stock/rules';
+import { AddStockSheet } from '../../stock/screens/sheets';
 import { cw } from '../words';
 import { ShareSheet } from './products';
 
@@ -73,6 +75,7 @@ export function ProductScreen(): React.JSX.Element {
   const [asking, setAsking] = useState<Asking>(null);
   const [orders, setOrders] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -147,7 +150,8 @@ export function ProductScreen(): React.JSX.Element {
         onAddStock={
           allows(hub.viewer, 'inventory:manage')
             ? () => {
-                navigation.navigate('Web', { path: `/${hub.slug}/products/${data.id}` });
+                // C2 (D-20…D-22): the stock page's own sheet; a product not counted yet starts its count.
+                setAdding(true);
               }
             : null
         }
@@ -344,6 +348,19 @@ export function ProductScreen(): React.JSX.Element {
         host={host}
         onClose={() => {
           setSharing(false);
+        }}
+      />
+      <AddStockSheet
+        open={adding}
+        product={adding ? stockProductOf(data, stock.data ?? null) : null}
+        variantId={null}
+        onClose={() => {
+          setAdding(false);
+        }}
+        onDone={() => {
+          setAdding(false);
+          product.reload();
+          stock.reload();
         }}
       />
     </View>
@@ -550,7 +567,7 @@ export function ProductBody(props: {
       </Sheet>
       {props.manage && !product.archived ? (
         <FootBar>
-          {props.onAddStock && tracked ? (
+          {props.onAddStock && product.kind !== 'combo' ? (
             <Btn
               label={cw('addStock')}
               icon="box"

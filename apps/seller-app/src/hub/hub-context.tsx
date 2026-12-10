@@ -6,6 +6,9 @@ import type { BillingApi } from '../billing/billing-api';
 import type { PayParams } from '../billing/screens/pay';
 import type { CatalogueApi } from '../catalogue/catalogue-api';
 import type { SharedItem } from '../catalogue/rules';
+import type { CustomersApi } from '../customers/customers-api';
+import type { OffersApi } from '../offers/offers-api';
+import type { StockApi } from '../stock/stock-api';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
@@ -24,9 +27,13 @@ export interface TabParams extends Record<string, object | undefined> {
   menu: undefined;
 }
 
-/** The শপ tab's own targets: a product just saved, its share sheet opened over the list (D-14). */
+/** The শপ hub's sections drawn natively (C2): the products (D-01), the offers (D-26) and the stock (D-19). */
+export type ShopSection = 'products' | 'offers' | 'stock';
+
+/** The শপ tab's own targets: a section, or a product just saved with its share sheet opened over the list (D-14). */
 export type ShopParams =
   | {
+      section?: ShopSection;
       saved?: { id: string; name: string; price: string; thumb: string | null };
       at?: number;
     }
@@ -75,6 +82,20 @@ export interface RootParams extends Record<string, object | undefined> {
   Camera: { at?: number; categoryId?: string } | undefined;
   Combo: { id?: string } | undefined;
   StockHistory: { id: string };
+  /** C2 (D-23): a new stock count, or the running one carried on. */
+  StockCount: { at?: number } | undefined;
+  /** C2 (G-39): the past counts and the running one. */
+  StockCounts: undefined;
+  /** C2: one past count with its lines (the web's stock/checks/$checkId). */
+  StockCheck: { id: string };
+  /** C2 (D-27): a new offer, or one to change. */
+  Offer: { id?: string; at?: number } | undefined;
+  /** C2 (D-28): the customers, a search typed already. */
+  Customers: { q?: string } | undefined;
+  /** C2 (D-29, D-30): one customer. */
+  Customer: { id: string };
+  /** C2 (D-31): the one search, from Home's header. */
+  Search: { q?: string } | undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -88,6 +109,12 @@ export interface Hub {
   notices: NoticeSummary | null;
   /** PR C: the catalogue's calls (products, stock, media). */
   catalogue: CatalogueApi;
+  /** C2: the stock page's calls (the stock list, additions, counts, cost, write-offs). */
+  stock: StockApi;
+  /** C2: the offers' calls. */
+  offers: OffersApi;
+  /** C2: the customers' calls and the one search. */
+  people: CustomersApi;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */

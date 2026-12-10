@@ -346,6 +346,8 @@ export interface StockPageProductView extends ProductStockView {
   serialTracked: boolean;
   serialFormat: SerialFormat;
   splits: VariantAttributeView[];
+  /** The seller app's stock list (C2, D-19): the product's first photo, as the products list shows it (PRD-11). */
+  image: ImageView | null;
 }
 
 /** The Stock page (Slice 11.9): a page of products, out and low first, with All, Low and Out counted (INV-08). */

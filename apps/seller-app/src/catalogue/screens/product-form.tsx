@@ -47,6 +47,7 @@ import type {
   DeliverySettings,
   ProductDefaults,
   ProductDetail,
+  ProductStock,
   UsedOption,
 } from '../model';
 import {
@@ -79,6 +80,8 @@ import {
   type SharedItem,
 } from '../rules';
 import { Dialog, DialogButton, FootBar, OpenRow, sizeText, Switch } from '../ui';
+import { stockProductOf } from '../../stock/rules';
+import { AddStockSheet } from '../../stock/screens/sheets';
 import { cw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
@@ -171,6 +174,8 @@ function FormLoader(props: { navigation: Nav }): React.JSX.Element {
       navigation={props.navigation}
       product={product.data}
       holdsStock={holdsStock}
+      stock={stock.data}
+      onStock={stock.reload}
       canSell={
         stock.data
           ? stock.data.shared
@@ -191,6 +196,9 @@ function FormScreen(props: {
   navigation: Nav;
   product: ProductDetail | null;
   holdsStock: boolean;
+  /** C2: a saved product's stock, for the stock row's own add stock (D-20…D-22). */
+  stock: ProductStock | null;
+  onStock: () => void;
   canSell: number | null;
   defaults: ProductDefaults;
   attributes: readonly Attribute[];
@@ -207,6 +215,7 @@ function FormScreen(props: {
     product ? formOf(product) : { ...NEW_PRODUCT, settings: settingsFrom(defaults) },
   );
   const [form, setForm] = useState<ProductForm>(saved);
+  const [adding, setAdding] = useState(false);
   const [thumbs, setThumbs] = useState<Map<string, string>>(
     () =>
       new Map([
@@ -629,8 +638,8 @@ function FormScreen(props: {
         }}
         onRow={(row) => {
           if (row === 'chart') setChartOpen(true);
-          else if (row === 'stock' && product !== null)
-            navigation.navigate('Web', { path: `/${hub.slug}/products/${product.id}` });
+          // C2: a saved product's stock is added in the stock page's own sheet (D-20…D-22).
+          else if (row === 'stock' && product !== null) setAdding(true);
           else setSheet(row);
         }}
         onSave={save}
@@ -744,6 +753,18 @@ function FormScreen(props: {
         onDone={(description) => {
           setForm((current) => ({ ...current, description }));
           setSheet(null);
+        }}
+      />
+      <AddStockSheet
+        open={adding}
+        product={adding && product ? stockProductOf(product, props.stock) : null}
+        variantId={null}
+        onClose={() => {
+          setAdding(false);
+        }}
+        onDone={() => {
+          setAdding(false);
+          props.onStock();
         }}
       />
       <StockSheet

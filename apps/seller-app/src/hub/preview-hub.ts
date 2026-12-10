@@ -1,0 +1,33 @@
+import type { Hub } from './hub-context';
+import type { HubApi } from './hub-api';
+
+const nothing = (): void => undefined;
+
+/**
+ * LYTRO_PREVIEW builds only (C2): the shop a preview screen draws in, with no server -- every read waits forever, so a
+ * screen or sheet shows what its preset gives it, and the hub's hooks (an error note's ID buttons) have a shop.
+ */
+const API = new Proxy(
+  {},
+  {
+    get: () => () => new Promise<never>(() => undefined),
+  },
+) as HubApi;
+
+export const PREVIEW_HUB: Hub = {
+  api: API,
+  catalogue: API as unknown as Hub['catalogue'],
+  stock: API as unknown as Hub['stock'],
+  offers: API as unknown as Hub['offers'],
+  people: API as unknown as Hub['people'],
+  billing: API as unknown as Hub['billing'],
+  account: API as unknown as Hub['account'],
+  notices: null,
+  reloadMe: () => Promise.resolve(null),
+  slug: 'megh-fashion',
+  me: null,
+  viewer: { isOwner: true, permissions: [] },
+  home: null,
+  reloadHome: nothing,
+  toast: nothing,
+};

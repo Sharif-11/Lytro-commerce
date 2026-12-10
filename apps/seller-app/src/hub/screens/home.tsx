@@ -90,8 +90,9 @@ export function HomeScreen(): React.JSX.Element {
     }, []),
   );
 
+  // A shop path opens its native screen where there is one (C2: the stock, D-19), else the dashboard's page.
   const openWeb = (path: string): void => {
-    navigation.navigate('Web', { path: `/${hub.slug}${path}` });
+    goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
   };
   const confirmNewest = (order: OrderSummary): void => {
     void hub.api
@@ -133,7 +134,8 @@ export function HomeScreen(): React.JSX.Element {
           }, 600);
         }}
         onSearch={() => {
-          navigation.navigate('orders', { search: true, at: Date.now() });
+          // D-31: the one search, across orders, customers and products.
+          navigation.navigate('Search');
         }}
         onChat={() => {
           if (chat.data?.enabled === true) navigation.navigate('Chat');

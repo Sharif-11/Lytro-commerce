@@ -250,6 +250,12 @@ export class StockService implements ProductStockHooks {
         products.map((product) => product.id),
       );
       const views = await this.viewsOf(tx, tenantId, products, stock, canSeeCost);
+      // C2 (the seller app's D-19): each product's first photo, as the products list reads it (PRD-11).
+      const photos = await this.images.ofProducts(
+        tx,
+        tenantId,
+        products.map((product) => product.id),
+      );
       const splits = await this.catalogue.variantAttributesWithin(
         tx,
         tenantId,
@@ -281,6 +287,7 @@ export class StockService implements ProductStockHooks {
               serialFormat: product.serialFormat,
               splits: own,
               variants: inProductOrder(own, view.variants),
+              image: photos.get(product.id)?.[0] ?? null,
             },
           ];
         }),

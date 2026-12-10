@@ -62,6 +62,7 @@ interface PageProduct {
   serialTracked: boolean;
   serialFormat: string;
   splits: Split[];
+  image: { id: string } | null;
   variants: {
     variantId: string;
     optionIds: string[];
@@ -162,6 +163,8 @@ describeIfDatabase('the Stock page (Slice 11.9, INV-01, INV-08)', () => {
     ]);
     expect(page).toMatchObject({ page: 1, limit: 20, total: 4, pages: 1 });
     expect(page.counts).toEqual({ all: 4, low: 1, out: 1 });
+    // C2 (the seller app's D-19): each row's first photo; none was given here.
+    expect(page.products.map((product) => product.image)).toEqual([null, null, null, null]);
 
     const listed = page.products.find((product) => product.productId === shirt.id);
     expect(listed?.splits.map((split) => [split.name, split.options.map((o) => o.value)])).toEqual([

@@ -1453,6 +1453,11 @@ describeIfDatabase(
       // As every screen has a photo: where it is read from, and no bytes.
       expect(Object.keys(image ?? {}).sort()).toEqual(['id', 'urls']);
       expect(Object.keys(image?.urls ?? {}).sort()).toEqual(['main', 'thumbnail']);
+      // C2 (the seller app's D-19): the stock list shows the product's photo as the products list does.
+      const listed = (await shop.get('/inventory/stock?kind=standard')).body as {
+        products: { productId: string; image: { id: string } | null }[];
+      };
+      expect(listed.products.find((each) => each.productId === saree.id)?.image?.id).toBe(imageId);
     });
 
     it("agrees with a saved combo's stock figures, and gives no saving without a price or above it", async () => {
