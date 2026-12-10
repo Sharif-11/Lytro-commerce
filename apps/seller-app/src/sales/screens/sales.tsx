@@ -312,7 +312,9 @@ export function SalesBody(props: {
                       {seller.name}
                     </T>
                     <T size={13} color={color.onSurfaceVariant} line={1.4}>
-                      {unitsText([{ unit: seller.stockUnit, quantity: seller.units }])}
+                      {seller.stockUnit === 'piece'
+                        ? saw('unitsPcs', { n: Number(seller.units) })
+                        : unitsText([{ unit: seller.stockUnit, quantity: seller.units }])}
                     </T>
                   </View>
                   <T size={14} weight={700}>
