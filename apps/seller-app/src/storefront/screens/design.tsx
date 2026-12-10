@@ -453,6 +453,7 @@ export function DesignBody(props: {
         <DragList
           items={rows}
           keyOf={keyOf}
+          canLift={(item) => item.kind === 'section'}
           disabled={props.disabled}
           onHolding={setHolding}
           onMove={(from, to) => {

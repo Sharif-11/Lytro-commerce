@@ -18,6 +18,8 @@ export function DragList<T>(props: {
   onHolding?: (holding: boolean) => void;
   /** Nothing moves (a search typed, a save on its way). */
   disabled?: boolean;
+  /** Whether a row can be lifted ("সব প্রোডাক্ট" never moves); every row by default. */
+  canLift?: (item: T) => boolean;
   /** The space between rows, in dp, if any. */
   gap?: number;
 }): React.JSX.Element {
@@ -72,6 +74,8 @@ export function DragList<T>(props: {
 
   const lift = (at: number): void => {
     if (latest.current.disabled) return;
+    const item = latest.current.items[at];
+    if (item === undefined || latest.current.canLift?.(item) === false) return;
     held.current = at;
     dy.setValue(0);
     setHeldAt(at);
