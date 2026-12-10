@@ -86,6 +86,20 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
     case 'BillingPayment':
       navigation.navigate('BillingPayment', { id: route.id });
       return;
+    case 'Payments':
+      navigation.navigate('Payments', route.tab ? { tab: route.tab, at: Date.now() } : undefined);
+      return;
+    case 'Sales':
+    case 'Notices':
+    case 'Activity':
+      navigation.navigate(route.screen);
+      return;
+    case 'ProductSales':
+      navigation.navigate('ProductSales', { id: route.id });
+      return;
+    case 'Notice':
+      navigation.navigate('Notice', { id: route.id });
+      return;
     case 'Web':
       navigation.navigate('Web', { path: route.path });
       return;

@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bkash from '../../assets/wallets/bkash.png';
 import nagad from '../../assets/wallets/nagad.png';
 import { AppBar, Btn, Icon, T, type IconName } from '../hub/ui/kit';
-import { color } from '../ui/theme';
+import { color, HANG } from '../ui/theme';
 import type { ChipTone } from './rules';
 import { walletName } from './rules';
 import { bw } from './words';
@@ -278,19 +278,15 @@ const PILLS: Record<ChipTone | 'new', [string, string]> = {
 };
 
 /**
- * A hair space to end a pill's word with (PR D's Part 0): Android may draw a label a pixel narrower than it measured
- * it, and the last word then drops to a line that isn't shown. kit's `clip` keeps that pixel with a whole space, which
- * also widens the pill by the space (4dp past G-05's and G-09's pills); a hair space keeps the pixel and the width.
+ * The sketch's `G.pill`: a state in its tone. Its word ends with theme's hair space (HANG), not kit's whole `clip` space,
+ * which widened G-05's and G-09's pills by 4dp (PR D's Part 0).
  */
-const HAIR = '\u200a';
-
-/** The sketch's `G.pill`: a state in its tone. */
 export function Pill(props: { label: string; tone: ChipTone | 'new' }): React.JSX.Element {
   const [bg, fg] = PILLS[props.tone];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       <T size={12.5} weight={700} color={fg} line={1.25}>
-        {props.label + HAIR}
+        {props.label + HANG}
       </T>
     </View>
   );
@@ -302,7 +298,7 @@ export function StateChip(props: { label: string; tone: ChipTone }): React.JSX.E
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
       <T size={12} weight={600} color={fg} line={1.2}>
-        {props.label + HAIR}
+        {props.label + HANG}
       </T>
     </View>
   );

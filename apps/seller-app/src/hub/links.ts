@@ -25,6 +25,13 @@ export type NativeRoute =
   | { screen: 'Usage' }
   | { screen: 'Addons' }
   | { screen: 'Invoices' }
+  // PR D: the shoppers' payments, sales, Lytro's notices and the activity log.
+  | { screen: 'Payments'; tab: string | null }
+  | { screen: 'Sales' }
+  | { screen: 'ProductSales'; id: string }
+  | { screen: 'Notices' }
+  | { screen: 'Notice'; id: string }
+  | { screen: 'Activity' }
   | { screen: 'Web'; path: string };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,6 +116,20 @@ export function routeOf(slug: string, link: string): NativeRoute {
   if (parts.length === 1 && parts[0] === 'addons' && !params.has('buy') && !params.has('pack'))
     return { screen: 'Addons' };
   if (parts.length === 1 && parts[0] === 'invoices') return { screen: 'Invoices' };
+  // PR D (C-28…C-79, E-01…E-03, E-14…E-16): the payments on a tab, Sales and one product's, the notices, the activity.
+  if (parts.length === 1 && parts[0] === 'payments')
+    return { screen: 'Payments', tab: params.get('tab') };
+  if (parts[0] === 'sales') {
+    if (parts.length === 1) return { screen: 'Sales' };
+    if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+      return { screen: 'ProductSales', id: parts[1] };
+  }
+  if (parts[0] === 'notices') {
+    if (parts.length === 1) return { screen: 'Notices' };
+    if (parts.length === 2 && parts[1] !== undefined && ID.test(parts[1]))
+      return { screen: 'Notice', id: parts[1] };
+  }
+  if (parts.length === 1 && parts[0] === 'activity') return { screen: 'Activity' };
   return {
     screen: 'Web',
     path: `${prefix}${rest.startsWith('/') || rest === '' ? rest : `/${rest}`}`,

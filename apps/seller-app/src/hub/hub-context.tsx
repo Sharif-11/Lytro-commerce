@@ -7,7 +7,11 @@ import type { PayParams } from '../billing/screens/pay';
 import type { CatalogueApi } from '../catalogue/catalogue-api';
 import type { SharedItem } from '../catalogue/rules';
 import type { CustomersApi } from '../customers/customers-api';
+import type { NoticesApi } from '../notices/notices-api';
 import type { OffersApi } from '../offers/offers-api';
+import type { ShopPayment, PhoneReceipt, CourierPayout } from '../payments/model';
+import type { PaymentsApi } from '../payments/payments-api';
+import type { SalesApi } from '../sales/sales-api';
 import type { StockApi } from '../stock/stock-api';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
@@ -96,6 +100,23 @@ export interface RootParams extends Record<string, object | undefined> {
   Customer: { id: string };
   /** C2 (D-31): the one search, from Home's header. */
   Search: { q?: string } | undefined;
+  // PR D: the shoppers' payments, sales, Lytro's notices and the activity log.
+  /** C-28…C-79: the payments, on a tab asked for by a link (`/payments?tab=receipts`). */
+  Payments: { tab?: string; at?: number } | undefined;
+  /** C-71: one payment, as the list gave it. */
+  Payment: { payment: ShopPayment };
+  /** C-74: one receipt, and the name of the phone that read it. */
+  Receipt: { receipt: PhoneReceipt; phone: string | null };
+  /** C-75, C-76: the couriers' payouts, and one. */
+  Payouts: undefined;
+  Payout: { payout: CourierPayout };
+  /** E-01…E-03: Sales, and one product month by month. */
+  Sales: undefined;
+  ProductSales: { id: string; name?: string };
+  /** E-14…E-16: Lytro's notices, one notice, and the activity log. */
+  Notices: undefined;
+  Notice: { id: string };
+  Activity: undefined;
 }
 
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
@@ -115,6 +136,12 @@ export interface Hub {
   offers: OffersApi;
   /** C2: the customers' calls and the one search. */
   people: CustomersApi;
+  /** PR D: the shoppers' payments, receipts and payouts. */
+  payments: PaymentsApi;
+  /** PR D: Sales. */
+  sales: SalesApi;
+  /** PR D: Lytro's notices and the activity log. */
+  board: NoticesApi;
   slug: string;
   me: MeShop | null;
   /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */

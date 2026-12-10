@@ -145,7 +145,7 @@ export function ProductScreen(): React.JSX.Element {
           setMenu(true);
         }}
         onSales={() => {
-          navigation.navigate('Web', { path: `/${hub.slug}/sales/${data.id}` });
+          navigation.navigate('ProductSales', { id: data.id, name: data.name });
         }}
         onAddStock={
           allows(hub.viewer, 'inventory:manage')
