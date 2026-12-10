@@ -220,7 +220,9 @@ export function e2Edit(id: string): void {
           picture(
             'চৌকো আইকন',
             `ইনস্টল করা অ্যাপ আর ব্রাউজার ট্যাবের আইকন। চৌকো, অন্তত ${n('512')} × ${n('512')} px।`,
-          ),
+          ) +
+          // The polish: the web's corners (brShape) next, as built, the soft ones chosen.
+          `<div style="padding:0 20px 6px;font-size:14px;font-weight:700">কোণা</div><div style="display:flex;margin:0 16px 14px;border:1px solid var(--outline);border-radius:20px;overflow:hidden">${['চৌকো', '✓ নরম', 'গোল'].map((word, at) => `<span style="flex:1;text-align:center;padding:9px 0;font-size:14px;font-weight:600;${at === 1 ? 'background:#cde8e3;color:#06201c' : ''}">${word}</span>`).join('')}</div>`,
       );
       break;
     }
