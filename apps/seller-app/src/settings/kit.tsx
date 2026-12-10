@@ -166,9 +166,17 @@ export function Lead(props: {
   size?: number;
   line?: number;
   bottom?: number;
+  /** The right padding where a line must wrap where the sketch's does (20 unless told otherwise). */
+  right?: number;
 }): React.JSX.Element {
   return (
-    <View style={[styles.leadLine, { paddingBottom: props.bottom ?? 8 }]}>
+    <View
+      style={[
+        styles.leadLine,
+        { paddingBottom: props.bottom ?? 8 },
+        props.right === undefined ? null : { paddingRight: props.right },
+      ]}
+    >
       <T size={props.size ?? 13.5} color={color.onSurfaceVariant} line={props.line ?? 1.45}>
         {props.children}
       </T>

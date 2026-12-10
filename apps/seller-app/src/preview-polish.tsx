@@ -11,7 +11,7 @@ import { HomePreview } from './hub/preview-values';
 import { OrdersScreen } from './hub/screens/orders';
 import { UpdateReady } from './hub/ui/update-ready';
 import { hw } from './hub/words';
-import { NetContext, previewNet } from './lib/net';
+import { NetContext, NetProvider, previewNet } from './lib/net';
 import { PayoutsBody } from './payments/screens/payment-pages';
 
 const nothing = (): void => undefined;
@@ -136,8 +136,9 @@ export function PolishPreview(props: { id: PolishPreviewId }): React.JSX.Element
     case 'C-95':
       return <OrdersPreview state="back" />;
     case 'C-96':
+      // The app's own provider, offline: the never-loaded page keeps the page's bar away (C-96).
       return (
-        <NetContext.Provider value={previewNet('offline')}>
+        <NetProvider online={false} pageBars>
           <HubContext.Provider value={PREVIEW_HUB}>
             <PayoutsBody
               rows={[]}
@@ -152,12 +153,13 @@ export function PolishPreview(props: { id: PolishPreviewId }): React.JSX.Element
               onRetry={nothing}
             />
           </HubContext.Provider>
-        </NetContext.Provider>
+        </NetProvider>
       );
     case 'C-97':
-      // C-61's sheet as built (the method, the sender, the due line), typed in, with no internet.
+      // C-61's sheet as built (the method, the sender, the due line), typed in, with no internet; the page under it
+      // drawn without its own bar, as W97 draws it.
       return (
-        <NetContext.Provider value={previewNet('offline')}>
+        <NetContext.Provider value={{ ...previewNet('offline'), pageBars: false }}>
           <B2Preview id="C-61" />
         </NetContext.Provider>
       );

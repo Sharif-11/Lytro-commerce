@@ -482,7 +482,10 @@ function Manual(props: {
           </T>
         </View>
       ) : null}
-      <Lead size={12.5}>{mw('fdLead')}</Lead>
+      {/* The sketch's line sits right on the steps' heading (no 8dp under it: the polish, F-21). */}
+      <Lead size={12.5} bottom={0}>
+        {mw('fdLead')}
+      </Lead>
       <T size={13} weight={700} color={color.onSurfaceVariant} style={styles.stepsHead}>
         {mw('fdSteps')}
       </T>

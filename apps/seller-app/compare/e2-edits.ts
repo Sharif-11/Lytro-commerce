@@ -246,6 +246,14 @@ export function e2Edit(id: string): void {
           node.children.length === 2 &&
           node.textContent.includes('169.40.116.71'),
       );
+      // The polish: each record copies with a tap, its mark at the row's end (as built).
+      // eslint-disable-next-line @typescript-eslint/no-implied-eval
+      const copy = (new Function("return ic('copy', 'xs', 'color:#3a4644')") as () => string)();
+      for (const record of Array.from(table?.children ?? [])) {
+        if (!(record instanceof HTMLElement)) continue;
+        record.style.gridTemplateColumns = '44px 60px 1fr 16px';
+        record.insertAdjacentHTML('beforeend', copy);
+      }
       const www = table?.children[1] as HTMLElement | undefined;
       www?.remove();
       const status = inner('div', (node) => node.textContent.includes('রেকর্ডের অপেক্ষায় ·'));

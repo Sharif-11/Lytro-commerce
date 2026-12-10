@@ -319,7 +319,8 @@ export function ProductOrderBody(props: {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}
       >
-        <Lead size={13} line={1.5}>
+        {/* Chrome wraps "উপরে" to the third line, a dp short; Android just fits it, so the line is kept as wide. */}
+        <Lead size={13} line={1.5} right={22}>
           {sw('plNote')}
         </Lead>
         <View style={styles.search}>
@@ -378,10 +379,10 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   compact: { backgroundColor: color.surfaceLow },
+  // The sketch's held card: 8dp in from each side, the row's own 16dp padding inside it (the polish, G-37).
   lifted: {
     marginVertical: 2,
     marginHorizontal: 8,
-    paddingHorizontal: 8,
     borderRadius: 12,
     transform: [{ scale: 1.02 }],
     elevation: 8,

@@ -20,8 +20,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UPDATE_CARD_ROOM, useUpdateReady } from '../../lib/app-update';
 import { useNet } from '../../lib/net';
 import { NetBar } from '../../ui/net-bar';
+import { UpdateReady } from '../ui/update-ready';
 import { color, font } from '../../ui/theme';
 import {
   COURIER_FILTERS,
@@ -158,6 +160,8 @@ export function OrdersScreen(): React.JSX.Element {
     }, [load]),
   );
 
+  // C-92: a newer Lytro downloaded, its card just above the tab bar (the FAB stands over it).
+  const update = useUpdateReady();
   // C-95: back online, the list reads again (the hub's figures and counts follow Home's).
   const { round } = useNet();
   useEffect(() => {
@@ -423,6 +427,7 @@ export function OrdersScreen(): React.JSX.Element {
           />
         )}
       </View>
+      {update.ready && !picking ? <UpdateReady bottom={0} onUpdate={update.restart} /> : null}
       {picked !== null ? (
         <SelectFoot
           count={picked.length}
@@ -445,7 +450,11 @@ export function OrdersScreen(): React.JSX.Element {
           accessibilityRole="button"
           accessibilityState={{ disabled: !manage }}
           disabled={!manage}
-          style={[styles.fab, manage ? null : { opacity: 0.4 }]}
+          style={[
+            styles.fab,
+            update.ready ? { bottom: 16 + UPDATE_CARD_ROOM } : null,
+            manage ? null : { opacity: 0.4 },
+          ]}
           onPress={() => {
             navigation.navigate('NewOrder', { at: Date.now() });
           }}

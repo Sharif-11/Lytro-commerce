@@ -155,8 +155,8 @@ function aroundLabel(
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
 const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 383 };
 
-/** C-92's card: 12 + the two lines (14.5 and 12.5 at 1.45) + 12, as the sketch lays it out. */
-const UPDATE_CARD_DP = 64;
+/** C-92's card, as the sketch lays it out: 96dp from the phone's foot (the tab bar and the gesture bar), 80dp tall. */
+const UPDATE_CARD = { from: 624, to: 704 };
 /** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
 const ORDERS_TABS_END = 270;
 /** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
@@ -336,17 +336,11 @@ const SCREENS: readonly Screen[] = [
   { id: 'C-08', title: 'shop-picker', edit: e2Edit },
   { id: 'C-09', title: 'created-shop-welcome', foot: { dp: 62 }, edit: e2Edit },
   { id: 'C-10', title: 'created-shop-take-over', foot: { dp: 62 }, edit: e2Edit },
-  // The polish's new screens. C-92: Home down to the update card, and the card itself 76dp over the gesture bar (the
-  // tab bar under it is React Navigation's). C-94, C-95: the real Orders tab judged on its header, the bar and the tabs
+  // The polish's new screens. C-92: the update card alone, from the foot (W92 draws it over an older Orders list; the
+  // app shows it on Home and Orders, over whatever the list holds). C-94, C-95: the real Orders tab judged on its header, the bar and the tabs
   // (W94's rows are an older row than C-12's, which this PR leaves alone). C-96: a page that never loaded. C-97: C-61's
   // sheet as built (polishEdit), with no internet.
-  {
-    id: 'C-92',
-    title: 'update-ready',
-    contentDp: 672,
-    foot: { dp: UPDATE_CARD_DP, aboveDp: 76 },
-    edit: homeEdit,
-  },
+  { id: 'C-92', title: 'update-ready', bands: [{ ...UPDATE_CARD, anchor: 'bottom' }] },
   {
     id: 'C-94',
     title: 'offline',
@@ -363,14 +357,15 @@ const SCREENS: readonly Screen[] = [
   {
     id: 'C-97',
     title: 'offline-save',
-    // The order page under it as C-61's (B2's overOrder).
+    // The order page under it as C-61's (B2's overOrder). The preview draws the page without its own no-internet bar,
+    // as W97 does (in the app the page under the sheet says it too).
     edit: [polishEdit, overOrder],
     bands: sheetAt(POLISH_SHEET_TOP['C-97']),
   },
 ];
 
 /**
- * C-11 and C-92, Home: its photos as grey tiles; and the balance pill in credits, as every balance has read since the
+ * C-11, Home: its photos as grey tiles; and the balance pill in credits, as every balance has read since the
  * Basic plan (#479: "credits show everywhere the balance did"), the preview's ৳1,240 as 124,000 ক্রেডিট. Runs in the
  * page.
  */
@@ -401,7 +396,7 @@ function ordersPrint(id: string): void {
 /**
  * The polish's screens as built, made in the sketch before it is drawn (runs in the page, so it carries what it uses):
  * - C-97: the sheet is C-61's as built and drawn (W61: how it came, the sender, the due line), not W97's shorter one,
- *   with W97's note under the due line and its save button greyed.
+ *   with W97's note under the due line and its save button greyed; the wallets' marks, as the app draws them (LOGO).
  */
 function polishEdit(id: string): void {
   const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
@@ -410,7 +405,9 @@ function polishEdit(id: string): void {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     (new Function(`return ${code}`) as () => string)();
   if (id === 'C-97') {
-    phone.innerHTML = sketch('W61()');
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const logo = new Function('h', 'return LOGO(h)') as (h: string) => string;
+    phone.innerHTML = logo(sketch('W61()'));
     const due = Array.from(phone.querySelectorAll<HTMLElement>('.sheet div')).find((node) =>
       node.textContent.startsWith('ডিউ'),
     );
