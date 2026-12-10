@@ -67,6 +67,9 @@ const GLYPH = {
   'local-shipping': 'local-shipping',
   schedule: 'schedule',
   whatsapp: 'chat',
+  // PR F: the suspended shop's sign-out, a notice's megaphone.
+  logout: 'logout',
+  campaign: 'campaign',
   // PR C: the camera (D-06), the photos and the product's menu (D-05).
   image: 'image',
   gallery: 'photo-library',
@@ -110,6 +113,12 @@ export function T(props: {
   line?: number;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /**
+   * One line at its whole width, cut at its edge rather than ended with "…". Android lays a label out a pixel narrower
+   * than it measured it, and the last word ("কনফার্ম বাকি"'s বাকি) breaks onto a line that isn't shown: a trailing space
+   * is measured but hangs past the line's end, so the words keep that pixel.
+   */
+  clip?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const family =
@@ -123,14 +132,18 @@ export function T(props: {
   return (
     <Text
       textBreakStrategy="simple"
-      numberOfLines={props.lines}
+      numberOfLines={props.clip ? 1 : props.lines}
+      {...(props.clip ? { ellipsizeMode: 'clip' as const } : {})}
       style={[
         typeStyle(props.size ?? 14, family, props.line ?? 1.45),
         props.color ? { color: props.color } : null,
         props.style,
       ]}
     >
-      {withTaka(props.children, props.weight)}
+      {withTaka(
+        props.clip && typeof props.children === 'string' ? `${props.children} ` : props.children,
+        props.weight,
+      )}
     </Text>
   );
 }
@@ -345,7 +358,7 @@ export function StatusChip(props: { tone: Tone | 'short'; label: string }): Reac
   const [bg, fg] = props.tone === 'short' ? ['#ffdad6', '#7a1a12'] : TONES[props.tone];
   return (
     <View style={[styles.st, { backgroundColor: bg }]}>
-      <T size={12} weight={600} color={fg} line={1.2}>
+      <T size={12} weight={600} color={fg} line={1.2} clip>
         {props.label}
       </T>
     </View>
@@ -756,6 +769,7 @@ export const styles = StyleSheet.create({
   btnOutline: { borderWidth: 1, borderColor: color.outline },
   off: { opacity: 0.45 },
   st: {
+    flexShrink: 0,
     height: 24,
     paddingHorizontal: 9,
     borderRadius: 12,

@@ -17,7 +17,17 @@ import { LytroReceipts } from '../../lytro-receipts/services/lytro-receipts';
 import { OpenPlanPaymentPageDto, PlanPaymentPageDto } from '../dto/operator-payment-methods.dto';
 import { IdempotencyInterceptor } from '../../../common/idempotency/idempotency.interceptor';
 import { ZodResponse } from 'nestjs-zod';
-import { LedgerEntryType, limitOf, Permission, PlanPaymentKind } from '@lytronix/validators';
+import {
+  LedgerEntryType,
+  limitOf,
+  Permission,
+  PlanPaymentKind,
+  type PaymentSubmissionInput,
+} from '@lytronix/validators';
+import { resolveLanguage } from '../../../common/i18n/accept-language';
+import { headerValue } from '../../../common/http';
+import type { LytroPayView } from '../../lytro-payments/types/lytro-payments';
+import { LytroPaySubmissionDto, LytroPayViewDto } from '../dto/lytro-pay.dto';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import { Dashboard } from '../../../common/decorators/dashboard';
@@ -286,6 +296,46 @@ export class BalanceController {
       id,
       body.from,
       [PlanPaymentKind.TopUp],
+      new Date(),
+    );
+  }
+
+  // SELLER-APP-DESIGN §7f (G-40…G-56): a top-up's payment page as the seller app draws it, and what was typed there.
+  @Get('top-up/:id/pay')
+  @Dashboard({ suspendedOwner: true })
+  @RequirePermission(Permission.BalanceManage)
+  @ResponseMessage('PaymentPageRetrieved')
+  @ApiOperation({ summary: "A top-up's payment page as the seller app draws it" })
+  @ZodResponse({ type: LytroPayViewDto })
+  payView(@Param('id') id: string, @Req() request: DashboardRequest): Promise<LytroPayView> {
+    return this.pages.viewFor(
+      this.tenantIdOf(request),
+      id,
+      [PlanPaymentKind.TopUp],
+      resolveLanguage(headerValue(request.headers['accept-language'])),
+      new Date(),
+    );
+  }
+
+  @Post('top-up/:id/pay')
+  @Dashboard({ suspendedOwner: true })
+  @RequirePermission(Permission.BalanceManage)
+  @ResponseMessage('PaymentSubmitted')
+  @ApiOperation({
+    summary: 'What the seller typed in the app for a top-up: the method, the ID and the number',
+  })
+  @ZodResponse({ type: LytroPayViewDto })
+  paySubmit(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LytroPaySubmissionDto.schema)) body: PaymentSubmissionInput,
+    @Req() request: DashboardRequest,
+  ): Promise<LytroPayView> {
+    return this.pages.submitFor(
+      this.tenantIdOf(request),
+      id,
+      [PlanPaymentKind.TopUp],
+      body,
+      resolveLanguage(headerValue(request.headers['accept-language'])),
       new Date(),
     );
   }

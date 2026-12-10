@@ -1,16 +1,20 @@
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../../ui/theme';
+import { bannersOf, setupOf, type Banner, type SetupItem } from '../../account/rules';
+import { BannerStack, SetupCard } from '../../account/views';
+import { credits, planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
+import { bw } from '../../billing/words';
 import { goTo } from '../go';
-import { useHub, useLoad, type RootParams, type TabParams } from '../hub-context';
+import { useHub, useLoad, type Hub, type RootParams, type TabParams } from '../hub-context';
 import { routeOf } from '../links';
 import type { FunnelFigures, HomeView, OrderSummary } from '../model';
-import { ago, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
+import { ago, allows, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
 import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
 import { hw } from '../words';
-import { HelpSheet } from './help-sheet';
+import { HelpSheet, shopLink } from './help-sheet';
 
 type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
 
@@ -42,6 +46,42 @@ export function HomeScreen(): React.JSX.Element {
   const chat = useLoad(() => hub.api.chat().then((view) => view), []);
   const [help, setHelp] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const planCard = usePlanCard(hub);
+  const couriers = useLoad(
+    () => (hub.home?.checklist ? hub.api.couriers().then((all) => all.length) : Promise.resolve(0)),
+    [hub.home?.checklist === null],
+  );
+  const setup = hub.home?.checklist ? setupOf(hub.home.checklist, couriers.data ?? 0) : null;
+  const tenant = hub.me?.tenant ?? null;
+  // C-88: Home draws the trial's and the plan's end in its card (G-16…G-21), so its bands leave them out then.
+  const banners = bannersOf(
+    {
+      summary: hub.notices,
+      state: tenant?.state ?? null,
+      periodEnd: tenant?.periodEnd ?? null,
+      emailBounced: hub.me?.emailBounced === true,
+      isOwner: hub.viewer.isOwner,
+      plans: allows(hub.viewer, 'payments:read'),
+      lifecycle: planCard === null,
+    },
+    new Date(),
+  );
+  // C-91: the owner's notices waiting for "বুঝেছি", first in the queue as on the web.
+  const toAck = hub.viewer.isOwner ? (hub.notices?.toAcknowledge ?? []) : [];
+  const ackJob: Job | null =
+    toAck.length > 0
+      ? {
+          key: 'ack',
+          tone: 'marigold',
+          icon: 'campaign',
+          text: bw('jobAck', { count: toAck.length }),
+          count: toAck.length,
+          to: {
+            kind: 'web',
+            path: toAck.length === 1 ? `/notices/${toAck[0]?.id ?? ''}` : '/notices',
+          },
+        }
+      : null;
 
   useFocusEffect(
     useCallback(() => {
@@ -74,9 +114,12 @@ export function HomeScreen(): React.JSX.Element {
         logo={hub.me?.tenant?.logo?.urls.thumbnail ?? null}
         open={hub.me?.tenant?.suspended !== true}
         home={hub.home}
-        jobs={
-          hub.home && hub.me?.tenant ? jobsOf(hub.home, hub.viewer, hub.me.tenant, new Date()) : []
-        }
+        jobs={[
+          ...(ackJob ? [ackJob] : []),
+          ...(hub.home && hub.me?.tenant
+            ? jobsOf(hub.home, hub.viewer, hub.me.tenant, new Date())
+            : []),
+        ]}
         newest={newest.data ?? null}
         unread={bell.data ?? 0}
         chatUnread={(chat.data?.unread ?? 0) > 0}
@@ -111,7 +154,7 @@ export function HomeScreen(): React.JSX.Element {
           openWeb('/stock');
         }}
         onTopUp={() => {
-          openWeb('/balance');
+          navigation.navigate('money', { topUp: true, at: Date.now() });
         }}
         onOrder={(order) => {
           navigation.navigate('Order', { id: order.id });
@@ -125,7 +168,28 @@ export function HomeScreen(): React.JSX.Element {
             navigation.navigate('orders', { tab: job.to.tab, at: Date.now() });
           else if (job.to.kind === 'incomplete')
             navigation.navigate('orders', { tab: 'incomplete', at: Date.now() });
-          else openWeb(job.to.path);
+          // PR F: the money rows (billing, the plan, the wallet) open natively; anything else as the dashboard's.
+          else goTo(navigation, routeOf(hub.slug, `/${hub.slug}${job.to.path}`));
+        }}
+        planCard={planCard}
+        banners={banners}
+        onBanner={(to) => {
+          if (to === '/plan') navigation.navigate('Plans');
+          else goTo(navigation, routeOf(hub.slug, `/${hub.slug}${to}`));
+        }}
+        setup={setup}
+        onSetup={(item: SetupItem) => {
+          if (item.to === 'share') {
+            void Share.share({ message: `https://${shopLink(hub.slug)}` }).then(() =>
+              hub.account.linkShared().then(hub.reloadHome),
+            );
+          } else if (item.to !== null) openWeb(item.to);
+        }}
+        onPlanCard={(card) => {
+          navigation.navigate(
+            'Plans',
+            card.action === 'renew' ? { renew: true, at: Date.now() } : undefined,
+          );
         }}
         onWhatsapp={(phone) => {
           void hub.api.saveWhatsapp(phone).then(() => {
@@ -169,6 +233,15 @@ export function HomeBody(props: {
   onAll: () => void;
   onJob: (job: Job) => void;
   onWhatsapp: (phone: string) => void;
+  /** PR F (G-16…G-21): the trial's or the plan's end, under the quick actions. */
+  planCard?: PlanCard | null;
+  onPlanCard?: (card: PlanCard) => void;
+  /** C-88: Lytro's and the shop's bands, under the quick actions. */
+  banners?: Banner[];
+  onBanner?: (to: string) => void;
+  /** C-84: the set-up checklist, until its counted rows are done. */
+  setup?: ReturnType<typeof setupOf>;
+  onSetup?: (item: SetupItem) => void;
 }): React.JSX.Element {
   const { home } = props;
   const insets = useSafeAreaInsets();
@@ -247,7 +320,7 @@ export function HomeBody(props: {
               {home.balance ? (
                 <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
                   <T size={13} weight={600} color="#0a5953">
-                    {taka(home.balance.amount)}
+                    {credits(home.balance.amount)}
                   </T>
                 </Pressable>
               ) : null}
@@ -298,6 +371,48 @@ export function HomeBody(props: {
             onPress={props.onTopUp}
           />
         </View>
+        {props.banners && props.banners.length > 0 ? (
+          <View style={{ marginTop: 12 }}>
+            <BannerStack
+              banners={props.banners}
+              onAction={(to) => {
+                props.onBanner?.(to);
+              }}
+            />
+          </View>
+        ) : null}
+        {props.planCard ? (
+          <View
+            style={[styles.planCard, props.planCard.tone === 'warn' ? styles.planCardWarn : null]}
+          >
+            <T
+              size={16}
+              weight={700}
+              color={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
+            >
+              {props.planCard.title}
+            </T>
+            <T
+              size={13.5}
+              line={1.5}
+              color={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
+              style={{ marginTop: 4 }}
+            >
+              {props.planCard.body}
+            </T>
+            <View style={{ flexDirection: 'row', marginTop: 10 }}>
+              <Btn
+                small
+                tone="outline"
+                label={props.planCard.button}
+                textColor={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
+                onPress={() => {
+                  if (props.planCard) props.onPlanCard?.(props.planCard);
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
         {props.newest ? (
           <Pressable
             style={styles.newOrder}
@@ -332,6 +447,17 @@ export function HomeBody(props: {
               />
             ) : null}
           </Pressable>
+        ) : null}
+        {props.setup ? (
+          <SetupCard
+            done={props.setup.done}
+            total={props.setup.total}
+            items={props.setup.items}
+            later={props.setup.later}
+            onItem={(item) => {
+              props.onSetup?.(item);
+            }}
+          />
         ) : null}
         {props.jobs.length > 0 ? (
           <View style={styles.sec}>
@@ -554,7 +680,69 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
 
 const shadow = { elevation: 3, shadowColor: '#10201f' };
 
+/**
+ * G-16…G-21: which of the trial's or the plan's end cards Home shows. Read only when one may: the trial's last 5 days,
+ * a plan's last 3, grace or read-only. The cheapest plan names the trial's price; the renewal's price and the plan's
+ * credits a missed renewal would cancel come from the prices and the balance.
+ */
+function usePlanCard(hub: Hub): PlanCard | null {
+  const tenant = hub.me?.tenant ?? null;
+  const now = new Date();
+  const state = tenant?.state ?? null;
+  const left = daysLeft(tenant?.periodEnd ?? null, now);
+  const maybe =
+    state === 'grace' ||
+    state === 'read_only' ||
+    (state === 'trial' && left <= 5) ||
+    (state === 'active' && left <= 3);
+  const facts = useLoad(async () => {
+    if (!maybe) return null;
+    const terms = await hub.billing.terms().catch(() => []);
+    const month = terms.find((term) => term.months === 1) ?? null;
+    const own = terms.find((term) => term.id === tenant?.billingTerm?.id) ?? month;
+    const [monthPrices, ownPrices, balance] = await Promise.all([
+      month ? hub.billing.prices(month.id).catch(() => []) : Promise.resolve([]),
+      own && own.id !== month?.id
+        ? hub.billing.prices(own.id).catch(() => [])
+        : Promise.resolve(null),
+      hub.billing.balance().catch(() => null),
+    ]);
+    const prices = ownPrices ?? monthPrices;
+    const renewal = prices.find((option) => option.move === 'renewal') ?? null;
+    const cheapest = [...monthPrices].sort((a, b) => Number(a.price) - Number(b.price))[0] ?? null;
+    return {
+      renewal: renewal ? (renewal.amount ?? renewal.price) : null,
+      onTrialPlan: renewal === null,
+      prepaid: balance?.prepaid ?? null,
+      cheapest: cheapest ? { name: cheapest.planName, price: cheapest.price } : null,
+    };
+  }, [maybe, state, tenant?.periodEnd]);
+  // In grace, which card (the trial's or the plan's) waits for the prices.
+  if (!maybe || !tenant || (state === 'grace' && !facts.data)) return null;
+  return planCardOf(
+    {
+      state: tenant.state,
+      planName: tenant.planName ?? null,
+      periodEnd: tenant.periodEnd,
+      lapseStages: tenant.lapseStages ?? null,
+      onTrialPlan: state === 'trial' || (facts.data?.onTrialPlan ?? false),
+      prepaid: facts.data?.prepaid ?? null,
+      renewal: facts.data?.renewal ?? null,
+      cheapest: facts.data?.cheapest ?? null,
+    },
+    now,
+  );
+}
+
 const styles = StyleSheet.create({
+  planCard: {
+    marginTop: 12,
+    marginHorizontal: 16,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: '#fff8e6',
+  },
+  planCardWarn: { backgroundColor: '#ffdad6' },
   screen: { flex: 1, backgroundColor: color.surface },
   shopRow: {
     marginTop: 6,

@@ -1,6 +1,9 @@
 import { ApiClientError } from '@lytronix/api-client';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { AccountApi, NoticeSummary } from '../account/account-api';
+import type { BillingApi } from '../billing/billing-api';
+import type { PayParams } from '../billing/screens/pay';
 import type { CatalogueApi } from '../catalogue/catalogue-api';
 import type { SharedItem } from '../catalogue/rules';
 import type { CustomersApi } from '../customers/customers-api';
@@ -19,7 +22,8 @@ export interface TabParams extends Record<string, object | undefined> {
   home: undefined;
   orders: OrdersParams;
   shop: ShopParams;
-  money: undefined;
+  /** PR F: the wallet tab, its top-up sheet opened (Home's টপ-আপ, a short balance). */
+  money: { topUp?: boolean; at?: number } | undefined;
   menu: undefined;
 }
 
@@ -62,6 +66,17 @@ export interface RootParams extends Record<string, object | undefined> {
   Chat: undefined;
   Incomplete: { id: string };
   Web: { path: string };
+  // PR F: credits, plans, billing and paying Lytro.
+  Plans: { renew?: boolean; at?: number } | undefined;
+  Billing: undefined;
+  BillingPayment: { id: string };
+  Usage: undefined;
+  Addons: undefined;
+  Invoices: undefined;
+  Pay: PayParams;
+  /** C-90: a suspended shop's one screen, and its credits. */
+  Suspended: undefined;
+  Credits: undefined;
   Product: { id: string };
   ProductForm: ProductFormParams;
   Camera: { at?: number; categoryId?: string } | undefined;
@@ -86,6 +101,12 @@ export interface RootParams extends Record<string, object | undefined> {
 /** What every native screen of a shop shares: the API, who is looking, Home's figures and the toast. */
 export interface Hub {
   api: HubApi;
+  /** PR F's calls: Lytro's own money. */
+  billing: BillingApi;
+  /** C-84, C-88…C-91: the notices' bands and prompts, the help line, the checklist's shared link. */
+  account: AccountApi;
+  /** GET /notices/summary, read again every minute as the web does; null until read (or for staff without it). */
+  notices: NoticeSummary | null;
   /** PR C: the catalogue's calls (products, stock, media). */
   catalogue: CatalogueApi;
   /** C2: the stock page's calls (the stock list, additions, counts, cost, write-offs). */
@@ -96,6 +117,8 @@ export interface Hub {
   people: CustomersApi;
   slug: string;
   me: MeShop | null;
+  /** `/me` read again (a plan bought or renewed moves its end), answered once it is in. */
+  reloadMe: () => Promise<MeShop | null>;
   viewer: Viewer;
   home: HomeView | null;
   reloadHome: () => void;

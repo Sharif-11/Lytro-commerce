@@ -677,6 +677,147 @@ describeIfDatabase('a shop paying Lytro on the payment page', () => {
     });
   });
 
+  // SELLER-APP-DESIGN §7f (G-40…G-56): the seller app opens the page as the web does, then draws it natively from the
+  // same session, read and paid by the payment's id in the shop that made it.
+  describe("the seller app's own screens", () => {
+    interface View {
+      paymentId: string;
+      kind: string;
+      label: string;
+      amount: string;
+      state: string;
+      methods: { method: string; kind: string; way: string; number: string | null }[];
+      submitted: { transactionId: string; senderNumber: string | null } | null;
+      trust: { what: string; on: boolean; waits: string | null } | null;
+      pageUrl: string | null;
+    }
+
+    async function planPayment(shop: ShopClient): Promise<string> {
+      const quoted = await shop.post('/billing/quote', {
+        planId,
+        billingTermId: termId,
+        amount: 449,
+      });
+      expect(quoted.status, JSON.stringify(quoted.body)).toBe(201);
+      const { id } = quoted.body as { id: string };
+      expect((await shop.post(`/billing/payments/${id}/page`, { from: 'plan' })).status).toBe(201);
+      return id;
+    }
+
+    it('reads a top-up as the page shows it: what for, the methods with their ways, the window', async () => {
+      const shop = await openShop(port, texts, 'lpm-app-read');
+      const { id, ref } = await topUp(shop);
+      const read = await shop.get(`/balance/top-up/${id}/pay`);
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      const view = read.body as View;
+      expect(view).toMatchObject({ paymentId: id, kind: 'top_up', state: 'awaiting_payment' });
+      expect(Number(view.amount)).toBe(500);
+      expect(view.label).toBe('টপ-আপ');
+      expect(view.pageUrl?.endsWith(`/${ref}`)).toBe(true);
+      expect(view.methods.map((row) => [row.method, row.way, row.number])).toEqual([
+        ['bkash', 'listener', '01700000000'],
+        ['nagad', 'manual', '01700000001'],
+      ]);
+      expect(JSON.stringify(view)).not.toContain('accountId');
+    });
+
+    it("refuses another shop's payment, and each kind under its own permission's route", async () => {
+      const shop = await openShop(port, texts, 'lpm-app-own');
+      const other = await openShop(port, texts, 'lpm-app-other');
+      const { id } = await topUp(shop);
+      expect((await other.get(`/balance/top-up/${id}/pay`)).status).toBe(404);
+      const typed = { method: 'bkash', transactionId: trx(), senderNumber: SENDER };
+      expect((await other.post(`/balance/top-up/${id}/pay`, typed)).status).toBe(404);
+      expect((await shop.get(`/billing/payments/${id}/pay`)).status).toBe(404);
+      const plan = await planPayment(shop);
+      expect((await shop.get(`/balance/top-up/${plan}/pay`)).status).toBe(404);
+      expect((await shop.get(`/billing/payments/${plan}/pay`)).status).toBe(200);
+      expect((await row(id)).transaction_id).toBeNull();
+    });
+
+    it('requires the sender of a wallet, refuses a used ID on the same screen, and takes a good one', async () => {
+      const shop = await openShop(port, texts, 'lpm-app-type');
+      const { id } = await topUp(shop);
+      const noSender = await shop.post(`/balance/top-up/${id}/pay`, {
+        method: 'nagad',
+        transactionId: trx(),
+      });
+      expect(noSender.status).toBe(400);
+      expect(JSON.stringify(noSender.body)).toContain('senderNumber');
+      const other = await openShop(port, texts, 'lpm-app-type2');
+      const taken = trx();
+      const theirs = await topUp(other);
+      await typeId(theirs.ref, { method: 'bkash', transactionId: taken, senderNumber: SENDER });
+      const used = await shop.post(`/balance/top-up/${id}/pay`, {
+        method: 'nagad',
+        transactionId: taken,
+        senderNumber: SENDER,
+      });
+      expect(used.status).toBe(409);
+      expect(JSON.stringify(used.body)).toContain('transactionId');
+      const transactionId = trx();
+      const sent = await shop.post(`/balance/top-up/${id}/pay`, {
+        method: 'nagad',
+        transactionId,
+        senderNumber: SENDER,
+      });
+      expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+      const view = sent.body as View;
+      expect(view.state).toBe('checking');
+      expect(view.submitted).toMatchObject({ transactionId, senderNumber: SENDER });
+      // A top-up is never trusted: it waits for Lytro's check.
+      expect(view.trust).toMatchObject({ what: 'top_up', on: false });
+      expect(await row(id)).toMatchObject({ pay_method: 'nagad', transaction_id: transactionId });
+    });
+
+    it("confirms by Lytro's phone as the page does, and the app reads it verified", async () => {
+      const shop = await openShop(port, texts, 'lpm-app-listen');
+      const phone = await lytroPhone();
+      const { id } = await topUp(shop);
+      const transactionId = trx();
+      const sent = await shop.post(`/balance/top-up/${id}/pay`, {
+        method: 'bkash',
+        transactionId,
+        senderNumber: SENDER,
+      });
+      expect((sent.body as View).state).toBe('checking');
+      expect((await forward(phone, receiptText(transactionId, '500.00'))).status).toBe(200);
+      expect(((await shop.get(`/balance/top-up/${id}/pay`)).body as View).state).toBe('verified');
+    });
+
+    it('turns a plan on at its TrxID with trust first, as the page does', async () => {
+      const settings = app.get(PlatformSettingsService);
+      await settings.set(PlatformSettingKey.TrustFirstPayments, true, OPERATOR_ID);
+      try {
+        const shop = await openShop(port, texts, 'lpm-app-trust');
+        const first = await planPayment(shop);
+        const typed = await shop.post(`/billing/payments/${first}/pay`, {
+          method: 'nagad',
+          transactionId: trx(),
+          senderNumber: SENDER,
+        });
+        expect(typed.status, JSON.stringify(typed.body)).toBe(201);
+        expect((typed.body as View).trust).toMatchObject({ what: 'plan', on: true });
+        expect((await row(first)).status).toBe('pending');
+      } finally {
+        await settings.set(PlatformSettingKey.TrustFirstPayments, false, OPERATOR_ID);
+      }
+    });
+
+    it('takes nothing for a payment whose page was never opened', async () => {
+      const shop = await openShop(port, texts, 'lpm-app-closed');
+      const quoted = await shop.post('/balance/top-up/quote', { amount: 500 });
+      const { id } = quoted.body as { id: string };
+      const sent = await shop.post(`/balance/top-up/${id}/pay`, {
+        method: 'nagad',
+        transactionId: trx(),
+        senderNumber: SENDER,
+      });
+      expect(sent.status).toBe(409);
+      expect((await row(id)).transaction_id).toBeNull();
+    });
+  });
+
   describe("bKash's own checkout", () => {
     function paymentIdOf(payment: Row): string {
       if (payment.gateway_payment_id === null) throw new Error('no payment at bKash');

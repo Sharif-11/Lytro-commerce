@@ -926,7 +926,8 @@ export function OrderBody(props: {
           </T>
           <View style={styles.pillRow}>
             <View style={[styles.pill, { backgroundColor: pillBg }]}>
-              <T size={13} weight={700} color={pillFg}>
+              {/* One line at its whole width (T's clip): "কনফার্ম বাকি" keeps its second word. */}
+              <T size={13} weight={700} color={pillFg} clip>
                 {statusWord}
               </T>
             </View>
@@ -1519,7 +1520,7 @@ const styles = StyleSheet.create({
   topRow: { marginTop: 4, marginHorizontal: 4, flexDirection: 'row', alignItems: 'center' },
   total: { position: 'absolute', left: 20, right: 20, top: 62 },
   pillRow: { flexDirection: 'row', gap: 8, marginTop: 6, alignItems: 'center' },
-  pill: { borderRadius: 14, paddingVertical: 3, paddingHorizontal: 12 },
+  pill: { borderRadius: 14, paddingVertical: 3, paddingHorizontal: 12, flexShrink: 0 },
   card: {
     marginHorizontal: 16,
     marginBottom: 12,

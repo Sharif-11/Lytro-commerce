@@ -20,6 +20,8 @@ export * from './text';
 export * from './sku';
 export * from './social-contacts';
 export * from './plan-card';
+// PREPAID-PLAN CR-1..CR-3: also the seller app's (which reads `common` only).
+export * from './plan-credits';
 export * from './storefront-themes';
 export * from './discount';
 export * from './sample-products';

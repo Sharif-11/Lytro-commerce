@@ -72,11 +72,15 @@ export type Permission =
   | 'products:manage'
   | 'customers:read'
   | 'customers:manage'
-  | 'balance:read';
+  // PR F: the wallet's own (a top-up is the balance's).
+  | 'balance:read'
+  | 'balance:manage';
 
 export interface Viewer {
   isOwner: boolean;
   permissions: readonly string[];
+  /** C-89: a read-only shop changes nothing of its orders or stock until a plan is taken. */
+  readOnly?: boolean;
 }
 
 export interface Named {
@@ -471,7 +475,10 @@ export interface HomeView {
     trusted?: boolean;
   } | null;
   staffWithoutPassword: number | null;
-  checklist: { whatsapp: boolean; whatsappOffer: string | null } | null;
+  /** The owner's set-up checklist (C-84's facts too); staff get none. */
+  checklist:
+    | ({ whatsapp: boolean; whatsappOffer: string | null } & import('../account/rules').SetupFacts)
+    | null;
   /** #477 (MORE-ORDERS-PLAN MO-4): absent from a server without it. */
   incompleteOrders?: number | null;
   funnel?: {
@@ -493,6 +500,8 @@ export interface FunnelFigures {
 export interface MeShop {
   isOwner: boolean;
   permissions: string[];
+  /** C-88: Lytro's email to the owner bounces. */
+  emailBounced?: boolean;
   tenant: {
     slug: string;
     shopName: string;
@@ -500,6 +509,10 @@ export interface MeShop {
     suspended: boolean;
     periodEnd: string | null;
     logo: { urls: { thumbnail: string } } | null;
+    /** PR F: the plan and its term, and how a lapse runs (G-16…G-21, Billing, Plans). */
+    planName?: string | null;
+    billingTerm?: { id: string; labelEn: string; labelBn: string; months: number } | null;
+    lapseStages?: { grace: number; readOnly: number; locked: number; archived: number } | null;
     /** Slice 13: the shop's own domain while it serves; its product links use it (PR C). */
     ownDomain?: string | null;
     /** ONBOARDING-FLOW-DESIGN §7.2: still showing its sample products (D-37). */

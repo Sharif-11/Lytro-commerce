@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
 import {
+  FieldProblemCode,
   LYTRO_PAYMENT_PAGE_MINUTES,
   PAYMENT_ID_CHANGES_MAX,
   PaymentMethod,
@@ -18,6 +19,7 @@ import {
   type PaymentSubmissionInput,
 } from '@lytronix/validators';
 import { ApiError, FieldsError } from '../../../common/api-error';
+import type { LytroPayView } from '../types/lytro-payments';
 import { MINUTE_MS } from '../../../common/time';
 import type { Env } from '../../../config/env';
 import { ENV } from '../../../config/tokens';
@@ -151,7 +153,31 @@ export class LytroPaymentPages {
     language: PageLanguage,
     now: Date,
   ): Promise<PageData> {
-    const payment = await this.found(ref);
+    const session = await this.sessionOf(await this.found(ref), language, now, shop.slug);
+    const help = await this.helpLine.current();
+    return {
+      ref,
+      session,
+      // D8-69, D8-76: the help line every page shows. A number not set, or cleared, takes its button away, as on the
+      // dashboard and the website (the owner's answer, 2026-11-11): neither stands in for the other.
+      shop: {
+        name: 'Lytro',
+        logoUrl: null,
+        contactPhone: help.phone,
+        whatsapp: help.whatsapp,
+      },
+      orderPageUrl: null,
+      payee: 'lytro',
+    };
+  }
+
+  /** The page's session for a payment: what the page and the app's own screens both draw. */
+  private async sessionOf(
+    payment: PlanPaymentRecord,
+    language: PageLanguage,
+    now: Date,
+    slug: string | null,
+  ): Promise<PaymentPageSession> {
     const [label, methods] = await Promise.all([
       this.labelOf(payment, language),
       this.methods.offered(),
@@ -167,7 +193,7 @@ export class LytroPaymentPages {
       expiresAt: payment.pageExpiresAt ?? now,
       method: payment.payMethod,
       methods,
-      returnUrl: this.returnUrlOf(payment, shop.slug),
+      returnUrl: slug === null ? null : this.returnUrlOf(payment, slug),
       cancelUrl: null,
       rejected:
         payment.status === PlanPaymentStatus.Rejected
@@ -197,20 +223,76 @@ export class LytroPaymentPages {
         methods.find((row) => row.method === payment.payMethod)?.way ?? null,
       ),
     };
-    const help = await this.helpLine.current();
+    return session;
+  }
+
+  /**
+   * SELLER-APP-DESIGN §7f (G-40…G-56): the payment page as the seller app draws it natively, read by the payment's id within
+   * the shop that made it. Another shop's payment and one of another kind are not found alike. The same session as the page's, so the app and the page never disagree about a state.
+   */
+  async viewFor(
+    tenantId: string,
+    paymentId: string,
+    kinds: readonly PlanPaymentKind[],
+    language: PageLanguage,
+    now: Date,
+  ): Promise<LytroPayView> {
+    const payment = await this.owned(tenantId, paymentId, kinds);
+    return this.viewOf(payment, await this.sessionOf(payment, language, now, null));
+  }
+
+  /**
+   * The app's Send Money and bank screens (G-46, G-46b, G-56): what the seller typed, taken exactly as the page takes it
+   * (`submit`, then trust first), with the number a wallet's money came from required as the page requires it.
+   */
+  async submitFor(
+    tenantId: string,
+    paymentId: string,
+    kinds: readonly PlanPaymentKind[],
+    input: PaymentSubmissionInput,
+    language: PageLanguage,
+    now: Date,
+  ): Promise<LytroPayView> {
+    const payment = await this.owned(tenantId, paymentId, kinds);
+    if ((input.senderNumber ?? '') === '' && (await this.needsSender(input.method))) {
+      throw new FieldsError([{ field: 'senderNumber', problem: FieldProblemCode.Required }]);
+    }
+    // Opened first, as on the web (`payments/:id/page`): the page's window is what takes an ID.
+    if (payment.pageRef === null) throw new ApiError('conflict', 'PaymentClosed', {});
+    await this.submit(payment.pageRef, input, now);
+    return this.viewFor(tenantId, paymentId, kinds, language, now);
+  }
+
+  private async owned(
+    tenantId: string,
+    paymentId: string,
+    kinds: readonly PlanPaymentKind[],
+  ): Promise<PlanPaymentRecord> {
+    const payment = await this.payments.find(paymentId);
+    if (payment.tenantId !== tenantId || !kinds.includes(payment.kind)) {
+      throw new ApiError('not_found', 'PlanPaymentNotFound', {});
+    }
+    return payment;
+  }
+
+  private viewOf(payment: PlanPaymentRecord, session: PaymentPageSession): LytroPayView {
     return {
-      ref,
-      session,
-      // D8-69, D8-76: the help line every page shows. A number not set, or cleared, takes its button away, as on the
-      // dashboard and the website (the owner's answer, 2026-11-11): neither stands in for the other.
-      shop: {
-        name: 'Lytro',
-        logoUrl: null,
-        contactPhone: help.phone,
-        whatsapp: help.whatsapp,
-      },
-      orderPageUrl: null,
-      payee: 'lytro',
+      paymentId: payment.id,
+      kind: payment.kind,
+      label: session.orderNumber,
+      amount: session.amount,
+      state: session.state,
+      expiresAt: session.expiresAt,
+      method: session.method,
+      methods: session.methods,
+      listenerOnline: session.listenerOnline,
+      idChangesLeft: session.idChangesLeft,
+      gatewayResult: session.gatewayResult,
+      submitted: session.submitted,
+      rejected: session.rejected === null ? null : { note: session.rejected.note },
+      review: session.review,
+      trust: session.trust ?? null,
+      pageUrl: payment.pageRef === null ? null : `${this.pageOrigin}/${payment.pageRef}`,
     };
   }
 
