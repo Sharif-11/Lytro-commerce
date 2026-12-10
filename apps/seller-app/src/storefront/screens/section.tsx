@@ -554,7 +554,7 @@ export function SectionEditor(props: {
 }
 
 /** A pick of words (the sketch's `opt`), each a line under its name. */
-function Pick<K extends string | number>(props: {
+function Options<K extends string | number>(props: {
   options: readonly { key: K; title: string; sub?: string }[];
   value: K | null;
   onChange: (key: K) => void;
@@ -673,7 +673,7 @@ function MainForm(props: {
           {section.fill === StorefrontFill.Auto ? (
             <>
               <Head>{sw('ssSlidesShow')}</Head>
-              <Pick<HeroSource>
+              <Options<HeroSource>
                 options={[
                   {
                     key: ProductRowSource.OnSale,
@@ -727,7 +727,7 @@ function MainForm(props: {
             </>
           )}
           <Head>{sw('ssLook')}</Head>
-          <Pick<HeroDesign | 'theme'>
+          <Options<HeroDesign | 'theme'>
             options={[
               {
                 key: 'theme',
@@ -781,7 +781,7 @@ function MainForm(props: {
             }}
           />
           <Head>{sw('ssLook')}</Head>
-          <Pick<CategoryTileStyle | 'theme'>
+          <Options<CategoryTileStyle | 'theme'>
             options={[
               {
                 key: 'theme',
@@ -890,7 +890,7 @@ function MainForm(props: {
           {layouts.length > 1 ? (
             <>
               <Head>{sw('ssLayout')}</Head>
-              <Pick<BannerLayout>
+              <Options<BannerLayout>
                 options={layouts.map((layout) => ({
                   key: layout,
                   title: sw(BANNER_WORDS[layout]),
@@ -1147,7 +1147,7 @@ function RowForm(props: {
         }}
       />
       <Head>{sw('ssWhichProducts')}</Head>
-      <Pick<ProductRowSource>
+      <Options<ProductRowSource>
         options={SOURCES.map((source) => ({
           key: source.key,
           title: sw(source.title),
@@ -1470,7 +1470,7 @@ function LinkPicker(props: {
   return (
     <View>
       <Note kind="calm">{sw('ssLeadsToHint')}</Note>
-      <Pick<StorefrontLinkKind>
+      <Options<StorefrontLinkKind>
         options={[
           {
             key: StorefrontLinkKind.OnSale,
@@ -1526,7 +1526,7 @@ function CollectionPicker(props: {
   return (
     <View>
       <Note kind="calm">{sw('ssCollectionNote')}</Note>
-      <Pick<StorefrontLinkKind>
+      <Options<StorefrontLinkKind>
         options={[
           {
             key: StorefrontLinkKind.OnSale,
