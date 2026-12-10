@@ -153,14 +153,14 @@ function aroundLabel(
 }
 
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
-const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 447 };
+const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 383 };
 
 /** C-92's card: 12 + the two lines (14.5 and 12.5 at 1.45) + 12, as the sketch lays it out. */
 const UPDATE_CARD_DP = 64;
 /** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
 const ORDERS_TABS_END = 270;
 /** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
-const POLISH_SHEET_TOP = { 'C-97': 200 };
+const POLISH_SHEET_TOP = { 'C-97': 224 };
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
@@ -364,7 +364,13 @@ const SCREENS: readonly Screen[] = [
     bands: [{ from: 32, to: ORDERS_TABS_END, anchor: 'top' }],
   },
   { id: 'C-96', title: 'offline-page' },
-  { id: 'C-97', title: 'offline-save', edit: polishEdit, bands: sheetAt(POLISH_SHEET_TOP['C-97']) },
+  {
+    id: 'C-97',
+    title: 'offline-save',
+    // The order page under it as C-61's (B2's overOrder).
+    edit: [polishEdit, overOrder],
+    bands: sheetAt(POLISH_SHEET_TOP['C-97']),
+  },
 ];
 
 /**

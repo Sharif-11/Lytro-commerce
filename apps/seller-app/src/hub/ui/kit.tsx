@@ -44,7 +44,8 @@ const GLYPH = {
   truck: 'local-shipping',
   pay: 'payments',
   call: 'call',
-  info: 'info-outline',
+  // The sketch's own `info` and `warn` are Material's filled marks (C-29b, C-72: the polish).
+  info: 'info',
   /** C2: the sketch's filled info mark (D-20's note). */
   infoFilled: 'info',
   back: 'arrow-back',
@@ -62,7 +63,7 @@ const GLYPH = {
   share: 'share',
   refresh: 'refresh',
   copy: 'content-copy',
-  warn: 'warning-amber',
+  warn: 'warning',
   cloudoff: 'cloud-off',
   sms: 'sms',
   orders: 'receipt-long',
@@ -445,6 +446,13 @@ export function Thumb(props: {
 export function Note(props: {
   kind?: 'info' | 'ok' | 'err' | 'calm' | 'blue' | 'grey';
   icon?: IconName;
+  /** A note the sketch writes at 13 on its own line height (C-29's), not nt()'s 13.5 at 1.5. */
+  small?: boolean;
+  /**
+   * A one-line note the sketch fits to the dp (F-09's RedX line): Android measures Hind Siliguri a few dp wider than
+   * Chrome, so the words may run into the padding rather than wrap their last word.
+   */
+  fit?: boolean;
   children: React.ReactNode;
   sub?: React.ReactNode;
   /** Under the words: a button or a bold line (C-42's address, C-49's ঠিক করুন). */
@@ -462,8 +470,8 @@ export function Note(props: {
   return (
     <View style={[styles.note, { backgroundColor: bg }, props.style]}>
       <Icon name={props.icon ?? 'info'} size={20} color={fg} />
-      <View style={{ flex: 1 }}>
-        <T size={13.5} color={fg} line={1.5}>
+      <View style={props.fit ? { flex: 1, marginRight: -8 } : { flex: 1 }}>
+        <T size={props.small ? 13 : 13.5} color={fg} line={props.small ? 1.45 : 1.5}>
           {props.children}
         </T>
         {props.sub ? (

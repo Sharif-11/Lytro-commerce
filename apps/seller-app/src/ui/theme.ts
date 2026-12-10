@@ -1,4 +1,4 @@
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * SELLER-APP-DESIGN §2.2: "B with A's calm", the sketch's `.dir-h` tokens (docs/brand/lytro-seller-app-v2.html). One
@@ -66,6 +66,17 @@ export const pageFont = {
  */
 export const HANG = '\u200a';
 
+/**
+ * A line's height on the phone's pixels. Android lays every line on whole pixels and rounds its height UP (React
+ * Native's CustomLineHeightSpan), so a 20.25dp line took 61px of 60.75 and a list of them crept down past the sketch's,
+ * which Chrome lays out in fractions (S-07's and F-12's rows, about 1dp each: the polish). Rounded here to the nearest
+ * pixel instead, a hair under it so the round-up keeps it, the error is half a pixel either way and adds up to nothing.
+ */
+export function lineOf(size: number, lineHeight: number): number {
+  const ratio = PixelRatio.get();
+  return (Math.round(size * lineHeight * ratio) - 0.01) / ratio;
+}
+
 /** A text style at the sketch's size, weight and line height (the sketch's phone sets 1.45). */
 export function typeStyle(
   size: number,
@@ -75,7 +86,7 @@ export function typeStyle(
   return {
     fontFamily: family,
     fontSize: size,
-    lineHeight: Math.round(size * lineHeight * 100) / 100,
+    lineHeight: lineOf(size, lineHeight),
     includeFontPadding: false,
     color: color.onSurface,
   };

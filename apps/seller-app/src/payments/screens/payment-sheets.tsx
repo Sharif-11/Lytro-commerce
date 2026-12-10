@@ -132,7 +132,7 @@ export function ApproveSheet(props: {
           {yw('leftDue', { amount: taka(figures.leftDue) })}
         </Note>
       ) : null}
-      <Note kind="info" icon="info" style={styles.note}>
+      <Note kind="info" icon="info" small style={styles.note}>
         {line?.text ?? yw('checkInApp', { wallet: methodName(payment.method) })}
       </Note>
       {error ? (

@@ -117,7 +117,7 @@ export function ConnectSheetBody(props: {
         />
       ))}
       {props.mode === 'connect' && props.adapter.needsArea ? (
-        <Note kind="calm" icon="infoFilled">
+        <Note kind="calm" icon="infoFilled" fit>
           {crw('crRxArea')}
         </Note>
       ) : null}

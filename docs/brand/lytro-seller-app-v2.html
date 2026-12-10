@@ -2276,7 +2276,7 @@ function F20() {
 // F-21 the advanced fold
 function F21() {
   return menuPage('নিজে দিন (অ্যাডভান্সড)', `<div style="padding:0 20px 10px;font-size:13.5px" class="muted">Facebook কানেক্ট করলে এগুলো নিজে বসে যায়। নিজে বসাতে চাইলে এখানে দিন।</div>
-  ${tfw('পিক্সেল আইডি', '<span class="num">1234567890123456</span>', false, 'var(--surface)')}${tfw('Conversions API টোকেন', '<span style="font-family:Roboto">EAAG••••••••••••</span>', false, 'var(--surface)')}
+  ${tfw('পিক্সেল আইডি', '<span class="num">1234567890123456</span>', false, 'var(--surface)')}${tfw('Conversions API টোকেন', '<span>••••••••••••••••</span>', false, 'var(--surface)')}
   <div style="margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">ক্যাটালগ ফিড লিংক</div><div style="display:flex;gap:8px;align-items:center"><span style="flex:1;font:13.5px Roboto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">megh-fashion.lytro.app/feed/meta.xml</span><span class="tbtn">কপি</span></div></div>
   <div style="padding:0 20px;font-size:12.5px;line-height:1.45" class="muted">Commerce Manager-এ এই লিংক দিলে প্রোডাক্টগুলো Facebook ও Instagram শপে আপনাআপনি আসে, প্রতি ভ্যারিয়েন্ট আলাদা।</div>`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
 }
@@ -2737,19 +2737,21 @@ function O24() {
  <div style="position:absolute;left:8px;right:8px;bottom:266px;height:40px;border-radius:20px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;padding:0 14px;font:14px Roboto;z-index:62">${ic('sms', 's', 'color:#006b63')}From Messages: <b>482913</b></div>${kbd().replace('class="kbd"', 'class="kbd" style="z-index:61"')}${gbar()}`;
 }
 
-// O-25 · Settings → SMS (owner only): no phone, so the owner's SMS are off; ফোন নম্বর দিন or any of its switches opens the sheet
+// O-25 · Settings → SMS (owner only): no phone, so the owner's SMS are off; ফোন নম্বর দিন or any of its switches opens the sheet.
+// The owner, 2026-12-10: the web's order, as built -- the page as F-12 has it (কাস্টমারকে first), then আপনাকে with the prompt.
 function O25() {
-  const row = (t, s, on, extra = '') => `<div class="li" style="align-items:flex-start"><div class="tx"><div class="h">${t}</div><div class="s">${s}</div>${extra}</div>${msw(on)}</div>`;
+  const n = (d) => `<span class="num">${d}</span>`;
+  const hint = (t) => `<div style="padding:0 16px 4px;font-size:13px;line-height:1.45;color:var(--on-surface-var)">${t}</div>`;
+  const head = (t) => `<div style="padding:12px 16px 2px;font-size:16px;font-weight:700">${t}</div>`;
   return `${sbar()}<div class="scroll">${bar('SMS')}
   <div style="display:flex;gap:4px;padding:0 16px 8px;border-bottom:1px solid var(--outline-var)">${['সেটিংস', 'লগ', 'রিপোর্ট'].map((t, i) => `<span style="flex:1;text-align:center;padding:10px 0;font-size:14.5px;font-weight:600;${i === 0 ? 'color:#006b63;box-shadow:inset 0 -3px 0 #006b63' : 'color:#3a4644'}">${t}</span>`).join('')}</div>
-  <div style="padding:14px 16px 4px;font-size:16px;font-weight:700">আপনাকে</div>
+  <div style="padding:10px 20px 4px;font-size:13px;line-height:1.5" class="muted">অর্ডারের খবর কাস্টমারকে SMS-এ যায়, আপনার শপের নামে। প্রতিটি SMS ক্রেডিট থেকে কাটে: প্রতি ${n('67')} অক্ষরে এক পার্ট, পার্ট ${n('55')} ক্রেডিট।</div>
+  ${setRow('edit', 'SMS-এর নাম', 'প্রতিটি SMS শুরু হয় "মেঘ ফ্যাশন:" দিয়ে।')}${setRow('flash', 'মাসিক SMS লিমিট', `${n('30,000')} ক্রেডিট · এই মাসের খরচ ${n('8,400')} ক্রেডিট`)}
+  ${head('কাস্টমারকে')}${hint('শুধু ডেলিভারি অর্ডারে যায়; টেকঅ্যাওয়ে আর ডাইন-ইনে যায় না।')}
+  ${swRow('অর্ডার পেয়েছি', 'অর্ডার তৈরি হলেই', true)}${swRow('পেমেন্ট পেয়েছি', 'পেমেন্ট ভেরিফাই হলে', false)}${swRow('অর্ডার পাঠানো হয়েছে', 'শিপ করলে, বা কুরিয়ার পার্সেল নিলে', true)}${swRow('ডেলিভারি হয়েছে', 'ডেলিভারি হলে', false)}${swRow('অর্ডার ক্যানসেল', 'ক্যানসেল হলে', false)}
+  ${head('আপনাকে')}
   <div style="margin:4px 16px 4px;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5">মালিকের ফোনে যায়। আপনার এখনো কোনো ফোন নম্বর নেই, তাই এগুলো বন্ধ আছে।<div style="margin-top:8px"><span class="btn sm am">${ic('call', 'xs')}ফোন নম্বর দিন</span></div></div>
-  ${row('নতুন অর্ডার এসেছে', 'স্টোরফ্রন্ট, ল্যান্ডিং পেজ বা API থেকে অর্ডার এলে', false)}
-  <div class="divider" style="margin:0 16px"></div>
-  ${row('পেমেন্ট ভেরিফাই করুন', 'হাতে চেক করার মতো পেমেন্ট এলে', false)}
-  <div style="padding:16px 16px 4px;font-size:16px;font-weight:700">কাস্টমারকে</div>
-  ${row('অর্ডার পেয়েছি', 'অর্ডার তৈরি হলেই', true)}
-  ${row('অর্ডার পাঠানো হয়েছে', 'শিপ করলে, বা কুরিয়ার পার্সেল নিলে', true)}
+  ${swRow('নতুন অর্ডার এসেছে', 'স্টোরফ্রন্ট, ল্যান্ডিং পেজ বা API থেকে অর্ডার এলে', false)}${swRow('পেমেন্ট ভেরিফাই করুন', 'হাতে চেক করার মতো পেমেন্ট এলে', false)}
  </div>${gbar()}`;
 }
 
