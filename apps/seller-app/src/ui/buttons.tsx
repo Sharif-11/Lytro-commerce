@@ -7,7 +7,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { color, font, HANG, typeStyle } from './theme';
+import { color, font, typeStyle } from './theme';
 
 interface ButtonProps {
   label: string;
@@ -71,7 +71,7 @@ export function TextButton(props: {
       hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
     >
       <Text textBreakStrategy="simple" style={[styles.text, props.style]}>
-        {props.label + HANG}
+        {props.label}
       </Text>
     </Pressable>
   );

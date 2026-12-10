@@ -211,7 +211,7 @@ export function WelcomeScreen(props: {
                   />
                 </View>
                 <View style={drawnCompact ? styles.usePasswordCompact : styles.usePassword}>
-                  <TextButton label={t('usePassword')} onPress={props.onUsePassword} />
+                  <TextButton label={t('usePassword') + HANG} onPress={props.onUsePassword} />
                 </View>
                 {props.humanCheck}
               </View>
@@ -229,7 +229,11 @@ export function WelcomeScreen(props: {
             ) : null}
             <TermsBox agreed={props.agreed} onChange={props.onAgreed} top={drawnCompact ? 10 : 8} />
             <View style={drawnCompact ? styles.staffCompact : styles.staff}>
-              <TextButton label={t('staffLink')} onPress={props.onStaff} style={styles.staffText} />
+              <TextButton
+                label={t('staffLink') + HANG}
+                onPress={props.onStaff}
+                style={styles.staffText}
+              />
             </View>
           </View>
         </ScrollView>
