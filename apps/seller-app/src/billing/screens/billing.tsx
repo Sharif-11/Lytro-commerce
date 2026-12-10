@@ -603,7 +603,7 @@ export function BillingPaymentScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   planCard: { marginHorizontal: 16, marginBottom: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  planTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  planTitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   planButtons: { flexDirection: 'row', gap: 8, marginTop: 10 },
   small: { height: 36, alignSelf: 'auto', paddingHorizontal: 14 },
   lead: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

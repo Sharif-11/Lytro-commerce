@@ -19,6 +19,7 @@ import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
 import { OffersPreview } from '../offers/preview-values';
+import { DPreview } from '../preview-d';
 import { StockPreview } from '../stock/preview-values';
 import { CodeScreen } from './sign-in/code';
 import { PasswordScreen } from './sign-in/password';
@@ -140,6 +141,26 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
           <PeoplePreview id={props.id} />
         </HubContext.Provider>
       );
+    case 'C-28b':
+    case 'C-29b':
+    case 'C-72':
+    case 'C-69b':
+    case 'C-71b':
+    case 'C-74b':
+    case 'C-75':
+    case 'C-76':
+    case 'E-01':
+    case 'E-03':
+    case 'E-14':
+    case 'E-15':
+    case 'E-16':
+    case 'E-17':
+    case 'E-18':
+    case 'E-19':
+    case 'E-20':
+    case 'E-21':
+    case 'E-22':
+      return <DPreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

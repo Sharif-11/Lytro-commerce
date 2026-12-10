@@ -59,7 +59,7 @@ const SHOP_TABS = [
   { key: 'tabOffers', section: 'offers', path: '/offers' },
   { key: 'tabCategories', section: null, path: '/categories' },
   { key: 'tabStock', section: 'stock', path: '/stock' },
-  { key: 'tabPurchases', section: null, path: '/purchases' },
+  { key: 'tabPurchases', section: 'purchases', path: '/purchases' },
 ] as const;
 
 /**

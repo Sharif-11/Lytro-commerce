@@ -423,14 +423,8 @@ describe('the links C2 draws natively', () => {
     expect(routeOf('megh', '/megh/search?q=রুমানা')).toEqual({ screen: 'Search', q: 'রুমানা' });
   });
 
-  it('keeps stock value and expiring batches the web’s pages (E-21, E-22)', () => {
-    expect(routeOf('megh', '/megh/stock/expiring')).toEqual({
-      screen: 'Web',
-      path: '/megh/stock/expiring',
-    });
-    expect(routeOf('megh', '/megh/stock/value')).toEqual({
-      screen: 'Web',
-      path: '/megh/stock/value',
-    });
+  it('opens stock value and expiring batches natively since PR D (E-21, E-22)', () => {
+    expect(routeOf('megh', '/megh/stock/expiring')).toEqual({ screen: 'Expiring' });
+    expect(routeOf('megh', '/megh/stock/value')).toEqual({ screen: 'StockValue' });
   });
 });

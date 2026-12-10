@@ -48,7 +48,24 @@ import { OrdersScreen } from './hub/screens/orders';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
 import { currentLanguage } from './i18n';
 import { HUBS, hubPath, type HubId } from './lib/hubs';
+import { NoticesApi } from './notices/notices-api';
+import { ActivityScreen, NoticeScreen, NoticesScreen } from './notices/screens/notices';
 import { OffersApi } from './offers/offers-api';
+import { PaymentsApi } from './payments/payments-api';
+import {
+  PaymentScreen,
+  PayoutScreen,
+  PayoutsScreen,
+  ReceiptScreen,
+} from './payments/screens/payment-pages';
+import { PaymentsScreen } from './payments/screens/payments';
+import { PurchasingApi } from './purchasing/purchasing-api';
+import { PurchaseScreen } from './purchasing/screens/purchase';
+import { ExpiringScreen, StockValueScreen } from './purchasing/screens/stock-pages';
+import { SuppliersScreen } from './purchasing/screens/suppliers';
+import { SalesApi } from './sales/sales-api';
+import { ProductSalesScreen } from './sales/screens/product-sales';
+import { SalesScreen } from './sales/screens/sales';
 import { OfferScreen } from './offers/screens/offer';
 import type { AppSession } from './session/app-session';
 import { ShopHub } from './shop-hub';
@@ -215,6 +232,10 @@ export function ShopTabs(props: {
   const stock = useMemo(() => new StockApi(props.session.api), [props.session]);
   const offers = useMemo(() => new OffersApi(props.session.api), [props.session]);
   const people = useMemo(() => new CustomersApi(props.session.api), [props.session]);
+  const payments = useMemo(() => new PaymentsApi(props.session.api), [props.session]);
+  const sales = useMemo(() => new SalesApi(props.session.api), [props.session]);
+  const board = useMemo(() => new NoticesApi(props.session.api), [props.session]);
+  const purchasing = useMemo(() => new PurchasingApi(props.session.api), [props.session]);
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
@@ -275,6 +296,10 @@ export function ShopTabs(props: {
       stock,
       offers,
       people,
+      payments,
+      sales,
+      board,
+      purchasing,
       slug,
       me,
       reloadMe,
@@ -297,6 +322,10 @@ export function ShopTabs(props: {
       stock,
       offers,
       people,
+      payments,
+      sales,
+      board,
+      purchasing,
       notices,
       slug,
       me,
@@ -402,6 +431,21 @@ export function ShopTabs(props: {
           <Stack.Screen name="Customers" component={CustomersScreen} />
           <Stack.Screen name="Customer" component={CustomerScreen} />
           <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
+          {/* PR D: the shoppers' payments, sales, Lytro's notices and the activity log. */}
+          <Stack.Screen name="Payments" component={PaymentsScreen} />
+          <Stack.Screen name="Payment" component={PaymentScreen} />
+          <Stack.Screen name="Receipt" component={ReceiptScreen} />
+          <Stack.Screen name="Payouts" component={PayoutsScreen} />
+          <Stack.Screen name="Payout" component={PayoutScreen} />
+          <Stack.Screen name="Sales" component={SalesScreen} />
+          <Stack.Screen name="ProductSales" component={ProductSalesScreen} />
+          <Stack.Screen name="Notices" component={NoticesScreen} />
+          <Stack.Screen name="Notice" component={NoticeScreen} />
+          <Stack.Screen name="Activity" component={ActivityScreen} />
+          <Stack.Screen name="Purchase" component={PurchaseScreen} />
+          <Stack.Screen name="Suppliers" component={SuppliersScreen} />
+          <Stack.Screen name="StockValue" component={StockValueScreen} />
+          <Stack.Screen name="Expiring" component={ExpiringScreen} />
           <Stack.Screen name="Web">
             {() => <WebPage session={props.session} onSignedOut={props.onSignedOut} />}
           </Stack.Screen>
@@ -414,7 +458,8 @@ export function ShopTabs(props: {
           t={prompt.t}
           onRead={() => {
             setPrompted((was) => new Set([...was, prompt.notice.id]));
-            navigation.navigate('Web', { path: `/${slug}/notices/${prompt.notice.id}` });
+            // PR D: the notice opens natively (E-15).
+            navigation.navigate('Notice', { id: prompt.notice.id });
           }}
           onLater={() => {
             void account

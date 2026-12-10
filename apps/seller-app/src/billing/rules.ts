@@ -503,6 +503,45 @@ export function waitsForNews(screen: PayScreen): boolean {
 /** One piece of a Send Money step: plain, the page's pale-yellow key word, or the number with its black কপি. */
 export type StepPart = { text: string; hl?: boolean; copy?: string };
 
+/**
+ * A Send Money step's line height, as the page's CSS lays it out (Part 0 of PR D): the list's 12px words at line-height
+ * 1.625 (19.5), and a line holding a 16px key word (line-height 1.3) as tall as that word rises over the words' baseline
+ * and the words fall under it, with Hind Siliguri's 1.116 em ascent and 0.501 em descent and each box's half-leading on
+ * both sides. Android gives a paragraph one line height, so a step with a key word anywhere takes the taller one (21.38).
+ */
+export function stepLine(parts: readonly StepPart[]): number {
+  const ascent = 1.116;
+  const descent = 0.501;
+  const words = { size: 12, line: 12 * 1.625 };
+  if (!parts.some((part) => part.hl)) return words.line;
+  const key = { size: 16, line: 16 * 1.3 };
+  const half = (box: { size: number; line: number }): number =>
+    (box.line - box.size * (ascent + descent)) / 2;
+  const above = Math.max(words.size * ascent + half(words), key.size * ascent + half(key));
+  const below = Math.max(words.size * descent + half(words), key.size * descent + half(key));
+  return Math.round((above + below) * 100) / 100;
+}
+
+/**
+ * A laid-out step's one line height: CSS gives each line its own (21.38 with a key word on it, 19.5 without), Android
+ * one for the paragraph, so a step wrapped with a key word on one line only takes their mean, and stands as tall as
+ * the page's (Nagad's first step: 21.38 + 19.5).
+ */
+export function stepLineOf(lines: readonly string[], parts: readonly StepPart[]): number {
+  if (lines.length === 0) return stepLine(parts);
+  const keys = parts
+    .filter((part) => part.hl)
+    .map((part) => part.text.trim())
+    .filter(Boolean);
+  const plain = stepLine([]);
+  const keyed = stepLine([{ text: '', hl: true }]);
+  const total = lines.reduce(
+    (sum, line) => sum + (keys.some((key) => line.includes(key)) ? keyed : plain),
+    0,
+  );
+  return Math.round((total / lines.length) * 100) / 100;
+}
+
 /** The amount as the page writes it in the steps: "349", "1,947.50". */
 export function stepAmount(amount: string): string {
   return Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });
