@@ -17,13 +17,17 @@
 #   LYTRO_TURNSTILE_SITE_KEY  the dashboard's Turnstile site key, public (else GitHub's DASHBOARD_TURNSTILE_SITE_KEY)
 #   LYTRO_JAVA_HOME (D:/Android/jdk17), ANDROID_HOME (D:/Android/Sdk), GRADLE_USER_HOME (D:/Android/gradle-home)
 #
-# Windows' 260-character limit: React Native's native build writes and runs files deep inside each package's folder,
-# such as node_modules/.pnpm/expo-modules-core@58.2.1_react-native@0.88.1_@babel+core@7.29.7_..._react@19.3.0/
-# node_modules/expo-modules-core/android/build/intermediates/cxx/RelWithDebInfo/<id>/logs/arm64-v8a/prefab_command.bat,
-# about 275 characters from D:/lytro-worktrees/<worktree>/, which Windows can't start. pnpm's package folders are cut to
-# 60 characters for this install (a hash ends the longer ones), which keeps the deepest at about 220 from a worktree
-# path of up to 40. A short drive letter (`subst`) can't do it: pnpm links each package to its real D: path, Node
-# follows those links, and Gradle's bundle step then refuses a project on one drive with packages on another.
+# Windows' 260-character limit, which every local build here used to fail on. Two parts:
+# - Gradle runs a .bat deep inside each native package, such as node_modules/.pnpm/expo-modules-core@58.2.1_react-
+#   native@0.88.1_@babel+core@7.29.7_..._react@19.3.0/node_modules/expo-modules-core/android/build/intermediates/cxx/
+#   RelWithDebInfo/<id>/logs/arm64-v8a/prefab_command.bat, about 275 characters from D:/lytro-worktrees/<worktree>/,
+#   and Windows starts no .bat past 260. pnpm's package folders are cut to 60 characters for this install (a hash ends
+#   the longer names), which brings it near 220 from a worktree path of up to 40.
+# - CMake names each object file after its source's whole path, so the C++ build's paths reach 400 characters. Windows
+#   allows those (LongPathsEnabled, already on here), but the SDK's default CMake 3.22.1 comes with ninja 1.10, which
+#   refuses any path past 260. CMake 3.31.6's ninja 1.12 reads them: the build points Gradle at it (local.properties).
+# A short drive letter (`subst`) can't do this: pnpm links each package to its real D: path, Node follows those links,
+# and Gradle's bundle step then refuses a project on one drive with packages on another.
 set -euo pipefail
 
 mode=release
@@ -115,9 +119,17 @@ code="$(sed -n 's/^const APP_VERSION_CODE = \([0-9]*\);.*/\1/p' "$app/app.config
 out="$out_parent/$version"
 [ ! -e "$out" ] || fail "$(native "$out") exists. A built version is never rebuilt: raise the version in app.config.ts."
 
-# The path limit (above): a worktree path of at most 40 characters.
+# The path limit (above): a worktree path of at most 40 characters, Windows' long paths on, and CMake 3.31.6.
 [ "$(native "$repo" | wc -c)" -le 41 ] ||
   fail "$(native "$repo") is too long a path for Windows' limit. Use a worktree such as D:/lytro-worktrees/seller-release."
+reg query 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' //v LongPathsEnabled 2>/dev/null | grep -q '0x1' ||
+  fail "Windows' long paths are off (LongPathsEnabled). Turning them on needs an administrator; see deploy/README.md."
+cmake_version=3.31.6
+cmake_dir="$(unix "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}")/cmake/$cmake_version"
+if [ ! -f "$cmake_dir/bin/ninja.exe" ] && [ ! -f "$cmake_dir/bin/ninja" ]; then
+  echo "Installing the Android SDK's CMake $cmake_version (its ninja reads long paths)"
+  "$(unix "$ANDROID_HOME")/cmdline-tools/latest/bin/sdkmanager.bat" --install "cmake;$cmake_version"
+fi
 echo "Building $version ($code) from $(native "$repo") ($mode)"
 
 cd "$repo"
@@ -128,6 +140,7 @@ pnpm exec turbo run build --filter=@lytronix/seller-app^...
 cd "$app"
 EXPO_NO_GIT_STATUS=1 pnpm exec expo prebuild --platform android --no-install --clean
 cd android
+printf 'cmake.dir=%s\n' "$(native "$cmake_dir")" > local.properties
 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --console=plain
 
 built="app/build/outputs/apk/release/app-release.apk"

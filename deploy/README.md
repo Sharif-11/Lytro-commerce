@@ -439,14 +439,22 @@ make the folder `seller` (**Create folder**); open it before each upload. Nothin
    `D:/lytro-release/seller/<version>/`: `lytro-<version>.apk`, its `.sha256` and `latest.json`. Gradle reads the key's
    file itself; the script never opens it. It installs the worktree's packages itself (step 3), then builds: about 30
    to 60 minutes the first time.
-3. **Windows' path limit is handled by the script.** The native build runs files deep inside each package's folder
-   (`node_modules/.pnpm/<package>@<version>_<its peers>/.../prefab_command.bat`), about 275 characters from
-   `D:/lytro-worktrees/...`, over Windows' 260, so local builds always failed here. The script installs the worktree's
-   packages itself with pnpm's package folders cut to 60 characters (a hash ends the longer names), which keeps the
-   deepest path near 220, and refuses a worktree whose own path is over 40 characters (`D:/lytro-worktrees/seller-release`
-   is 33). No registry change and no admin rights. That install is only for this worktree, which is why the release has
-   its own: don't develop in it. (A `subst` drive letter doesn't help: pnpm links every package to its real `D:` path,
-   and the build then refuses a project on one drive with its packages on another.)
+3. **Windows' path limit is handled by the script.** Local Android builds always failed here, for two reasons:
+   - Gradle runs a `.bat` deep inside each native package
+     (`node_modules/.pnpm/<package>@<version>_<its peers>/.../prefab_command.bat`), about 275 characters from
+     `D:/lytro-worktrees/...`, and Windows starts no `.bat` past 260. The script installs the worktree's packages
+     itself with pnpm's package folders cut to 60 characters (a hash ends the longer names), and refuses a worktree
+     whose own path is over 40 characters (`D:/lytro-worktrees/seller-release` is 33).
+   - The C++ build's paths reach 400 characters, because CMake names each object file after its source's whole path.
+     Windows allows that, since long paths are on here (`LongPathsEnabled`), but the Android SDK's default CMake 3.22.1
+     comes with ninja 1.10, which refuses any path past 260. The script uses the SDK's CMake 3.31.6 instead (ninja
+     1.12, which reads them), installs it with `sdkmanager` the first time, and names it in `android/local.properties`.
+
+   No admin rights are needed, and CI is untouched. The script refuses to start if `LongPathsEnabled` is ever off;
+   turning it back on needs an administrator. That install is only for this worktree, which is why the release has its
+   own: don't develop in it. (A `subst` drive letter doesn't help: pnpm links every package to its real `D:` path, and
+   the build then refuses a project on one drive with its packages on another.)
+
 4. **Check the signature** before uploading:
    ```
    D:/Android/Sdk/build-tools/37.0.0/apksigner.bat verify --print-certs D:/lytro-release/seller/<version>/lytro-<version>.apk
