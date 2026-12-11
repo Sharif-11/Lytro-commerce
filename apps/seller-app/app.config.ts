@@ -14,8 +14,8 @@ function setting(name: string): string | undefined {
 // The app's version, in this one place (deploy/README.md, "The seller app's release"). For each release raise both:
 // versionName as major.minor.patch, and versionCode by exactly 1 (Android refuses an update whose code isn't higher). The
 // console's lowest version (SA-16) and the download's latest.json read versionName; the Update screen compares it.
-const APP_VERSION = '1.0.0';
-const APP_VERSION_CODE = 1;
+const APP_VERSION = '1.0.1';
+const APP_VERSION_CODE = 2;
 
 const host = (setting('LYTRO_APP_HOST') ?? 'https://app.lytro.app').replace(/\/+$/, '');
 const googleServices = setting('GOOGLE_SERVICES_JSON') ?? './google-services.json';
