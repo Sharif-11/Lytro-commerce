@@ -4,6 +4,7 @@ interface Extra {
   apiHost?: string;
   turnstileSiteKey?: string | null;
   preview?: boolean;
+  downloadUrl?: string;
 }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
@@ -16,6 +17,11 @@ export const SITE_URL = APP_HOST.replace('://app.', '://');
 /** SA-38: the web's own Turnstile, before a code is texted; null when the build has no site key. */
 export const TURNSTILE_SITE_KEY = extra.turnstileSiteKey ?? null;
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+/** Where the downloaded app and its latest.json live (app.config.ts, LYTRO_DOWNLOAD_URL): the Update screen's target. */
+export const DOWNLOAD_URL = (extra.downloadUrl ?? 'https://download.lytro.app/seller').replace(
+  /\/+$/,
+  '',
+);
 /** How the dashboard's pages know they run inside the app (apps/dashboard/src/lib/install-prompt.ts `inSellerApp`). */
 export const USER_AGENT_MARK = `LytroSellerApp/${APP_VERSION}`;
 /**

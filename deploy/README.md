@@ -371,3 +371,143 @@ the real one). It talks to staging only and is signed with a throwaway staging k
    ```
    It prints the key's fingerprint; check it against the one in your password manager. Upload the APK to the bucket
    first, then `latest.json` (the page reads `latest.json`, so it never points at a file not there yet).
+
+## The seller app's release
+
+The seller app "Lytro" (`app.lytro.seller`, `apps/seller-app`) is built and signed on your computer, as the listener is
+(agreed 2026-11-03). Its key never goes near GitHub or CI: CI's test and preview APKs are signed with React Native's
+public debug key and are never given to sellers. Until the Play listing exists, sellers install the download from
+`download.lytro.app/seller/`.
+
+### Once: the signing key
+
+There is exactly one key for `app.lytro.seller`, ever. Every copy, downloaded or from Play, must carry it: an APK signed
+with another key can't update the installed app, so the seller would have to uninstall it and sign in again.
+
+1. **You make it and choose its password.** In a Git Bash window, from a checkout of `main` (it asks for the password
+   twice and shows nothing as you type):
+   ```
+   JAVA_HOME=D:/Android/jdk17 apps/seller-app/scripts/new-release-key.sh D:/lytro-signing
+   ```
+   It refuses a folder inside a Git repository, and refuses if the seller app's key is already there. It writes
+   `lytro-seller-release.jks` and `lytro-seller-release.properties` beside the listener's key (which it never touches),
+   and prints the certificate's SHA-1 and SHA-256. Those two are public; the files and the password are not.
+2. **Back it up now:** both files to two places besides this computer (a USB drive and your private cloud drive), and the
+   password in your password manager, not beside those copies. Lose the key and every seller reinstalls the app.
+3. **Keep the SHA-256** with the password: every APK released later must show the same one (each release's step 4).
+
+### Once: Firebase and Google sign-in
+
+1. **Firebase:** "The seller app's push" above, step 1, then **Project settings → Your apps → app.lytro.seller →
+   google-services.json**, saved as `D:/lytro-signing/google-services.json`. The release build refuses without it,
+   because a copy without it gets no push.
+2. **Google sign-in on the phone (#486).** The app's Google row uses Android's own account sheet, which Google opens only
+   for an app it knows by its package and key. In Google Cloud, in **the project that holds the web client the server
+   uses as `GOOGLE_CLIENT_ID`** (Firebase should be that same project): **APIs & Services → Credentials → Create
+   credentials → OAuth client ID → Android**, package `app.lytro.seller`, and the **SHA-1** the key script printed.
+   Nothing is copied anywhere: the server keeps sending the web client's ID, which is what the token's `aud` must be.
+   (Adding the SHA-1 as a fingerprint of Firebase's Android app makes the same client; Google refuses a second one with
+   the same package and SHA-1, and one is enough.)
+3. **On the server**, in `server.env`: `GOOGLE_APP_SIGN_IN_ENABLED=true`, beside `GOOGLE_SIGN_IN_ENABLED=true`,
+   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as the web has them; then remake `api-1` and `api-2` ("Day to day").
+   Until then the app shows no Google row.
+
+### Once: the downloads folder
+
+The app's files go in the listener's bucket, `lytro-downloads` (served at `download.lytro.app`), **in its folder
+`seller/`**: `download.lytro.app/seller/lytro-<version>.apk` and `download.lytro.app/seller/latest.json`. Never at the
+bucket's root: `latest.json` there is the listener's, and replacing it would make `lytro.app/listener` and the
+dashboard's listener button offer this app instead. The first time, in Cloudflare → R2 → `lytro-downloads` → Objects,
+make the folder `seller` (**Create folder**); open it before each upload. Nothing else changes in the bucket.
+
+### Each release
+
+1. **The version, in one place:** `APP_VERSION` and `APP_VERSION_CODE` at the top of `apps/seller-app/app.config.ts`.
+   Raise the name (`1.0.0` → `1.0.1` for fixes, `1.1.0` for new things) and the code by exactly 1. Android refuses an
+   update whose code isn't higher, and the build refuses a version already built. Merge that in a PR first. The first
+   release is `1.0.0`, code `1`.
+2. **Build on this computer**, from a worktree of `main` kept for this (the build refuses changes in the tree, or any
+   commit but `main`'s), in Git Bash:
+   ```
+   cd "/c/Users/Dell/Desktop/Lytro commerce" && git fetch origin && git worktree add --detach D:/lytro-worktrees/seller-release origin/main
+   cd /d/lytro-worktrees/seller-release && apps/seller-app/scripts/build-release.sh
+   ```
+   It takes the key from `LYTRO_SELLER_KEY` (default `D:/lytro-signing/lytro-seller-release.properties`), Firebase's
+   file from `GOOGLE_SERVICES_JSON` (default `D:/lytro-signing/google-services.json`) and the dashboard's Turnstile site
+   key from GitHub (`DASHBOARD_TURNSTILE_SITE_KEY`; production asks every code SMS for it). It builds production's app
+   (`https://app.lytro.app`) for `arm64-v8a` and `armeabi-v7a`, signs it, and leaves three files in
+   `D:/lytro-release/seller/<version>/`: `lytro-<version>.apk`, its `.sha256` and `latest.json`. Gradle reads the key's
+   file itself; the script never opens it. It installs the worktree's packages itself (step 3), then builds: about 30
+   to 60 minutes the first time.
+3. **Windows' path limit is handled by the script.** Local Android builds always failed here, for two reasons:
+   - Gradle runs a `.bat` deep inside each native package
+     (`node_modules/.pnpm/<package>@<version>_<its peers>/.../prefab_command.bat`), about 275 characters from
+     `D:/lytro-worktrees/...`, and Windows starts no `.bat` past 260. The script installs the worktree's packages
+     itself with pnpm's package folders cut to 60 characters (a hash ends the longer names), and refuses a worktree
+     whose own path is over 40 characters (`D:/lytro-worktrees/seller-release` is 33).
+   - The C++ build's paths reach 400 characters, because CMake names each object file after its source's whole path.
+     Windows allows that, since long paths are on here (`LongPathsEnabled`), but the Android SDK's default CMake 3.22.1
+     comes with ninja 1.10, which refuses any path past 260. The script uses the SDK's CMake 3.31.6 instead (ninja
+     1.12, which reads them), installs it with `sdkmanager` the first time, and names it in `android/local.properties`.
+
+   No admin rights are needed, and CI is untouched. The script refuses to start if `LongPathsEnabled` is ever off;
+   turning it back on needs an administrator. That install is only for this worktree, which is why the release has its
+   own: don't develop in it. (A `subst` drive letter doesn't help: pnpm links every package to its real `D:` path, and
+   the build then refuses a project on one drive with its packages on another.)
+
+4. **Check the signature** before uploading:
+   ```
+   D:/Android/Sdk/build-tools/37.0.0/apksigner.bat verify --print-certs D:/lytro-release/seller/<version>/lytro-<version>.apk
+   ```
+   The `SHA-256 digest` must be the one you kept in step 3 of the key, and there must be one signer.
+5. **Upload** in Cloudflare → R2 → `lytro-downloads` → Objects → `seller/` → Upload: **the APK first, then
+   `latest.json`**, so nothing ever points at a file that isn't there yet. Keep the older APKs: a seller may be part-way
+   through a download. The same from a terminal, if you prefer (`npx wrangler login` once):
+   ```
+   cd D:/lytro-release/seller/<version>
+   npx wrangler r2 object put lytro-downloads/seller/lytro-<version>.apk --file lytro-<version>.apk --content-type application/vnd.android.package-archive --remote
+   npx wrangler r2 object put lytro-downloads/seller/latest.json --file latest.json --content-type application/json --remote
+   ```
+6. **Check:** `https://download.lytro.app/seller/latest.json` names the new version, and its file downloads. A phone with
+   the app's older release installs it over the top and stays signed in. A phone with one of CI's test APKs can't:
+   those carry the debug key, so uninstall the test copy first (once).
+7. Keep the worktree for the next release (`git -C D:/lytro-worktrees/seller-release checkout --detach origin/main`
+   after a `git fetch`), or remove it (`git worktree remove --force D:/lytro-worktrees/seller-release`).
+
+### The lowest version still served (SA-16)
+
+A copy older than the platform setting `seller_app_min_version` (seeded `1.0.0`) shows only its Update screen, whose
+button opens the newest APK that `seller/latest.json` names (or Play's page when it can't be read). Raise it only for a
+release that old copies can't live beside, a day or two after that release is uploaded.
+
+The console has no row for it yet (it needs a sketch, as every console row does). Until it has one, raise it from the
+console in Chrome: signed in at `admin.lytro.app`, press F12 → Console, and run, with the new version and a reason:
+
+```
+fetch('/api/v1/operator/settings/seller_app_min_version', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-csrf-token': localStorage.getItem('lytro.operator.csrf') }, body: JSON.stringify({ value: '1.1.0', reason: 'Seller app 1.1.0: old copies stop' }) }).then((r) => r.status)
+```
+
+`200` means done; it goes on the platform audit log as any setting does.
+
+### Where sellers are sent today
+
+- **The dashboard** (`app.lytro.app`): the install row on Home and the tour's app step (#471, #474) install the
+  dashboard itself from the browser ("<shop> Admin"), not this app. The app's own copy of those pages hides them.
+- **lytro.app** sends sellers to sign up on the dashboard; it has no page for this app (only `/listener`).
+- **The app's Update screen** opens the newest APK in `seller/`, as above.
+
+ONBOARDING-FLOW-DESIGN §7 already says the dashboard's app step points to the store once the app is out. Pointing the
+row, the tour's step and lytro.app at `download.lytro.app/seller/` until the Play listing exists is a new screen state
+(Android only, behind a setting that names the download or Play's address), so it is sketched first and built as its own
+PR.
+
+### Google Play
+
+A new personal Play account needs a closed test (12 testers for 14 days) before the public listing (SELLER-APP-PLAN §5).
+When you create the app in Play Console, at **App signing**, choose to give Play your own key (**Export and upload a key
+from Java keystore**, with Play's PEPK tool, as the page says) rather than letting Google make one. Play then signs with
+this same key, so a seller who installed the download can update from Play and the other way round, and Google
+sign-in's one Android client serves both. If Play makes its own key instead, the two copies can never update each other,
+and that can't be undone. Play may also ask for a separate _upload_ key for the files you send it; that one is only
+Play's and can be replaced through Play's support, unlike this one. Play takes an App Bundle (`bundleRelease`), which
+this script doesn't make yet: that comes with the Play step.
