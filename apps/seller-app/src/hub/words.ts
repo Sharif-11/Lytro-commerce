@@ -97,10 +97,6 @@ const WORDS = {
     bn: '{{count}} জন ফোন নম্বর দিয়েও অর্ডার শেষ করেননি। অসম্পূর্ণ অর্ডারে গিয়ে ফোন করুন।',
     en: "{{count}} gave a phone number but didn't finish. Call them from Incomplete orders.",
   },
-  fnFoot: {
-    bn: 'একজন দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।',
-    en: "Each person counts once a day. You and your staff aren't counted.",
-  },
 
   // Orders (C-12…C-14, G-23, G-24)
   orders: { bn: 'অর্ডার', en: 'Orders' },

@@ -680,9 +680,6 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
             </T>
           </View>
         ) : null}
-        <T size={11.5} color={color.onSurfaceVariant} style={{ marginTop: 6 }}>
-          {hw('fnFoot')}
-        </T>
       </View>
     </>
   );

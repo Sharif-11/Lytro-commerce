@@ -149,7 +149,6 @@ export function FunnelCard({
           </span>
         </div>
       ) : null}
-      <p className="border-t border-line pt-2.5 text-[13px] text-neutral-700">{t('fnFoot')}</p>
     </Card>
   );
 }

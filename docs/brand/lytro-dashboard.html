@@ -12140,7 +12140,7 @@ const vcHomeCard = (none) => {
   return `<div class="card vch">${later}<div class="vch-top"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে আপনার শপ দেখেছে <span class="num">96</span> জন', '<span class="num">96</span> people opened your shop in the last 7 days')}</b><span>${L('133 বার পেজ দেখা · বেশিরভাগ ফেসবুক থেকে', '133 page views · mostly from Facebook')}</span></div></div>
     <div class="vch-bars">${bars}</div>
     <div class="vch-row">${ic('trend', 16)}<span>${L('সবচেয়ে বেশি দেখা: <b>চিকনকারি কুর্তি</b> · 38 বার', 'Most viewed: <b>চিকনকারি কুর্তি</b> · 38 times')}</span></div>
-    <div class="vch-foot">${L('একজন 7 দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once in the 7 days. Your own and your staff’s visits are not counted.')}</div></div>`;
+    </div>`;
 };
 const vcHomeNote = () => csNote(L('পরে, এখন বানানো হবে না (VC-11): আগে কনসোলে ভিজিট দেখা। এই কার্ড Home-এ “আপনার শপের লিংক”-এর ঠিক উপরে বসবে, লিংক শেয়ারের পাশেই তার ফল; মালিক ঠিক করবেন কবে।', 'LATER, not built now (VC-11): the console shows visits first. This card would sit on Home right above “Your shop link”, the result next to the sharing; the owner decides when.'));
 // The card goes right above the shop-link card; the sketch note goes first.
@@ -12217,7 +12217,7 @@ function mo2Funnel(kind) {
   const rows = MO2_STEPS.map(([bn, en], i) => `<div class="mo2-step"><span class="mo2-l">${L(bn, en)}</span><span class="mo2-bar"><i style="width:${Math.max(2, Math.round((f.rows[i] / max) * 100))}%"></i></span><b class="num">${f.rows[i]}${i === 4 ? L('টি', '') : L(' জন', '')}</b></div>`).join('');
   const hint = f.hint ? `<div class="mo2-hint">${ic('info', 16)}<span>${L(...f.hint)}${f.go ? ` <a href="#" onclick="go('${f.go}');return false">${L('অসম্পূর্ণ অর্ডার দেখুন', 'See incomplete orders')}</a>` : ''}</span></div>` : '';
   return `<div class="card vch"><div class="vch-top" style="padding-right:0"><span class="vch-ic">${ic('trend', 20)}</span><div class="vch-tt" style="flex:1"><b>${L(...f.title)}</b><span>${L('বেশিরভাগ এসেছেন ফেসবুক থেকে', 'Mostly from Facebook')}</span></div>${tabs}</div>${rows}${hint}
-    <div class="vch-foot">${L('একজন দিনে একবারই গোনা হন। আপনার আর আপনার স্টাফের নিজের দেখা গোনা হয় না।', 'Each person counts once a day. Your own and your staff’s visits are not counted.')}</div></div>`;
+    </div>`;
 }
 const mo2FunnelNone = () => `<div class="card vch"><div class="vch-top" style="padding-right:0"><span class="vch-ic">${ic('users', 20)}</span><div class="vch-tt"><b>${L('গত 7 দিনে এখনো কেউ আপনার শপে আসেনি', 'Nobody has opened your shop in the last 7 days')}</b><span>${L('ফেসবুক পেজে বা মেসেঞ্জারে একটা প্রোডাক্টের লিংক দিন। কতজন এলেন, ফর্ম খুললেন আর অর্ডার দিলেন, এখানে দেখবেন।', 'Post a product link on your Facebook page or in Messenger. How many came, opened the form and ordered shows here.')}</span></div></div>
     <div class="vch-act">${btn('p', `${ic('share', 18)}${L('লিংক শেয়ার করুন', 'Share a link')}`)}</div></div>`;

@@ -144,7 +144,6 @@
   "fnHintPhones_one": "{{count}} person gave a phone number but never finished. Call them from Incomplete orders.",
   "fnHintPhones_other": "{{count}} people gave a phone number but never finished. Call them from Incomplete orders.",
   "fnSeeIncomplete": "See incomplete orders",
-  "fnFoot": "Each person counts once a day. Your own and your staff’s visits are not counted.",
   "fnNoneT": "Nobody has opened your shop in the last 7 days",
   "fnNoneB": "Post a product link on your Facebook page or in Messenger. How many came, opened the form and ordered shows here.",
   "fnShare": "Share a link"
