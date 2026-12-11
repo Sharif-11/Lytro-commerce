@@ -666,7 +666,8 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
               <View
                 style={[
                   styles.barFill,
-                  { width: `${String(Math.max(1, Math.round((n / top) * 100)))}%` },
+                  // Never past the card: orders can outnumber counted visitors (own visits aren't counted, MO-6).
+                  { width: `${String(Math.min(100, Math.max(1, Math.round((n / top) * 100))))}%` },
                 ]}
               />
             </View>

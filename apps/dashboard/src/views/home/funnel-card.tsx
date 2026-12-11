@@ -114,7 +114,8 @@ export function FunnelCard({
               <i
                 className="block h-full rounded-full bg-primary"
                 style={{
-                  width: `${String(Math.max(2, Math.round((figures[step] / max) * 100)))}%`,
+                  // Never past the card: orders can outnumber counted visitors (own visits aren't counted, MO-6).
+                  width: `${String(Math.min(100, Math.max(2, Math.round((figures[step] / max) * 100))))}%`,
                 }}
               />
             </span>
