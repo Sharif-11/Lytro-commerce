@@ -40,3 +40,20 @@ describe("the Update screen's link (SA-16, SA-33)", () => {
     expect(await newestAppUrl(BASE, () => Promise.reject(new Error('offline')))).toBe(PLAY_PAGE);
   });
 });
+
+describe("the release's permissions (the owner's fixes, item 20)", () => {
+  it('blocks "draw over other apps", biometrics and reading shared storage, and asks only for notifications', async () => {
+    const { default: config, BLOCKED_PERMISSIONS } = await import('../app.config');
+    const blocked = config.android?.blockedPermissions ?? [];
+    for (const permission of [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'android.permission.READ_EXTERNAL_STORAGE',
+    ]) {
+      expect(blocked).toContain(permission);
+    }
+    expect(blocked).toEqual([...BLOCKED_PERMISSIONS]);
+    expect(config.android?.permissions).toEqual(['POST_NOTIFICATIONS']);
+  });
+});
