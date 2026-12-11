@@ -199,6 +199,10 @@ follow the sketch.
    It needs real printers to test (§7), because the emulator has no Bluetooth printer.
 7. **Closed test, then public:** at least 12 pilot sellers opted in for 14 days in a row (SA-Q1), then the production
    listing. Meanwhile any pilot seller can install the download (SA-Q2, SA-33). The app IDs are registered for developer verification (SA-22) when the account is made.
+   **The release (2026-12-11, the owner OK'd the key):** SA-33 changes in one way. The download is signed with Lytro's
+   own release key, which the owner made and keeps, as the listener's; at Play's first upload that same key is given
+   to Play as its app signing key, so the downloaded and Play copies still update each other. The key script, the
+   signing, the local build and the upload are in deploy/README.md, "The seller app's release".
 
 Waves 2 to 4 are planned once Wave 1 ships, each with its own sketch round.
 

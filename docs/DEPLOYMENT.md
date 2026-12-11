@@ -82,7 +82,7 @@ implement the earlier path-split layout (the dashboard on the apex and on every 
 | `admin.lytro.app` | VPS IP | operator console (`apps/operator`, its own build, D3-12) |
 | `api.lytro.app` | VPS IP | the public API at `/v1/...` (`apps/server`), API keys only (API-14) |
 | `pay.lytro.app` | VPS IP | the hosted payment page for manual payments, and the return address for wallet gateways (PAY-01, PAY-06); Phase 5 |
-| `download.lytro.app` | the downloads bucket (an R2 custom domain, not the VPS) | the listener app's file and `latest.json` (§8, SITE-PAGES-DESIGN §6) |
+| `download.lytro.app` | the downloads bucket (an R2 custom domain, not the VPS) | the listener app's file and `latest.json` at its root (§8, SITE-PAGES-DESIGN §6); the seller app's in its folder `seller/` (deploy/README.md, "The seller app's release") |
 | `media.lytro.app` | the media bucket's own custom domain behind Cloudflare's cache (not the VPS) | every shop's public media (MED-02, D9-31): Cloudflare's cache, then R2 on a miss; nothing is counted per shop |
 | `*.lytro.app` (wildcard) | VPS IP, **proxied by Cloudflare** in production (D9-32, §9f); DNS only on staging | every shop's public pages: storefront and landing pages (`apps/storefront`) only. Covers every tenant automatically; no per-shop DNS entry is ever created. `app`, `admin` and `www` are reserved labels (TEN-26), so no shop can take them. |
 
@@ -262,6 +262,8 @@ uses its links).
 3. For each release, `listenerRelease` (`apps/listener-android/README.md`) writes the two files. Upload the APK first and then
    `latest.json`, in Cloudflare's panel, so the page never offers a file that isn't there yet. Keep the old APKs: a shop may be
    part-way through a download. A new version's page shows within five minutes.
+4. The seller app's files share the bucket, in its folder `seller/`, never at the root, where `latest.json` is the
+   listener's (deploy/README.md, "The seller app's release").
 
 **The server's fonts** (Phase 3 Slice 11.1b): the server draws each shop's app-icon monogram from the fonts in
 `apps/server/assets/fonts` (TEN-17), found three folders above `dist/modules/shop-app`. The server's image carries
