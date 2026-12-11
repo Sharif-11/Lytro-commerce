@@ -30,4 +30,5 @@ apps/seller-app/dist-bundle/
 apps/seller-app/google-services.json
 # A local native build of the app's own module, and the comparison's screenshots (apps/seller-app/compare).
 apps/seller-app/modules/*/android/build/
+apps/seller-app/modules/*/android/.gradle/
 apps/seller-app/compare/out/

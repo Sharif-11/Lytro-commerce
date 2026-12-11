@@ -1,11 +1,10 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DOWNLOAD_URL } from '../config';
 import { t } from '../i18n';
+import { newestAppUrl } from '../lib/app-download';
 import { AmberButton, TextButton } from '../ui/buttons';
 import { ui } from '../ui/theme';
-
-/** Where a too-old app sends the seller (SA-16, SA-33): the download page until the Play listing exists. */
-const UPDATE_URL = 'https://download.lytro.app';
 
 /** SELLER-APP-PLAN SA-16: a too-old app sees one Update screen, and nothing else works until it updates. */
 export function UpdateScreen(): React.JSX.Element {
@@ -21,7 +20,10 @@ export function UpdateScreen(): React.JSX.Element {
         <AmberButton
           label={t('update')}
           onPress={() => {
-            void Linking.openURL(UPDATE_URL);
+            // SA-16, SA-33: the newest APK on the downloads bucket until the Play listing exists.
+            void newestAppUrl(DOWNLOAD_URL, (url) => fetch(url)).then((url) =>
+              Linking.openURL(url),
+            );
           }}
         />
       </View>

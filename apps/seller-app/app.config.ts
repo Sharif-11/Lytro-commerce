@@ -11,19 +11,27 @@ function setting(name: string): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+// The app's version, in this one place (deploy/README.md, "The seller app's release"). For each release raise both:
+// versionName as major.minor.patch, and versionCode by exactly 1 (Android refuses an update whose code isn't higher). The
+// console's lowest version (SA-16) and the download's latest.json read versionName; the Update screen compares it.
+const APP_VERSION = '1.0.0';
+const APP_VERSION_CODE = 1;
+
 const host = (setting('LYTRO_APP_HOST') ?? 'https://app.lytro.app').replace(/\/+$/, '');
 const googleServices = setting('GOOGLE_SERVICES_JSON') ?? './google-services.json';
+// SA-33: the downloads bucket's folder for this app (its APKs and latest.json), beside the listener's files at the root.
+const downloads = setting('LYTRO_DOWNLOAD_URL') ?? 'https://download.lytro.app/seller';
 
 const config: ExpoConfig = {
   name: 'Lytro',
   slug: 'lytro-seller',
-  version: '1.0.0',
+  version: APP_VERSION,
   orientation: 'portrait',
   scheme: 'lytro',
   icon: './assets/icon.png',
   android: {
     package: 'app.lytro.seller',
-    versionCode: 1,
+    versionCode: APP_VERSION_CODE,
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0e7d74' },
     permissions: ['POST_NOTIFICATIONS'],
     ...(existsSync(googleServices) ? { googleServicesFile: googleServices } : {}),
@@ -66,10 +74,13 @@ const config: ExpoConfig = {
     ['expo-image-picker', { microphonePermission: false }],
     // SA-19: Android 7 and up, the lowest the SDK allows.
     ['expo-build-properties', { android: { minSdkVersion: 24 } }],
+    // The release key from LYTRO_SELLER_KEY's file, read by Gradle; without it the template's debug signing, as CI's.
+    './plugins/with-release-signing',
   ],
   extra: {
     apiHost: host,
     turnstileSiteKey: setting('LYTRO_TURNSTILE_SITE_KEY') ?? null,
+    downloadUrl: downloads,
     // apps/seller-app/compare: a build that opens a screen with the sketch's values; never set for a release.
     preview: setting('LYTRO_PREVIEW') === '1',
   },
