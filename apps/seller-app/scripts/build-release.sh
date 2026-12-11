@@ -97,7 +97,9 @@ if [ "$mode" = release ]; then
     [ -z "${!name:-}" ] || fail "$name is set; a release takes production's defaults. Unset it."
   done
   # What's built is exactly main's commit, so the release can be found again from its version.
-  [ -z "$(git -C "$repo" status --porcelain)" ] || fail "the tree has changes. Build from a clean checkout of main."
+  # By content: a file only rewritten with other line endings (Turborepo re-adds AGENTS.md's block that way) is no change.
+  git -C "$repo" diff --quiet HEAD -- 2>/dev/null && [ -z "$(git -C "$repo" ls-files --others --exclude-standard)" ] ||
+    fail "the tree has changes. Build from a clean checkout of main."
   git -C "$repo" fetch --quiet origin main
   [ "$(git -C "$repo" rev-parse HEAD)" = "$(git -C "$repo" rev-parse FETCH_HEAD)" ] ||
     fail "this isn't main's commit ($(git -C "$repo" rev-parse --short FETCH_HEAD)). Check it out first."
@@ -106,8 +108,8 @@ else
     [Dd]:/lytro-release/*) fail "a trial build never goes into D:/lytro-release." ;;
   esac
 fi
-out_parent="$(unix "$out_root")"
-case "$(mkdir -p "$out_parent" && cd "$out_parent" && pwd -P)/" in
+out_parent="$(realpath -m "$(unix "$out_root")")"
+case "$out_parent/" in
   "$repo"/*) fail "$out_root is inside this repo." ;;
 esac
 
