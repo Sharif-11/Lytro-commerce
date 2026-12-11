@@ -27,6 +27,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNet } from '../../lib/net';
 import { NetBar } from '../../ui/net-bar';
+import { BrandLogo } from '../../ui/brand-logos';
 import { color, font, typeStyle } from '../../ui/theme';
 import type { Tone } from '../rules';
 
@@ -104,19 +105,37 @@ const GLYPH = {
 } as const;
 export type IconName = keyof typeof GLYPH;
 
+/** The brands' own colours, and their one-colour forms for a coloured button. */
+const BRAND_GLYPH: Record<
+  string,
+  { colour: string; glyph: (size: number, tint: string) => React.JSX.Element }
+> = {
+  whatsapp: {
+    colour: '#25D366',
+    glyph: (size, tint) => <FontAwesome name="whatsapp" size={size} color={tint} />,
+  },
+  facebook: {
+    colour: '#0866FF',
+    glyph: (size, tint) => <MaterialCommunityIcons name="facebook" size={size} color={tint} />,
+  },
+  messenger: {
+    colour: '#0866FF',
+    glyph: (size, tint) => (
+      <MaterialCommunityIcons name="facebook-messenger" size={size} color={tint} />
+    ),
+  },
+};
+
 /** `name`: one of the sketch's names (IconName), or Material's own. */
 export function Icon(props: { name: string; size?: number; color?: string }): React.JSX.Element {
-  // WhatsApp's own mark, as the sketch draws it (its `wa()`), not a chat bubble.
-  if (props.name === 'whatsapp')
-    return <FontAwesome name="whatsapp" size={props.size ?? 24} color={props.color ?? '#25D366'} />;
-  if (props.name === 'facebook')
-    return (
-      <MaterialCommunityIcons
-        name="facebook"
-        size={props.size ?? 24}
-        color={props.color ?? '#0866FF'}
-      />
-    );
+  // The owner's fixes (item 19): WhatsApp, Messenger and Facebook in their own colours are their original marks (the
+  // app's one brand lookup); asked in another colour (white on a WhatsApp-green button), the brand's one-colour form.
+  const brand = BRAND_GLYPH[props.name];
+  if (brand) {
+    if (props.color === undefined || props.color.toLowerCase() === brand.colour.toLowerCase())
+      return <BrandLogo brand={props.name} height={props.size ?? 24} />;
+    return brand.glyph(props.size ?? 24, props.color);
+  }
   const glyph = (GLYPH as Record<string, string>)[props.name] ?? props.name;
   return (
     <MaterialIcons
@@ -320,6 +339,9 @@ export function Btn(props: {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   textColor?: string;
+  /** Drawn after the label (the credit coin and its number, item 16); the label then says the whole line aloud. */
+  tail?: React.ReactNode;
+  accessibilityLabel?: string;
 }): React.JSX.Element {
   const tone = props.tone ?? 'amber';
   // C-97: in a sheet or page that saves, its main button waits while there is no internet; what's typed stays.
@@ -342,6 +364,7 @@ export function Btn(props: {
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: props.busy === true }}
+      {...(props.accessibilityLabel ? { accessibilityLabel: props.accessibilityLabel } : {})}
       disabled={off}
       onPress={props.onPress}
       android_ripple={{ color: 'rgba(16,32,31,0.12)' }}
@@ -366,6 +389,7 @@ export function Btn(props: {
           <T size={props.small ? 13.5 : 15} weight={600} color={fg} lines={1}>
             {props.label}
           </T>
+          {props.tail ?? null}
         </>
       )}
     </Pressable>

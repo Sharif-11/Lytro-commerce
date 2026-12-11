@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CreditCoin } from '@/components/ui/credit-coin';
 import { StatusTag } from '@/components/ui/status-tag';
 import type { BalanceSnapshot, EssentialSmsUsage } from '@/types/balance';
 import { credits } from '@/lib/money';
@@ -37,7 +38,9 @@ export function BalanceCard({
         <span className="text-[14px] text-fg-muted">{t('balanceTitle')}</span>
         {balance.frozen ? <StatusTag tone="neutral">{t('frozen')}</StatusTag> : null}
       </div>
-      <div className="num mt-1 mb-3 text-[36px] font-semibold tracking-[-0.02em]">
+      {/* The credit icon (sketch `ci-credit-a`): the coin, 34 px, 8 px before the total. */}
+      <div className="num mt-1 mb-3 flex items-center gap-2 text-[36px] font-semibold tracking-[-0.02em]">
+        <CreditCoin size={34} />
         {credits(balance.amount, i18n.language)}
       </div>
       {balance.frozen ? (

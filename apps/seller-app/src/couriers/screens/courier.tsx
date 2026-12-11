@@ -285,7 +285,7 @@ export function CourierBody(props: {
       {props.defaultFailure ? <ErrorNote failure={props.defaultFailure} /> : null}
       <Card style={{ marginBottom: 12, overflow: 'hidden' }}>
         <View style={styles.head}>
-          <CourierTile />
+          <CourierTile courierKey={connection.courierKey} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <CourierName name={connection.name} tags={pageTags(connection)} />
             {loginEnded ? null : (

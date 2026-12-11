@@ -1,12 +1,9 @@
+import { logoOf } from '@/lib/brand-logos';
 import { walletColour, walletProviders } from '@/lib/wallet-marks';
 import type { PlatformWallet } from '@/types/billing';
 
-// The wallets whose own logo the sketch shows (docs/brand/third-party, scaled to 72 px high for the dashboard); any
-// other is its name in its colour, as the sketch writes Rocket and Upay.
-const LOGOS: Record<string, string> = {
-  bkash: '/third-party/bkash.png',
-  nagad: '/third-party/nagad.png',
-};
+// The wallets whose own logo the sketch shows (the dashboard's one brand lookup, item 19); any other is its name in its
+// colour, as the sketch writes Rocket and Upay.
 
 /**
  * The platform's wallets as a row of marks (the prototype's `.wl`): what a payment to Lytro can be sent by, under the
@@ -22,7 +19,7 @@ export function WalletMarks({
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {providers.map((provider) => {
-        const logo = LOGOS[provider.toLowerCase()];
+        const logo = logoOf(provider);
         return (
           <span
             key={provider}

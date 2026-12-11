@@ -2737,6 +2737,17 @@ const PAIRS: Pair[] = [
   { name: 'home', screen: 'home', device: 'phone', language: 'bn', path: '' },
   { name: 'home', screen: 'home', device: 'tablet', language: 'bn', path: '' },
   { name: 'home', screen: 'home', device: 'desktop', language: 'en', path: '' },
+  // The credit icon (the owner, 2026-12-11: the Lytro coin, docs/CREDIT-ICON.md option A): the pill, Home's tile and
+  // the credit page's total and history, beside the sketch's `ci-*-a`.
+  { name: 'ci-pill-a', screen: 'ci-pill-a', device: 'desktop', language: 'bn', path: '' },
+  { name: 'ci-home-a', screen: 'ci-home-a', device: 'phone', language: 'bn', path: '' },
+  {
+    name: 'ci-credit-a',
+    screen: 'ci-credit-a',
+    device: 'desktop',
+    language: 'bn',
+    path: '/balance',
+  },
   {
     name: 'home-day-one',
     screen: 'home',

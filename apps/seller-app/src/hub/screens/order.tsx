@@ -53,6 +53,8 @@ import {
 import { ErrorNote, LoadFailed } from '../ui/failure';
 import { FraudSheet } from '../ui/fraud';
 import { hw, hwOf } from '../words';
+import { CourierTile } from '../../couriers/ui';
+import { hasLogo } from '../../ui/brand-logos';
 import { BookFlow, CancelBookingDialog, LostNote, SettleSheet } from './order-courier';
 import {
   PaymentLinkSheet,
@@ -1043,9 +1045,14 @@ export function OrderBody(props: {
         {parcel && parcel.state === 'booked' && order.status !== 'shipped' ? (
           <View style={[styles.card, { padding: 14 }]}>
             <View style={styles.courierRow}>
-              <View style={styles.courierTile}>
-                <Icon name="truck" size={20} color="#0b3a7a" />
-              </View>
+              {/* Item 19: the courier's own mark; the truck for a courier without one. */}
+              {hasLogo(parcel.courierKey) ? (
+                <CourierTile courierKey={parcel.courierKey} />
+              ) : (
+                <View style={styles.courierTile}>
+                  <Icon name="truck" size={20} color="#0b3a7a" />
+                </View>
+              )}
               <View style={{ flex: 1 }}>
                 <T size={15} weight={700}>
                   {courier}

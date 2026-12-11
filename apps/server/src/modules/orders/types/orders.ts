@@ -173,6 +173,8 @@ export interface OrderPickerItem {
   /** Slice 4.8c: its option names, one list per attribute ("M · L · XL · Black, White"); empty for one with no options. */
   optionNames: string[][];
   available: string | null;
+  /** UOM-01 (the owner, 2026-12-11): what it is counted in, so the picker says "5 পিস আছে", "2.5 কেজি আছে". */
+  stockUnit: StockUnit;
 }
 
 export interface OrderPickerPage {

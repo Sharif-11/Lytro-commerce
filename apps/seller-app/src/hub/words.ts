@@ -302,6 +302,8 @@ const WORDS = {
   searchProduct: { bn: 'প্রোডাক্টের নাম বা SKU', en: 'Product name or SKU' },
   variantsN: { bn: '{{n}}টি ভ্যারিয়েন্ট', en: '{{n}} variants' },
   leftN: { bn: '{{n}}টি আছে', en: '{{n}} left' },
+  // The owner's fixes (item 18): what is left with its unit, "5 পিস আছে", "2.5 কেজি আছে".
+  leftOf: { bn: '{{n}} আছে', en: '{{n}} left' },
   outOfStock: { bn: 'স্টক নেই', en: 'Out of stock' },
   whichOne: { bn: 'কোনটা দেবেন?', en: 'Which one?' },
   howMany: { bn: 'কয়টা', en: 'How many' },

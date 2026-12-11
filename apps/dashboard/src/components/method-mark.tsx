@@ -1,12 +1,10 @@
 import { PaymentMethod } from '@lytronix/validators';
 import { Icon } from '@/components/icon';
+import { logoOf } from '@/lib/brand-logos';
 import { walletColour } from '@/lib/wallet-marks';
 
-// The wallets whose own logo the sketch shows; Rocket and Upay are their names in their colours, as the payment page writes them.
-const LOGOS: Partial<Record<PaymentMethod, string>> = {
-  [PaymentMethod.Bkash]: '/third-party/bkash.png',
-  [PaymentMethod.Nagad]: '/third-party/nagad.png',
-};
+// The wallets whose own logo the sketch shows (the one brand lookup, item 19); Rocket and Upay are their names in their
+// colours, as the payment page writes them.
 
 const NAMED: readonly PaymentMethod[] = [PaymentMethod.Rocket, PaymentMethod.Upay];
 
@@ -18,7 +16,7 @@ export function MethodMark({
   method: PaymentMethod;
   name: string;
 }): React.JSX.Element {
-  const logo = LOGOS[method];
+  const logo = logoOf(method);
   return (
     <span className="flex size-10 flex-none items-center justify-center overflow-hidden rounded-button border border-line bg-white p-[3px]">
       {logo ? (

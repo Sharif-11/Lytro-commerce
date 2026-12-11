@@ -71,6 +71,7 @@ export class OrderPicker {
         variantCount: product.variantCount,
         optionNames: names.get(product.id) ?? [],
         available: onSale(stock),
+        stockUnit: product.stockUnit,
       });
     }
     return { products, page: found.page, pages: found.pages, total: found.total };

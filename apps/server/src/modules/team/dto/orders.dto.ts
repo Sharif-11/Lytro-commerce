@@ -325,6 +325,8 @@ export class OrderPickerPageDto extends createZodDto(
         variantCount: z.number(),
         optionNames: z.array(z.array(z.string())),
         available: z.string().nullable(),
+        // UOM-01 (the owner, 2026-12-11): its unit, for the seller app's "5 পিস আছে".
+        stockUnit: z.enum(StockUnit),
       }),
     ),
     page: z.number(),

@@ -1,17 +1,12 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import bkash from '../../../assets/wallets/bkash.png';
-import nagad from '../../../assets/wallets/nagad.png';
+import { logoOf } from '../../ui/brand-logos';
 import { color } from '../../ui/theme';
 import { Icon, T } from './kit';
 
-/**
+/*
  * The wallets' own marks (the owner, 2026-12-08: "use bkash nagad original logo"; docs/brand/third-party, unaltered:
- * never recoloured, stretched or cropped). Each is drawn at its own shape, contained in its space.
+ * never recoloured, stretched or cropped), from the app's one brand lookup (item 19). Each keeps its own shape.
  */
-const MARKS: Record<string, { source: number; ratio: number }> = {
-  bkash: { source: bkash, ratio: 1434 / 624 },
-  nagad: { source: nagad, ratio: 2400 / 1086 },
-};
 
 /** A wallet's mark at a height, its width from its own shape; null for a method without one (Rocket, Upay, cash). */
 export function WalletMark(props: {
@@ -19,7 +14,7 @@ export function WalletMark(props: {
   height: number;
   maxWidth: number;
 }): React.JSX.Element | null {
-  const mark = MARKS[props.method];
+  const mark = logoOf(props.method);
   if (!mark) return null;
   const width = Math.min(props.maxWidth, props.height * mark.ratio);
   return (
@@ -39,7 +34,7 @@ export function WalletChip(props: {
   on: boolean;
   onPress: () => void;
 }): React.JSX.Element {
-  const marked = MARKS[props.method] !== undefined;
+  const marked = logoOf(props.method) !== null;
   return (
     <Pressable
       accessibilityRole="button"

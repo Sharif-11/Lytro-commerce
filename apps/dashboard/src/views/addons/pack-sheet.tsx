@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { buyLabel } from '@/components/ui/credit-coin';
 import { UsageMetric } from '@lytronix/validators';
 import { formatTaka } from '@lytronix/ui';
 import { ADDONS_QUERY_KEY, useBuyPacks } from '@/api/addons';
@@ -96,7 +97,7 @@ export function PackSheet({
       onClose={onClose}
       footer={
         <Button disabled={!offer || short || !canManage} busy={buy.isPending} onClick={commit}>
-          {t('abBtn', { amount: inCredits })}
+          {buyLabel(t('abBtn', { amount: '' }), inCredits)}
         </Button>
       }
     >

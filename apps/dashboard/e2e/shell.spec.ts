@@ -241,7 +241,7 @@ test.describe('the balance in the top bar, and a quick sign-out (the owner, 2026
     page,
   }) => {
     await open(page, '/', { language: 'en' });
-    await expect(pill(page)).toHaveText('CSee credits');
+    await expect(pill(page)).toHaveText('See credits');
     await pill(page).click();
     await expect(pill(page)).toHaveAccessibleName('Credits 41,250 credits');
     await expect(pill(page)).toContainText('41,250');
@@ -258,7 +258,7 @@ test.describe('the balance in the top bar, and a quick sign-out (the owner, 2026
       home: { balance: { amount: '12.00', low: true, freeSms: { used: 0, limit: 10 } } },
     });
     await expect(pill(page)).toHaveClass(/bg-warning-soft/);
-    await expect(pill(page)).toHaveText('CSee credits');
+    await expect(pill(page)).toHaveText('See credits');
     await open(page, '/', {
       language: 'en',
       home: { balance: { amount: '0.00', low: true, freeSms: { used: 0, limit: 10 } } },

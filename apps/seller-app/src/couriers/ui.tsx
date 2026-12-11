@@ -4,6 +4,7 @@ import { copyText } from '../../modules/lytro-share/src';
 import { useHub } from '../hub/hub-context';
 import { Icon, T } from '../hub/ui/kit';
 import { Card, LeadTile, Tag } from '../settings/kit';
+import { BrandLogo, hasLogo } from '../ui/brand-logos';
 import { color, font } from '../ui/theme';
 import type { CardTag, CourierCard, LineTone } from './rules';
 import { crw } from './words';
@@ -30,8 +31,19 @@ const TAG_COLORS: Record<CardTag['tone'], [string, string]> = {
   warn: ['#ffefcc', '#5a3c00'],
 };
 
-/** The sketch's courier tile: a 40dp round with the truck, blue (every courier by its name, never a logo). */
-export function CourierTile(): React.JSX.Element {
+/**
+ * A courier's tile. The owner's fixes (item 19, "use original logo for … steadfast, pathao, redx"): the courier's own
+ * mark on white with a hairline, contained at its shape (the sketch drew every courier as a blue truck by its name);
+ * a courier with no file keeps the truck.
+ */
+export function CourierTile(props: { courierKey?: string }): React.JSX.Element {
+  if (props.courierKey && hasLogo(props.courierKey)) {
+    return (
+      <View style={styles.logoTile}>
+        <BrandLogo brand={props.courierKey} height={24} maxWidth={54} />
+      </View>
+    );
+  }
   return <LeadTile icon="truck" bg="#dde8ff" fg="#0b3a7a" />;
 }
 
@@ -88,7 +100,7 @@ export function CourierCardView(props: {
   const card = props.card;
   const body = (
     <>
-      <CourierTile />
+      <CourierTile courierKey={card.key} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <CourierName name={card.name} tags={card.kind === 'connected' ? card.tags : []} />
         {card.kind === 'connected' ? (
@@ -232,6 +244,16 @@ export function StepsBox(props: { steps: readonly string[] }): React.JSX.Element
 }
 
 const styles = StyleSheet.create({
+  logoTile: {
+    width: 64,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: color.outlineVariant,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: {
     marginBottom: 10,
     paddingVertical: 12,

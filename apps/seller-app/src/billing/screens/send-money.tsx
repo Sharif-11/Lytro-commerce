@@ -12,8 +12,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import bkash from '../../../assets/wallets/bkash.png';
-import nagad from '../../../assets/wallets/nagad.png';
+import { logoOf } from '../../ui/brand-logos';
 import { Bar, Icon, IconButton } from '../../hub/ui/kit';
 import { HANG, pageFont } from '../../ui/theme';
 import type { PayMethod } from '../model';
@@ -35,11 +34,6 @@ export const WALLET_COLOUR: Record<string, string> = {
   rocket: '#892c8c',
   upay: '#1f4e98',
   bank: '#0f766e',
-};
-
-const MARKS: Record<string, { source: number; ratio: number }> = {
-  bkash: { source: bkash, ratio: 1434 / 624 },
-  nagad: { source: nagad, ratio: 2400 / 1086 },
 };
 
 const TEXT_MARKS: Record<string, { word: string; colour: string }> = {
@@ -207,7 +201,7 @@ export function SendMoneyPage(props: {
 
 /** The page's header mark: the wallet's own image in the grey box, or its coloured name (Rocket, Upay, the bank). */
 function HeadMark(props: { method: string }): React.JSX.Element {
-  const mark = MARKS[props.method];
+  const mark = logoOf(props.method);
   if (mark) {
     const width = Math.min(80, 30 * mark.ratio);
     return (

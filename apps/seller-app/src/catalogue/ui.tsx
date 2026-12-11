@@ -1,4 +1,3 @@
-import { FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Linking, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText } from '../../modules/lytro-share/src';
@@ -169,7 +168,7 @@ export function ShareGrid(props: { url: string; title: string }): React.JSX.Elem
       key: 'ms',
       label: 'Messenger',
       bg: '#ffffff',
-      glyph: <MaterialCommunityIcons name="facebook-messenger" size={26} color="#0866FF" />,
+      glyph: <Icon name="messenger" size={26} />,
       open: () => {
         void Linking.openURL(
           `fb-messenger://share/?link=${encodeURIComponent(tagged('ms'))}`,
@@ -180,7 +179,7 @@ export function ShareGrid(props: { url: string; title: string }): React.JSX.Elem
       key: 'fb',
       label: 'Facebook',
       bg: '#e8f1ff',
-      glyph: <FontAwesome5 name="facebook" size={24} color="#0866FF" />,
+      glyph: <Icon name="facebook" size={24} />,
       open: () => {
         void Linking.openURL(
           `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(tagged('fb'))}`,

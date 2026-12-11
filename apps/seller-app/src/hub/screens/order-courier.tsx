@@ -34,6 +34,7 @@ import { ErrorNote } from '../ui/failure';
 import { Field } from '../ui/field';
 import { Btn, Choice, Icon, Note, Sheet, SkeletonRows, T } from '../ui/kit';
 import { hw, hwOf } from '../words';
+import { BrandLogo } from '../../ui/brand-logos';
 import { SerialSheet } from './order-steps';
 
 type Step =
@@ -344,6 +345,8 @@ function ChooseSheet(props: {
               onPress={() => {
                 setChosen(each);
               }}
+              // Item 19: the courier's own mark beside its name.
+              right={<BrandLogo brand={each.courierKey} height={20} maxWidth={72} />}
               extra={
                 each.isDefault ? (
                   <View style={styles.defaultTag}>

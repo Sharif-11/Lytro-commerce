@@ -16,6 +16,7 @@ import { NetBar } from '../../ui/net-bar';
 import { color } from '../../ui/theme';
 import type { Balance, BillingPayment, LedgerEntry } from '../model';
 import { credits, isPrepaidCancel, ledgerRow, topUpNotice, topUpPresets } from '../rules';
+import { CreditCoin, CreditFigure } from '../credit-coin';
 import { Banner, PayMarks, Row, Sec, WideBtn } from '../ui';
 import { bw } from '../words';
 
@@ -220,9 +221,13 @@ export function WalletBody(props: {
           <T size={14} color="rgba(255,255,255,0.92)">
             {bw('yourCredits')}
           </T>
-          <T size={36} weight={700} color="#fff" line={1.2}>
-            {total}
-          </T>
+          {/* The credit icon (the owner, 2026-12-11; the web's `ci-credit-a`): the coin, 34dp, 8dp before the total. */}
+          <View style={styles.totalRow}>
+            {total !== '' ? <CreditCoin size={34} /> : null}
+            <T size={36} weight={700} color="#fff" line={1.2}>
+              {total}
+            </T>
+          </View>
         </View>
       </TealHeader>
       <ScrollView
@@ -320,9 +325,13 @@ export function WalletBody(props: {
               title={row.title}
               sub={row.sub}
               right={
-                <T size={14} weight={700} color={row.plus ? '#14521a' : color.error}>
-                  {row.amount}
-                </T>
+                // The credit icon (`ci-credit-a`'s history): −[coin]2,775.
+                <CreditFigure
+                  figure={row.amount}
+                  size={14}
+                  textSize={14}
+                  color={row.plus ? '#14521a' : color.error}
+                />
               }
             />
           );
@@ -391,14 +400,18 @@ export function TopUpSheet(props: {
             >
               {taka(value)}
             </T>
-            <T
-              size={11}
-              color={value === amount ? color.onSecondaryContainer : color.onSurfaceVariant}
-              line={1.3}
-              style={{ opacity: 0.8 }}
-            >
-              {creditsOf(value).toLocaleString('en-US')}
-            </T>
+            {/* The credit icon (`ci-topup-a`): ৳50 over [coin]5,000, the coin 3dp before the number. */}
+            <View style={styles.choiceCredits}>
+              <CreditCoin size={13} style={{ marginRight: 3 }} />
+              <T
+                size={11}
+                color={value === amount ? color.onSecondaryContainer : color.onSurfaceVariant}
+                line={1.3}
+                style={{ opacity: 0.8 }}
+              >
+                {creditsOf(value).toLocaleString('en-US')}
+              </T>
+            </View>
           </Pressable>
         ))}
       </View>
@@ -443,6 +456,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
   headRow: { marginTop: 4, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   total: { position: 'absolute', top: 60, left: 20, right: 20 },
+  totalRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  choiceCredits: { flexDirection: 'row', alignItems: 'center' },
   buttons: {
     flexDirection: 'row',
     gap: 10,

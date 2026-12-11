@@ -8,6 +8,7 @@ import { UpdateReady } from '../ui/update-ready';
 import { color } from '../../ui/theme';
 import { bannersOf, setupOf, type Banner, type SetupItem } from '../../account/rules';
 import { BannerStack, SetupCard } from '../../account/views';
+import { CreditCoin } from '../../billing/credit-coin';
 import { credits, planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
 import { bw } from '../../billing/words';
 import { goTo } from '../go';
@@ -325,7 +326,9 @@ export function HomeBody(props: {
                 </T>
               </View>
               {home.balance ? (
+                // The credit icon (the owner, 2026-12-11: the Lytro coin) before the number.
                 <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
+                  <CreditCoin size={16} />
                   <T size={13} weight={600} color="#0a5953">
                     {credits(home.balance.amount)}
                   </T>
@@ -782,7 +785,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 14,
     paddingVertical: 3,
-    paddingHorizontal: 10,
+    paddingLeft: 6,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   scroll: { flex: 1 },
   scrollBody: { paddingBottom: 24 },
