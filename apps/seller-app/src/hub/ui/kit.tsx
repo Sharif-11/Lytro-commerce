@@ -183,7 +183,12 @@ export function T(props: {
       ]}
     >
       {withTaka(
-        props.clip && typeof props.children === 'string' ? `${props.children} ` : props.children,
+        // Every one-line text keeps clip's trailing space, not only clipped ones: Android lays a single line out a pixel
+        // narrower than it measured it, so without the space the last Bangla word ends in "…" (the owner's phone,
+        // 2026-12-11: "আগের ..." for আগের ধাপ, "কাস্টমা" for কাস্টমার).
+        (props.clip || props.lines === 1) && typeof props.children === 'string'
+          ? `${props.children} `
+          : props.children,
         props.weight,
       )}
     </Text>
