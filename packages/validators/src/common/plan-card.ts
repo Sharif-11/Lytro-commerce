@@ -56,8 +56,8 @@ export const PLAN_CARD_WORDS = {
     },
     { bn: 'বিকাশ-নগদ পেমেন্ট ম্যাচিং', en: 'bKash and Nagad payment matching' },
     {
-      bn: 'SMS আর পেইড ফিচারের জন্য ব্যালেন্স টপ-আপ',
-      en: 'Top up a balance for SMS and paid features',
+      bn: 'SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ',
+      en: 'Top up credits for SMS and paid features',
     },
   ],
   // PYG-02: the order fee is charged when the order is handed over, never when it is placed.
@@ -99,7 +99,7 @@ export const PLAN_CARD_WORDS = {
   ordersUnlimited: { bn: 'আনলিমিটেড অর্ডার হ্যান্ডলিং', en: 'Unlimited orders handled' },
   ordersNone: { bn: 'অর্ডার হ্যান্ডলিং', en: 'Orders handled' },
   // STF-02: seats count the owner, so one seat is the owner alone.
-  seatsJustYou: { bn: '১টি সিট: শুধু আপনি', en: '1 seat: just you' },
+  seatsJustYou: { bn: '{n}টি সিট: শুধু আপনি', en: '{n} seat: just you' },
   seatsWithStaff: {
     bn: '{n}টি সিট: আপনি + {staff} জন স্টাফ',
     en: '{n} seats: you + {staff} staff',
@@ -117,7 +117,7 @@ export const PLAN_CARD_WORDS = {
   requests: { bn: 'মাসে {n} API রিকোয়েস্ট', en: '{n} API requests a month' },
   requestsUnlimited: { bn: 'আনলিমিটেড API রিকোয়েস্ট', en: 'Unlimited API requests' },
   requestsNone: { bn: 'API রিকোয়েস্ট', en: 'API requests' },
-  phonesOne: { bn: '১টি পেমেন্ট লিসেনার', en: '1 payment listener' },
+  phonesOne: { bn: '{n}টি পেমেন্ট লিসেনার', en: '{n} payment listener' },
   phones: { bn: '{n}টি পেমেন্ট লিসেনার', en: '{n} payment listeners' },
   phonesUnlimited: { bn: 'আনলিমিটেড পেমেন্ট লিসেনার', en: 'Unlimited payment listeners' },
   phonesNone: { bn: 'পেমেন্ট লিসেনার', en: 'Payment listener' },
@@ -322,7 +322,8 @@ export class PlanCardLines {
   ): PlanCardLine {
     if (value === null) return this.on(this.of(words.unlimited));
     if (value === 0) return { text: this.of(words.none), on: false };
-    if (value === 1 && words.one) return this.on(this.of(words.one));
+    // "One" reads differently but writes its figure as every other line does (the app's 1, the site's ১).
+    if (value === 1 && words.one) return this.on(this.of(words.one).replace('{n}', figure(1)));
     return this.on(this.of(words.some).replace('{n}', figure(value)));
   }
 
@@ -363,7 +364,7 @@ export class PlanCardLines {
   private seats(staff: number | null): string {
     const w = PLAN_CARD_WORDS;
     if (staff === null) return this.of(w.seatsUnlimited);
-    if (staff <= 1) return this.of(w.seatsJustYou);
+    if (staff <= 1) return this.of(w.seatsJustYou).replace('{n}', this.number(1));
     return this.of(w.seatsWithStaff)
       .replace('{n}', this.number(staff))
       .replace('{staff}', this.number(staff - 1));

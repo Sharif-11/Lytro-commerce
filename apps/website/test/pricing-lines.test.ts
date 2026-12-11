@@ -54,7 +54,7 @@ const RATES = [
 const SHARED_BN = [
   'স্টোরফ্রন্ট, অর্ডার, কুরিয়ার বুকিং, ফেক অর্ডার চেক',
   'বিকাশ-নগদ পেমেন্ট ম্যাচিং',
-  'SMS আর পেইড ফিচারের জন্য ব্যালেন্স টপ-আপ',
+  'SMS আর পেইড ফিচারের জন্য ক্রেডিট টপ-আপ',
 ];
 
 describe('what every plan shares, on every card', () => {
@@ -65,7 +65,7 @@ describe('what every plan shares, on every card', () => {
       [
         'Storefront, orders, courier booking, fake-order check',
         'bKash and Nagad payment matching',
-        'Top up a balance for SMS and paid features',
+        'Top up credits for SMS and paid features',
       ],
     ],
   ] as const)(
