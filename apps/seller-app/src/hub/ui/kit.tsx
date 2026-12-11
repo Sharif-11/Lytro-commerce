@@ -386,7 +386,7 @@ export function Btn(props: {
       ) : (
         <>
           {props.icon ? <Icon name={props.icon} size={props.small ? 16 : 20} color={fg} /> : null}
-          <T size={props.small ? 13.5 : 15} weight={600} color={fg} lines={1}>
+          <T size={props.small ? 13.5 : 15} weight={600} color={fg} clip>
             {props.label}
           </T>
           {props.tail ?? null}

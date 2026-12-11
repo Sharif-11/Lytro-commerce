@@ -263,8 +263,13 @@ export class HubApi {
     return this.api.post<OrderQuote>('/orders/quote', body);
   }
 
-  create(body: OrderInput): Promise<Order> {
-    return this.api.post<Order>('/orders', body);
+  /** POST /orders: the key keeps a retried order from being made twice (ORD-01, D4-8); the server refuses one without. */
+  create(body: OrderInput, key: string): Promise<Order> {
+    return this.api.request<Order>('/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify(body),
+    });
   }
 
   readAddress(text: string): Promise<AddressRead> {

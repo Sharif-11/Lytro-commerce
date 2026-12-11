@@ -140,3 +140,30 @@ describe("item 18: the stock line names the product's unit", () => {
     expect(withUnit(5, undefined)).toBe('5');
   });
 });
+
+describe('New order: the Idempotency-Key POST /orders needs (the owner, 2026-12-11)', () => {
+  it('keeps the key for the same order sent again, and makes a new one for a changed order', async () => {
+    const { attemptFor } = await import('../src/hub/order-key');
+    let made = 0;
+    const next = (): string => `k${String(++made)}`;
+    const first = attemptFor(null, '{"a":1}', next);
+    expect(first).toEqual({ sent: '{"a":1}', key: 'k1' });
+    expect(attemptFor(first, '{"a":1}', next)).toBe(first);
+    expect(attemptFor(first, '{"a":2}', next)).toEqual({ sent: '{"a":2}', key: 'k2' });
+  });
+
+  it('sends the key as the Idempotency-Key header', async () => {
+    const { HubApi } = await import('../src/hub/hub-api');
+    const calls: { path: string; init: RequestInit }[] = [];
+    const api = {
+      request: (path: string, init: RequestInit) => {
+        calls.push({ path, init });
+        return Promise.resolve({ id: 'o1', orderNumber: '1' });
+      },
+    };
+    await new HubApi(api as never).create({ items: [] } as never, 'key-1');
+    expect(calls[0]?.path).toBe('/orders');
+    expect(calls[0]?.init.method).toBe('POST');
+    expect((calls[0]?.init.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
+  });
+});
