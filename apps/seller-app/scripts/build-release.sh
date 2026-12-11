@@ -8,8 +8,8 @@
 #   apps/seller-app/scripts/build-release.sh --test <folder outside the repo>
 #       A trial of the same build: any commit, any key (a throwaway one), push optional, into <folder>/<version>/.
 #
-# Run it in a worktree kept for releases (deploy/README.md): it installs that worktree's packages itself, for the
-# short drive below, so they only work while it runs.
+# Run it in a worktree kept for releases, at a short path such as D:/lytro-worktrees/seller-release (deploy/README.md):
+# it installs that worktree's packages itself, as the path limit below needs.
 #
 # What it reads, each with this computer's default:
 #   LYTRO_SELLER_KEY          the key's .properties (D:/lytro-signing/lytro-seller-release.properties)
@@ -20,9 +20,10 @@
 # Windows' 260-character limit: React Native's native build writes and runs files deep inside each package's folder,
 # such as node_modules/.pnpm/expo-modules-core@58.2.1_react-native@0.88.1_@babel+core@7.29.7_..._react@19.3.0/
 # node_modules/expo-modules-core/android/build/intermediates/cxx/RelWithDebInfo/<id>/logs/arm64-v8a/prefab_command.bat,
-# which Windows can't start from D:/lytro-worktrees/<worktree>/. So the whole build, the packages' install included,
-# runs from a short drive letter (`subst`) for the repo, with pnpm's package folders cut to 60 characters (a hash ends
-# the longer ones). Installing from that drive matters: pnpm's links name it, so Gradle and Metro see one root.
+# about 275 characters from D:/lytro-worktrees/<worktree>/, which Windows can't start. pnpm's package folders are cut to
+# 60 characters for this install (a hash ends the longer ones), which keeps the deepest at about 220 from a worktree
+# path of up to 40. A short drive letter (`subst`) can't do it: pnpm links each package to its real D: path, Node
+# follows those links, and Gradle's bundle step then refuses a project on one drive with packages on another.
 set -euo pipefail
 
 mode=release
@@ -114,29 +115,17 @@ code="$(sed -n 's/^const APP_VERSION_CODE = \([0-9]*\);.*/\1/p' "$app/app.config
 out="$out_parent/$version"
 [ ! -e "$out" ] || fail "$(native "$out") exists. A built version is never rebuilt: raise the version in app.config.ts."
 
-# pnpm's store stays where it is for this drive (pnpm would make a new one at the short drive's root, in the repo).
-store="$(cd "$repo" && pnpm store path)"
-store="$(dirname "$(unix "$store")")"
+# The path limit (above): a worktree path of at most 40 characters.
+[ "$(native "$repo" | wc -c)" -le 41 ] ||
+  fail "$(native "$repo") is too long a path for Windows' limit. Use a worktree such as D:/lytro-worktrees/seller-release."
+echo "Building $version ($code) from $(native "$repo") ($mode)"
 
-# A short drive letter for the repo; undone however the script ends.
-drive=""
-for letter in L K J I H G R S T U V W X Y Z; do
-  if [ ! -e "$letter:/" ]; then
-    drive="$letter:"
-    break
-  fi
-done
-[ -n "$drive" ] || fail "no free drive letter for the short path."
-MSYS2_ARG_CONV_EXCL='*' subst "$drive" "$(cygpath -w "$repo")"
-trap 'MSYS2_ARG_CONV_EXCL="*" subst "$drive" /D || true' EXIT
-echo "Building $version ($code) from $drive/apps/seller-app ($mode)"
-
-cd "$drive/"
+cd "$repo"
 npm_config_virtual_store_dir_max_length=60 npm_config_confirm_modules_purge=false \
-  pnpm install --frozen-lockfile --prefer-offline --ignore-scripts --store-dir "$(native "$store")"
+  pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 pnpm exec turbo run build --filter=@lytronix/seller-app^...
 
-cd "$drive/apps/seller-app"
+cd "$app"
 EXPO_NO_GIT_STATUS=1 pnpm exec expo prebuild --platform android --no-install --clean
 cd android
 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --console=plain
