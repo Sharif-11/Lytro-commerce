@@ -116,7 +116,7 @@ export function CourierView({ courierKey }: { courierKey: string }): React.JSX.E
         {setDefault.isError ? <ErrorBanner error={setDefault.error} /> : null}
         <Card flush>
           <div className={`${rowClass} min-h-16`}>
-            <CourierLead />
+            <CourierLead courierKey={connection.courierKey} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <ConnectionName connection={connection} />
               {loginEnded ? null : <ConnectionState connection={connection} />}

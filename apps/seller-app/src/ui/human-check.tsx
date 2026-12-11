@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewHandle, type WebViewMessageEvent } from '../web/webview';
 import { APP_HOST, TURNSTILE_SITE_KEY } from '../config';
+import { openLink } from '../lib/custom-tab';
 
 /** How long a request waits for Cloudflare's answer before going without (the web's TOKEN_WAIT_MS). */
 const TOKEN_WAIT_MS = 10_000;
@@ -101,6 +102,10 @@ appearance:'interaction-only',callback:function(t){post({token:t});},'error-call
           originWhitelist={['*']}
           source={{ html, baseUrl: APP_HOST }}
           onMessage={onMessage}
+          // Item 4: the widget's own links (Privacy, Help) open a new window; Android gave it to the browser app.
+          onOpenWindow={(event) => {
+            openLink(event.nativeEvent.targetUrl);
+          }}
           style={styles.view}
           scrollEnabled={false}
         />

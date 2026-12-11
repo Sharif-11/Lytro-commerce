@@ -1,6 +1,5 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import bkash from '../../assets/wallets/bkash.png';
-import nagad from '../../assets/wallets/nagad.png';
+import { logoOf } from '../ui/brand-logos';
 import { PayMark } from '../billing/ui';
 import { Icon, T } from '../hub/ui/kit';
 import { color } from '../ui/theme';
@@ -12,12 +11,6 @@ import { pw } from './words';
  * Payment methods' own pieces (E1): the sketch's `wl()` tiles and `pmMark` (F-10b, F-37b), F-38b's chips with the
  * wallets' marks, and a `.st` tag in given colours.
  */
-
-/** The wallets' original marks (docs/brand/third-party, unaltered), each at its own shape. */
-const MARKS: Partial<Record<AccountMethod, { source: number; ratio: number }>> = {
-  bkash: { source: bkash, ratio: 1434 / 624 },
-  nagad: { source: nagad, ratio: 2400 / 1086 },
-};
 
 /** The sketch's `wl()` colours for a method without a mark: Rocket's purple, the bank's blue, Upay's grey. */
 const TILE: Record<string, [string, string]> = {
@@ -31,7 +24,7 @@ const TILE: Record<string, [string, string]> = {
  */
 export function MethodTile(props: { method: AccountMethod; size?: number }): React.JSX.Element {
   const size = props.size ?? 40;
-  if (MARKS[props.method]) return <PayMark method={props.method} size={size} />;
+  if (logoOf(props.method)) return <PayMark method={props.method} size={size} />;
   const [bg, fg] = TILE[props.method] ?? ['#e8efed', '#3a4644'];
   return (
     <View style={[styles.tile, { width: size, height: size, backgroundColor: bg }]}>
@@ -48,7 +41,7 @@ export function WalletChoice(props: {
   on: boolean;
   onPress: () => void;
 }): React.JSX.Element {
-  const mark = MARKS[props.method];
+  const mark = logoOf(props.method);
   return (
     <Pressable
       accessibilityRole="radio"

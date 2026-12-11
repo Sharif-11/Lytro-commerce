@@ -8,7 +8,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { formatDayMonth } from '@/lib/dates';
 import type { StockPageProduct } from '@/types/stock';
 import { useMovementDay } from '../product/movement-words';
-import { useAmountText } from '../product/stock-holders';
+import { useCountedText } from '../product/stock-holders';
 import { lineTitle, type StockLine } from './stock-lines';
 
 /** The sheets a row's own sheet opens. */
@@ -64,7 +64,8 @@ export function RowSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
-  const amount = useAmountText();
+  // The owner's fixes (2026-12-11, item 18): the line names its unit, pieces too ("হাতে 5 পিস · বিক্রি করা যাবে 4 পিস").
+  const counted = useCountedText();
   const day = useMovementDay();
   const open = product !== null && line !== null;
   const history = useStockHistory(product?.productId ?? '', open ? line.variantId : null);
@@ -86,8 +87,8 @@ export function RowSheet({
         <>
           <p className="num text-[14px] text-fg-muted">
             {t('onHandCanSell', {
-              onHand: amount(line.onHand, product.stockUnit),
-              canSell: amount(line.canSell, product.stockUnit),
+              onHand: counted(line.onHand, product.stockUnit),
+              canSell: counted(line.canSell, product.stockUnit),
             })}
           </p>
           <div className="flex-none overflow-hidden rounded-card border border-line">

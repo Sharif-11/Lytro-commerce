@@ -12,6 +12,7 @@ import {
   taka,
   toggleOption,
 } from '../rules';
+import { withUnit } from '../../stock/words';
 import { hw } from '../words';
 import { CheckBox } from './dialog';
 import { Field } from './field';
@@ -43,6 +44,11 @@ function useSearch(search: string) {
     };
   }, [search]);
   return useLoad(() => hub.api.picker(typed), [typed]);
+}
+
+/** Item 18: what is left, with its unit when the server says it ("5 পিস আছে"), else as before ("5টি আছে"). */
+function leftLine(n: number, unit: string | undefined): string {
+  return unit ? hw('leftOf', { n: withUnit(n, unit) }) : hw('leftN', { n });
 }
 
 /** The sketch's search pill (C-26, C-36). */
@@ -167,7 +173,7 @@ export function AddItemSheet(props: {
                   {item.variantCount > 1
                     ? hw('variantsN', { n: item.variantCount })
                     : item.available !== null
-                      ? hw('leftN', { n: count(item.available) })
+                      ? leftLine(count(item.available), item.stockUnit)
                       : ''}
                 </T>
               </View>
@@ -258,7 +264,7 @@ export function VariantSheet(props: {
                     ? hw('outOfStock')
                     : each.available === null
                       ? taka(each.price)
-                      : hw('leftN', { n: count(each.available) })}
+                      : leftLine(count(each.available), props.product?.stockUnit)}
                 </T>
               </Pressable>
             );

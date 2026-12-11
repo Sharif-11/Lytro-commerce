@@ -95,7 +95,7 @@ const WORDS = {
     bn: 'প্রিন্টার চালু করে ফোনের কাছে রাখুন',
     en: 'Turn the printer on and keep it near the phone',
   },
-  searchDone: { bn: 'প্রিন্টার বাছুন', en: 'Pick your printer' },
+  searchDone: { bn: 'প্রিন্টার সিলেক্ট করুন', en: 'Pick your printer' },
   searchAgain: { bn: 'আবার খুঁজুন', en: 'Look again' },
   pairedGroup: { bn: 'ফোনে আগে পেয়ার করা', en: 'Paired with this phone' },
   nearbyGroup: { bn: 'কাছাকাছি', en: 'Nearby' },
@@ -174,7 +174,7 @@ const WORDS = {
     en: 'Check the printer is on, the paper sits right and it is near the phone, then test again.',
   },
   testRetry: { bn: 'আবার টেস্ট প্রিন্ট', en: 'Test again' },
-  otherPrinter: { bn: 'অন্য প্রিন্টার বাছুন', en: 'Pick another printer' },
+  otherPrinter: { bn: 'অন্য প্রিন্টার সিলেক্ট করুন', en: 'Pick another printer' },
   printerSaved: { bn: '{{name}} সেভ হয়েছে', en: '{{name}} saved' },
 } as const;
 

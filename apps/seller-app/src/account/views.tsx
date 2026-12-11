@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SITE_URL } from '../config';
+import { openLink } from '../lib/custom-tab';
 import { Btn, Icon, T } from '../hub/ui/kit';
 import { color } from '../ui/theme';
 import { bw, bwOf } from '../billing/words';
@@ -137,9 +138,9 @@ export function SuspendedScreen(props: {
   const insets = useSafeAreaInsets();
   const support = (): void => {
     const number = props.help?.whatsapp ?? props.help?.phone ?? null;
-    void Linking.openURL(
+    openLink(
       number !== null ? `https://wa.me/88${number.replace(/^\+?88/, '')}` : `${SITE_URL}/contact`,
-    ).catch(() => undefined);
+    );
   };
   return (
     <View style={[styles.suspended, { paddingTop: insets.top }]}>

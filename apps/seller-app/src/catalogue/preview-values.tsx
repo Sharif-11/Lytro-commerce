@@ -222,7 +222,7 @@ export function CameraPreview(): React.JSX.Element {
 
 const FORM_ROWS = {
   category: 'শাড়ি',
-  zones: cw('zonesAllShop'),
+  zones: cw('zonesCountry'),
   chart: cw('chartUses'),
   description: cw('descriptionSub'),
   stock: cw('stockSub'),

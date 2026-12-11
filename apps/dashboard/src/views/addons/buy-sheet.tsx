@@ -9,6 +9,7 @@ import { useBalance } from '@/api/balance';
 import { useOpenPaymentPage, usePlatformWallets } from '@/api/billing';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
+import { buyLabel } from '@/components/ui/credit-coin';
 import { Kv, RadioMark } from '@/components/ui/kv';
 import { Quantity } from '@/components/ui/quantity';
 import { Sheet } from '@/components/ui/sheet';
@@ -156,7 +157,8 @@ export function BuySheet({
           onClick={commit}
         >
           {chosen === 'balance'
-            ? t('abBtn', { amount: inCredits })
+            ? // The credit icon (sketch `ci-buy-a`): কিনুন · [coin]9,900, the word kept for screen readers.
+              buyLabel(t('abBtn', { amount: '' }), inCredits)
             : t('goToPage', { amount: shown })}
         </Button>
       }

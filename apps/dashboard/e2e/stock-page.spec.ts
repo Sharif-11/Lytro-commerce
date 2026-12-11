@@ -117,7 +117,7 @@ test("a row's own sheet: what it holds, its last change and its cost, no batches
   await open(page);
   await row(page, 'M').click();
   const own = sheet(page, 'Denim jacket · M');
-  await expect(own).toContainText('5 on hand · 4 can sell');
+  await expect(own).toContainText('5 pcs on hand · 4 pcs can sell');
   await expect(own.getByRole('button', { name: /^Stock history/ })).toContainText('Last change:');
   await expect(own.getByRole('button', { name: /^Average cost/ })).toContainText('৳1,240 a unit');
   await expect(own.getByRole('button', { name: /^Batches/ })).toHaveCount(0);

@@ -20,6 +20,7 @@ import {
   walletsOr,
   type FeeRates,
 } from '../rules';
+import { CreditFigure } from '../credit-coin';
 import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, WideBtn } from '../ui';
 import { bw, bwOf } from '../words';
 import { providersOf } from './wallet';
@@ -414,11 +415,27 @@ function BuySheet(props: {
       ) : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
         <WideBtn
+          // The credit icon (the web's `ci-buy-a`): কিনুন · [coin]9,900, said whole aloud.
           label={
             chosen === 'credits'
-              ? bw('buyFor', { amount: credits(amount) })
+              ? bw('buyFor', { amount: '' }).trim()
               : bw('payAmount', { amount: taka(amount) })
           }
+          {...(chosen === 'credits'
+            ? {
+                tail: (
+                  <CreditFigure
+                    figure={creditsOf(amount).toLocaleString('en-US')}
+                    size={18}
+                    textSize={15}
+                    weight={600}
+                    color={color.onAccent}
+                    coinStyle={{ marginRight: 5 }}
+                  />
+                ),
+                accessibilityLabel: bw('buyFor', { amount: credits(amount) }),
+              }
+            : {})}
           busy={busy}
           onPress={() => {
             setBusy(true);

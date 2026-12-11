@@ -6,7 +6,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -37,6 +37,8 @@ import { ProductGrid, type DraftLine } from '../ui/product-picker';
 import { PastCustomer } from '../ui/fraud';
 import { WalletChip } from '../ui/wallet';
 import { hw, type HubWordKey } from '../words';
+import { attemptFor, type OrderAttempt } from '../order-key';
+import { randomKey } from '../../catalogue/rules';
 
 const TIP_KEY = 'lytro.paste-tip';
 const READ_MAX = 4000;
@@ -222,6 +224,9 @@ export function NewOrderScreen(): React.JSX.Element {
     customer.locationId !== null &&
     customer.address.trim() !== '';
 
+  // The order as last sent and its Idempotency-Key: the same order sent again keeps its key.
+  const attempt = useRef<OrderAttempt | null>(null);
+
   const save = (): void => {
     if (!customerReady || customer.locationId === null) {
       setStep(1);
@@ -248,10 +253,11 @@ export function NewOrderScreen(): React.JSX.Element {
       items: lines.map((line) => lineItem(line, false)),
       ...(params.incompleteId !== undefined ? { fromIncompleteId: params.incompleteId } : {}),
     };
+    attempt.current = attemptFor(attempt.current, JSON.stringify(body), randomKey);
     setSaving(true);
     setError(null);
     hub.api
-      .create(body)
+      .create(body, attempt.current.key)
       .then((order) => {
         hub.toast(hw('created', { n: order.orderNumber }));
         hub.reloadHome();
@@ -715,7 +721,12 @@ function Steps(props: { step: number; onStep: (step: number) => void }): React.J
                   </T>
                 )}
               </View>
-              <T size={13} weight={600} color={props.step >= n ? color.onSurface : color.outline}>
+              <T
+                size={13}
+                weight={600}
+                color={props.step >= n ? color.onSurface : color.outline}
+                clip
+              >
                 {hw(key)}
               </T>
             </Pressable>

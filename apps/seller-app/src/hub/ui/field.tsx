@@ -25,6 +25,11 @@ export function Field(props: {
   onPress?: () => void;
   mark?: AddressFieldState | null;
   multiline?: boolean;
+  /**
+   * A multiline box this many lines tall at the least, growing with the words up to twice that, then scrolling inside
+   * (the owner's fixes, item 11: the product's description).
+   */
+  minLines?: number;
   keyboard?: KeyboardTypeOptions;
   placeholder?: string;
   help?: string;
@@ -116,7 +121,16 @@ export function Field(props: {
             placeholder={props.placeholder}
             placeholderTextColor={color.onSurfaceVariant}
             maxLength={props.max ?? 500}
-            style={[styles.input, props.multiline ? { textAlignVertical: 'top' } : null]}
+            style={[
+              styles.input,
+              props.multiline ? { textAlignVertical: 'top' } : null,
+              props.multiline && props.minLines
+                ? {
+                    minHeight: props.minLines * INPUT_LINE,
+                    maxHeight: props.minLines * 2 * INPUT_LINE,
+                  }
+                : null,
+            ]}
           />
         </View>
       )}
@@ -132,6 +146,9 @@ export function Field(props: {
     </View>
   );
 }
+
+/** One line of the box's 16dp text, as Android lays Hind Siliguri out (its own line spacing, about 1.5). */
+const INPUT_LINE = 24;
 
 function Mark(props: { text: string; bg: string; fg: string }): React.JSX.Element {
   return (

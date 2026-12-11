@@ -366,6 +366,8 @@ export interface PickerItem {
   image: string | null;
   variantCount: number;
   available: string | null;
+  /** UOM-01, the owner's fixes (item 18): its unit; absent from a server before them. */
+  stockUnit?: string;
 }
 
 export interface PickerPage {
@@ -378,6 +380,8 @@ export interface PickerProduct {
   id: string;
   name: string;
   kind: string;
+  /** UOM-01: what its stock is counted in (item 18 names it beside what is left). */
+  stockUnit?: string;
   variants: {
     variantId: string;
     label: string;

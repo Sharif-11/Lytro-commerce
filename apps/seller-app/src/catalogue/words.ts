@@ -181,7 +181,9 @@ const WORDS = {
   uncategorized: { bn: 'ক্যাটাগরি ছাড়া', en: 'Uncategorized' },
   categoryMore: { bn: '{{name}} +{{more}}', en: '{{name}} +{{more}}' },
   zones: { bn: 'ডেলিভারি জোন', en: 'Delivery zones' },
-  zonesAllShop: { bn: 'সব জোন · দোকানের নিয়ম', en: 'Every zone · the shop’s rules' },
+  // Item 10: the web's words (zonesCountry, everywhere): none chosen is the whole country, or wherever the shop goes.
+  zonesCountry: { bn: 'সারা বাংলাদেশ', en: 'All of Bangladesh' },
+  zonesAllShop: { bn: 'শপ যেখানে ডেলিভারি দেয়', en: 'Wherever the shop delivers' },
   zonesSome: { bn: 'শুধু {{zones}}', en: 'Only {{zones}}' },
   chart: { bn: 'সাইজ চার্ট', en: 'Size chart' },
   chartUses: { bn: 'ক্যাটাগরির চার্ট ব্যবহার করছে', en: "Uses the category's chart" },
@@ -284,9 +286,9 @@ const WORDS = {
   // D-12
   zonesTitle: { bn: 'ডেলিভারি জোন', en: 'Delivery zones' },
   zonesSub: { bn: 'এই প্রোডাক্ট কোথায় যাবে', en: 'Where this product goes' },
-  zonesAllT: { bn: 'সব জোন', en: 'Every zone' },
+  zonesAllT: { bn: 'শপ যেখানে ডেলিভারি দেয় সব জায়গায়', en: 'Wherever the shop delivers' },
   zonesAllS: { bn: 'দোকানের ডেলিভারি নিয়মে', en: "By the shop's delivery rules" },
-  zonesSomeT: { bn: 'শুধু কিছু জোনে', en: 'Only some zones' },
+  zonesSomeT: { bn: 'নির্দিষ্ট কিছু এলাকা', en: 'Only some zones' },
   zonesSomeS: { bn: 'যেমন কাঁচা মাল শুধু ঢাকায়', en: 'e.g. fresh food only in Dhaka' },
   // D-13
   chartCategory: { bn: 'ক্যাটাগরির চার্ট', en: "Category's chart" },

@@ -140,6 +140,8 @@ export const productPageSchema = z.object({
       designCount: z.number(),
       stockTracking: z.enum(StockTracking),
       available: z.string().nullable(),
+      // UOM-01 (the owner, 2026-12-11): its unit, so the seller app's row says "12 পিস বিক্রি করা যাবে".
+      stockUnit: z.enum(StockUnit),
       // CMB-01 (Slice 4.8a): an ordinary product or a combo.
       kind: z.enum(ProductKind),
       image: imageViewSchema.nullable(),

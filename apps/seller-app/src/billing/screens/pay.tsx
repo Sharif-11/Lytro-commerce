@@ -6,7 +6,8 @@ import {
 } from '@react-navigation/native';
 import { ApiClientError } from '@lytronix/api-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { openInTab } from '../../lib/custom-tab';
 import { copyText } from '../../../modules/lytro-share/src';
 import { failureOf, useHub, type RootParams } from '../../hub/hub-context';
 import { taka } from '../../hub/rules';
@@ -254,7 +255,8 @@ export function PayScreen(): React.JSX.Element {
         setProblem(null);
       }}
       onHand={() => {
-        if (view.pageUrl) void Linking.openURL(`${view.pageUrl}?w=${chosen ?? 'bkash'}`);
+        // Item 4: the payment page in a tab over the app, so paying ends back in the app (this screen reads again).
+        if (view.pageUrl) openInTab(`${view.pageUrl}?w=${chosen ?? 'bkash'}`);
       }}
       onSelf={() => {
         // "নিজে টাকা পাঠান": the same wallet by Send Money, as the page's hand=1 does.

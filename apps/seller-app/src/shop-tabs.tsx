@@ -9,6 +9,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,12 +46,14 @@ import { IncompleteScreen } from './hub/screens/incomplete';
 import { NewOrderScreen } from './hub/screens/new-order';
 import { OrderScreen } from './hub/screens/order';
 import { OrdersScreen } from './hub/screens/orders';
+import { ChatBanner } from './hub/ui/chat-banner';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
 import { hw } from './hub/words';
 import { currentLanguage, useLanguage } from './i18n';
 import { HUBS, type HubId } from './lib/hubs';
 import { watchForUpdates } from './lib/app-update';
 import { useNet } from './lib/net';
+import { chatAlerts, type ChatAlert } from './push/chat-alerts';
 import { NoticesApi } from './notices/notices-api';
 import { ActivityScreen, NoticeScreen, NoticesScreen } from './notices/screens/notices';
 import { OffersApi } from './offers/offers-api';
@@ -255,6 +258,20 @@ export function ShopTabs(props: {
   const [me, setMe] = useState<MeShop | null>(null);
   const [home, setHome] = useState<HomeView | null>(null);
   const [toast, setToast] = useState<ToastLine | null>(null);
+  // The owner's fixes (item 3): Lytro's chat answer while the app is open, and when the chat last changed (Home's dot).
+  const [chatAlert, setChatAlert] = useState<ChatAlert | null>(null);
+  const [chatAt, setChatAt] = useState(0);
+  const chatSeen = useCallback(() => {
+    setChatAt(Date.now());
+  }, []);
+  useEffect(
+    () =>
+      chatAlerts.listen((alert) => {
+        setChatAt(alert.at);
+        if (!chatAlerts.chatOpen) setChatAlert(alert);
+      }),
+    [],
+  );
   const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut, onPickShop } =
     props;
   // F-36: a language picked on the account redraws every screen that reads the hub, and the tabs' titles.
@@ -356,6 +373,8 @@ export function ShopTabs(props: {
       pickShop: () => {
         onPickShop(me?.shops ?? []);
       },
+      chatAt,
+      chatSeen,
     }),
     [
       api,
@@ -381,6 +400,8 @@ export function ShopTabs(props: {
       onSignedOut,
       onPickShop,
       language,
+      chatAt,
+      chatSeen,
     ],
   );
 
@@ -559,6 +580,16 @@ export function ShopTabs(props: {
         />
       ) : null}
       <Toast toast={toast} bottom={104} />
+      {ready ? (
+        <ChatBanner
+          alert={chatAlert}
+          onOpen={(alert) => {
+            // Opened from the app's banner: the same answer leaves the phone's list too.
+            void Notifications.dismissNotificationAsync(alert.id).catch(() => undefined);
+            navigation.navigate('Chat');
+          }}
+        />
+      ) : null}
     </HubContext.Provider>
   );
 }

@@ -37,6 +37,7 @@ import {
 import { Dialog, DialogButton, FootBar, Section } from '../ui';
 import { stockProductOf } from '../../stock/rules';
 import { AddStockSheet } from '../../stock/screens/sheets';
+import { withUnit } from '../../stock/words';
 import { cw } from '../words';
 import { ShareSheet } from './products';
 
@@ -406,7 +407,7 @@ export function ProductBody(props: {
       ) : (
         <StatusChip
           tone={product.stockState === 'low' ? 'p' : 'd'}
-          label={cw('canSell', { n: totals.canSell })}
+          label={cw('canSell', { n: withUnit(totals.canSell, product.stockUnit) })}
         />
       )
     ) : null;
@@ -556,7 +557,7 @@ export function ProductBody(props: {
             </T>
             <View style={{ alignItems: 'flex-end' }}>
               <T size={14} weight={600}>
-                {cw('canSell', { n: cell.available })}
+                {cw('canSell', { n: withUnit(cell.available, product.stockUnit) })}
               </T>
               <T size={12.5} color={color.onSurfaceVariant}>
                 {cw('waitingOnHand', { w: cell.waiting, h: cell.onHand })}

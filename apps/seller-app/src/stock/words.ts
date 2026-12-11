@@ -259,3 +259,12 @@ const UNITS: Record<string, { bn: string; en: string }> = {
 export function unitWord(unit: string): string {
   return UNITS[unit]?.[currentLanguage()] ?? unit;
 }
+
+/**
+ * The owner's fixes (2026-12-11, item 18): a count with its unit's word -- "10 পিস", "2.5 কেজি" -- as the web's
+ * `useCountedText` writes it (a word, not a plural: Bangla's "one" covers 0 too). A product's unit is never empty (the
+ * column's default is পিস); a server older than this list's unit sends none, and the count stands alone.
+ */
+export function withUnit(n: number | string, unit: string | null | undefined): string {
+  return unit ? `${String(n)} ${unitWord(unit)}` : String(n);
+}

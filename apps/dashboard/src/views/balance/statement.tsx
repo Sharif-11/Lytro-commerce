@@ -14,6 +14,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { useDownload } from '@/hooks/use-download';
 import { dayLabel, formatDayMonthYear, formatTime, groupByDay } from '@/lib/dates';
 import { readLedgerReference } from '@/lib/ledger-reference';
+import { CreditFigure } from '@/components/ui/credit-coin';
 import { signedCredits } from '@/lib/money';
 import { useShell } from '@/shell/shell-context';
 import type { LedgerEntry } from '@/types/balance';
@@ -62,7 +63,12 @@ function Entry({
       </span>
       <span className="flex flex-none flex-col items-end gap-1 text-right sm:flex-row sm:items-center sm:gap-4">
         <span className={`num text-[16px] font-semibold ${credit ? 'text-success' : ''}`}>
-          {signedCredits(entry.amount, i18n.language)}
+          {/* The credit icon (sketch `ci-credit-a`): −[coin]2,000, the word kept for screen readers. */}
+          <CreditFigure
+            text={signedCredits(entry.amount, i18n.language)}
+            size={14}
+            coinClassName="mr-0.5 ml-px"
+          />
         </span>
         <span className="num text-[13px] text-fg-subtle sm:min-w-[60px]">
           {t('after', { amount: signedCredits(entry.balanceAfter, i18n.language, false) })}

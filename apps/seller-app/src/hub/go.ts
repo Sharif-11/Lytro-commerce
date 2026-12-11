@@ -9,6 +9,9 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
     case 'Home':
       navigation.navigate('Tabs', { screen: 'home' });
       return;
+    case 'Chat':
+      navigation.navigate('Chat');
+      return;
     case 'Products':
     case 'Stock':
     case 'Offers':

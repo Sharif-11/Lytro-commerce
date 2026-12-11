@@ -5,6 +5,7 @@ import { useHome } from '@/api/home';
 import { useShell } from './shell-context';
 import { creditsOf } from '@lytronix/validators';
 import { credits } from '@/lib/money';
+import { CreditCoin } from '@/components/ui/credit-coin';
 
 /** How long a tapped balance shows before it hides again, as bKash's does. */
 export const BALANCE_SHOWN_MS = 5000;
@@ -36,19 +37,17 @@ export function BalancePill({ size }: { size: 'sm' | 'lg' }): React.JSX.Element 
   const amount = Number(balance.amount);
   const tone =
     amount <= 0
-      ? 'bg-danger-soft border-transparent text-danger-text [&>.tk]:bg-danger'
+      ? 'bg-danger-soft border-transparent text-danger-text'
       : balance.low
-        ? 'bg-warning-soft border-transparent text-warning [&>.tk]:bg-warning'
-        : 'bg-surface border-line text-fg [&>.tk]:bg-primary';
+        ? 'bg-warning-soft border-transparent text-warning'
+        : 'bg-surface border-line text-fg';
+  // The credit icon (the owner, 2026-12-11: the Lytro coin, sketch `ci-pill-a`): the coin in place of the round "ক",
+  // 22 px on a computer and 16 on a phone, with the sketch's padding around it. It keeps its amber in every state.
   const sized =
     size === 'lg'
-      ? `h-10 gap-2 text-[14px] [&>.tk]:size-[30px] [&>.tk]:text-[16px] ${shown ? 'pr-[5px] pl-3.5' : 'pr-3.5 pl-[5px]'}`
-      : `mt-[3px] h-[26px] gap-[5px] self-start text-[12.5px] [&>.tk]:size-[21px] [&>.tk]:text-[12px] ${shown ? 'pr-0.5 pl-[9px]' : 'pr-[9px] pl-0.5'}`;
-  const tk = (
-    <span className="tk inline-grid flex-none place-items-center rounded-full font-bold text-white">
-      {i18n.language === 'en' ? 'C' : 'ক'}
-    </span>
-  );
+      ? `h-10 gap-2 text-[14px] ${shown ? 'pr-2.5 pl-3.5' : 'pr-3.5 pl-2.5'}`
+      : `mt-[3px] h-[26px] gap-[5px] self-start text-[12.5px] ${shown ? 'pr-1.5 pl-[9px]' : 'pr-[9px] pl-1.5'}`;
+  const tk = <CreditCoin size={size === 'lg' ? 22 : 16} />;
   return (
     <button
       type="button"

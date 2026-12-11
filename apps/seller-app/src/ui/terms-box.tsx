@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SITE_URL } from '../config';
+import { openInTab } from '../lib/custom-tab';
 import { richParts, t, useLanguage } from '../i18n';
 import { color, HANG, typeStyle } from './theme';
 
@@ -71,7 +72,7 @@ export function TermsBox(props: {
                   style={[styles.text, props.card ? styles.cardText : null, styles.link]}
                   onPress={() => {
                     const url = part.link === null ? undefined : LINKS[part.link];
-                    if (url) void Linking.openURL(url).catch(() => undefined);
+                    if (url) openInTab(url);
                   }}
                 >
                   {word}

@@ -10,8 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import bkash from '../../assets/wallets/bkash.png';
-import nagad from '../../assets/wallets/nagad.png';
+import { logoOf } from '../ui/brand-logos';
 import { AppBar, Btn, Icon, T, type IconName } from '../hub/ui/kit';
 import { color, HANG } from '../ui/theme';
 import type { ChipTone } from './rules';
@@ -23,20 +22,14 @@ import { bw } from './words';
  * G.pill, pmMark, pmChip, pmMarks, optM, payHead, payState, footBar, bnr). One dp is one CSS px there.
  */
 
-/** The wallets' original marks (docs/brand/third-party, unaltered), each at its own shape. */
-const MARKS: Record<string, { source: number; ratio: number }> = {
-  bkash: { source: bkash, ratio: 1434 / 624 },
-  nagad: { source: nagad, ratio: 2400 / 1086 },
-};
-
 export function hasMark(method: string | null): boolean {
-  return method !== null && MARKS[method] !== undefined;
+  return method !== null && logoOf(method) !== null;
 }
 
 /** The sketch's `pmMark`: a white tile with a hairline and the mark contained in it; the bank's store icon. */
 export function PayMark(props: { method: string; size?: number }): React.JSX.Element {
   const size = props.size ?? 40;
-  const mark = MARKS[props.method];
+  const mark = logoOf(props.method);
   return (
     <View style={[styles.markTile, { width: size, height: size }]}>
       {mark ? (
@@ -59,7 +52,7 @@ export function PayMark(props: { method: string; size?: number }): React.JSX.Ele
 
 /** The sketch's `pmChip`: a small pill with the mark (the name for a wallet without one). */
 export function PayChip(props: { method: string }): React.JSX.Element {
-  const mark = MARKS[props.method];
+  const mark = logoOf(props.method);
   return (
     <View style={styles.payChip}>
       {mark ? (
@@ -360,9 +353,13 @@ export function WideBtn(props: {
   disabled?: boolean;
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
+  tail?: React.ReactNode;
+  accessibilityLabel?: string;
 }): React.JSX.Element {
   return (
     <Btn
+      {...(props.tail ? { tail: props.tail } : {})}
+      {...(props.accessibilityLabel ? { accessibilityLabel: props.accessibilityLabel } : {})}
       label={props.label}
       onPress={props.onPress}
       tone={props.tone ?? 'amber'}

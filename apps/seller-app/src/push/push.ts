@@ -4,19 +4,33 @@ import { APP_VERSION } from '../config';
 import { currentLanguage } from '../i18n';
 import type { AppSession } from '../session/app-session';
 import { PHONE_CHANNELS } from './channels';
+import { chatAlertLook, chatAlerts, isChatPush } from './chat-alerts';
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined';
 
 // SELLER-APP-DESIGN §4.2: in the foreground the channel's own sound still plays (through the notification, so silent
-// mode and Do Not Disturb are respected) and Android shows the alert.
+// mode and Do Not Disturb are respected) and Android shows the alert. Lytro's chat answer (the owner, 2026-12-11) is
+// quiet on the chat screen, which reads the thread again, and elsewhere plays its sound under the app's own banner.
 Notifications.setNotificationHandler({
-  handleNotification: () =>
-    Promise.resolve({
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
+  handleNotification: (notification) => {
+    const content = notification.request.content;
+    if (!isChatPush(content.data)) {
+      return Promise.resolve({
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      });
+    }
+    const look = chatAlertLook(chatAlerts.chatOpen);
+    chatAlerts.arrived({
+      title: content.title ?? '',
+      body: content.body ?? '',
+      id: notification.request.identifier,
+      at: Date.now(),
+    });
+    return Promise.resolve(look);
+  },
 });
 
 /** SELLER-APP-DESIGN §4.2: the four channels, made at every start (Android keeps the first settings of each id). */

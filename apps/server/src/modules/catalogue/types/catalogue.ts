@@ -415,8 +415,10 @@ export interface ProductListItem {
   designCount: number;
   /** INV-02: whether it counts its stock ("স্টক গোনা হয় না" when not). */
   stockTracking: StockTracking;
-  /** INV-01: what it can sell now (the seller app's "12 বিক্রি করা যাবে"); null when it counts none, or a combo. */
+  /** INV-01: what it can sell now (the seller app's "12 পিস বিক্রি করা যাবে"); null when it counts none, or a combo. */
   available: string | null;
+  /** UOM-01: what its stock is counted in, for the seller app's row to name ("পিস", "কেজি"; the owner, 2026-12-11). */
+  stockUnit: StockUnit;
   /** CMB-01 (Slice 4.8a): an ordinary product or a combo, for New order's picker. */
   kind: ProductKind;
   /** PRD-11: its first photo, for the list, or null. */

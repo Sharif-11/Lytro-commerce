@@ -1,8 +1,9 @@
 import { ApiClientError } from '@lytronix/api-client';
 import { useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { googleOnPhone, signInWithGoogle } from '../../../modules/lytro-google/src';
 import { APP_HOST } from '../../config';
+import { openInTab } from '../../lib/custom-tab';
 import { t } from '../../i18n';
 import { failureOf, useHub, useLoad } from '../../hub/hub-context';
 import { Dialog, DialogText } from '../../hub/ui/dialog';
@@ -221,7 +222,7 @@ export function SignInWaysScreen(): React.JSX.Element {
         else if (row.kind === 'email') setSheet('email');
         else if (row.kind === 'google' && googleClientId !== null && googleOnPhone) {
           if (!busy) void connectGoogle(googleClientId);
-        } else void Linking.openURL(`${APP_HOST}/${encodeURIComponent(hub.slug)}/account`);
+        } else openInTab(`${APP_HOST}/${encodeURIComponent(hub.slug)}/account`);
       }}
       onRemove={(row) => {
         if (!row.held) return;

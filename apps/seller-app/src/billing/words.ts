@@ -87,8 +87,8 @@ const WORDS = {
   creditMonthly: { bn: 'প্রতি মাসে {{credits}} পাবেন', en: 'Includes {{credits}} every month' },
   creditTerm: { bn: '{{months}} মাসে {{credits}} পাবেন', en: '{{credits}} over {{months}} months' },
   takeIt: { bn: '{{plan}} নিন', en: 'Choose {{plan}}' },
-  goTo: { bn: '{{plan}}-এ যান', en: 'Move to {{plan}}' },
-  moveDown: { bn: 'মেয়াদ শেষে নামুন', en: 'Move down at period end' },
+  goTo: { bn: 'আপগ্রেড করুন', en: 'Upgrade' },
+  moveDown: { bn: 'প্ল্যান নিন', en: 'Choose plan' },
   together: {
     bn: '{{total}} একসাথে · ছাড় শুধু লিট্রো-র ফি থেকে, ক্রেডিট পুরোটাই',
     en: '{{total}} at once · the discount is off Lytro’s fee only, the credits are whole',
@@ -154,7 +154,7 @@ const WORDS = {
     bn: '{{date}} তারিখে, মেয়াদ শেষে। তার আগে কিছু বদলায় না, কিছু কাটা হয় না।',
     en: 'On {{date}}, at period end. Nothing changes or is charged before that.',
   },
-  dgConfirm: { bn: '{{date}}-এ নামুন', en: 'Move down on {{date}}' },
+  dgConfirm: { bn: '{{date}} থেকে প্ল্যান নিন', en: 'Choose it from {{date}}' },
   dgDone: {
     bn: '{{date}}-এ {{from}} থেকে {{to}} প্ল্যানে ডাউনগ্রেড হবে',
     en: 'Moving from {{from}} to {{to}} on {{date}}',
@@ -300,7 +300,7 @@ const WORDS = {
   'u.orders': { bn: 'অর্ডার', en: 'Orders' },
   'u.orders_daily': { bn: 'আজকের অর্ডার', en: 'Orders today' },
   'u.essential_sms': { bn: 'ফ্রি SMS', en: 'Free SMS' },
-  noLimit: { bn: 'সীমা নেই', en: 'no limit' },
+  noLimit: { bn: 'আনলিমিটেড', en: 'unlimited' },
   feesT: { bn: 'কোন কাজে কত ক্রেডিট', en: 'What each job costs' },
   feeOrder: { bn: 'অর্ডার ফি (শিপ বা বুক হলে)', en: 'Order fee (when shipped or booked)' },
   feeOrderV: { bn: '{{pct}}%, কমপক্ষে {{min}}', en: '{{pct}}%, at least {{min}}' },

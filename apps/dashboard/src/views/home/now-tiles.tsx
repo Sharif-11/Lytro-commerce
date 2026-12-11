@@ -3,6 +3,7 @@ import { creditsOf, Permission, TenantState } from '@lytronix/validators';
 import { daysUntil, formatTaka } from '@lytronix/ui';
 import { SectionHead } from '@/components/ui/page';
 import { Bone } from '@/components/ui/skeleton';
+import { CreditCoin } from '@/components/ui/credit-coin';
 import { StatRow, StatTile } from '@/components/ui/stat-tile';
 import { formatDayMonth } from '@/lib/dates';
 import { allows } from '@/shell/hubs';
@@ -139,7 +140,13 @@ export function NowTiles({ home }: { home: HomeView }): React.JSX.Element | null
         key="balance"
         label={t('stBalance')}
         // CR-6 (sketch `pp99-home`): the one number, in credits, under the tile's ক্রেডিট.
-        value={creditsOf(balance.amount).toLocaleString('en-US')}
+        // The credit icon (sketch `ci-home-a`): the coin, 22 px, 8 px before the number.
+        value={
+          <span className="flex items-center gap-2">
+            <CreditCoin size={22} />
+            {creditsOf(balance.amount).toLocaleString('en-US')}
+          </span>
+        }
         note={
           balance.freeSms.used > 0 && balance.freeSms.limit !== null
             ? `${String(balance.freeSms.used)}/${String(balance.freeSms.limit)} SMS`

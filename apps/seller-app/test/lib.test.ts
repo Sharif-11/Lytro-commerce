@@ -92,9 +92,10 @@ describe('the web view (SA-3, SA-6)', () => {
   it("keeps the dashboard's pages, hands sign-in back to the app, and opens the rest outside", () => {
     expect(webLinkAction('https://app.lytro.app/megh/orders', host)).toBe('stay');
     expect(webLinkAction('https://app.lytro.app/sign-in?next=x', host)).toBe('signed-out');
-    expect(webLinkAction('https://wa.me/8801711223344?text=hi', host)).toBe('outside');
-    expect(webLinkAction('https://megh.lytro.app/', host)).toBe('outside');
-    expect(webLinkAction('tel:01711223344', host)).toBe('outside');
+    // The owner's fixes (item 4): another app's link opens that app, a web page a tab over the app.
+    expect(webLinkAction('https://wa.me/8801711223344?text=hi', host)).toBe('app');
+    expect(webLinkAction('https://megh.lytro.app/', host)).toBe('tab');
+    expect(webLinkAction('tel:01711223344', host)).toBe('app');
     expect(webLinkAction('about:blank', host)).toBe('stay');
   });
 

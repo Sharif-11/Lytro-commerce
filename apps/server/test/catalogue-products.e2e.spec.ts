@@ -193,7 +193,12 @@ describeIfDatabase('creating a product (PRD-01, PRD-02, ATR-03, ATR-04)', () => 
       available: null,
       designCount: 0,
     });
-    expect(row('Panjabi')).toMatchObject({ stockTracking: 'tracked', available: '5.000' });
+    // UOM-01 (the owner, 2026-12-11): and the unit it counts in, for "5 পিস বিক্রি করা যাবে".
+    expect(row('Panjabi')).toMatchObject({
+      stockTracking: 'tracked',
+      available: '5.000',
+      stockUnit: 'piece',
+    });
     expect(row('Saree')).toMatchObject({ stockTracking: 'tracked', available: '0.000' });
     // Saying "not tracked" and sending stock stays refused.
     const refused = await shop.post('/products', {

@@ -8,6 +8,7 @@ import { UpdateReady } from '../ui/update-ready';
 import { color } from '../../ui/theme';
 import { bannersOf, setupOf, type Banner, type SetupItem } from '../../account/rules';
 import { BannerStack, SetupCard } from '../../account/views';
+import { CreditCoin } from '../../billing/credit-coin';
 import { credits, planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
 import { bw } from '../../billing/words';
 import { goTo } from '../go';
@@ -48,7 +49,8 @@ export function HomeScreen(): React.JSX.Element {
     [hub.home],
   );
   const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), []);
-  const chat = useLoad(() => hub.api.chat().then((view) => view), []);
+  // Item 3: read again when Lytro's answer is pushed, and after the chat screen reads the thread (its dot).
+  const chat = useLoad(() => hub.api.chat().then((view) => view), [hub.chatAt]);
   const [help, setHelp] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const planCard = usePlanCard(hub);
@@ -324,7 +326,9 @@ export function HomeBody(props: {
                 </T>
               </View>
               {home.balance ? (
+                // The credit icon (the owner, 2026-12-11: the Lytro coin) before the number.
                 <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
+                  <CreditCoin size={16} />
                   <T size={13} weight={600} color="#0a5953">
                     {credits(home.balance.amount)}
                   </T>
@@ -467,10 +471,8 @@ export function HomeBody(props: {
           />
         ) : null}
         {props.jobs.length > 0 ? (
-          <View style={styles.sec}>
-            <T size={16} weight={700}>
-              {hw('todayWork')}
-            </T>
+          // The owner's fixes (item 8): the section stays, without its "আজকের কাজ" title; সব keeps its place.
+          <View style={[styles.sec, styles.secEnd]}>
             <Pressable onPress={props.onAll} hitSlop={10}>
               <T size={14} weight={600} color={color.primary}>
                 {hw('all')}
@@ -664,7 +666,8 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
               <View
                 style={[
                   styles.barFill,
-                  { width: `${String(Math.max(1, Math.round((n / top) * 100)))}%` },
+                  // Never past the card: orders can outnumber counted visitors (own visits aren't counted, MO-6).
+                  { width: `${String(Math.min(100, Math.max(1, Math.round((n / top) * 100))))}%` },
                 ]}
               />
             </View>
@@ -677,9 +680,6 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
             </T>
           </View>
         ) : null}
-        <T size={11.5} color={color.onSurfaceVariant} style={{ marginTop: 6 }}>
-          {hw('fnFoot')}
-        </T>
       </View>
     </>
   );
@@ -783,7 +783,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 14,
     paddingVertical: 3,
-    paddingHorizontal: 10,
+    paddingLeft: 6,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   scroll: { flex: 1 },
   scrollBody: { paddingBottom: 24 },
@@ -828,6 +832,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 8,
   },
+  secEnd: { justifyContent: 'flex-end' },
   tiles: { gap: 10, paddingHorizontal: 16 },
   tile: { width: 122, borderRadius: 18, padding: 12 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

@@ -7,7 +7,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { creditsOf } from '@lytronix/validators/common';
+import {
+  creditsOf,
+  PlanCardLines,
+  type PlanCardLine,
+  type PlanCardPlan,
+} from '@lytronix/validators/common';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
 import { allows, taka } from '../../hub/rules';
 import { AppBar, Btn, Icon, Note, Sheet, T } from '../../hub/ui/kit';
@@ -22,7 +27,6 @@ import {
   feeRatesOf,
   feesLine,
   genitive,
-  limitsLine,
   planPayable,
   planPayOptions,
   termCredit,
@@ -272,6 +276,10 @@ export function PlansBody(props: {
   const scroll = useRef<{ scrollTo: (to: { y: number; animated: boolean }) => void } | null>(null);
   const [cardsAt, setCardsAt] = useState(0);
   const months = props.terms.find((term) => term.id === props.termId)?.months ?? 1;
+  // The owner (2026-12-11): every card lists what the plan gives, as the web's and lytro.app's cards do, from the same
+  // shared builder, with the same flags across all the cards shown.
+  const builder = new PlanCardLines(currentLanguage());
+  const flags = builder.flagsOf(props.cards.map((card) => card.plan as PlanCardPlan));
   // The ONE amber action: the first plan that gives credits (Basic), else the suggested one.
   const amberId =
     props.cards.find((card) => card.option.move === 'purchase' && creditOf(card, months) !== null)
@@ -356,6 +364,7 @@ export function PlansBody(props: {
           months={months}
           termLabel={termLabelOf(props.terms.find((term) => term.id === props.termId))}
           rates={props.rates}
+          details={builder.card(card.plan as PlanCardPlan, flags)}
           trial={props.state === 'trial'}
           manage={props.manage}
           amber={card.plan.id === amberId}
@@ -373,6 +382,7 @@ function PlanCard(props: {
   months: number;
   termLabel: string;
   rates: FeeRates;
+  details: { lines: PlanCardLine[]; more: PlanCardLine[] };
   trial: boolean;
   manage: boolean;
   amber: boolean;
@@ -383,7 +393,8 @@ function PlanCard(props: {
   const current = option.move === 'renewal' && !props.trial;
   const perMonth = Math.round(Number(option.price) / Math.max(1, props.months));
   const usageFees = plan.features?.['usage_fees'] === true;
-  const base = usageFees ? feesLine(props.rates) : limitsLine(plan);
+  // The detailed lines below list the limits; Basic's fees still lead, as on lytro.app's card.
+  const base = usageFees ? feesLine(props.rates) : '';
   const lines =
     props.months > 1
       ? [credit !== null ? bw('together', { total: taka(option.price) }) : taka(option.price), base]
@@ -424,6 +435,14 @@ function PlanCard(props: {
           {lines}
         </T>
       ) : null}
+      <View style={styles.planLines}>
+        {props.details.lines.map((line, index) => (
+          <PlanLine key={`l${String(index)}`} line={line} />
+        ))}
+        {props.details.more.map((line, index) => (
+          <PlanLine key={`m${String(index)}`} line={line} quiet />
+        ))}
+      </View>
       {act ? (
         <View style={{ marginTop: 10 }}>
           <Btn
@@ -439,6 +458,28 @@ function PlanCard(props: {
         </View>
       ) : null}
     </Card>
+  );
+}
+
+/** One of a card's lines: ticked when the plan has it, crossed out when it doesn't (the web's and lytro.app's cards). */
+function PlanLine(props: { line: PlanCardLine; quiet?: boolean }): React.JSX.Element {
+  const on = props.line.on;
+  return (
+    <View style={styles.planLine}>
+      <Icon
+        name={on ? 'check' : 'close'}
+        size={props.quiet ? 14 : 16}
+        color={on ? color.primary : color.outline}
+      />
+      <T
+        size={props.quiet ? 12 : 13}
+        color={on ? (props.quiet ? color.onSurfaceVariant : color.onSurface) : color.outline}
+        line={1.45}
+        style={[{ flex: 1 }, on ? null : { textDecorationLine: 'line-through' }]}
+      >
+        {props.line.text}
+      </T>
+    </View>
   );
 }
 
@@ -771,6 +812,8 @@ const styles = StyleSheet.create({
   roCard: { marginHorizontal: 16, marginVertical: 12, padding: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   planCard: { marginHorizontal: 16, marginBottom: 10, paddingVertical: 12, paddingHorizontal: 14 },
+  planLines: { marginTop: 8, gap: 4 },
+  planLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   planCardOn: {
     borderWidth: 2,
     borderColor: color.primary,

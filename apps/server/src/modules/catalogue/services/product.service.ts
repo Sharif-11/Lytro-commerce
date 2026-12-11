@@ -337,6 +337,7 @@ export class ProductService {
           designCount,
           stockTracking: product.stockTracking,
           available,
+          stockUnit: product.stockUnit,
           kind: product.kind,
           image: photos.get(product.id)?.[0] ?? null,
           offer: offerOf(product.id),

@@ -29,6 +29,8 @@ export interface ProductSummary {
   designCount?: number;
   stockTracking?: StockTracking;
   available?: string | null;
+  /** UOM-01, the owner's fixes (item 18): what its stock is counted in; absent from a server before them. */
+  stockUnit?: string;
   image: ImageView | null;
 }
 
@@ -217,6 +219,8 @@ export interface DeliveryZone {
   id: string;
   label: { bn: string; en: string };
   noDelivery: boolean;
+  /** DLV-01: the zone for everywhere else (ঢাকার বাইরে); with it and no zone refused, the shop covers the country. */
+  isFallback: boolean;
 }
 
 export interface DeliverySettings {

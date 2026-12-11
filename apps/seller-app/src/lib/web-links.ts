@@ -1,11 +1,51 @@
 /**
+ * The owner's fixes (2026-12-11, item 4: "sometimes the app redirects to the previous browser app"): how a link leaves
+ * the app. Another app's own link -- a call, an SMS, WhatsApp, Messenger, Facebook, YouTube, Play, a listener pairing
+ * -- opens that app (`app`). Any other web page opens in a browser tab over the app (`tab`), and back returns to the app:
+ * never the phone's browser app.
+ */
+export type LinkWay = 'tab' | 'app';
+
+/** Hosts whose links Android hands to their own apps (WhatsApp, Messenger, Facebook, YouTube, Play). */
+const APP_HOSTS = [
+  'wa.me',
+  'api.whatsapp.com',
+  'm.me',
+  'facebook.com',
+  'm.facebook.com',
+  'youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+  'play.google.com',
+];
+
+function hostOf(parsed: URL): string {
+  return parsed.hostname.toLowerCase().replace(/^www\./, '');
+}
+
+export function linkWay(url: string): LinkWay {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return 'app';
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return 'app';
+  return APP_HOSTS.includes(hostOf(parsed)) ? 'app' : 'tab';
+}
+
+/**
  * SELLER-APP-PLAN SA-3 (the web-view fallback): what the app does with an address the dashboard's page wants to open.
  * The dashboard's own pages stay in the web view; the sign-in pages mean the session ended, so the app's own sign-in
- * takes over; anything else (WhatsApp, a phone call, the shop's own storefront, Facebook) opens outside the app.
+ * takes over; anything else leaves by `linkWay` (item 4): another app's link opens that app, a web page a tab over the
+ * app. Android's web view says every load is the top frame, so a page's own frames (Cloudflare's human check) stay.
  */
-export type WebLinkAction = 'stay' | 'signed-out' | 'outside';
+export type WebLinkAction = 'stay' | 'signed-out' | LinkWay;
 
 const SIGN_IN_PATHS = ['/sign-in', '/sign-up', '/forgot-password', '/staff-sign-in'];
+
+/** Frames a dashboard page draws inside itself, never a page of their own. */
+const FRAME_HOSTS = ['challenges.cloudflare.com'];
 
 export function webLinkAction(url: string, appHost: string): WebLinkAction {
   let parsed: URL;
@@ -14,11 +54,15 @@ export function webLinkAction(url: string, appHost: string): WebLinkAction {
     parsed = new URL(url);
     host = new URL(appHost);
   } catch {
-    return 'outside';
+    return 'app';
   }
   if (parsed.protocol === 'about:' || parsed.protocol === 'data:' || parsed.protocol === 'blob:')
     return 'stay';
-  if (parsed.origin !== host.origin) return 'outside';
+  if (parsed.origin !== host.origin) {
+    return parsed.protocol === 'https:' && FRAME_HOSTS.includes(hostOf(parsed))
+      ? 'stay'
+      : linkWay(url);
+  }
   return SIGN_IN_PATHS.some(
     (path) => parsed.pathname === path || parsed.pathname.startsWith(`${path}/`),
   )

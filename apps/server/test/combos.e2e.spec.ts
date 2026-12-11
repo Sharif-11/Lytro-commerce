@@ -1254,6 +1254,8 @@ describeIfDatabase("New order's Add an item (Slice 4.8a, agreed 2026-10-31)", ()
         variantCount: 2,
         optionNames: [['M', 'L']],
         available: '8.000',
+        // UOM-01 (the owner, 2026-12-11): its unit, for the seller app's "8 পিস আছে".
+        stockUnit: 'piece',
       }),
     ]);
     const all = (await shop.get('/orders/picker')).body as PickerPage;

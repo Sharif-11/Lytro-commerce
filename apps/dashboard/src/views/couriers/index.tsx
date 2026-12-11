@@ -11,6 +11,7 @@ import { buttonClass } from '@/components/ui/classes';
 import { rowClass, RowChevron, RowLead, RowList } from '@/components/ui/list-row';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { StatusTag } from '@/components/ui/status-tag';
+import { logoOf } from '@/lib/brand-logos';
 import { courierName } from '@/lib/couriers';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
@@ -28,8 +29,19 @@ export function GroupLabel({ children }: { children: React.ReactNode }): React.J
   );
 }
 
-/** A courier's square at the start of its row: the truck, never its logo. */
-export function CourierLead(): React.JSX.Element {
+/**
+ * A courier's lead at the start of its row. The owner's fixes (item 19, "use original logo for … steadfast, pathao,
+ * redx"): its own mark on white with a hairline, contained at its shape; the truck for a courier without a file.
+ */
+export function CourierLead({ courierKey }: { courierKey?: string }): React.JSX.Element {
+  const logo = logoOf(courierKey);
+  if (logo) {
+    return (
+      <span className="flex h-10 w-16 flex-none items-center justify-center overflow-hidden rounded-button border border-line bg-white px-1.5">
+        <img src={logo} alt="" className="max-h-6 max-w-full object-contain" />
+      </span>
+    );
+  }
   return (
     <RowLead className="text-neutral-700">
       <Icon name="truck" />
@@ -167,7 +179,7 @@ export function CouriersView(): React.JSX.Element {
               {connected.map((connection) => {
                 const body = (
                   <>
-                    <CourierLead />
+                    <CourierLead courierKey={connection.courierKey} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <ConnectionName connection={connection} />
                       {connection.pickupStore ? (
@@ -216,7 +228,7 @@ export function CouriersView(): React.JSX.Element {
                   }}
                   className={`${rowClass} min-h-[60px]`}
                 >
-                  <CourierLead />
+                  <CourierLead courierKey={adapter.key} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-[16px] font-medium">{adapter.name}</span>
                     <span className="text-[14px] text-fg-muted">{t(ASKS_WORD[adapter.key])}</span>

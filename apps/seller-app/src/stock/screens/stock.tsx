@@ -23,7 +23,7 @@ import {
 import { color, font } from '../../ui/theme';
 import type { StockPage, StockProduct } from '../model';
 import { isTracked, kindOf, leadText, linesOf, rowOf, TONE_COLOR } from '../rules';
-import { sw } from '../words';
+import { sw, withUnit } from '../words';
 import { AddStockSheet, CostSheet, ProductPickSheet, SerialsSheet, WriteOffSheet } from './sheets';
 
 type Nav = NavigationProp<RootParams>;
@@ -266,52 +266,53 @@ export function StockBody(props: {
         : props.segment === 'out'
           ? sw('noneOut')
           : sw('noneTracked');
+  // The owner's fixes (item 15): the bar, the search and the hub's chips stay put while a long list scrolls.
+  const top = props.searching ? (
+    <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
+      <Bar />
+      <View style={styles.searchBar}>
+        <IconButton
+          icon="back"
+          label="back"
+          tint={color.onSurface}
+          onPress={() => {
+            props.onSearch(false);
+          }}
+        />
+        <View style={styles.searchBox}>
+          <TextInput
+            ref={search}
+            autoFocus
+            value={props.typed}
+            onChangeText={props.onTyped}
+            placeholder={sw('searchPh')}
+            placeholderTextColor={color.onSurfaceVariant}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+        </View>
+        <IconButton
+          icon="close"
+          label="clear"
+          onPress={() => {
+            props.onTyped('');
+            search.current?.focus();
+          }}
+        />
+      </View>
+    </View>
+  ) : (
+    <ShopHeader
+      on="stock"
+      onSearch={() => {
+        props.onSearch(true);
+      }}
+      onFilter={props.onFilter}
+      onHub={props.onHub}
+    />
+  );
   const header = (
     <View>
-      {props.searching ? (
-        <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
-          <Bar />
-          <View style={styles.searchBar}>
-            <IconButton
-              icon="back"
-              label="back"
-              tint={color.onSurface}
-              onPress={() => {
-                props.onSearch(false);
-              }}
-            />
-            <View style={styles.searchBox}>
-              <TextInput
-                ref={search}
-                autoFocus
-                value={props.typed}
-                onChangeText={props.onTyped}
-                placeholder={sw('searchPh')}
-                placeholderTextColor={color.onSurfaceVariant}
-                returnKeyType="search"
-                style={styles.searchInput}
-              />
-            </View>
-            <IconButton
-              icon="close"
-              label="clear"
-              onPress={() => {
-                props.onTyped('');
-                search.current?.focus();
-              }}
-            />
-          </View>
-        </View>
-      ) : (
-        <ShopHeader
-          on="stock"
-          onSearch={() => {
-            props.onSearch(true);
-          }}
-          onFilter={props.onFilter}
-          onHub={props.onHub}
-        />
-      )}
       <T size={13} color={color.onSurfaceVariant} style={styles.lead}>
         {props.lead}
         {props.segment !== 'all' ? (
@@ -362,6 +363,7 @@ export function StockBody(props: {
   );
   return (
     <View style={styles.screen}>
+      {top}
       <FlatList
         data={props.rows}
         keyExtractor={(product) => product.productId}
@@ -498,7 +500,10 @@ function RowSheet(props: {
                 </T>
                 <T size={12.5} color={color.onSurfaceVariant}>
                   {[
-                    sw('onHandCanSell', { onHand: line.onHand, canSell: line.canSell }),
+                    sw('onHandCanSell', {
+                      onHand: withUnit(line.onHand, product.stockUnit),
+                      canSell: withUnit(line.canSell, product.stockUnit),
+                    }),
                     line.waiting > 0 ? sw('waitingN', { n: line.waiting }) : null,
                     props.manage && line.avgCost !== null
                       ? sw('avgCostOf', { amount: taka(line.avgCost) })

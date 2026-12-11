@@ -951,6 +951,19 @@ export function categoryChart(
   return null;
 }
 
+/**
+ * The owner's fixes (2026-12-11, item 10), as the web's `coversCountry` (apps/dashboard/src/api/delivery.ts): a shop with
+ * a zone for everywhere else and no zone it refuses delivers to the whole country, so a product with no zones chosen
+ * reads "সারা বাংলাদেশ". Settings not read yet count as the country, the usual shop's.
+ */
+export function coversCountry(delivery: DeliverySettings | null): boolean {
+  if (delivery === null) return true;
+  return (
+    delivery.zones.some((zone) => zone.isFallback) &&
+    delivery.zones.every((zone) => !zone.noDelivery)
+  );
+}
+
 /** DLV-07: the zones a product may be delivered to, by name; none chosen is wherever the shop delivers. */
 export function zoneNames(
   ids: readonly string[],

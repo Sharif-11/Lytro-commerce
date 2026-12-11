@@ -14,13 +14,21 @@ function setting(name: string): string | undefined {
 // The app's version, in this one place (deploy/README.md, "The seller app's release"). For each release raise both:
 // versionName as major.minor.patch, and versionCode by exactly 1 (Android refuses an update whose code isn't higher). The
 // console's lowest version (SA-16) and the download's latest.json read versionName; the Update screen compares it.
-const APP_VERSION = '1.0.0';
-const APP_VERSION_CODE = 1;
+const APP_VERSION = '1.0.1';
+const APP_VERSION_CODE = 2;
 
 const host = (setting('LYTRO_APP_HOST') ?? 'https://app.lytro.app').replace(/\/+$/, '');
 const googleServices = setting('GOOGLE_SERVICES_JSON') ?? './google-services.json';
 // SA-33: the downloads bucket's folder for this app (its APKs and latest.json), beside the listener's files at the root.
 const downloads = setting('LYTRO_DOWNLOAD_URL') ?? 'https://download.lytro.app/seller';
+
+/** Item 20: the release's manifest never asks for these (test/release.test.ts keeps them out). */
+export const BLOCKED_PERMISSIONS = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+  'android.permission.READ_EXTERNAL_STORAGE',
+] as const;
 
 const config: ExpoConfig = {
   name: 'Lytro',
@@ -34,6 +42,13 @@ const config: ExpoConfig = {
     versionCode: APP_VERSION_CODE,
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0e7d74' },
     permissions: ['POST_NOTIFICATIONS'],
+    // The owner's fixes (item 20): Play Protect flagged 1.0.0 as possibly harmful. Its manifest held React Native's and
+    // the libraries' defaults the app never uses, so a prebuild removes them (tools:node="remove"):
+    // - "draw over other apps" (the template's, for the debug menu; an overlay-malware signal);
+    // - fingerprint and biometric (expo-secure-store's; no biometric sign-in);
+    // - reading shared storage (photos come from Android's own picker, a share or the camera, which need none).
+    // Writing stays: the export's download needs it on Android 7 to 9.
+    blockedPermissions: [...BLOCKED_PERMISSIONS],
     ...(existsSync(googleServices) ? { googleServicesFile: googleServices } : {}),
   },
   plugins: [
