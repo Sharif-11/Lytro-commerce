@@ -118,7 +118,8 @@ export function PurchasesBody(props: {
   onMore: () => void;
   onRetry: () => void;
 }): React.JSX.Element {
-  const header = (
+  // The owner's fixes (item 15): the bar, the hub's chips and the segments stay put while a long list scrolls.
+  const top = (
     <View>
       {/* The hub's search is the one search (D-31); its filter opens the suppliers, purchasing's only other list. */}
       <ShopHeader
@@ -137,6 +138,10 @@ export function PurchasesBody(props: {
         onPick={props.onSegment}
         bottom={6}
       />
+    </View>
+  );
+  const header = (
+    <View>
       {props.failure ? (
         <LoadFailed title={uw('didntLoad')} failure={props.failure} onRetry={props.onRetry} />
       ) : null}
@@ -144,6 +149,7 @@ export function PurchasesBody(props: {
   );
   return (
     <View style={styles.screen}>
+      {top}
       <FlatList
         data={props.rows}
         keyExtractor={(row) => row.id}

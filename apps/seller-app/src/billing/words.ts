@@ -300,7 +300,7 @@ const WORDS = {
   'u.orders': { bn: 'অর্ডার', en: 'Orders' },
   'u.orders_daily': { bn: 'আজকের অর্ডার', en: 'Orders today' },
   'u.essential_sms': { bn: 'ফ্রি SMS', en: 'Free SMS' },
-  noLimit: { bn: 'সীমা নেই', en: 'no limit' },
+  noLimit: { bn: 'আনলিমিটেড', en: 'unlimited' },
   feesT: { bn: 'কোন কাজে কত ক্রেডিট', en: 'What each job costs' },
   feeOrder: { bn: 'অর্ডার ফি (শিপ বা বুক হলে)', en: 'Order fee (when shipped or booked)' },
   feeOrderV: { bn: '{{pct}}%, কমপক্ষে {{min}}', en: '{{pct}}%, at least {{min}}' },

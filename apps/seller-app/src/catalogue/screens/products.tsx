@@ -46,6 +46,7 @@ import {
   type ListFilter,
 } from '../rules';
 import { LinkLine, ShareGrid, Switch } from '../ui';
+import { withUnit } from '../../stock/words';
 import { cw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
@@ -293,52 +294,53 @@ export function ProductsBody(props: {
         ? cw('shownOf', { all: props.page.total, n: props.rows.length })
         : cw('productsN', { n: props.page.total });
 
+  // The owner's fixes (item 15): the bar, the search and the hub's chips stay put while a long list scrolls.
+  const top = props.searching ? (
+    <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
+      <Bar />
+      <View style={styles.searchBar}>
+        <IconButton
+          icon="back"
+          label="back"
+          tint={color.onSurface}
+          onPress={() => {
+            props.onSearch(false);
+          }}
+        />
+        <View style={styles.searchBox}>
+          <TextInput
+            ref={search}
+            autoFocus
+            value={props.typed}
+            onChangeText={props.onTyped}
+            placeholder={cw('search')}
+            placeholderTextColor={color.onSurfaceVariant}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+        </View>
+        <IconButton
+          icon="close"
+          label="clear"
+          onPress={() => {
+            props.onTyped('');
+            search.current?.focus();
+          }}
+        />
+      </View>
+    </View>
+  ) : (
+    <ShopHeader
+      on="products"
+      onSearch={() => {
+        props.onSearch(true);
+      }}
+      onFilter={props.onFilter}
+      onHub={props.onHub}
+    />
+  );
   const header = (
     <View>
-      {props.searching ? (
-        <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
-          <Bar />
-          <View style={styles.searchBar}>
-            <IconButton
-              icon="back"
-              label="back"
-              tint={color.onSurface}
-              onPress={() => {
-                props.onSearch(false);
-              }}
-            />
-            <View style={styles.searchBox}>
-              <TextInput
-                ref={search}
-                autoFocus
-                value={props.typed}
-                onChangeText={props.onTyped}
-                placeholder={cw('search')}
-                placeholderTextColor={color.onSurfaceVariant}
-                returnKeyType="search"
-                style={styles.searchInput}
-              />
-            </View>
-            <IconButton
-              icon="close"
-              label="clear"
-              onPress={() => {
-                props.onTyped('');
-                search.current?.focus();
-              }}
-            />
-          </View>
-        </View>
-      ) : (
-        <ShopHeader
-          on="products"
-          onSearch={() => {
-            props.onSearch(true);
-          }}
-          onFilter={props.onFilter}
-          onHub={props.onHub}
-        />
-      )}
       {countLine !== null && !nothingAtAll ? (
         <T
           size={13}
@@ -363,6 +365,7 @@ export function ProductsBody(props: {
 
   return (
     <View style={styles.screen}>
+      {top}
       {nothingAtAll ? (
         <View style={{ flex: 1 }}>
           {header}
@@ -423,7 +426,8 @@ export function ProductsBody(props: {
       {props.onAdd && !props.searching ? (
         <Pressable accessibilityRole="button" style={styles.fab} onPress={props.onAdd}>
           <Icon name="camera" color={color.onAccent} />
-          <T size={15} weight={600} color={color.onAccent}>
+          {/* As Orders' button (item 17): one clipped line, so the label's last word can't drop to a hidden line. */}
+          <T size={15} weight={600} color={color.onAccent} clip>
             {cw('addProduct')}
           </T>
         </Pressable>
@@ -449,7 +453,7 @@ export function ProductRow(props: {
         ? [cw('outStock'), color.error]
         : line.kind === 'sell'
           ? [
-              cw(line.low ? 'canSellLow' : 'canSell', { n: line.n }),
+              cw(line.low ? 'canSellLow' : 'canSell', { n: withUnit(line.n, product.stockUnit) }),
               line.low ? '#8a5a00' : color.onSurfaceVariant,
             ]
           : line.kind === 'combo'

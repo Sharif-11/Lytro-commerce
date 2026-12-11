@@ -232,6 +232,13 @@ export interface Hub {
   signOut: () => void;
   /** E2: the shop picker (C-08) over the shop, for the menu's বদলান. */
   pickShop: () => void;
+  /**
+   * The owner's fixes (item 3): when Lytro's chat last changed for this phone -- an answer pushed, or the thread read --
+   * so the chat's dot on Home is read again.
+   */
+  chatAt: number;
+  /** The chat screen read the thread: Home's dot reads it again. */
+  chatSeen: () => void;
 }
 
 export const HubContext = createContext<Hub | null>(null);

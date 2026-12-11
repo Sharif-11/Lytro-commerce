@@ -110,52 +110,53 @@ export function OffersBody(props: {
   const filtered = props.state !== 'all' || (props.searching && props.typed.trim() !== '');
   const none = props.offers !== null && all.length === 0;
 
+  // The owner's fixes (item 15): the bar, the search and the hub's chips stay put while a long list scrolls.
+  const top = props.searching ? (
+    <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
+      <Bar />
+      <View style={styles.searchBar}>
+        <IconButton
+          icon="back"
+          label="back"
+          tint={color.onSurface}
+          onPress={() => {
+            props.onSearch(false);
+          }}
+        />
+        <View style={styles.searchBox}>
+          <TextInput
+            ref={search}
+            autoFocus
+            value={props.typed}
+            onChangeText={props.onTyped}
+            placeholder={ow('searchPh')}
+            placeholderTextColor={color.onSurfaceVariant}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+        </View>
+        <IconButton
+          icon="close"
+          label="clear"
+          onPress={() => {
+            props.onTyped('');
+            search.current?.focus();
+          }}
+        />
+      </View>
+    </View>
+  ) : (
+    <ShopHeader
+      on="offers"
+      onSearch={() => {
+        props.onSearch(true);
+      }}
+      onFilter={props.onFilter}
+      onHub={props.onHub}
+    />
+  );
   const header = (
     <View>
-      {props.searching ? (
-        <View style={{ paddingTop: insets.top, backgroundColor: color.surface }}>
-          <Bar />
-          <View style={styles.searchBar}>
-            <IconButton
-              icon="back"
-              label="back"
-              tint={color.onSurface}
-              onPress={() => {
-                props.onSearch(false);
-              }}
-            />
-            <View style={styles.searchBox}>
-              <TextInput
-                ref={search}
-                autoFocus
-                value={props.typed}
-                onChangeText={props.onTyped}
-                placeholder={ow('searchPh')}
-                placeholderTextColor={color.onSurfaceVariant}
-                returnKeyType="search"
-                style={styles.searchInput}
-              />
-            </View>
-            <IconButton
-              icon="close"
-              label="clear"
-              onPress={() => {
-                props.onTyped('');
-                search.current?.focus();
-              }}
-            />
-          </View>
-        </View>
-      ) : (
-        <ShopHeader
-          on="offers"
-          onSearch={() => {
-            props.onSearch(true);
-          }}
-          onFilter={props.onFilter}
-          onHub={props.onHub}
-        />
-      )}
       {filtered && props.offers !== null ? (
         <T size={13} color={color.onSurfaceVariant} style={styles.countLine}>
           {[
@@ -174,6 +175,7 @@ export function OffersBody(props: {
 
   return (
     <View style={styles.screen}>
+      {top}
       <FlatList
         data={shown}
         keyExtractor={(offer) => offer.id}

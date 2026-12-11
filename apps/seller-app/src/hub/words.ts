@@ -20,7 +20,6 @@ const WORDS = {
   newOrderCame: { bn: 'নতুন অর্ডার এসেছে!', en: 'New order!' },
   justNow: { bn: 'এইমাত্র', en: 'just now' },
   confirm: { bn: 'কনফার্ম', en: 'Confirm' },
-  todayWork: { bn: 'আজকের কাজ', en: "Today's work" },
   all: { bn: 'সব', en: 'All' },
   tileConfirm: { bn: 'অর্ডার কনফার্ম বাকি', en: 'Orders to confirm' },
   tileShip: { bn: 'শিপ করতে হবে', en: 'To ship' },
@@ -449,7 +448,7 @@ const WORDS = {
   },
   phonesT: { bn: 'কোন নম্বরটা কাস্টমারের?', en: "Which number is the customer's?" },
   phonesD: {
-    bn: 'মেসেজে দুটো ফোন নম্বর আছে। কাস্টমারেরটা বাছুন; অন্যটা ডেলিভারির নোটে যাবে।',
+    bn: 'মেসেজে দুটো ফোন নম্বর আছে। কাস্টমারেরটা সিলেক্ট করুন; অন্যটা ডেলিভারির নোটে যাবে।',
     en: "The message has two phone numbers. Pick the customer's; the other goes to the delivery note.",
   },
   phonesPick: { bn: 'এটাই কাস্টমারের', en: "This is the customer's" },
@@ -577,6 +576,8 @@ const WORDS = {
     en: 'Closed now · {{o}} am to {{c}} pm',
   },
   chatPh: { bn: 'মেসেজ লিখুন', en: 'Write a message' },
+  chatSend: { bn: 'পাঠান', en: 'Send' },
+  chatOpenIt: { bn: 'চ্যাট খুলুন', en: 'Open the chat' },
   chatLytro: { bn: 'লিট্রো সাপোর্ট', en: 'Lytro support' },
   chatOff: {
     bn: 'চ্যাট এখন চালু নেই। WhatsApp-এ বা কলে কথা বলুন।',
@@ -809,7 +810,7 @@ const WORDS = {
     en: "Pathao's login has ended. Log in again in Settings › Couriers, then book.",
   },
   crLogInAgain: { bn: 'আবার লগইন করুন', en: 'Log in again' },
-  crOtherCourier: { bn: 'অন্য কুরিয়ার বাছুন', en: 'Pick another courier' },
+  crOtherCourier: { bn: 'অন্য কুরিয়ার সিলেক্ট করুন', en: 'Pick another courier' },
   crRefusedNone: {
     bn: '{{c}} বুক নেয়নি, কোনো কারণ জানায়নি। অর্ডারে কিছুই বদলায়নি।',
     en: "{{c}} didn't book it and gave no reason. Nothing changed on the order.",
@@ -938,7 +939,7 @@ const WORDS = {
   pictureOf: { bn: '{{a}} / {{b}}', en: '{{a}} of {{b}}' },
 
   // B2: the list's dates (C-68), the web's lines; the month and day names as the sketch writes them
-  fPickDates: { bn: 'তারিখ বাছুন', en: 'Pick dates' },
+  fPickDates: { bn: 'তারিখ সিলেক্ট করুন', en: 'Pick dates' },
   datesTitle: { bn: 'অর্ডারের তারিখ', en: 'Orders placed' },
   datesFrom: { bn: 'থেকে', en: 'From' },
   datesTo: { bn: 'পর্যন্ত', en: 'To' },
@@ -960,7 +961,7 @@ const WORDS = {
 
   // B2: a courier's refusal (C-43; the sketch's line)
   refusedFix: {
-    bn: 'নম্বরটা ঠিক করে আবার বুক করুন, অথবা অন্য কুরিয়ার বাছুন।',
+    bn: 'নম্বরটা ঠিক করে আবার বুক করুন, অথবা অন্য কুরিয়ার সিলেক্ট করুন।',
     en: 'Fix the number and book again, or pick another courier.',
   },
 

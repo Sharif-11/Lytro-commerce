@@ -74,6 +74,7 @@ import {
   withSizePrice,
   withSizes,
   zoneNames,
+  coversCountry,
   type ChartForm,
   type PhotoChoice,
   type ProductForm,
@@ -82,6 +83,7 @@ import {
 import { Dialog, DialogButton, FootBar, OpenRow, sizeText, Switch } from '../ui';
 import { stockProductOf } from '../../stock/rules';
 import { AddStockSheet } from '../../stock/screens/sheets';
+import { withUnit } from '../../stock/words';
 import { cw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
@@ -463,7 +465,7 @@ function FormScreen(props: {
   const stockSub =
     product !== null
       ? product.stockTracking === 'tracked' && props.canSell !== null
-        ? cw('canSell', { n: props.canSell })
+        ? cw('canSell', { n: withUnit(props.canSell, product.stockUnit) })
         : cw('untracked')
       : form.settings.batchTracked || form.settings.serialTracked
         ? cw('stockBatches')
@@ -549,7 +551,7 @@ function FormScreen(props: {
         : cw('uncategorized'),
       zones:
         form.deliveryZoneIds.length === 0
-          ? cw('zonesAllShop')
+          ? cw(coversCountry(props.delivery) ? 'zonesCountry' : 'zonesAllShop')
           : cw('zonesSome', { zones: zones.join(', ') || String(form.deliveryZoneIds.length) }),
       chart: form.chart.own ? cw('chartOwn') : chartFrom ? cw('chartUses') : cw('chartNone'),
       description: form.description.trim() === '' ? cw('descriptionSub') : form.description.trim(),
@@ -1593,7 +1595,7 @@ function ZonesSheet(props: {
     <Sheet open={props.open} onClose={props.onClose} title={cw('zonesTitle')} sub={cw('zonesSub')}>
       <Choice
         on={!some}
-        title={cw('zonesAllT')}
+        title={cw(coversCountry(props.delivery) ? 'zonesCountry' : 'zonesAllT')}
         sub={cw('zonesAllS')}
         onPress={() => {
           setSome(false);
@@ -1662,6 +1664,8 @@ function TextSheet(props: {
         value={text}
         onChange={setText}
         multiline
+        // The owner's fixes (item 11): six lines to write in at the least, growing with the words.
+        minLines={6}
         placeholder={cw('descriptionPh')}
         max={5000}
       />

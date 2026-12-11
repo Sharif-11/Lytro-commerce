@@ -1,6 +1,8 @@
 /** Where a dashboard link lands in the app: a native screen (PRs B, C, C2), or the dashboard's page inside the app. */
 export type NativeRoute =
   | { screen: 'Home' }
+  /** The owner's fixes (item 3): Lytro's chat answer (PushSender.chat's `/<shop>?chat=open`). */
+  | { screen: 'Chat' }
   | { screen: 'Products' }
   | { screen: 'Stock' }
   | { screen: 'StockCounts' }
@@ -90,7 +92,8 @@ export function routeOf(slug: string, link: string): NativeRoute {
   const [path = '', query = ''] = rest.split('?');
   const params = new URLSearchParams(query);
   const parts = path.split('/').filter((part) => part !== '');
-  if (parts.length === 0) return { screen: 'Home' };
+  if (parts.length === 0)
+    return params.get('chat') === 'open' ? { screen: 'Chat' } : { screen: 'Home' };
   if (parts[0] === 'products') {
     // PR C (D-01…D-14): the list, a product, its edit and a new one; the Facebook import stays the web's.
     if (parts.length === 1) return { screen: 'Products' };

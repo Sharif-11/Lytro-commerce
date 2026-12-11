@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewHandle, type WebViewNavigation } from './webview';
 import { APP_HOST, USER_AGENT_MARK } from '../config';
+import { openLink } from '../lib/custom-tab';
 import { readPageMessage, sessionScript, webLinkAction } from '../lib/web-links';
 import type { AppSession } from '../session/app-session';
 import { color } from '../ui/theme';
@@ -11,7 +12,7 @@ import { color } from '../ui/theme';
  * natively is the dashboard's own page inside the app, with the same session -- the cookie is shared with the web view
  * and the anti-CSRF token is handed to the page before it loads, so there is no second sign-in and changes work. The
  * page knows it runs in the app (its user agent) and leaves out its own tab bar and install steps. Back walks the page's
- * history first; the sign-in pages hand over to the app's own sign-in; any other site opens outside the app.
+ * history first; the sign-in pages hand over to the app's own sign-in; any other site opens by `linkWay` (item 4).
  */
 export function WebScreen(props: {
   session: AppSession;
@@ -52,7 +53,8 @@ export function WebScreen(props: {
         onSignedOut();
         return false;
       }
-      void Linking.openURL(request.url).catch(() => undefined);
+      // Item 4: another app's link opens that app; a web page, a tab over the app (never the browser app).
+      openLink(request.url);
       return false;
     },
     [onSignedOut],

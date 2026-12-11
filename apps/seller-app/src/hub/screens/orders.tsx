@@ -460,7 +460,9 @@ export function OrdersScreen(): React.JSX.Element {
           }}
         >
           <Icon name="add" color={color.onAccent} />
-          <T size={15} weight={600} color={color.onAccent}>
+          {/* The owner's fixes (item 17): read "+ নতুন" -- Android laid the label a pixel narrower than it measured it
+              and put অর্ডার on a line the button doesn't show; one clipped line keeps both words. */}
+          <T size={15} weight={600} color={color.onAccent} clip>
             {hw('newOrder')}
           </T>
         </Pressable>
@@ -766,7 +768,7 @@ function FilterSheet(props: {
   filter: ListFilter;
   onClose: () => void;
   onApply: (filter: ListFilter) => void;
-  /** C-68: তারিখ বাছুন, with what is chosen so far. */
+  /** C-68: তারিখ সিলেক্ট করুন, with what is chosen so far. */
   onDates: (draft: ListFilter) => void;
 }): React.JSX.Element {
   const [draft, setDraft] = useState(props.filter);

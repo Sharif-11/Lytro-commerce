@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { putFile, type PickedImage } from '../../../modules/lytro-share/src';
 import { API_BASE } from '../../config';
+import { chatAlerts } from '../../push/chat-alerts';
+import { MARK_PNG } from '../../ui/mark-image';
 import { color, font } from '../../ui/theme';
 import { failureOf, useHub } from '../hub-context';
 import type { ChatMessage, ChatView } from '../model';
@@ -61,6 +63,7 @@ export function ChatScreen(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const list = useRef<FlatList<ChatMessage>>(null);
 
+  const { chatSeen } = hub;
   useEffect(() => {
     let live = true;
     const read = (): void => {
@@ -69,7 +72,12 @@ export function ChatScreen(): React.JSX.Element {
         .then((view) => {
           if (!live) return;
           setChat(view);
-          if (view.unread > 0) void hub.api.chatRead();
+          if (view.unread > 0) {
+            void hub.api
+              .chatRead()
+              .then(chatSeen)
+              .catch(() => undefined);
+          }
         })
         .catch((failure: unknown) => {
           if (live) setError(failureOf(failure).text);
@@ -77,15 +85,21 @@ export function ChatScreen(): React.JSX.Element {
     };
     read();
     const every = setInterval(read, 15000);
+    // The owner's fixes (item 3): an answer pushed while this screen is open is read at once, with no sound or banner.
+    const leave = chatAlerts.enterChat();
+    const heard = chatAlerts.listen(read);
     return () => {
       live = false;
       clearInterval(every);
+      leave();
+      heard();
     };
-  }, [hub.api]);
+  }, [hub.api, chatSeen]);
 
+  const canSend = (typed.trim() !== '' || photos.length > 0) && !sending;
   const send = (): void => {
     const body = typed.trim();
-    if ((body === '' && photos.length === 0) || sending) return;
+    if (!canSend) return;
     setSending(true);
     setError(null);
     const upload = async (): Promise<string[]> => {
@@ -152,10 +166,13 @@ export function ChatScreen(): React.JSX.Element {
             navigation.goBack();
           }}
         />
+        {/* The sketch's `mark(18)`: Lytro's L with the tick, white on the brand teal, as the app icon (owner item 1). */}
         <View style={styles.avatar}>
-          <T size={16} weight={700} color="#fff">
-            L
-          </T>
+          <Image
+            source={{ uri: MARK_PNG }}
+            style={styles.avatarMark}
+            accessibilityIgnoresInvertColors
+          />
         </View>
         <View style={{ flex: 1 }}>
           <T size={17} weight={500} line={1.25}>
@@ -283,14 +300,21 @@ export function ChatScreen(): React.JSX.Element {
             style={styles.inputText}
           />
         </View>
-        <IconButton
-          icon="send"
-          label={hw('chatPh')}
-          tint="#fff"
-          size={20}
-          style={styles.send}
-          onPress={send}
-        />
+        {/* Owner item 2: the brand teal is the button's own box, never the pressable's: a borderless ripple took
+            the pressable's background on Android and left a white arrow on white. Nothing to send: the same, muted. */}
+        <View style={[styles.send, canSend ? null : styles.sendOff]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hw('chatSend')}
+            accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend}
+            onPress={send}
+            android_ripple={{ color: 'rgba(255,255,255,0.28)' }}
+            style={styles.sendTap}
+          >
+            <Icon name="send" size={20} color={color.onPrimary} />
+          </Pressable>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -310,11 +334,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0e6b66',
+    backgroundColor: color.brand,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
+  avatarMark: { width: 18, height: 18 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2e8b57' },
   dayPill: {
     alignSelf: 'center',
@@ -355,7 +380,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     maxHeight: 120,
   },
-  send: { width: 46, height: 46, backgroundColor: color.primary },
+  send: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    overflow: 'hidden',
+    backgroundColor: color.brand,
+  },
+  sendOff: { opacity: 0.45 },
+  sendTap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   picked: {
     flexDirection: 'row',
     gap: 8,

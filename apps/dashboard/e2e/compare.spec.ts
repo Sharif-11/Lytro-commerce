@@ -4395,7 +4395,7 @@ function stockPairs(): Pair[] {
     one('sh-deliversto', '/products/p-1/edit?full=1', {
       then: async (page) => {
         await tap(/^যেখানে ডেলিভারি হবে/)(page);
-        await sheet(page).getByRole('radio', { name: 'নির্দিষ্ট কিছু জোনে' }).click();
+        await sheet(page).getByRole('radio', { name: 'নির্দিষ্ট কিছু এলাকা' }).click();
         await sheet(page)
           .getByRole('checkbox', { name: /ঢাকা সিটির ভেতরে/ })
           .click();

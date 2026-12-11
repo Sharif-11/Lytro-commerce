@@ -48,7 +48,8 @@ export function HomeScreen(): React.JSX.Element {
     [hub.home],
   );
   const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), []);
-  const chat = useLoad(() => hub.api.chat().then((view) => view), []);
+  // Item 3: read again when Lytro's answer is pushed, and after the chat screen reads the thread (its dot).
+  const chat = useLoad(() => hub.api.chat().then((view) => view), [hub.chatAt]);
   const [help, setHelp] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const planCard = usePlanCard(hub);
@@ -467,10 +468,8 @@ export function HomeBody(props: {
           />
         ) : null}
         {props.jobs.length > 0 ? (
-          <View style={styles.sec}>
-            <T size={16} weight={700}>
-              {hw('todayWork')}
-            </T>
+          // The owner's fixes (item 8): the section stays, without its "আজকের কাজ" title; সব keeps its place.
+          <View style={[styles.sec, styles.secEnd]}>
             <Pressable onPress={props.onAll} hitSlop={10}>
               <T size={14} weight={600} color={color.primary}>
                 {hw('all')}
@@ -828,6 +827,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 8,
   },
+  secEnd: { justifyContent: 'flex-end' },
   tiles: { gap: 10, paddingHorizontal: 16 },
   tile: { width: 122, borderRadius: 18, padding: 12 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

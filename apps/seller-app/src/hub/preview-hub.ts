@@ -39,4 +39,6 @@ export const PREVIEW_HUB: Hub = {
   client: API as unknown as Hub['client'],
   signOut: nothing,
   pickShop: nothing,
+  chatAt: 0,
+  chatSeen: nothing,
 };

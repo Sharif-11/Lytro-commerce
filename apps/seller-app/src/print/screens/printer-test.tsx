@@ -123,7 +123,7 @@ export function PrinterTestScreen(): React.JSX.Element {
   );
 }
 
-/** "অন্য প্রিন্টার বাছুন": back to the printers (C-54). */
+/** "অন্য প্রিন্টার সিলেক্ট করুন": back to the printers (C-54). */
 function backToFind(navigation: NavigationProp<RootParams>): () => void {
   return () => {
     const routes = navigation.getState().routes;

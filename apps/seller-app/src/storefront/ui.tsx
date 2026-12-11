@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Modal, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FootBar } from '../billing/ui';
 import { IconButton, T } from '../hub/ui/kit';
+import { openLink } from '../lib/custom-tab';
 import { color } from '../ui/theme';
 import { WebView } from '../web/webview';
 import type { SectionIcon } from './rules';
@@ -42,7 +43,14 @@ export function ShopPreview(props: {
           </T>
         </View>
         {props.url ? (
-          <WebView source={{ uri: props.url }} style={{ flex: 1 }} />
+          <WebView
+            source={{ uri: props.url }}
+            style={{ flex: 1 }}
+            // Item 4: a link the shop opens in a new window (its WhatsApp, its page) leaves by linkWay, not the browser app.
+            onOpenWindow={(event) => {
+              openLink(event.nativeEvent.targetUrl);
+            }}
+          />
         ) : (
           <View style={styles.waiting}>
             <ActivityIndicator color={color.primary} />

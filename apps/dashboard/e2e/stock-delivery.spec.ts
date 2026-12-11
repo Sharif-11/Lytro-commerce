@@ -392,7 +392,7 @@ test('in Bangla, "everywhere" reads সারা বাংলাদেশ only w
   await expect(
     zones.getByRole('radio', { name: 'শপ যেখানে ডেলিভারি দেয় সব জায়গায়' }),
   ).toHaveAttribute('aria-checked', 'true');
-  await expect(zones.getByRole('radio', { name: 'নির্দিষ্ট কিছু জোনে' })).toBeVisible();
+  await expect(zones.getByRole('radio', { name: 'নির্দিষ্ট কিছু এলাকা' })).toBeVisible();
   await expect(zones.getByRole('radio', { name: 'সারা বাংলাদেশ' })).toHaveCount(0);
 
   // The owner, 2026-11-10: with no zone it doesn't deliver to, its rest-of-the-country zone covers every thana.
@@ -408,6 +408,6 @@ test('in Bangla, "everywhere" reads সারা বাংলাদেশ only w
     'aria-checked',
     'true',
   );
-  await expect(zones.getByRole('radio', { name: 'নির্দিষ্ট কিছু জোনে' })).toBeVisible();
+  await expect(zones.getByRole('radio', { name: 'নির্দিষ্ট কিছু এলাকা' })).toBeVisible();
   await expectAccessible(page);
 });

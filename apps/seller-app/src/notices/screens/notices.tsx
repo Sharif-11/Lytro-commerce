@@ -6,7 +6,8 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { openLink } from '../../lib/custom-tab';
 import { MenuPage } from '../../billing/ui';
 import { dayMonth } from '../../billing/rules';
 import { SearchPill } from '../../customers/ui';
@@ -256,7 +257,7 @@ export function NoticesBody(props: {
   );
 }
 
-/** A run of a notice's words: bold, or a link that opens in the browser. */
+/** A run of a notice's words: bold, or a link (item 4: a web page in a tab over the app, another app's link there). */
 function Run(props: { run: NoticeRun }): React.JSX.Element {
   const { run } = props;
   if (run.link) {
@@ -265,7 +266,7 @@ function Run(props: { run: NoticeRun }): React.JSX.Element {
       <Text
         style={{ color: color.primary, textDecorationLine: 'underline' }}
         onPress={() => {
-          void Linking.openURL(target);
+          openLink(target);
         }}
       >
         {run.text}
