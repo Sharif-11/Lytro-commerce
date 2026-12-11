@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Lytro credits">
+  <!-- Credit icon, option A (sketch 2026-12-11, docs/CREDIT-ICON.md): an amber coin (accent-500, accent-700 rim) carrying
+       the Lytro mark from lytro-mark.svg in brand-900. Shown before a credit NUMBER, never instead of the word in a sentence. -->
+  <circle cx="32" cy="32" r="29" fill="#F2A516" stroke="#9A6004" stroke-width="4"/>
+  <circle cx="32" cy="32" r="21.5" fill="none" stroke="#9A6004" stroke-opacity=".28" stroke-width="2"/>
+  <path d="M15 15V49H31L49 29" transform="translate(32 33) scale(.56) translate(-32 -32)" fill="none" stroke="#063B38" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
