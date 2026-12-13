@@ -41,13 +41,14 @@ export function BalancePill({ size }: { size: 'sm' | 'lg' }): React.JSX.Element 
       : balance.low
         ? 'bg-warning-soft border-transparent text-warning'
         : 'bg-surface border-line text-fg';
-  // The credit icon (the owner, 2026-12-11: the Lytro coin, sketch `ci-pill-a`): the coin in place of the round "ক",
-  // 22 px on a computer and 16 on a phone, with the sketch's padding around it. It keeps its amber in every state.
+  // The credit icon (the owner 2026-12-12: two coins, sketch `ci-pill-b`) in place of the round "ক", 22 px on a computer
+  // and 16 on a phone, with the sketch's padding around it: neutral-700, warning's when low, danger's at 0.
   const sized =
     size === 'lg'
       ? `h-10 gap-2 text-[14px] ${shown ? 'pr-2.5 pl-3.5' : 'pr-3.5 pl-2.5'}`
       : `mt-[3px] h-[26px] gap-[5px] self-start text-[12.5px] ${shown ? 'pr-1.5 pl-[9px]' : 'pr-[9px] pl-1.5'}`;
-  const tk = <CreditCoin size={size === 'lg' ? 22 : 16} />;
+  const coinTone = amount <= 0 ? 'text-danger' : balance.low ? 'text-warning' : 'text-neutral-700';
+  const tk = <CreditCoin size={size === 'lg' ? 22 : 16} className={coinTone} />;
   return (
     <button
       type="button"

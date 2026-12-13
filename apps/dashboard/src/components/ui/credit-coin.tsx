@@ -1,8 +1,7 @@
 /**
- * The credit icon, option A (docs/CREDIT-ICON.md; the owner chose it 2026-12-11, "use the coin icon please"): an amber
- * coin (accent-500, accent-700 rim) carrying the Lytro mark in brand-900, the same as docs/brand/lytro-credit-coin.svg.
- * It goes before a credit NUMBER, never in place of the word in a sentence. Full colour on any background; hidden from
- * screen readers, whose words name the credits.
+ * The credit icon, option B (docs/CREDIT-ICON.md; the owner 2026-12-12, "use two coin icon as credit"): two coins as an
+ * outline in the current text colour, the same as docs/brand/lytro-credit-coins.svg. It goes before a credit NUMBER,
+ * never in place of the word in a sentence. Hidden from screen readers, whose words name the credits.
  */
 export function CreditCoin({
   size,
@@ -14,32 +13,22 @@ export function CreditCoin({
 }): React.JSX.Element {
   return (
     <svg
-      viewBox="0 0 64 64"
+      viewBox="0 0 24 24"
       width={size}
       height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
       className={`inline-block flex-none ${className ?? ''}`}
     >
-      <circle cx="32" cy="32" r="29" fill="#F2A516" stroke="#9A6004" strokeWidth="4" />
-      <circle
-        cx="32"
-        cy="32"
-        r="21.5"
-        fill="none"
-        stroke="#9A6004"
-        strokeOpacity=".28"
-        strokeWidth="2"
-      />
-      <path
-        d="M15 15V49H31L49 29"
-        transform="translate(32 33) scale(.56) translate(-32 -32)"
-        fill="none"
-        stroke="#063B38"
-        strokeWidth="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <circle cx="8" cy="8" r="6" />
+      <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+      <path d="M7 6h1v4" />
+      <path d="m16.71 13.88.7.71-2.82 2.82" />
     </svg>
   );
 }
@@ -72,7 +61,7 @@ export function CreditFigure({
 }
 
 /**
- * A buy button's words with the coin (sketch `ci-buy-a`): "কিনুন ·", 8 px, then [coin 18] 5 px "9,900"; `words` is the
+ * A buy button's words with the coin (sketch `ci-buy-b`): "কিনুন ·", 8 px, then [coin 18] 5 px "9,900"; `words` is the
  * button's own line without its amount ("কিনুন · "), `amount` its credits ("9,900 ক্রেডিট").
  */
 export function buyLabel(words: string, amount: string): React.JSX.Element {

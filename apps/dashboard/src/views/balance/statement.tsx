@@ -63,7 +63,7 @@ function Entry({
       </span>
       <span className="flex flex-none flex-col items-end gap-1 text-right sm:flex-row sm:items-center sm:gap-4">
         <span className={`num text-[16px] font-semibold ${credit ? 'text-success' : ''}`}>
-          {/* The credit icon (sketch `ci-credit-a`): −[coin]2,000, the word kept for screen readers. */}
+          {/* The credit icon (sketch `ci-credit-b`): −[coins]2,000, the word kept for screen readers. */}
           <CreditFigure
             text={signedCredits(entry.amount, i18n.language)}
             size={14}

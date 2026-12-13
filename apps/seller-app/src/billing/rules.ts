@@ -88,6 +88,50 @@ export function daysUntil(iso: string | null, now: Date): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - now.getTime()) / DAY));
 }
 
+/** The plan pill on Home (C-11, C-11b; the owner 2026-12-12): its colour, and what it says. */
+export type PlanPillKind = 'trial' | 'ended' | 'basic' | 'starter' | 'growth' | 'pro' | 'other';
+export interface PlanPill {
+  kind: PlanPillKind;
+  /** The plan's own name, as the console names it; what a paid plan's pill says. */
+  name: string;
+  /** The trial's days left (`daysUntil`); 0 when it ends today. */
+  days: number;
+}
+
+/** Basic, Starter, Growth and Pro have their own colours, found by the plan's name (the console's, either language). */
+const PILL_BY_NAME: Record<string, PlanPillKind> = {
+  basic: 'basic',
+  বেসিক: 'basic',
+  starter: 'starter',
+  স্টার্টার: 'starter',
+  growth: 'growth',
+  গ্রোথ: 'growth',
+  pro: 'pro',
+  প্রো: 'pro',
+};
+
+/**
+ * Which pill Home shows, or none while the shop isn't known. A trial counts its days (0 on its last calendar day); a
+ * lapsed shop (grace, read only, locked) shows "expired" whatever its plan; any other plan (Pilot, Lytronix, a new one)
+ * takes the plain look with its own name.
+ */
+export function planPillOf(
+  tenant: { state: string; planName?: string | null; periodEnd: string | null } | null,
+  now: Date,
+): PlanPill | null {
+  if (tenant === null) return null;
+  const name = (tenant.planName ?? '').trim();
+  if (tenant.state === 'grace' || tenant.state === 'read_only' || tenant.state === 'locked')
+    return { kind: 'ended', name, days: 0 };
+  if (tenant.state === 'trial') {
+    const end = tenant.periodEnd === null ? null : new Date(tenant.periodEnd);
+    const today = end !== null && end.toDateString() === now.toDateString();
+    return { kind: 'trial', name, days: today ? 0 : daysUntil(tenant.periodEnd, now) };
+  }
+  if (name === '') return null;
+  return { kind: PILL_BY_NAME[name.toLowerCase()] ?? 'other', name, days: 0 };
+}
+
 const MONTHS_BN = [
   'জানুয়ারি',
   'ফেব্রুয়ারি',

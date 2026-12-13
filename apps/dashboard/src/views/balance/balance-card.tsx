@@ -38,7 +38,7 @@ export function BalanceCard({
         <span className="text-[14px] text-fg-muted">{t('balanceTitle')}</span>
         {balance.frozen ? <StatusTag tone="neutral">{t('frozen')}</StatusTag> : null}
       </div>
-      {/* The credit icon (sketch `ci-credit-a`): the coin, 34 px, 8 px before the total. */}
+      {/* The credit icon (sketch `ci-credit-b`): two coins, 34 px, 8 px before the total. */}
       <div className="num mt-1 mb-3 flex items-center gap-2 text-[36px] font-semibold tracking-[-0.02em]">
         <CreditCoin size={34} />
         {credits(balance.amount, i18n.language)}

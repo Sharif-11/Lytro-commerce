@@ -140,7 +140,7 @@ export function NowTiles({ home }: { home: HomeView }): React.JSX.Element | null
         key="balance"
         label={t('stBalance')}
         // CR-6 (sketch `pp99-home`): the one number, in credits, under the tile's ক্রেডিট.
-        // The credit icon (sketch `ci-home-a`): the coin, 22 px, 8 px before the number.
+        // The credit icon (sketch `ci-home-b`): two coins, 22 px, 8 px before the number.
         value={
           <span className="flex items-center gap-2">
             <CreditCoin size={22} />
