@@ -619,6 +619,9 @@ const homeNav = () => nav(0, { 1: '<span class="bdg">2</span>' });
 // The plan pill on Home (owner 2026-12-12): the plan's name in its own colour, on the sales amount's row; a tap opens Plans.
 // Trial: amber with the days left; Basic: white glass; Starter: sky blue; Growth: purple; Pro: black with gold; any other
 // plan (Pilot, a custom one): white glass like Basic.
+// The credit icon, option B (owner 2026-12-12: "use two coin icon as credit"; docs/brand/lytro-credit-coins.svg): two
+// coins as an outline in the colour of the text beside it.
+const coins = (px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>`;
 const PLAN_PILL = {
   trial: { bg: '#f2a516', fg: '#3d2800', t: 'ফ্রি ট্রায়াল · <span class="num">2</span> দিন বাকি' },
   basic: { bg: 'rgba(255,255,255,.2)', fg: '#fff', t: 'বেসিক', ring: 'rgba(255,255,255,.6)' },
@@ -735,7 +738,7 @@ function C09(noBanner = false, plan = 'trial', scrolled = false) {
   // (owner 2026-12-12); the shop row, the sales and the plan pill stay put. scrolled: moved up by the quick actions (C-11c).
   return `${hdr(scrolled ? 214 : 300, `${shopRow()}
   ${salesBlock(plan)}
-   <div style="display:flex;gap:8px;margin-top:8px;font-size:13px"><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px">আজকের অর্ডার <b class="num">7</b></span><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px">শিপ করতে <b class="num">3</b></span><span style="margin-left:auto;background:#fff;color:#0a5953;border-radius:14px;padding:3px 10px;font-weight:600"><span class="num">৳1,240</span></span></div>
+   <div style="display:flex;gap:8px;margin-top:8px;font-size:13px"><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px">আজকের অর্ডার <b class="num">7</b></span><span style="background:rgba(255,255,255,.18);border-radius:14px;padding:3px 10px">শিপ করতে <b class="num">3</b></span><span style="margin-left:auto;background:#fff;color:#0a5953;border-radius:14px;padding:3px 10px;font-weight:600;display:inline-flex;align-items:center;gap:4px">${coins(16)}<span><span class="num">1,240</span> ক্রেডিট</span></span></div>
   </div>`)}
  ${sbar(true)}
  <div class="scroll" style="top:214px">
