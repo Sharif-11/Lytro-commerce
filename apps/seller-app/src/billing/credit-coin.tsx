@@ -1,21 +1,23 @@
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import coin from '../../assets/credit/credit-coin.png';
+import coins from '../../assets/credit/credit-coins.png';
 import { T } from '../hub/ui/kit';
 
 /**
- * The credit icon, option A (docs/CREDIT-ICON.md; the owner chose it 2026-12-11): the amber Lytro coin, drawn from
- * docs/brand/lytro-credit-coin.svg (assets/credit/credit-coin.png, 144 px). It goes before a credit NUMBER, never in
- * place of the word in a sentence; full colour on any background, the hero's teal included.
+ * The credit icon, option B (docs/CREDIT-ICON.md; the owner 2026-12-12, "use two coin icon as credit"): two coins as an
+ * outline, drawn from docs/brand/lytro-credit-coins.svg (assets/credit/credit-coins.png, 144 px, white, tinted here) in
+ * the colour of the text beside it. It goes before a credit NUMBER, never in place of the word in a sentence.
  */
 export function CreditCoin(props: {
   size: number;
+  /** The colour of the number beside it. */
+  color: string;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   return (
     <View style={[{ width: props.size, height: props.size }, props.style]}>
       <Image
-        source={coin}
-        style={{ width: props.size, height: props.size }}
+        source={coins}
+        style={{ width: props.size, height: props.size, tintColor: props.color }}
         accessibilityIgnoresInvertColors
         accessible={false}
       />
@@ -46,7 +48,11 @@ export function CreditFigure(props: {
           {sign}
         </T>
       ) : null}
-      <CreditCoin size={props.size} style={props.coinStyle ?? styles.figureCoin} />
+      <CreditCoin
+        size={props.size}
+        color={props.color}
+        style={props.coinStyle ?? styles.figureCoin}
+      />
       <T size={props.textSize} weight={props.weight ?? 700} color={props.color}>
         {number}
       </T>

@@ -1,8 +1,9 @@
 # The credit icon (sketch)
 
-**Status:** sketch, 2026-12-11. It is waiting for the owner's pick. Nothing is built. Screenshots are in
-`Desktop/Lytro screenshots/credit-icon/`; the prototype group is "Credit icon" (`ci-*`) in
-`docs/brand/lytro-dashboard.html`.
+**Status:** built. The owner chose A, the Lytro coin, on 2026-12-11 (#494), then **B, two coins**, on 2026-12-12 ("use two
+coin icon as credit"); B is built in the seller app and the dashboard (the plan-pill PR). Screenshots of both options are in
+`Desktop/Lytro screenshots/credit-icon/`; the prototype group is "Credit icon" (`ci-*`) in `docs/brand/lytro-dashboard.html`,
+and the built screens compare with its `ci-*-b`.
 
 **The ask:** the owner wrote "can you sketch the credit icon you proposed earlier". That came after they showed Bonik AI's web
 app: an always-visible top-bar pill reading "ক্রেডিট ৬৯৭" with a coins icon, and a "ক্রেডিট" menu row with the same icon.

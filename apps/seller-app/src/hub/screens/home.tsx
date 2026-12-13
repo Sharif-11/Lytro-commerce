@@ -1,6 +1,14 @@
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUpdateReady } from '../../lib/app-update';
 import { NetBar } from '../../ui/net-bar';
@@ -9,7 +17,14 @@ import { color } from '../../ui/theme';
 import { bannersOf, setupOf, type Banner, type SetupItem } from '../../account/rules';
 import { BannerStack, SetupCard } from '../../account/views';
 import { CreditCoin } from '../../billing/credit-coin';
-import { credits, planCardOf, daysUntil as daysLeft, type PlanCard } from '../../billing/rules';
+import {
+  credits,
+  planCardOf,
+  planPillOf,
+  daysUntil as daysLeft,
+  type PlanCard,
+  type PlanPill,
+} from '../../billing/rules';
 import { bw } from '../../billing/words';
 import { goTo } from '../go';
 import { useHub, useLoad, type Hub, type RootParams, type TabParams } from '../hub-context';
@@ -179,6 +194,14 @@ export function HomeScreen(): React.JSX.Element {
           else goTo(navigation, routeOf(hub.slug, `/${hub.slug}${job.to.path}`));
         }}
         planCard={planCard}
+        planPill={planPillOf(tenant, new Date())}
+        onPlans={
+          allows(hub.viewer, 'payments:read')
+            ? () => {
+                navigation.navigate('Plans');
+              }
+            : undefined
+        }
         banners={banners}
         onBanner={(to) => {
           if (to === '/plan') navigation.navigate('Plans');
@@ -243,6 +266,10 @@ export function HomeBody(props: {
   onWhatsapp: (phone: string) => void;
   /** PR F (G-16…G-21): the trial's or the plan's end, under the quick actions. */
   planCard?: PlanCard | null;
+  /** C-11b (the owner 2026-12-12): the plan pill beside the sales; none while the shop isn't known. */
+  planPill?: PlanPill | null;
+  /** The pill opens Plans; absent for staff who can't see billing (the pill then has no arrow). */
+  onPlans?: () => void;
   onPlanCard?: (card: PlanCard) => void;
   /** C-88: Lytro's and the shop's bands, under the quick actions. */
   banners?: Banner[];
@@ -257,9 +284,11 @@ export function HomeBody(props: {
   const tiles = TILE_JOBS.flatMap((key) => props.jobs.filter((job) => job.key === key));
   const rest = props.jobs.filter((job) => !(TILE_JOBS as readonly string[]).includes(job.key));
   const offer = home?.checklist && !home.checklist.whatsapp ? home.checklist.whatsappOffer : null;
+  // C-11c: how far the page has scrolled; the teal is HEADER_SHRINK shorter once the quick actions have gone under it.
+  const scrollY = useRef(new Animated.Value(0)).current;
   return (
     <>
-      <TealHeader height={300}>
+      <TealHeader height={HEADER} shrink={{ scrollY, by: HEADER_SHRINK }}>
         <View style={styles.shopRow}>
           <View style={styles.logo}>
             {props.logo ? (
@@ -305,9 +334,16 @@ export function HomeBody(props: {
                 {hw('fromDelivered')}
               </T>
             </T>
-            <T size={42} weight={700} color="#fff" line={1.1}>
-              {taka(home.orders.monthSales)}
-            </T>
+            <View style={styles.salesRow}>
+              <View style={styles.salesAmount}>
+                <T size={42} weight={700} color="#fff" line={1.1} fit>
+                  {taka(home.orders.monthSales)}
+                </T>
+              </View>
+              {props.planPill ? (
+                <PlanPillChip pill={props.planPill} onPress={props.onPlans} />
+              ) : null}
+            </View>
             <View style={styles.chips}>
               <View style={styles.glassChip}>
                 <T size={13} color="#fff">
@@ -328,7 +364,7 @@ export function HomeBody(props: {
               {home.balance ? (
                 // The credit icon (the owner, 2026-12-11: the Lytro coin) before the number.
                 <Pressable onPress={props.onTopUp} style={styles.balanceChip}>
-                  <CreditCoin size={16} />
+                  <CreditCoin size={16} color="#0a5953" />
                   <T size={13} weight={600} color="#0a5953">
                     {credits(home.balance.amount)}
                   </T>
@@ -338,9 +374,13 @@ export function HomeBody(props: {
           </View>
         ) : null}
       </TealHeader>
-      <ScrollView
-        style={[styles.scroll, { marginTop: 182 + insets.top }]}
+      <Animated.ScrollView
+        style={[styles.scroll, { marginTop: SCROLL_TOP + insets.top }]}
         contentContainerStyle={styles.scrollBody}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
         refreshControl={
           props.onRefresh ? (
             <RefreshControl
@@ -587,7 +627,7 @@ export function HomeBody(props: {
             </T>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </>
   );
 }
@@ -687,6 +727,64 @@ function Funnel(props: { week: FunnelFigures; today: FunnelFigures }): React.JSX
 
 const shadow = { elevation: 3, shadowColor: '#10201f' };
 
+/** C-11: the teal header's height, and where the page under it starts (both less the status bar's 32dp, as TealHeader). */
+const HEADER = 300;
+const SCROLL_TOP = 182;
+/** C-11c: once the page has scrolled this far, the teal ends where the page starts. */
+const HEADER_SHRINK = HEADER - 32 - SCROLL_TOP;
+
+/** C-11b's five looks (the owner 2026-12-12); any other plan takes Basic's white glass, an expired shop red. */
+const PILL_LOOK: Record<PlanPill['kind'], { bg: string; fg: string; ring?: string }> = {
+  trial: { bg: '#f2a516', fg: '#3d2800' },
+  ended: { bg: '#ba1a1a', fg: '#ffffff' },
+  basic: { bg: 'rgba(255,255,255,0.2)', fg: '#ffffff', ring: 'rgba(255,255,255,0.6)' },
+  starter: { bg: '#d6ecff', fg: '#0b3a7a' },
+  growth: { bg: '#e9ddff', fg: '#3a1f66' },
+  pro: { bg: '#10201f', fg: '#f2c14e' },
+  other: { bg: 'rgba(255,255,255,0.2)', fg: '#ffffff', ring: 'rgba(255,255,255,0.6)' },
+};
+
+/** What the pill says: the trial's days left (or "ends today"), "expired", or the plan's own name. */
+export function planPillText(pill: PlanPill): string {
+  if (pill.kind === 'trial') {
+    if (pill.days === 0) return hw('planTrialToday');
+    return hw(pill.days === 1 ? 'planTrialDay' : 'planTrialDays', { count: pill.days });
+  }
+  if (pill.kind === 'ended') return hw('planEnded');
+  return pill.name;
+}
+
+/** C-11b: the plan pill; with onPress it carries the arrow and opens Plans. */
+function PlanPillChip(props: { pill: PlanPill; onPress?: () => void }): React.JSX.Element {
+  const look = PILL_LOOK[props.pill.kind];
+  const text = planPillText(props.pill);
+  const body = (
+    <View
+      style={[
+        styles.pill,
+        { backgroundColor: look.bg, paddingRight: props.onPress ? 5 : 12 },
+        look.ring ? { borderWidth: 1.5, borderColor: look.ring } : null,
+      ]}
+    >
+      <T size={13} weight={700} color={look.fg} clip>
+        {text}
+      </T>
+      {props.onPress ? <Icon name="chev" size={18} color={look.fg} /> : null}
+    </View>
+  );
+  if (!props.onPress) return body;
+  return (
+    <Pressable
+      onPress={props.onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`${text}, ${hw('planOpen')}`}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
 /**
  * G-16…G-21: which of the trial's or the plan's end cards Home shows. Read only when one may: the trial's last 5 days,
  * a plan's last 3, grace or read-only. The cheapest plan names the trial's price; the renewal's price and the plan's
@@ -742,6 +840,21 @@ function usePlanCard(hub: Hub): PlanCard | null {
 }
 
 const styles = StyleSheet.create({
+  salesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  salesAmount: { flexShrink: 1, minWidth: 0 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 28,
+    paddingLeft: 12,
+    borderRadius: 14,
+    flexShrink: 0,
+  },
   planCard: {
     marginTop: 12,
     marginHorizontal: 16,

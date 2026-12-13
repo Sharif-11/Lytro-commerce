@@ -157,7 +157,7 @@ export function BuySheet({
           onClick={commit}
         >
           {chosen === 'balance'
-            ? // The credit icon (sketch `ci-buy-a`): কিনুন · [coin]9,900, the word kept for screen readers.
+            ? // The credit icon (sketch `ci-buy-b`): কিনুন · [coins]9,900, the word kept for screen readers.
               buyLabel(t('abBtn', { amount: '' }), inCredits)
             : t('goToPage', { amount: shown })}
         </Button>

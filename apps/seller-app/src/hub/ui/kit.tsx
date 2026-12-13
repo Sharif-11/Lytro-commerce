@@ -12,6 +12,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -161,6 +162,8 @@ export function T(props: {
    * too little for F-15's "সবসময় চালু", which lost চালু (the polish), though C-15's pill is 3dp wider for it.
    */
   clip?: boolean;
+  /** One line that shrinks (to 70%) rather than be cut: Home's sales amount beside the plan pill. */
+  fit?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const family =
@@ -174,8 +177,9 @@ export function T(props: {
   return (
     <Text
       textBreakStrategy="simple"
-      numberOfLines={props.clip ? 1 : props.lines}
+      numberOfLines={props.clip || props.fit ? 1 : props.lines}
       {...(props.clip ? { ellipsizeMode: 'clip' as const } : {})}
+      {...(props.fit ? { adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : {})}
       style={[
         typeStyle(props.size ?? 14, family, props.line ?? 1.45),
         props.color ? { color: props.color } : null,
@@ -243,18 +247,34 @@ export function Bar(props: { light?: boolean }): React.JSX.Element | null {
  */
 export function TealHeader(props: {
   height: number;
+  /**
+   * C-11c (the owner 2026-12-12): the teal follows the page's scroll, `by` dp shorter once the page has moved that far,
+   * so no teal is left behind cards that scrolled away; the content at its top stays put.
+   */
+  shrink?: { scrollY: Animated.Value; by: number };
   children: React.ReactNode;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const height = props.height - 32 + insets.top;
+  const shown = props.shrink
+    ? Animated.subtract(
+        height,
+        props.shrink.scrollY.interpolate({
+          inputRange: [0, props.shrink.by],
+          outputRange: [0, props.shrink.by],
+          extrapolate: 'clamp',
+        }),
+      )
+    : height;
   return (
-    <View style={[styles.header, { height }]}>
+    <Animated.View style={[styles.header, { height: shown }]}>
       <View style={[styles.circleWhite]} />
-      <View style={[styles.circleAmber, { top: height - 90 }]} />
+      {/* The sketch's amber circle is centred on the header's bottom edge, wherever that edge is. */}
+      <View style={[styles.circleAmber, { bottom: -90 }]} />
       {/* Under the status bar: the header's own content, its absolute parts placed from here as the sketch's are. */}
       <View style={{ marginTop: insets.top, flex: 1 }}>{props.children}</View>
       <Bar light />
-    </View>
+    </Animated.View>
   );
 }
 

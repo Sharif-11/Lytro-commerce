@@ -415,7 +415,7 @@ function BuySheet(props: {
       ) : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
         <WideBtn
-          // The credit icon (the web's `ci-buy-a`): কিনুন · [coin]9,900, said whole aloud.
+          // The credit icon (the web's `ci-buy-b`): কিনুন · [coins]9,900, said whole aloud.
           label={
             chosen === 'credits'
               ? bw('buyFor', { amount: '' }).trim()

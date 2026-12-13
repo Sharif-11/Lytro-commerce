@@ -25,7 +25,7 @@ const HOME: HomeView = {
   checklist: { whatsapp: false, whatsappOffer: '01711234567' },
 };
 
-/** C-11 with the sketch's values (মেঘ ফ্যাশন, ৳84,500, রুমানা আক্তার's new order). */
+/** C-11 with the sketch's values (মেঘ ফ্যাশন, ৳84,500, the trial's pill, রুমানা আক্তার's new order). */
 export function HomePreview(): React.JSX.Element {
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
@@ -34,6 +34,9 @@ export function HomePreview(): React.JSX.Element {
         logo={null}
         open
         home={HOME}
+        // C-11's pill: the trial with 2 days left (C-11b draws the other looks).
+        planPill={{ kind: 'trial', name: 'Trial', days: 2 }}
+        onPlans={() => undefined}
         jobs={jobsOf(
           HOME,
           { isOwner: true, permissions: [] },

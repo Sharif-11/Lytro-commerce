@@ -9,6 +9,15 @@ const WORDS = {
   // Home (C-11, G-27)
   shopOn: { bn: 'শপ চালু আছে', en: 'Shop is open' },
   shopOff: { bn: 'শপ বন্ধ আছে', en: 'Shop is closed' },
+  // The plan pill on Home (C-11b, the owner 2026-12-12); a paid plan's pill says the plan's own name.
+  planTrialDays: {
+    bn: 'ফ্রি ট্রায়াল · {{count}} দিন বাকি',
+    en: 'Free trial · {{count}} days left',
+  },
+  planTrialDay: { bn: 'ফ্রি ট্রায়াল · {{count}} দিন বাকি', en: 'Free trial · {{count}} day left' },
+  planTrialToday: { bn: 'ফ্রি ট্রায়াল · আজ শেষ', en: 'Free trial · ends today' },
+  planEnded: { bn: 'মেয়াদ শেষ', en: 'Expired' },
+  planOpen: { bn: 'প্ল্যান দেখুন', en: 'See plans' },
   monthSales: { bn: 'এই মাসের বিক্রি', en: 'Sales this month' },
   fromDelivered: { bn: '· ডেলিভারড অর্ডার থেকে', en: '· from delivered orders' },
   todayOrders: { bn: 'আজকের অর্ডার', en: "Today's orders" },

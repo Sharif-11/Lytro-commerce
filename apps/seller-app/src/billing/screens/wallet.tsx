@@ -221,9 +221,9 @@ export function WalletBody(props: {
           <T size={14} color="rgba(255,255,255,0.92)">
             {bw('yourCredits')}
           </T>
-          {/* The credit icon (the owner, 2026-12-11; the web's `ci-credit-a`): the coin, 34dp, 8dp before the total. */}
+          {/* The credit icon (the owner 2026-12-12: two coins; the web's `ci-credit-b`): 34dp, 8dp before the total. */}
           <View style={styles.totalRow}>
-            {total !== '' ? <CreditCoin size={34} /> : null}
+            {total !== '' ? <CreditCoin size={34} color="#fff" /> : null}
             <T size={36} weight={700} color="#fff" line={1.2}>
               {total}
             </T>
@@ -325,7 +325,7 @@ export function WalletBody(props: {
               title={row.title}
               sub={row.sub}
               right={
-                // The credit icon (`ci-credit-a`'s history): −[coin]2,775.
+                // The credit icon (`ci-credit-b`'s history): −[coins]2,775.
                 <CreditFigure
                   figure={row.amount}
                   size={14}
@@ -400,9 +400,13 @@ export function TopUpSheet(props: {
             >
               {taka(value)}
             </T>
-            {/* The credit icon (`ci-topup-a`): ৳50 over [coin]5,000, the coin 3dp before the number. */}
+            {/* The credit icon (`ci-topup-b`): ৳50 over [coins]5,000, the coins 3dp before the number. */}
             <View style={styles.choiceCredits}>
-              <CreditCoin size={13} style={{ marginRight: 3 }} />
+              <CreditCoin
+                size={13}
+                color={value === amount ? color.onSecondaryContainer : color.onSurfaceVariant}
+                style={{ marginRight: 3 }}
+              />
               <T
                 size={11}
                 color={value === amount ? color.onSecondaryContainer : color.onSurfaceVariant}
