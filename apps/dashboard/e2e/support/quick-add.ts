@@ -9,12 +9,13 @@ export async function closeSaved(page: Page): Promise<void> {
   await saved.getByRole('button', { name: 'Close' }).click();
 }
 
-/** আরও সেটিংস under the card, opened. */
+/**
+ * আরও সেটিংস beside the card, opened: the built short form's fold (a saved combo's), or nothing to open on the product
+ * form v2, whose rows are always there (the sketch's `pfw-*`).
+ */
 export async function openQuickMore(page: Page): Promise<void> {
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: /^More settings/ })
-    .click();
+  const fold = page.getByRole('main').getByRole('button', { name: /^More settings/ });
+  if ((await fold.count()) > 0) await fold.click();
 }
 
 /** Today's long editor (§7.50a, decision D): আরও সেটিংস, then the quiet "Full editor" at its foot. */
@@ -26,8 +27,12 @@ export async function toFullForm(page: Page): Promise<void> {
 export async function toFullFormIn(page: Page, language: 'bn' | 'en'): Promise<void> {
   const main = page.getByRole('main');
   const bn = language === 'bn';
-  await main.getByRole('button', { name: bn ? /^আরও সেটিংস/ : /^More settings/ }).click();
-  await main.getByRole('button', { name: bn ? 'পুরো এডিটর' : 'Full editor' }).click();
+  const full = main.getByRole('button', { name: bn ? 'পুরো এডিটর' : 'Full editor' });
+  const fold = main.getByRole('button', { name: bn ? /^আরও সেটিংস/ : /^More settings/ });
+  // The product form v2 shows আরও সেটিংস open; a saved combo's short form folds it.
+  await full.or(fold).first().waitFor();
+  if (!(await full.isVisible())) await fold.click();
+  await full.click();
 }
 
 /**

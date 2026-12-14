@@ -307,7 +307,7 @@ function LabelItems({ order }: { order: Order }): React.JSX.Element {
                 {details.map((each, at) => (
                   <span key={each}>
                     {at > 0 ? ' · ' : null}
-                    {at === details.length - 1 && item.sku ? (
+                    {at === details.length - 1 && each === item.sku ? (
                       <span className="whitespace-nowrap">{each}</span>
                     ) : (
                       each

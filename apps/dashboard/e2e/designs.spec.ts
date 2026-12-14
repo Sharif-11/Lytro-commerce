@@ -303,7 +303,8 @@ test('the order page names a design line’s SKU, and the 3 × 3 label its desig
   await sheet(page, /^Order #/)
     .getByRole('button', { name: 'Print label' })
     .click();
+  // Decision 9 (the owner, 2026-12-14): a line's add-ons ride on the label too.
   await expect(sheet(page, 'Print label')).toContainText(
-    '2 items: Irani burka (Stripe · 54 · IB-D2-54) ×1, Eid combo ×1',
+    '2 items: Irani burka (Stripe · 54 · IB-D2-54) ×1, Eid combo (+ Gift wrap) ×1',
   );
 });

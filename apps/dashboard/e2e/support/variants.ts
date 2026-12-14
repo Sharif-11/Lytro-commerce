@@ -572,6 +572,31 @@ export function variantWrite(
     });
     return { data: options.map(optionView) };
   }
+  // The product form v2 (`pfw-colour`): one of the shop's own values with its swatch; one it has is refused.
+  const single = /^\/attributes\/([^/]+)\/options$/.exec(path);
+  const into = library.find((each) => each.id === single?.[1]);
+  if (method === 'POST' && into) {
+    const value = typeof body?.value === 'string' ? body.value : '';
+    if (into.options.some((each) => each.value.toLowerCase() === value.toLowerCase())) {
+      return {
+        refused: {
+          status: 409,
+          code: 'conflict',
+          message: 'The shop already has that value.',
+          details: {},
+        },
+      };
+    }
+    const option: OptionFixture = {
+      id: `o-new-${String((made += 1))}`,
+      value,
+      scope: 'shop',
+      swatchColor: (body?.swatchColor as string | undefined) ?? null,
+      swatchImageId: (body?.swatchImageId as string | undefined) ?? null,
+    };
+    into.options.push(option);
+    return { data: optionView(option) };
+  }
   const swatch = /^\/attributes\/([^/]+)\/options\/([^/]+)$/.exec(path);
   const option = library
     .find((each) => each.id === swatch?.[1])

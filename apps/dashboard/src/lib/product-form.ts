@@ -98,6 +98,11 @@ export interface ProductForm {
   openingBatch: OpeningBatch;
   openingSerials: SerialLine[];
   single: SingleVariant;
+  /**
+   * The product form v2's কেনা দাম (the owner 2026-12-14, PF-07): what each unit of a new product's stock cost, kept
+   * with the stock typed (INV-10's unit cost); a batch-tracked product keeps it on its batch instead.
+   */
+  unitCost: string;
   /** DLV-07: the zones it may be delivered to; none for wherever the shop delivers. */
   deliveryZoneIds: string[];
   chart: ChartForm;
@@ -130,6 +135,7 @@ export const NEW_PRODUCT: ProductForm = {
   openingBatch: NO_BATCH,
   openingSerials: [],
   single: { sku: '', barcode: '' },
+  unitCost: '',
   deliveryZoneIds: [],
   chart: { own: false, mode: 'table', rows: BLANK_CHART, image: null },
 };
@@ -175,6 +181,7 @@ export function formOf(product: ProductDetail): ProductForm {
     openingBatch: NO_BATCH,
     openingSerials: [],
     single: { sku: only?.sku ?? '', barcode: only?.barcode ?? '' },
+    unitCost: '',
     deliveryZoneIds: product.deliveryZoneIds,
     chart: chartOf(product.sizeChart),
   };
@@ -246,6 +253,25 @@ function variantPartOf(form: ProductForm, opening: boolean) {
   };
 }
 
+/**
+ * The product form v2's কেনা দাম (PF-07): each item with stock on the shelf keeps what one unit of it cost (INV-10); a
+ * batch-tracked product's cost is its batch's, as before.
+ */
+function withUnitCost<T extends { variants: object[] }>(part: T, form: ProductForm): T {
+  const typed = form.unitCost.trim();
+  if (typed === '' || !PRICE.test(typed) || kindOf(form).batch) return part;
+  return {
+    ...part,
+    variants: part.variants.map((variant) =>
+      'openingStock' in variant &&
+      typeof variant.openingStock === 'number' &&
+      variant.openingStock > 0
+        ? { ...variant, openingUnitCost: Number(typed) }
+        : variant,
+    ),
+  };
+}
+
 /** Whether a new product's one variant says anything of its own. */
 const singleSaysSomething = (form: ProductForm, opening: boolean): boolean =>
   form.single.sku.trim() !== '' ||
@@ -310,7 +336,7 @@ export function createBody(form: ProductForm, labels: ReadonlyMap<string, string
         : {}),
     ...(form.videoId ? { videoId: form.videoId } : {}),
     ...(form.splits.length > 0 || singleSaysSomething(form, opening)
-      ? variantPartOf(form, opening)
+      ? withUnitCost(variantPartOf(form, opening), form)
       : {}),
     ...(form.descriptions.length > 0 ? { attributes: descriptionsBody(form.descriptions) } : {}),
     ...(form.taxClassId === undefined ? {} : { taxClassId: form.taxClassId }),

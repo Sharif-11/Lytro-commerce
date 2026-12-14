@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import { drawnProducts } from './support/products';
+import { toFullForm } from './support/quick-add';
 
 // TENANT-DASHBOARD-DESIGN §7.33, Slice 4.8c's first part (the prototype's Part 31; TAX-01, MNU-01): Settings > Tax, the
 // tax class under a product's More settings, and a product's add-on groups. Each test runs on a phone and on a desktop.
@@ -131,8 +132,9 @@ test('a new product starts with the default, sent only if changed; an edit sends
   const log = await open(page, '/products/new');
   await main(page).getByLabel('Name', { exact: true }).fill('Linen shirt');
   await main(page).getByLabel('Price', { exact: true }).fill('900');
+  // The product form v2 keeps the tax class in the long editor, a tap away (পুরো এডিটর).
+  await toFullForm(page);
   await openMore(page);
-  await main(page).getByLabel('How many you have', { exact: true }).fill('4');
   const field = main(page).getByLabel('Tax class');
   await expect(field).toHaveValue('tx-5');
   await expect(field.locator('option:checked')).toHaveText('VAT 5% · default');
@@ -177,8 +179,9 @@ test('add-ons: a group with a rule and options is saved with the product, read b
         minSelect: 0,
         maxSelect: 2,
         options: [
-          { name: 'Shorter sleeves', priceChange: 80, isDefault: false },
-          { name: 'Discount sleeve', priceChange: -20, isDefault: false },
+          // The product form v2's add-on picture (none here) rides with every option.
+          { name: 'Shorter sleeves', priceChange: 80, isDefault: false, imageId: null },
+          { name: 'Discount sleeve', priceChange: -20, isDefault: false, imageId: null },
         ],
       },
     ],

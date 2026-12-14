@@ -84,6 +84,7 @@ import { facebookImportPairs } from './compare-facebook-import';
 import { p88HelpPairs } from './compare-p88-help';
 import { P88_MONEY } from './compare-p88-money';
 import { trustFirstPairs } from './compare-trust-first';
+import { productFormPairs } from './compare-product-form';
 import { DRAWN_BELL } from './support/phase7';
 
 // TENANT-DASHBOARD-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame
@@ -6016,40 +6017,41 @@ function oeProductPairs(): Pair[] {
   ): Pair => ({ name, screen: name, device, language, path, ...more });
   const fresh: ShopState = { ...DAY_ONE, products: { limit: 20, products: [] } };
   const newShop = { drawn: 'new', state: fresh };
-  const openMore = async (page: Page): Promise<void> => {
-    await page
-      .getByRole('main')
-      .getByRole('button', { name: /^আরও সেটিংস/ })
-      .click();
-    await scrollTo(page.getByRole('main'), /^স্টক/);
-  };
   return [
-    // §7.9 (the owner, 2026-12-03): the part-3 tutorial under the title, no link card.
-    one('oe-first', '/products/new?first=1', {
-      shop: { drawn: 'new', state: { ...newShop.state, tutorials: drawnTutorials([]) } },
-    }),
-    one('oe-more', '/products/new', { shop: newShop, then: openMore }),
+    // §7.9 (the owner, 2026-12-03): the part-3 tutorial under the title, no link card; the card is the product form v2's
+    // now (the owner, 2026-12-14), drawn as `pfw-short`.
+    {
+      ...one('oe-first', '/products/new?first=1', {
+        shop: { drawn: 'new', state: { ...newShop.state, tutorials: drawnTutorials([]) } },
+      }),
+      screen: 'pfw-short',
+    },
+    // The product form v2: আরও সেটিংস is always open beside the card, its rows the sketch's `pfw-short` draws.
+    { ...one('oe-more', '/products/new', { shop: newShop }, 'desktop'), screen: 'pfw-short' },
     one('oe-saved', '/products/new', {
       shop: newShop,
       before: onAnIphone,
       then: async (page) => {
         const main = page.getByRole('main');
+        // Decision 1 (the owner, 2026-12-14): a new product is saved with a photo or a video.
+        await main
+          .locator('input[type=file][accept^="image"]')
+          .first()
+          .setInputFiles({
+            name: 'shirt.png',
+            mimeType: 'image/png',
+            buffer: Buffer.alloc(2048, 1),
+          });
+        await main.getByRole('button', { name: 'ছবি 1', exact: true }).waitFor();
         await main.getByLabel('নাম', { exact: true }).fill('ক্যাজুয়াল শার্ট, হাফ হাতা');
         await main.getByLabel('দাম', { exact: true }).fill('1250');
         await main.getByRole('button', { name: 'সেভ করুন' }).first().click();
         await page.getByRole('dialog', { name: /প্রোডাক্ট সেভ হয়েছে/ }).waitFor();
       },
     }),
-    one('oe-edit', '/products/p-1/edit'),
-    one('oe-edit-more', '/products/p-1/edit', {
-      then: async (page) => {
-        await page
-          .getByRole('main')
-          .getByRole('button', { name: /^আরও সেটিংস/ })
-          .click();
-        await scrollTo(page.getByRole('main'), /^দাম আর অপশন/);
-      },
-    }),
+    // Decision 12 (the owner, 2026-12-14): edit is the same form, filled, as the sketch's `pfw-full` draws it.
+    { ...one('oe-edit', '/products/p-1/edit'), screen: 'pfw-full' },
+    { ...one('oe-edit-more', '/products/p-1/edit', {}, 'desktop'), screen: 'pfw-full' },
   ];
 }
 
@@ -6111,6 +6113,8 @@ const FACEBOOK_CONNECT: Pair[] = facebookConnectPairs();
 const FACEBOOK_IMPORT: Pair[] = facebookImportPairs();
 // TRUST-FIRST-PAYMENTS (sketch D1 to D8).
 const TRUST_FIRST: Pair[] = trustFirstPairs();
+/** The product form v2 (the owner 2026-12-14; the sketch's `pfw-*`). */
+const PRODUCT_FORM: Pair[] = productFormPairs();
 
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
@@ -6150,6 +6154,7 @@ test.describe('the built shell beside the prototype', () => {
     ...FACEBOOK_IMPORT,
     ...TRUST_FIRST,
     ...INCOMPLETE,
+    ...PRODUCT_FORM,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.

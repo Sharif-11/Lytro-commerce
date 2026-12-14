@@ -41,6 +41,8 @@ export interface MediaUses {
   /** The brand identity's logo for dark backgrounds or its square icon (KNOWN-GAPS §97). */
   brand: boolean;
   pastOrders: number;
+  /** The product form v2: the add-ons whose picture it is (PF-08); absent from an older server. */
+  addOns?: number;
 }
 
 /** Mirrors `MediaDetail`: one item, with where it shows. */
