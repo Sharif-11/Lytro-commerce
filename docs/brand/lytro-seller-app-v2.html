@@ -1839,16 +1839,16 @@ const pfDash = (l) => `<span style="display:inline-flex;align-items:center;gap:4
 const pfChip = (l, on = true, dot = '') => `<span class="chip ${on ? 'on' : ''}" style="height:34px">${dot ? `<i style="width:14px;height:14px;border-radius:50%;background:${dot};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></i>` : on ? ic('check', 'xs') : ''}${l}</span>`;
 const pfRow = (t, s, right = '') => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div>${right || ic('chev', 's', 'color:#3a4644')}</div>`;
 const pfArea = (label, val, h = 108) => `<div class="tf" style="height:${h}px;align-items:flex-start;padding-top:14px"><label style="background:var(--surface)">${label}</label><span style="line-height:1.5">${val}</span></div>`;
-const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'ক্যাটাগরি, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট, SKU…')}</div>`;
+const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, ক্যাটাগরি, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
 
-// PF-01: the short way. Photos (or a video), name, price, save. Stock is optional; sizes and colours are a tap, or skipped.
+// PF-01: the short way. Photos (or a video), name, price, save. No stock box here (the owner 2026-12-14: "we don't
+// need stock input in first appearance"): stock is in আরও সেটিংস, or per item. Sizes and colours are a tap, or skipped.
 function PF01() {
   return `${pageBar('নতুন প্রোডাক্ট', [ic('more')])}
   ${pfSec('ছবি বা ভিডিও', '· প্রথমটাই কভার')}
   <div style="display:flex;gap:8px;padding:0 16px 4px;overflow:hidden">${pfTile('fashion-5.jpg')}${pfTile('fashion-6.jpg')}${pfVideo('fashion-2.jpg', '0:24')}${pfAdd('যোগ করুন')}</div>
   <div style="padding:4px 20px 10px;font-size:12.5px;color:#3a4644">ক্যামেরা, গ্যালারি বা ভিডিও · একাধিক ডিজাইন? <b style="color:#006b63">ডিজাইন সাজান ›</b></div>
   ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span>', true, 'var(--surface)')}
-  ${tfw('স্টক (ঐচ্ছিক)', '<span class="muted">খালি রাখলে স্টক গোনা হবে না</span>', false, 'var(--surface)')}
   ${pfArea('বর্ণনা (ঐচ্ছিক)', '<span class="muted">কাপড়, মাপ, যত্ন… কাস্টমার যা জানতে চান</span>')}
   ${pfSec('সাইজ আর রং', '· লাগবে না? এড়িয়ে যান')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 6px">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
@@ -1926,7 +1926,7 @@ function PF06() {
 // PF-07: "আরও সেটিংস": every detail, each with "সেট করা নেই" until the seller sets it (nothing inherited shown as chosen).
 function PF07() {
   return `${pageBar('আরও সেটিংস')}
-  ${pfRow('ক্যাটাগরি', 'হিজাব')}${pfRow('অ্যাড-অন', 'নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}
+  ${pfRow('স্টক', 'সেট করা নেই · খালি থাকলে গোনা হবে না')}${pfRow('ক্যাটাগরি', 'হিজাব')}${pfRow('অ্যাড-অন', 'নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}
   ${pfRow('ডেলিভারি জোন', 'সারা বাংলাদেশ')}${pfRow('সাইজ চার্ট', 'সেট করা নেই · শুধু এই প্রোডাক্টের')}
   ${pfRow('স্টকের একক', 'পিস')}${pfRow('কেনা দাম', 'সেট করা নেই · লাভ দেখাতে')}${pfRow('SKU আর বারকোড', 'নিজে থেকে তৈরি')}${pfRow('ওজন', 'সেট করা নেই · কুরিয়ারের চার্জে')}
   <div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">শপে দেখান</div><div class="s">বন্ধ করলে শুধু আপনি দেখবেন</div></div>${msw(true)}</div>
@@ -3761,7 +3761,7 @@ const SCREENS = [
   ['D-10', 'h', 'sizes', D10, 'D · সাইজ আর ভ্যারিয়েন্ট'],
   ['D-11', 'h', 'category-pick', D11, 'D · ক্যাটাগরি'],
   ['D-12', 'h', 'delivery-zones', D12, 'D · কোথায় ডেলিভারি'],
-  ['PF-01', 'h', 'product-form-v2', PF01, 'PF · নতুন ফর্ম: ছবি বা ভিডিও, নাম, দাম, সেভ; স্টক ঐচ্ছিক; সাইজ-রং এক ট্যাপে বা বাদ'],
+  ['PF-01', 'h', 'product-form-v2', PF01, 'PF · নতুন ফর্ম: ছবি বা ভিডিও, নাম, দাম, সেভ; স্টক আরও সেটিংসে; সাইজ-রং এক ট্যাপে বা বাদ'],
   ['PF-02', 'h', 'product-form-v2-full', PF02, 'PF · অপশন দেওয়ার পর: ৩ ডিজাইন, সাইজ, রং, ১৮টি আইটেম, অ্যাড-অন'],
   ['PF-03', 'h', 'product-designs', PF03, 'PF · ডিজাইন সাজান: ছবি ভাগ করুন, প্রতিটা ডিজাইনের নাম'],
   ['PF-04', 'h', 'product-size-colour', PF04, 'PF · সাইজ আর রং: কাপড়ের দোকানের তৈরি অপশন, এড়ানো যায়'],
