@@ -155,6 +155,19 @@ function aroundLabel(
 /** Where PR D's sheets start in the sketch, in dp (measured on the drawn references, after dEdit). */
 const D_SHEET_TOP = { 'C-29b': 298, 'C-72': 299, 'E-19': 383 };
 
+/** Where the product form v2's sheets start in the sketch, in dp (measured on the drawn references, after greyPhotos). */
+const PF_SHEET_TOP = {
+  'PF-03': 331,
+  'PF-04': 368,
+  'PF-05': 389,
+  'PF-08': 290,
+  'PF-09': 278,
+  'PF-10': 275,
+  'PF-11': 64,
+  'PF-12': 272,
+  'PF-13': 388,
+};
+
 /** C-92's card, as the sketch lays it out: 96dp from the phone's foot (the tab bar and the gesture bar), 80dp tall. */
 const UPDATE_CARD = { from: 624, to: 704 };
 /** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
@@ -212,8 +225,67 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-01', title: 'products', foot: { dp: 120, aboveDp: 76 }, edit: greyPhotos },
   { id: 'D-04', title: 'product-page', foot: { dp: 70 }, edit: greyPhotos },
   { id: 'D-06', title: 'product-camera', foot: { dp: 300 }, edit: greyPhotos },
-  { id: 'D-07', title: 'product-form', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'SH-15', title: 'share-photos-product', foot: { dp: 70 }, edit: greyPhotos },
+  // The product form v2 (the owner 2026-12-14) replaced D-07's and SH-15's form: PF-01 and PF-02 are compared in their
+  // place (the preview's D-07 link shows PF-01). Its sheets are judged in bands; its two pages (PF-06, PF-07) from the
+  // top, PF-06's foot from the bottom.
+  { id: 'PF-01', title: 'product-form-v2', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'PF-02', title: 'product-form-v2-full', foot: { dp: 70 }, edit: greyPhotos },
+  {
+    id: 'PF-03',
+    title: 'product-designs',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-03']),
+  },
+  {
+    id: 'PF-04',
+    title: 'product-size-colour',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-04']),
+  },
+  {
+    id: 'PF-05',
+    title: 'product-custom-option',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-05']),
+  },
+  { id: 'PF-06', title: 'product-item-prices', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'PF-07', title: 'product-more-settings', edit: greyPhotos },
+  {
+    id: 'PF-08',
+    title: 'product-addons',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-08']),
+  },
+  {
+    id: 'PF-09',
+    title: 'product-colour-swatch',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-09']),
+  },
+  {
+    id: 'PF-10',
+    title: 'product-image-swatch',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-10']),
+  },
+  {
+    id: 'PF-11',
+    title: 'product-description-sheet',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-11']),
+  },
+  {
+    id: 'PF-12',
+    title: 'product-payment-policy',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-12']),
+  },
+  {
+    id: 'PF-13',
+    title: 'product-design-names',
+    edit: greyPhotos,
+    bands: sheetAt(PF_SHEET_TOP['PF-13']),
+  },
   // PR F. The sketch's dashed "depends on…" notes are the designer's, never the app's; the rest of each edit is named.
   { id: 'G-01', title: 'wallet-credits', contentDp: 672, edit: gEdit },
   { id: 'G-05', title: 'plan-basic-trial', edit: gEdit },

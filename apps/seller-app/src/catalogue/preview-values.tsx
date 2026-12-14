@@ -1,13 +1,19 @@
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { SwatchPick } from '@lytronix/validators/common';
+import { unitWord } from '../stock/words';
 import { color } from '../ui/theme';
 import type { ProductDetail, ProductStock, ProductSummary } from './model';
-import { NO_FILTER, NEW_PRODUCT } from './rules';
+import { NO_FILTER, NEW_PRODUCT, type ProductForm } from './rules';
 import { CameraBody, GreyShot } from './screens/camera';
+import { DescriptionSheet, ItemsPage, MorePage, PolicySheet } from './screens/form-more';
+import { ColourSheet, OptionSheet, PictureSheet, SizeColourSheet } from './screens/form-options';
 import { ProductBody } from './screens/product';
-import { FormBody, type FormView } from './screens/product-form';
+import { FormBody, NamesSheet, PhotoSheet, type FormView } from './screens/product-form';
 import { ProductsBody } from './screens/products';
 import { cw } from './words';
+
+const NO_SWATCH: SwatchPick = { kind: 'none' };
 
 const nothing = (): void => undefined;
 
@@ -101,6 +107,10 @@ const KURTI: ProductDetail = {
   batchTracked: false,
   serialTracked: false,
   sharedStock: false,
+  weightKg: null,
+  modifierGroups: [],
+  paymentPolicy: null,
+  advanceAmount: null,
   sizeChart: null,
   deliveryZoneIds: [],
   active: true,
@@ -220,64 +230,386 @@ export function CameraPreview(): React.JSX.Element {
   );
 }
 
-const FORM_ROWS = {
-  category: 'শাড়ি',
-  zones: cw('zonesCountry'),
-  chart: cw('chartUses'),
-  description: cw('descriptionSub'),
-  stock: cw('stockSub'),
+/** The product form v2's sample (the sketch's PF screens): হিজাব সেট – জর্জেট at ৳850. */
+const HIJAB = 'হিজাব সেট – জর্জেট';
+const HIJAB_TEXT = 'নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।';
+/** PF-08's add-ons, each with its picture (drawn as a grey tile, as the previews draw every photo). */
+const ADD_ONS = [
+  { name: 'নিকাব', price: '150', imageId: 'addon-1' },
+  { name: 'পিন সেট', price: '60', imageId: 'addon-2' },
+];
+const ADD_ONS_LINE = ADD_ONS.map(
+  (addOn) => `${addOn.name} ${cw('plusPrice', { n: addOn.price })}`,
+).join(' · ');
+const BLACK: SwatchPick = { kind: 'colour', hex: '#1D1D1D' };
+const MAROON: SwatchPick = { kind: 'colour', hex: '#7A1F2B' };
+
+/** PF-01: two photos and a video, each photo its own design, nothing grouped or named. */
+const SHORT_VIEW: FormView = {
+  title: cw('newProduct'),
+  sourceLine: null,
+  priceFirst: false,
+  grouped: false,
+  designCount: 2,
+  tiles: [
+    { kind: 'photo', id: 'p1', uri: null, text: '', sub: '' },
+    { kind: 'photo', id: 'p2', uri: null, text: '', sub: '' },
+    { kind: 'video', id: 'v1', uri: null, text: '', sub: '' },
+  ],
+  addIcon: 'camera',
+  priceNote: false,
+  description: '',
+  options: { title: cw('sizeColour'), rows: [], adds: ['size', 'colour', 'other'], items: null },
+  rows: {
+    category: cw('uncategorized'),
+    policy: `${cw('policyShop')} · ${cw('policyNone')}`,
+    more: cw('moreSub'),
+  },
+  problems: {},
+  storageFull: null,
+  saving: false,
+  focus: 'price',
 };
 
-const SIZE_CHIPS = { free: true, chips: ['S', 'M', 'L'].map((value) => ({ value, on: false })) };
+/** PF-02: three designs (named), sizes and colours, 18 items, two priced differently, the add-ons. */
+const FULL_VIEW: FormView = {
+  ...SHORT_VIEW,
+  grouped: true,
+  designCount: 3,
+  tiles: (
+    [
+      ['গোলাপি', 2],
+      ['নীল', 3],
+      ['সবুজ', 1],
+    ] as const
+  ).map(([text, n]) => ({
+    kind: 'design',
+    id: text,
+    uri: null,
+    text,
+    sub: cw('photoCount', { n }),
+  })),
+  priceNote: true,
+  description: HIJAB_TEXT,
+  options: {
+    title: cw('sizeColour'),
+    rows: [
+      {
+        attributeId: 'size',
+        chips: ['M', 'L', 'XL'].map((value) => ({ value, pick: NO_SWATCH, image: null })),
+      },
+      {
+        attributeId: 'colour',
+        chips: [
+          { value: 'কালো', pick: BLACK, image: null },
+          { value: 'মেরুন', pick: MAROON, image: null },
+        ],
+      },
+    ],
+    adds: [],
+    items: `${cw('itemsMade', {
+      parts: [
+        cw('partDesigns', { n: 3 }),
+        cw('partSizes', { n: 3 }),
+        cw('partColours', { n: 2 }),
+      ].join(' × '),
+      n: 18,
+    })} · ${cw('pricesDiffer', { n: 2 })}`,
+  },
+  rows: {
+    category: 'হিজাব',
+    policy: cw('policyDelivery'),
+    more: cw('addOnsLine', { list: ADD_ONS_LINE }),
+  },
+  focus: null,
+};
 
-/** D-07 with the sketch's values: three named designs, সুতি শাড়ি at ৳2,450 being typed. */
-export function FormPreview(): React.JSX.Element {
-  const view: FormView = {
-    title: cw('newProduct'),
-    sourceLine: null,
-    priceFirst: false,
-    tiles: ['নীল', 'মেরুন', 'সবুজ'].map((text, index) => ({
-      kind: 'photo',
-      id: String(index),
-      uri: null,
-      text,
-      sub: false,
-    })),
-    addIcon: 'camera',
-    hint: cw('designsHint'),
-    sizes: SIZE_CHIPS,
-    rows: FORM_ROWS,
-    problems: {},
-    storageFull: null,
-    saving: false,
-    focus: 'price',
+/** The form's photos as designs, for the sheets over it (PF-03, PF-13). */
+function designsForm(names: readonly string[]): ProductForm {
+  const imageIds = names.map((_, at) => `p${String(at + 1)}`);
+  return {
+    ...NEW_PRODUCT,
+    name: HIJAB,
+    price: '850',
+    imageIds,
+    photoDesigns: Object.fromEntries(imageIds.map((id, at) => [id, `d${String(at + 1)}`])),
+    designs: names.map((name, at) => ({ key: `d${String(at + 1)}`, id: null, number: null, name })),
   };
-  return <FormFrame view={view} name="সুতি শাড়ি" price="2,450" />;
+}
+
+/** PF-01 and PF-02 (and D-07, the form they replace), with the sketch's values. */
+export function FormPreview(props: { full?: boolean }): React.JSX.Element {
+  return <FormFrame view={props.full ? FULL_VIEW : SHORT_VIEW} name={HIJAB} price="850" />;
 }
 
 /** SH-15: three photos shared from the gallery, each a design, the price asked first. */
 export function SharedPreview(): React.JSX.Element {
   const view: FormView = {
-    title: cw('newProduct'),
+    ...SHORT_VIEW,
     sourceLine: cw('sharedPhotos', { n: 3 }),
     priceFirst: true,
-    tiles: [1, 2, 3].map((n) => ({
-      kind: 'photo',
-      id: String(n),
-      uri: null,
-      text: `${cw('designWord')} ${String(n)}`,
-      sub: false,
-    })),
+    designCount: 3,
+    tiles: [1, 2, 3].map((n) => ({ kind: 'photo', id: String(n), uri: null, text: '', sub: '' })),
     addIcon: 'add',
-    hint: cw('sharedHint'),
-    sizes: SIZE_CHIPS,
-    rows: FORM_ROWS,
-    problems: {},
-    storageFull: null,
-    saving: false,
-    focus: 'price',
   };
   return <FormFrame view={view} name="" price="" />;
+}
+
+/** The sheets and pages over the form (PF-03…PF-13), each as the sketch draws it. */
+export function FormSheetPreview(props: {
+  id:
+    | 'PF-03'
+    | 'PF-04'
+    | 'PF-05'
+    | 'PF-06'
+    | 'PF-07'
+    | 'PF-08'
+    | 'PF-09'
+    | 'PF-10'
+    | 'PF-11'
+    | 'PF-12'
+    | 'PF-13';
+}): React.JSX.Element {
+  const short = <FormFrame view={SHORT_VIEW} name={HIJAB} price="850" />;
+  const more = (preview?: boolean) => (
+    <MorePage
+      open
+      view={{
+        stock: cw('stockUnset'),
+        addOns: ADD_ONS_LINE,
+        zones: cw('zonesCountry'),
+        chart: cw('chartUnset'),
+        unit: unitWord('piece'),
+        cost: cw('costUnset'),
+        sku: cw('skuAuto'),
+        weight: cw('weightUnset'),
+        active: true,
+      }}
+      addOns={ADD_ONS}
+      thumbs={new Map()}
+      photos={[]}
+      onNewPicture={() => Promise.resolve(null)}
+      stockBox=""
+      unit="piece"
+      cost=""
+      weight=""
+      skus={[]}
+      stockError={undefined}
+      onClose={nothing}
+      onStockRow={() => null}
+      onStockBox={nothing}
+      onAddOns={nothing}
+      onZones={nothing}
+      onChart={nothing}
+      onUnit={nothing}
+      onCost={nothing}
+      onSkus={nothing}
+      onWeight={nothing}
+      onActive={nothing}
+      {...(preview ? { preview: { addOns: { name: 'আন্ডারক্যাপ', price: '' } } } : {})}
+    />
+  );
+  switch (props.id) {
+    case 'PF-03': {
+      const form = designsForm(['', '']);
+      return (
+        <>
+          {short}
+          <PhotoSheet
+            open
+            photoId="p2"
+            group={[]}
+            thumbs={new Map()}
+            form={form}
+            mayDesign
+            initialChoice={{ kind: 'same', key: 'd1' }}
+            onClose={nothing}
+            onChoose={nothing}
+            onRemove={nothing}
+          />
+        </>
+      );
+    }
+    case 'PF-04':
+      return (
+        <>
+          {short}
+          <SizeColourSheet
+            open
+            draft={{
+              sizes: ['M', 'L', 'XL'],
+              extraSizes: [],
+              colours: [
+                { value: 'কালো', pick: BLACK, image: null },
+                { value: 'মেরুন', pick: MAROON, image: null },
+                { value: 'সাদা', pick: { kind: 'colour', hex: '#FFFFFF' }, image: null },
+                { value: 'নীল', pick: { kind: 'colour', hex: '#2F5FB3' }, image: null },
+              ],
+              chosenColours: ['কালো', 'মেরুন'],
+            }}
+            sizes={['S', 'M', 'L', 'XL', 'XXL']}
+            parts={{ photos: 2, others: [] }}
+            video
+            colours
+            canOther
+            busy={false}
+            onDraft={nothing}
+            onOtherColour={nothing}
+            onOtherOption={nothing}
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+    case 'PF-05':
+      return (
+        <>
+          {short}
+          <OptionSheet
+            open
+            draft={{
+              attributeId: null,
+              name: 'কাপড়',
+              values: ['জর্জেট', 'শিফন', 'কটন'],
+              pictures: false,
+            }}
+            busy={false}
+            onDraft={nothing}
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+    case 'PF-06': {
+      const row = (label: string, price: string, stock: string) => ({
+        optionIds: [label],
+        label,
+        price,
+        stock,
+        differs: price !== '850',
+        canSell: null,
+      });
+      return (
+        <ItemsPage
+          open
+          count={18}
+          price="850"
+          groups={[
+            {
+              key: 'd1',
+              cover: null,
+              name: 'গোলাপি',
+              rows: [
+                row('M · কালো', '850', '5'),
+                row('M · মেরুন', '850', '4'),
+                row('L · কালো', '850', '6'),
+                row('XL · কালো', '950', '2'),
+              ],
+            },
+            {
+              key: 'd2',
+              cover: null,
+              name: 'নীল',
+              rows: [row('M · কালো', '850', ''), row('XL · মেরুন', '950', '')],
+            },
+          ]}
+          saved={false}
+          error={undefined}
+          onClose={nothing}
+          onPrice={nothing}
+          onStock={nothing}
+          onEvery={nothing}
+        />
+      );
+    }
+    case 'PF-07':
+      return more();
+    case 'PF-08':
+      return more(true);
+    case 'PF-09':
+      return (
+        <>
+          {short}
+          <ColourSheet
+            open
+            draft={{ name: 'মেরুন', mode: 'colour', hex: '#7A1F2B', picture: null }}
+            photos={[]}
+            uploading={false}
+            onDraft={nothing}
+            onShade={nothing}
+            onNewPicture={nothing}
+            onClose={nothing}
+            onAdd={nothing}
+          />
+        </>
+      );
+    case 'PF-10':
+      return (
+        <>
+          {short}
+          <PictureSheet
+            open
+            title="কাপড়"
+            values={[
+              { id: 'o1', value: 'জর্জেট', picture: { id: 'p1', uri: null } },
+              { id: 'o2', value: 'শিফন', picture: { id: 'p2', uri: null } },
+              { id: 'o3', value: 'কটন', picture: null },
+            ]}
+            photos={[1, 2, 3, 4].map((n) => ({ id: `p${String(n)}`, uri: null }))}
+            uploading={false}
+            busy={false}
+            onValues={nothing}
+            onNewPicture={nothing}
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+    case 'PF-11':
+      return (
+        <>
+          {short}
+          <DescriptionSheet
+            open
+            value={
+              'নরম জর্জেট, ২.৫ গজ লম্বা।\nরং ঠিক ছবির মতো, ধুলে রং যায় না।\nনিকাব আলাদা নিতে পারবেন (অ্যাড-অন)।'
+            }
+            name={HIJAB}
+            cover={null}
+            noKeyboard
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+    case 'PF-12':
+      return (
+        <>
+          {short}
+          <PolicySheet
+            open
+            policy={null}
+            advance=""
+            shop={{ defaultPaymentPolicy: 'none', defaultAdvanceAmount: null }}
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+    case 'PF-13':
+      return (
+        <>
+          <FormFrame view={FULL_VIEW} name={HIJAB} price="850" />
+          <NamesSheet
+            open
+            form={designsForm(['গোলাপি', 'নীল', ''])}
+            thumbs={new Map()}
+            onClose={nothing}
+            onDone={nothing}
+          />
+        </>
+      );
+  }
 }
 
 function FormFrame(props: { view: FormView; name: string; price: string }): React.JSX.Element {
@@ -287,14 +619,16 @@ function FormFrame(props: { view: FormView; name: string; price: string }): Reac
         view={props.view}
         form={{ ...NEW_PRODUCT, name: props.name, price: props.price }}
         onBack={nothing}
-        onMore={nothing}
+        onMenu={nothing}
         onTile={nothing}
         onAdd={nothing}
         onName={nothing}
         onPrice={nothing}
-        onFreeSize={nothing}
-        onSize={nothing}
-        onOtherSize={nothing}
+        onNames={nothing}
+        onDescription={nothing}
+        onAddOption={nothing}
+        onChangeOption={nothing}
+        onItems={nothing}
         onRow={nothing}
         onSave={nothing}
         onAddons={nothing}

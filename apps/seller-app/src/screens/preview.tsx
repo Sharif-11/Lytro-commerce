@@ -8,6 +8,7 @@ import {
 import {
   CameraPreview,
   FormPreview,
+  FormSheetPreview,
   ProductPreview,
   ProductsPreview,
   SharedPreview,
@@ -139,8 +140,24 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <ProductPreview />;
     case 'D-06':
       return <CameraPreview />;
+    // The product form v2 replaced D-07's form: its link shows PF-01.
     case 'D-07':
+    case 'PF-01':
       return <FormPreview />;
+    case 'PF-02':
+      return <FormPreview full />;
+    case 'PF-03':
+    case 'PF-04':
+    case 'PF-05':
+    case 'PF-06':
+    case 'PF-07':
+    case 'PF-08':
+    case 'PF-09':
+    case 'PF-10':
+    case 'PF-11':
+    case 'PF-12':
+    case 'PF-13':
+      return <FormSheetPreview id={props.id} />;
     case 'SH-15':
       return <SharedPreview />;
     case 'D-19':

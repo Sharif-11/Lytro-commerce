@@ -18,9 +18,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  offersReadyOptions,
+  pricesDiffering,
   PRODUCT_IMAGES_MAX,
+  READY_SIZES,
   SIZE_CHART_MAX_COLUMNS,
   SIZE_CHART_MAX_ROWS,
+  swatchBody,
+  type SwatchPick,
 } from '@lytronix/validators/common';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
 import { Field } from '../../hub/ui/field';
@@ -40,9 +45,10 @@ import {
   Thumb,
 } from '../../hub/ui/kit';
 import { color, font } from '../../ui/theme';
-import { refusalOf } from '../catalogue-api';
+import { refusalOf, type CatalogueApi } from '../catalogue-api';
 import type {
   Attribute,
+  AttributeOption,
   CategorySummary,
   DeliverySettings,
   ProductDefaults,
@@ -51,46 +57,81 @@ import type {
   UsedOption,
 } from '../model';
 import {
+  attributeNamed,
   BLANK_CHART,
   categoryChart,
   changedParts,
+  colourChoices,
   countProblem,
+  coversCountry,
   createBody,
   designLabels,
   formOf,
+  itemGroups,
+  itemMatrix,
+  keyOf,
+  manyItems,
+  mayAddOption,
   mayHaveDesigns,
+  needsPaint,
   NEW_PRODUCT,
+  optionsFit,
   photoRoom,
   photosOf,
+  pickOf,
   problemsOf,
   settingsFrom,
   sharedForProduct,
-  sizePrices,
+  shownName,
+  stripGrouped,
+  usedOptionsOf,
   withChoice,
   withDesignSplit,
-  withName,
+  withEveryItem,
+  withItem,
+  withOptions,
   withoutPhoto,
   withPhotos,
-  withSizePrice,
-  withSizes,
+  withTypedName,
   zoneNames,
-  coversCountry,
   type ChartForm,
   type PhotoChoice,
   type ProductForm,
   type SharedItem,
+  type ValueChoice,
 } from '../rules';
-import { Dialog, DialogButton, FootBar, OpenRow, sizeText, Switch } from '../ui';
+import { Dialog, DialogButton, FootBar, OpenRow, sizeText } from '../ui';
 import { stockProductOf } from '../../stock/rules';
 import { AddStockSheet } from '../../stock/screens/sheets';
-import { withUnit } from '../../stock/words';
+import { unitWord, withUnit } from '../../stock/words';
 import { cw } from '../words';
+import {
+  DescriptionSheet,
+  ItemsPage,
+  MorePage,
+  PolicySheet,
+  policyText,
+  type ItemGroupView,
+  type MoreView,
+  type SkuLine,
+} from './form-more';
+import {
+  BLANK_COLOUR,
+  ColourSheet,
+  DashChip,
+  OptionSheet,
+  PictureSheet,
+  ShadeSheet,
+  SizeColourSheet,
+  ValueChip,
+  type ColourDraft,
+  type OptionDraft,
+  type OptionsDraft,
+  type PhotoPick,
+  type PictureValue,
+} from './form-options';
 
 type Nav = NavigationProp<RootParams>;
-
-/** Letter sizes on the card (the sketch's ফ্রি সাইজ, S, M, L, + অন্য) and in the sheet (D-10). */
-const CARD_SIZES = ['S', 'M', 'L'];
-const SHEET_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
 /** An upload under way, or one refused, as its tile shows it. */
 interface Uploading {
@@ -103,12 +144,28 @@ interface Uploading {
 }
 
 type SheetName =
-  'photo' | 'names' | 'sizes' | 'category' | 'zones' | 'description' | 'stock' | 'more' | null;
+  | 'photo'
+  | 'names'
+  | 'options'
+  | 'colour'
+  | 'shade'
+  | 'custom'
+  | 'pictures'
+  | 'category'
+  | 'zones'
+  | 'description'
+  | 'policy'
+  | 'menu'
+  | null;
+
+/** PF-05's empty option. */
+const BLANK_OPTION: OptionDraft = { attributeId: null, name: '', values: [], pictures: false };
 
 /**
- * D-06…D-14, D-37, D-38, SH-15…SH-17: a new product from the camera's shots or shared photos (each a design), or a saved
- * one edited, in the web's short form (§7.50a): photos, name, price, sizes, then category, delivery zones, size chart,
- * description and stock as rows. One Save: a new product in one request; an edit part by part.
+ * D-06…D-14, D-37, D-38, SH-15…SH-17 and the product form v2 (the owner 2026-12-14, PF-01…PF-13): a new product from
+ * the camera's shots or shared photos (each a design), or a saved one edited, short by default: photos, name, price,
+ * the description, size and colour (or the seller's own option), the category, the payment policy and আরও সেটিংস. One
+ * Save: a new product in one request; an edit part by part.
  */
 export function ProductFormScreen(): React.JSX.Element {
   const hub = useHub();
@@ -187,12 +244,20 @@ function FormLoader(props: { navigation: Nav }): React.JSX.Element {
       }
       defaults={defaults.data as ProductDefaults}
       attributes={attributes.data ?? []}
+      onAttributes={attributes.reload}
       categories={categories.data ?? []}
       delivery={delivery.data}
       onCategories={categories.reload}
     />
   );
 }
+
+/** The platform's attribute of this name (its Size, its Color), as the shop sees it. */
+const platformAttribute = (attributes: readonly Attribute[], name: string) =>
+  attributes.find((each) => each.name === name && each.scope === 'platform' && !each.retired);
+
+const sameText = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function FormScreen(props: {
   navigation: Nav;
@@ -204,6 +269,7 @@ function FormScreen(props: {
   canSell: number | null;
   defaults: ProductDefaults;
   attributes: readonly Attribute[];
+  onAttributes: () => void;
   categories: readonly CategorySummary[];
   delivery: DeliverySettings | null;
   onCategories: () => void;
@@ -212,6 +278,7 @@ function FormScreen(props: {
   const route = useRoute<RouteProp<RootParams, 'ProductForm'>>();
   const { product, defaults, navigation } = props;
   const word = cw('designWord');
+  const addOnsName = cw('addOnsGroup');
   const designAttributeId = defaults.designAttributeId;
   const [saved] = useState<ProductForm>(() =>
     product ? formOf(product) : { ...NEW_PRODUCT, settings: settingsFrom(defaults) },
@@ -223,6 +290,12 @@ function FormScreen(props: {
       new Map([
         ...(product?.images.map((image) => [image.id, image.urls.thumbnail] as const) ?? []),
         ...(product?.video ? [[product.video.id, product.video.urls.poster] as const] : []),
+        // PF-08: the add-ons' pictures, by their images' ids.
+        ...(product?.modifierGroups.flatMap((group) =>
+          group.options.flatMap((option) =>
+            option.image ? [[option.image.id, option.image.urls.thumbnail] as const] : [],
+          ),
+        ) ?? []),
       ]),
   );
   const [uploads, setUploads] = useState<Uploading[]>([]);
@@ -231,7 +304,28 @@ function FormScreen(props: {
   );
   const [sheet, setSheet] = useState<SheetName>(null);
   const [photoAt, setPhotoAt] = useState<string | null>(null);
+  const [photoGroup, setPhotoGroup] = useState<string[]>([]);
   const [chartOpen, setChartOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [optionsDraft, setOptionsDraft] = useState<OptionsDraft>({
+    sizes: [],
+    extraSizes: [],
+    colours: [],
+    chosenColours: [],
+  });
+  const [colourDraft, setColourDraft] = useState<ColourDraft>(BLANK_COLOUR);
+  const [optionDraft, setOptionDraft] = useState<OptionDraft>(BLANK_OPTION);
+  const [pictures, setPictures] = useState<{
+    attributeId: string;
+    title: string;
+    answered: AttributeOption[];
+    values: PictureValue[];
+  } | null>(null);
+  /** Pictures uploaded for a swatch (PF-09, PF-10), offered beside the product's photos. */
+  const [swatchPhotos, setSwatchPhotos] = useState<PhotoPick[]>([]);
+  const [swatchUploading, setSwatchUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -239,17 +333,19 @@ function FormScreen(props: {
   const queue = useRef<Promise<void>>(Promise.resolve());
   const shared = route.params.from === 'share';
   const [source] = useState(() => sharedForProduct(route.params.photos ?? []));
-  const sizeAttribute = props.attributes.find(
-    (each) => each.name === 'Size' && each.scope === 'platform' && !each.retired,
-  );
-  const sizeSplit = form.splits.find((split) => split.attributeId === sizeAttribute?.id) ?? null;
-  // §7.4b: sizes on the card for a clothing or shoes-and-bags shop, and for any product that has them.
-  const sizesShown =
-    sizeAttribute !== undefined &&
-    (defaults.presetKey === 'clothing' ||
-      defaults.presetKey === 'shoes_bags' ||
-      sizeSplit !== null);
+  const sizeAttribute = platformAttribute(props.attributes, 'Size');
+  const colourAttribute = platformAttribute(props.attributes, 'Color');
+  const ids = {
+    design: designAttributeId,
+    size: sizeAttribute?.id ?? null,
+    colour: colourAttribute?.id ?? null,
+  };
+  const sizeSplit = form.splits.find((split) => split.attributeId === ids.size) ?? null;
+  const colourSplit = form.splits.find((split) => split.attributeId === ids.colour) ?? null;
+  // Decision 5: size and colour ready-made for a clothing shop type; any product that has them shows them.
+  const ready = offersReadyOptions(defaults.presetKey);
   const labels = designLabels(form.designs, form.nextDesignNumber, word);
+  const grouped = stripGrouped(form);
   const mayDesign = (current: ProductForm): boolean =>
     mayHaveDesigns({
       combo: false,
@@ -340,7 +436,7 @@ function FormScreen(props: {
     busyUploading ||
     (product === null
       ? form.imageIds.length > 0 || form.name.trim() !== '' || form.price.trim() !== ''
-      : changedParts(saved, form, labels, product.sharedStock).length > 0);
+      : changedParts(saved, form, labels, product.sharedStock, addOnsName).length > 0);
 
   // Leaving with something typed asks first (Part 13's `sh-leave`).
   useEffect(() => {
@@ -352,26 +448,24 @@ function FormScreen(props: {
     return off;
   }, [navigation, dirty]);
 
+  // Decision 1: a new product needs a photo or a video, a name and a price; everything else is optional.
+  const needsMedia = product === null && form.imageIds.length === 0 && form.videoId === null;
   const own = problemsOf(form);
-  const stockBad = countProblem(form.stock.box, form.settings.stockUnit);
+  const boxBad = manyItems(form) ? null : countProblem(form.stock.box, form.settings.stockUnit);
   const problems = {
+    photo: tried && needsMedia ? cw('errPhoto') : undefined,
     name: tried && own.name ? cw('errName') : undefined,
     price:
       tried && own.price ? cw(own.price === 'required' ? 'errPrice' : 'errNotAPrice') : undefined,
     variants: own.variants ? cw('errVariants') : undefined,
-    stock:
-      tried && own.stock
-        ? cw('errStockGaps')
-        : stockBad === 'negative'
-          ? cw('errStockNegative')
-          : stockBad === 'whole'
-            ? cw('errStockWhole')
-            : undefined,
+    items: own.items ? cw('errNotAPrice') : undefined,
+    stock: own.stock || boxBad !== null ? cw('errStockCount') : undefined,
+    advance: tried && own.advance ? cw('errAdvance') : undefined,
   };
 
   function save(): void {
     setTried(true);
-    if (Object.keys(own).length > 0 || stockBad !== null) return;
+    if (Object.keys(own).length > 0 || boxBad !== null || needsMedia) return;
     if (busyUploading) {
       hub.toast(cw('uploadWait'));
       return;
@@ -379,7 +473,7 @@ function FormScreen(props: {
     setSaving(true);
     if (product === null) {
       hub.catalogue
-        .create(createBody(form, labels))
+        .create(createBody(form, labels, addOnsName))
         .then((made) => {
           left.current = true;
           hub.reloadHome();
@@ -404,7 +498,7 @@ function FormScreen(props: {
         });
       return;
     }
-    const parts = changedParts(saved, form, labels, product.sharedStock);
+    const parts = changedParts(saved, form, labels, product.sharedStock, addOnsName);
     if (parts.length === 0) {
       left.current = true;
       navigation.goBack();
@@ -459,25 +553,397 @@ function FormScreen(props: {
     });
   };
 
+  /** PF-09, PF-10: a new picture for a swatch, from the gallery, uploaded as the shop's. */
+  async function newSwatchPicture(): Promise<PhotoPick | null> {
+    const answer = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.9,
+    });
+    const asset = answer.canceled ? undefined : answer.assets[0];
+    if (!asset) return null;
+    setSwatchUploading(true);
+    try {
+      const media = await hub.catalogue.upload(
+        asset.uri,
+        'swatch_image',
+        undefined,
+        asset.mimeType ?? 'image/jpeg',
+      );
+      const pick = { id: media.id, uri: media.urls?.thumbnail ?? asset.uri };
+      setSwatchPhotos((before) => [...before, pick]);
+      return pick;
+    } catch (error) {
+      hub.toast(failureOf(error).text);
+      return null;
+    } finally {
+      setSwatchUploading(false);
+    }
+  }
+
+  /** PF-08: a new picture for an add-on, from the camera or the gallery, uploaded as a product image. */
+  async function newAddOnPicture(how: 'camera' | 'gallery'): Promise<PhotoPick | null> {
+    const answer =
+      how === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync().then((asked) =>
+            asked.granted ? ImagePicker.launchCameraAsync({ quality: 0.85 }) : null,
+          )
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    const asset = !answer || answer.canceled ? undefined : answer.assets[0];
+    if (!asset) return null;
+    try {
+      const media = await hub.catalogue.upload(
+        asset.uri,
+        'product_image',
+        undefined,
+        asset.mimeType ?? 'image/jpeg',
+      );
+      const thumb = media.urls?.thumbnail ?? asset.uri;
+      setThumbs((before) => new Map(before).set(media.id, thumb));
+      return { id: media.id, uri: thumb };
+    } catch (error) {
+      hub.toast(failureOf(error).text);
+      return null;
+    }
+  }
+
+  const photoPicks: PhotoPick[] = [
+    ...form.imageIds.map((id) => ({ id, uri: thumbs.get(id) ?? null })),
+    ...swatchPhotos,
+  ];
+
+  /**
+   * PF-04, PF-09 (ATR-16, ATR-18): values asked for by name on an attribute: one the shop sees comes back as it is, a new
+   * one is added; a shop's own value takes the swatch chosen.
+   */
+  async function resolveValues(
+    attributeId: string,
+    choices: readonly ValueChoice[],
+  ): Promise<UsedOption[]> {
+    if (choices.length === 0) return [];
+    const values = choices.map((choice) => choice.value);
+    const answered = await hub.catalogue.addOptions(attributeId, values);
+    const painted = await Promise.all(
+      answered.map(async (option) => {
+        const choice = choices.find((each) => sameText(each.value, option.value));
+        if (!choice || !needsPaint(option, choice.pick)) return option;
+        return hub.catalogue
+          .paintOption(attributeId, option.id, swatchBody(choice.pick))
+          .catch(() => option);
+      }),
+    );
+    return usedOptionsOf(values, painted);
+  }
+
+  /** PF-04: the sizes and colours chosen, on the product (the 3-option limit kept, decision 6). */
+  function applySizeColour(): void {
+    const draft = optionsDraft;
+    setBusy(true);
+    const sizes = sizeAttribute
+      ? draft.sizes.length > 0
+        ? resolveSizes(hub.catalogue, sizeAttribute, draft.sizes)
+        : Promise.resolve([])
+      : Promise.resolve(null);
+    const colours = colourAttribute
+      ? resolveValues(
+          colourAttribute.id,
+          draft.colours.filter((choice) =>
+            draft.chosenColours.some((value) => sameText(value, choice.value)),
+          ),
+        )
+      : Promise.resolve(null);
+    void Promise.all([sizes, colours])
+      .then(([sizeOptions, colourOptions]) => {
+        const changes = [
+          ...(sizeAttribute && sizeOptions
+            ? [{ attribute: sizeAttribute, options: sizeOptions }]
+            : []),
+          ...(colourAttribute && colourOptions
+            ? [{ attribute: colourAttribute, options: colourOptions }]
+            : []),
+        ];
+        const counts = changes.map((each) => ({
+          attributeId: each.attribute.id,
+          count: each.options.length,
+        }));
+        props.onAttributes();
+        // Decision 6: past the limit nothing changes (checked again on the form as it then is).
+        if (!optionsFit(form.splits, counts)) {
+          hub.toast(cw('optionLimit'));
+          return;
+        }
+        change((before) =>
+          optionsFit(before.splits, counts)
+            ? changes.reduce(
+                (next, each) => withOptions(next, each.attribute, each.options),
+                before,
+              )
+            : before,
+        );
+        setSheet(null);
+      })
+      .catch((error: unknown) => {
+        hub.toast(failureOf(error).text);
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  }
+
+  /** PF-05: the seller's own option on the product; its pictures asked next (PF-10) when wanted. */
+  function applyOption(): void {
+    const draft = optionDraft;
+    const name = draft.name.trim();
+    setBusy(true);
+    const known = draft.attributeId
+      ? props.attributes.find((each) => each.id === draft.attributeId)
+      : attributeNamed(props.attributes, name, designAttributeId);
+    void (known ? Promise.resolve(known) : hub.catalogue.createAttribute(name))
+      .then(async (attribute) => {
+        const answered =
+          draft.values.length > 0 ? await hub.catalogue.addOptions(attribute.id, draft.values) : [];
+        const options = usedOptionsOf(draft.values, answered);
+        const counts = [{ attributeId: attribute.id, count: options.length }];
+        props.onAttributes();
+        if (!optionsFit(form.splits, counts)) {
+          hub.toast(cw('optionLimit'));
+          return;
+        }
+        change((before) =>
+          optionsFit(before.splits, counts) ? withOptions(before, attribute, options) : before,
+        );
+        if (draft.pictures && options.length > 0) {
+          setPictures({
+            attributeId: attribute.id,
+            title: attribute.name,
+            answered,
+            values: options.map((option) => ({
+              id: option.id,
+              value: option.value,
+              picture: option.swatchImage
+                ? { id: option.swatchImage.id, uri: option.swatchImage.urls.thumbnail }
+                : null,
+            })),
+          });
+          setSheet('pictures');
+        } else setSheet(null);
+      })
+      .catch((error: unknown) => {
+        hub.toast(failureOf(error).text);
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  }
+
+  /** PF-10: each value's picture, painted on the shop's own values (a platform value keeps its colour). */
+  function applyPictures(): void {
+    const target = pictures;
+    if (!target) return;
+    setBusy(true);
+    const refused: string[] = [];
+    void Promise.all(
+      target.values.map(async (value) => {
+        const option = target.answered.find((each) => each.id === value.id);
+        if (!option) return null;
+        const pick: SwatchPick = value.picture
+          ? { kind: 'picture', mediaId: value.picture.id }
+          : { kind: 'none' };
+        const had = option.swatchImage ?? null;
+        const clears = pick.kind === 'none' && had !== null;
+        if (!clears && !needsPaint(option, pick)) {
+          if (pick.kind === 'picture' && option.scope !== 'shop') refused.push(value.value);
+          return null;
+        }
+        const painted = await hub.catalogue.paintOption(
+          target.attributeId,
+          value.id,
+          swatchBody(pick),
+        );
+        return painted;
+      }),
+    )
+      .then((painted) => {
+        const byId = new Map(
+          painted.flatMap((option) => (option ? [[option.id, option] as const] : [])),
+        );
+        change((before) => ({
+          ...before,
+          splits: before.splits.map((split) =>
+            split.attributeId === target.attributeId
+              ? {
+                  ...split,
+                  options: split.options.map((option) => {
+                    const now = byId.get(option.id);
+                    return now
+                      ? {
+                          ...option,
+                          swatchColor: now.swatchColor ?? null,
+                          swatchImage: now.swatchImage ?? null,
+                        }
+                      : option;
+                  }),
+                }
+              : split,
+          ),
+        }));
+        if (refused[0] !== undefined) hub.toast(cw('pictureRefused', { value: refused[0] }));
+        setSheet(null);
+        setPictures(null);
+      })
+      .catch((error: unknown) => {
+        hub.toast(failureOf(error).text);
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  }
+
+  /** PF-04 opened from the form: its chips as the product has them now. */
+  const openSizeColour = (): void => {
+    setOptionsDraft({
+      sizes: sizeSplit?.options.map((option) => option.value) ?? [],
+      extraSizes:
+        sizeSplit?.options
+          .map((option) => option.value)
+          .filter((value) => !READY_SIZES.some((each) => sameText(each, value))) ?? [],
+      colours: colourChoices(currentLanguage(), colourAttribute, colourSplit?.options ?? []),
+      chosenColours: colourSplit?.options.map((option) => option.value) ?? [],
+    });
+    setSheet('options');
+  };
+
+  /** PF-05 opened from the form: a new option, or one the product has. */
+  const openOption = (attributeId: string | null): void => {
+    const split = form.splits.find((each) => each.attributeId === attributeId);
+    setOptionDraft(
+      split
+        ? {
+            attributeId: split.attributeId,
+            name: split.name,
+            values: split.options.map((option) => option.value),
+            pictures: split.options.some((option) => option.swatchImage),
+          }
+        : BLANK_OPTION,
+    );
+    setSheet('custom');
+  };
+
   const category = props.categories.find((each) => each.id === form.primaryCategoryId);
   const chartFrom = categoryChart(form.primaryCategoryId, props.categories);
   const zones = zoneNames(form.deliveryZoneIds, props.delivery, currentLanguage());
-  const stockSub =
+  const unit = form.settings.stockUnit;
+  const typedCounts = form.variants.filter((row) => row.openingStock.trim() !== '');
+  const stockLine =
     product !== null
       ? product.stockTracking === 'tracked' && props.canSell !== null
         ? cw('canSell', { n: withUnit(props.canSell, product.stockUnit) })
         : cw('untracked')
       : form.settings.batchTracked || form.settings.serialTracked
         ? cw('stockBatches')
-        : form.stock.split && form.variants.length > 1
-          ? form.variants.some((row) => row.openingStock.trim() !== '')
-            ? cw('stockCounted', {
-                n: form.variants.reduce((sum, row) => sum + (Number(row.openingStock) || 0), 0),
-              })
-            : cw('stockSub')
+        : manyItems(form)
+          ? typedCounts.length > 0
+            ? `${cw('stockPerItem')} · ${cw('stockCounted', {
+                n: withUnit(
+                  form.variants.reduce((sum, row) => sum + (Number(row.openingStock) || 0), 0),
+                  unit,
+                ),
+              })}`
+            : cw('stockUnset')
           : form.stock.box.trim() !== ''
-            ? cw('stockCounted', { n: form.stock.box.trim() })
-            : cw('stockSub');
+            ? withUnit(form.stock.box.trim(), unit)
+            : cw('stockUnset');
+  const addOnsList = form.addOns
+    .filter((addOn) => addOn.name.trim() !== '')
+    .map((addOn) => `${addOn.name} ${cw('plusPrice', { n: String(Number(addOn.price) || 0) })}`)
+    .join(' · ');
+  const matrix = itemMatrix(form, ids);
+  const differing = pricesDiffering(
+    form.variants.map((row) => row.price),
+    form.price,
+  );
+  const itemsLine = `${cw('itemsMade', {
+    parts: matrix.parts
+      .map((part) =>
+        part.kind === 'design'
+          ? cw(grouped ? 'partDesigns' : 'partPhotos', { n: part.count })
+          : part.kind === 'size'
+            ? cw('partSizes', { n: part.count })
+            : part.kind === 'colour'
+              ? cw('partColours', { n: part.count })
+              : cw('partOther', { n: part.count, name: part.name }),
+      )
+      .join(' × '),
+    n: matrix.items,
+  })} · ${differing > 0 ? cw('pricesDiffer', { n: differing }) : cw('pricesSame')}`;
+  const skuTyped = [
+    ...(form.variants.length > 0 ? form.variants.map((row) => row.sku) : [form.sku]),
+  ].filter((sku) => sku.trim() !== '');
+
+  const tiles: Tile[] = [
+    ...(grouped
+      ? form.designs.map((design): Tile => {
+          const photos = photosOf(form, design.key);
+          return {
+            kind: 'design',
+            id: design.key,
+            uri: thumbs.get(photos[0] ?? '') ?? null,
+            text: shownName(design),
+            sub: cw('photoCount', { n: photos.length }),
+          };
+        })
+      : []),
+    ...form.imageIds
+      .filter((photoId) => !grouped || (form.photoDesigns[photoId] ?? null) === null)
+      .map((photoId): Tile => ({
+        kind: 'photo',
+        id: photoId,
+        uri: thumbs.get(photoId) ?? null,
+        text: '',
+        sub: (form.photoDesigns[photoId] ?? null) === null ? cw('plainPhoto') : '',
+      })),
+    ...(form.videoId
+      ? [
+          {
+            kind: 'video' as const,
+            id: form.videoId,
+            uri: thumbs.get(form.videoId) ?? null,
+            text: '',
+            sub: grouped ? cw('video') : '',
+          },
+        ]
+      : []),
+    ...uploads.map((up): Tile => ({
+      kind: 'upload',
+      id: up.key,
+      uri: up.uri,
+      text: '',
+      sub:
+        up.stage === 'refused'
+          ? uploadWord(up.reason)
+          : up.stage === 'preparing'
+            ? cw('upPreparing')
+            : '',
+      refused: up.stage === 'refused',
+    })),
+  ];
+
+  const optionRows = form.splits
+    .filter((split) => split.attributeId !== designAttributeId)
+    .map((split) => ({
+      attributeId: split.attributeId,
+      chips: split.options.map((option) => ({
+        value: option.value,
+        pick: pickOf(option),
+        image: option.swatchImage?.urls.thumbnail ?? null,
+      })),
+    }));
+  const itemsCard = manyItems(form) && optionRows.length > 0;
+  const room = mayAddOption(form);
+  const adds: ('size' | 'colour' | 'other')[] = [
+    ...(ready && sizeAttribute && !sizeSplit && room ? ['size' as const] : []),
+    ...(ready && colourAttribute && !colourSplit && room ? ['colour' as const] : []),
+    ...(room ? ['other' as const] : []),
+  ];
 
   const view: FormView = {
     title: product ? cw('editProduct') : cw('newProduct'),
@@ -487,75 +953,28 @@ function FormScreen(props: {
         : cw('sharedPhotos', { n: source.photoCount })
       : null,
     priceFirst: shared,
-    tiles: [
-      ...form.imageIds.map((photoId): Tile => {
-        const key = form.photoDesigns[photoId] ?? null;
-        const label = key === null ? '' : (labels.get(key) ?? '');
-        const caption =
-          key === null
-            ? { text: cw('plainPhoto'), sub: true }
-            : photosOf(form, key)[0] !== photoId
-              ? { text: cw('photoOf', { design: label }), sub: true }
-              : { text: label, sub: false };
-        return { kind: 'photo', id: photoId, uri: thumbs.get(photoId) ?? null, ...caption };
-      }),
-      ...(form.videoId
-        ? [
-            {
-              kind: 'video' as const,
-              id: form.videoId,
-              uri: thumbs.get(form.videoId) ?? null,
-              text: cw('video'),
-              sub: true,
-            },
-          ]
-        : []),
-      ...uploads.map((up): Tile => ({
-        kind: 'upload',
-        id: up.key,
-        uri: up.uri,
-        text:
-          up.stage === 'refused'
-            ? uploadWord(up.reason)
-            : up.stage === 'preparing'
-              ? cw('upPreparing')
-              : '',
-        sub: true,
-        refused: up.stage === 'refused',
-      })),
-    ],
+    grouped,
+    designCount: form.designs.length,
+    tiles,
     addIcon: shared ? 'add' : 'camera',
-    hint: shared ? cw('sharedHint') : cw('designsHint'),
-    sizes: sizesShown
-      ? {
-          free: sizeSplit === null,
-          chips: [
-            ...CARD_SIZES,
-            ...(sizeSplit?.options
-              .map((option) => option.value)
-              .filter((v) => !CARD_SIZES.includes(v)) ?? []),
-          ].map((value) => ({
-            value,
-            on:
-              sizeSplit?.options.some(
-                (option) => option.value.toLowerCase() === value.toLowerCase(),
-              ) ?? false,
-          })),
-        }
-      : null,
+    // PF-01 draws no items card for photos alone (each its own item, priced and counted from আরও সেটিংস › স্টক); PF-02
+    // draws it once an option splits them.
+    priceNote: itemsCard,
+    description: form.description,
+    options: {
+      title: ready ? cw('sizeColour') : cw('optionsHead'),
+      rows: optionRows,
+      adds,
+      items: itemsCard ? itemsLine : null,
+    },
     rows: {
       category: category
         ? form.categoryIds.length > 1
           ? cw('categoryMore', { name: category.name, more: form.categoryIds.length - 1 })
           : category.name
         : cw('uncategorized'),
-      zones:
-        form.deliveryZoneIds.length === 0
-          ? cw(coversCountry(props.delivery) ? 'zonesCountry' : 'zonesAllShop')
-          : cw('zonesSome', { zones: zones.join(', ') || String(form.deliveryZoneIds.length) }),
-      chart: form.chart.own ? cw('chartOwn') : chartFrom ? cw('chartUses') : cw('chartNone'),
-      description: form.description.trim() === '' ? cw('descriptionSub') : form.description.trim(),
-      stock: stockSub,
+      policy: policyText(form.paymentPolicy, form.advanceAmount, defaults.shopPaymentPolicy),
+      more: addOnsList !== '' ? cw('addOnsLine', { list: addOnsList }) : cw('moreSub'),
     },
     problems,
     storageFull:
@@ -571,35 +990,63 @@ function FormScreen(props: {
     saving,
   };
 
-  const sizeChoose = (value: string): void => {
-    if (!sizeAttribute) return;
-    const current = sizeSplit?.options ?? [];
-    const on = current.find((option) => option.value.toLowerCase() === value.toLowerCase());
-    if (on) {
-      change((before) =>
-        withSizes(
-          before,
-          sizeAttribute,
-          current.filter((option) => option.id !== on.id),
-        ),
-      );
-      return;
-    }
-    void resolveSizes(hub.catalogue, sizeAttribute, [value]).then(
-      (made) => {
-        change((before) =>
-          withSizes(before, sizeAttribute, [
-            ...(before.splits.find((split) => split.attributeId === sizeAttribute.id)?.options ??
-              []),
-            ...made,
-          ]),
-        );
-      },
-      (error: unknown) => {
-        hub.toast(failureOf(error).text);
-      },
-    );
+  const moreView: MoreView = {
+    stock: stockLine,
+    addOns: addOnsList !== '' ? addOnsList : cw('addOnsUnset'),
+    zones:
+      form.deliveryZoneIds.length === 0
+        ? cw(coversCountry(props.delivery) ? 'zonesCountry' : 'zonesAllShop')
+        : cw('zonesSome', { zones: zones.join(', ') || String(form.deliveryZoneIds.length) }),
+    // Decision 11: the product's own chart only; the category's is edited on the category screen.
+    chart: form.chart.own ? cw('chartOwn') : cw('chartUnset'),
+    unit: unitWord(unit),
+    cost:
+      product === null
+        ? form.cost.trim() !== ''
+          ? `৳${form.cost.trim()}`
+          : cw('costUnset')
+        : null,
+    sku: skuTyped.length > 0 ? skuTyped.join(', ') : cw('skuAuto'),
+    weight:
+      form.weightKg.trim() !== '' ? cw('weightKg', { n: form.weightKg.trim() }) : cw('weightUnset'),
+    active: form.active,
   };
+
+  const canSellOf = new Map(
+    (props.stock?.variants ?? [])
+      .filter((row) => !row.retired)
+      .map((row) => [keyOf(row.optionIds), withUnit(Number(row.available), unit)] as const),
+  );
+  const itemViews: ItemGroupView[] = itemGroups(form, designAttributeId).map((group) => {
+    const design = form.designs.find((each) => each.key === group.design);
+    return {
+      key: group.design ?? 'none',
+      cover: design ? (thumbs.get(photosOf(form, design.key)[0] ?? '') ?? null) : null,
+      name: design ? shownName(design) : '',
+      rows: group.rows.map((row) => ({
+        ...row,
+        canSell: canSellOf.get(keyOf(row.optionIds)) ?? null,
+      })),
+    };
+  });
+  const skuLines: SkuLine[] =
+    form.variants.length > 0
+      ? itemGroups(form, designAttributeId).flatMap((group) => {
+          const design = form.designs.find((each) => each.key === group.design);
+          const name = design ? shownName(design) : '';
+          return group.rows.map((row) => {
+            const variant = form.variants.find(
+              (each) => keyOf(each.optionIds) === keyOf(row.optionIds),
+            );
+            return {
+              key: keyOf(row.optionIds),
+              label: [name, row.label].filter((part) => part !== '').join(' · '),
+              sku: variant?.sku ?? '',
+              barcode: variant?.barcode ?? '',
+            };
+          });
+        })
+      : [{ key: '', label: '', sku: form.sku, barcode: form.barcode }];
 
   return (
     <View style={styles.screen}>
@@ -609,11 +1056,17 @@ function FormScreen(props: {
         onBack={() => {
           navigation.goBack();
         }}
-        onMore={() => {
-          setSheet('more');
+        onMenu={() => {
+          setSheet('menu');
         }}
         onTile={(tile) => {
-          if (tile.kind === 'photo') {
+          if (tile.kind === 'design') {
+            const photos = photosOf(form, tile.id);
+            setPhotoGroup(photos);
+            setPhotoAt(photos[0] ?? null);
+            setSheet('photo');
+          } else if (tile.kind === 'photo') {
+            setPhotoGroup([]);
             setPhotoAt(tile.id);
             setSheet('photo');
           } else if (tile.kind === 'video') {
@@ -623,7 +1076,7 @@ function FormScreen(props: {
           }
         }}
         onAdd={() => {
-          setSheet('more');
+          setSheet('menu');
         }}
         onName={(name) => {
           setForm((current) => ({ ...current, name }));
@@ -631,17 +1084,25 @@ function FormScreen(props: {
         onPrice={(price) => {
           setForm((current) => ({ ...current, price }));
         }}
-        onFreeSize={() => {
-          if (sizeAttribute) change((before) => withSizes(before, sizeAttribute, []));
+        onNames={() => {
+          setSheet('names');
         }}
-        onSize={sizeChoose}
-        onOtherSize={() => {
-          setSheet('sizes');
+        onDescription={() => {
+          setSheet('description');
+        }}
+        onAddOption={(kind) => {
+          if (kind === 'other') openOption(null);
+          else openSizeColour();
+        }}
+        onChangeOption={(attributeId) => {
+          if (attributeId === ids.size || attributeId === ids.colour) openSizeColour();
+          else openOption(attributeId);
+        }}
+        onItems={() => {
+          setItemsOpen(true);
         }}
         onRow={(row) => {
-          if (row === 'chart') setChartOpen(true);
-          // C2: a saved product's stock is added in the stock page's own sheet (D-20…D-22).
-          else if (row === 'stock' && product !== null) setAdding(true);
+          if (row === 'more') setMoreOpen(true);
           else setSheet(row);
         }}
         onSave={save}
@@ -655,26 +1116,25 @@ function FormScreen(props: {
       <PhotoSheet
         open={sheet === 'photo'}
         photoId={photoAt}
-        uri={photoAt ? (thumbs.get(photoAt) ?? null) : null}
+        group={photoGroup}
+        thumbs={thumbs}
         form={form}
-        labels={labels}
         mayDesign={mayDesign(form) || form.designs.length > 0}
         onClose={() => {
           setSheet(null);
         }}
-        onChoose={(choice) => {
-          if (photoAt) change((before) => withChoice(before, photoAt, choice));
+        onChoose={(photoId, choice) => {
+          change((before) => withChoice(before, photoId, choice));
           setSheet(null);
         }}
-        onRemove={() => {
-          if (photoAt) change((before) => withoutPhoto(before, photoAt));
+        onRemove={(photoId) => {
+          change((before) => withoutPhoto(before, photoId));
           setSheet(null);
         }}
       />
       <NamesSheet
         open={sheet === 'names'}
         form={form}
-        labels={labels}
         thumbs={thumbs}
         onClose={() => {
           setSheet(null);
@@ -682,37 +1142,129 @@ function FormScreen(props: {
         onDone={(names) => {
           change((before) =>
             Object.entries(names).reduce(
-              (state, [key, name]) => withName(state, key, name),
+              (state, [key, name]) => withTypedName(state, key, name),
               before,
             ),
           );
           setSheet(null);
         }}
       />
-      {sizeAttribute ? (
-        <SizesSheet
-          open={sheet === 'sizes'}
-          form={form}
-          attribute={sizeAttribute}
-          designs={Math.max(1, form.designs.length)}
-          onClose={() => {
-            setSheet(null);
-          }}
-          onDone={(options, prices) => {
-            change((before) => {
-              let next = withSizes(before, sizeAttribute, options);
-              for (const option of options)
-                next = {
-                  ...next,
-                  variants: withSizePrice(next.variants, option.id, prices?.[option.id] ?? ''),
-                };
-              return next;
-            });
-            setSheet(null);
-          }}
-          resolve={(values) => resolveSizes(hub.catalogue, sizeAttribute, values)}
-        />
-      ) : null}
+      <SizeColourSheet
+        open={sheet === 'options'}
+        draft={optionsDraft}
+        sizes={[...READY_SIZES]}
+        parts={{
+          photos: form.designs.length,
+          others: form.splits
+            .filter(
+              (split) =>
+                split.attributeId !== designAttributeId &&
+                split.attributeId !== ids.size &&
+                split.attributeId !== ids.colour,
+            )
+            .map((split) => ({ name: split.name, count: split.options.length })),
+        }}
+        video={form.videoId !== null}
+        colours={colourAttribute !== undefined}
+        canOther={room}
+        busy={busy}
+        onDraft={setOptionsDraft}
+        onOtherColour={() => {
+          setColourDraft(BLANK_COLOUR);
+          setSheet('colour');
+        }}
+        onOtherOption={() => {
+          openOption(null);
+        }}
+        onClose={() => {
+          setSheet(null);
+        }}
+        onDone={applySizeColour}
+      />
+      <ColourSheet
+        open={sheet === 'colour'}
+        draft={colourDraft}
+        photos={photoPicks}
+        uploading={swatchUploading}
+        onDraft={setColourDraft}
+        onShade={() => {
+          setSheet('shade');
+        }}
+        onNewPicture={() => {
+          void newSwatchPicture().then((pick) => {
+            if (pick) setColourDraft((before) => ({ ...before, picture: pick }));
+          });
+        }}
+        onClose={() => {
+          setSheet('options');
+        }}
+        onAdd={(choice) => {
+          setOptionsDraft((before) => ({
+            ...before,
+            colours: [
+              choice,
+              ...before.colours.filter((each) => !sameText(each.value, choice.value)),
+            ],
+            chosenColours: [
+              ...before.chosenColours.filter((each) => !sameText(each, choice.value)),
+              choice.value,
+            ],
+          }));
+          setSheet('options');
+        }}
+      />
+      <ShadeSheet
+        open={sheet === 'shade'}
+        hex={colourDraft.hex}
+        onClose={() => {
+          setSheet('colour');
+        }}
+        onDone={(hex) => {
+          setColourDraft((before) => ({ ...before, mode: 'colour', hex }));
+          setSheet('colour');
+        }}
+      />
+      <OptionSheet
+        open={sheet === 'custom'}
+        draft={optionDraft}
+        busy={busy}
+        onDraft={setOptionDraft}
+        onClose={() => {
+          setSheet(null);
+        }}
+        onDone={applyOption}
+      />
+      <PictureSheet
+        open={sheet === 'pictures'}
+        title={pictures?.title ?? ''}
+        values={pictures?.values ?? []}
+        photos={photoPicks}
+        uploading={swatchUploading}
+        busy={busy}
+        onValues={(values) => {
+          setPictures((before) => (before ? { ...before, values } : before));
+        }}
+        onNewPicture={(valueId) => {
+          void newSwatchPicture().then((pick) => {
+            if (pick)
+              setPictures((before) =>
+                before
+                  ? {
+                      ...before,
+                      values: before.values.map((each) =>
+                        each.id === valueId ? { ...each, picture: pick } : each,
+                      ),
+                    }
+                  : before,
+              );
+          });
+        }}
+        onClose={() => {
+          setSheet(null);
+          setPictures(null);
+        }}
+        onDone={applyPictures}
+      />
       <CategorySheet
         open={sheet === 'category'}
         form={form}
@@ -734,21 +1286,11 @@ function FormScreen(props: {
           setSheet(null);
         }}
       />
-      <ZonesSheet
-        open={sheet === 'zones'}
-        chosen={form.deliveryZoneIds}
-        delivery={props.delivery}
-        onClose={() => {
-          setSheet(null);
-        }}
-        onDone={(ids) => {
-          setForm((current) => ({ ...current, deliveryZoneIds: ids }));
-          setSheet(null);
-        }}
-      />
-      <TextSheet
+      <DescriptionSheet
         open={sheet === 'description'}
         value={form.description}
+        name={form.name}
+        cover={thumbs.get(form.imageIds[0] ?? form.videoId ?? '') ?? null}
         onClose={() => {
           setSheet(null);
         }}
@@ -757,35 +1299,21 @@ function FormScreen(props: {
           setSheet(null);
         }}
       />
-      <AddStockSheet
-        open={adding}
-        product={adding && product ? stockProductOf(product, props.stock) : null}
-        variantId={null}
-        onClose={() => {
-          setAdding(false);
-        }}
-        onDone={() => {
-          setAdding(false);
-          props.onStock();
-        }}
-      />
-      <StockSheet
-        open={sheet === 'stock'}
-        form={form}
-        labels={labels}
-        sizeAttributeId={sizeAttribute?.id ?? null}
-        designAttributeId={designAttributeId}
-        error={problems.stock}
+      <PolicySheet
+        open={sheet === 'policy'}
+        policy={form.paymentPolicy}
+        advance={form.advanceAmount}
+        shop={defaults.shopPaymentPolicy}
         onClose={() => {
           setSheet(null);
         }}
-        onDone={(stock, rows) => {
-          setForm((current) => ({ ...current, stock, variants: rows }));
+        onDone={(paymentPolicy, advanceAmount) => {
+          setForm((current) => ({ ...current, paymentPolicy, advanceAmount }));
           setSheet(null);
         }}
       />
       <Sheet
-        open={sheet === 'more'}
+        open={sheet === 'menu'}
         onClose={() => {
           setSheet(null);
         }}
@@ -828,18 +1356,145 @@ function FormScreen(props: {
           />
         ) : null}
       </Sheet>
-      <ChartEditor
-        open={chartOpen}
-        chart={form.chart}
-        category={chartFrom}
+      <MorePage
+        open={moreOpen}
+        view={moreView}
+        addOns={form.addOns}
+        thumbs={thumbs}
+        photos={form.imageIds.map((id) => ({ id, uri: thumbs.get(id) ?? null }))}
+        onNewPicture={newAddOnPicture}
+        stockBox={form.stock.box}
+        unit={unit}
+        cost={form.cost}
+        weight={form.weightKg}
+        skus={skuLines}
+        stockError={manyItems(form) ? undefined : problems.stock}
         onClose={() => {
-          setChartOpen(false);
+          setMoreOpen(false);
         }}
-        onDone={(chart) => {
-          setForm((current) => ({ ...current, chart }));
-          setChartOpen(false);
+        onStockRow={() => {
+          // C2: a saved product's stock is added in the stock page's own sheet (D-20…D-22).
+          if (product !== null) {
+            setAdding(true);
+            return null;
+          }
+          if (form.settings.batchTracked || form.settings.serialTracked) {
+            hub.toast(cw('stockBatches'));
+            return null;
+          }
+          if (manyItems(form)) {
+            setItemsOpen(true);
+            return null;
+          }
+          return 'box';
         }}
-        upload={(uri) => hub.catalogue.upload(uri, 'size_chart_image')}
+        onStockBox={(box) => {
+          setForm((current) => ({ ...current, stock: { box } }));
+        }}
+        onAddOns={(addOns) => {
+          setForm((current) => ({ ...current, addOns }));
+        }}
+        onZones={() => {
+          setSheet('zones');
+        }}
+        onChart={() => {
+          setChartOpen(true);
+        }}
+        onUnit={(stockUnit) => {
+          setForm((current) => ({ ...current, settings: { ...current.settings, stockUnit } }));
+        }}
+        onCost={(cost) => {
+          setForm((current) => ({ ...current, cost }));
+        }}
+        onSkus={(lines) => {
+          setForm((current) =>
+            current.variants.length > 0
+              ? {
+                  ...current,
+                  variants: current.variants.map((row) => {
+                    const line = lines.find((each) => each.key === keyOf(row.optionIds));
+                    return line
+                      ? { ...row, sku: line.sku.trim(), barcode: line.barcode.trim() }
+                      : row;
+                  }),
+                }
+              : {
+                  ...current,
+                  sku: lines[0]?.sku.trim() ?? '',
+                  barcode: lines[0]?.barcode.trim() ?? '',
+                },
+          );
+        }}
+        onWeight={(weightKg) => {
+          setForm((current) => ({ ...current, weightKg }));
+        }}
+        onActive={(active) => {
+          setForm((current) => ({ ...current, active }));
+        }}
+      >
+        <ZonesSheet
+          open={sheet === 'zones'}
+          chosen={form.deliveryZoneIds}
+          delivery={props.delivery}
+          onClose={() => {
+            setSheet(null);
+          }}
+          onDone={(deliveryZoneIds) => {
+            setForm((current) => ({ ...current, deliveryZoneIds }));
+            setSheet(null);
+          }}
+        />
+        <AddStockSheet
+          open={adding}
+          product={adding && product ? stockProductOf(product, props.stock) : null}
+          variantId={null}
+          onClose={() => {
+            setAdding(false);
+          }}
+          onDone={() => {
+            setAdding(false);
+            props.onStock();
+          }}
+        />
+        <ChartEditor
+          open={chartOpen}
+          chart={form.chart}
+          category={chartFrom}
+          onClose={() => {
+            setChartOpen(false);
+          }}
+          onDone={(chart) => {
+            setForm((current) => ({ ...current, chart }));
+            setChartOpen(false);
+          }}
+          upload={(uri) => hub.catalogue.upload(uri, 'size_chart_image')}
+        />
+      </MorePage>
+      <ItemsPage
+        open={itemsOpen}
+        count={form.variants.length}
+        price={form.price}
+        groups={itemViews}
+        saved={product !== null}
+        error={problems.items ?? (manyItems(form) ? problems.stock : undefined)}
+        onClose={() => {
+          setItemsOpen(false);
+        }}
+        onPrice={(optionIds, price) => {
+          setForm((current) => ({
+            ...current,
+            variants: withItem(current.variants, optionIds, { price }),
+          }));
+        }}
+        onStock={(optionIds, openingStock) => {
+          setForm((current) => ({
+            ...current,
+            variants: withItem(current.variants, optionIds, { openingStock }),
+          }));
+        }}
+        onEvery={(patch) => {
+          setForm((current) => ({ ...current, variants: withEveryItem(current.variants, patch) }));
+        }}
       />
       <Dialog
         open={leaving}
@@ -872,9 +1527,7 @@ function FormScreen(props: {
 
 /** ATR-16: sizes as the shop's Size options: a value it has comes back as it is, a new one is added. */
 async function resolveSizes(
-  api: {
-    addOptions: (attributeId: string, values: string[]) => Promise<{ id: string; value: string }[]>;
-  },
+  api: Pick<CatalogueApi, 'addOptions'>,
   attribute: Attribute,
   values: readonly string[],
 ): Promise<UsedOption[]> {
@@ -904,14 +1557,25 @@ function uploadWord(reason: string | null): string {
   }
 }
 
-/** One tile of the photo strip: a photo with what it is, the video, or an upload under way or refused. */
+/**
+ * One tile of the photo strip: a design (PF-02: its cover, its typed name, how many photos), a photo (PF-01), the video,
+ * or an upload under way or refused.
+ */
 export interface Tile {
-  kind: 'photo' | 'video' | 'upload';
+  kind: 'design' | 'photo' | 'video' | 'upload';
   id: string;
   uri: string | null;
+  /** A design's typed name ('' for none). */
   text: string;
-  sub: boolean;
+  /** The line under it: a design's photo count, a plain photo's, the video's, an upload's state. */
+  sub: string;
   refused?: boolean;
+}
+
+/** A row of the options' chips (PF-02): an option's values, each with its swatch. */
+export interface OptionRowView {
+  attributeId: string;
+  chips: { value: string; pick: SwatchPick; image: string | null }[];
 }
 
 /** What the form shows, worked out by its screen (the preview build gives the sketch's). */
@@ -919,38 +1583,54 @@ export interface FormView {
   title: string;
   sourceLine: string | null;
   priceFirst: boolean;
+  /** PF-02: the strip shows designs (a design holds several photos, or has a typed name). */
+  grouped: boolean;
+  designCount: number;
   tiles: Tile[];
   addIcon: 'camera' | 'add';
-  hint: string;
-  sizes: { free: boolean; chips: { value: string; on: boolean }[] } | null;
-  rows: Record<'category' | 'zones' | 'chart' | 'description' | 'stock', string>;
-  problems: Partial<Record<'name' | 'price' | 'variants' | 'stock', string>>;
+  /** PF-02: "· সবগুলোর, আলাদা হলে নিচে" after the price, once there are several items. */
+  priceNote: boolean;
+  description: string;
+  options: {
+    title: string;
+    rows: OptionRowView[];
+    adds: ('size' | 'colour' | 'other')[];
+    /** The amber card's line, once there are several items. */
+    items: string | null;
+  };
+  rows: Record<'category' | 'policy' | 'more', string>;
+  problems: Partial<
+    Record<'photo' | 'name' | 'price' | 'variants' | 'items' | 'stock' | 'advance', string>
+  >;
   storageFull: { line: string; addons: boolean } | null;
   saving: boolean;
   /** The preview build draws the price field as being typed in, as the sketch does. */
   focus?: 'price' | null;
 }
 
-/** D-07, SH-15 as drawn. */
+/** PF-01, PF-02 (and SH-15) as drawn: the photos, name, price, description, options and the three rows. */
 export function FormBody(props: {
   view: FormView;
   form: Pick<ProductForm, 'name' | 'price'>;
   onBack: () => void;
-  onMore: () => void;
+  onMenu: () => void;
   onTile: (tile: Tile) => void;
   onAdd: () => void;
   onName: (name: string) => void;
   onPrice: (price: string) => void;
-  onFreeSize: () => void;
-  onSize: (value: string) => void;
-  onOtherSize: () => void;
-  onRow: (row: 'category' | 'zones' | 'chart' | 'description' | 'stock') => void;
+  onNames: () => void;
+  onDescription: () => void;
+  onAddOption: (kind: 'size' | 'colour' | 'other') => void;
+  onChangeOption: (attributeId: string) => void;
+  onItems: () => void;
+  onRow: (row: 'category' | 'policy' | 'more') => void;
   onSave: () => void;
   onAddons: () => void;
   onPhotos: () => void;
 }): React.JSX.Element {
   const { view } = props;
   const insets = useSafeAreaInsets();
+  const tile = view.grouped ? 88 : 72;
   const nameField = (
     <Field
       key="name"
@@ -974,15 +1654,21 @@ export function FormBody(props: {
       labelBg={color.surface}
       error={view.problems.price}
       focusLook={view.focus === 'price'}
+      after={view.priceNote ? cw('priceAll') : undefined}
       max={12}
     />
   );
+  const addLabel: Record<'size' | 'colour' | 'other', string> = {
+    size: cw('addSize'),
+    colour: cw('addColour'),
+    other: cw('addOther'),
+  };
   return (
     <View style={{ flex: 1 }}>
       <AppBar
         title={view.title}
         onBack={props.onBack}
-        actions={[{ icon: 'more', label: cw('more'), onPress: props.onMore }]}
+        actions={[{ icon: 'more', label: cw('more'), onPress: props.onMenu }]}
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -996,56 +1682,60 @@ export function FormBody(props: {
             </T>
           </View>
         ) : null}
-        <T size={14} weight={600} style={{ paddingHorizontal: 20, paddingBottom: 6 }}>
-          {cw('photosVideo')}{' '}
+        <T size={14} weight={700} style={styles.sec}>
+          {view.grouped ? cw('designsHead') : cw('photosOrVideo')}{' '}
           <T size={12.5} color={color.onSurfaceVariant}>
-            {cw('firstIsCover')}
+            {view.grouped ? cw('designsCount', { n: view.designCount }) : cw('firstIsCover')}
           </T>
         </T>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.tiles}
+          contentContainerStyle={[styles.tiles, { gap: view.grouped ? 10 : 8 }]}
         >
-          {view.tiles.map((tile) => (
+          {view.tiles.map((each) => (
             <Pressable
-              key={tile.id}
+              key={each.id}
               accessibilityRole="button"
               onPress={() => {
-                props.onTile(tile);
+                props.onTile(each);
               }}
-              style={{ width: 76 }}
+              style={{ width: tile }}
             >
-              <View style={styles.tileBox}>
-                {tile.uri ? <Image source={{ uri: tile.uri }} style={styles.tileImage} /> : null}
-                {tile.kind === 'video' ? (
+              <View style={[styles.tileBox, { width: tile, height: tile }]}>
+                {each.uri ? (
+                  <Image source={{ uri: each.uri }} style={{ width: tile, height: tile }} />
+                ) : null}
+                {each.kind === 'video' ? (
                   <View style={styles.play}>
-                    <Icon name="play" size={20} color="#fff" />
+                    <Icon name="play" size={24} color="#fff" />
                   </View>
                 ) : null}
-                {tile.kind === 'upload' && !tile.refused ? (
+                {each.kind === 'upload' && !each.refused ? (
                   <View style={styles.uploading}>
                     <ActivityIndicator color="#fff" />
                   </View>
                 ) : null}
-                {tile.refused ? (
+                {each.refused ? (
                   <View style={[styles.uploading, { backgroundColor: 'rgba(186,26,26,0.7)' }]}>
                     <Icon name="close" size={20} color="#fff" />
                   </View>
                 ) : null}
               </View>
-              {tile.text !== '' ? (
+              {each.text !== '' ? (
+                <T size={12.5} weight={700} lines={1} style={{ marginTop: 3 }}>
+                  {each.text}
+                </T>
+              ) : null}
+              {each.sub !== '' ? (
                 <T
-                  size={12}
-                  weight={tile.sub ? 500 : 600}
-                  color={
-                    tile.refused ? color.error : tile.sub ? color.onSurfaceVariant : color.onSurface
-                  }
+                  size={11.5}
+                  color={each.refused ? color.error : color.onSurfaceVariant}
                   lines={1}
-                  style={{ marginTop: 3 }}
+                  style={each.text === '' ? { marginTop: 3 } : null}
                 >
-                  {tile.text}
+                  {each.sub}
                 </T>
               ) : null}
             </Pressable>
@@ -1054,14 +1744,35 @@ export function FormBody(props: {
             accessibilityRole="button"
             accessibilityLabel={cw('addPhoto')}
             onPress={props.onAdd}
-            style={styles.addTile}
+            style={[styles.addTile, { width: tile, height: tile }]}
           >
-            <Icon name={view.addIcon} color={color.primary} />
+            <Icon name={view.addIcon} size={20} color={color.primary} />
+            <T size={11} weight={700} color={color.primary}>
+              {view.grouped ? cw('addDesignTile') : cw('addTile')}
+            </T>
           </Pressable>
         </ScrollView>
-        <T size={12.5} color={color.onSurfaceVariant} line={1.45} style={styles.hint}>
-          {view.hint}
-        </T>
+        {view.grouped ? (
+          <View style={styles.hintGrouped}>
+            <T size={12.5} color={color.onSurfaceVariant} line={1.45}>
+              {`${cw('groupedHint')} · `}
+            </T>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={props.onNames}>
+              <T size={12.5} weight={700} color={color.primary} line={1.45}>
+                {cw('nameLink')}
+              </T>
+            </Pressable>
+          </View>
+        ) : (
+          <T size={12.5} color={color.onSurfaceVariant} line={1.45} style={styles.hint}>
+            {cw('designsHint')}
+          </T>
+        )}
+        {view.problems.photo ? (
+          <T size={12.5} color={color.error} style={{ paddingTop: 4, paddingHorizontal: 20 }}>
+            {view.problems.photo}
+          </T>
+        ) : null}
         {view.storageFull ? (
           <View style={styles.full}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1088,87 +1799,113 @@ export function FormBody(props: {
             </View>
           </View>
         ) : null}
+        <View style={{ height: 16 }} />
         {view.priceFirst ? [priceField, nameField] : [nameField, priceField]}
-        {view.sizes ? (
-          <>
-            <T size={14} weight={600} style={{ paddingHorizontal: 20, paddingBottom: 6 }}>
-              {cw('sizes')}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={cw('descriptionOpt')}
+          onPress={props.onDescription}
+          style={styles.descBox}
+        >
+          <View style={styles.descLabel} pointerEvents="none">
+            <T size={12} color={color.onSurfaceVariant} line={1.3} clip>
+              {cw('descriptionOpt')}
             </T>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.sizeChips}
-            >
-              <Chip
-                label={cw('freeSize')}
-                on={view.sizes.free}
-                height={34}
-                onPress={props.onFreeSize}
+          </View>
+          {view.description.trim() === '' ? (
+            <T size={16} color={color.onSurfaceVariant} line={1.5}>
+              {cw('descriptionTap')}
+            </T>
+          ) : (
+            <T size={16} line={1.5} lines={2}>
+              {view.description.trim()}
+            </T>
+          )}
+        </Pressable>
+        <View style={{ height: 6 }} />
+        <T size={14} weight={700} style={styles.sec}>
+          {view.options.title}
+        </T>
+        {view.options.rows.map((row, at) => (
+          <View key={row.attributeId} style={[styles.optionRow, at > 0 ? { paddingTop: 6 } : null]}>
+            {row.chips.map((chip) => (
+              <ValueChip
+                key={chip.value}
+                label={chip.value}
+                on
+                pick={chip.pick}
+                image={chip.image}
               />
-              {view.sizes.chips.map((chip) => (
-                <Chip
-                  key={chip.value}
-                  label={chip.value}
-                  on={chip.on}
-                  height={34}
-                  onPress={() => {
-                    props.onSize(chip.value);
-                  }}
-                />
-              ))}
-              <Chip label={cw('otherSize')} height={34} onPress={props.onOtherSize} />
-            </ScrollView>
-            {view.problems.variants ? (
-              <T
-                size={12.5}
-                color={color.error}
-                style={{ paddingHorizontal: 20, paddingBottom: 8 }}
-              >
-                {view.problems.variants}
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                props.onChangeOption(row.attributeId);
+              }}
+              style={styles.change}
+            >
+              <T size={14} weight={600} color={color.primary}>
+                {cw('change')}
               </T>
-            ) : null}
-          </>
+            </Pressable>
+          </View>
+        ))}
+        {view.options.adds.length > 0 ? (
+          <View style={[styles.addRow, view.options.rows.length > 0 ? { paddingTop: 6 } : null]}>
+            {view.options.adds.map((kind) => (
+              <DashChip
+                key={kind}
+                label={addLabel[kind]}
+                onPress={() => {
+                  props.onAddOption(kind);
+                }}
+              />
+            ))}
+          </View>
         ) : null}
-        {view.priceFirst ? null : (
-          <>
+        {view.problems.variants ? (
+          <T size={12.5} color={color.error} style={{ paddingTop: 6, paddingHorizontal: 20 }}>
+            {view.problems.variants}
+          </T>
+        ) : null}
+        {view.options.items !== null ? (
+          <View style={styles.itemsCard}>
             <OpenRow
-              title={cw('category')}
-              sub={view.rows.category}
-              onPress={() => {
-                props.onRow('category');
-              }}
+              title={cw('itemsTitle')}
+              sub={view.problems.items ?? view.problems.stock ?? view.options.items}
+              subColor={view.problems.items || view.problems.stock ? color.error : undefined}
+              onPress={props.onItems}
             />
-            <OpenRow
-              title={cw('zones')}
-              sub={view.rows.zones}
-              onPress={() => {
-                props.onRow('zones');
-              }}
-            />
-            <OpenRow
-              title={cw('chart')}
-              sub={view.rows.chart}
-              onPress={() => {
-                props.onRow('chart');
-              }}
-            />
-            <OpenRow
-              title={cw('description')}
-              sub={view.rows.description}
-              onPress={() => {
-                props.onRow('description');
-              }}
-            />
-            <OpenRow
-              title={cw('stock')}
-              sub={view.problems.stock ?? view.rows.stock}
-              subColor={view.problems.stock ? color.error : undefined}
-              onPress={() => {
-                props.onRow('stock');
-              }}
-            />
-          </>
-        )}
+          </View>
+        ) : null}
+        <View style={{ height: 6 }} />
+        <OpenRow
+          title={cw('category')}
+          sub={view.rows.category}
+          onPress={() => {
+            props.onRow('category');
+          }}
+        />
+        <OpenRow
+          title={cw('policyRow')}
+          sub={view.problems.advance ?? view.rows.policy}
+          subColor={view.problems.advance ? color.error : undefined}
+          onPress={() => {
+            props.onRow('policy');
+          }}
+        />
+        <OpenRow
+          title={cw('moreRow')}
+          sub={
+            view.options.items === null && view.problems.stock
+              ? view.problems.stock
+              : view.rows.more
+          }
+          subColor={view.options.items === null && view.problems.stock ? color.error : undefined}
+          onPress={() => {
+            props.onRow('more');
+          }}
+        />
       </ScrollView>
       <FootBar>
         <Btn label={cw('save')} busy={view.saving} style={{ flex: 1 }} onPress={props.onSave} />
@@ -1196,34 +1933,71 @@ export function NoPermission(props: { onOk: () => void }): React.JSX.Element {
   );
 }
 
-/** D-08: what a photo is. */
-function PhotoSheet(props: {
+/**
+ * D-08, PF-03: what a photo is: its own design, another photo of a design (which one, by its cover), not a design, or
+ * removed. Opened from a design with several photos, it asks which photo first.
+ */
+export function PhotoSheet(props: {
   open: boolean;
   photoId: string | null;
-  uri: string | null;
+  /** The tapped design's photos when it has several; empty for one photo. */
+  group: readonly string[];
+  thumbs: ReadonlyMap<string, string>;
   form: ProductForm;
-  labels: ReadonlyMap<string, string>;
   mayDesign: boolean;
   onClose: () => void;
-  onChoose: (choice: PhotoChoice) => void;
-  onRemove: () => void;
+  onChoose: (photoId: string, choice: PhotoChoice) => void;
+  onRemove: (photoId: string) => void;
+  /** The preview build opens it as the sketch draws it (PF-03: another photo of the first design). */
+  initialChoice?: PhotoChoice;
 }): React.JSX.Element {
-  const current = props.photoId ? (props.form.photoDesigns[props.photoId] ?? null) : null;
-  const others = props.form.designs.filter((design) => design.key !== current);
+  const [selected, setSelected] = useState<string | null>(null);
   const [choice, setChoice] = useState<PhotoChoice>({ kind: 'own' });
   const [wasOpen, setWasOpen] = useState(false);
+  const designOf = (photoId: string | null): string | null =>
+    photoId ? (props.form.photoDesigns[photoId] ?? null) : null;
   if (props.open !== wasOpen) {
     setWasOpen(props.open);
-    if (props.open) setChoice(current === null ? { kind: 'not' } : { kind: 'own' });
+    if (props.open) {
+      setSelected(props.photoId);
+      setChoice(
+        props.initialChoice ??
+          (designOf(props.photoId) === null ? { kind: 'not' } : { kind: 'own' }),
+      );
+    }
   }
+  const current = designOf(selected);
+  const others = props.form.designs.filter((design) => design.key !== current);
+  const cover = (key: string): string | null =>
+    props.thumbs.get(photosOf(props.form, key)[0] ?? '') ?? null;
   return (
     <Sheet open={props.open} onClose={props.onClose}>
       <View style={styles.photoHead}>
-        <Thumb uri={props.uri} size={56} radius={12} />
+        <Thumb uri={selected ? (props.thumbs.get(selected) ?? null) : null} size={56} radius={12} />
         <T size={18} weight={700}>
           {cw('photoTitle')}
         </T>
       </View>
+      {props.group.length > 1 ? (
+        <View style={styles.whichRow}>
+          <T size={13} color={color.onSurfaceVariant}>
+            {cw('whichPhoto')}
+          </T>
+          {props.group.map((photoId) => (
+            <Pressable
+              key={photoId}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: photoId === selected }}
+              onPress={() => {
+                setSelected(photoId);
+              }}
+              style={[styles.whichPhoto, photoId === selected ? styles.whichOn : null]}
+            >
+              <Thumb uri={props.thumbs.get(photoId) ?? null} size={36} radius={8} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {props.mayDesign ? (
         <>
           <Choice
@@ -1234,28 +2008,44 @@ function PhotoSheet(props: {
               setChoice({ kind: 'own' });
             }}
           />
-          <Choice
-            on={choice.kind === 'same'}
-            title={cw('photoSame')}
-            sub={cw('photoSameSub')}
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: choice.kind === 'same' }}
             onPress={() => {
               if (others[0]) setChoice({ kind: 'same', key: others[0].key });
             }}
-          />
-          {choice.kind === 'same' ? (
-            <View style={styles.sameChips}>
-              {others.map((design) => (
-                <Chip
-                  key={design.key}
-                  label={props.labels.get(design.key) ?? design.name}
-                  on={choice.key === design.key}
-                  onPress={() => {
-                    setChoice({ kind: 'same', key: design.key });
-                  }}
-                />
-              ))}
+            style={[styles.same, choice.kind === 'same' ? styles.sameOn : null]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={[styles.radio, choice.kind === 'same' ? styles.radioOn : null]} />
+              <View style={{ flex: 1 }}>
+                <T size={15} weight={600}>
+                  {cw('photoSame')}
+                </T>
+                <T size={13} color={color.onSurfaceVariant}>
+                  {cw('photoSameSub')}
+                </T>
+              </View>
             </View>
-          ) : null}
+            {choice.kind === 'same' ? (
+              <View style={styles.sameChips}>
+                {others.map((design) => (
+                  <Pressable
+                    key={design.key}
+                    accessibilityRole="radio"
+                    accessibilityLabel={shownName(design) || design.key}
+                    accessibilityState={{ checked: choice.key === design.key }}
+                    onPress={() => {
+                      setChoice({ kind: 'same', key: design.key });
+                    }}
+                    style={[styles.which, choice.key === design.key ? styles.whichChosen : null]}
+                  >
+                    <Thumb uri={cover(design.key)} size={28} radius={14} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </Pressable>
         </>
       ) : null}
       <Choice
@@ -1266,29 +2056,33 @@ function PhotoSheet(props: {
           setChoice({ kind: 'not' });
         }}
       />
-      <View style={{ paddingTop: 6, paddingHorizontal: 16, gap: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          if (selected) props.onRemove(selected);
+        }}
+        style={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 12, alignSelf: 'flex-start' }}
+      >
+        <T size={14} weight={600} color={color.error}>
+          {cw('photoRemove')}
+        </T>
+      </Pressable>
+      <View style={{ paddingHorizontal: 16 }}>
         <Btn
           label={cw('ok')}
           onPress={() => {
-            props.onChoose(choice);
+            if (selected) props.onChoose(selected, choice);
           }}
-        />
-        <Btn
-          label={cw('photoRemove')}
-          tone="text"
-          textColor={color.error}
-          onPress={props.onRemove}
         />
       </View>
     </Sheet>
   );
 }
 
-/** D-09: the designs' names, which only the seller sees. */
-function NamesSheet(props: {
+/** D-09, PF-13: the designs' names: optional; a typed name shows for shoppers too, none shows none. */
+export function NamesSheet(props: {
   open: boolean;
   form: ProductForm;
-  labels: ReadonlyMap<string, string>;
   thumbs: ReadonlyMap<string, string>;
   onClose: () => void;
   onDone: (names: Record<string, string>) => void;
@@ -1299,12 +2093,7 @@ function NamesSheet(props: {
     setWasOpen(props.open);
     if (props.open)
       setNames(
-        Object.fromEntries(
-          props.form.designs.map((design) => [
-            design.key,
-            props.labels.get(design.key) ?? design.name,
-          ]),
-        ),
+        Object.fromEntries(props.form.designs.map((design) => [design.key, shownName(design)])),
       );
   }
   return (
@@ -1328,6 +2117,7 @@ function NamesSheet(props: {
             onChange={(name) => {
               setNames((before) => ({ ...before, [design.key]: name }));
             }}
+            placeholder={cw('noName')}
             max={80}
             style={{ flex: 1, marginHorizontal: 0, marginBottom: 0 }}
           />
@@ -1335,172 +2125,9 @@ function NamesSheet(props: {
       ))}
       <View style={{ paddingTop: 8, paddingHorizontal: 16 }}>
         <Btn
-          label={cw('save')}
+          label={cw('ok')}
           onPress={() => {
             props.onDone(names);
-          }}
-        />
-      </View>
-    </Sheet>
-  );
-}
-
-/** D-10: sizes, the variants they make with the designs, and a size's own price. */
-function SizesSheet(props: {
-  open: boolean;
-  form: ProductForm;
-  attribute: Attribute;
-  designs: number;
-  onClose: () => void;
-  onDone: (options: UsedOption[], prices: Record<string, string> | null) => void;
-  resolve: (values: string[]) => Promise<UsedOption[]>;
-}): React.JSX.Element {
-  const hub = useHub();
-  const split = props.form.splits.find((each) => each.attributeId === props.attribute.id);
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [typed, setTyped] = useState('');
-  const [ownPrices, setOwnPrices] = useState(false);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [wasOpen, setWasOpen] = useState(false);
-  if (props.open !== wasOpen) {
-    setWasOpen(props.open);
-    if (props.open) {
-      const options = split?.options ?? [];
-      setChosen(options.map((option) => option.value));
-      const now = sizePrices(props.form.variants, options);
-      const byValue = Object.fromEntries(
-        options.map((option) => [option.value, now[option.id] ?? '']),
-      );
-      setPrices(byValue);
-      setOwnPrices(Object.values(byValue).some((price) => price.trim() !== ''));
-      setTyped('');
-    }
-  }
-  const free = cw('freeSize');
-  const toggle = (value: string): void => {
-    if (value === free) {
-      setChosen([]);
-      return;
-    }
-    setChosen((before) =>
-      before.includes(value) ? before.filter((each) => each !== value) : [...before, value],
-    );
-  };
-  const extra = chosen.filter((value) => !SHEET_SIZES.includes(value));
-  const count = props.designs * Math.max(1, chosen.length);
-  return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={cw('sizes')}
-      sub={cw('sizesSub')}
-      scroll
-    >
-      <View style={styles.sheetChips}>
-        {[...SHEET_SIZES, ...extra].map((value) => (
-          <Chip
-            key={value}
-            label={value}
-            height={36}
-            on={chosen.includes(value)}
-            onPress={() => {
-              toggle(value);
-            }}
-          />
-        ))}
-        <Chip
-          label={free}
-          height={36}
-          on={chosen.length === 0}
-          onPress={() => {
-            toggle(free);
-          }}
-        />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 16 }}>
-        <Field
-          label={cw('otherSizeField')}
-          value={typed}
-          onChange={setTyped}
-          placeholder={cw('otherSizePh')}
-          max={80}
-          style={{ flex: 1 }}
-        />
-        <Btn
-          small
-          tone="outline"
-          label={cw('add')}
-          disabled={typed.trim() === ''}
-          style={{ marginBottom: 14 }}
-          onPress={() => {
-            const value = typed.trim();
-            if (value !== '' && !chosen.includes(value)) setChosen([...chosen, value]);
-            setTyped('');
-          }}
-        />
-      </View>
-      <T
-        size={13}
-        color={color.onSurfaceVariant}
-        style={{ paddingHorizontal: 20, paddingBottom: 10 }}
-      >
-        {props.designs > 1
-          ? cw('matrix', { d: props.designs, s: Math.max(1, chosen.length), n: count })
-          : cw('matrixSizes', { s: Math.max(1, chosen.length), n: count })}
-      </T>
-      <View style={styles.switchRow}>
-        <View style={{ flex: 1 }}>
-          <T size={15} weight={500}>
-            {cw('ownPrices')}
-          </T>
-          <T size={13} color={color.onSurfaceVariant}>
-            {cw('ownPricesSub')}
-          </T>
-        </View>
-        <Switch label={cw('ownPrices')} on={ownPrices} onChange={setOwnPrices} />
-      </View>
-      {ownPrices
-        ? chosen.map((value) => (
-            <Field
-              key={value}
-              label={cw('sizePrice', { size: value })}
-              value={prices[value] ?? ''}
-              onChange={(price) => {
-                setPrices((before) => ({ ...before, [value]: price }));
-              }}
-              keyboard="decimal-pad"
-              prefix="৳"
-              placeholder={props.form.price}
-              max={12}
-            />
-          ))
-        : null}
-      <View style={{ paddingTop: 8, paddingHorizontal: 16 }}>
-        <Btn
-          label={cw('ok')}
-          busy={busy}
-          onPress={() => {
-            setBusy(true);
-            props
-              .resolve(chosen)
-              .then((options) => {
-                props.onDone(
-                  options,
-                  Object.fromEntries(
-                    options.map((option) => [
-                      option.id,
-                      ownPrices ? (prices[option.value] ?? '').trim() : '',
-                    ]),
-                  ),
-                );
-              })
-              .catch((error: unknown) => {
-                hub.toast(failureOf(error).text);
-              })
-              .finally(() => {
-                setBusy(false);
-              });
           }}
         />
       </View>
@@ -1632,144 +2259,6 @@ function ZonesSheet(props: {
           disabled={some && ids.length === 0}
           onPress={() => {
             props.onDone(some ? ids : []);
-          }}
-        />
-      </View>
-    </Sheet>
-  );
-}
-
-/** বর্ণনা: written as the shopper will read it. */
-function TextSheet(props: {
-  open: boolean;
-  value: string;
-  onClose: () => void;
-  onDone: (value: string) => void;
-}): React.JSX.Element {
-  const [text, setText] = useState('');
-  const [wasOpen, setWasOpen] = useState(false);
-  if (props.open !== wasOpen) {
-    setWasOpen(props.open);
-    if (props.open) setText(props.value);
-  }
-  return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={cw('description')}
-      sub={cw('descriptionSub')}
-    >
-      <Field
-        label={cw('description')}
-        value={text}
-        onChange={setText}
-        multiline
-        // The owner's fixes (item 11): six lines to write in at the least, growing with the words.
-        minLines={6}
-        placeholder={cw('descriptionPh')}
-        max={5000}
-      />
-      <View style={{ paddingHorizontal: 16 }}>
-        <Btn
-          label={cw('ok')}
-          onPress={() => {
-            props.onDone(text);
-          }}
-        />
-      </View>
-    </Sheet>
-  );
-}
-
-/** §7.50: a new product's stock, optional: one box for every design and size, or a box each. */
-function StockSheet(props: {
-  open: boolean;
-  form: ProductForm;
-  labels: ReadonlyMap<string, string>;
-  sizeAttributeId: string | null;
-  designAttributeId: string;
-  error: string | undefined;
-  onClose: () => void;
-  onDone: (stock: ProductForm['stock'], rows: ProductForm['variants']) => void;
-}): React.JSX.Element {
-  const [box, setBox] = useState('');
-  const [split, setSplit] = useState(false);
-  const [rows, setRows] = useState<ProductForm['variants']>([]);
-  const [wasOpen, setWasOpen] = useState(false);
-  if (props.open !== wasOpen) {
-    setWasOpen(props.open);
-    if (props.open) {
-      setBox(props.form.stock.box);
-      setSplit(props.form.stock.split);
-      setRows(props.form.variants);
-    }
-  }
-  const names = new Map(
-    props.form.splits.flatMap((each) =>
-      each.options.map(
-        (option) => [option.id, props.labels.get(option.id) ?? option.value] as const,
-      ),
-    ),
-  );
-  const batches = props.form.settings.batchTracked || props.form.settings.serialTracked;
-  return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={cw('stock')}
-      sub={cw('stockSub')}
-      scroll
-    >
-      {batches ? (
-        <Note kind="calm">{cw('stockBatches')}</Note>
-      ) : split && rows.length > 1 ? (
-        rows.map((row, index) => (
-          <Field
-            key={row.optionIds.join('&')}
-            label={row.optionIds.map((id) => names.get(id) ?? '').join(' · ')}
-            value={row.openingStock}
-            keyboard="number-pad"
-            onChange={(openingStock) => {
-              setRows((before) =>
-                before.map((each, at) => (at === index ? { ...each, openingStock } : each)),
-              );
-            }}
-            max={12}
-          />
-        ))
-      ) : (
-        <Field
-          label={cw('stock')}
-          value={box}
-          onChange={setBox}
-          keyboard="number-pad"
-          placeholder={cw('stockPh')}
-          max={12}
-        />
-      )}
-      {props.error ? (
-        <T size={12.5} color={color.error} style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
-          {props.error}
-        </T>
-      ) : null}
-      {!batches && rows.length > 1 ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setSplit(!split);
-          }}
-          style={{ paddingHorizontal: 20, paddingBottom: 12 }}
-        >
-          <T size={14} weight={600} color={color.primary}>
-            {split ? cw('stockOne') : cw('stockSplit')}
-          </T>
-        </Pressable>
-      ) : null}
-      <View style={{ paddingHorizontal: 16 }}>
-        <Btn
-          label={cw('ok')}
-          onPress={() => {
-            props.onDone({ box, split: split && rows.length > 1 }, rows);
           }}
         />
       </View>
@@ -2030,9 +2519,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  sec: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 6 },
   tiles: { gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
   tileBox: formStyles.tileBox,
-  tileImage: { width: 76, height: 76 },
   play: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -2046,16 +2535,88 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
   addTile: {
-    width: 76,
-    height: 76,
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: color.outline,
+    borderColor: '#9fb0ae',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
-  hint: { paddingTop: 2, paddingHorizontal: 20, paddingBottom: 12 },
+  hint: { paddingTop: 4, paddingHorizontal: 20 },
+  hintGrouped: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 2, paddingHorizontal: 20 },
+  descBox: {
+    minHeight: 56,
+    marginHorizontal: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: color.outline,
+    borderRadius: 8,
+    paddingTop: 14,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+  },
+  descLabel: {
+    position: 'absolute',
+    top: -10,
+    left: 10,
+    paddingHorizontal: 4,
+    backgroundColor: color.surface,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 4,
+  },
+  change: { height: 34, justifyContent: 'center', paddingHorizontal: 10 },
+  addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
+  itemsCard: {
+    marginTop: 10,
+    marginHorizontal: 16,
+    paddingVertical: 2,
+    borderRadius: 16,
+    backgroundColor: '#fff8e5',
+    borderWidth: 1,
+    borderColor: '#f2d38a',
+  },
+  whichRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+  },
+  whichPhoto: { borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
+  whichOn: { borderColor: color.primary },
+  same: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: color.surfaceLow,
+  },
+  sameOn: {
+    backgroundColor: '#e6f4f1',
+    borderWidth: 2,
+    borderColor: color.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  which: {
+    height: 36,
+    paddingLeft: 4,
+    paddingRight: 10,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#c3cdcb',
+  },
+  whichChosen: { backgroundColor: '#e6f4f1', borderWidth: 2, borderColor: color.primary },
   full: {
     marginHorizontal: 12,
     marginBottom: 14,
@@ -2064,7 +2625,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#ffdad6',
   },
-  sizeChips: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   refusal: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
   lock: {
     width: 64,
@@ -2086,8 +2646,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    paddingHorizontal: 44,
-    paddingBottom: 8,
+    paddingTop: 10,
+    paddingLeft: 34,
   },
   nameRow: {
     flexDirection: 'row',
@@ -2095,21 +2655,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 8,
     paddingHorizontal: 16,
-  },
-  sheetChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 4,
-    paddingHorizontal: 20,
-    minHeight: 56,
   },
   radioRow: {
     flexDirection: 'row',

@@ -49,6 +49,8 @@ export function Field(props: {
   error?: string;
   /** PR D: a pressed box without the drop-down mark (a day opened in a calendar, E-18). */
   noMark?: boolean;
+  /** PF-02: a quiet note right after what is typed ("৳850 · সবগুলোর, আলাদা হলে নিচে"). */
+  after?: string;
 }): React.JSX.Element {
   const [typing, setFocused] = useState(false);
   const focused = typing || props.focused === true || props.focusLook === true;
@@ -123,6 +125,7 @@ export function Field(props: {
             maxLength={props.max ?? 500}
             style={[
               styles.input,
+              props.after ? { flexGrow: 0, flexShrink: 1, minWidth: 24 } : null,
               props.multiline ? { textAlignVertical: 'top' } : null,
               props.multiline && props.minLines
                 ? {
@@ -132,6 +135,16 @@ export function Field(props: {
                 : null,
             ]}
           />
+          {props.after ? (
+            <T
+              size={12.5}
+              color={color.onSurfaceVariant}
+              lines={1}
+              style={{ flex: 1, marginLeft: 4 }}
+            >
+              {props.after}
+            </T>
+          ) : null}
         </View>
       )}
       {props.error ? (

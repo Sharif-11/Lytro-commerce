@@ -101,8 +101,12 @@ describe('designs × sizes (ATR-04, ATR-11, D-10)', () => {
 
   it('keeps what was typed in a row when a size or a design comes or goes', () => {
     let form = rules.withSizes(withShots(rules.NEW_PRODUCT, ['p1', 'p2'], keys()), SIZE, [S, M]);
-    form = { ...form, variants: rules.withSizePrice(form.variants, 'size-m', '1350') };
-    expect(rules.sizePrices(form.variants, [S, M])).toEqual({ 'size-s': '', 'size-m': '1350' });
+    form = {
+      ...form,
+      variants: form.variants.map((row) =>
+        row.optionIds.includes('size-m') ? { ...row, price: '1350' } : row,
+      ),
+    };
     // A third design joins: its rows start blank, the others keep M's price.
     form = rules.withDesignSplit(
       rules.withPhotos(form, ['p3'], true, () => 'key-3'),
@@ -152,39 +156,19 @@ describe('a new product in one request (PRD-01, PD-16, §7.50)', () => {
     expect(body).not.toHaveProperty('sharedStock');
   });
 
-  it('keeps one variant’s count as its own stock on the shelf', () => {
-    const body = rules.createBody(
-      { ...typed(rules.NEW_PRODUCT), stock: { box: '12', split: false } },
-      new Map(),
-    );
+  it('keeps one item’s count as its own stock on the shelf (PF-07’s one box)', () => {
+    const body = rules.createBody({ ...typed(rules.NEW_PRODUCT), stock: { box: '12' } }, new Map());
     expect(body).toMatchObject({
       stockTracking: 'tracked',
       variants: [{ optionIds: [], openingStock: 12 }],
     });
   });
 
-  it('shares one count across designs and sizes, a pack of one each (INV-24)', () => {
+  it('gives each design × size its own count, an empty box 0 once any is typed (decision 8)', () => {
     const form = rules.withSizes(withShots(typed(rules.NEW_PRODUCT), ['p1', 'p2']), SIZE, [S, M]);
-    const body = rules.createBody({ ...form, stock: { box: '20', split: false } }, new Map());
-    expect(body).toMatchObject({
-      stockTracking: 'tracked',
-      sharedStock: true,
-      sharedOpeningStock: 20,
-    });
-    const variants = (body as { variants: { packAmount?: number; openingStock?: number }[] })
-      .variants;
-    expect(variants).toHaveLength(4);
-    expect(variants.every((row) => row.packAmount === 1 && row.openingStock === undefined)).toBe(
-      true,
-    );
-  });
-
-  it('gives each design × size its own count when split, and names new designs by key', () => {
-    const form = rules.withSizes(withShots(typed(rules.NEW_PRODUCT), ['p1', 'p2']), SIZE, [S, M]);
-    const counts = ['3', '0', '5', '2'];
+    const counts = ['3', '', '5', '2'];
     const split = {
       ...form,
-      stock: { box: '', split: true },
       variants: form.variants.map((row, at) => ({ ...row, openingStock: counts[at] ?? '' })),
     };
     const body = rules.createBody(split, rules.designLabels(split.designs, 1, 'ডিজাইন')) as Record<
@@ -204,26 +188,33 @@ describe('a new product in one request (PRD-01, PD-16, §7.50)', () => {
       { mediaId: 'p1', design: 'key-1' },
       { mediaId: 'p2', design: 'key-2' },
     ]);
-  });
-
-  it('asks for every box or none when split (§7.50), and a whole number of pieces', () => {
-    const form = rules.withSizes(withShots(typed(rules.NEW_PRODUCT), ['p1']), SIZE, [S, M]);
-    const gap = {
-      ...form,
-      stock: { box: '', split: true },
-      variants: form.variants.map((row, at) => ({ ...row, openingStock: at === 0 ? '4' : '' })),
+    // Empty boxes are never a problem any more; a box that isn't a count is.
+    expect(rules.problemsOf(split).stock).toBeUndefined();
+    const bad = {
+      ...split,
+      variants: split.variants.map((row, at) => (at === 0 ? { ...row, openingStock: '-1' } : row)),
     };
-    expect(rules.problemsOf(gap).stock).toBe('stockGaps');
+    expect(rules.problemsOf(bad).stock).toBe('notACount');
     expect(rules.countProblem('2.5', 'piece')).toBe('whole');
     expect(rules.countProblem('-1', 'piece')).toBe('negative');
     expect(rules.countProblem('2.5', 'kg')).toBeNull();
+  });
+
+  it('counts nothing when every item’s box is empty (decision 8)', () => {
+    const form = rules.withSizes(withShots(typed(rules.NEW_PRODUCT), ['p1', 'p2']), SIZE, [S, M]);
+    const body = rules.createBody(form, new Map()) as Record<string, unknown>;
+    expect(body.stockTracking).toBe('not_tracked');
+    expect(
+      (body.variants as Record<string, unknown>[]).every((row) => !('openingStock' in row)),
+    ).toBe(true);
+    expect(rules.countsStock(form)).toBe(false);
   });
 
   it('starts batch-kept products counted, with no stock until the stock page adds it', () => {
     const form = {
       ...typed(rules.NEW_PRODUCT),
       settings: { ...rules.NEW_PRODUCT.settings, batchTracked: true },
-      stock: { box: '9', split: false },
+      stock: { box: '9' },
     };
     const body = rules.createBody(form, new Map());
     expect(body).toMatchObject({ stockTracking: 'tracked', batchTracked: true });
@@ -256,6 +247,10 @@ function saved(): ProductDetail {
     batchTracked: false,
     serialTracked: false,
     sharedStock: false,
+    weightKg: null,
+    modifierGroups: [],
+    paymentPolicy: null,
+    advanceAmount: null,
     sizeChart: null,
     deliveryZoneIds: [],
     active: true,

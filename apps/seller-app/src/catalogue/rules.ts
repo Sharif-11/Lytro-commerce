@@ -1,11 +1,23 @@
 import {
+  addOnsOf,
+  itemStockOf,
   MAX_VARIANT_ATTRIBUTES,
   MAX_VARIANTS_PER_PRODUCT,
+  ownItemPrice,
   PRODUCT_IMAGES_MAX,
+  shownDesignName,
+  READY_COLOURS,
+  withFlatAddOns,
+  type AddOnGroupShape,
+  type ProductAddOn,
+  type SwatchPick,
 } from '@lytronix/validators/common';
 import type {
+  Attribute,
+  AttributeOption,
   CategorySummary,
   DeliverySettings,
+  PaymentPolicy,
   ProductDefaults,
   ProductDetail,
   ProductStock,
@@ -135,6 +147,34 @@ export function withName<T extends DesignState>(state: T, key: string, name: str
     ...state,
     designs: state.designs.map((design) => (design.key === key ? { ...design, name } : design)),
   };
+}
+
+/**
+ * PF-13 (the owner 2026-12-14): a design's name as the form shows it: the name the seller typed, or '' when none was
+ * (the numbered name it is stored under for the label and the SKU never shows).
+ */
+export const shownName = (design: Pick<FormDesign, 'name'>): string => shownDesignName(design.name);
+
+/**
+ * PF-13: a name typed in the names sheet. Left blank, a design with no typed name keeps the name it is stored under
+ * (nothing renamed); a typed name cleared goes back to its number (designLabels).
+ */
+export function withTypedName<T extends DesignState>(state: T, key: string, typed: string): T {
+  const design = state.designs.find((each) => each.key === key);
+  if (!design) return state;
+  const text = typed.trim();
+  if (text === '' && shownName(design) === '') return state;
+  return withName(state, key, text);
+}
+
+/**
+ * PF-01, PF-02: the photo strip shows each photo (PF-01) while every design is one photo with no name; once a design
+ * holds more than one photo or has a typed name, it shows the designs (PF-02).
+ */
+export function stripGrouped(state: DesignState): boolean {
+  return state.designs.some(
+    (design) => photosOf(state, design.key).length > 1 || shownName(design) !== '',
+  );
 }
 
 /** PD-14: each design's name as the seller sees it: its own, or "ডিজাইন n" by the number the server will give it. */
@@ -271,17 +311,23 @@ const textOf = (typed: string): string | null => (typed.trim() === '' ? null : t
 const amountOf = (typed: string): number | undefined =>
   typed.trim() === '' ? undefined : Number(typed.trim());
 
-/** ATR-05, INV-03, INV-24: each variant as the server takes it; a new one's stock on the shelf, or its pack. */
+/**
+ * ATR-05, INV-03, INV-24: each variant as the server takes it; a new one's stock on the shelf, or its pack. PF-06: its
+ * own price only where it differs from the product's (`main`), else null, following the product; PF-07's কেনা দাম as
+ * the cost of the units a new item starts with.
+ */
 export function variantsBody(
   rows: readonly VariantRow[],
-  options: { shared: boolean; opening: boolean },
+  options: { shared: boolean; opening: boolean; main: string; cost?: string },
 ) {
   return rows.map((row) => {
     const opening = options.opening && !options.shared ? amountOf(row.openingStock) : undefined;
     const pack = options.shared ? amountOf(row.packAmount) : undefined;
+    const cost =
+      opening !== undefined && opening > 0 && options.cost ? amountOf(options.cost) : undefined;
     return {
       optionIds: row.optionIds,
-      price: amountOf(row.price) ?? null,
+      price: ownItemPrice(row.price, options.main),
       sku: textOf(row.sku),
       barcode: textOf(row.barcode),
       weightKg: amountOf(row.weightKg) ?? null,
@@ -290,6 +336,7 @@ export function variantsBody(
       active: row.active,
       ...(opening === undefined ? {} : { openingStock: opening }),
       ...(pack === undefined ? {} : { packAmount: pack }),
+      ...(cost === undefined ? {} : { openingUnitCost: cost }),
     };
   });
 }
@@ -418,7 +465,7 @@ export function settingsFrom(defaults: ProductDefaults | null): FormSettings {
   };
 }
 
-/** What the add and edit form holds while it is typed (D-07). */
+/** What the add and edit form holds while it is typed (D-07, the product form v2's PF-01…PF-13). */
 export interface ProductForm extends DesignState {
   name: string;
   price: string;
@@ -434,9 +481,24 @@ export interface ProductForm extends DesignState {
   nextDesignNumber: number;
   deliveryZoneIds: string[];
   chart: ChartForm;
-  /** §7.50: a new product's stock, one box for all, or split by design × size; empty is no count. */
-  stock: { box: string; split: boolean };
+  /**
+   * Decision 8: a product with one item keeps its stock in আরও সেটিংস › স্টক, this box; several keep theirs on each
+   * row (PF-06). Every box empty is no count.
+   */
+  stock: { box: string };
   settings: FormSettings;
+  /** PF-12 (PRD-08): its own payment policy, or null for the shop's; a partial advance's amount. */
+  paymentPolicy: PaymentPolicy | null;
+  advanceAmount: string;
+  /** PF-08 (MNU-01): its add-ons as typed; `groups`, the modifier groups it was saved with (kept as they are). */
+  addOns: ProductAddOn[];
+  groups: AddOnGroupShape[];
+  /** PF-07: its weight (kg), whether the shop shows it, a one-item product's SKU and barcode, a new one's cost. */
+  weightKg: string;
+  active: boolean;
+  sku: string;
+  barcode: string;
+  cost: string;
 }
 
 export const NEW_PRODUCT: ProductForm = {
@@ -455,12 +517,22 @@ export const NEW_PRODUCT: ProductForm = {
   nextDesignNumber: 1,
   deliveryZoneIds: [],
   chart: { own: false, mode: 'table', rows: BLANK_CHART, image: null },
-  stock: { box: '', split: false },
+  stock: { box: '' },
   settings: settingsFrom(null),
+  paymentPolicy: null,
+  advanceAmount: '',
+  addOns: [],
+  groups: [],
+  weightKg: '',
+  active: true,
+  sku: '',
+  barcode: '',
+  cost: '',
 };
 
 export function formOf(product: ProductDetail): ProductForm {
   const rows = product.variantAttributes.length === 0 ? [] : product.variants.map(rowOf);
+  const only = product.variantAttributes.length === 0 ? product.variants[0] : undefined;
   return {
     ...designStateOf(product),
     name: product.name,
@@ -475,7 +547,7 @@ export function formOf(product: ProductDetail): ProductForm {
     nextDesignNumber: product.nextDesignNumber,
     deliveryZoneIds: product.deliveryZoneIds,
     chart: chartOf(product.sizeChart),
-    stock: { box: '', split: false },
+    stock: { box: '' },
     settings: {
       stockUnit: product.stockUnit,
       lowStockThreshold: '',
@@ -483,55 +555,104 @@ export function formOf(product: ProductDetail): ProductForm {
       serialTracked: product.serialTracked,
       serialFormat: '',
     },
+    paymentPolicy: product.paymentPolicy,
+    advanceAmount: typedOf(product.advanceAmount),
+    addOns: addOnsOf(product.modifierGroups),
+    groups: product.modifierGroups,
+    weightKg: typedOf(product.weightKg),
+    active: product.active,
+    sku: only?.sku ?? '',
+    barcode: only?.barcode ?? '',
+    cost: '',
   };
 }
 
 /** A price as typed: Latin digits, at most two decimals ("450", "99.5"). */
 export const PRICE = /^\d+(\.\d{1,2})?$/;
 
-export type FormProblem = 'required' | 'notAPrice' | 'tooManyVariants' | 'stockGaps';
+export type FormProblem = 'required' | 'notAPrice' | 'tooManyVariants' | 'notACount';
 
-/** What Save finds wrong before asking the server (PRD-01: a name and a price are all a product needs). */
-export function problemsOf(
-  form: ProductForm,
-): Partial<Record<'name' | 'price' | 'variants' | 'stock', FormProblem>> {
-  const problems: Partial<Record<'name' | 'price' | 'variants' | 'stock', FormProblem>> = {};
+type ProblemField = 'name' | 'price' | 'variants' | 'items' | 'stock' | 'advance';
+
+/**
+ * What Save finds wrong before asking the server (PRD-01, decision 1: a name and a price are all a product needs, with
+ * a photo or a video, which the screen asks for). An item's price or count that isn't one; a partial advance with no
+ * amount. Stock boxes left empty are never a problem (decision 8: they count 0).
+ */
+export function problemsOf(form: ProductForm): Partial<Record<ProblemField, FormProblem>> {
+  const problems: Partial<Record<ProblemField, FormProblem>> = {};
   if (form.name.trim() === '') problems.name = 'required';
   if (form.price.trim() === '') problems.price = 'required';
   else if (!PRICE.test(form.price.trim())) problems.price = 'notAPrice';
   if (overLimit(form.splits)) problems.variants = 'tooManyVariants';
+  if (form.variants.some((row) => row.price.trim() !== '' && !PRICE.test(row.price.trim())))
+    problems.items = 'notAPrice';
+  const counts = form.variants.length > 1 ? form.variants.map((row) => row.openingStock) : [];
+  if (counts.some((count) => countProblem(count, form.settings.stockUnit) !== null))
+    problems.stock = 'notACount';
   if (
-    form.stock.split &&
-    form.variants.some((row) => row.openingStock.trim() !== '') &&
-    form.variants.some((row) => row.openingStock.trim() === '')
+    form.paymentPolicy === 'partial_advance' &&
+    (form.advanceAmount.trim() === '' || !PRICE.test(form.advanceAmount.trim()))
   )
-    problems.stock = 'stockGaps';
+    problems.advance = form.advanceAmount.trim() === '' ? 'required' : 'notAPrice';
   return problems;
 }
 
-/** Whether a new product counts its stock: batches and serials always do; otherwise only when a count was typed. */
+/** Whether the product has more than one item: its stock is then each item's (PF-06), else one box (PF-07). */
+export const manyItems = (form: Pick<ProductForm, 'variants'>): boolean => form.variants.length > 1;
+
+/** The stock boxes as typed: each item's, or the one box. */
+const typedStock = (form: ProductForm): string[] =>
+  manyItems(form) ? form.variants.map((row) => row.openingStock) : [form.stock.box];
+
+/**
+ * Whether a new product counts its stock (decision 8): batches and serials always do; otherwise only once a count is
+ * typed in any box, and then every item counts, an empty box as 0.
+ */
 export function countsStock(form: ProductForm): boolean {
   if (form.settings.batchTracked || form.settings.serialTracked) return true;
-  return form.stock.split && form.variants.length > 1
-    ? form.variants.some((row) => row.openingStock.trim() !== '')
-    : form.stock.box.trim() !== '';
+  return itemStockOf(typedStock(form)).tracked;
+}
+
+/** PF-08: the add-ons as the server keeps them, the product's other modifier groups as they were. */
+export const addOnsBody = (form: Pick<ProductForm, 'groups' | 'addOns'>, name: string) =>
+  withFlatAddOns(form.groups, form.addOns, name);
+
+/** PF-12: the policy and a partial advance's amount, as the server takes them (only a partial advance has one). */
+function policyFields(form: Pick<ProductForm, 'paymentPolicy' | 'advanceAmount'>) {
+  return {
+    paymentPolicy: form.paymentPolicy,
+    advanceAmount:
+      form.paymentPolicy === 'partial_advance' ? (amountOf(form.advanceAmount) ?? null) : null,
+  };
 }
 
 /**
- * POST /products (PRD-01, PD-16, INV-03, INV-24, §7.50): a new product with its photos as designs, its designs × sizes,
- * its stock, where it delivers and its size chart, in one request. No count typed: it counts none; one variant keeps the
- * box as its own; several share it (a pack of one each); split, each row keeps its own.
+ * POST /products (PRD-01, PD-16, INV-03, the product form v2): a new product with its photos as designs, its designs ×
+ * sizes × colours (and the seller's own option), each item's own price where it differs, its stock (none counted when
+ * every box is empty, else each item's count, an empty box as 0), its add-ons, payment policy, weight, where it delivers
+ * and its size chart, in one request. `addOnsName` names the add-ons' group for a product that had none.
  */
-export function createBody(form: ProductForm, labels: ReadonlyMap<string, string>) {
-  const counted = countsStock(form);
+export function createBody(
+  form: ProductForm,
+  labels: ReadonlyMap<string, string>,
+  addOnsName = 'অ্যাড-অন',
+) {
   const manual = !form.settings.batchTracked && !form.settings.serialTracked;
-  const box = form.stock.box.trim();
-  const several = form.variants.length > 1;
-  const shared = counted && manual && several && !form.stock.split && box !== '';
+  const stock = itemStockOf(typedStock(form));
+  const counted = !manual || stock.tracked;
+  const opening = manual && stock.tracked;
   const chart = chartBody(form.chart);
-  const rows = shared
-    ? form.variants.map((row) => ({ ...row, packAmount: row.packAmount.trim() || '1' }))
-    : form.variants;
+  const rows = form.variants.map((row, at) => ({
+    ...row,
+    openingStock: opening ? String(stock.counts[manyItems(form) ? at : 0] ?? 0) : '',
+  }));
+  const only = {
+    sku: textOf(form.sku),
+    barcode: textOf(form.barcode),
+    openingStock: stock.counts[0] ?? 0,
+    cost: amountOf(form.cost),
+  };
   const variantPart =
     form.splits.length > 0
       ? {
@@ -539,23 +660,45 @@ export function createBody(form: ProductForm, labels: ReadonlyMap<string, string
             attributeId: split.attributeId,
             optionIds: split.options.map((option) => option.id),
           })),
-          variants: variantsBody(rows, { shared, opening: counted && manual && form.stock.split }),
+          variants: variantsBody(rows, {
+            shared: false,
+            opening,
+            main: form.price,
+            cost: form.cost,
+          }),
         }
-      : counted && manual && box !== ''
-        ? { variants: [{ optionIds: [], openingStock: Number(box) }] }
+      : opening || only.sku !== null || only.barcode !== null
+        ? {
+            variants: [
+              {
+                optionIds: [],
+                ...(only.sku === null ? {} : { sku: only.sku }),
+                ...(only.barcode === null ? {} : { barcode: only.barcode }),
+                ...(opening ? { openingStock: only.openingStock } : {}),
+                ...(opening && only.openingStock > 0 && only.cost !== undefined
+                  ? { openingUnitCost: only.cost }
+                  : {}),
+              },
+            ],
+          }
         : {};
+  const addOns = addOnsBody(form, addOnsName);
+  const weight = amountOf(form.weightKg);
   return {
     name: form.name.trim(),
     basePrice: Number(form.price.trim()),
     description: form.description.trim() === '' ? null : form.description,
     categoryIds: form.categoryIds,
     primaryCategoryId: form.primaryCategoryId,
-    active: true,
+    active: form.active,
     stockTracking: counted ? 'tracked' : 'not_tracked',
     stockUnit: form.settings.stockUnit,
     lowStockThreshold: Number(form.settings.lowStockThreshold) || 0,
     batchTracked: counted && form.settings.batchTracked,
     serialTracked: counted && form.settings.serialTracked,
+    ...(form.paymentPolicy === null ? {} : policyFields(form)),
+    ...(addOns.length > 0 ? { modifierGroups: addOns } : {}),
+    ...(weight === undefined ? {} : { weightKg: weight }),
     ...(form.designs.length > 0
       ? imagesBody(form, labels)
       : form.imageIds.length > 0
@@ -563,7 +706,6 @@ export function createBody(form: ProductForm, labels: ReadonlyMap<string, string
         : {}),
     ...(form.videoId ? { videoId: form.videoId } : {}),
     ...variantPart,
-    ...(shared ? { sharedStock: true, sharedOpeningStock: Number(box) } : {}),
     ...(form.deliveryZoneIds.length > 0 ? { deliveryZoneIds: form.deliveryZoneIds } : {}),
     ...(chart ? { sizeChart: chart } : {}),
   };
@@ -590,18 +732,33 @@ const photosText = (state: DesignState): string =>
 const rowsText = (form: ProductForm): string =>
   JSON.stringify([
     form.splits.map((split) => [split.attributeId, split.options.map((option) => option.id)]),
-    form.variants.map((row) => [keyOf(row.optionIds), row.price.trim(), row.active]),
+    form.variants.map((row) => [
+      keyOf(row.optionIds),
+      ownItemPrice(row.price, form.price),
+      row.active,
+      row.sku.trim(),
+      row.barcode.trim(),
+    ]),
+    form.splits.length === 0 ? [form.sku.trim(), form.barcode.trim()] : [],
   ]);
 
+const addOnsText = (addOns: readonly ProductAddOn[]): string =>
+  JSON.stringify(
+    addOns
+      .filter((addOn) => addOn.name.trim() !== '')
+      .map((addOn) => [addOn.name.trim(), Number(addOn.price.trim()) || 0, addOn.imageId ?? null]),
+  );
+
 /**
- * An edit sends only what changed, part by part: the fields, the photos before the variants (which name the designs
- * the photos save makes, PD-16), where it delivers, its size chart, its video.
+ * An edit sends only what changed, part by part: the fields (PF-07, PF-08, PF-12's among them), the photos before the
+ * variants (which name the designs the photos save makes, PD-16), where it delivers, its size chart, its video.
  */
 export function changedParts(
   saved: ProductForm,
   form: ProductForm,
   labels: ReadonlyMap<string, string>,
   sharedStock: boolean,
+  addOnsName = 'অ্যাড-অন',
 ): EditPart[] {
   const fields: Record<string, unknown> = {};
   if (form.name.trim() !== saved.name.trim()) fields.name = form.name.trim();
@@ -615,6 +772,19 @@ export function changedParts(
     fields.categoryIds = form.categoryIds;
     fields.primaryCategoryId = form.primaryCategoryId;
   }
+  if (
+    form.paymentPolicy !== saved.paymentPolicy ||
+    (form.paymentPolicy === 'partial_advance' &&
+      form.advanceAmount.trim() !== saved.advanceAmount.trim())
+  )
+    Object.assign(fields, policyFields(form));
+  if (addOnsText(form.addOns) !== addOnsText(saved.addOns))
+    fields.modifierGroups = addOnsBody(form, addOnsName);
+  if (form.weightKg.trim() !== saved.weightKg.trim())
+    fields.weightKg = amountOf(form.weightKg) ?? null;
+  if (form.active !== saved.active) fields.active = form.active;
+  if (form.settings.stockUnit !== saved.settings.stockUnit)
+    fields.stockUnit = form.settings.stockUnit;
   const parts: EditPart[] = [];
   if (Object.keys(fields).length > 0) parts.push({ part: 'fields', body: fields });
   if (photosText(saved) !== photosText(form))
@@ -629,8 +799,12 @@ export function changedParts(
         })),
         variants:
           form.splits.length === 0
-            ? [{ optionIds: [], sku: null, barcode: null }]
-            : variantsBody(form.variants, { shared: sharedStock, opening: false }),
+            ? [{ optionIds: [], sku: textOf(form.sku), barcode: textOf(form.barcode) }]
+            : variantsBody(form.variants, {
+                shared: sharedStock,
+                opening: false,
+                main: form.price,
+              }),
       },
     });
   }
@@ -678,29 +852,7 @@ export function toggleCategory(
   };
 }
 
-/** D-10: a size's own price, on every variant of that size; empty sells at the product's price. */
-export function withSizePrice(
-  rows: readonly VariantRow[],
-  sizeOptionId: string,
-  price: string,
-): VariantRow[] {
-  return rows.map((row) => (row.optionIds.includes(sizeOptionId) ? { ...row, price } : row));
-}
-
-/** D-10: each size's own price as the rows hold it (the first row of that size), for the sheet's boxes. */
-export function sizePrices(
-  rows: readonly VariantRow[],
-  sizes: readonly UsedOption[],
-): Record<string, string> {
-  return Object.fromEntries(
-    sizes.map((size) => [
-      size.id,
-      rows.find((row) => row.optionIds.includes(size.id))?.price ?? '',
-    ]),
-  );
-}
-
-/** The size split taken out, or given these options (D-10), the rows following. */
+/** An attribute's split taken out, or given these options (PF-04, PF-05: sizes, colours, the seller's own), the rows following. */
 export function withSizes(
   form: ProductForm,
   attribute: { id: string; name: string },
@@ -723,6 +875,225 @@ export function withSizes(
     splits,
     variants: splits.length === 0 ? [] : reconcile(splits, form.variants, form.savedRows),
   };
+}
+
+/** The product form v2's name for the same thing: any attribute's split. */
+export const withOptions = withSizes;
+
+/**
+ * Decision 6 (ATR-14): whether one more option may split the product: at most MAX_VARIANT_ATTRIBUTES, the designs
+ * counting as one.
+ */
+export const mayAddOption = (form: Pick<ProductForm, 'splits'>): boolean =>
+  form.splits.length < MAX_VARIANT_ATTRIBUTES;
+
+/**
+ * Decision 6: whether options given (an attribute and how many values it is given now, 0 taking it out) keep the
+ * product within MAX_VARIANT_ATTRIBUTES splits and MAX_VARIANTS_PER_PRODUCT items.
+ */
+export function optionsFit(
+  splits: readonly SplitAttribute[],
+  changes: readonly { attributeId: string; count: number }[],
+): boolean {
+  const counts = new Map(splits.map((split) => [split.attributeId, split.options.length]));
+  for (const each of changes) {
+    if (each.count === 0) counts.delete(each.attributeId);
+    else counts.set(each.attributeId, each.count);
+  }
+  const items = [...counts.values()].reduce((all, count) => all * count, 1);
+  return counts.size <= MAX_VARIANT_ATTRIBUTES && items <= MAX_VARIANTS_PER_PRODUCT;
+}
+
+/** PF-02, PF-04: one factor of the items: the designs, or an option, and how many it has. */
+export interface MatrixPart {
+  attributeId: string;
+  /** 'design' for the designs, 'size', 'colour', or the seller's own option's name. */
+  kind: 'design' | 'size' | 'colour' | 'other';
+  name: string;
+  count: number;
+}
+
+/**
+ * Decision 7 (PF-02, PF-04): the items the options make: designs × sizes × colours (× the seller's own option), each a
+ * factor in the splits' order; a product with no split is one item.
+ */
+export function itemMatrix(
+  form: Pick<ProductForm, 'splits'>,
+  ids: { design: string | null; size: string | null; colour: string | null },
+): { parts: MatrixPart[]; items: number } {
+  const parts = form.splits.map((split): MatrixPart => ({
+    attributeId: split.attributeId,
+    kind:
+      split.attributeId === ids.design
+        ? 'design'
+        : split.attributeId === ids.size
+          ? 'size'
+          : split.attributeId === ids.colour
+            ? 'colour'
+            : 'other',
+    name: split.name,
+    count: split.options.length,
+  }));
+  return { parts, items: parts.length === 0 ? 1 : variantCount(form.splits) };
+}
+
+/** PF-06: one item's row: its options, its label (the values besides its design), its price and stock as typed. */
+export interface ItemRow {
+  optionIds: string[];
+  label: string;
+  price: string;
+  stock: string;
+  /** Its price differs from the product's (the box is drawn amber). */
+  differs: boolean;
+}
+
+/** PF-06: the items grouped by design (its key; null for a product without designs), in the variants' order. */
+export function itemGroups(
+  form: Pick<ProductForm, 'splits' | 'variants' | 'price'>,
+  designAttributeId: string | null,
+): { design: string | null; rows: ItemRow[] }[] {
+  const designs = new Set(
+    form.splits
+      .find((split) => split.attributeId === designAttributeId)
+      ?.options.map((o) => o.id) ?? [],
+  );
+  const names = new Map(
+    form.splits
+      .filter((split) => split.attributeId !== designAttributeId)
+      .flatMap((split) => split.options.map((option) => [option.id, option.value] as const)),
+  );
+  const groups: { design: string | null; rows: ItemRow[] }[] = [];
+  for (const row of form.variants) {
+    const design = row.optionIds.find((id) => designs.has(id)) ?? null;
+    const item: ItemRow = {
+      optionIds: row.optionIds,
+      label: row.optionIds.flatMap((id) => names.get(id) ?? []).join(' · '),
+      price: row.price.trim() === '' ? form.price.trim() : row.price.trim(),
+      stock: row.openingStock,
+      differs: ownItemPrice(row.price, form.price) !== null,
+    };
+    const found = groups.find((group) => group.design === design);
+    if (found) found.rows.push(item);
+    else groups.push({ design, rows: [item] });
+  }
+  return groups;
+}
+
+/** PF-06: an item's price or stock box typed, by its options. */
+export function withItem(
+  rows: readonly VariantRow[],
+  optionIds: readonly string[],
+  patch: Partial<Pick<VariantRow, 'price' | 'openingStock' | 'sku' | 'barcode'>>,
+): VariantRow[] {
+  const key = keyOf(optionIds);
+  return rows.map((row) => (keyOf(row.optionIds) === key ? { ...row, ...patch } : row));
+}
+
+/** PF-06's "সবগুলোর দাম একসাথে", "সবগুলোর স্টক একসাথে": every item takes the one number. */
+export function withEveryItem(
+  rows: readonly VariantRow[],
+  patch: Partial<Pick<VariantRow, 'price' | 'openingStock'>>,
+): VariantRow[] {
+  return rows.map((row) => ({ ...row, ...patch }));
+}
+
+// ---------------------------------------------------------------- size, colour and the seller's own options
+
+/** A colour (or any value) as PF-04 and PF-09 offer it: its name and its swatch. */
+export interface ValueChoice {
+  value: string;
+  pick: SwatchPick;
+  /** A picture swatch's address, to draw it. */
+  image: string | null;
+}
+
+/** A value's swatch as the seller picked it, from what the server says it carries (ATR-18). */
+export function pickOf(option: Pick<UsedOption, 'swatchColor' | 'swatchImage'>): SwatchPick {
+  if (option.swatchImage) return { kind: 'picture', mediaId: option.swatchImage.id };
+  if (option.swatchColor) return { kind: 'colour', hex: option.swatchColor };
+  return { kind: 'none' };
+}
+
+const sameValue = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * PF-04's colour chips (decision 5): the palette's ready colours named in the app's language, the shop's own colours that
+ * carry a swatch, and the product's; each name once, the product's first.
+ */
+export function colourChoices(
+  language: 'bn' | 'en',
+  colour: Pick<Attribute, 'options'> | undefined,
+  chosen: readonly UsedOption[],
+): ValueChoice[] {
+  const list: ValueChoice[] = [];
+  const add = (choice: ValueChoice): void => {
+    if (!list.some((each) => sameValue(each.value, choice.value))) list.push(choice);
+  };
+  for (const option of chosen)
+    add({
+      value: option.value,
+      pick: pickOf(option),
+      image: option.swatchImage?.urls.thumbnail ?? null,
+    });
+  for (const colourOf of READY_COLOURS)
+    add({ value: colourOf[language], pick: { kind: 'colour', hex: colourOf.hex }, image: null });
+  for (const option of colour?.options ?? []) {
+    const own = option.scope === 'shop' && option.retired !== true;
+    if (own && (option.swatchColor || option.swatchImage))
+      add({
+        value: option.value,
+        pick: pickOf(option),
+        image: option.swatchImage?.urls.thumbnail ?? null,
+      });
+  }
+  return list;
+}
+
+/** An attribute the shop sees by its name (PF-05: the seller's own option reuses it), never the designs'. */
+export function attributeNamed(
+  attributes: readonly Attribute[],
+  name: string,
+  designAttributeId: string | null,
+): Attribute | undefined {
+  return attributes.find(
+    (each) => !each.retired && each.id !== designAttributeId && sameValue(each.name, name),
+  );
+}
+
+/**
+ * The options as the product uses them, from what the server answered for the values asked (in the asked order), each
+ * with the swatch it carries.
+ */
+export function usedOptionsOf(
+  values: readonly string[],
+  answered: readonly AttributeOption[],
+): UsedOption[] {
+  return values.flatMap((value) => {
+    const found = answered.find((option) => sameValue(option.value, value));
+    return found
+      ? [
+          {
+            id: found.id,
+            value: found.value,
+            swatchColor: found.swatchColor ?? null,
+            swatchImage: found.swatchImage ?? null,
+          },
+        ]
+      : [];
+  });
+}
+
+/**
+ * PF-09, PF-10: whether a value's swatch should be painted: a pick that differs from what it carries, on the shop's own
+ * value (a platform value keeps its colour, ATR-18).
+ */
+export function needsPaint(option: AttributeOption, pick: SwatchPick): boolean {
+  if (option.scope !== 'shop' || pick.kind === 'none') return false;
+  const now = pickOf(option);
+  if (pick.kind === 'colour')
+    return now.kind !== 'colour' || now.hex.toUpperCase() !== pick.hex.toUpperCase();
+  return now.kind !== 'picture' || now.mediaId !== pick.mediaId;
 }
 
 // ---------------------------------------------------------------- the list and the product page
