@@ -42,6 +42,7 @@ import {
   coercedDateField,
   PRODUCT_NAME_MAX_LENGTH,
 } from '@lytronix/validators';
+import { imageViewSchema } from '../../../common/dto/media-views.dto';
 
 // DTO classes built from the shared schemas, so each request shape is written once (ENGINEERING §4).
 export class CreateOrderDto extends createZodDto(createOrderSchema) {}
@@ -383,6 +384,8 @@ export class OrderPickerProductDto extends createZodDto(
             name: z.string(),
             priceChange: z.string(),
             isDefault: z.boolean(),
+            // PF-08: the add-on's picture, or none.
+            image: imageViewSchema.nullable(),
           }),
         ),
       }),

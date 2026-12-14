@@ -42,6 +42,8 @@ export const mediaDetailSchema = mediaViewSchema.extend({
     // SB-5, SB-14: the shop's icon, and the storefront design (any of its copies).
     icon: z.boolean(),
     storefront: z.boolean(),
+    // PF-08: the add-ons showing it as their picture.
+    addOns: z.number(),
   }),
 });
 export class MediaDetailDto extends createZodDto(mediaDetailSchema) {}

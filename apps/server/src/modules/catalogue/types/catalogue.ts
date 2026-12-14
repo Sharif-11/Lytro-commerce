@@ -329,7 +329,14 @@ export interface ModifierGroupView {
   name: string;
   minSelect: number;
   maxSelect: number;
-  options: { id: string; name: string; priceChange: string; isDefault: boolean }[];
+  /** PF-08: an option's picture (an add-on's), or none. */
+  options: {
+    id: string;
+    name: string;
+    priceChange: string;
+    isDefault: boolean;
+    image: ImageView | null;
+  }[];
 }
 
 /** CMB-01: one part of a combo -- its quantity in one combo and the variants it may be (one: a fixed part). */

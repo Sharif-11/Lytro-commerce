@@ -51,7 +51,7 @@ import { UsageWarnings } from '../../usage-warnings/services/usage-warnings';
 import { MissingReference } from '../../../common/errors/missing-reference';
 import { StockRefused } from '../../../common/errors/stock-refused';
 import { UniqueViolation } from '../../../common/errors/unique-violation';
-import { coverOf as productCoverOf } from '../../../common/media-links';
+import { coverOf as productCoverOf, type ImageView } from '../../../common/media-links';
 import { readSerials } from '../../../common/serial-entry';
 import { dhakaDate } from '../../../common/time';
 import { PayAsYouGoBillingService } from '../../balance/services/payg-billing.service';
@@ -226,12 +226,20 @@ function modifierGroupsOf(
       name: option.name,
       priceChange: option.priceChange.toFixed(2),
       isDefault: option.isDefault === true,
+      // PF-08: the add-on's picture; the database takes only a ready image of the shop's.
+      imageId: option.imageId ?? null,
     })),
   }));
 }
 
-/** MNU-01: a saved group as the product and an order read it. */
-function modifierGroupView(group: ModifierGroupRow): ModifierGroupView {
+/**
+ * MNU-01: a saved group as the product and an order read it; PF-08: each option with its picture's links, none when it
+ * has none or its image is not a ready one of the shop's.
+ */
+function modifierGroupView(
+  group: ModifierGroupRow,
+  pictures: ReadonlyMap<string, ImageView>,
+): ModifierGroupView {
   return {
     id: group.id,
     name: group.name,
@@ -242,6 +250,7 @@ function modifierGroupView(group: ModifierGroupRow): ModifierGroupView {
       name: option.name,
       priceChange: option.priceChange,
       isDefault: option.isDefault,
+      image: option.imageId === null ? null : (pictures.get(option.imageId) ?? null),
     })),
   };
 }
@@ -466,12 +475,10 @@ export class ProductService {
       });
       await this.products.replaceCategoryLinks(tx, shop.id, product.id, categoryIds);
       if (input.modifierGroups && input.modifierGroups.length > 0) {
-        await this.products.replaceModifierGroups(
-          tx,
-          shop.id,
-          product.id,
-          modifierGroupsOf(input.modifierGroups),
-        );
+        // PF-08: an add-on's picture that is not a ready image of the shop's is refused by its field.
+        await this.products
+          .replaceModifierGroups(tx, shop.id, product.id, modifierGroupsOf(input.modifierGroups))
+          .catch((error: unknown) => refuseUnattachable(error, 'modifierGroups'));
       }
       // ATR-19 (PD-16): its designs come with its photos, so its variants are read once the designs exist; a variant
       // names a new design by the request's key, which becomes the design's id here.
@@ -636,6 +643,7 @@ export class ProductService {
               name: option.name,
               priceChange: option.priceChange,
               isDefault: option.isDefault,
+              imageId: option.imageId,
             })),
           })),
         );
@@ -939,12 +947,9 @@ export class ProductService {
             },
           ]);
         }
-        await this.products.replaceModifierGroups(
-          tx,
-          shop.id,
-          productId,
-          modifierGroupsOf(input.modifierGroups),
-        );
+        await this.products
+          .replaceModifierGroups(tx, shop.id, productId, modifierGroupsOf(input.modifierGroups))
+          .catch((error: unknown) => refuseUnattachable(error, 'modifierGroups'));
       }
       // CMB-01: a combo's parts, replaced whole; open orders keep what they reserved (agreed 2026-10-30).
       if (input.parts !== undefined) {
@@ -2956,13 +2961,26 @@ export class ProductService {
           ? await this.combos.viewsOf(tx, tenantId, productId)
           : [],
       taxClass: await this.taxes.ofWithin(tx, tenantId, product.taxClassId),
-      modifierGroups: (await this.products.listModifierGroups(tx, tenantId, [productId])).map(
-        modifierGroupView,
-      ),
+      modifierGroups: await this.modifierGroupsOf(tx, tenantId, productId),
       offers: await this.offersOf(tx, tenantId, productId),
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
     };
+  }
+
+  /** MNU-01, PF-08: the product's modifier groups in order, each option with its picture's links. */
+  private async modifierGroupsOf(
+    tx: Transaction,
+    tenantId: string,
+    productId: string,
+  ): Promise<ModifierGroupView[]> {
+    const groups = await this.products.listModifierGroups(tx, tenantId, [productId]);
+    const pictures = await this.images.viewsOf(
+      tx,
+      tenantId,
+      groups.flatMap((group) => group.options.map((option) => option.imageId)),
+    );
+    return groups.map((group) => modifierGroupView(group, pictures));
   }
 
   /** OF-17: the offers not ended that hold the product, and the sizes each running one has priced. */
