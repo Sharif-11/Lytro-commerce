@@ -61,6 +61,7 @@ import { OrderMask } from './order-mask';
 import { milli } from '../../inventory/services/stock-state';
 import { FraudCheckQueue } from '../../fraud-checks/services/fraud-check-queue';
 import { PlatformAdEvents } from '../../platform-ads/services/platform-ad-events';
+import { ShopLive } from '../../shared/live/shop-live';
 import { SmsEventQueue } from '../../sms-events/services/sms-event-queue';
 import { StaffService } from '../../staff/services/staff.service';
 import type { OrderStore } from '../ports/order-store';
@@ -328,6 +329,9 @@ export class OrderService {
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
     @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
+    // The live orders (the owner, 2026-12-13): an order made by hand or changed, told to the shop's open screens once its
+    // transaction has committed, so Home's stack and the lists read it at once. A refused change tells nothing.
+    @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderChanged'>,
   ) {}
 
   /**
@@ -338,11 +342,13 @@ export class OrderService {
   async showPhone(shop: HandlingShop, orderId: string, actor: CatalogueActor): Promise<OrderView> {
     const tenantId = shop.id;
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId, true);
       const shown = await this.access.showPhoneWithin(tx, tenantId, order, who, new Date(), shop);
       return this.viewWithin(tx, tenantId, shown, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -359,7 +365,7 @@ export class OrderService {
     const place = type === FulfilmentType.Delivery ? await this.pricing.placeOf(input) : null;
     const who = await this.activity.resolve(tenantId, actor);
     const byHand = type === FulfilmentType.Delivery && input.deliveryCharge != null;
-    return this.store.run(tenantId, async (tx) => {
+    const created = await this.store.run(tenantId, async (tx): Promise<OrderCreated> => {
       const made = await this.makeWithin(tx, tenantId, claim, {
         source: OrderSource.Dashboard,
         type,
@@ -397,6 +403,8 @@ export class OrderService {
       await this.idempotency.completeWithin(tx, claim, 201, view);
       return { replayed: false, order: view };
     });
+    if (!created.replayed) await this.live.orderChanged(tenantId, created.order.id);
+    return created;
   }
 
   /** Runs `work` in one of the shop's transactions, for a caller making an order with `makeWithin` (ORD-02). */
@@ -787,7 +795,7 @@ export class OrderService {
   ): Promise<OrderView> {
     const location = input.locationId != null ? await this.pricing.thanaOf(input.locationId) : null;
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId, true);
       this.refuseClosed(order);
       // PYG-22: an order the shop hasn't confirmed yet can't be edited -- its address is still held back.
@@ -1000,6 +1008,8 @@ export class OrderService {
       // ORD-11: what the courier was told stays as it was, so whoever changed this is told so.
       return live !== null ? { ...view, courierRecordUnchanged: true } : view;
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -1023,7 +1033,7 @@ export class OrderService {
       ]);
     }
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       let order = await this.find(tx, tenantId, orderId, true);
       if (order.statusOverride === StatusOverride.Cancelled) {
         throw new ApiError('conflict', 'OrderIsCancelled', {});
@@ -1114,6 +1124,8 @@ export class OrderService {
       );
       return this.viewWithin(tx, tenantId, updated, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /** ORD-10, ORD-52: cancels an order that has not shipped, with its reason, letting its stock go. Final. */
@@ -1124,7 +1136,7 @@ export class OrderService {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId, true);
       if (order.statusOverride === StatusOverride.Cancelled) {
         throw new ApiError('conflict', 'OrderIsCancelled', {});
@@ -1150,6 +1162,8 @@ export class OrderService {
       );
       return this.viewWithin(tx, tenantId, updated, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /** ORD-41: holds the order, puts it in review, or (null) clears either; the worked-out status shows again. */
@@ -1160,7 +1174,7 @@ export class OrderService {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId, true);
       if (order.statusOverride === StatusOverride.Cancelled) {
         throw new ApiError('conflict', 'OrderIsCancelled', {});
@@ -1194,6 +1208,8 @@ export class OrderService {
       );
       return this.viewWithin(tx, tenantId, updated, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -1235,6 +1251,7 @@ export class OrderService {
         },
       );
     });
+    await this.live.orderChanged(tenantId, orderId);
   }
 
   /** LIF-16: every order of the shop with its items, oldest first, for its data export. */

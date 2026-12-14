@@ -1,4 +1,5 @@
 import type { NavigationProp } from '@react-navigation/native';
+import { Linking } from 'react-native';
 import { DEVELOPERS_URL, openInTab } from '../lib/custom-tab';
 import type { RootParams } from './hub-context';
 import type { NativeRoute } from './links';
@@ -160,4 +161,17 @@ export function goTo(navigation: NavigationProp<RootParams>, route: NativeRoute)
       navigation.navigate('Web', { path: route.path });
       return;
   }
+}
+
+/**
+ * C-32's call from outside its order -- the orders list's swipe, Home's stack (C-11d) -- as the order page's own call
+ * button: the phone's dialler, then the order opens asking how the call went.
+ */
+export function callFrom(
+  navigation: NavigationProp<RootParams>,
+  order: { id: string; customerPhone: string | null },
+): void {
+  if (order.customerPhone === null) return;
+  void Linking.openURL(`tel:${order.customerPhone}`);
+  navigation.navigate('Order', { id: order.id, call: true });
 }

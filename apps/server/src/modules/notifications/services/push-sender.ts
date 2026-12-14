@@ -1,7 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { NotificationKind, type Language } from '@lytronix/validators';
+import {
+  NEW_ORDERS_PUSH_LINES,
+  NEW_ORDERS_PUSH_WINDOW_HOURS,
+  NotificationKind,
+  newOrdersPushTag,
+  type Language,
+} from '@lytronix/validators';
 import { inLanguage } from '../../../common/i18n/bilingual';
-import { PUSH_TEST_TEXT } from '../notification-words';
+import { NOTIFICATION_LINKS, newOrdersText, PUSH_TEST_TEXT } from '../notification-words';
 import type { Transaction } from '@lytronix/db';
 import type { NotificationStore } from '../ports/notification-store';
 import type { PhonePushProvider } from '../ports/phone-push-provider';
@@ -24,6 +30,7 @@ import type { NotificationPushJob } from './notifications';
 export const PUSH_FAILURES_BEFORE_REMOVAL = 10;
 // A push still worth showing a day late; after that the bell has it.
 const TTL_SECONDS = 24 * 60 * 60;
+const HOUR_MS = 60 * 60 * 1000;
 // The notices someone is waiting on are pushed at once; the rest may wait for a phone to wake (RFC 8030's urgency).
 const URGENT: ReadonlySet<NotificationKind> = new Set([
   NotificationKind.OrderPlaced,
@@ -78,23 +85,64 @@ export class PushSender {
     const { notification, language } = found;
     const words = inLanguage(notification.words, language);
     const slug = await this.store.slugOf(job.tenantId);
+    const message: PushMessage = {
+      title: words.title,
+      body: words.body,
+      url: this.urlOf(slug, notification.link),
+      // NTF-02: its own, so a second new order doesn't silently replace the first in a browser.
+      tag: notification.id,
+      id: notification.id,
+      // SA-31: what was ordered, beside the words; SA-8: the kind the seller app files it under.
+      image: notification.imageUrl,
+      kind: notification.kind,
+    };
     return this.pushTo(job.tenantId, notification.userId, {
-      message: {
-        title: words.title,
-        body: words.body,
-        url: this.urlOf(slug, notification.link),
-        // NTF-02: its own, so a second new order doesn't silently replace the first on the phone.
-        tag: notification.id,
-        id: notification.id,
-        // SA-31: what was ordered, beside the words; SA-8: the kind the seller app files it under.
-        image: notification.imageUrl,
-        kind: notification.kind,
-      },
+      message,
       options: {
         urgency: URGENT.has(notification.kind) ? 'high' : 'normal',
         ttlSeconds: TTL_SECONDS,
       },
+      ...(job.newOrder === true
+        ? { phone: () => this.newOrdersMessage(job.tenantId, slug, language, message) }
+        : {}),
     });
+  }
+
+  /**
+   * C-11g (the owner, 2026-12-13): on the phones, a shop's new orders are one notice, replaced as each arrives -- one tag
+   * per shop, and Android sounds each new one. With two or more still waiting for confirmation it counts them and names
+   * the newest (newOrdersText), and a tap opens Orders on কনফার্ম বাকি; with one it keeps that order's own words and opens
+   * it. "Waiting" is since the seller last opened the app, which Lytro doesn't keep, so the last
+   * NEW_ORDERS_PUSH_WINDOW_HOURS. Browsers keep a notice per order: one replaced there would arrive silently.
+   */
+  private async newOrdersMessage(
+    tenantId: string,
+    slug: string | null,
+    language: Language | null,
+    own: PushMessage,
+  ): Promise<PushMessage> {
+    const tag = newOrdersPushTag(tenantId);
+    const since = new Date(this.clock().getTime() - NEW_ORDERS_PUSH_WINDOW_HOURS * HOUR_MS);
+    let waiting: Awaited<ReturnType<NotificationStore['waitingOrders']>>;
+    try {
+      waiting = await this.store.run(tenantId, (tx) =>
+        this.store.waitingOrders(tx, tenantId, since, NEW_ORDERS_PUSH_LINES),
+      );
+    } catch (error) {
+      // The count is a nicety: the order's own words still go, under the shop's one tag.
+      this.logger.warn(`the waiting orders could not be counted: ${(error as Error).message}`);
+      return { ...own, tag };
+    }
+    if (waiting.total < 2) return { ...own, tag };
+    const words = inLanguage(newOrdersText(waiting), language);
+    return {
+      ...own,
+      title: words.title,
+      body: words.body,
+      url: this.urlOf(slug, NOTIFICATION_LINKS.waitingOrders),
+      tag,
+      image: null,
+    };
   }
 
   /** NTF-02: the test a person sends themselves, to each browser they subscribed. Not kept in the bell. */
@@ -125,10 +173,11 @@ export class PushSender {
     });
   }
 
+  /** `phone`: what the phones are sent in place of `message` when it differs (C-11g), read only for a person with one. */
   private async pushTo(
     tenantId: string,
     userId: string,
-    push: { message: PushMessage; options: PushOptions },
+    push: { message: PushMessage; options: PushOptions; phone?: () => Promise<PushMessage> },
   ): Promise<PushResult> {
     const result: PushResult = { sent: 0, gone: 0, failed: 0 };
     const subscriptions = await this.store.run(tenantId, (tx) =>
@@ -156,10 +205,11 @@ export class PushSender {
     }));
     // SELLER-APP-DESIGN §4: the icon's count rides on the alert, so it is right while the app is closed.
     const phoneOptions: PushOptions = { ...push.options, unread };
+    const phoneMessage = phones.length > 0 && push.phone ? await push.phone() : push.message;
     for (const phone of phones) {
       await this.deliver(tenantId, result, {
         failures: phone.failures,
-        send: () => this.phones.send(phone.token, push.message, phoneOptions),
+        send: () => this.phones.send(phone.token, phoneMessage, phoneOptions),
         pushed: (tx, at) => this.store.markPhonePushed(tx, phone.id, at),
         failed: (tx) => this.store.markPhoneFailure(tx, phone.id),
         remove: (tx) => this.store.removePhoneById(tx, phone.id),

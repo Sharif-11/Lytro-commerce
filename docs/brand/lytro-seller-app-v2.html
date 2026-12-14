@@ -729,7 +729,30 @@ function C08() {
  <div style="position:absolute;left:16px;right:16px;bottom:34px">${amberBtn('শপ বুঝে নিন')}</div>${gbar()}`;
 }
 
-function C09(noBanner = false, plan = 'trial', scrolled = false) {
+// ---- Live new orders on Home (owner 2026-12-13: "the real time notification and stacked order card") ----
+// Several new orders stack like a deck where Home's one new-order card was: the newest on top with কল and কনফার্ম, two
+// card edges behind it, "+N টি আরও" on its corner. Confirming lifts the next; a swipe flips through them. While the app is
+// open, a new order slides onto the top with the new-order sound.
+const NEW_ORDERS = [
+  { name: 'সাবরিনা ইসলাম', amt: '৳1,570', item: 'থ্রি-পিস – কোড ৫৫৪', when: 'এইমাত্র', img: 'fashion-5.jpg' },
+  { name: 'রুমানা আক্তার', amt: '৳1,320', item: 'চিকনকারি কুর্তি', when: '<span class="num">5</span> মিনিট আগে', img: 'fashion-6.jpg' },
+  { name: 'নাসরিন হক', amt: '৳980', item: 'সুতি শাড়ি', when: '<span class="num">12</span> মিনিট আগে', img: 'fashion-1.jpg' },
+  { name: 'তানিয়া আহমেদ', amt: '৳2,450', item: 'লন থ্রি-পিস', when: '<span class="num">20</span> মিনিট আগে', img: 'fashion-2.jpg' },
+];
+const orderStack = (list, { glow = false } = {}) => {
+  const o = list[0], more = list.length - 1;
+  const edge = (inset, bottom, op) => `<div style="position:absolute;left:${inset}px;right:${inset}px;bottom:${bottom}px;height:44px;border-radius:16px;background:#fff;opacity:${op};box-shadow:0 2px 10px rgba(16,32,31,.10)"></div>`;
+  return `<div style="position:relative;margin:12px 16px 0;padding-bottom:${more >= 2 ? 16 : more === 1 ? 8 : 0}px">
+   ${more >= 2 ? edge(14, 0, 0.6) : ''}${more >= 1 ? edge(7, more >= 2 ? 8 : 0, 0.85) : ''}
+   <div class="card" style="position:relative;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516;box-shadow:${glow ? '0 0 0 3px rgba(23,168,158,.55),' : ''}0 4px 16px rgba(16,32,31,.14)">
+    ${more > 0 ? `<span style="position:absolute;top:-9px;right:12px;background:#10201f;color:#fff;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 9px;line-height:1.5">+<span class="num">${more}</span>টি আরও</span>` : ''}
+    ${img(o.img, 54, 54, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#8a5d00">${glow ? 'এইমাত্র নতুন অর্ডার!' : 'নতুন অর্ডার এসেছে!'}</div><div style="font-size:15.5px;font-weight:700">${o.name}</div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num" style="font-weight:700;color:var(--on-surface)">${o.amt}</span> · ${o.item} · ${o.when}</div></div>
+    <span style="width:40px;height:40px;border-radius:50%;background:#d3f2ee;color:#0e6b66;display:flex;align-items:center;justify-content:center;flex:none">${ic('call', 's')}</span>
+    <span class="btn sm am">কনফার্ম</span></div>
+  </div>`;
+};
+
+function C09(noBanner = false, plan = 'trial', scrolled = false, stack = null) {
   // Built on B-01 (the owner: "b-01 home.png sketch is nice"); content from the built Home: the stats (আজকের অর্ডার,
   // শিপ করতে, এই মাসের বিক্রি), the + menu's four actions, the job queue, and the setup checklist's WhatsApp step.
   const qa = (icn, l, bg, fg) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:74px"><div style="width:52px;height:52px;border-radius:18px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center">${ic(icn)}</div><span style="font-size:12.5px;font-weight:600;text-align:center;line-height:1.3">${l}</span></div>`;
@@ -746,7 +769,7 @@ function C09(noBanner = false, plan = 'trial', scrolled = false) {
   <div class="card" style="position:relative;margin:0 16px;padding:14px 8px;display:flex;justify-content:space-around;box-shadow:0 2px 12px rgba(16,32,31,.1)">
    ${qa('add', 'নতুন অর্ডার', '#ffefcc', '#5a3c00')}${qa('camera', 'প্রোডাক্ট যোগ', '#d3f2ee', '#043b36')}${qa('box', 'স্টক যোগ', '#dde8ff', '#0b3a7a')}${qa('wallet', 'টপ-আপ', '#efe3ff', '#3a1f66')}
   </div></div>
-  ${noBanner ? '' : `<div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516;box-shadow:0 2px 12px rgba(16,32,31,.08)">
+  ${stack ? orderStack(stack.list, stack) : noBanner ? '' : `<div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516;box-shadow:0 2px 12px rgba(16,32,31,.08)">
    ${img('fashion-5.jpg', 54, 54, 14)}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#8a5d00">নতুন অর্ডার এসেছে!</div><div style="font-size:15.5px;font-weight:700">রুমানা আক্তার</div><div style="font-size:12.5px;color:var(--on-surface-var)"><span class="num" style="font-weight:700;color:var(--on-surface)">৳1,320</span> · চিকনকারি কুর্তি · এইমাত্র</div></div>
    <span class="btn sm am">কনফার্ম</span></div>`}
   <div class="sec" style="padding-top:14px;justify-content:flex-end"><span class="tbtn">সব</span></div>
@@ -767,6 +790,24 @@ function PILLS() {
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="num" style="font-size:42px;font-weight:700;line-height:1.1">৳84,500</div>${planPill(k)}</div></div>`)}</div>`;
   return `<div style="position:absolute;inset:0;background:#f4fbf9"></div>${sbar()}<div class="scroll" style="top:24px;padding:12px 12px 0">
   ${one('trial', 'ফ্রি ট্রায়াল · দিন বাকি দেখায়')}${one('basic', 'বেসিক · সাদা গ্লাস')}${one('starter', 'স্টার্টার · আকাশি')}${one('growth', 'গ্রোথ · বেগুনি')}${one('pro', 'প্রো · কালো আর সোনালি')}
+  </div>${gbar()}`;
+}
+
+// The phone's notifications while the app is closed: one notice for the shop's new orders, replaced as each arrives
+// ("3টা নতুন অর্ডার"), the newest first; expanded, a line per order. Tapping it opens Orders on the new ones.
+function NOTIF_GROUP() {
+  const icon = `<span style="width:26px;height:26px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center;flex:none">${mark(14)}</span>`;
+  const head = `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#c9d3d1">${icon}<span>Lytro</span><span>·</span><span>এইমাত্র</span></div>`;
+  const card = (body) => `<div style="background:#2a3332;border-radius:22px;padding:14px 16px;margin:0 12px 10px;color:#eef3f2">${head}${body}</div>`;
+  const lines = NEW_ORDERS.slice(0, 3).map((o) => `<div style="font-size:14px;line-height:1.55"><b>${o.name}</b> · <span class="num">${o.amt}</span> · ${o.item}</div>`).join('');
+  return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0f1716 0%,#16201f 100%)"></div>${sbar(true)}
+  <div style="position:absolute;top:34px;left:0;right:0">
+   <div style="color:#eef3f2;font-size:46px;font-weight:300;text-align:center;font-family:Roboto" class="num">10:42</div>
+   <div style="color:#c9d3d1;font-size:14px;text-align:center;margin:2px 0 18px">রবিবার, <span class="num">13</span> ডিসেম্বর</div>
+   <div style="color:#9fb0ae;font-size:12px;font-weight:700;margin:0 24px 6px">বন্ধ থাকলে: একটাই নোটিফিকেশন</div>
+   ${card(`<div style="font-size:15.5px;font-weight:700;margin-top:8px"><span class="num">3</span>টা নতুন অর্ডার</div><div style="font-size:14px;color:#c9d3d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NEW_ORDERS.slice(0, 3).map((o) => `${o.name} <span class="num">${o.amt}</span>`).join(' · ')}</div>`)}
+   <div style="color:#9fb0ae;font-size:12px;font-weight:700;margin:14px 24px 6px">খুললে: প্রতিটা অর্ডার এক লাইনে</div>
+   ${card(`<div style="font-size:15.5px;font-weight:700;margin:8px 0 4px"><span class="num">3</span>টা নতুন অর্ডার</div>${lines}<div style="display:flex;gap:22px;margin-top:10px;font-size:14px;font-weight:700;color:#a6f2e6"><span>অর্ডারগুলো দেখুন</span></div>`)}
   </div>${gbar()}`;
 }
 
@@ -3541,6 +3582,10 @@ const SCREENS = [
   ['C-11', 'h', 'home', () => C09(), 'C · হোম (B-01 ভিত্তি): মাসের বিক্রি + প্ল্যান পিল (ট্রায়াল), + মেনুর ৪ কাজ, কাজগুলো, WhatsApp ওয়ান-ট্যাপ, Facebook (শিগগিরই)'],
   ['C-11b', 'h', 'home-plan-pills', PILLS, 'C · হোম: প্ল্যান পিল, প্রতিটা প্ল্যানের নিজের রং; ট্যাপ করলে প্ল্যান'],
   ['C-11c', 'h', 'home-scrolled', () => C09(false, 'growth', true), 'C · হোম স্ক্রল করলে: টিলের নিচের অংশ কাজগুলোর সাথে উঠে যায়, ওপরটা স্থির'],
+  ['C-11d', 'h', 'home-order-stack', () => C09(false, 'growth', false, { list: NEW_ORDERS }), 'C · কয়েকটা নতুন অর্ডার: কার্ডগুলো স্তূপ হয়ে থাকে, নতুনটা ওপরে, কল আর কনফার্ম, "+3টি আরও"; সোয়াইপে পরেরটা'],
+  ['C-11e', 'h', 'home-order-arrives', () => C09(false, 'growth', false, { list: NEW_ORDERS, glow: true }), 'C · অ্যাপ খোলা অবস্থায় নতুন অর্ডার: স্তূপের ওপরে চলে আসে, নতুন-অর্ডারের শব্দসহ'],
+  ['C-11f', 'h', 'home-order-confirmed', () => `${C09(false, 'growth', false, { list: NEW_ORDERS.slice(1) })}${snack('অর্ডার <span class="num">#261211-0007</span> কনফার্ম হয়েছে')}`, 'C · কনফার্ম করলে পরেরটা ওপরে উঠে আসে, "+2টি আরও"'],
+  ['C-11g', 'h', 'new-orders-notification', NOTIF_GROUP, 'C · অ্যাপ বন্ধ থাকলে: নতুন অর্ডারগুলো একটা নোটিফিকেশনে, খুললে প্রতিটা এক লাইনে'],
   ['C-12', 'h', 'orders', C11, 'C · অর্ডার: হেডারে সার্চ, ট্যাব, সোয়াইপে কনফার্ম, ১টা কম'],
   ['C-13', 'h', 'orders-filter', CSR, 'C · অর্ডার ফিল্টার শিট'],
   ['C-14', 'h', 'orders-empty', C12, 'C · অর্ডার নেই'],

@@ -9,6 +9,7 @@ import type {
   OrderPayment,
   OrderSerialItem,
   OrderStatus,
+  OrderSummary,
   PaymentMethod,
   Permission,
   PickerAsked,
@@ -531,6 +532,60 @@ export function jobsOf(
 
 /** C-11's tiles are the day's four counts; the rest of the queue is listed under them. */
 export const TILE_JOBS = ['toConfirm', 'toShip', 'toVerify', 'callsDue'] as const;
+
+/** C-11d: how many of the shop's waiting orders Home reads for its stack, to flip through; the pill counts them all. */
+export const STACK_READ = 20;
+
+/** C-11d: Home's stack as drawn -- the card on top, how many card edges peek under it, and the pill's "+N". */
+export interface OrderStack<T> {
+  top: T;
+  /** Which of the orders read is on top, after the swipes. */
+  at: number;
+  /** The card edges under the top card: one for each other order, two at most. */
+  edges: 0 | 1 | 2;
+  /** The dark pill's "+N টি আরও": every other waiting order, the ones not read too; 0 draws no pill. */
+  more: number;
+}
+
+/**
+ * C-11d (the owner, 2026-12-13): Home's stack of the shop's orders waiting for confirmation, newest first. One order is
+ * the single card; more lie under it as up to two card edges, with "+N" on the top card (N = all waiting - 1, Latin
+ * digits). A swipe moves `at`; it wraps round the orders read, so the stack never runs out under a finger. None: no
+ * stack at all.
+ */
+export function orderStackOf<T>(
+  orders: readonly T[],
+  total: number,
+  at: number,
+): OrderStack<T> | null {
+  if (orders.length === 0) return null;
+  const index = ((at % orders.length) + orders.length) % orders.length;
+  const top = orders[index];
+  if (top === undefined) return null;
+  const more = Math.max(total, orders.length) - 1;
+  return { top, at: index, edges: more >= 2 ? 2 : more === 1 ? 1 : 0, more };
+}
+
+/** C-11d: a swipe's next card -- left to the next older order, right back -- wrapping round the orders read. */
+export function flipped(at: number, length: number, way: 'next' | 'back'): number {
+  if (length <= 0) return 0;
+  return (((at + (way === 'next' ? 1 : -1)) % length) + length) % length;
+}
+
+/**
+ * C-11d, case 9: what the stack's top card offers, by the viewer's own permissions -- কল as the orders list's swipe has it,
+ * কনফার্ম as Home's card had it, both only for staff who may manage orders.
+ */
+export function stackActions(
+  order: Pick<OrderSummary, 'customerPhone' | 'access'>,
+  viewer: Viewer,
+): { call: boolean; confirm: boolean } {
+  const manage = allows(viewer, 'orders:manage');
+  return {
+    call: manage && order.customerPhone !== null && order.access !== 'locked',
+    confirm: manage && (order.access === 'open' || order.access === 'confirmed'),
+  };
+}
 
 /** LC-8 (packages/validators' live chat): JPG, PNG or WebP, each up to 5 MB, three a message. */
 export const CHAT_PHOTOS_MAX = 3;

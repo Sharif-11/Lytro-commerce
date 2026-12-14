@@ -8,10 +8,19 @@ import { request as httpRequest } from 'node:http';
 import pg from 'pg';
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CHAT_SOCKET_PATH, ChatSocketEvent, ChatSystemKind } from '@lytronix/validators';
+import {
+  CHAT_SOCKET_PATH,
+  ChatSocketEvent,
+  ChatSystemKind,
+  OrderSource,
+  ShopSocketEvent,
+  type ShopOrderEvent,
+} from '@lytronix/validators';
 import { AppModule } from '../src/app/app.module';
 import { MEDIA_STORAGE } from '../src/modules/media/tokens';
-import { ChatBus, type ChatEvent } from '../src/modules/live-chat/services/chat-bus';
+import { LiveBus, type LiveEvent } from '../src/modules/shared/live/live-bus';
+import { ShopLive } from '../src/modules/shared/live/shop-live';
+import { BellOrderNotifier } from '../src/modules/notifications/notifiers/bell-notifiers';
 import { openAt } from '../src/modules/live-chat/services/chat-settings';
 import { LiveChat, lastClosingBefore } from '../src/modules/live-chat/services/live-chat';
 import { CHAT_CLOCK } from '../src/modules/live-chat/tokens';
@@ -64,9 +73,9 @@ describeIfRedis('the fan-out across processes (LC-3, §6)', () => {
   it('hands an event published by one process to another through the one Redis channel', async () => {
     const one = connectRedis(REDIS_URL ?? '', 'chat-one');
     const two = connectRedis(REDIS_URL ?? '', 'chat-two');
-    const publisher = new ChatBus(one);
-    const listener = new ChatBus(two);
-    const heard: ChatEvent[] = [];
+    const publisher = new LiveBus(one);
+    const listener = new LiveBus(two);
+    const heard: LiveEvent[] = [];
     listener.listen((event) => heard.push(event));
     await vi.waitFor(
       () => {
@@ -419,8 +428,8 @@ describeIfDatabase('live chat over the real stack (LIVE-CHAT-PLAN, PR 1)', () =>
     expect(await shopUp).toBe('connected');
     expect(await lytroUp).toBe('connected');
     expect(await strangerUp).toBe('refused');
-    // The other shop has no chat: no socket either.
-    expect(await offShopUp).toBe('refused');
+    // The live orders (2026-12-13): a shop without the chat connects too, for its orders and bell.
+    expect(await offShopUp).toBe('connected');
 
     const toShop = new Promise<{ body: string }>((resolve) => {
       shopSocket.once(ChatSocketEvent.Message, resolve);
@@ -440,7 +449,7 @@ describeIfDatabase('live chat over the real stack (LIVE-CHAT-PLAN, PR 1)', () =>
     await shop.post('/chat/messages', { body: 'Got it.' });
     expect(await toLytro).toMatchObject({ body: 'Got it.', tenantId: shop.tenantId });
 
-    // LC-2, §4: switched off, the shop's open chat closes at once.
+    // LC-2, §4: switched off, the shop's open chat closes at once; the connection stays for its orders and bell.
     const closed = new Promise<void>((resolve) => {
       shopSocket.once(ChatSocketEvent.Closed, () => {
         resolve();
@@ -448,11 +457,62 @@ describeIfDatabase('live chat over the real stack (LIVE-CHAT-PLAN, PR 1)', () =>
     });
     await putJson(port, `/operator/chats/${shop.tenantId}/feature`, { mode: 'off' }, operator);
     await closed;
-    await vi.waitFor(() => {
-      expect(shopSocket.connected).toBe(false);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(shopSocket.connected).toBe(true);
+    shopSocket.disconnect();
     lytroSocket.disconnect();
     now = noon;
+  });
+
+  it("tells every shop's people of its own orders and bell live, the chat's or not (the live orders, 2026-12-13)", async () => {
+    // `other` has no chat; `shop` is another shop, which must hear nothing of it.
+    const { socket: otherSocket, handshake: otherUp } = socketOf(other.headers(), {
+      side: 'shop',
+      shop: other.slug,
+    });
+    const { socket: shopSocket, handshake: shopUp } = socketOf(shop.headers(), {
+      side: 'shop',
+      shop: shop.slug,
+    });
+    expect(await otherUp).toBe('connected');
+    expect(await shopUp).toBe('connected');
+    const strayed: string[] = [];
+    for (const name of Object.values(ShopSocketEvent)) {
+      shopSocket.on(name, () => strayed.push(name));
+    }
+
+    // C-11e: a shopper's order -- its bell rows written, then Home's stack told, with the order's ID and nothing else.
+    const orderId = randomUUID();
+    const placed = new Promise<ShopOrderEvent>((resolve) => {
+      otherSocket.once(ShopSocketEvent.OrderPlaced, resolve);
+    });
+    const bell = new Promise<void>((resolve) => {
+      otherSocket.once(ShopSocketEvent.Bell, () => {
+        resolve();
+      });
+    });
+    await app.get(BellOrderNotifier).orderPlaced({
+      tenantId: other.tenantId,
+      orderId,
+      orderNumber: '261213-0001',
+      source: OrderSource.Storefront,
+      customerName: 'Rahima',
+      grandTotal: '1250.00',
+    });
+    expect(await placed).toEqual({ orderId });
+    await bell;
+
+    // An order made by hand or changed: the lists read again, quietly.
+    const changed = new Promise<ShopOrderEvent>((resolve) => {
+      otherSocket.once(ShopSocketEvent.OrderChanged, resolve);
+    });
+    await app.get(ShopLive).orderChanged(other.tenantId, orderId);
+    expect(await changed).toEqual({ orderId });
+
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(strayed).toEqual([]);
+    otherSocket.disconnect();
+    shopSocket.disconnect();
   });
 
   it("follows the shop's plan once its own setting goes back to the plan (LC-2)", async () => {

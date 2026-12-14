@@ -27,6 +27,9 @@ const WORDS = {
   qaStock: { bn: 'স্টক যোগ', en: 'Add stock' },
   qaTopUp: { bn: 'টপ-আপ', en: 'Top up' },
   newOrderCame: { bn: 'নতুন অর্ডার এসেছে!', en: 'New order!' },
+  // The live orders (C-11d, C-11e, the owner 2026-12-13): the stack's pill, and a new order just arrived.
+  stackMore: { bn: '+{{count}}টি আরও', en: '+{{count}} more' },
+  justNewOrder: { bn: 'এইমাত্র নতুন অর্ডার!', en: 'New order just now!' },
   justNow: { bn: 'এইমাত্র', en: 'just now' },
   confirm: { bn: 'কনফার্ম', en: 'Confirm' },
   all: { bn: 'সব', en: 'All' },

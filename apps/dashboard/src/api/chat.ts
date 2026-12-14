@@ -9,7 +9,7 @@ import {
 import { sendWithProgress } from '@/lib/media-upload';
 import { tenantSession } from '@/session/tenant-session';
 
-// LIVE-CHAT-PLAN (PR 1): the shop's one chat with Lytro. The live connection (lib/chat-connection.ts) tells of new
+// LIVE-CHAT-PLAN (PR 1): the shop's one chat with Lytro. The live connection (lib/shop-connection.ts) tells of new
 // messages; these routes read and write. Without a connection, the chat is read every CHAT_POLL_SECONDS while open.
 
 export const CHAT_QUERY_KEY = ['chat'] as const;

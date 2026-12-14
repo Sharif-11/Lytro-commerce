@@ -41,6 +41,7 @@ import { SmsEventQueue } from '../../sms-events/services/sms-event-queue';
 import type { ReservationRecord } from '../../inventory/types/inventory';
 import type { OrderStore } from '../ports/order-store';
 import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
+import { ShopLive } from '../../shared/live/shop-live';
 import { ORDER_STORE } from '../tokens';
 import { OrderAccessSteps } from './order-access-steps';
 import type { OrderLineRecord, OrderRecord, OrderSerialItem, OrderView } from '../types/orders';
@@ -119,6 +120,9 @@ export class OrderFulfilment {
     @Inject(SmsEventQueue) private readonly smsEvents: SmsEventQueue,
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
+    // The live orders (the owner, 2026-12-13): an order sent, delivered or returned, told to the shop's open screens once
+    // its transaction has committed. A refused change tells nothing.
+    @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderChanged'>,
   ) {}
 
   /** ORD-09, D4-7: a delivery order sent with a courier, the whole order at once. */
@@ -497,7 +501,7 @@ export class OrderFulfilment {
   /** ORD-42, agreed 2026-10-30: a shipped order delivered, its cash on delivery collected. */
   async deliver(tenantId: string, orderId: string, actor: CatalogueActor): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId);
       if (order.statusOverride === StatusOverride.Cancelled) {
         throw new ApiError('conflict', 'OrderIsCancelled', {});
@@ -526,6 +530,8 @@ export class OrderFulfilment {
       await this.record(tx, tenantId, who, updated, OrderStatus.Delivered);
       return this.orders.viewWithin(tx, tenantId, updated, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -540,7 +546,7 @@ export class OrderFulfilment {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
+    const done = await this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId);
       // D6-6: a parcel partly delivered has staff say which items came back.
       if (
@@ -670,6 +676,8 @@ export class OrderFulfilment {
       );
       return this.orders.viewWithin(tx, tenantId, updated, []);
     });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -684,7 +692,7 @@ export class OrderFulfilment {
     departure: Departure,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(shop.id, actor);
-    return this.store.run(shop.id, async (tx) => {
+    const done = await this.store.run(shop.id, async (tx) => {
       let order = await this.find(tx, shop.id, orderId);
       this.refuseDeparture(order, departure.type);
       // PYG-22, PF-23: an order being opened leaves only once confirmed -- sending it is its step 2.
@@ -752,6 +760,8 @@ export class OrderFulfilment {
       await this.record(tx, shop.id, who, updated, to);
       return this.orders.viewWithin(tx, shop.id, updated, [], passed);
     });
+    await this.live.orderChanged(shop.id, orderId);
+    return done;
   }
 
   /** D4-7: what may leave: an order not cancelled, held or in review, not sent yet, and of the step's own kind. */

@@ -11,7 +11,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountApi, type HelpLine, type NoticeSummary } from './account/account-api';
 import { promptsLeft } from './account/rules';
@@ -53,7 +53,11 @@ import { currentLanguage, useLanguage } from './i18n';
 import { HUBS, type HubId } from './lib/hubs';
 import { watchForUpdates } from './lib/app-update';
 import { useNet } from './lib/net';
+import { APP_HOST } from './config';
 import { chatAlerts, type ChatAlert } from './push/chat-alerts';
+import { newOrderAlerts } from './push/new-order-alerts';
+import { clearNewOrderNotices, refreshBadge, ringNewOrder } from './push/push';
+import { ShopLive } from './push/shop-live';
 import { NoticesApi } from './notices/notices-api';
 import { ActivityScreen, NoticeScreen, NoticesScreen } from './notices/screens/notices';
 import { OffersApi } from './offers/offers-api';
@@ -274,6 +278,10 @@ export function ShopTabs(props: {
   );
   const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut, onPickShop } =
     props;
+  // The live orders (the owner, 2026-12-13): when an order was placed or changed, a new one arrived, the bell changed.
+  const [liveAt, setLiveAt] = useState(0);
+  const [arrivedAt, setArrivedAt] = useState(0);
+  const [bellAt, setBellAt] = useState(0);
   // F-36: a language picked on the account redraws every screen that reads the hub, and the tabs' titles.
   const language = useLanguage();
 
@@ -298,6 +306,63 @@ export function ShopTabs(props: {
     void reloadMe();
     reloadHome();
   }, [reloadMe, reloadHome]);
+
+  /**
+   * The live orders (C-11d…C-11g): the shop's live connection while the app is in front, closed behind. A new order goes
+   * onto Home's stack with the new-order sound (heard live, or by its push when the connection is down), a changed one
+   * reads the stack and the lists again, the bell its count; each time the connection opens, what it may have missed is
+   * read again. Opening the app clears the one new-orders notice.
+   */
+  useEffect(() => {
+    const session = props.session;
+    const live = new ShopLive(APP_HOST);
+    const changed = (): void => {
+      setLiveAt(Date.now());
+      reloadHome();
+    };
+    const bell = (): void => {
+      setBellAt(Date.now());
+      void refreshBadge(session);
+    };
+    const arrived = (at: number): void => {
+      setArrivedAt(at);
+      changed();
+      bell();
+    };
+    const front = (state: string): void => {
+      if (state !== 'active') {
+        live.close();
+        newOrderAlerts.live = false;
+        return;
+      }
+      void clearNewOrderNotices();
+      live.connect(slug, {
+        onOrderPlaced: () => {
+          void ringNewOrder();
+          arrived(Date.now());
+        },
+        onOrderChanged: changed,
+        onBell: bell,
+        onState: (connected) => {
+          newOrderAlerts.live = connected;
+          if (connected) {
+            changed();
+            bell();
+          }
+        },
+      });
+    };
+    // Unknown only before Android says: the app is starting in front.
+    front(AppState.currentState ?? 'active');
+    const watching = AppState.addEventListener('change', front);
+    const pushed = newOrderAlerts.listen(arrived);
+    return () => {
+      watching.remove();
+      pushed();
+      live.close();
+      newOrderAlerts.live = false;
+    };
+  }, [slug, reloadHome, props.session]);
   // C-92: one watch for a newer Lytro on Play, for the shop's tabs to show.
   useEffect(() => {
     watchForUpdates();
@@ -375,6 +440,9 @@ export function ShopTabs(props: {
       },
       chatAt,
       chatSeen,
+      liveAt,
+      arrivedAt,
+      bellAt,
     }),
     [
       api,
@@ -402,6 +470,9 @@ export function ShopTabs(props: {
       language,
       chatAt,
       chatSeen,
+      liveAt,
+      arrivedAt,
+      bellAt,
     ],
   );
 

@@ -53,13 +53,8 @@ export const DEFAULT_CHAT_HISTORY_DAYS = 7;
 export const DEFAULT_CHAT_PHOTO_DAYS = 3;
 export const DEFAULT_CHAT_MESSAGES_PER_MINUTE = 20;
 
-/**
- * LC-3, §6: the live connection, under the API's own prefix so Caddy's /api proxy carries it with the edge secret. Only
- * WebSocket is offered: two API containers, each with several workers, would need sticky sessions for long polling, so
- * a browser whose socket can't connect reads the chat every CHAT_POLL_SECONDS while it is open instead.
- */
-export const CHAT_SOCKET_PATH = '/api/v1/chat/socket';
-export const CHAT_SOCKETS_PER_PERSON = 3;
+// LC-3, §6: the live connection's path and its sockets per person are common/live-connection.ts's, every shop's since
+// the live orders (2026-12-13). Without it, an open chat is read this often instead.
 export const CHAT_POLL_SECONDS = 20;
 /** LC-19: Home's button shows this long each time Home opens. */
 export const CHAT_HOME_PEEK_SECONDS = 5;

@@ -41,4 +41,7 @@ export const PREVIEW_HUB: Hub = {
   pickShop: nothing,
   chatAt: 0,
   chatSeen: nothing,
+  liveAt: 0,
+  arrivedAt: 0,
+  bellAt: 0,
 };

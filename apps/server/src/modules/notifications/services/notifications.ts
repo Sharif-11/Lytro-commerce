@@ -11,6 +11,7 @@ import {
   type NotificationsReadInput,
   type Permission,
 } from '@lytronix/validators';
+import { ShopLive } from '../../shared/live/shop-live';
 import { JOB_QUEUE } from '../../shared/queue/tokens';
 import type { JobQueue } from '../../shared/queue/ports/job-queue';
 import type { NotificationText } from '../notification-words';
@@ -27,12 +28,19 @@ export interface NotificationNotice {
   ownerOnly?: boolean;
   /** SA-31: the photo its push shows beside the words, as a public address; omitted for none. */
   image?: string | null;
+  /**
+   * C-11g (the owner, 2026-12-13): a shopper's new order, whose phone push is the shop's one new-orders notice, replaced
+   * as each arrives (PushSender). The bell keeps a row per order as before.
+   */
+  newOrder?: boolean;
 }
 
 /** NTF-02: one notification's push, queued with its row. */
 export interface NotificationPushJob {
   tenantId: string;
   notificationId: string;
+  /** C-11g: a shopper's new order (NotificationNotice.newOrder); a job queued before it has none, pushed as before. */
+  newOrder?: true;
 }
 
 /** A notification as the bell shows it, in the reader's language. */
@@ -81,16 +89,23 @@ export class Notifications {
     @Inject(NOTIFICATION_STORE) private readonly store: NotificationStore,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(NOTIFICATIONS_CLOCK) private readonly clock: () => Date,
+    @Inject(ShopLive) private readonly live: Pick<ShopLive, 'bell'>,
   ) {}
 
-  /** In its own transaction, for a notifier called after its change has committed. Never throws. */
+  /**
+   * In its own transaction, for a notifier called after its change has committed. Never throws. Once written, the
+   * shop's open screens are told live (2026-12-13), so their bells count it at once.
+   */
   async notify(notice: NotificationNotice): Promise<number> {
+    let written: number;
     try {
-      return await this.store.run(notice.tenantId, (tx) => this.notifyWithin(tx, notice));
+      written = await this.store.run(notice.tenantId, (tx) => this.notifyWithin(tx, notice));
     } catch (error) {
       this.logger.error(`a ${notice.kind} notification could not be written`, error as Error);
       return 0;
     }
+    if (written > 0) await this.live.bell(notice.tenantId);
+    return written;
   }
 
   /** In the caller's transaction, so the notice commits with the change that caused it, or not at all. */
@@ -114,7 +129,11 @@ export class Notifications {
       })),
     );
     for (const row of rows) {
-      const job: NotificationPushJob = { tenantId: notice.tenantId, notificationId: row.id };
+      const job: NotificationPushJob = {
+        tenantId: notice.tenantId,
+        notificationId: row.id,
+        ...(notice.newOrder === true ? { newOrder: true as const } : {}),
+      };
       await this.jobs.enqueue(tx, QueueName.NotificationPush, job, { singletonKey: row.id });
     }
     return rows.length;

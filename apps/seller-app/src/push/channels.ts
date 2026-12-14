@@ -11,9 +11,12 @@ export interface ChannelSpec {
   vibration: number[] | null;
 }
 
+/** The new orders' channel, with Lytro's own sharp tone (new_order.wav); the live orders ring on it too (C-11e). */
+export const NEW_ORDER_CHANNEL = 'new_order_v1';
+
 export const PHONE_CHANNELS: readonly ChannelSpec[] = [
   {
-    id: 'new_order_v1',
+    id: NEW_ORDER_CHANNEL,
     name: { bn: 'নতুন অর্ডার', en: 'New orders' },
     sound: 'new_order.wav',
     high: true,

@@ -3,17 +3,32 @@ import { Platform } from 'react-native';
 import { APP_VERSION } from '../config';
 import { currentLanguage } from '../i18n';
 import type { AppSession } from '../session/app-session';
-import { PHONE_CHANNELS } from './channels';
+import { NEW_ORDER_CHANNEL, PHONE_CHANNELS } from './channels';
 import { chatAlertLook, chatAlerts, isChatPush } from './chat-alerts';
+import {
+  isNewOrderRing,
+  isNewOrdersPush,
+  NEW_ORDER_RING,
+  newOrderAlertLook,
+  newOrderAlerts,
+  newOrdersNoticeIds,
+} from './new-order-alerts';
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined';
 
 // SELLER-APP-DESIGN §4.2: in the foreground the channel's own sound still plays (through the notification, so silent
 // mode and Do Not Disturb are respected) and Android shows the alert. Lytro's chat answer (the owner, 2026-12-11) is
-// quiet on the chat screen, which reads the thread again, and elsewhere plays its sound under the app's own banner.
+// quiet on the chat screen, which reads the thread again, and elsewhere plays its sound under the app's own banner. A new
+// order (the live orders, 2026-12-13) goes onto Home's stack instead of a banner, with the new-order sound once.
 Notifications.setNotificationHandler({
   handleNotification: (notification) => {
     const content = notification.request.content;
+    if (isNewOrderRing(content.data)) return Promise.resolve(newOrderAlertLook(false));
+    if (isNewOrdersPush(content.data)) {
+      const look = newOrderAlertLook(newOrderAlerts.live);
+      newOrderAlerts.arrived(Date.now());
+      return Promise.resolve(look);
+    }
     if (!isChatPush(content.data)) {
       return Promise.resolve({
         shouldPlaySound: true,
@@ -89,6 +104,33 @@ export async function refreshBadge(session: AppSession): Promise<void> {
     await Notifications.setBadgeCountAsync(page.unread);
   } catch {
     // Offline or signed out: the count from the last alert stays.
+  }
+}
+
+/**
+ * C-11e: the new-order sound for an order heard on the live connection -- the new-order channel's own tone, through a
+ * local alert that only sounds (the handler shows nothing), so silent mode is respected as a push's is.
+ */
+export async function ringNewOrder(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: '', body: '', data: { ring: NEW_ORDER_RING } },
+      trigger: { channelId: NEW_ORDER_CHANNEL },
+    });
+  } catch {
+    // No sound is better than a broken screen: the order is on the stack either way.
+  }
+}
+
+/** C-11g: opening the app clears the shop's one new-orders notice, wherever Android shows it. */
+export async function clearNewOrderNotices(): Promise<void> {
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    const ids = newOrdersNoticeIds(shown.map((each) => each.request.identifier));
+    await Promise.all(ids.map((id) => Notifications.dismissNotificationAsync(id)));
+  } catch {
+    // The phone's list is the phone's: what can't be cleared stays until it is tapped or swiped.
   }
 }
 

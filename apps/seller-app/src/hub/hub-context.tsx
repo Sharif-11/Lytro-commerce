@@ -239,6 +239,15 @@ export interface Hub {
   chatAt: number;
   /** The chat screen read the thread: Home's dot reads it again. */
   chatSeen: () => void;
+  /**
+   * The live orders (the owner, 2026-12-13): when an order was last placed or changed as the live connection told it (or
+   * the connection came back), so Home's stack and the orders read again; 0 until then.
+   */
+  liveAt: number;
+  /** C-11e: when a new order last arrived while the app is open (live or by its push), for Home's glow; 0 until then. */
+  arrivedAt: number;
+  /** When the bell last had something new, so its count reads again; 0 until then. */
+  bellAt: number;
 }
 
 export const HubContext = createContext<Hub | null>(null);
