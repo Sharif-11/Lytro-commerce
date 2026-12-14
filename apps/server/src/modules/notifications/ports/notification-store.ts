@@ -9,6 +9,7 @@ import type {
   Transaction,
 } from '@lytronix/db';
 import type { Language, NotificationKind } from '@lytronix/validators';
+import type { NewOrderLine } from '../notification-words';
 
 /**
  * NTF-01 to NTF-04 (Phase 7 Slice 7.3): each person's notifications, the kinds they switched off and their browsers'
@@ -95,4 +96,14 @@ export interface NotificationStore {
   removePhoneById(tx: Transaction, id: string): Promise<void>;
   markPhonePushed(tx: Transaction, id: string, at: Date): Promise<void>;
   markPhoneFailure(tx: Transaction, id: string): Promise<void>;
+  /**
+   * C-11g (the owner, 2026-12-13): the shop's orders still waiting for confirmation (কনফার্ম বাকি) that came at or after
+   * `since` -- how many, and the newest `limit` of them, newest first -- for its one new-orders notice.
+   */
+  waitingOrders(
+    tx: Transaction,
+    tenantId: string,
+    since: Date,
+    limit: number,
+  ): Promise<{ total: number; newest: NewOrderLine[] }>;
 }

@@ -22,9 +22,9 @@ import {
 import { Icon } from '@/components/icon';
 import { Sheet } from '@/components/ui/sheet';
 import { claimChatSound } from '@/lib/chat-sound-claim';
-import { ChatConnection } from '@/lib/chat-connection';
 import { chatSound } from '@/lib/notification-sound';
 import { useShell } from '@/shell/shell-context';
+import { useShopLive } from '@/shell/shop-live-context';
 import { PUSH_ARRIVED } from '@/views/notifications/notification-alerts';
 import { ChatKeepLine, ChatThread } from './chat-thread';
 
@@ -54,7 +54,9 @@ export function ChatLauncher(): React.JSX.Element | null {
   const { slug, showToast } = useShell();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const [connected, setConnected] = useState(false);
+  // LC-3: the tab's one live connection (the shell's, every shop's since the live orders, 2026-12-13).
+  const live = useShopLive();
+  const { connected } = live;
   const [open, setOpen] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const [peeking, setPeeking] = useState(false);
@@ -134,28 +136,23 @@ export function ChatLauncher(): React.JSX.Element | null {
     [queryClient, read],
   );
 
-  // LC-3: the live connection, only while the shop has the chat.
+  // LC-3: the chat listens on the live connection while the shop has the chat.
   useEffect(() => {
     if (!enabled) return undefined;
-    const connection = new ChatConnection();
-    connection.connect(slug, {
+    return live.connection.listen({
       onMessage: arrived,
       onClosed: () => {
         setOpen(false);
         void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEY });
       },
       onState: (up) => {
-        setConnected(up);
         // Back again: read what came while it was away.
         if (up) void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEY });
       },
     });
-    return () => {
-      connection.close();
-    };
-    // `arrived` is stable for the connection's life; reconnecting for it would drop messages.
+    // `arrived` is stable for the chat's life; listening again for it would drop messages.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, slug, queryClient]);
+  }, [enabled, live.connection, queryClient]);
 
   // A push arrived while the tab is open: read the chat at once.
   useEffect(() => {

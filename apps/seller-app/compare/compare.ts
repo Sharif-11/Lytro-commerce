@@ -184,6 +184,9 @@ const SCREENS: readonly Screen[] = [
     contentDp: 672,
     edit: homeEdit,
   },
+  // The live orders (the owner, 2026-12-13): the deck of new orders. C-11e's glow lasts two seconds and C-11f draws the
+  // toast over it, so those two are looked at on the phone (lytro://preview/C-11e, C-11f) rather than compared.
+  { id: 'C-11d', title: 'home-order-stack', contentDp: 672, edit: homeEdit },
   {
     id: 'C-15',
     title: 'order',

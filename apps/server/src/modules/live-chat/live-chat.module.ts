@@ -4,6 +4,7 @@ import { DrizzleChatStore } from '../../database/adapters/live-chat.adapter';
 import { AuditModule } from '../audit/audit.module';
 import { HelpLineModule } from '../help-line/help-line.module';
 import { IdentityModule } from '../identity/identity.module';
+import { LiveModule } from '../shared/live/live.module';
 import { MediaModule } from '../media/media.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OperatorModule } from '../operator/operator.module';
@@ -14,7 +15,6 @@ import {
   OperatorChatsController,
   OperatorChatToolsController,
 } from './controllers/operator-chat.controller';
-import { ChatBus } from './services/chat-bus';
 import { ChatFeature } from './services/chat-feature';
 import { ChatPush } from './services/chat-push';
 import { ChatSettings } from './services/chat-settings';
@@ -30,6 +30,8 @@ import { CHAT_CLOCK, CHAT_STORE } from './tokens';
     AuditModule,
     HelpLineModule,
     IdentityModule,
+    // LC-3: the live connection's fan-out, shared with the orders and the bell since 2026-12-13.
+    LiveModule,
     MediaModule,
     NotificationsModule,
     OperatorModule,
@@ -41,7 +43,6 @@ import { CHAT_CLOCK, CHAT_STORE } from './tokens';
     { provide: CHAT_STORE, useClass: DrizzleChatStore },
     { provide: CHAT_CLOCK, useValue: (): Date => new Date() },
     ClientIp,
-    ChatBus,
     ChatFeature,
     ChatPush,
     ChatSettings,

@@ -41,6 +41,7 @@ import { SmsEventQueue } from '../../sms-events/services/sms-event-queue';
 import type { ReservationRecord } from '../../inventory/types/inventory';
 import type { OrderStore } from '../ports/order-store';
 import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
+import { ShopLive } from '../../shared/live/shop-live';
 import { ORDER_STORE } from '../tokens';
 import { OrderAccessSteps } from './order-access-steps';
 import type { OrderLineRecord, OrderRecord, OrderSerialItem, OrderView } from '../types/orders';
@@ -119,6 +120,7 @@ export class OrderFulfilment {
     @Inject(SmsEventQueue) private readonly smsEvents: SmsEventQueue,
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
     @Inject(FairUseSwitch) private readonly fairUse: FairUseSwitch,
+    @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderChanged'>,
   ) {}
 
   /** ORD-09, D4-7: a delivery order sent with a courier, the whole order at once. */
@@ -497,35 +499,39 @@ export class OrderFulfilment {
   /** ORD-42, agreed 2026-10-30: a shipped order delivered, its cash on delivery collected. */
   async deliver(tenantId: string, orderId: string, actor: CatalogueActor): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
-      const order = await this.find(tx, tenantId, orderId);
-      if (order.statusOverride === StatusOverride.Cancelled) {
-        throw new ApiError('conflict', 'OrderIsCancelled', {});
-      }
-      if (order.fulfillmentStatus !== FulfillmentStatus.Shipped) {
-        throw new ApiError('conflict', 'OrderNotShipped', {});
-      }
-      const now = new Date();
-      const history: NewOrderHistory[] = [];
-      const patch: OrderPatch = {
-        fulfillmentStatus: FulfillmentStatus.Delivered,
-        deliveredAt: now,
-        ...(await this.collectWithin(tx, tenantId, order, who, history)),
-      };
-      history.push(this.fulfilmentHistory(order, FulfillmentStatus.Delivered, null, who));
-      const updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
-      await this.smsEvents.queue(tx, {
-        tenantId,
-        orderId: order.id,
-        events: [SmsEvent.OrderDelivered],
-      });
-      await this.store.insertHistory(tx, tenantId, history);
-      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
-      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
-      await this.customers.recountWithin(tx, tenantId, [order.customerId]);
-      await this.record(tx, tenantId, who, updated, OrderStatus.Delivered);
-      return this.orders.viewWithin(tx, tenantId, updated, []);
-    });
+    return this.told(
+      tenantId,
+      orderId,
+      this.store.run(tenantId, async (tx) => {
+        const order = await this.find(tx, tenantId, orderId);
+        if (order.statusOverride === StatusOverride.Cancelled) {
+          throw new ApiError('conflict', 'OrderIsCancelled', {});
+        }
+        if (order.fulfillmentStatus !== FulfillmentStatus.Shipped) {
+          throw new ApiError('conflict', 'OrderNotShipped', {});
+        }
+        const now = new Date();
+        const history: NewOrderHistory[] = [];
+        const patch: OrderPatch = {
+          fulfillmentStatus: FulfillmentStatus.Delivered,
+          deliveredAt: now,
+          ...(await this.collectWithin(tx, tenantId, order, who, history)),
+        };
+        history.push(this.fulfilmentHistory(order, FulfillmentStatus.Delivered, null, who));
+        const updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
+        await this.smsEvents.queue(tx, {
+          tenantId,
+          orderId: order.id,
+          events: [SmsEvent.OrderDelivered],
+        });
+        await this.store.insertHistory(tx, tenantId, history);
+        // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+        await this.metaNews.afterHistoryWithin(tx, tenantId, history);
+        await this.customers.recountWithin(tx, tenantId, [order.customerId]);
+        await this.record(tx, tenantId, who, updated, OrderStatus.Delivered);
+        return this.orders.viewWithin(tx, tenantId, updated, []);
+      }),
+    );
   }
 
   /**
@@ -540,136 +546,140 @@ export class OrderFulfilment {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.store.run(tenantId, async (tx) => {
-      const order = await this.find(tx, tenantId, orderId);
-      // D6-6: a parcel partly delivered has staff say which items came back.
-      if (
-        order.fulfillmentStatus !== FulfillmentStatus.Shipped &&
-        order.fulfillmentStatus !== FulfillmentStatus.Delivered &&
-        order.fulfillmentStatus !== FulfillmentStatus.PartiallyDelivered
-      ) {
-        throw new ApiError('conflict', 'OrderNotShipped', {});
-      }
-      const lines = new Map(
-        (await this.store.listLines(tx, tenantId, [order.id])).map((line) => [line.id, line]),
-      );
-      const consumed = new Map<string, ReservationRecord[]>();
-      for (const held of await this.reservations.listForOrder(tx, tenantId, order.id)) {
-        if (held.status !== ReservationStatus.Consumed) continue;
-        consumed.set(held.orderLineId, [...(consumed.get(held.orderLineId) ?? []), held]);
-      }
-      // CMB-05: a combo line's components, as ordered.
-      const components = await this.store.listComponents(tx, tenantId, [...lines.keys()]);
-      const notes: string[] = [];
-      for (const [index, item] of input.items.entries()) {
-        const line = lines.get(item.lineId);
-        if (!line) {
-          throw new FieldsError([
-            {
-              field: `items.${String(index)}.lineId`,
-              problem: ServerFieldProblemCode.NotFound,
-              messageKey: 'OrderItemNotFound',
-            },
-          ]);
+    return this.told(
+      tenantId,
+      orderId,
+      this.store.run(tenantId, async (tx) => {
+        const order = await this.find(tx, tenantId, orderId);
+        // D6-6: a parcel partly delivered has staff say which items came back.
+        if (
+          order.fulfillmentStatus !== FulfillmentStatus.Shipped &&
+          order.fulfillmentStatus !== FulfillmentStatus.Delivered &&
+          order.fulfillmentStatus !== FulfillmentStatus.PartiallyDelivered
+        ) {
+          throw new ApiError('conflict', 'OrderNotShipped', {});
         }
-        const own = components.filter((component) => component.orderLineId === line.id);
-        if (own.length > 0) {
-          notes.push(
-            await this.returnCombo(
+        const lines = new Map(
+          (await this.store.listLines(tx, tenantId, [order.id])).map((line) => [line.id, line]),
+        );
+        const consumed = new Map<string, ReservationRecord[]>();
+        for (const held of await this.reservations.listForOrder(tx, tenantId, order.id)) {
+          if (held.status !== ReservationStatus.Consumed) continue;
+          consumed.set(held.orderLineId, [...(consumed.get(held.orderLineId) ?? []), held]);
+        }
+        // CMB-05: a combo line's components, as ordered.
+        const components = await this.store.listComponents(tx, tenantId, [...lines.keys()]);
+        const notes: string[] = [];
+        for (const [index, item] of input.items.entries()) {
+          const line = lines.get(item.lineId);
+          if (!line) {
+            throw new FieldsError([
+              {
+                field: `items.${String(index)}.lineId`,
+                problem: ServerFieldProblemCode.NotFound,
+                messageKey: 'OrderItemNotFound',
+              },
+            ]);
+          }
+          const own = components.filter((component) => component.orderLineId === line.id);
+          if (own.length > 0) {
+            notes.push(
+              await this.returnCombo(
+                tx,
+                tenantId,
+                line,
+                own,
+                consumed.get(line.id) ?? [],
+                item,
+                index,
+                who,
+              ),
+            );
+            const returned = milli(line.returnedQuantity) + milli(String(item.sellable));
+            lines.set(line.id, { ...line, returnedQuantity: quantityText(returned) });
+            continue;
+          }
+          if (item.components !== undefined) {
+            throw new FieldsError([
+              {
+                field: `items.${String(index)}.components`,
+                problem: FieldProblemCode.NotAllowed,
+                messageKey: 'ComboComponentNotOnLine',
+              },
+            ]);
+          }
+          const back = milli(String(item.sellable)) + milli(String(item.damaged));
+          const returned = milli(line.returnedQuantity) + back;
+          if (returned > milli(line.quantity)) {
+            throw new ApiError(
+              'conflict',
+              'MoreReturnedThanShipped',
+              { lineId: line.id },
+              undefined,
+              { product: line.productName },
+            );
+          }
+          const reservationId = consumed.get(line.id)?.[0]?.id;
+          if (reservationId !== undefined) {
+            await this.returns.receive(
               tx,
               tenantId,
-              line,
-              own,
-              consumed.get(line.id) ?? [],
-              item,
-              index,
+              {
+                reservationId,
+                sellable: quantityText(milli(String(item.sellable))),
+                damaged: quantityText(milli(String(item.damaged))),
+                serials: item.serials ?? null,
+              },
               who,
-            ),
-          );
-          const returned = milli(line.returnedQuantity) + milli(String(item.sellable));
+            );
+          }
+          await this.store.updateLine(tx, tenantId, line.id, {
+            returnedQuantity: quantityText(returned),
+          });
           lines.set(line.id, { ...line, returnedQuantity: quantityText(returned) });
-          continue;
-        }
-        if (item.components !== undefined) {
-          throw new FieldsError([
-            {
-              field: `items.${String(index)}.components`,
-              problem: FieldProblemCode.NotAllowed,
-              messageKey: 'ComboComponentNotOnLine',
-            },
-          ]);
-        }
-        const back = milli(String(item.sellable)) + milli(String(item.damaged));
-        const returned = milli(line.returnedQuantity) + back;
-        if (returned > milli(line.quantity)) {
-          throw new ApiError(
-            'conflict',
-            'MoreReturnedThanShipped',
-            { lineId: line.id },
-            undefined,
-            { product: line.productName },
+          notes.push(
+            `${line.productName}: ${quantityText(milli(String(item.sellable)))} sellable, ${quantityText(milli(String(item.damaged)))} damaged`,
           );
         }
-        const reservationId = consumed.get(line.id)?.[0]?.id;
-        if (reservationId !== undefined) {
-          await this.returns.receive(
-            tx,
-            tenantId,
-            {
-              reservationId,
-              sellable: quantityText(milli(String(item.sellable))),
-              damaged: quantityText(milli(String(item.damaged))),
-              serials: item.serials ?? null,
-            },
-            who,
-          );
-        }
-        await this.store.updateLine(tx, tenantId, line.id, {
-          returnedQuantity: quantityText(returned),
-        });
-        lines.set(line.id, { ...line, returnedQuantity: quantityText(returned) });
-        notes.push(
-          `${line.productName}: ${quantityText(milli(String(item.sellable)))} sellable, ${quantityText(milli(String(item.damaged)))} damaged`,
+        const allBack = [...lines.values()].every(
+          (line) => milli(line.returnedQuantity) === milli(line.quantity),
         );
-      }
-      const allBack = [...lines.values()].every(
-        (line) => milli(line.returnedQuantity) === milli(line.quantity),
-      );
-      const history: NewOrderHistory[] = [
-        {
-          orderId: order.id,
-          field: OrderHistoryField.Return,
-          oldValue: null,
-          newValue: null,
-          note: [...notes, ...(input.note !== undefined ? [input.note] : [])].join('; '),
-          changedBy: who.id,
-        },
-      ];
-      if (allBack) {
-        history.push(this.fulfilmentHistory(order, FulfillmentStatus.Returned, null, who));
-      }
-      // SB-10 (2026-11-20): marked updated even when only some items came back, since that changes what the shop's
-      // cards count as ordered and sold (the card facts tick watches the orders' updated time).
-      const updated = await this.store.updateOrder(
-        tx,
-        tenantId,
-        order.id,
-        allBack ? { fulfillmentStatus: FulfillmentStatus.Returned } : {},
-      );
-      await this.store.insertHistory(tx, tenantId, history);
-      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
-      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
-      await this.customers.recountWithin(tx, tenantId, [order.customerId]);
-      await this.activity.record(
-        tx,
-        tenantId,
-        who,
-        AuditAction.OrderStatusChanged,
-        { type: 'order', id: order.id },
-        { orderNumber: order.orderNumber, to: 'return', items: input.items.length, allBack },
-      );
-      return this.orders.viewWithin(tx, tenantId, updated, []);
-    });
+        const history: NewOrderHistory[] = [
+          {
+            orderId: order.id,
+            field: OrderHistoryField.Return,
+            oldValue: null,
+            newValue: null,
+            note: [...notes, ...(input.note !== undefined ? [input.note] : [])].join('; '),
+            changedBy: who.id,
+          },
+        ];
+        if (allBack) {
+          history.push(this.fulfilmentHistory(order, FulfillmentStatus.Returned, null, who));
+        }
+        // SB-10 (2026-11-20): marked updated even when only some items came back, since that changes what the shop's
+        // cards count as ordered and sold (the card facts tick watches the orders' updated time).
+        const updated = await this.store.updateOrder(
+          tx,
+          tenantId,
+          order.id,
+          allBack ? { fulfillmentStatus: FulfillmentStatus.Returned } : {},
+        );
+        await this.store.insertHistory(tx, tenantId, history);
+        // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+        await this.metaNews.afterHistoryWithin(tx, tenantId, history);
+        await this.customers.recountWithin(tx, tenantId, [order.customerId]);
+        await this.activity.record(
+          tx,
+          tenantId,
+          who,
+          AuditAction.OrderStatusChanged,
+          { type: 'order', id: order.id },
+          { orderNumber: order.orderNumber, to: 'return', items: input.items.length, allBack },
+        );
+        return this.orders.viewWithin(tx, tenantId, updated, []);
+      }),
+    );
   }
 
   /**
@@ -684,74 +694,78 @@ export class OrderFulfilment {
     departure: Departure,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(shop.id, actor);
-    return this.store.run(shop.id, async (tx) => {
-      let order = await this.find(tx, shop.id, orderId);
-      this.refuseDeparture(order, departure.type);
-      // PYG-22, PF-23: an order being opened leaves only once confirmed -- sending it is its step 2.
-      this.access.refuseLocked(order);
-      order = await this.access.confirmWithin(tx, shop.id, order, who);
-      // D6-13: by hand stays, unless a booking is open: only a settled parcel leaves the order free to go on.
-      const live = await this.store.liveParcel(tx, shop.id, order.id);
-      if (live !== null) this.refuseOpenBooking(live);
-      const now = new Date();
-      const passed = await this.handleWithin(tx, shop, order, now);
-      await this.takeStockWithin(tx, shop.id, order, departure.serials, who);
-      const history: NewOrderHistory[] = [];
-      const patch: OrderPatch = {
-        fulfillmentStatus: FulfillmentStatus.Shipped,
-        shippedAt: now,
-        handledAt: order.handledAt ?? now,
-        ...(departure.courier ?? {}),
-      };
-      if (order.confirmedAt === null) {
-        Object.assign(patch, { confirmedAt: now, confirmedBy: who.id });
-        history.push({
+    return this.told(
+      shop.id,
+      orderId,
+      this.store.run(shop.id, async (tx) => {
+        let order = await this.find(tx, shop.id, orderId);
+        this.refuseDeparture(order, departure.type);
+        // PYG-22, PF-23: an order being opened leaves only once confirmed -- sending it is its step 2.
+        this.access.refuseLocked(order);
+        order = await this.access.confirmWithin(tx, shop.id, order, who);
+        // D6-13: by hand stays, unless a booking is open: only a settled parcel leaves the order free to go on.
+        const live = await this.store.liveParcel(tx, shop.id, order.id);
+        if (live !== null) this.refuseOpenBooking(live);
+        const now = new Date();
+        const passed = await this.handleWithin(tx, shop, order, now);
+        await this.takeStockWithin(tx, shop.id, order, departure.serials, who);
+        const history: NewOrderHistory[] = [];
+        const patch: OrderPatch = {
+          fulfillmentStatus: FulfillmentStatus.Shipped,
+          shippedAt: now,
+          handledAt: order.handledAt ?? now,
+          ...(departure.courier ?? {}),
+        };
+        if (order.confirmedAt === null) {
+          Object.assign(patch, { confirmedAt: now, confirmedBy: who.id });
+          history.push({
+            orderId: order.id,
+            field: OrderHistoryField.Confirmed,
+            oldValue: null,
+            newValue: OrderStatus.Confirmed,
+            note: null,
+            changedBy: who.id,
+          });
+        }
+        const courierNote = departure.courier
+          ? [
+              departure.courier.courierName,
+              departure.courier.trackingCode,
+              departure.courier.trackingLink,
+            ]
+              .filter((part) => part !== null)
+              .join(' · ')
+          : null;
+        history.push(this.fulfilmentHistory(order, FulfillmentStatus.Shipped, courierNote, who));
+        let to = OrderStatus.Shipped;
+        if (departure.type === 'hand_over') {
+          Object.assign(patch, {
+            fulfillmentStatus: FulfillmentStatus.Delivered,
+            deliveredAt: now,
+            ...(await this.collectWithin(tx, shop.id, order, who, history)),
+          });
+          history.push({
+            ...this.fulfilmentHistory(order, FulfillmentStatus.Delivered, null, who),
+            oldValue: FulfillmentStatus.Shipped,
+          });
+          to = OrderStatus.Delivered;
+        }
+        const updated = await this.store.updateOrder(tx, shop.id, order.id, patch);
+        // SMS-01 (Slice 7.2): a hand-over is a takeaway's or a dine-in's, which send the shopper nothing; queued all the same,
+        // so the one rule for who is sent what stays with the SMS.
+        await this.smsEvents.queue(tx, {
+          tenantId: shop.id,
           orderId: order.id,
-          field: OrderHistoryField.Confirmed,
-          oldValue: null,
-          newValue: OrderStatus.Confirmed,
-          note: null,
-          changedBy: who.id,
+          events: [to === OrderStatus.Delivered ? SmsEvent.OrderDelivered : SmsEvent.OrderShipped],
         });
-      }
-      const courierNote = departure.courier
-        ? [
-            departure.courier.courierName,
-            departure.courier.trackingCode,
-            departure.courier.trackingLink,
-          ]
-            .filter((part) => part !== null)
-            .join(' · ')
-        : null;
-      history.push(this.fulfilmentHistory(order, FulfillmentStatus.Shipped, courierNote, who));
-      let to = OrderStatus.Shipped;
-      if (departure.type === 'hand_over') {
-        Object.assign(patch, {
-          fulfillmentStatus: FulfillmentStatus.Delivered,
-          deliveredAt: now,
-          ...(await this.collectWithin(tx, shop.id, order, who, history)),
-        });
-        history.push({
-          ...this.fulfilmentHistory(order, FulfillmentStatus.Delivered, null, who),
-          oldValue: FulfillmentStatus.Shipped,
-        });
-        to = OrderStatus.Delivered;
-      }
-      const updated = await this.store.updateOrder(tx, shop.id, order.id, patch);
-      // SMS-01 (Slice 7.2): a hand-over is a takeaway's or a dine-in's, which send the shopper nothing; queued all the same,
-      // so the one rule for who is sent what stays with the SMS.
-      await this.smsEvents.queue(tx, {
-        tenantId: shop.id,
-        orderId: order.id,
-        events: [to === OrderStatus.Delivered ? SmsEvent.OrderDelivered : SmsEvent.OrderShipped],
-      });
-      await this.store.insertHistory(tx, shop.id, history);
-      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
-      await this.metaNews.afterHistoryWithin(tx, shop.id, history);
-      await this.customers.recountWithin(tx, shop.id, [order.customerId]);
-      await this.record(tx, shop.id, who, updated, to);
-      return this.orders.viewWithin(tx, shop.id, updated, [], passed);
-    });
+        await this.store.insertHistory(tx, shop.id, history);
+        // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+        await this.metaNews.afterHistoryWithin(tx, shop.id, history);
+        await this.customers.recountWithin(tx, shop.id, [order.customerId]);
+        await this.record(tx, shop.id, who, updated, to);
+        return this.orders.viewWithin(tx, shop.id, updated, [], passed);
+      }),
+    );
   }
 
   /** D4-7: what may leave: an order not cancelled, held or in review, not sent yet, and of the step's own kind. */
@@ -1060,6 +1074,16 @@ export class OrderFulfilment {
         ];
       });
     });
+  }
+
+  /**
+   * The live orders (the owner, 2026-12-13): an order sent, delivered or returned, told to the shop's open screens once
+   * its transaction has committed. A refused change tells nothing.
+   */
+  private async told<T>(tenantId: string, orderId: string, change: Promise<T>): Promise<T> {
+    const done = await change;
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   private async find(tx: Transaction, tenantId: string, orderId: string): Promise<OrderRecord> {

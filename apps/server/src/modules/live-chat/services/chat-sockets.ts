@@ -7,7 +7,13 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { Server, type Socket } from 'socket.io';
-import { CHAT_SOCKET_PATH, CHAT_SOCKETS_PER_PERSON, ChatSocketEvent } from '@lytronix/validators';
+import {
+  CHAT_SOCKET_PATH,
+  CHAT_SOCKETS_PER_PERSON,
+  ChatSocketEvent,
+  ShopSocketEvent,
+  type ShopOrderEvent,
+} from '@lytronix/validators';
 import { EDGE_HEADER } from '../../../common/guards/tenant.guard';
 import { EdgeSecret } from '../../../common/guards/edge-secret';
 import { headerValue } from '../../../common/http';
@@ -15,8 +21,7 @@ import { serverRoleOf } from '../../../config/server-role';
 import { SessionService } from '../../identity/services/session.service';
 import { ShopMemberships } from '../../identity/services/shop-memberships';
 import { OperatorAuthService } from '../../operator/services/operator-auth.service';
-import { ChatBus, type ChatEvent } from './chat-bus';
-import { ChatFeature } from './chat-feature';
+import { LiveBus, type LiveEvent } from '../../shared/live/live-bus';
 
 const SHOP_ROOM = (tenantId: string): string => `shop:${tenantId}`;
 const LYTRO_ROOM = 'lytro';
@@ -32,12 +37,17 @@ interface SocketOwner {
 }
 
 /**
- * LC-3, §6: the chat's live connection, one Socket.IO server per process that answers HTTP, at CHAT_SOCKET_PATH under
- * Caddy's /api proxy. WebSocket only (no long polling, which would need sticky sessions across two API containers and
- * their workers); a browser that can't open one reads the chat over HTTPS instead. The socket only tells: every write
- * goes over HTTPS with its CSRF token. A handshake is the session's own -- the shop's cookie and the shop it names, or
- * Lytro's console session -- from an allowed origin and through Caddy. It never holds a database connection: it waits
- * on ChatBus, and the one check it makes at the handshake is a short read.
+ * LC-3, §6: the live connection, one Socket.IO server per process that answers HTTP, at CHAT_SOCKET_PATH under Caddy's
+ * /api proxy. WebSocket only (no long polling, which would need sticky sessions across two API containers and their
+ * workers); a browser that can't open one reads over HTTPS instead. The socket only tells: every write goes over HTTPS
+ * with its CSRF token. A handshake is the session's own -- the shop's cookie and the shop it names, or Lytro's console
+ * session -- from an allowed origin and through Caddy. It never holds a database connection: it waits on LiveBus, and
+ * the one check it makes at the handshake is a short read.
+ *
+ * The live orders (the owner, 2026-12-13): every member of every shop may connect, the chat's or not, and hears its
+ * orders and its bell (ShopSocketEvent: IDs only, each screen reads the rest as its permissions allow). The chat's own
+ * events stay the chat's: they are made only while the shop has the chat (LiveChat refuses a message otherwise), and a
+ * chat switched off is told so without closing the connection, which the orders still use.
  */
 @Injectable()
 export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -53,8 +63,7 @@ export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdow
     @Inject(OperatorAuthService)
     private readonly operators: Pick<OperatorAuthService, 'resolve' | 'originAllowed'>,
     @Inject(EdgeSecret) private readonly edgeSecret: Pick<EdgeSecret, 'matches'>,
-    @Inject(ChatFeature) private readonly feature: Pick<ChatFeature, 'on'>,
-    @Inject(ChatBus) private readonly bus: Pick<ChatBus, 'listen'>,
+    @Inject(LiveBus) private readonly bus: Pick<LiveBus, 'listen'>,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -102,7 +111,7 @@ export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdow
     if (io) await io.close();
   }
 
-  /** The handshake: the shop side's session, shop and switch; or Lytro's console session. */
+  /** The handshake: the shop side's session and the shop it belongs to; or Lytro's console session. */
   private async admit(socket: Socket): Promise<SocketOwner | null> {
     const request: IncomingMessage = socket.request;
     const cookie = headerValue(request.headers.cookie);
@@ -119,7 +128,6 @@ export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdow
     if (!session) return null;
     const membership = await this.memberships.ofSlug(session, auth.shop.trim().toLowerCase());
     if (membership === null) return null;
-    if (!(await this.feature.on(membership.tenant.id))) return null;
     return {
       side: 'shop',
       tenantId: membership.tenant.id,
@@ -142,7 +150,7 @@ export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   /** One event from any process, to this process's sockets that should hear it. */
-  private tell(event: ChatEvent): void {
+  private tell(event: LiveEvent): void {
     const io = this.io;
     if (!io) return;
     switch (event.type) {
@@ -158,8 +166,22 @@ export class ChatSockets implements OnApplicationBootstrap, OnApplicationShutdow
         io.to(LYTRO_ROOM).emit(ChatSocketEvent.Read, { tenantId: event.tenantId });
         return;
       case 'closed':
+        // LC-2, §4: the shop's open chat closes at once; the connection stays for its orders and bell.
         io.to(SHOP_ROOM(event.tenantId)).emit(ChatSocketEvent.Closed, {});
-        io.in(SHOP_ROOM(event.tenantId)).disconnectSockets(true);
+        return;
+      case 'order-placed':
+      case 'order-changed': {
+        const order: ShopOrderEvent = { orderId: event.orderId };
+        io.to(SHOP_ROOM(event.tenantId)).emit(
+          event.type === 'order-placed'
+            ? ShopSocketEvent.OrderPlaced
+            : ShopSocketEvent.OrderChanged,
+          order,
+        );
+        return;
+      }
+      case 'bell':
+        io.to(SHOP_ROOM(event.tenantId)).emit(ShopSocketEvent.Bell, {});
         return;
     }
   }

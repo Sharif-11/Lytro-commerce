@@ -94,6 +94,13 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       );
     case 'C-11':
       return <HomePreview />;
+    // The live orders (the owner, 2026-12-13): the deck, a new one arriving, the next lifted after a confirm.
+    case 'C-11d':
+      return <HomePreview stack="deck" />;
+    case 'C-11e':
+      return <HomePreview stack="arrives" />;
+    case 'C-11f':
+      return <HomePreview stack="confirmed" />;
     case 'C-15':
       return <OrderPreview />;
     case 'G-01':

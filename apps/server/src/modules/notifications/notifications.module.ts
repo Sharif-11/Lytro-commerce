@@ -3,6 +3,7 @@ import type { Env } from '../../config/env';
 import { ENV } from '../../config/tokens';
 import { DrizzleNotificationStore } from '../../database/adapters/notifications.adapter';
 import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
+import { LiveModule } from '../shared/live/live.module';
 import { MailModule } from '../shared/mail/mail.module';
 import { QueueModule } from '../shared/queue/queue.module';
 import { StaffModule } from '../staff/staff.module';
@@ -46,12 +47,12 @@ const NOTIFIERS = [
 ];
 
 // NTF-01 to NTF-06 (Phase 7 Slice 7.3): the bell, push and the account's notices. A leaf: it imports only the queue, mail,
-// staff and settings modules, so every module that tells its people -- orders, payments, couriers, stock, media, billing,
+// staff, settings and live modules (the live one, 2026-12-13: a new notice told to the shop's open screens), so every module that tells its people -- orders, payments, couriers, stock, media, billing,
 // balance, usage -- can import it with no cycle, and binds its own notifier token to one of the notifiers here.
 // D7-22: the push provider follows the server's mode -- recorded in tests, logged in development unless forced, sent
 // in production. SA-8: and the seller app's, through Firebase, the same way.
 @Module({
-  imports: [QueueModule, MailModule, StaffModule, PlatformSettingsModule],
+  imports: [QueueModule, MailModule, StaffModule, PlatformSettingsModule, LiveModule],
   controllers: [ResendWebhookController],
   providers: [
     { provide: NOTIFICATION_STORE, useClass: DrizzleNotificationStore },

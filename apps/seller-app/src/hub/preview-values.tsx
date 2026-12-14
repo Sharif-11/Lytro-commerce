@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
-import type { HomeView, Order, OrderItem } from './model';
+import type { HomeView, Order, OrderItem, OrderSummary } from './model';
 import { choicesOf, jobsOf } from './rules';
 import { HomeBody } from './screens/home';
 import { OrderBody } from './screens/order';
@@ -25,8 +25,59 @@ const HOME: HomeView = {
   checklist: { whatsapp: false, whatsappOffer: '01711234567' },
 };
 
-/** C-11 with the sketch's values (মেঘ ফ্যাশন, ৳84,500, the trial's pill, রুমানা আক্তার's new order). */
-export function HomePreview(): React.JSX.Element {
+/** A waiting order as the sketch draws it on Home: who, how much, the first item, how long ago. */
+function waiting(
+  id: string,
+  name: string,
+  total: string,
+  item: string,
+  minutesAgo: number,
+): OrderSummary {
+  return {
+    id,
+    orderNumber: `261203-000${id}`,
+    status: 'pending',
+    fulfillmentStatus: 'unfulfilled',
+    source: 'storefront',
+    fulfilmentType: 'delivery',
+    customerName: name,
+    customerPhone: '01711234567',
+    customerErased: false,
+    items: 1,
+    grandTotal: total,
+    holdUntil: null,
+    createdAt: new Date(NOW.getTime() - minutesAgo * 60_000).toISOString(),
+    access: 'open',
+    unansweredCalls: 0,
+    parcel: null,
+    deliveryAddress: null,
+    area: null,
+    short: '0',
+    thumbs: [],
+    firstItem: item,
+  };
+}
+
+/** C-11d's NEW_ORDERS, newest first. */
+const NEW_ORDERS: OrderSummary[] = [
+  waiting('9', 'সাবরিনা ইসলাম', '1570', 'থ্রি-পিস – কোড ৫৫৪', 0),
+  waiting('8', 'রুমানা আক্তার', '1320', 'চিকনকারি কুর্তি', 5),
+  waiting('7', 'নাসরিন হক', '980', 'সুতি শাড়ি', 12),
+  waiting('6', 'তানিয়া আহমেদ', '2450', 'লন থ্রি-পিস', 20),
+];
+
+/**
+ * C-11 with the sketch's values (মেঘ ফ্যাশন, ৳84,500, the trial's pill, রুমানা আক্তার's new order); with `stack`, C-11d's
+ * deck of new orders on Growth (C-11e glowing as one arrives, C-11f after the top one is confirmed).
+ */
+export function HomePreview(props: {
+  stack?: 'deck' | 'arrives' | 'confirmed';
+}): React.JSX.Element {
+  const deck =
+    props.stack === undefined
+      ? null
+      : { orders: props.stack === 'confirmed' ? NEW_ORDERS.slice(1) : NEW_ORDERS, total: 0 };
+  if (deck) deck.total = deck.orders.length;
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
       <HomeBody
@@ -34,8 +85,12 @@ export function HomePreview(): React.JSX.Element {
         logo={null}
         open
         home={HOME}
-        // C-11's pill: the trial with 2 days left (C-11b draws the other looks).
-        planPill={{ kind: 'trial', name: 'Trial', days: 2 }}
+        // C-11's pill: the trial with 2 days left (C-11b draws the other looks); C-11d…C-11f's Growth.
+        planPill={
+          deck
+            ? { kind: 'growth', name: 'গ্রোথ', days: 0 }
+            : { kind: 'trial', name: 'Trial', days: 2 }
+        }
         onPlans={() => undefined}
         jobs={jobsOf(
           HOME,
@@ -43,29 +98,14 @@ export function HomePreview(): React.JSX.Element {
           { state: 'active', periodEnd: null },
           NOW,
         )}
-        newest={{
-          id: 'p',
-          orderNumber: '261203-0007',
-          status: 'pending',
-          fulfillmentStatus: 'unfulfilled',
-          source: 'storefront',
-          fulfilmentType: 'delivery',
-          customerName: 'রুমানা আক্তার',
-          customerPhone: '01711234567',
-          customerErased: false,
-          items: 1,
-          grandTotal: '1320',
-          holdUntil: null,
-          createdAt: NOW.toISOString(),
-          access: 'open',
-          unansweredCalls: 0,
-          parcel: null,
-          deliveryAddress: null,
-          area: null,
-          short: '0',
-          thumbs: [],
-          firstItem: 'চিকনকারি কুর্তি',
-        }}
+        stack={
+          deck ?? {
+            orders: [waiting('7', 'রুমানা আক্তার', '1320', 'চিকনকারি কুর্তি', 0)],
+            total: 1,
+          }
+        }
+        glowAt={props.stack === 'arrives' ? NOW.getTime() : 0}
+        viewer={{ isOwner: true, permissions: [] }}
         unread={3}
         chatUnread
         now={NOW}
@@ -78,6 +118,7 @@ export function HomePreview(): React.JSX.Element {
         onTopUp={nothing}
         onOrder={nothing}
         onConfirm={nothing}
+        onCall={nothing}
         onAll={nothing}
         onJob={nothing}
         onWhatsapp={nothing}

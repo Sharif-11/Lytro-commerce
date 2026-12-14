@@ -52,6 +52,9 @@ const HUB: Hub = {
   pickShop: nothing,
   chatAt: 0,
   chatSeen: nothing,
+  liveAt: 0,
+  arrivedAt: 0,
+  bellAt: 0,
 };
 
 function line(

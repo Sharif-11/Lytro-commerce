@@ -10,7 +10,6 @@ import {
   Animated,
   BackHandler,
   FlatList,
-  Linking,
   PanResponder,
   Pressable,
   ScrollView,
@@ -42,6 +41,7 @@ import {
   type RootParams,
   type TabParams,
 } from '../hub-context';
+import { callFrom } from '../go';
 import { DatesSheet } from '../ui/dates-sheet';
 import { LoadFailed } from '../ui/failure';
 import type { IncompleteOrder, OrderSource, OrderSummary } from '../model';
@@ -167,6 +167,11 @@ export function OrdersScreen(): React.JSX.Element {
   useEffect(() => {
     if (round > 0) load(1);
   }, [round]);
+  // The live orders (2026-12-13): an order placed or changed reads the list again -- while on its first page, so a
+  // seller deep in the list keeps their place.
+  useEffect(() => {
+    if (hub.liveAt > 0 && pages.page <= 1) load(1);
+  }, [hub.liveAt]);
 
   // The search waits for a pause in typing.
   useEffect(() => {
@@ -191,9 +196,7 @@ export function OrdersScreen(): React.JSX.Element {
       });
   };
   const call = (order: OrderSummary): void => {
-    if (order.customerPhone === null) return;
-    void Linking.openURL(`tel:${order.customerPhone}`);
-    navigation.navigate('Order', { id: order.id, call: true });
+    callFrom(navigation, order);
   };
 
   const tabs: Tab[] = [

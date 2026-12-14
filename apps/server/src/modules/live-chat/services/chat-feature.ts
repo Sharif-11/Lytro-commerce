@@ -10,7 +10,7 @@ import { ApiError } from '../../../common/api-error';
 import { PlatformAuditService } from '../../audit/services/platform-audit.service';
 import type { ChatStore } from '../ports/chat-store';
 import { CHAT_CLOCK, CHAT_STORE } from '../tokens';
-import { ChatBus } from './chat-bus';
+import { LiveBus } from '../../shared/live/live-bus';
 
 /** LC-2: a shop's chat as its plan and its own setting make it. */
 export interface ChatFeatureState {
@@ -34,7 +34,7 @@ export class ChatFeature {
     @Inject(CHAT_CLOCK) private readonly clock: () => Date,
     @Inject(PlatformAuditService)
     private readonly audit: Pick<PlatformAuditService, 'recordWithin'>,
-    @Inject(ChatBus) private readonly bus: Pick<ChatBus, 'publish'>,
+    @Inject(LiveBus) private readonly bus: Pick<LiveBus, 'publish'>,
   ) {}
 
   async state(tenantId: string): Promise<ChatFeatureState> {

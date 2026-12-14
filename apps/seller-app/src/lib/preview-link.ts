@@ -8,6 +8,10 @@ export const PREVIEW_SCREENS = [
   'O-02',
   'C-05',
   'C-11',
+  // The live orders (2026-12-13): the deck, a new one arriving, the next after a confirm.
+  'C-11d',
+  'C-11e',
+  'C-11f',
   'C-15',
   // PR F: credits, plans, billing and paying Lytro.
   'G-01',

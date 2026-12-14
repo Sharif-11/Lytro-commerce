@@ -2,6 +2,7 @@ import {
   COURIER_NAMES,
   MailSuppressionReason,
   MediaKind,
+  NEW_ORDERS_PUSH_LINES,
   NOTICE_LINK_PREFIX,
   OrderSource,
   ParcelAttention,
@@ -30,6 +31,8 @@ export function fromMailWords(words: MailWords): NotificationText {
  */
 export const NOTIFICATION_LINKS = {
   order: (orderId: string): string => `/orders/${orderId}`,
+  // C-11g: the orders waiting for confirmation (কনফার্ম বাকি), where the shop's one new-orders notice leads.
+  waitingOrders: '/orders?tab=pending',
   // OB-10: the orders list showing just these orders.
   orders: (orderIds: string[]): string => `/orders?ids=${orderIds.join(',')}`,
   product: (productId: string): string => `/products/${productId}`,
@@ -145,6 +148,54 @@ export function orderPlacedText(input: {
     en: {
       title: `New order ${input.orderNumber}`,
       body: `${input.customerName ?? 'A customer'} · ${input.grandTotal} TK · ${source.en}${short ? ' · Short of stock' : ''}`,
+    },
+  };
+}
+
+/** An amount in taka as the app shows it: grouped, no needless decimals ("1,570"). */
+export function takaText(amount: string): string {
+  return Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+/** C-11g: an order still waiting for confirmation, as the shop's one new-orders notice names it. */
+export interface NewOrderLine {
+  orderNumber: string;
+  customerName: string | null;
+  grandTotal: string;
+  /** Its first item's name, as the order kept it; null for none. */
+  firstItem: string | null;
+  /** PF-28: a locked order names no one, so its line names its number instead. */
+  locked: boolean;
+}
+
+/**
+ * C-11g (the owner, 2026-12-13): the shop's one notice for its new orders while the seller app is closed, replaced as
+ * each arrives. Its title counts the orders still waiting for confirmation; its body names the newest first, a line each
+ * ("name · ৳amount · item"), at most NEW_ORDERS_PUSH_LINES, then how many more. One order keeps orderPlacedText's words.
+ */
+export function newOrdersText(input: {
+  total: number;
+  newest: readonly NewOrderLine[];
+}): NotificationText {
+  const shown = input.newest.slice(0, NEW_ORDERS_PUSH_LINES);
+  const more = Math.max(0, input.total - shown.length);
+  const lines = (language: 'bn' | 'en'): string[] =>
+    shown.map((order) => {
+      const bn = language === 'bn';
+      const who = order.locked
+        ? `${bn ? 'অর্ডার' : 'Order'} ${order.orderNumber}`
+        : (order.customerName ?? (bn ? 'একজন কাস্টমার' : 'A customer'));
+      const amount = bn ? `৳${takaText(order.grandTotal)}` : `${takaText(order.grandTotal)} TK`;
+      return [who, amount, order.firstItem].filter(Boolean).join(' · ');
+    });
+  return {
+    bn: {
+      title: `${String(input.total)}টা নতুন অর্ডার`,
+      body: [...lines('bn'), ...(more > 0 ? [`আরও ${String(more)}টা`] : [])].join('\n'),
+    },
+    en: {
+      title: `${String(input.total)} new orders`,
+      body: [...lines('en'), ...(more > 0 ? [`${String(more)} more`] : [])].join('\n'),
     },
   };
 }

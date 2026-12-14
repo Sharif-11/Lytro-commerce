@@ -1,3 +1,5 @@
+import { LIST_TABS, type ListTab } from './hub-api';
+
 /** Where a dashboard link lands in the app: a native screen (PRs B, C, C2), or the dashboard's page inside the app. */
 export type NativeRoute =
   | { screen: 'Home' }
@@ -15,7 +17,8 @@ export type NativeRoute =
   | { screen: 'Search'; q: string }
   | { screen: 'Product'; id: string }
   | { screen: 'ProductForm'; id: string | null }
-  | { screen: 'Orders'; tab?: 'incomplete'; search?: boolean }
+  /** A tab asked for by the link (C-11g's notice: `/orders?tab=pending`), or the incomplete orders. */
+  | { screen: 'Orders'; tab?: ListTab | 'incomplete'; search?: boolean }
   | { screen: 'Order'; id: string }
   | { screen: 'NewOrder'; paste: boolean; shot: boolean }
   | { screen: 'Incomplete'; id: string }
@@ -132,10 +135,11 @@ export function routeOf(slug: string, link: string): NativeRoute {
   if (parts[0] === 'search' && parts.length === 1)
     return { screen: 'Search', q: params.get('q') ?? '' };
   if (parts[0] === 'orders') {
-    if (parts.length === 1 && !params.has('ids'))
-      return params.get('search') === '1'
-        ? { screen: 'Orders', search: true }
-        : { screen: 'Orders' };
+    if (parts.length === 1 && !params.has('ids')) {
+      if (params.get('search') === '1') return { screen: 'Orders', search: true };
+      const tab = LIST_TABS.find((each) => each === params.get('tab'));
+      return tab ? { screen: 'Orders', tab } : { screen: 'Orders' };
+    }
     if (parts[1] === 'new' && parts.length === 2)
       return {
         screen: 'NewOrder',

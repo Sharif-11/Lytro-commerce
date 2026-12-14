@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { FraudCheckQueueModule } from '../fraud-checks/fraud-check-queue.module';
 import { PlatformAdEventsModule } from '../platform-ads/platform-ad-events.module';
 import { SmsEventQueueModule } from '../sms-events/sms-event-queue.module';
+import { LiveModule } from '../shared/live/live.module';
 import { IdempotencyModule } from '../../common/idempotency/idempotency.module';
 import { DrizzleIncompleteOrderStore } from '../../database/adapters/incomplete-orders.adapter';
 import { DrizzleOrderStore } from '../../database/adapters/orders.adapter';
@@ -57,6 +58,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     MetaSignalsModule,
     StaffModule,
     UsageWarningsModule,
+    // The live orders (the owner, 2026-12-13): an order made by hand or changed, told to the shop's open screens.
+    LiveModule,
   ],
   providers: [
     { provide: ORDER_STORE, useClass: DrizzleOrderStore },

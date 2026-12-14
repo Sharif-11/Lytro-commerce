@@ -25,7 +25,7 @@ import type { LimitStore } from '../../shared/limits/ports/limit-store';
 import { LIMIT_STORE } from '../../shared/limits/tokens';
 import type { ChatShopContext, ChatShopError, ChatStore } from '../ports/chat-store';
 import { CHAT_CLOCK, CHAT_STORE } from '../tokens';
-import { ChatBus } from './chat-bus';
+import { LiveBus } from '../../shared/live/live-bus';
 import { ChatFeature, type ChatFeatureState } from './chat-feature';
 import { ChatPush, pushPreview } from './chat-push';
 import { ChatSettings, openAt, type ChatRules } from './chat-settings';
@@ -87,7 +87,7 @@ export function lastClosingBefore(at: Date, closesHour: number): Date {
 
 /**
  * LIVE-CHAT-PLAN (the owner, 2026-11-27), PR 1 without the AI: one chat per shop between its owner and staff and Lytro.
- * Writes go over HTTPS here; ChatBus tells every process with a live connection (ChatSockets) at once.
+ * Writes go over HTTPS here; LiveBus tells every process with a live connection (ChatSockets) at once.
  */
 @Injectable()
 export class LiveChat {
@@ -98,7 +98,7 @@ export class LiveChat {
     @Inject(CHAT_CLOCK) private readonly clock: () => Date,
     @Inject(ChatSettings) private readonly settings: Pick<ChatSettings, 'rules'>,
     @Inject(ChatFeature) private readonly feature: Pick<ChatFeature, 'state' | 'on'>,
-    @Inject(ChatBus) private readonly bus: Pick<ChatBus, 'publish'>,
+    @Inject(LiveBus) private readonly bus: Pick<LiveBus, 'publish'>,
     @Inject(ChatPush) private readonly push: Pick<ChatPush, 'toShop' | 'toLytro'>,
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage,
     @Inject(LIMIT_STORE) private readonly limits: LimitStore,

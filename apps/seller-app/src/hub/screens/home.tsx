@@ -1,7 +1,8 @@
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  PanResponder,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -26,11 +27,23 @@ import {
   type PlanPill,
 } from '../../billing/rules';
 import { bw } from '../../billing/words';
-import { goTo } from '../go';
+import { callFrom, goTo } from '../go';
 import { useHub, useLoad, type Hub, type RootParams, type TabParams } from '../hub-context';
 import { routeOf } from '../links';
-import type { FunnelFigures, HomeView, OrderSummary } from '../model';
-import { ago, allows, itemsLine, jobsOf, TILE_JOBS, taka, type Job } from '../rules';
+import type { FunnelFigures, HomeView, OrderSummary, Viewer } from '../model';
+import {
+  ago,
+  allows,
+  flipped,
+  itemsLine,
+  jobsOf,
+  orderStackOf,
+  STACK_READ,
+  stackActions,
+  TILE_JOBS,
+  taka,
+  type Job,
+} from '../rules';
 import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
 import { hw } from '../words';
 import { HelpSheet, shopLink } from './help-sheet';
@@ -50,20 +63,45 @@ const JOB_TONE: Record<Job['tone'], [string, string]> = {
   teal: ['#d3f2ee', '#043b36'],
 };
 
+/** C-11d: the shop's orders waiting for confirmation, newest first, as Home's stack draws them. */
+export interface StackOrders {
+  orders: OrderSummary[];
+  /** All that wait, the ones not read too, for the pill. */
+  total: number;
+}
+
 /**
- * C-11, Home (B-01's look): this month's sales in the teal header, the + menu's four actions, the newest order to
- * confirm, today's work as tiles then the rest of the web's queue, the WhatsApp one-tap, and #477's funnel.
+ * C-11, Home (B-01's look): this month's sales in the teal header, the + menu's four actions, the orders to confirm
+ * stacked (C-11d…C-11f), today's work as tiles then the rest of the web's queue, the WhatsApp one-tap, and #477's funnel.
  */
 export function HomeScreen(): React.JSX.Element {
   const hub = useHub();
   // C-92: a newer Lytro downloaded from Play, just above the tab bar.
   const update = useUpdateReady();
   const navigation = useNavigation<Nav>();
-  const newest = useLoad(
-    () => hub.api.orders('status=pending&page=1&limit=1').then((page) => page.orders[0] ?? null),
-    [hub.home],
+  // C-11d, case 9: the stack for those who may read orders; read again as the live connection tells of orders.
+  const reads = allows(hub.viewer, 'orders:read');
+  const stack = useLoad(
+    (): Promise<StackOrders | null> =>
+      reads
+        ? hub.api
+            .orders(`status=pending&page=1&limit=${String(STACK_READ)}`)
+            .then((page) => ({ orders: page.orders, total: page.total }))
+        : Promise.resolve(null),
+    [hub.home, hub.liveAt, reads],
   );
-  const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), []);
+  // C-11e: a new order that arrived while the app is open glows once the stack has read it.
+  const arrival = useRef(0);
+  const [glowAt, setGlowAt] = useState(0);
+  useEffect(() => {
+    if (hub.arrivedAt > 0) arrival.current = hub.arrivedAt;
+  }, [hub.arrivedAt]);
+  useEffect(() => {
+    if (arrival.current === 0 || !stack.data) return;
+    setGlowAt(arrival.current);
+    arrival.current = 0;
+  }, [stack.data]);
+  const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), [hub.bellAt]);
   // Item 3: read again when Lytro's answer is pushed, and after the chat screen reads the thread (its dot).
   const chat = useLoad(() => hub.api.chat().then((view) => view), [hub.chatAt]);
   const [help, setHelp] = useState(false);
@@ -116,13 +154,14 @@ export function HomeScreen(): React.JSX.Element {
   const openWeb = (path: string): void => {
     goTo(navigation, routeOf(hub.slug, `/${hub.slug}${path}`));
   };
+  // C-11f: confirms the top order as Home's card always has; the next lifts to the top.
   const confirmNewest = (order: OrderSummary): void => {
     void hub.api
       .logCall(order.id, { outcome: 'confirmed' })
       .then(() => {
         hub.toast(hw('confirmedToast', { n: order.orderNumber }));
         hub.reloadHome();
-        newest.reload();
+        stack.reload();
       })
       .catch(() => {
         navigation.navigate('Order', { id: order.id });
@@ -142,14 +181,16 @@ export function HomeScreen(): React.JSX.Element {
             ? jobsOf(hub.home, hub.viewer, hub.me.tenant, new Date())
             : []),
         ]}
-        newest={newest.data ?? null}
+        stack={stack.data ?? null}
+        glowAt={glowAt}
+        viewer={hub.viewer}
         unread={bell.data ?? 0}
         chatUnread={(chat.data?.unread ?? 0) > 0}
         refreshing={refreshing}
         onRefresh={() => {
           setRefreshing(true);
           hub.reloadHome();
-          newest.reload();
+          stack.reload();
           bell.reload();
           setTimeout(() => {
             setRefreshing(false);
@@ -182,6 +223,9 @@ export function HomeScreen(): React.JSX.Element {
           navigation.navigate('Order', { id: order.id });
         }}
         onConfirm={confirmNewest}
+        onCall={(order) => {
+          callFrom(navigation, order);
+        }}
         onAll={() => {
           navigation.navigate('orders', { tab: 'pending', at: Date.now() });
         }}
@@ -246,7 +290,12 @@ export function HomeBody(props: {
   open: boolean;
   home: HomeView | null;
   jobs: Job[];
-  newest: OrderSummary | null;
+  /** C-11d: the orders waiting for confirmation; null or none draws no card. */
+  stack: StackOrders | null;
+  /** C-11e: when a new order last came onto the stack while open (0: none), for its glow and slide. */
+  glowAt?: number;
+  /** Who is looking: the stack's কল and কনফার্ম follow their permissions (case 9). */
+  viewer: Viewer;
   unread: number;
   chatUnread: boolean;
   refreshing?: boolean;
@@ -261,6 +310,7 @@ export function HomeBody(props: {
   onTopUp: () => void;
   onOrder: (order: OrderSummary) => void;
   onConfirm: (order: OrderSummary) => void;
+  onCall: (order: OrderSummary) => void;
   onAll: () => void;
   onJob: (job: Job) => void;
   onWhatsapp: (phone: string) => void;
@@ -464,40 +514,17 @@ export function HomeBody(props: {
             </View>
           </View>
         ) : null}
-        {props.newest ? (
-          <Pressable
-            style={styles.newOrder}
-            onPress={() => {
-              if (props.newest) props.onOrder(props.newest);
-            }}
-          >
-            <Thumb uri={props.newest.thumbs[0]} size={54} radius={14} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={12.5} weight={700} color="#8a5d00">
-                {hw('newOrderCame')}
-              </T>
-              <T size={15.5} weight={700} lines={1}>
-                {props.newest.customerName ??
-                  props.newest.customerPhone ??
-                  `#${props.newest.orderNumber}`}
-              </T>
-              <T size={12.5} color={color.onSurfaceVariant}>
-                <T size={12.5} weight={700}>
-                  {taka(props.newest.grandTotal)}
-                </T>
-                {` · ${itemsLine(props.newest)} · ${ago(props.newest.createdAt, now)}`}
-              </T>
-            </View>
-            {props.newest.access === 'open' || props.newest.access === 'confirmed' ? (
-              <Btn
-                small
-                label={hw('confirm')}
-                onPress={() => {
-                  if (props.newest) props.onConfirm(props.newest);
-                }}
-              />
-            ) : null}
-          </Pressable>
+        {props.stack && props.stack.orders.length > 0 ? (
+          <OrderStackCard
+            orders={props.stack.orders}
+            total={props.stack.total}
+            now={now}
+            glowAt={props.glowAt ?? 0}
+            viewer={props.viewer}
+            onOrder={props.onOrder}
+            onCall={props.onCall}
+            onConfirm={props.onConfirm}
+          />
         ) : null}
         {props.setup ? (
           <SetupCard
@@ -648,6 +675,168 @@ function QuickAction(props: {
         {props.label}
       </T>
     </Pressable>
+  );
+}
+
+/** C-11d: how far a swipe goes before the next card comes up. */
+const SWIPE_DP = 72;
+/** C-11e: how long a new order glows on top. */
+const GLOW_MS = 2000;
+/** The sketch's shadows (orderStack): the top card's, its teal ring while it glows, and the edges'. */
+const TOP_SHADOW = '0px 4px 16px rgba(16, 32, 31, 0.14)';
+const GLOW_RING = '0px 0px 0px 3px rgba(23, 168, 158, 0.55)';
+
+/**
+ * C-11d…C-11f (the owner, 2026-12-13): the orders waiting for confirmation where Home's one new-order card was. One is
+ * that card, now with a round কল before কনফার্ম; more lie under it as up to two card edges, "+N টি আরও" on its
+ * corner. A swipe left or right flips through them; a tap opens the one on top; কনফার্ম confirms it and the next lifts
+ * up. A new order heard while the app is open slides on top and glows for two seconds (C-11e).
+ */
+function OrderStackCard(props: {
+  orders: OrderSummary[];
+  total: number;
+  now: Date;
+  glowAt: number;
+  viewer: Viewer;
+  onOrder: (order: OrderSummary) => void;
+  onCall: (order: OrderSummary) => void;
+  onConfirm: (order: OrderSummary) => void;
+}): React.JSX.Element | null {
+  const [at, setAt] = useState(0);
+  const [glowing, setGlowing] = useState(false);
+  const x = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(1)).current;
+  const slideIn = useCallback(
+    (duration: number) => {
+      lift.setValue(0);
+      Animated.timing(lift, { toValue: 1, duration, useNativeDriver: true }).start();
+    },
+    [lift],
+  );
+  // C-11e: the new order on top, sliding in, glowing a moment.
+  useEffect(() => {
+    if (props.glowAt === 0) return undefined;
+    setAt(0);
+    setGlowing(true);
+    slideIn(260);
+    const done = setTimeout(() => {
+      setGlowing(false);
+    }, GLOW_MS);
+    return () => {
+      clearTimeout(done);
+    };
+  }, [props.glowAt, slideIn]);
+  // The handlers are made once; they read the latest count.
+  const count = useRef(props.orders.length);
+  count.current = props.orders.length;
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, move) =>
+        count.current > 1 && Math.abs(move.dx) > 12 && Math.abs(move.dx) > Math.abs(move.dy) * 2,
+      onPanResponderMove: (_, move) => {
+        x.setValue(move.dx);
+      },
+      onPanResponderRelease: (_, move) => {
+        if (Math.abs(move.dx) < SWIPE_DP) {
+          Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
+          return;
+        }
+        const way = move.dx < 0 ? 'next' : 'back';
+        Animated.timing(x, {
+          toValue: move.dx < 0 ? -420 : 420,
+          duration: 150,
+          useNativeDriver: true,
+        }).start(() => {
+          setAt((was) => flipped(was, count.current, way));
+          x.setValue(0);
+          slideIn(200);
+        });
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
+      },
+    }),
+  ).current;
+  const stack = orderStackOf(props.orders, props.total, at);
+  if (!stack) return null;
+  const order = stack.top;
+  const can = stackActions(order, props.viewer);
+  const deck = stack.edges > 0;
+  return (
+    <View style={[styles.stack, { paddingBottom: stack.edges * 8 }]}>
+      {stack.edges === 2 ? <View style={[styles.edge, styles.edgeBack]} /> : null}
+      {stack.edges >= 1 ? (
+        <View style={[styles.edge, styles.edgeMiddle, { bottom: stack.edges === 2 ? 8 : 0 }]} />
+      ) : null}
+      <Animated.View
+        style={{
+          opacity: lift.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }),
+          transform: [
+            { translateX: x },
+            { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) },
+          ],
+        }}
+        {...pan.panHandlers}
+      >
+        <Pressable
+          style={[
+            styles.stackTop,
+            // One order keeps the card's own shadow; a deck draws the sketch's, so its edges sit under it.
+            deck
+              ? { boxShadow: glowing ? `${GLOW_RING}, ${TOP_SHADOW}` : TOP_SHADOW }
+              : [shadow, glowing ? { boxShadow: GLOW_RING } : null],
+          ]}
+          onPress={() => {
+            props.onOrder(order);
+          }}
+        >
+          {stack.more > 0 ? (
+            <View style={styles.morePill}>
+              <T size={11.5} weight={700} color="#fff" line={1.5}>
+                {hw('stackMore', { count: stack.more })}
+              </T>
+            </View>
+          ) : null}
+          <Thumb uri={order.thumbs[0]} size={54} radius={14} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={12.5} weight={700} color="#8a5d00">
+              {glowing ? hw('justNewOrder') : hw('newOrderCame')}
+            </T>
+            <T size={15.5} weight={700} lines={1}>
+              {order.customerName ?? order.customerPhone ?? `#${order.orderNumber}`}
+            </T>
+            <T size={12.5} color={color.onSurfaceVariant}>
+              <T size={12.5} weight={700}>
+                {taka(order.grandTotal)}
+              </T>
+              {` · ${itemsLine(order)} · ${ago(order.createdAt, props.now)}`}
+            </T>
+          </View>
+          {can.call ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={hw('call')}
+              hitSlop={6}
+              style={styles.callRound}
+              onPress={() => {
+                props.onCall(order);
+              }}
+            >
+              <Icon name="call" size={20} color="#0e6b66" />
+            </Pressable>
+          ) : null}
+          {can.confirm ? (
+            <Btn
+              small
+              label={hw('confirm')}
+              onPress={() => {
+                props.onConfirm(order);
+              }}
+            />
+          ) : null}
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -923,9 +1112,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  newOrder: {
-    marginTop: 12,
-    marginHorizontal: 16,
+  // C-11d: the sketch's orderStack -- the deck's room under the top card, its two edges, the card and its pill.
+  stack: { marginTop: 12, marginHorizontal: 16 },
+  edge: {
+    position: 'absolute',
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#ffffff',
+    boxShadow: '0px 2px 10px rgba(16, 32, 31, 0.10)',
+  },
+  edgeBack: { left: 14, right: 14, bottom: 0, opacity: 0.6 },
+  edgeMiddle: { left: 7, right: 7, opacity: 0.85 },
+  stackTop: {
     padding: 12,
     flexDirection: 'row',
     gap: 12,
@@ -934,7 +1132,23 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderLeftWidth: 5,
     borderLeftColor: color.accent,
-    ...shadow,
+  },
+  morePill: {
+    position: 'absolute',
+    top: -9,
+    right: 12,
+    backgroundColor: '#10201f',
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+  },
+  callRound: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#d3f2ee',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sec: {
     flexDirection: 'row',

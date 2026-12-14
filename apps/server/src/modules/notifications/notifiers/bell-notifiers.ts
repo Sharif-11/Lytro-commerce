@@ -50,6 +50,7 @@ import {
   paymentToVerifyText,
   paymentVerifiedText,
 } from '../notification-words';
+import { ShopLive } from '../../shared/live/shop-live';
 import { Notifications } from '../services/notifications';
 
 // D7-14 (Phase 7 Slice 7.3): each stand-in that only wrote to the log becomes a notification, in the bell and by push, to
@@ -84,10 +85,17 @@ export class BellFillNotifier implements FillNotifier {
 /** How many orders a notice's list link names at most; the rest are a scroll away in the list. */
 const ORDERS_LINK_MOST = 50;
 
-/** ORD-20: a shopper's order. */
+/**
+ * ORD-20: a shopper's order. The live orders (the owner, 2026-12-13): on the phones it joins the shop's one new-orders
+ * notice (C-11g), and once its bell rows are written the shop's open screens are told, so Home's stack takes it on top
+ * with the new-order sound and the bell counts it (C-11e).
+ */
 @Injectable()
 export class BellOrderNotifier implements OrderNotifier {
-  constructor(@Inject(Notifications) private readonly notifications: Notifications) {}
+  constructor(
+    @Inject(Notifications) private readonly notifications: Notifications,
+    @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderPlaced'>,
+  ) {}
 
   async orderPlaced(notice: PlacedOrderNotice): Promise<void> {
     await this.notifications.notify({
@@ -97,7 +105,9 @@ export class BellOrderNotifier implements OrderNotifier {
       link: NOTIFICATION_LINKS.order(notice.orderId),
       // SA-31: the photo its first item was ordered with, beside the words on the phone.
       image: notice.photo ?? null,
+      newOrder: true,
     });
+    await this.live.orderPlaced(notice.tenantId, notice.orderId);
   }
 }
 
