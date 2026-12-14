@@ -1842,6 +1842,10 @@ const pfArea = (label, val, h = 108) => `<div class="tf" style="height:${h}px;al
 // The description on the first screen is a small box; a tap opens it as a large sheet (PF-11). The category sits under
 // it (the owner 2026-12-14: "category in first screen under description").
 const pfDesc = (text) => `<div class="tf" style="height:auto;min-height:56px;align-items:flex-start;padding-top:14px;padding-bottom:12px"><label style="background:var(--surface)">বর্ণনা (ঐচ্ছিক)</label><span style="line-height:1.5;${text ? 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden' : ''}">${text || '<span class="muted">লিখতে ট্যাপ করুন</span>'}</span></div>`;
+// The category and the payment policy as the built form's rows (OpenRow: the title, its value under it, a chevron),
+// under the description, then আরও সেটিংস (the owner 2026-12-14: "follow the same category input, and we need to
+// include payment policy under category then additional setting").
+const pfRows = (cat, pay) => `<div style="margin-top:4px">${pfRow('ক্যাটাগরি', cat || 'ক্যাটাগরি ছাড়া')}${pfRow('পেমেন্ট পলিসি', pay || 'শপের ডিফল্ট · অ্যাডভান্স লাগবে না')}</div>`;
 const pfCat = (val) => `<div class="tf" style="justify-content:space-between"><label style="background:var(--surface)">ক্যাটাগরি (ঐচ্ছিক)</label>${val ? `<span>${val}</span>` : '<span class="muted">বেছে নিন</span>'}${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
 const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
 
@@ -1853,9 +1857,9 @@ function PF01() {
   <div style="display:flex;gap:8px;padding:0 16px 4px;overflow:hidden">${pfTile('fashion-5.jpg')}${pfTile('fashion-6.jpg')}${pfVideo('fashion-2.jpg', '0:24')}${pfAdd('যোগ করুন')}</div>
   <div style="padding:4px 20px 10px;font-size:12.5px;color:#3a4644">প্রতিটা ছবি কাস্টমার আলাদা করে বাছতে পারেন · একই ডিজাইনের কয়েকটা ছবি? <b style="color:#006b63">ডিজাইন সাজান ›</b> <span class="muted">(ঐচ্ছিক)</span></div>
   ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span>', true, 'var(--surface)')}
-  ${pfDesc('')}${pfCat('')}
   ${pfSec('সাইজ আর রং', '· লাগবে না? এড়িয়ে যান')}
-  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 6px">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
+  ${pfDesc('')}${pfRows()}
   ${pfMore()}<div style="height:110px"></div>
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
@@ -1868,11 +1872,11 @@ function PF02() {
   <div style="display:flex;gap:10px;padding:0 16px 4px;overflow:hidden">${[['fashion-5.jpg', 'গোলাপি', 2], ['fashion-6.jpg', 'নীল', 3], ['fashion-2.jpg', 'সবুজ', 1]].map(([f, n, k]) => `<div style="width:88px;flex:none">${img(f, 88, 88, 12)}<div style="font-size:12.5px;font-weight:700;margin-top:3px">${n}</div><div class="muted" style="font-size:11.5px"><span class="num">${k}</span>টি ছবি</div></div>`).join('')}${pfAdd('ডিজাইন')}</div>
   <div style="padding:2px 20px 8px"><b style="color:#006b63;font-size:13px">ডিজাইন সাজান ›</b></div>
   ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span> <span class="muted" style="font-size:12.5px">· সবগুলোর, আলাদা হলে নিচে</span>', false, 'var(--surface)')}
-  ${pfDesc('নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।')}${pfCat('হিজাব')}
   ${pfSec('সাইজ আর রং')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 4px">${pfChip('M')}${pfChip('L')}${pfChip('XL')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 4px">${pfChip('কালো', true, '#1d1d1d')}${pfChip('মেরুন', true, '#7a1f2b')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div class="card" style="margin:10px 16px 0;padding:2px 0;background:#fff8e5;box-shadow:inset 0 0 0 1px #f2d38a">${pfRow('প্রতিটা আইটেমের দাম আর স্টক', '<span class="num">3</span> ডিজাইন × <span class="num">3</span> সাইজ × <span class="num">2</span> রং = <span class="num">18</span>টি · <span class="num">2</span>টির দাম আলাদা')}</div>
+  ${pfDesc('নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।')}${pfRows('হিজাব', 'শুধু ডেলিভারি চার্জ আগে')}
   <div class="card" style="margin:8px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'অ্যাড-অন: নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}</div><div style="height:110px"></div>
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
@@ -1984,6 +1988,14 @@ function PF11() {
    <div style="flex:1;margin:0 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 2px #006b63;background:#fff;padding:14px 16px;font-size:15.5px;line-height:1.6">নরম জর্জেট, ২.৫ গজ লম্বা।<br>রং ঠিক ছবির মতো, ধুলে রং যায় না।<br>নিকাব আলাদা নিতে পারবেন (অ্যাড-অন)।<span style="display:inline-block;width:2px;height:20px;background:#006b63;vertical-align:-4px;margin-left:1px"></span></div>
    <div style="padding:0 20px 10px;font-size:12.5px" class="muted">কাপড়, মাপ, যত্ন, ডেলিভারি… কাস্টমার যা জানতে চান</div>
    <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div></div>${gbar()}`;
+}
+
+
+// PF-12: the product's payment policy (PRD-08), the web's own words: the shop's default, or this product's own.
+function PF12() {
+  return sheetOn(PF01(), `${shT('পেমেন্ট পলিসি', 'এই প্রোডাক্টের অর্ডারে কাস্টমার আগে কত দেবেন')}
+   ${opt(true, 'শপের ডিফল্ট', 'এখন: অ্যাডভান্স লাগবে না')}${opt(false, 'অ্যাডভান্স লাগবে না', 'পুরোটা ক্যাশ অন ডেলিভারি')}${opt(false, 'শুধু ডেলিভারি চার্জ আগে', 'অর্ডারের ডেলিভারি চার্জটা আগে নেওয়া হবে')}${opt(false, 'আংশিক অ্যাডভান্স', 'যেমন ৳200 আগে, বাকিটা ডেলিভারিতে')}${opt(false, 'পুরো টাকা আগে', 'বিকাশ-নগদে পুরোটা আগে')}
+   <div style="padding:4px 16px 0">${amberBtn('ঠিক আছে')}</div>`);
 }
 
 // D-08 what a photo is
@@ -3815,6 +3827,7 @@ const SCREENS = [
   ['PF-09', 'h', 'product-colour-swatch', PF09, 'PF · রং যোগ: নাম + কালার সোয়াচ (প্যালেট বা নিজের রং), অথবা ছবি'],
   ['PF-10', 'h', 'product-image-swatch', PF10, 'PF · ছবির সোয়াচ: প্রতিটা অপশনের ছোট গোল ছবি'],
   ['PF-11', 'h', 'product-description-sheet', PF11, 'PF · বর্ণনা: ট্যাপ করলে নিচ থেকে বড় শিট'],
+  ['PF-12', 'h', 'product-payment-policy', PF12, 'PF · পেমেন্ট পলিসি: ক্যাটাগরির নিচে, শপের ডিফল্ট বা নিজের'],
   ['D-13', 'h', 'size-chart', D13, 'D · সাইজ চার্ট'],
   ['D-14', 'h', 'product-saved-share', D14, 'D · সেভ হয়েছে: লিংক শেয়ার'],
   ['D-15', 'h', 'product-archive', D15, 'D · আর্কাইভ'],
