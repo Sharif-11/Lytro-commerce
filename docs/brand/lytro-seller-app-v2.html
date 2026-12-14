@@ -1845,7 +1845,7 @@ const pfDesc = (text) => `<div class="tf" style="height:auto;min-height:56px;ali
 // The order (the owner 2026-12-14): price, description, the variants (size and colour), category, payment policy, আরও
 // সেটিংস. The category and the payment policy are the built form's rows (OpenRow: the title, its value, a chevron) (the owner 2026-12-14: "follow the same category input, and we need to
 // include payment policy under category then additional setting").
-const pfBreak = () => `<div style="height:22px"></div>`;
+const pfBreak = () => `<div style="height:6px"></div>`;
 const pfRows = (cat, pay) => `<div>${pfRow('ক্যাটাগরি', cat || 'ক্যাটাগরি ছাড়া')}${pfRow('পেমেন্ট পলিসি', pay || 'শপের ডিফল্ট · অ্যাডভান্স লাগবে না')}</div>`;
 const pfCat = (val) => `<div class="tf" style="justify-content:space-between"><label style="background:var(--surface)">ক্যাটাগরি (ঐচ্ছিক)</label>${val ? `<span>${val}</span>` : '<span class="muted">বেছে নিন</span>'}${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
 const pfMore = () => `<div class="card" style="margin:0 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
