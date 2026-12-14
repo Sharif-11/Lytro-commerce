@@ -1943,6 +1943,33 @@ function PF08() {
    <div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
 }
 
+
+// PF-09: adding a colour: its name and its swatch, a colour from the palette (or one's own), or a photo for a print or
+// a fabric. Shoppers pick from these swatches.
+const PF_PALETTE = ['#1d1d1d', '#ffffff', '#7a1f2b', '#c62828', '#e86a92', '#f2a516', '#f4e3c1', '#2e7d32', '#2f5fb3', '#1f2f5c', '#6a3fa0', '#8d6e63'];
+function PF09() {
+  const dot = (c, on) => `<span style="width:40px;height:40px;border-radius:50%;background:${c};box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)${on ? ',0 0 0 3px #fff,0 0 0 5px #006b63' : ''};display:inline-block"></span>`;
+  return sheetOn(PF01(), `${shT('রং যোগ করুন', 'নাম দিন, তারপর রংটা বাছুন। কাস্টমার এই ছোট গোল সোয়াচ দেখে বাছবেন।')}
+   ${tfw('রঙের নাম', 'মেরুন', true, '#fff')}
+   <div style="padding:0 20px 8px;font-size:14px;font-weight:700">সোয়াচ</div>
+   <div style="display:flex;gap:10px;padding:0 20px 8px"><span class="chip on" style="height:34px">${ic('check', 'xs')}রং</span><span class="chip" style="height:34px">ছবি</span></div>
+   <div style="display:grid;grid-template-columns:repeat(6,40px);gap:14px 16px;padding:6px 22px 12px">${PF_PALETTE.map((c) => dot(c, c === '#7a1f2b')).join('')}</div>
+   <div style="padding:0 20px 14px;font-size:13.5px"><b style="color:#006b63">নিজের রং বাছুন ›</b> <span class="muted">যেকোনো শেড</span></div>
+   <div style="display:flex;align-items:center;gap:10px;padding:0 20px 14px;font-size:13.5px;color:#3a4644">কাস্টমার দেখবেন: <span class="chip" style="height:34px">${`<i style="width:16px;height:16px;border-radius:50%;background:#7a1f2b"></i>`}মেরুন</span></div>
+   <div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+
+// PF-10: a picture swatch: "ছবি" picked for a value, from the product's own photos or a new one (a print, a fabric).
+function PF10() {
+  const v = (f, n, chosen = true) => `<div style="display:flex;align-items:center;gap:12px;padding:8px 20px">${chosen ? img(f, 44, 44, 22) : `<span style="width:44px;height:44px;border-radius:22px;border:2px dashed #9fb0ae;display:flex;align-items:center;justify-content:center;color:#006b63">${ic('camera', 's')}</span>`}<div style="flex:1;font-size:15px;font-weight:600">${n}</div>${chosen ? `<span class="tbtn">বদলান</span>` : `<span class="tbtn">ছবি দিন</span>`}</div>`;
+  return sheetOn(PF01(), `${shT('কাপড়', 'প্রতিটার ছবি: কাস্টমার ছোট গোল ছবি দেখে বাছবেন')}
+   <div class="li" style="padding:0 20px 8px"><div class="tx"><div class="h" style="font-size:15px">প্রতিটার ছবি দিন</div><div class="s">প্রোডাক্টের ছবি থেকে, বা নতুন ছবি</div></div>${msw(true)}</div>
+   ${v('fashion-5.jpg', 'জর্জেট')}${v('fashion-6.jpg', 'শিফন')}${v('', 'কটন', false)}
+   <div style="padding:8px 20px 4px;font-size:13px;color:#3a4644">প্রোডাক্টের ছবি থেকে বাছুন</div>
+   <div style="display:flex;gap:8px;padding:4px 16px 14px">${['fashion-5.jpg', 'fashion-6.jpg', 'fashion-2.jpg', 'fashion-1.jpg'].map((f) => img(f, 56, 56, 10)).join('')}${pfAdd('নতুন')}</div>
+   <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
+}
+
 // D-08 what a photo is
 function D08() {
   return sheetOn(D07(), `<div style="display:flex;gap:12px;align-items:center;padding:4px 20px 12px">${img('fashion-3.jpg', 56, 56, 12)}<div style="font-size:18px;font-weight:700">এই ছবিটি</div></div>
@@ -3769,6 +3796,8 @@ const SCREENS = [
   ['PF-06', 'h', 'product-item-prices', PF06, 'PF · প্রতিটা আইটেমের দাম আর স্টক; খালি স্টক = গোনা হবে না'],
   ['PF-07', 'h', 'product-more-settings', PF07, 'PF · আরও সেটিংস: সব খুঁটিনাটি এখানে'],
   ['PF-08', 'h', 'product-addons', PF08, 'PF · অ্যাড-অন: বাড়তি দামে সাথে নেওয়ার জিনিস (নিকাব)'],
+  ['PF-09', 'h', 'product-colour-swatch', PF09, 'PF · রং যোগ: নাম + কালার সোয়াচ (প্যালেট বা নিজের রং), অথবা ছবি'],
+  ['PF-10', 'h', 'product-image-swatch', PF10, 'PF · ছবির সোয়াচ: প্রতিটা অপশনের ছোট গোল ছবি'],
   ['D-13', 'h', 'size-chart', D13, 'D · সাইজ চার্ট'],
   ['D-14', 'h', 'product-saved-share', D14, 'D · সেভ হয়েছে: লিংক শেয়ার'],
   ['D-15', 'h', 'product-archive', D15, 'D · আর্কাইভ'],
