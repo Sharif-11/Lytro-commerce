@@ -1826,6 +1826,123 @@ function D07() {
   ${row('ক্যাটাগরি', 'শাড়ি')}${row('ডেলিভারি জোন', 'সব জোন · দোকানের নিয়ম')}${row('সাইজ চার্ট', 'ক্যাটাগরির চার্ট ব্যবহার করছে')}${row('বর্ণনা', 'যেমন লিখবেন তেমনই দেখাবে।')}${row('স্টক', 'না দিলে গোনা হবে না, যত অর্ডার আসে নেওয়া যায়')}
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
+// ================= PF: the product form, v2 (owner 2026-12-14) =================
+// The owner's eight asks: photo or video; photos grouped into named designs; for a clothing shop a default size and colour
+// option the seller may skip; custom options too; each item (design x size x colour) its own price and stock; stock may
+// be left empty and is then not counted; add-ons with their own extra price (a hijab's niqab); and a SHORT form: photos,
+// name, price, save. Everything detailed sits behind "আরও সেটিংস".
+const pfTile = (f, extra = '') => `<div style="position:relative;flex:none">${img(f, 72, 72, 12)}${extra}</div>`;
+const pfVideo = (f, len) => `<div style="position:relative;flex:none">${img(f, 72, 72, 12, 'filter:brightness(.8)')}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff">${ic('play')}</span><span class="num" style="position:absolute;right:5px;bottom:4px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:0 4px">${len}</span></div>`;
+const pfAdd = (l) => `<div style="flex:none;width:72px;height:72px;border-radius:12px;border:2px dashed #9fb0ae;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#006b63;font-size:11px;font-weight:700">${ic('camera', 's')}${l}</div>`;
+const pfSec = (t, s = '') => `<div style="padding:10px 20px 6px;font-size:14px;font-weight:700">${t}${s ? ` <span class="muted" style="font-weight:400;font-size:12.5px">${s}</span>` : ''}</div>`;
+const pfDash = (l) => `<span style="display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 14px;border-radius:18px;border:1.5px dashed #6a7875;color:#003f3a;font-size:14px;font-weight:600">${ic('add', 'xs')}${l}</span>`;
+const pfChip = (l, on = true, dot = '') => `<span class="chip ${on ? 'on' : ''}" style="height:34px">${dot ? `<i style="width:14px;height:14px;border-radius:50%;background:${dot};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></i>` : on ? ic('check', 'xs') : ''}${l}</span>`;
+const pfRow = (t, s, right = '') => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div>${right || ic('chev', 's', 'color:#3a4644')}</div>`;
+const pfArea = (label, val, h = 108) => `<div class="tf" style="height:${h}px;align-items:flex-start;padding-top:14px"><label style="background:var(--surface)">${label}</label><span style="line-height:1.5">${val}</span></div>`;
+const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'ক্যাটাগরি, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট, SKU…')}</div>`;
+
+// PF-01: the short way. Photos (or a video), name, price, save. Stock is optional; sizes and colours are a tap, or skipped.
+function PF01() {
+  return `${pageBar('নতুন প্রোডাক্ট', [ic('more')])}
+  ${pfSec('ছবি বা ভিডিও', '· প্রথমটাই কভার')}
+  <div style="display:flex;gap:8px;padding:0 16px 4px;overflow:hidden">${pfTile('fashion-5.jpg')}${pfTile('fashion-6.jpg')}${pfVideo('fashion-2.jpg', '0:24')}${pfAdd('যোগ করুন')}</div>
+  <div style="padding:4px 20px 10px;font-size:12.5px;color:#3a4644">ক্যামেরা, গ্যালারি বা ভিডিও · একাধিক ডিজাইন? <b style="color:#006b63">ডিজাইন সাজান ›</b></div>
+  ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span>', true, 'var(--surface)')}
+  ${tfw('স্টক (ঐচ্ছিক)', '<span class="muted">খালি রাখলে স্টক গোনা হবে না</span>', false, 'var(--surface)')}
+  ${pfArea('বর্ণনা (ঐচ্ছিক)', '<span class="muted">কাপড়, মাপ, যত্ন… কাস্টমার যা জানতে চান</span>')}
+  ${pfSec('সাইজ আর রং', '· লাগবে না? এড়িয়ে যান')}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 6px">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
+  ${pfMore()}<div style="height:110px"></div>
+ </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
+}
+
+// PF-02: the same form once the seller has used the options: 3 designs, sizes and colours chosen, 18 items, the
+// per-item prices, an add-on. Still one screen; each detail opens its own sheet.
+function PF02() {
+  return `${pageBar('নতুন প্রোডাক্ট', [ic('more')])}
+  ${pfSec('ডিজাইন', '· <span class="num">3</span>টি')}
+  <div style="display:flex;gap:10px;padding:0 16px 4px;overflow:hidden">${[['fashion-5.jpg', 'গোলাপি', 2], ['fashion-6.jpg', 'নীল', 3], ['fashion-2.jpg', 'সবুজ', 1]].map(([f, n, k]) => `<div style="width:88px;flex:none">${img(f, 88, 88, 12)}<div style="font-size:12.5px;font-weight:700;margin-top:3px">${n}</div><div class="muted" style="font-size:11.5px"><span class="num">${k}</span>টি ছবি</div></div>`).join('')}${pfAdd('ডিজাইন')}</div>
+  <div style="padding:2px 20px 8px"><b style="color:#006b63;font-size:13px">ডিজাইন সাজান ›</b></div>
+  ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span> <span class="muted" style="font-size:12.5px">· সবগুলোর, আলাদা হলে নিচে</span>', false, 'var(--surface)')}
+  ${pfArea('বর্ণনা (ঐচ্ছিক)', 'নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।', 84)}
+  ${pfSec('সাইজ আর রং')}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 4px">${pfChip('M')}${pfChip('L')}${pfChip('XL')}<span class="tbtn" style="height:34px">বদলান</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 4px">${pfChip('কালো', true, '#1d1d1d')}${pfChip('মেরুন', true, '#7a1f2b')}<span class="tbtn" style="height:34px">বদলান</span></div>
+  <div class="card" style="margin:10px 16px 0;padding:2px 0;background:#fff8e5;box-shadow:inset 0 0 0 1px #f2d38a">${pfRow('প্রতিটা আইটেমের দাম আর স্টক', '<span class="num">3</span> ডিজাইন × <span class="num">3</span> সাইজ × <span class="num">2</span> রং = <span class="num">18</span>টি · <span class="num">2</span>টির দাম আলাদা')}</div>
+  <div class="card" style="margin:8px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'অ্যাড-অন: নিকাব <span class="num">+৳150</span> · ক্যাটাগরি: হিজাব')}</div><div style="height:110px"></div>
+ </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
+}
+
+// PF-03: the designs. Photos (and videos) grouped under a design, each design named; drag a photo to another design.
+function PF03() {
+  const des = (n, files, video = false) => `<div class="card" style="margin:0 16px 10px;padding:12px;box-shadow:0 1px 6px rgba(16,32,31,.08)">
+   <div class="tf" style="margin:0 0 10px"><label style="background:#fff">ডিজাইনের নাম</label>${n}</div>
+   <div style="display:flex;gap:8px;overflow:hidden">${files.map((f) => pfTile(f)).join('')}${video ? pfVideo('fashion-6.jpg', '0:18') : ''}${pfAdd('ছবি')}</div></div>`;
+  return `${pageBar('ডিজাইন সাজান')}
+  <div style="padding:0 20px 12px;font-size:13.5px;color:#3a4644;line-height:1.5">একই ডিজাইনের সব ছবি এক জায়গায় রাখুন, আর নাম দিন। কাস্টমার যেকোনো ছবি বাছলেই সেই ডিজাইন পান। ছবি ধরে টেনে অন্য ডিজাইনে নিন।</div>
+  ${des('গোলাপি', ['fashion-5.jpg', 'fashion-5-tall.jpg'])}${des('নীল', ['fashion-6.jpg', 'fashion-6-tall.jpg'], true)}${des('সবুজ', ['fashion-2.jpg'])}
+  <div style="padding:2px 16px 0">${pfDash('নতুন ডিজাইন')}</div><div style="height:110px"></div>
+ </div>${footBar(`<span class="btn am" style="flex:1">ঠিক আছে</span>`)}${gbar()}`;
+}
+
+// PF-04: sizes and colours (a clothing shop's two ready options); a tap picks, "+ অন্য" adds; colours carry a dot.
+function PF04() {
+  return sheetOn(PF01(), `${shT('সাইজ আর রং', 'কাপড়ের দোকানের জন্য তৈরি। যেটা লাগে সেটা বাছুন, বাকিটা এড়িয়ে যান।')}
+   <div style="padding:0 20px 6px;font-size:14px;font-weight:700">সাইজ</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px">${pfChip('S', false)}${pfChip('M')}${pfChip('L')}${pfChip('XL')}${pfChip('XXL', false)}${pfChip('ফ্রি সাইজ', false)}${pfDash('অন্য')}</div>
+   <div style="padding:0 20px 6px;font-size:14px;font-weight:700">রং</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px">${pfChip('কালো', true, '#1d1d1d')}${pfChip('মেরুন', true, '#7a1f2b')}${pfChip('সাদা', false, '#ffffff')}${pfChip('নীল', false, '#2f5fb3')}${pfDash('অন্য রং')}</div>
+   <div style="padding:0 20px 12px;font-size:13px;color:#3a4644"><span class="num">3</span> ডিজাইন × <span class="num">3</span> সাইজ × <span class="num">2</span> রং = <span class="num">18</span>টি আইটেম</div>
+   <div style="padding:0 16px 0;display:flex;gap:10px"><span class="btn o" style="flex:1">${ic('add', 's')}অন্য অপশন</span><span class="btn am" style="flex:1">ঠিক আছে</span></div>`);
+}
+
+// PF-05: a custom option of the seller's own (here ওজন for a non-clothing product): its name, its values, optional photos.
+function PF05() {
+  return sheetOn(PF01(), `${shT('নিজের অপশন', 'যেমন ওজন, কাপড়, মাপ বা ফ্লেভার')}
+   ${tfw('অপশনের নাম', 'কাপড়', true, '#fff')}
+   <div style="padding:0 20px 6px;font-size:14px;font-weight:700">যা যা আছে</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px">${pfChip('জর্জেট')}${pfChip('শিফন')}${pfChip('কটন')}${pfDash('যোগ করুন')}</div>
+   <div class="li" style="padding:4px 20px 12px"><div class="tx"><div class="h" style="font-size:15px">প্রতিটার ছবি দিন</div><div class="s">কাস্টমার ছোট ছবি দেখে বাছবেন</div></div>${msw(false)}</div>
+   <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
+}
+
+// PF-06: each item's own price and stock. Starts filled with the main price; the seller changes only what differs.
+// An empty stock box means that item isn't counted.
+function PF06() {
+  const r = (d, s, c, p, st, diff = false) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--outline-var)"><div style="flex:1;min-width:0;font-size:14px"><b>${s}</b> · ${c}</div>
+    <span class="num" style="width:78px;height:38px;border-radius:10px;display:flex;align-items:center;padding:0 10px;font-size:14px;${diff ? 'background:#fff8e5;box-shadow:inset 0 0 0 1.5px #d9a520;font-weight:700' : 'background:var(--surface-low)'}">৳${p}</span>
+    <span class="num" style="width:62px;height:38px;border-radius:10px;display:flex;align-items:center;padding:0 10px;font-size:14px;background:var(--surface-low);${st === '' ? 'color:#8a9896' : ''}">${st === '' ? '—' : st}</span></div>`;
+  const grp = (f, n, rows) => `<div style="display:flex;align-items:center;gap:10px;padding:12px 16px 4px">${img(f, 32, 32, 8)}<b style="font-size:15px">${n}</b></div>${rows}`;
+  return `${pageBar('দাম আর স্টক')}
+  <div style="padding:0 20px 8px;font-size:13.5px;color:#3a4644;line-height:1.5"><span class="num">18</span>টি আইটেম। সবগুলোর দাম <span class="num">৳850</span>; যেটা আলাদা শুধু সেটা বদলান। স্টক খালি থাকলে গোনা হবে না।</div>
+  <div style="display:flex;gap:8px;padding:0 16px 8px"><span class="chip" style="height:34px">সবগুলোর দাম একসাথে</span><span class="chip" style="height:34px">সবগুলোর স্টক একসাথে</span></div>
+  <div style="display:flex;padding:4px 16px 2px;font-size:12px;color:#3a4644;font-weight:600"><span style="flex:1">আইটেম</span><span style="width:86px">দাম</span><span style="width:62px">স্টক</span></div>
+  ${grp('fashion-5.jpg', 'গোলাপি', r('', 'M', 'কালো', '850', '5') + r('', 'M', 'মেরুন', '850', '4') + r('', 'L', 'কালো', '850', '6') + r('', 'XL', 'কালো', '950', '2', true))}
+  ${grp('fashion-6.jpg', 'নীল', r('', 'M', 'কালো', '850', '') + r('', 'XL', 'মেরুন', '950', '', true))}
+  <div style="height:110px"></div>
+ </div>${footBar(`<span class="btn am" style="flex:1">ঠিক আছে</span>`)}${gbar()}`;
+}
+
+// PF-07: "আরও সেটিংস": every detail, each with "সেট করা নেই" until the seller sets it (nothing inherited shown as chosen).
+function PF07() {
+  return `${pageBar('আরও সেটিংস')}
+  ${pfRow('ক্যাটাগরি', 'হিজাব')}${pfRow('অ্যাড-অন', 'নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}
+  ${pfRow('ডেলিভারি জোন', 'সারা বাংলাদেশ')}${pfRow('সাইজ চার্ট', 'সেট করা নেই · শুধু এই প্রোডাক্টের')}
+  ${pfRow('স্টকের একক', 'পিস')}${pfRow('কেনা দাম', 'সেট করা নেই · লাভ দেখাতে')}${pfRow('SKU আর বারকোড', 'নিজে থেকে তৈরি')}${pfRow('ওজন', 'সেট করা নেই · কুরিয়ারের চার্জে')}
+  <div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">শপে দেখান</div><div class="s">বন্ধ করলে শুধু আপনি দেখবেন</div></div>${msw(true)}</div>
+  <div style="height:40px"></div></div>${gbar()}`;
+}
+
+// PF-08: add-ons: extras the customer may take with it, each with its own extra price (and an optional photo).
+function PF08() {
+  const a = (f, n, p) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 20px">${img(f, 44, 44, 10)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${n}</div><div class="num muted" style="font-size:13px">+৳${p}</div></div>${ic('more', 's', 'color:#3a4644')}</div>`;
+  return sheetOn(PF07(), `${shT('অ্যাড-অন', 'কাস্টমার চাইলে সাথে নিতে পারেন, আলাদা দামে। যেমন হিজাবের সাথে নিকাব।')}
+   ${a('fashion-1.jpg', 'নিকাব', '150')}${a('fashion-3.jpg', 'পিন সেট', '60')}
+   <div style="padding:6px 20px 12px">${pfDash('অ্যাড-অন যোগ')}</div>
+   ${tfw('নাম', 'আন্ডারক্যাপ', true, '#fff')}${tfw('বাড়তি দাম', '<span class="num">৳</span><span class="muted">যেমন 80</span>', false, '#fff')}
+   <div style="padding:0 16px">${amberBtn('যোগ করুন')}</div>`);
+}
+
 // D-08 what a photo is
 function D08() {
   return sheetOn(D07(), `<div style="display:flex;gap:12px;align-items:center;padding:4px 20px 12px">${img('fashion-3.jpg', 56, 56, 12)}<div style="font-size:18px;font-weight:700">এই ছবিটি</div></div>
@@ -3644,6 +3761,14 @@ const SCREENS = [
   ['D-10', 'h', 'sizes', D10, 'D · সাইজ আর ভ্যারিয়েন্ট'],
   ['D-11', 'h', 'category-pick', D11, 'D · ক্যাটাগরি'],
   ['D-12', 'h', 'delivery-zones', D12, 'D · কোথায় ডেলিভারি'],
+  ['PF-01', 'h', 'product-form-v2', PF01, 'PF · নতুন ফর্ম: ছবি বা ভিডিও, নাম, দাম, সেভ; স্টক ঐচ্ছিক; সাইজ-রং এক ট্যাপে বা বাদ'],
+  ['PF-02', 'h', 'product-form-v2-full', PF02, 'PF · অপশন দেওয়ার পর: ৩ ডিজাইন, সাইজ, রং, ১৮টি আইটেম, অ্যাড-অন'],
+  ['PF-03', 'h', 'product-designs', PF03, 'PF · ডিজাইন সাজান: ছবি ভাগ করুন, প্রতিটা ডিজাইনের নাম'],
+  ['PF-04', 'h', 'product-size-colour', PF04, 'PF · সাইজ আর রং: কাপড়ের দোকানের তৈরি অপশন, এড়ানো যায়'],
+  ['PF-05', 'h', 'product-custom-option', PF05, 'PF · নিজের অপশন: নাম আর মান, চাইলে ছবি'],
+  ['PF-06', 'h', 'product-item-prices', PF06, 'PF · প্রতিটা আইটেমের দাম আর স্টক; খালি স্টক = গোনা হবে না'],
+  ['PF-07', 'h', 'product-more-settings', PF07, 'PF · আরও সেটিংস: সব খুঁটিনাটি এখানে'],
+  ['PF-08', 'h', 'product-addons', PF08, 'PF · অ্যাড-অন: বাড়তি দামে সাথে নেওয়ার জিনিস (নিকাব)'],
   ['D-13', 'h', 'size-chart', D13, 'D · সাইজ চার্ট'],
   ['D-14', 'h', 'product-saved-share', D14, 'D · সেভ হয়েছে: লিংক শেয়ার'],
   ['D-15', 'h', 'product-archive', D15, 'D · আর্কাইভ'],
