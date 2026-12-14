@@ -1256,7 +1256,7 @@ function W41() {
 
 // C-42 · book with Pathao: city, zone, area
 function W42() {
-  const pk = (l, v, on) => `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 16px 8px;padding:10px 14px;border-radius:12px;${on ? 'box-shadow:0 0 0 2px #006b63 inset;background:#fff' : 'background:var(--surface-low)'}"><div><div class="muted" style="font-size:12px">${l}</div><div style="font-size:15px;font-weight:600">${v}</div></div>${ic('expand', 's', 'color:#3a4644')}</div>`;
+  const pk = (l, v, on) => `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 16px 8px;padding:10px 14px;border-radius:12px;${on ? 'box-shadow:0 0 0 2px #006b63 inset;background:#fff' : 'background:var(--surface-low)'}"><div><div class="muted" style="font-size:12px">${l}</div><div style="font-size:15px;font-weight:600">${v}</div></div>${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
   return sheetOn(C14(), `${shT('Pathao-এ বুক করুন')}
    ${nt('ঠিকানা দেখে Pathao-র শহর, জোন আর এরিয়া সিলেক্ট করুন। কাস্টমার শুধু ঠিকানা লেখেন।<div style="margin-top:4px;font-weight:600">কাস্টমারের ঠিকানা: বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা</div>', 'calm', 'pin')}
    ${pk('শহর', 'Dhaka')}${pk('জোন', 'Mirpur')}${pk('এরিয়া', 'সিলেক্ট করুন', true)}
@@ -1839,7 +1839,11 @@ const pfDash = (l) => `<span style="display:inline-flex;align-items:center;gap:4
 const pfChip = (l, on = true, dot = '') => `<span class="chip ${on ? 'on' : ''}" style="height:34px">${dot ? `<i style="width:14px;height:14px;border-radius:50%;background:${dot};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></i>` : on ? ic('check', 'xs') : ''}${l}</span>`;
 const pfRow = (t, s, right = '') => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div>${right || ic('chev', 's', 'color:#3a4644')}</div>`;
 const pfArea = (label, val, h = 108) => `<div class="tf" style="height:${h}px;align-items:flex-start;padding-top:14px"><label style="background:var(--surface)">${label}</label><span style="line-height:1.5">${val}</span></div>`;
-const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, ক্যাটাগরি, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
+// The description on the first screen is a small box; a tap opens it as a large sheet (PF-11). The category sits under
+// it (the owner 2026-12-14: "category in first screen under description").
+const pfDesc = (text) => `<div class="tf" style="height:auto;min-height:56px;align-items:flex-start;padding-top:14px;padding-bottom:12px"><label style="background:var(--surface)">বর্ণনা (ঐচ্ছিক)</label><span style="line-height:1.5;${text ? 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden' : ''}">${text || '<span class="muted">লিখতে ট্যাপ করুন</span>'}</span></div>`;
+const pfCat = (val) => `<div class="tf" style="justify-content:space-between"><label style="background:var(--surface)">ক্যাটাগরি (ঐচ্ছিক)</label>${val ? `<span>${val}</span>` : '<span class="muted">বেছে নিন</span>'}${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
+const pfMore = () => `<div class="card" style="margin:6px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
 
 // PF-01: the short way. Photos (or a video), name, price, save. No stock box here (the owner 2026-12-14: "we don't
 // need stock input in first appearance"): stock is in আরও সেটিংস, or per item. Sizes and colours are a tap, or skipped.
@@ -1849,7 +1853,7 @@ function PF01() {
   <div style="display:flex;gap:8px;padding:0 16px 4px;overflow:hidden">${pfTile('fashion-5.jpg')}${pfTile('fashion-6.jpg')}${pfVideo('fashion-2.jpg', '0:24')}${pfAdd('যোগ করুন')}</div>
   <div style="padding:4px 20px 10px;font-size:12.5px;color:#3a4644">প্রতিটা ছবি কাস্টমার আলাদা করে বাছতে পারেন · একই ডিজাইনের কয়েকটা ছবি? <b style="color:#006b63">ডিজাইন সাজান ›</b> <span class="muted">(ঐচ্ছিক)</span></div>
   ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span>', true, 'var(--surface)')}
-  ${pfArea('বর্ণনা (ঐচ্ছিক)', '<span class="muted">কাপড়, মাপ, যত্ন… কাস্টমার যা জানতে চান</span>')}
+  ${pfDesc('')}${pfCat('')}
   ${pfSec('সাইজ আর রং', '· লাগবে না? এড়িয়ে যান')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 6px">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
   ${pfMore()}<div style="height:110px"></div>
@@ -1864,12 +1868,12 @@ function PF02() {
   <div style="display:flex;gap:10px;padding:0 16px 4px;overflow:hidden">${[['fashion-5.jpg', 'গোলাপি', 2], ['fashion-6.jpg', 'নীল', 3], ['fashion-2.jpg', 'সবুজ', 1]].map(([f, n, k]) => `<div style="width:88px;flex:none">${img(f, 88, 88, 12)}<div style="font-size:12.5px;font-weight:700;margin-top:3px">${n}</div><div class="muted" style="font-size:11.5px"><span class="num">${k}</span>টি ছবি</div></div>`).join('')}${pfAdd('ডিজাইন')}</div>
   <div style="padding:2px 20px 8px"><b style="color:#006b63;font-size:13px">ডিজাইন সাজান ›</b></div>
   ${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span> <span class="muted" style="font-size:12.5px">· সবগুলোর, আলাদা হলে নিচে</span>', false, 'var(--surface)')}
-  ${pfArea('বর্ণনা (ঐচ্ছিক)', 'নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।', 84)}
+  ${pfDesc('নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।')}${pfCat('হিজাব')}
   ${pfSec('সাইজ আর রং')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 4px">${pfChip('M')}${pfChip('L')}${pfChip('XL')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 4px">${pfChip('কালো', true, '#1d1d1d')}${pfChip('মেরুন', true, '#7a1f2b')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div class="card" style="margin:10px 16px 0;padding:2px 0;background:#fff8e5;box-shadow:inset 0 0 0 1px #f2d38a">${pfRow('প্রতিটা আইটেমের দাম আর স্টক', '<span class="num">3</span> ডিজাইন × <span class="num">3</span> সাইজ × <span class="num">2</span> রং = <span class="num">18</span>টি · <span class="num">2</span>টির দাম আলাদা')}</div>
-  <div class="card" style="margin:8px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'অ্যাড-অন: নিকাব <span class="num">+৳150</span> · ক্যাটাগরি: হিজাব')}</div><div style="height:110px"></div>
+  <div class="card" style="margin:8px 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'অ্যাড-অন: নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}</div><div style="height:110px"></div>
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
 
@@ -1928,7 +1932,7 @@ function PF06() {
 // PF-07: "আরও সেটিংস": every detail, each with "সেট করা নেই" until the seller sets it (nothing inherited shown as chosen).
 function PF07() {
   return `${pageBar('আরও সেটিংস')}
-  ${pfRow('স্টক', 'সেট করা নেই · খালি থাকলে গোনা হবে না')}${pfRow('ক্যাটাগরি', 'হিজাব')}${pfRow('অ্যাড-অন', 'নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}
+  ${pfRow('স্টক', 'সেট করা নেই · খালি থাকলে গোনা হবে না')}${pfRow('অ্যাড-অন', 'নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}
   ${pfRow('ডেলিভারি জোন', 'সারা বাংলাদেশ')}${pfRow('সাইজ চার্ট', 'সেট করা নেই · শুধু এই প্রোডাক্টের')}
   ${pfRow('স্টকের একক', 'পিস')}${pfRow('কেনা দাম', 'সেট করা নেই · লাভ দেখাতে')}${pfRow('SKU আর বারকোড', 'নিজে থেকে তৈরি')}${pfRow('ওজন', 'সেট করা নেই · কুরিয়ারের চার্জে')}
   <div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">শপে দেখান</div><div class="s">বন্ধ করলে শুধু আপনি দেখবেন</div></div>${msw(true)}</div>
@@ -1970,6 +1974,16 @@ function PF10() {
    <div style="padding:8px 20px 4px;font-size:13px;color:#3a4644">প্রোডাক্টের ছবি থেকে বাছুন</div>
    <div style="display:flex;gap:8px;padding:4px 16px 14px">${['fashion-5.jpg', 'fashion-6.jpg', 'fashion-2.jpg', 'fashion-1.jpg'].map((f) => img(f, 56, 56, 10)).join('')}${pfAdd('নতুন')}</div>
    <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
+}
+
+
+// PF-11: the description opens as a large sheet from the bottom: room to write, the product's photo on top, ঠিক আছে.
+function PF11() {
+  return `${PF01()}<div class="scrim" style="z-index:55"></div><div class="sheet" style="z-index:60;top:64px;bottom:0;padding-bottom:28px;display:flex;flex-direction:column"><div class="handle"></div>
+   <div style="display:flex;align-items:center;gap:12px;padding:4px 20px 12px">${img('fashion-5.jpg', 40, 40, 10)}<div style="flex:1"><div style="font-size:20px;font-weight:700">বর্ণনা</div><div class="muted" style="font-size:13px">হিজাব সেট – জর্জেট</div></div></div>
+   <div style="flex:1;margin:0 16px 12px;border-radius:14px;box-shadow:inset 0 0 0 2px #006b63;background:#fff;padding:14px 16px;font-size:15.5px;line-height:1.6">নরম জর্জেট, ২.৫ গজ লম্বা।<br>রং ঠিক ছবির মতো, ধুলে রং যায় না।<br>নিকাব আলাদা নিতে পারবেন (অ্যাড-অন)।<span style="display:inline-block;width:2px;height:20px;background:#006b63;vertical-align:-4px;margin-left:1px"></span></div>
+   <div style="padding:0 20px 10px;font-size:12.5px" class="muted">কাপড়, মাপ, যত্ন, ডেলিভারি… কাস্টমার যা জানতে চান</div>
+   <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div></div>${gbar()}`;
 }
 
 // D-08 what a photo is
@@ -3800,6 +3814,7 @@ const SCREENS = [
   ['PF-08', 'h', 'product-addons', PF08, 'PF · অ্যাড-অন: বাড়তি দামে সাথে নেওয়ার জিনিস (নিকাব)'],
   ['PF-09', 'h', 'product-colour-swatch', PF09, 'PF · রং যোগ: নাম + কালার সোয়াচ (প্যালেট বা নিজের রং), অথবা ছবি'],
   ['PF-10', 'h', 'product-image-swatch', PF10, 'PF · ছবির সোয়াচ: প্রতিটা অপশনের ছোট গোল ছবি'],
+  ['PF-11', 'h', 'product-description-sheet', PF11, 'PF · বর্ণনা: ট্যাপ করলে নিচ থেকে বড় শিট'],
   ['D-13', 'h', 'size-chart', D13, 'D · সাইজ চার্ট'],
   ['D-14', 'h', 'product-saved-share', D14, 'D · সেভ হয়েছে: লিংক শেয়ার'],
   ['D-15', 'h', 'product-archive', D15, 'D · আর্কাইভ'],
