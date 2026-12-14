@@ -1848,7 +1848,8 @@ const pfDesc = (text) => `<div class="tf" style="height:auto;min-height:56px;ali
 const pfBreak = () => `<div style="height:6px"></div>`;
 const pfRows = (cat, pay) => `<div>${pfRow('ক্যাটাগরি', cat || 'ক্যাটাগরি ছাড়া')}${pfRow('পেমেন্ট পলিসি', pay || 'শপের ডিফল্ট · ক্যাশ অন ডেলিভারি')}</div>`;
 const pfCat = (val) => `<div class="tf" style="justify-content:space-between"><label style="background:var(--surface)">ক্যাটাগরি (ঐচ্ছিক)</label>${val ? `<span>${val}</span>` : '<span class="muted">বেছে নিন</span>'}${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
-const pfMore = () => `<div class="card" style="margin:0 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
+// আরও সেটিংস is a row like the category's and the payment policy's (the owner 2026-12-14).
+const pfMore = (sub = 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…') => pfRow('আরও সেটিংস', sub);
 
 // PF-01: the short way. Photos (or a video), name, price, save. No stock box here (the owner 2026-12-14: "we don't
 // need stock input in first appearance"): stock is in আরও সেটিংস, or per item. Sizes and colours are a tap, or skipped.
@@ -1861,8 +1862,7 @@ function PF01() {
   ${pfDesc('')}
   ${pfBreak()}${pfSec('সাইজ আর রং', '· লাগবে না? এড়িয়ে যান')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 0">${pfDash('সাইজ')}${pfDash('রং')}${pfDash('অন্য অপশন')}</div>
-  ${pfBreak()}${pfRows()}
-  ${pfBreak()}${pfMore()}<div style="height:110px"></div>
+  ${pfBreak()}${pfRows()}${pfMore()}<div style="height:110px"></div>
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
 
@@ -1879,8 +1879,7 @@ function PF02() {
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 4px">${pfChip('M')}${pfChip('L')}${pfChip('XL')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 4px">${pfChip('কালো', true, '#1d1d1d')}${pfChip('মেরুন', true, '#7a1f2b')}<span class="tbtn" style="height:34px">বদলান</span></div>
   <div class="card" style="margin:10px 16px 0;padding:2px 0;background:#fff8e5;box-shadow:inset 0 0 0 1px #f2d38a">${pfRow('প্রতিটা আইটেমের দাম আর স্টক', '<span class="num">3</span> ডিজাইন × <span class="num">3</span> সাইজ × <span class="num">2</span> রং = <span class="num">18</span>টি · <span class="num">2</span>টির দাম আলাদা')}</div>
-  ${pfBreak()}${pfRows('হিজাব', 'শুধু ডেলিভারি চার্জ আগে')}
-  ${pfBreak()}<div class="card" style="margin:0 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'অ্যাড-অন: নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}</div><div style="height:110px"></div>
+  ${pfBreak()}${pfRows('হিজাব', 'শুধু ডেলিভারি চার্জ আগে')}${pfMore('অ্যাড-অন: নিকাব <span class="num">+৳150</span> · পিন সেট <span class="num">+৳60</span>')}<div style="height:110px"></div>
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
 
