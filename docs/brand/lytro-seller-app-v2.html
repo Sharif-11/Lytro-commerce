@@ -1857,7 +1857,7 @@ function PF01() {
   return `${pageBar('নতুন প্রোডাক্ট', [ic('more')])}
   ${pfSec('ছবি বা ভিডিও', '· প্রথমটাই কভার')}
   <div style="display:flex;gap:8px;padding:0 16px 4px;overflow:hidden">${pfTile('fashion-5.jpg')}${pfTile('fashion-6.jpg')}${pfVideo('fashion-2.jpg', '0:24')}${pfAdd('যোগ করুন')}</div>
-  <div style="padding:4px 20px 0;font-size:12.5px;color:#3a4644">প্রতিটা ছবি কাস্টমার আলাদা করে বাছতে পারেন · একই ডিজাইনের কয়েকটা ছবি? <b style="color:#006b63">ডিজাইন সাজান ›</b> <span class="muted">(ঐচ্ছিক)</span></div>
+  <div style="padding:4px 20px 0;font-size:12.5px;color:#3a4644">প্রতিটি ছবি একটি ডিজাইন। একই ডিজাইনের আরেকটা ছবি হলে ছবিতে চাপুন।</div>
   ${pfBreak()}${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span>', true, 'var(--surface)')}
   ${pfDesc('')}
   ${pfBreak()}${pfSec('সাইজ আর রং')}
@@ -1872,7 +1872,7 @@ function PF02() {
   return `${pageBar('নতুন প্রোডাক্ট', [ic('more')])}
   ${pfSec('ডিজাইন', '· <span class="num">3</span>টি')}
   <div style="display:flex;gap:10px;padding:0 16px 4px;overflow:hidden">${[['fashion-5.jpg', 'গোলাপি', 2], ['fashion-6.jpg', 'নীল', 3], ['fashion-2.jpg', 'সবুজ', 1]].map(([f, n, k]) => `<div style="width:88px;flex:none">${img(f, 88, 88, 12)}<div style="font-size:12.5px;font-weight:700;margin-top:3px">${n}</div><div class="muted" style="font-size:11.5px"><span class="num">${k}</span>টি ছবি</div></div>`).join('')}${pfAdd('ডিজাইন')}</div>
-  <div style="padding:2px 20px 0"><b style="color:#006b63;font-size:13px">ডিজাইন সাজান ›</b></div>
+  <div style="padding:2px 20px 0;font-size:12.5px;color:#3a4644">একই ডিজাইনের আরেকটা ছবি হলে ছবিতে চাপুন · <b style="color:#006b63">নাম দিন ›</b></div>
   ${pfBreak()}${tfw('নাম', 'হিজাব সেট – জর্জেট', false, 'var(--surface)')}${tfw('দাম', '<span class="num">৳850</span> <span class="muted" style="font-size:12.5px">· সবগুলোর, আলাদা হলে নিচে</span>', false, 'var(--surface)')}
   ${pfDesc('নরম জর্জেট, ২.৫ গজ। নিকাব আলাদা নিতে পারবেন।')}
   ${pfBreak()}${pfSec('সাইজ আর রং')}
@@ -1883,18 +1883,17 @@ function PF02() {
  </div>${footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`)}${gbar()}`;
 }
 
-// PF-03: grouping, OPTIONAL (the owner 2026-12-14). By default every photo is its own selectable design and item, with
-// no name shown anywhere ("we shouldn't show the design group name if skipped"). Grouping puts several photos of one
-// design together and may name it; drag a photo to another design; সব আলাদা করে দিন returns to one photo, one design.
+// PF-03: grouping, the BUILT way (the owner 2026-12-14: "the current mobile app design grouping is better"). Every photo is
+// its own design; a tap on a photo opens "এই ছবিটি" (D-08's words): its own design, another photo of a design (which
+// one), not a design, or remove it. Names come from the designs sheet (D-09) and show only if the seller typed them.
 function PF03() {
-  const des = (n, files, video = false) => `<div class="card" style="margin:0 16px 10px;padding:12px;box-shadow:0 1px 6px rgba(16,32,31,.08)">
-   <div class="tf" style="margin:0 0 10px"><label style="background:#fff">ডিজাইনের নাম</label>${n}</div>
-   <div style="display:flex;gap:8px;overflow:hidden">${files.map((f) => pfTile(f)).join('')}${video ? pfVideo('fashion-6.jpg', '0:18') : ''}${pfAdd('ছবি')}</div></div>`;
-  return `${pageBar('ডিজাইন সাজান')}
-  <div style="padding:0 20px 12px;font-size:13.5px;color:#3a4644;line-height:1.5">ঐচ্ছিক। না সাজালে প্রতিটা ছবি আলাদা ডিজাইন, কাস্টমার ছবি দেখে বাছেন। একই ডিজাইনের কয়েকটা ছবি থাকলে এক জায়গায় রাখুন, চাইলে নাম দিন। ছবি ধরে টেনে অন্য ডিজাইনে নিন।</div>
-  ${des('গোলাপি', ['fashion-5.jpg', 'fashion-5-tall.jpg'])}${des('নীল', ['fashion-6.jpg', 'fashion-6-tall.jpg'], true)}${des('সবুজ', ['fashion-2.jpg'])}
-  <div style="padding:2px 16px 0">${pfDash('নতুন ডিজাইন')}</div><div style="height:110px"></div>
- </div>${footBar(`<span class="btn o" style="flex:1">সব আলাদা করে দিন</span><span class="btn am" style="flex:1">ঠিক আছে</span>`)}${gbar()}`;
+  const which = (f, on) => `<span style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 4px;border-radius:18px;${on ? 'background:#e6f4f1;box-shadow:inset 0 0 0 2px #006b63' : 'background:#fff;box-shadow:inset 0 0 0 1px #c3cdcb'}">${img(f, 28, 28, 14)}</span>`;
+  return sheetOn(PF01(), `<div style="display:flex;gap:12px;align-items:center;padding:4px 20px 12px">${img('fashion-6.jpg', 56, 56, 12)}<div style="font-size:18px;font-weight:700">এই ছবিটি</div></div>
+   ${opt(false, 'আলাদা ডিজাইন', 'কাস্টমার এটিকে আলাদা করে বাছতে পারবেন')}
+   <div style="margin:0 16px 8px;border-radius:16px;background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset;padding:12px 14px"><div style="display:flex;gap:12px;align-items:center">${rad(true)}<div style="flex:1"><div style="font-size:15px;font-weight:600">একই ডিজাইনের আরেকটি ছবি</div><div style="font-size:13px;color:#3a4644">কোন ডিজাইনের?</div></div></div><div style="display:flex;gap:8px;padding:10px 0 0 36px">${which('fashion-5.jpg', true)}${which('fashion-2.jpg')}</div></div>
+   ${opt(false, 'এটি ডিজাইন নয়', 'কাস্টমার ছবিটি দেখবেন, বাছবেন না')}
+   <div style="padding:4px 20px 12px"><span class="tbtn" style="color:#b3261e">ছবিটা সরান</span></div>
+   <div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
 }
 
 // PF-04: sizes and colours (a clothing shop's two ready options); a tap picks, "+ অন্য" adds; colours carry a dot.
@@ -1998,6 +1997,14 @@ function PF12() {
   return sheetOn(PF01(), `${shT('পেমেন্ট পলিসি', 'এই প্রোডাক্টের অর্ডারে কাস্টমার আগে কত দেবেন')}
    ${opt(true, 'শপের ডিফল্ট', 'এখন: ক্যাশ অন ডেলিভারি')}${opt(false, 'ক্যাশ অন ডেলিভারি', 'অ্যাডভান্স লাগবে না; পণ্য হাতে পেয়ে পুরো টাকা')}${opt(false, 'শুধু ডেলিভারি চার্জ আগে', 'অর্ডারের ডেলিভারি চার্জটা আগে নেওয়া হবে')}${opt(false, 'আংশিক অ্যাডভান্স', 'যেমন ৳200 আগে, বাকিটা ডেলিভারিতে')}${opt(false, 'পুরো টাকা আগে', 'বিকাশ-নগদে পুরোটা আগে')}
    <div style="padding:4px 16px 0">${amberBtn('ঠিক আছে')}</div>`);
+}
+
+
+// PF-13: the designs' names (D-09's sheet, the owner's rule now): optional; a typed name shows for shoppers too, none shows none.
+function PF13() {
+  const d = (f, n) => `<div style="display:flex;gap:12px;align-items:center;padding:8px 16px">${img(f, 52, 52, 12)}<div class="tf" style="flex:1;margin:0"><label style="background:#fff">ডিজাইনের নাম</label>${n || '<span class="muted">নাম নেই</span>'}</div></div>`;
+  return sheetOn(PF02(), `${shT('ডিজাইন · <span class="num">3</span>', 'ঐচ্ছিক। নাম দিলে কাস্টমারও ছবির নিচে নামটা দেখবেন; না দিলে কোনো নাম দেখাবে না।')}${d('fashion-5.jpg', 'গোলাপি')}${d('fashion-6.jpg', 'নীল')}${d('fashion-2.jpg', '')}
+   <div style="padding:8px 16px 0">${amberBtn('ঠিক আছে')}</div>`);
 }
 
 // D-08 what a photo is
@@ -3820,7 +3827,7 @@ const SCREENS = [
   ['D-12', 'h', 'delivery-zones', D12, 'D · কোথায় ডেলিভারি'],
   ['PF-01', 'h', 'product-form-v2', PF01, 'PF · নতুন ফর্ম: ছবি বা ভিডিও, নাম, দাম, সেভ; স্টক আরও সেটিংসে; সাইজ-রং এক ট্যাপে বা বাদ'],
   ['PF-02', 'h', 'product-form-v2-full', PF02, 'PF · অপশন দেওয়ার পর: ৩ ডিজাইন, সাইজ, রং, ১৮টি আইটেম, অ্যাড-অন'],
-  ['PF-03', 'h', 'product-designs', PF03, 'PF · ডিজাইন সাজান: ছবি ভাগ করুন, প্রতিটা ডিজাইনের নাম'],
+  ['PF-03', 'h', 'product-designs', PF03, 'PF · ছবিতে চাপুন: এই ছবিটি — আলাদা ডিজাইন, একই ডিজাইনের আরেকটি ছবি, ডিজাইন নয় (যেমন বিল্ট)'],
   ['PF-04', 'h', 'product-size-colour', PF04, 'PF · সাইজ আর রং: কাপড়ের দোকানের তৈরি অপশন, এড়ানো যায়'],
   ['PF-05', 'h', 'product-custom-option', PF05, 'PF · নিজের অপশন: নাম আর মান, চাইলে ছবি'],
   ['PF-06', 'h', 'product-item-prices', PF06, 'PF · প্রতিটা আইটেমের দাম আর স্টক; খালি স্টক = গোনা হবে না'],
@@ -3830,6 +3837,7 @@ const SCREENS = [
   ['PF-10', 'h', 'product-image-swatch', PF10, 'PF · ছবির সোয়াচ: প্রতিটা অপশনের ছোট গোল ছবি'],
   ['PF-11', 'h', 'product-description-sheet', PF11, 'PF · বর্ণনা: ট্যাপ করলে নিচ থেকে বড় শিট'],
   ['PF-12', 'h', 'product-payment-policy', PF12, 'PF · পেমেন্ট পলিসি: ক্যাটাগরির নিচে, শপের ডিফল্ট বা নিজের'],
+  ['PF-13', 'h', 'product-design-names', PF13, 'PF · ডিজাইনের নাম: ঐচ্ছিক; দিলে কাস্টমারও দেখেন, না দিলে কোনো নাম নেই'],
   ['D-13', 'h', 'size-chart', D13, 'D · সাইজ চার্ট'],
   ['D-14', 'h', 'product-saved-share', D14, 'D · সেভ হয়েছে: লিংক শেয়ার'],
   ['D-15', 'h', 'product-archive', D15, 'D · আর্কাইভ'],
