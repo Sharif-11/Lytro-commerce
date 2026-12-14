@@ -329,6 +329,8 @@ export class OrderService {
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
     @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
+    // The live orders (the owner, 2026-12-13): an order made by hand or changed, told to the shop's open screens once its
+    // transaction has committed, so Home's stack and the lists read it at once. A refused change tells nothing.
     @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderChanged'>,
   ) {}
 
@@ -340,15 +342,13 @@ export class OrderService {
   async showPhone(shop: HandlingShop, orderId: string, actor: CatalogueActor): Promise<OrderView> {
     const tenantId = shop.id;
     const who = await this.activity.resolve(tenantId, actor);
-    return this.told(
-      tenantId,
-      orderId,
-      this.store.run(tenantId, async (tx) => {
-        const order = await this.find(tx, tenantId, orderId, true);
-        const shown = await this.access.showPhoneWithin(tx, tenantId, order, who, new Date(), shop);
-        return this.viewWithin(tx, tenantId, shown, []);
-      }),
-    );
+    const done = await this.store.run(tenantId, async (tx) => {
+      const order = await this.find(tx, tenantId, orderId, true);
+      const shown = await this.access.showPhoneWithin(tx, tenantId, order, who, new Date(), shop);
+      return this.viewWithin(tx, tenantId, shown, []);
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -795,225 +795,221 @@ export class OrderService {
   ): Promise<OrderView> {
     const location = input.locationId != null ? await this.pricing.thanaOf(input.locationId) : null;
     const who = await this.activity.resolve(tenantId, actor);
-    return this.told(
-      tenantId,
-      orderId,
-      this.store.run(tenantId, async (tx) => {
-        const order = await this.find(tx, tenantId, orderId, true);
-        this.refuseClosed(order);
-        // PYG-22: an order the shop hasn't confirmed yet can't be edited -- its address is still held back.
-        this.refuseUnconfirmed(order);
-        const live = await this.store.liveParcel(tx, tenantId, order.id);
-        this.refuseOpenBooking(live);
-        this.refuseStockEdit(order, input);
-        const merged = {
-          customerName: input.customerName !== undefined ? input.customerName : order.customerName,
-          phone: input.phone !== undefined ? input.phone : order.customerPhone,
-          fulfilmentType: input.fulfilmentType ?? order.fulfilmentType,
-          locationId: input.locationId !== undefined ? input.locationId : order.locationId,
-          deliveryAddress:
-            input.deliveryAddress !== undefined ? input.deliveryAddress : order.deliveryAddress,
-          tableRef: input.tableRef !== undefined ? input.tableRef : order.tableRef,
-          deliveryCharge:
-            input.deliveryCharge !== undefined
-              ? input.deliveryCharge
-              : order.deliveryChargeByHand
-                ? Number(order.deliveryCharge)
-                : null,
-        };
-        const problems = fulfilmentProblems({
-          ...merged,
-          // ONBOARDING-FLOW-DESIGN §7.2: a delivery priced by a shopper's inside or outside keeps that zone, no thana.
-          deliveryZoneId:
-            order.fulfilmentType === FulfilmentType.Delivery ? order.deliveryZoneId : null,
-        });
-        if (problems.length > 0) {
-          throw new FieldsError(problems.map(({ field, problem }) => ({ field, problem })));
-        }
-        const type = merged.fulfilmentType;
-        const delivering = type === FulfilmentType.Delivery;
-        // A thana chosen again takes its zone as it stands now; otherwise the order keeps the zone it was priced with.
-        const moved = delivering && (location !== null || order.fulfilmentType !== type);
-        const destination: Destination = moved
-          ? await this.destinationWithin(tx, tenantId, type, {
-              kind: 'thana',
-              location: location ?? (await this.pricing.thanaOf(merged.locationId ?? 0)),
-            })
-          : delivering
-            ? {
-                location: null,
-                zone:
-                  order.deliveryZoneId !== null &&
-                  order.deliveryZoneName !== null &&
-                  order.zoneCharge !== null
-                    ? {
-                        id: order.deliveryZoneId,
-                        name: order.deliveryZoneName,
-                        charge: order.zoneCharge,
-                        noDelivery: false,
-                      }
-                    : null,
-                extraChargePerKg: order.extraChargePerKg,
-              }
-            : { location: null, zone: null, extraChargePerKg: '0.00' };
-
-        const current = await this.store.listLines(tx, tenantId, [order.id]);
-        const byId = new Map(current.map((line) => [line.id, line]));
-        const entries: ItemEntry[] = (
-          input.items ??
-          current.map((line) => ({
-            lineId: line.id,
-            variantId: line.variantId ?? '',
-            quantity: Number(line.quantity),
-          }))
-        ).map((item, index) => {
-          if (!('lineId' in item) || item.lineId === undefined) return { item, kept: null };
-          const kept = byId.get(item.lineId);
-          if (!kept) {
-            throw new FieldsError([
-              {
-                field: `items.${String(index)}.lineId`,
-                problem: ServerFieldProblemCode.NotFound,
-                messageKey: 'OrderItemNotFound',
-              },
-            ]);
-          }
-          if (kept.variantId !== item.variantId) {
-            throw new ApiError('conflict', 'OrderItemChanged', { lineId: kept.id });
-          }
-          return { item, kept };
-        });
-        const variants = await this.pricing.variantsWithin(
-          tx,
-          tenantId,
-          entries.map((entry) => entry.item.variantId),
-        );
-        const planned = this.plan(entries, variants);
-        // CMB-03: a new combo item's components; a kept one keeps what it was ordered with (agreed 2026-10-30).
-        const components = await this.combos.plan(tx, tenantId, entries, variants);
-        const byHand = delivering && merged.deliveryCharge !== null;
-        const price = this.priceOf(
-          type,
-          destination,
-          planned,
-          input.discount !== undefined ? money(input.discount) : order.discount,
-          { byHand: byHand ? money(merged.deliveryCharge ?? 0) : null },
-        );
-
-        const now = new Date();
-        const standing = await this.payments.standingWithin(tx, tenantId, order, price);
-        const customerId =
-          merged.phone !== null
-            ? await this.customers.claimWithin(tx, tenantId, merged.phone)
-            : null;
-        const patch: OrderPatch = {
-          fulfilmentType: type,
-          customerId,
-          customerName: merged.customerName,
-          customerPhone: merged.phone,
-          locationId: delivering ? merged.locationId : null,
-          deliveryAddress: delivering ? merged.deliveryAddress : null,
-          tableRef: type === FulfilmentType.DineIn ? merged.tableRef : null,
-          ...(moved || !delivering ? this.zoneColumns(destination) : {}),
-          ...totalsOf(price),
-          ...standing,
-          deliveryChargeByHand: byHand,
-          ...(input.notes !== undefined ? { notes: input.notes } : {}),
-        };
-        const updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
-
-        const rows = this.rowsOf(planned, price);
-        if (input.items !== undefined) {
-          const keptIds = new Set(planned.flatMap((line) => (line.kept ? [line.kept.id] : [])));
-          const fresh: NewOrderLine[] = [];
-          for (const [index, row] of rows.entries()) {
-            const kept = planned[index]?.kept ?? null;
-            if (kept) {
-              await this.store.updateLine(tx, tenantId, kept.id, {
-                position: row.position,
-                unitPrice: row.unitPrice,
-                quantity: row.quantity,
-                itemDiscount: row.itemDiscount,
-                itemTotal: row.itemTotal,
-                deliveryCharge: row.deliveryCharge,
-                advance: row.advance,
-                taxAmount: row.taxAmount,
-                capturedValues: row.capturedValues,
-              });
-            } else {
-              fresh.push(row);
+    const done = await this.store.run(tenantId, async (tx) => {
+      const order = await this.find(tx, tenantId, orderId, true);
+      this.refuseClosed(order);
+      // PYG-22: an order the shop hasn't confirmed yet can't be edited -- its address is still held back.
+      this.refuseUnconfirmed(order);
+      const live = await this.store.liveParcel(tx, tenantId, order.id);
+      this.refuseOpenBooking(live);
+      this.refuseStockEdit(order, input);
+      const merged = {
+        customerName: input.customerName !== undefined ? input.customerName : order.customerName,
+        phone: input.phone !== undefined ? input.phone : order.customerPhone,
+        fulfilmentType: input.fulfilmentType ?? order.fulfilmentType,
+        locationId: input.locationId !== undefined ? input.locationId : order.locationId,
+        deliveryAddress:
+          input.deliveryAddress !== undefined ? input.deliveryAddress : order.deliveryAddress,
+        tableRef: input.tableRef !== undefined ? input.tableRef : order.tableRef,
+        deliveryCharge:
+          input.deliveryCharge !== undefined
+            ? input.deliveryCharge
+            : order.deliveryChargeByHand
+              ? Number(order.deliveryCharge)
+              : null,
+      };
+      const problems = fulfilmentProblems({
+        ...merged,
+        // ONBOARDING-FLOW-DESIGN §7.2: a delivery priced by a shopper's inside or outside keeps that zone, no thana.
+        deliveryZoneId:
+          order.fulfilmentType === FulfilmentType.Delivery ? order.deliveryZoneId : null,
+      });
+      if (problems.length > 0) {
+        throw new FieldsError(problems.map(({ field, problem }) => ({ field, problem })));
+      }
+      const type = merged.fulfilmentType;
+      const delivering = type === FulfilmentType.Delivery;
+      // A thana chosen again takes its zone as it stands now; otherwise the order keeps the zone it was priced with.
+      const moved = delivering && (location !== null || order.fulfilmentType !== type);
+      const destination: Destination = moved
+        ? await this.destinationWithin(tx, tenantId, type, {
+            kind: 'thana',
+            location: location ?? (await this.pricing.thanaOf(merged.locationId ?? 0)),
+          })
+        : delivering
+          ? {
+              location: null,
+              zone:
+                order.deliveryZoneId !== null &&
+                order.deliveryZoneName !== null &&
+                order.zoneCharge !== null
+                  ? {
+                      id: order.deliveryZoneId,
+                      name: order.deliveryZoneName,
+                      charge: order.zoneCharge,
+                      noDelivery: false,
+                    }
+                  : null,
+              extraChargePerKg: order.extraChargePerKg,
             }
+          : { location: null, zone: null, extraChargePerKg: '0.00' };
+
+      const current = await this.store.listLines(tx, tenantId, [order.id]);
+      const byId = new Map(current.map((line) => [line.id, line]));
+      const entries: ItemEntry[] = (
+        input.items ??
+        current.map((line) => ({
+          lineId: line.id,
+          variantId: line.variantId ?? '',
+          quantity: Number(line.quantity),
+        }))
+      ).map((item, index) => {
+        if (!('lineId' in item) || item.lineId === undefined) return { item, kept: null };
+        const kept = byId.get(item.lineId);
+        if (!kept) {
+          throw new FieldsError([
+            {
+              field: `items.${String(index)}.lineId`,
+              problem: ServerFieldProblemCode.NotFound,
+              messageKey: 'OrderItemNotFound',
+            },
+          ]);
+        }
+        if (kept.variantId !== item.variantId) {
+          throw new ApiError('conflict', 'OrderItemChanged', { lineId: kept.id });
+        }
+        return { item, kept };
+      });
+      const variants = await this.pricing.variantsWithin(
+        tx,
+        tenantId,
+        entries.map((entry) => entry.item.variantId),
+      );
+      const planned = this.plan(entries, variants);
+      // CMB-03: a new combo item's components; a kept one keeps what it was ordered with (agreed 2026-10-30).
+      const components = await this.combos.plan(tx, tenantId, entries, variants);
+      const byHand = delivering && merged.deliveryCharge !== null;
+      const price = this.priceOf(
+        type,
+        destination,
+        planned,
+        input.discount !== undefined ? money(input.discount) : order.discount,
+        { byHand: byHand ? money(merged.deliveryCharge ?? 0) : null },
+      );
+
+      const now = new Date();
+      const standing = await this.payments.standingWithin(tx, tenantId, order, price);
+      const customerId =
+        merged.phone !== null ? await this.customers.claimWithin(tx, tenantId, merged.phone) : null;
+      const patch: OrderPatch = {
+        fulfilmentType: type,
+        customerId,
+        customerName: merged.customerName,
+        customerPhone: merged.phone,
+        locationId: delivering ? merged.locationId : null,
+        deliveryAddress: delivering ? merged.deliveryAddress : null,
+        tableRef: type === FulfilmentType.DineIn ? merged.tableRef : null,
+        ...(moved || !delivering ? this.zoneColumns(destination) : {}),
+        ...totalsOf(price),
+        ...standing,
+        deliveryChargeByHand: byHand,
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      };
+      const updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
+
+      const rows = this.rowsOf(planned, price);
+      if (input.items !== undefined) {
+        const keptIds = new Set(planned.flatMap((line) => (line.kept ? [line.kept.id] : [])));
+        const fresh: NewOrderLine[] = [];
+        for (const [index, row] of rows.entries()) {
+          const kept = planned[index]?.kept ?? null;
+          if (kept) {
+            await this.store.updateLine(tx, tenantId, kept.id, {
+              position: row.position,
+              unitPrice: row.unitPrice,
+              quantity: row.quantity,
+              itemDiscount: row.itemDiscount,
+              itemTotal: row.itemTotal,
+              deliveryCharge: row.deliveryCharge,
+              advance: row.advance,
+              taxAmount: row.taxAmount,
+              capturedValues: row.capturedValues,
+            });
+          } else {
+            fresh.push(row);
           }
-          const inserted = await this.store.insertLines(tx, tenantId, order.id, fresh);
-          await this.combos.write(tx, tenantId, inserted, components);
-          const lines = await this.store.listLines(tx, tenantId, [order.id]);
-          const held = lines.filter((line) => keptIds.has(line.id) || !byId.has(line.id));
-          const holds = await this.combos.holdsOf(tx, tenantId, held);
-          await this.combos.naming(holds, held, () =>
-            this.reservations.replaceForOrder(
-              tx,
-              tenantId,
-              { orderId: order.id, awaitingPayment: false, lines: holds },
-              now,
-            ),
-          );
-          // A released hold goes with the item it was for (migration 0083).
-          await this.store.deleteLines(
+        }
+        const inserted = await this.store.insertLines(tx, tenantId, order.id, fresh);
+        await this.combos.write(tx, tenantId, inserted, components);
+        const lines = await this.store.listLines(tx, tenantId, [order.id]);
+        const held = lines.filter((line) => keptIds.has(line.id) || !byId.has(line.id));
+        const holds = await this.combos.holdsOf(tx, tenantId, held);
+        await this.combos.naming(holds, held, () =>
+          this.reservations.replaceForOrder(
             tx,
             tenantId,
-            current.filter((line) => !keptIds.has(line.id)).map((line) => line.id),
-          );
-        } else {
-          for (const [index, row] of rows.entries()) {
-            const kept = planned[index]?.kept;
-            if (kept) {
-              await this.store.updateLine(tx, tenantId, kept.id, {
-                itemTotal: row.itemTotal,
-                deliveryCharge: row.deliveryCharge,
-                advance: row.advance,
-                taxAmount: row.taxAmount,
-              });
-            }
+            { orderId: order.id, awaitingPayment: false, lines: holds },
+            now,
+          ),
+        );
+        // A released hold goes with the item it was for (migration 0083).
+        await this.store.deleteLines(
+          tx,
+          tenantId,
+          current.filter((line) => !keptIds.has(line.id)).map((line) => line.id),
+        );
+      } else {
+        for (const [index, row] of rows.entries()) {
+          const kept = planned[index]?.kept;
+          if (kept) {
+            await this.store.updateLine(tx, tenantId, kept.id, {
+              itemTotal: row.itemTotal,
+              deliveryCharge: row.deliveryCharge,
+              advance: row.advance,
+              taxAmount: row.taxAmount,
+            });
           }
         }
+      }
 
-        const deliveryChanged =
-          byHand && (!order.deliveryChargeByHand || order.deliveryCharge !== price.deliveryCharge);
-        const paymentMoved: NewOrderHistory[] = [];
-        this.payments.noteStanding(order, standing, null, who, paymentMoved);
-        await this.store.insertHistory(tx, tenantId, [
-          ...paymentMoved,
-          ...this.byHandHistory(order.id, planned, who),
-          ...(deliveryChanged
-            ? [
-                this.deliveryHistory(
-                  order.id,
-                  this.workedOut(type, destination, planned, price),
-                  price,
-                  who,
-                ),
-              ]
-            : []),
-        ]);
-        await this.customers.recountWithin(tx, tenantId, [order.customerId, customerId]);
-        await this.activity.record(
-          tx,
-          tenantId,
-          who,
-          AuditAction.OrderUpdated,
-          { type: 'order', id: order.id },
-          { orderNumber: order.orderNumber, fields: Object.keys(input) },
-        );
-        const view = await this.viewWithin(
-          tx,
-          tenantId,
-          updated,
-          this.warningsOf(destination, planned, variants),
-        );
-        // ORD-11: what the courier was told stays as it was, so whoever changed this is told so.
-        return live !== null ? { ...view, courierRecordUnchanged: true } : view;
-      }),
-    );
+      const deliveryChanged =
+        byHand && (!order.deliveryChargeByHand || order.deliveryCharge !== price.deliveryCharge);
+      const paymentMoved: NewOrderHistory[] = [];
+      this.payments.noteStanding(order, standing, null, who, paymentMoved);
+      await this.store.insertHistory(tx, tenantId, [
+        ...paymentMoved,
+        ...this.byHandHistory(order.id, planned, who),
+        ...(deliveryChanged
+          ? [
+              this.deliveryHistory(
+                order.id,
+                this.workedOut(type, destination, planned, price),
+                price,
+                who,
+              ),
+            ]
+          : []),
+      ]);
+      await this.customers.recountWithin(tx, tenantId, [order.customerId, customerId]);
+      await this.activity.record(
+        tx,
+        tenantId,
+        who,
+        AuditAction.OrderUpdated,
+        { type: 'order', id: order.id },
+        { orderNumber: order.orderNumber, fields: Object.keys(input) },
+      );
+      const view = await this.viewWithin(
+        tx,
+        tenantId,
+        updated,
+        this.warningsOf(destination, planned, variants),
+      );
+      // ORD-11: what the courier was told stays as it was, so whoever changed this is told so.
+      return live !== null ? { ...view, courierRecordUnchanged: true } : view;
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -1037,104 +1033,99 @@ export class OrderService {
       ]);
     }
     const who = await this.activity.resolve(tenantId, actor);
-    return this.told(
-      tenantId,
-      orderId,
-      this.store.run(tenantId, async (tx) => {
-        let order = await this.find(tx, tenantId, orderId, true);
-        if (order.statusOverride === StatusOverride.Cancelled) {
-          throw new ApiError('conflict', 'OrderIsCancelled', {});
-        }
-        // PYG-22 (PF-22): a call needs the phone, so a locked order's first step is showing it.
-        this.access.refuseLocked(order);
-        if (input.outcome === CallOutcome.Cancelled && this.shipped(order)) {
-          throw new ApiError('conflict', 'OrderShippedReturnInstead', {});
-        }
-        if (input.outcome === CallOutcome.Cancelled) await this.refuseBooked(tx, tenantId, order);
-        await this.store.insertCall(tx, tenantId, {
+    const done = await this.store.run(tenantId, async (tx) => {
+      let order = await this.find(tx, tenantId, orderId, true);
+      if (order.statusOverride === StatusOverride.Cancelled) {
+        throw new ApiError('conflict', 'OrderIsCancelled', {});
+      }
+      // PYG-22 (PF-22): a call needs the phone, so a locked order's first step is showing it.
+      this.access.refuseLocked(order);
+      if (input.outcome === CallOutcome.Cancelled && this.shipped(order)) {
+        throw new ApiError('conflict', 'OrderShippedReturnInstead', {});
+      }
+      if (input.outcome === CallOutcome.Cancelled) await this.refuseBooked(tx, tenantId, order);
+      await this.store.insertCall(tx, tenantId, {
+        orderId: order.id,
+        outcome: input.outcome,
+        callBackAt: input.callBackAt ?? null,
+        note: input.note ?? null,
+        calledBy: who.id,
+      });
+      const history: NewOrderHistory[] = [];
+      const patch: OrderPatch = {};
+      // The call-back hold ends with the next call, whatever it says.
+      let override = order.statusOverride;
+      if (order.holdUntil !== null) {
+        override = null;
+        Object.assign(patch, { statusOverride: null, holdUntil: null });
+      }
+      // D5-9 (agreed 2026-10-31): an order waiting on its advance is confirmed only once its payment is in.
+      if (
+        input.outcome === CallOutcome.Confirmed &&
+        order.paymentStatus === OrderPaymentStatus.PendingVerification
+      ) {
+        throw new ApiError('conflict', 'AdvanceNotPaidYet', {});
+      }
+      // PF-3, PF-23: a call marked confirmed is step 2 -- ৳3, and the address shown.
+      if (input.outcome === CallOutcome.Confirmed) {
+        order = await this.access.confirmWithin(tx, tenantId, order, who);
+      }
+      if (input.outcome === CallOutcome.Confirmed && order.confirmedAt === null) {
+        Object.assign(patch, { confirmedAt: now, confirmedBy: who.id });
+        history.push({
           orderId: order.id,
-          outcome: input.outcome,
-          callBackAt: input.callBackAt ?? null,
+          field: OrderHistoryField.Confirmed,
+          oldValue: null,
+          newValue: OrderStatus.Confirmed,
           note: input.note ?? null,
-          calledBy: who.id,
+          changedBy: who.id,
         });
-        const history: NewOrderHistory[] = [];
-        const patch: OrderPatch = {};
-        // The call-back hold ends with the next call, whatever it says.
-        let override = order.statusOverride;
-        if (order.holdUntil !== null) {
-          override = null;
-          Object.assign(patch, { statusOverride: null, holdUntil: null });
-        }
-        // D5-9 (agreed 2026-10-31): an order waiting on its advance is confirmed only once its payment is in.
-        if (
-          input.outcome === CallOutcome.Confirmed &&
-          order.paymentStatus === OrderPaymentStatus.PendingVerification
-        ) {
-          throw new ApiError('conflict', 'AdvanceNotPaidYet', {});
-        }
-        // PF-3, PF-23: a call marked confirmed is step 2 -- ৳3, and the address shown.
-        if (input.outcome === CallOutcome.Confirmed) {
-          order = await this.access.confirmWithin(tx, tenantId, order, who);
-        }
-        if (input.outcome === CallOutcome.Confirmed && order.confirmedAt === null) {
-          Object.assign(patch, { confirmedAt: now, confirmedBy: who.id });
-          history.push({
-            orderId: order.id,
-            field: OrderHistoryField.Confirmed,
-            oldValue: null,
-            newValue: OrderStatus.Confirmed,
-            note: input.note ?? null,
-            changedBy: who.id,
-          });
-        }
-        if (input.outcome === CallOutcome.CallBackLater && input.callBackAt !== undefined) {
-          override = StatusOverride.Hold;
-          Object.assign(patch, {
-            statusOverride: StatusOverride.Hold,
-            holdUntil: input.callBackAt,
-          });
-        }
-        if (override !== order.statusOverride) {
-          history.push({
-            orderId: order.id,
-            field: OrderHistoryField.StatusOverride,
-            oldValue: order.statusOverride,
-            newValue: override,
-            note: input.note ?? null,
-            changedBy: who.id,
-          });
-        }
-        let updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
-        await this.store.insertHistory(tx, tenantId, history);
-        // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
-        await this.metaNews.afterHistoryWithin(tx, tenantId, history);
-        if (input.outcome === CallOutcome.Cancelled && input.reason !== undefined) {
-          updated = await this.cancelWithin(
-            tx,
-            tenantId,
-            updated,
-            input.reason,
-            input.note ?? null,
-            who,
-            now,
-          );
-        }
-        await this.activity.record(
+      }
+      if (input.outcome === CallOutcome.CallBackLater && input.callBackAt !== undefined) {
+        override = StatusOverride.Hold;
+        Object.assign(patch, { statusOverride: StatusOverride.Hold, holdUntil: input.callBackAt });
+      }
+      if (override !== order.statusOverride) {
+        history.push({
+          orderId: order.id,
+          field: OrderHistoryField.StatusOverride,
+          oldValue: order.statusOverride,
+          newValue: override,
+          note: input.note ?? null,
+          changedBy: who.id,
+        });
+      }
+      let updated = await this.store.updateOrder(tx, tenantId, order.id, patch);
+      await this.store.insertHistory(tx, tenantId, history);
+      // MO-2: a shopper's order tells its shop's Meta pixel it was confirmed or delivered.
+      await this.metaNews.afterHistoryWithin(tx, tenantId, history);
+      if (input.outcome === CallOutcome.Cancelled && input.reason !== undefined) {
+        updated = await this.cancelWithin(
           tx,
           tenantId,
+          updated,
+          input.reason,
+          input.note ?? null,
           who,
-          AuditAction.OrderCallLogged,
-          { type: 'order', id: order.id },
-          {
-            orderNumber: order.orderNumber,
-            outcome: input.outcome,
-            ...(input.reason !== undefined ? { reason: input.reason } : {}),
-          },
+          now,
         );
-        return this.viewWithin(tx, tenantId, updated, []);
-      }),
-    );
+      }
+      await this.activity.record(
+        tx,
+        tenantId,
+        who,
+        AuditAction.OrderCallLogged,
+        { type: 'order', id: order.id },
+        {
+          orderNumber: order.orderNumber,
+          outcome: input.outcome,
+          ...(input.reason !== undefined ? { reason: input.reason } : {}),
+        },
+      );
+      return this.viewWithin(tx, tenantId, updated, []);
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /** ORD-10, ORD-52: cancels an order that has not shipped, with its reason, letting its stock go. Final. */
@@ -1145,36 +1136,34 @@ export class OrderService {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.told(
-      tenantId,
-      orderId,
-      this.store.run(tenantId, async (tx) => {
-        const order = await this.find(tx, tenantId, orderId, true);
-        if (order.statusOverride === StatusOverride.Cancelled) {
-          throw new ApiError('conflict', 'OrderIsCancelled', {});
-        }
-        if (this.shipped(order)) throw new ApiError('conflict', 'OrderShippedReturnInstead', {});
-        await this.refuseBooked(tx, tenantId, order);
-        const updated = await this.cancelWithin(
-          tx,
-          tenantId,
-          order,
-          input.reason,
-          input.note ?? null,
-          who,
-          new Date(),
-        );
-        await this.activity.record(
-          tx,
-          tenantId,
-          who,
-          AuditAction.OrderStatusChanged,
-          { type: 'order', id: order.id },
-          { orderNumber: order.orderNumber, to: StatusOverride.Cancelled, reason: input.reason },
-        );
-        return this.viewWithin(tx, tenantId, updated, []);
-      }),
-    );
+    const done = await this.store.run(tenantId, async (tx) => {
+      const order = await this.find(tx, tenantId, orderId, true);
+      if (order.statusOverride === StatusOverride.Cancelled) {
+        throw new ApiError('conflict', 'OrderIsCancelled', {});
+      }
+      if (this.shipped(order)) throw new ApiError('conflict', 'OrderShippedReturnInstead', {});
+      await this.refuseBooked(tx, tenantId, order);
+      const updated = await this.cancelWithin(
+        tx,
+        tenantId,
+        order,
+        input.reason,
+        input.note ?? null,
+        who,
+        new Date(),
+      );
+      await this.activity.record(
+        tx,
+        tenantId,
+        who,
+        AuditAction.OrderStatusChanged,
+        { type: 'order', id: order.id },
+        { orderNumber: order.orderNumber, to: StatusOverride.Cancelled, reason: input.reason },
+      );
+      return this.viewWithin(tx, tenantId, updated, []);
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /** ORD-41: holds the order, puts it in review, or (null) clears either; the worked-out status shows again. */
@@ -1185,44 +1174,42 @@ export class OrderService {
     actor: CatalogueActor,
   ): Promise<OrderView> {
     const who = await this.activity.resolve(tenantId, actor);
-    return this.told(
-      tenantId,
-      orderId,
-      this.store.run(tenantId, async (tx) => {
-        const order = await this.find(tx, tenantId, orderId, true);
-        if (order.statusOverride === StatusOverride.Cancelled) {
-          throw new ApiError('conflict', 'OrderIsCancelled', {});
-        }
-        this.refuseOpenBooking(await this.store.liveParcel(tx, tenantId, order.id));
-        const to = input.override as StatusOverride | null;
-        if (to === order.statusOverride && order.holdUntil === null) {
-          return this.viewWithin(tx, tenantId, order, []);
-        }
-        const updated = await this.store.updateOrder(tx, tenantId, order.id, {
-          statusOverride: to,
-          holdUntil: null,
-        });
-        await this.store.insertHistory(tx, tenantId, [
-          {
-            orderId: order.id,
-            field: OrderHistoryField.StatusOverride,
-            oldValue: order.statusOverride,
-            newValue: to,
-            note: input.note ?? null,
-            changedBy: who.id,
-          },
-        ]);
-        await this.activity.record(
-          tx,
-          tenantId,
-          who,
-          AuditAction.OrderStatusChanged,
-          { type: 'order', id: order.id },
-          { orderNumber: order.orderNumber, from: order.statusOverride, to },
-        );
-        return this.viewWithin(tx, tenantId, updated, []);
-      }),
-    );
+    const done = await this.store.run(tenantId, async (tx) => {
+      const order = await this.find(tx, tenantId, orderId, true);
+      if (order.statusOverride === StatusOverride.Cancelled) {
+        throw new ApiError('conflict', 'OrderIsCancelled', {});
+      }
+      this.refuseOpenBooking(await this.store.liveParcel(tx, tenantId, order.id));
+      const to = input.override as StatusOverride | null;
+      if (to === order.statusOverride && order.holdUntil === null) {
+        return this.viewWithin(tx, tenantId, order, []);
+      }
+      const updated = await this.store.updateOrder(tx, tenantId, order.id, {
+        statusOverride: to,
+        holdUntil: null,
+      });
+      await this.store.insertHistory(tx, tenantId, [
+        {
+          orderId: order.id,
+          field: OrderHistoryField.StatusOverride,
+          oldValue: order.statusOverride,
+          newValue: to,
+          note: input.note ?? null,
+          changedBy: who.id,
+        },
+      ]);
+      await this.activity.record(
+        tx,
+        tenantId,
+        who,
+        AuditAction.OrderStatusChanged,
+        { type: 'order', id: order.id },
+        { orderNumber: order.orderNumber, from: order.statusOverride, to },
+      );
+      return this.viewWithin(tx, tenantId, updated, []);
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
   }
 
   /**
@@ -1297,16 +1284,6 @@ export class OrderService {
   }
 
   // --- Building blocks ---
-
-  /**
-   * The live orders (the owner, 2026-12-13): an order made by hand or changed, told to the shop's open screens once its
-   * transaction has committed, so Home's stack and the lists read it at once. A refused change tells nothing.
-   */
-  private async told<T>(tenantId: string, orderId: string, change: Promise<T>): Promise<T> {
-    const done = await change;
-    await this.live.orderChanged(tenantId, orderId);
-    return done;
-  }
 
   private async find(
     tx: Transaction,
