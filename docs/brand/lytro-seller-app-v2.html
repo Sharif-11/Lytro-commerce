@@ -1846,7 +1846,7 @@ const pfDesc = (text) => `<div class="tf" style="height:auto;min-height:56px;ali
 // সেটিংস. The category and the payment policy are the built form's rows (OpenRow: the title, its value, a chevron) (the owner 2026-12-14: "follow the same category input, and we need to
 // include payment policy under category then additional setting").
 const pfBreak = () => `<div style="height:6px"></div>`;
-const pfRows = (cat, pay) => `<div>${pfRow('ক্যাটাগরি', cat || 'ক্যাটাগরি ছাড়া')}${pfRow('পেমেন্ট পলিসি', pay || 'শপের ডিফল্ট · অ্যাডভান্স লাগবে না')}</div>`;
+const pfRows = (cat, pay) => `<div>${pfRow('ক্যাটাগরি', cat || 'ক্যাটাগরি ছাড়া')}${pfRow('পেমেন্ট পলিসি', pay || 'শপের ডিফল্ট · ক্যাশ অন ডেলিভারি')}</div>`;
 const pfCat = (val) => `<div class="tf" style="justify-content:space-between"><label style="background:var(--surface)">ক্যাটাগরি (ঐচ্ছিক)</label>${val ? `<span>${val}</span>` : '<span class="muted">বেছে নিন</span>'}${ic('expand', 's', 'color:#3a4644;margin-left:auto')}</div>`;
 const pfMore = () => `<div class="card" style="margin:0 16px 0;padding:2px 0;background:var(--surface-low)">${pfRow('আরও সেটিংস', 'স্টক, অ্যাড-অন, ডেলিভারি জোন, সাইজ চার্ট…')}</div>`;
 
@@ -1997,7 +1997,7 @@ function PF11() {
 // PF-12: the product's payment policy (PRD-08), the web's own words: the shop's default, or this product's own.
 function PF12() {
   return sheetOn(PF01(), `${shT('পেমেন্ট পলিসি', 'এই প্রোডাক্টের অর্ডারে কাস্টমার আগে কত দেবেন')}
-   ${opt(true, 'শপের ডিফল্ট', 'এখন: অ্যাডভান্স লাগবে না')}${opt(false, 'অ্যাডভান্স লাগবে না', 'পুরোটা ক্যাশ অন ডেলিভারি')}${opt(false, 'শুধু ডেলিভারি চার্জ আগে', 'অর্ডারের ডেলিভারি চার্জটা আগে নেওয়া হবে')}${opt(false, 'আংশিক অ্যাডভান্স', 'যেমন ৳200 আগে, বাকিটা ডেলিভারিতে')}${opt(false, 'পুরো টাকা আগে', 'বিকাশ-নগদে পুরোটা আগে')}
+   ${opt(true, 'শপের ডিফল্ট', 'এখন: ক্যাশ অন ডেলিভারি')}${opt(false, 'ক্যাশ অন ডেলিভারি', 'অ্যাডভান্স লাগবে না; পণ্য হাতে পেয়ে পুরো টাকা')}${opt(false, 'শুধু ডেলিভারি চার্জ আগে', 'অর্ডারের ডেলিভারি চার্জটা আগে নেওয়া হবে')}${opt(false, 'আংশিক অ্যাডভান্স', 'যেমন ৳200 আগে, বাকিটা ডেলিভারিতে')}${opt(false, 'পুরো টাকা আগে', 'বিকাশ-নগদে পুরোটা আগে')}
    <div style="padding:4px 16px 0">${amberBtn('ঠিক আছে')}</div>`);
 }
 
