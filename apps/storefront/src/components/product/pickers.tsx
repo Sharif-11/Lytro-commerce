@@ -135,6 +135,14 @@ export function AddOnGroups({
                     }}
                   >
                     <span className="dot" />
+                    {/* PF-08: an add-on with a picture shows it small and round; one without is as built. */}
+                    {option.image ? (
+                      <i
+                        className="addon-pic"
+                        aria-hidden="true"
+                        style={{ backgroundImage: `url("${option.image.urls.thumbnail}")` }}
+                      />
+                    ) : null}
                     <span className="b">
                       <span className="l1">{option.name}</span>
                     </span>

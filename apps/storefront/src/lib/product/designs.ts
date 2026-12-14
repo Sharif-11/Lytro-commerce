@@ -1,3 +1,4 @@
+import { shownDesignName } from '@lytronix/validators/common';
 import type {
   ProductImage,
   ProductOption,
@@ -7,7 +8,7 @@ import type {
 
 // ATR-19, ATR-20 (PHOTO-DESIGNS-PLAN PD-4 to PD-7, PD-12, PD-17, PD-28): a product's photos as the choice of its designs.
 // A design is a value of the product's designs option; its photos are the product's photos naming it, its first one its
-// cover. The shopper chooses by tapping a photo, never by a name.
+// cover. The shopper chooses by tapping a photo; a design the seller named shows its name under it (PF-13).
 
 /** One photo a shopper can choose by: where it sits in the gallery, and the design it shows. */
 export interface PhotoCard {
@@ -35,6 +36,15 @@ export function photoCardsOf(product: Pick<PublicProduct, 'options' | 'images'>)
       ? [{ at, image, designId: image.designId }]
       : [],
   );
+}
+
+/**
+ * PF-13 (the owner 2026-12-14, reversing PD-4's "no name" for named designs only): the name under a design's photo
+ * cards, as the seller typed it; '' for a design the seller didn't name, which shows none.
+ */
+export function designNameOf(product: Pick<PublicProduct, 'options'>, designId: string): string {
+  const value = designOptionOf(product)?.values.find((each) => each.id === designId);
+  return shownDesignName(value?.value);
 }
 
 /** PD-7: a design's cover, its first photo. */

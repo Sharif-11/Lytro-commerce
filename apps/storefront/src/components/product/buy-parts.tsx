@@ -18,7 +18,7 @@ import type {
   PublicProduct,
 } from '@/lib/api/storefront-api';
 import { countWord } from '@/lib/order/order-form';
-import { designSoldOut, type PhotoCard } from '@/lib/product/designs';
+import { designNameOf, designSoldOut, type PhotoCard } from '@/lib/product/designs';
 import { quantityRule, stepped, typedQuantity } from '@/lib/product/quantity';
 import type { Selection, VariantChoice } from '@/lib/product/variant-choice';
 import { money, plainNumber, type Words } from '@/lib/i18n/words';
@@ -107,9 +107,10 @@ function swatchStyle(value: OptionValue) {
 
 /**
  * ATR-19, ATR-20 (PD-4, PD-17, `product-photos`): the product's design photos as cards, in the gallery's order, with no
- * name or number. A tap chooses that photo's design: the card is ringed and ticked, the design's other photos lightly
- * ringed. A design the seller switched off isn't shown at all (batch 4, the owner: "no stock info"). `nudge` shakes
- * them once, when the shopper tried to buy before choosing.
+ * number. A tap chooses that photo's design: the card is ringed and ticked, the design's other photos lightly ringed. A
+ * design the seller switched off isn't shown at all (batch 4, the owner: "no stock info"). `nudge` shakes them once,
+ * when the shopper tried to buy before choosing. PF-13 (the owner 2026-12-14): a design the seller named shows its name
+ * under its cards; a product with no named design keeps its cards exactly as built.
  */
 export function PhotoCards({
   product,
@@ -137,6 +138,10 @@ export function PhotoCards({
   const shown =
     offered.find((card) => card.designId === designId && card.at === tapped) ??
     offered.find((card) => card.designId === designId);
+  const names = new Map(
+    offered.map((card) => [card.designId, designNameOf(product, card.designId)] as const),
+  );
+  const named = [...names.values()].some((name) => name !== '');
   return (
     <div className="opt" ref={cardsRef}>
       <div
@@ -147,7 +152,7 @@ export function PhotoCards({
         {offered.map((card) => {
           const on = card === shown;
           const same = !on && designId !== undefined && card.designId === designId;
-          return (
+          const button = (
             <button
               key={card.at}
               type="button"
@@ -164,6 +169,14 @@ export function PhotoCards({
                 <Icon name="check" />
               </span>
             </button>
+          );
+          if (!named) return button;
+          const name = names.get(card.designId) ?? '';
+          return (
+            <div key={card.at} className="pcell">
+              {button}
+              {name ? <span className="pname">{name}</span> : null}
+            </div>
           );
         })}
       </div>

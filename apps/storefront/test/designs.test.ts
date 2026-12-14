@@ -2,6 +2,7 @@ import { AttributeDataType, StockState } from '@lytronix/validators/enums';
 import { describe, expect, it } from 'vitest';
 import type { ProductImage, ProductOption, ProductVariant } from '../src/lib/api/storefront-api';
 import {
+  designNameOf,
   designSoldOut,
   galleryShapeOf,
   lineImageOf,
@@ -72,6 +73,34 @@ describe('photo cards (PD-4, PD-12)', () => {
     const one = { images: [photo('p1', 'd1')], options: [option('design', true, 'd1')] };
     expect(photoCardsOf(one)).toEqual([]);
     expect(photoCardsOf({ images, options: [option('size', false, '52')] })).toEqual([]);
+  });
+});
+
+describe("a design's name under its cards (PF-13, the owner 2026-12-14)", () => {
+  const named = (...names: string[]) => ({
+    options: [
+      {
+        ...option('design', true),
+        values: names.map((name, index) => ({
+          id: `d${String(index + 1)}`,
+          value: name,
+          swatchColor: null,
+          swatchImage: null,
+        })),
+      },
+    ],
+  });
+
+  it('is the name the seller typed', () => {
+    expect(designNameOf(named('গোলাপি', 'নীল'), 'd2')).toBe('নীল');
+  });
+
+  it('is none for a design the seller left unnamed, a numbered name or no design', () => {
+    const product = named('ডিজাইন 1', 'D2', 'Design 3', 'সবুজ');
+    expect(['d1', 'd2', 'd3'].map((id) => designNameOf(product, id))).toEqual(['', '', '']);
+    expect(designNameOf(product, 'd4')).toBe('সবুজ');
+    expect(designNameOf(product, 'gone')).toBe('');
+    expect(designNameOf({ options: [sizes] }, 'd1')).toBe('');
   });
 });
 
