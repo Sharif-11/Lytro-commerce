@@ -58,10 +58,13 @@ const skuField = z.string().trim().min(1).max(SKU_MAX_LENGTH);
 
 // MNU-01 (Slice 4.6b): a modifier group -- "Spice level", choose exactly 1; "Extras", 0 to 3 -- and its options, each a
 // price change and whether it is chosen when nothing is said (MNU-02's defaults). The whole list is sent each time.
+// PF-08 (the owner approved 2026-12-15): an option may show a picture, a ready image of the shop's; null or left out is
+// none.
 const modifierOptionInput = z.object({
   name: z.string().trim().min(1).max(MODIFIER_NAME_MAX_LENGTH),
   priceChange: priceChangeField,
   isDefault: z.boolean().optional(),
+  imageId: catalogueIdSchema.nullable().optional(),
 });
 const modifierGroupInput = z
   .object({

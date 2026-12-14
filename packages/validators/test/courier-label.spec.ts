@@ -221,4 +221,34 @@ describe('labelItemParts', () => {
       }).details,
     ).toEqual(['Beach']);
   });
+
+  it('adds the add-ons ticked on every line, before a design line’s SKU (PF-08, decision 9)', () => {
+    const addOns = [{ optionName: 'নিকাব' }, { optionName: 'পিন সেট' }];
+    expect(
+      labelItemParts({
+        productName: 'হিজাব সেট',
+        quantity: '1',
+        sku: 'HS-D1-M',
+        attributes: [attribute('গোলাপি', true, true), attribute('M', true)],
+        modifiers: addOns,
+      }).details,
+    ).toEqual(['গোলাপি · M', '+ নিকাব', '+ পিন সেট', 'HS-D1-M']);
+    expect(
+      labelItemParts({
+        productName: 'Cotton T-shirt',
+        quantity: '1',
+        sku: 'CT-1',
+        attributes: [attribute('M', true)],
+        modifiers: addOns,
+      }).details,
+    ).toEqual(['+ নিকাব', '+ পিন সেট']);
+    expect(
+      labelItemParts({
+        productName: 'Cotton T-shirt',
+        quantity: '1',
+        attributes: [],
+        modifiers: [],
+      }).details,
+    ).toEqual([]);
+  });
 });
