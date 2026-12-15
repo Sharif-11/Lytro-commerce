@@ -613,6 +613,7 @@ describeIfDatabase('deleting media (MED-09, STO-07, LIF-19)', () => {
       pastOrders: 0,
       icon: false,
       storefront: false,
+      addOns: 0,
     });
 
     const deleted = await shop.delete(`/media/${image.id}`);

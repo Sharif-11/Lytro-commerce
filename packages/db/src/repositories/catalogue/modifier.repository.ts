@@ -7,12 +7,12 @@ import {
 } from '../../schema';
 import type { Transaction, TransactionRunner } from '../../transactions';
 
-/** MNU-01: a modifier group as it is saved, with its options in order. */
+/** MNU-01: a modifier group as it is saved, with its options in order; an option's picture (PF-08) or none. */
 export interface NewModifierGroup {
   name: string;
   minSelect: number;
   maxSelect: number;
-  options: { name: string; priceChange: string; isDefault: boolean }[];
+  options: { name: string; priceChange: string; isDefault: boolean; imageId?: string | null }[];
 }
 
 /** A product's group, with its options in order. */
@@ -53,6 +53,7 @@ export class ModifierRepository {
           name: option.name,
           priceChange: option.priceChange,
           isDefault: option.isDefault,
+          imageId: option.imageId ?? null,
           position: index,
         })),
       );

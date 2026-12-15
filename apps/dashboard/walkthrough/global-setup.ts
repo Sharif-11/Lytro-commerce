@@ -1,11 +1,14 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { SERVER_LOG, SERVER_PORT } from './support';
+import { StorageStandIn } from './storage';
+import { SERVER_LOG, SERVER_PORT, STORAGE_ENV, STORAGE_PORT } from './support';
 
 // Slice 11.13b: the walkthrough's own real server -- a fresh database (the db package's TestDatabasePreparer), then
 // the built server (apps/server/dist) in development, so its SMS stub prints each code to the log the walkthrough
-// reads. Both run from the log's folder, which holds no .env, so a developer's own settings never leak in.
+// reads. Both run from the log's folder, which holds no .env, so a developer's own settings never leak in. The product
+// form v2 (decision 1) needs a photo for a new product, so the server stores media in the walkthrough's own stand-in
+// store (storage.ts), as it would in R2.
 
 const root = (...parts: string[]) => resolve(import.meta.dirname, '../../..', ...parts);
 const DATABASE = 'lytronix_walkthrough';
@@ -46,6 +49,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     appDbUrl: string;
   };
 
+  const storage = new StorageStandIn();
+  await storage.listen(STORAGE_PORT);
+
   const log = createWriteStream(SERVER_LOG);
   const server = spawn(process.execPath, [root('apps/server/dist/main.js')], {
     cwd: folder,
@@ -56,14 +62,15 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       DATABASE_URL: appDbUrl,
       OTP_SECRET: 'walkthrough-otp-secret-0123456789abcdefghijklm',
       PLATFORM_DOMAIN: 'localhost',
+      ...STORAGE_ENV,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stdout.pipe(log);
   server.stderr.pipe(log);
   await healthy(server);
-  return () => {
+  return async () => {
     server.kill();
-    return Promise.resolve();
+    await storage.close();
   };
 }

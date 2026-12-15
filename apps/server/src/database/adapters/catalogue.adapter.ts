@@ -370,13 +370,20 @@ export class DrizzleProductStore implements ProductStore {
     return this.products.lockCatalogue(tx, tenantId);
   }
 
-  replaceModifierGroups(
+  /** PF-08: an option's picture the database refuses (not a ready image of the shop's) is MediaNotAttachable. */
+  async replaceModifierGroups(
     tx: Transaction,
     tenantId: string,
     productId: string,
     groups: readonly NewModifierGroup[],
   ): Promise<void> {
-    return this.modifiers.replaceGroups(tx, tenantId, productId, groups);
+    try {
+      await this.modifiers.replaceGroups(tx, tenantId, productId, groups);
+    } catch (error) {
+      if (this.transactions.isCheckViolation(error, MEDIA_READY_IMAGE))
+        throw new MediaNotAttachable();
+      throw error;
+    }
   }
 
   listModifierGroups(

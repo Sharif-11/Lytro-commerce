@@ -113,19 +113,32 @@ test('a new product says what is missing, then saves in one request and shows it
 }) => {
   const log = await open(page, 'new');
   await save(page).click();
-  // §7.50: the stock is optional now (empty counts none), so only the name and the price are asked.
-  await expect(save(page)).toHaveText('Fix 2 things to save');
-  await expect(main(page).getByRole('alert').first()).toHaveText('Fix 2 things to save');
+  // §7.50: the stock is optional now (empty counts none); decision 1 (the owner, 2026-12-14): a photo or a video, the
+  // name and the price are asked.
+  await expect(save(page)).toHaveText('Fix 3 things to save');
+  await expect(main(page).getByRole('alert').first()).toHaveText('Fix 3 things to save');
+  await expect(main(page).getByText('Add a photo or a video')).toBeVisible();
   await expect(main(page).getByText('A name is needed')).toBeVisible();
   await expect(main(page).getByText('A price is needed')).toBeVisible();
   await expectAccessible(page);
+
+  await main(page)
+    .locator('input[type=file][accept^="video"]')
+    .first()
+    .setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(4096, 1) });
+  await expect(main(page).getByRole('button', { name: 'Video', exact: true })).toBeVisible();
+  await expect(main(page).getByText('Add a photo or a video')).toHaveCount(0);
 
   await main(page).getByLabel('Name', { exact: true }).fill('Panjabi');
   await main(page).getByLabel('Price', { exact: true }).fill('12.345');
   await expect(main(page).getByText('A price is a number, like 450 or 99.50')).toBeVisible();
   await main(page).getByLabel('Price', { exact: true }).fill('1250');
-  await moreSettings(page);
-  await main(page).getByLabel('How many you have', { exact: true }).fill('8');
+  // The product form v2: the count is a row of আরও সেটিংস, opening its own sheet.
+  await main(page)
+    .getByRole('button', { name: /^Stock(?! unit)/ })
+    .click();
+  await sheet(page).getByLabel('How many you have', { exact: true }).fill('8');
+  await sheet(page).getByRole('button', { name: 'OK' }).click();
   await main(page)
     .getByRole('button', { name: /^Category/ })
     .click();
@@ -155,6 +168,7 @@ test('a new product says what is missing, then saves in one request and shows it
       deliveryMode: 'default',
       paymentPolicy: null,
       advanceAmount: null,
+      videoId: expect.stringMatching(/^m-up-/),
       // Quick add (§7.4b): the one box is the one variant's opening stock.
       variantAttributes: [],
       variants: [{ optionIds: [], sku: null, barcode: null, openingStock: 8 }],

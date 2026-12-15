@@ -95,6 +95,23 @@ export class CatalogueApi {
     );
   }
 
+  /** PF-05: a shop's own attribute, one whose values split a product (ATR-01). */
+  createAttribute(name: string): Promise<Attribute> {
+    return this.api.post<Attribute>('/attributes', { name, dataType: 'enum_single' });
+  }
+
+  /** PF-09, PF-10 (ATR-18): a shop's own value's swatch, a colour or a picture, the other cleared. */
+  paintOption(
+    attributeId: string,
+    optionId: string,
+    swatch: { swatchColor: string | null; swatchImageId: string | null },
+  ): Promise<AttributeOption> {
+    return this.api.patch<AttributeOption>(
+      `/attributes/${encodeURIComponent(attributeId)}/options/${encodeURIComponent(optionId)}`,
+      swatch,
+    );
+  }
+
   delivery(): Promise<DeliverySettings> {
     return this.api.get<DeliverySettings>('/delivery-zones');
   }

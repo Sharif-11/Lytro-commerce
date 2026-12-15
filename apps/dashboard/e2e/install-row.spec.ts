@@ -24,6 +24,15 @@ async function open(page: Page, path: string, state: ShopState = {}): Promise<Ap
 }
 
 const main = (page: Page) => page.getByRole('main');
+
+/** Decision 1 (the owner, 2026-12-14): a new product is saved with a photo or a video; one photo, uploaded. */
+async function withPhoto(page: Page): Promise<void> {
+  await main(page)
+    .locator('input[type=file][accept^="image"]')
+    .first()
+    .setInputFiles({ name: 'shirt.png', mimeType: 'image/png', buffer: Buffer.alloc(2048, 1) });
+  await expect(main(page).getByRole('button', { name: 'Photo 1', exact: true })).toBeVisible();
+}
 const row = (page: Page) => main(page).getByText('Install the app', { exact: true });
 /** Home's bold link card (§7.50), by its label. */
 const linkCard = (page: Page) => main(page).getByText('Your shop', { exact: true });
@@ -157,6 +166,7 @@ test.describe('on a phone', () => {
     await main(page).getByRole('button', { name: 'Not now' }).click();
     await expect(row(page)).toHaveCount(0);
     await page.goto(`/${SLUG}/products/new?first=1`);
+    await withPhoto(page);
     await main(page).getByLabel('Name', { exact: true }).fill('Casual shirt');
     await main(page).getByLabel('Price', { exact: true }).fill('1250');
     await main(page).getByRole('button', { name: 'Save', exact: true }).first().click();
@@ -179,6 +189,7 @@ test.describe('on a phone', () => {
   test('oe-saved: a later product saved pushes nothing', async ({ page }) => {
     await onAnIphone(page);
     await open(page, '/products/new', DAY_ONE);
+    await withPhoto(page);
     await main(page).getByLabel('Name', { exact: true }).fill('Casual shirt');
     await main(page).getByLabel('Price', { exact: true }).fill('1250');
     await main(page).getByRole('button', { name: 'Save', exact: true }).first().click();

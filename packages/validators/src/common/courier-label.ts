@@ -233,11 +233,14 @@ export interface LabelItem {
   attributes: readonly { value: string; variantDefining: boolean; design?: boolean }[];
   /** ATR-08: what the customer was asked, "name: value". */
   captured?: readonly { name: string; value: string }[];
+  /** MNU-01, PF-08: the add-ons the customer ticked, each by its name. */
+  modifiers?: readonly { optionName: string }[];
 }
 
 /**
  * An item on the label (ORD-19; PD-9, Part 40's `pd-print`): "name ×qty", and a design's line its variant and SKU,
- * "Irani burka (Stripe · 54 · IB-D2-54) ×1". The SKU is last, so a label can keep it from breaking across lines.
+ * "Irani burka (Stripe · 54 · IB-D2-54) ×1". The add-ons ticked come on every line, before the SKU (the owner
+ * 2026-12-14, decision 9: "+ নিকাব"). The SKU is last, so a label can keep it from breaking across lines.
  */
 export function labelItemParts(item: LabelItem): {
   name: string;
@@ -249,11 +252,12 @@ export function labelItemParts(item: LabelItem): {
     ...item.attributes.filter((each) => each.variantDefining).map((each) => each.value),
     ...(item.captured ?? []).map((each) => `${each.name}: ${each.value}`),
   ].join(' · ');
+  const addOns = (item.modifiers ?? []).map((each) => `+ ${each.optionName}`);
   return {
     name: item.productName,
     details: design
-      ? [variant, item.sku ?? null].filter((each): each is string => Boolean(each))
-      : [],
+      ? [variant, ...addOns, item.sku ?? null].filter((each): each is string => Boolean(each))
+      : addOns,
     quantity: `×${String(Number(item.quantity))}`,
   };
 }

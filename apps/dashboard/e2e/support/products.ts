@@ -96,7 +96,14 @@ export interface ProductFixture {
     name: string;
     minSelect: number;
     maxSelect: number;
-    options: { id?: string; name: string; priceChange: string | number; isDefault?: boolean }[];
+    options: {
+      id?: string;
+      name: string;
+      priceChange: string | number;
+      isDefault?: boolean;
+      /** The product form v2: the add-on's picture, by its media id (a save sends it so). */
+      imageId?: string | null;
+    }[];
   }[];
 }
 
@@ -392,6 +399,12 @@ export function productDetail(
         name: option.name,
         priceChange: Number(option.priceChange).toFixed(2),
         isDefault: option.isDefault ?? false,
+        image: option.imageId
+          ? {
+              id: option.imageId,
+              urls: { main: picture(option.imageId), thumbnail: picture(option.imageId) },
+            }
+          : null,
       })),
     })),
     oldSlugs: [],

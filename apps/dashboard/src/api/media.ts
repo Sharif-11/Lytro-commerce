@@ -19,7 +19,8 @@ export function useStorageUsage(options: { enabled?: boolean } = {}) {
 
 /**
  * MED-09: whether anything shows the item still -- a product, a video, a category, a swatch, a size chart, the logo,
- * the brand identity's images (KNOWN-GAPS §97) -- or an order: a photo an order shows is kept for it (PD-8).
+ * the brand identity's images (KNOWN-GAPS §97), an add-on's picture (the product form v2) -- or an order: a photo an
+ * order shows is kept for it (PD-8).
  */
 export function inUse(uses: MediaUses): boolean {
   return (
@@ -30,6 +31,7 @@ export function inUse(uses: MediaUses): boolean {
       uses.categories +
       uses.swatches +
       uses.sizeCharts +
+      (uses.addOns ?? 0) +
       uses.pastOrders >
       0
   );

@@ -29,3 +29,5 @@ export * from './sample-sets';
 export * from './courier-label';
 // The owner 2026-12-13: the live connection and the one new-orders notice, also the seller app's.
 export * from './live-connection';
+// The product form v2 (the owner 2026-12-14): the app's form, the dashboard's and the storefront share these.
+export * from './product-form';

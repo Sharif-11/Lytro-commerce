@@ -54,7 +54,13 @@ export interface CategorySummary {
   sizeChartImage: ImageView | null;
 }
 
-export interface UsedOption {
+/** ATR-18: a value's swatch, a colour or a small picture; absent where a screen doesn't need it. */
+export interface OptionSwatch {
+  swatchColor?: string | null;
+  swatchImage?: ImageView | null;
+}
+
+export interface UsedOption extends OptionSwatch {
   id: string;
   value: string;
 }
@@ -105,6 +111,25 @@ export interface ComboPartView {
   variants: { variantId: string; productId: string; productName: string; label: string }[];
 }
 
+/** MNU-01: a modifier group as GET /products/:id gives it; PF-08's add-ons are its plain one. */
+export interface ModifierGroupView {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  options: {
+    id: string;
+    name: string;
+    priceChange: string;
+    isDefault: boolean;
+    /** PF-08: the add-on's picture (the owner 2026-12-15); absent from a server before it. */
+    image?: ImageView | null;
+  }[];
+}
+
+/** PRD-08: how much of an order is paid before it ships. */
+export type PaymentPolicy = 'none' | 'delivery_charge_only' | 'partial_advance' | 'full_prepayment';
+
 /** GET /products/:id: what the product page and the form read (TENANT-DASHBOARD-DESIGN §7.4). */
 export interface ProductDetail {
   id: string;
@@ -120,6 +145,11 @@ export interface ProductDetail {
   /** INV-14: what a serial is (an IMEI or any code); C2's add stock reads it. */
   serialFormat?: 'imei' | 'any';
   sharedStock: boolean;
+  /** The product form v2 (PF-07, PF-08, PF-12): its weight, add-ons and payment policy (null: the shop's). */
+  weightKg: string | null;
+  modifierGroups: ModifierGroupView[];
+  paymentPolicy: PaymentPolicy | null;
+  advanceAmount: string | null;
   sizeChart: SizeChartView | null;
   deliveryZoneIds: string[];
   active: boolean;
@@ -199,11 +229,16 @@ export interface ProductDefaults {
   serialFormat: string;
   lowStockThreshold: string;
   designAttributeId: string;
+  /** PRD-08 (PF-12): the shop's default, which a product with no policy of its own follows. */
+  shopPaymentPolicy: { defaultPaymentPolicy: PaymentPolicy; defaultAdvanceAmount: string | null };
 }
 
-export interface AttributeOption {
+export interface AttributeOption extends OptionSwatch {
   id: string;
   value: string;
+  /** The platform's value, or the shop's own (ATR-18: only the shop's own takes a picture). */
+  scope?: 'platform' | 'shop';
+  retired?: boolean;
 }
 
 export interface Attribute {
@@ -230,7 +265,8 @@ export interface DeliverySettings {
 
 export type MediaKind = 'image' | 'video';
 /** E2: a storefront's photo and the brand's pictures are uploaded as the shop's (the web's MediaPurpose.ShopLogo). */
-export type MediaPurpose = 'product_image' | 'product_video' | 'size_chart_image' | 'shop_logo';
+export type MediaPurpose =
+  'product_image' | 'product_video' | 'size_chart_image' | 'shop_logo' | 'swatch_image';
 
 export interface MediaView {
   id: string;

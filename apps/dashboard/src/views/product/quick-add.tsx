@@ -450,6 +450,12 @@ export function SplitChips({
               className="size-3.5 rounded-full border border-line"
               style={{ background: option.swatchColor }}
             />
+          ) : option.swatchImage ? (
+            <img
+              src={option.swatchImage.urls.thumbnail}
+              alt=""
+              className="size-3.5 rounded-full border border-line object-cover"
+            />
           ) : null}
           {option.value}
           {readOnly ? null : (
@@ -619,6 +625,9 @@ export function PhotoMenuSheet({
   current,
   designs,
   mayBePlain,
+  siblings = [],
+  onPhoto,
+  onRemove = null,
   onChoose,
   onClose,
 }: {
@@ -627,8 +636,16 @@ export function PhotoMenuSheet({
   number: number;
   /** The design it shows now, by key; null for a plain photo. */
   current: string | null;
-  designs: { key: string; label: string; cover: string | undefined }[];
+  designs: { key: string; label: string; cover: string | undefined; photo?: number }[];
   mayBePlain: boolean;
+  /**
+   * The product form v2 (`pfw-full`): a design's tile stands for its photos, so its other photos are picked here first
+   * ("কোন ছবিটি?"); none on a photo of its own.
+   */
+  siblings?: { id: string; thumbnail: string | undefined; number: number }[];
+  onPhoto?: (photoId: string) => void;
+  /** The product form v2: "ছবিটা সরান" (PF-03's words), under the choices. */
+  onRemove?: (() => void) | null;
   onChoose: (choice: PhotoChoice) => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -703,6 +720,29 @@ export function PhotoMenuSheet({
             <span className="font-semibold">{t('mmPhoto', { n: number })}</span>
           </div>
         ) : null}
+        {siblings.length > 1 && onPhoto ? (
+          <div className="mb-1 flex flex-col gap-1.5">
+            <span className="text-[14px] font-medium text-fg-muted">{t('pfwWhichPhoto')}</span>
+            <div className="flex flex-wrap gap-2">
+              {siblings.map((each) => (
+                <button
+                  key={each.id}
+                  type="button"
+                  aria-label={t('mmPhoto', { n: each.number })}
+                  aria-pressed={each.id === photo?.id}
+                  className={`size-11 overflow-hidden rounded-[8px] ${each.id === photo?.id ? 'outline-2 outline-offset-2 outline-primary' : ''}`}
+                  onClick={() => {
+                    onPhoto(each.id);
+                  }}
+                >
+                  {each.thumbnail ? (
+                    <img src={each.thumbnail} alt="" className="size-full object-cover" />
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {row('own', t('pdOwn'), t('qaOwnHint'))}
         {row(
           'same',
@@ -721,6 +761,11 @@ export function PhotoMenuSheet({
               <button
                 key={design.key}
                 type="button"
+                aria-label={
+                  design.label === '' && design.photo !== undefined
+                    ? t('mmPhoto', { n: design.photo })
+                    : undefined
+                }
                 aria-pressed={choice.key === design.key}
                 className={`flex items-center gap-1.5 rounded-[8px] border px-2 py-1 text-[13px] font-semibold ${choice.key === design.key ? 'border-primary bg-primary-soft text-fg' : 'border-line-strong text-fg-muted'}`}
                 onClick={() => {
@@ -736,6 +781,15 @@ export function PhotoMenuSheet({
           </div>
         ) : null}
         {row('not', t('pdNot'), t('qaNotHint'), undefined, !mayBePlain)}
+        {onRemove ? (
+          <button
+            type="button"
+            className="mt-2 self-start text-[14px] font-semibold text-danger-text"
+            onClick={onRemove}
+          >
+            {t('pfwRemovePhoto')}
+          </button>
+        ) : null}
       </div>
     </Sheet>
   );
@@ -1207,12 +1261,15 @@ export function NamePrice({
   problems,
   readOnly,
   priceLocked = false,
+  priceHelp,
   onChange,
 }: {
   form: ProductForm;
   problems: Partial<Record<'name' | 'price', string | undefined>>;
   readOnly: boolean;
   priceLocked?: boolean;
+  /** The product form v2 (`pfw-full`): "সবগুলোর; আলাদা হলে নিচে" once there are several items; null for none. */
+  priceHelp?: string | null;
   onChange: (patch: Partial<ProductForm>) => void;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
@@ -1240,9 +1297,11 @@ export function NamePrice({
         help={
           priceLocked
             ? t('of.locked')
-            : form.splits.length > 0 && form.variants.some((row) => row.price.trim() !== '')
-              ? t('oeOwnPrices')
-              : undefined
+            : priceHelp !== undefined
+              ? (priceHelp ?? undefined)
+              : form.splits.length > 0 && form.variants.some((row) => row.price.trim() !== '')
+                ? t('oeOwnPrices')
+                : undefined
         }
         error={problems.price}
         onChange={(event) => {

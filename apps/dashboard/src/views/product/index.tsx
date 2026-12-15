@@ -2,12 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
+import { formatTaka } from '@lytronix/ui';
 import {
+  AttributeDataType,
+  MAX_VARIANT_ATTRIBUTES,
+  MAX_VARIANTS_PER_PRODUCT,
   MediaKind,
   OfferState,
   Permission,
   ProductKind,
   SerialFormat,
+  shownDesignName,
   StockEditReason,
   StockTracking,
   TutorialScreen,
@@ -44,6 +49,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { PickField } from '@/components/ui/field';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
@@ -69,8 +75,26 @@ import {
   type TypeSetting,
 } from '@/lib/product-settings';
 import { requestIdOf } from '@/lib/help-line';
-import { extraOptionTypes } from '@/lib/short-edit';
-import { overLimit, reconcile, type SplitAttribute } from '@/lib/variant-matrix';
+import { extraOptionTypes, stockTotal } from '@/lib/short-edit';
+import { keyOf, overLimit, reconcile, type SplitAttribute } from '@/lib/variant-matrix';
+import {
+  addOnsList,
+  colourAttributeOf,
+  colourChoices,
+  differingPrices,
+  groupedStrip,
+  itemFactors,
+  itemRows,
+  newStockSummary,
+  optionRoom,
+  skuSummary,
+  stripTiles,
+  typedItemPrice,
+  v2Body,
+  withAddOnsList,
+  withSplit,
+  withTypedNames,
+} from '@/lib/product-form-v2';
 import {
   countsStock,
   madeToOrderBefore,
@@ -136,6 +160,33 @@ import { StockDeliveryCard } from './stock-delivery-card';
 import { isMeasured, useFieldNames } from './stock-words';
 import { DefaultsLine, TypeBanner, UpfrontCard, WhyCard } from './type-cards';
 import { VariantsCard, type StockKind } from './variants-card';
+import {
+  AddOnsPanel,
+  DashButton,
+  DescriptionBox,
+  Gap,
+  ItemsLink,
+  ItemsTable,
+  MoreCardV2,
+  MoreRowV2,
+  StripV2,
+} from './form-v2';
+import { useFactorsText } from './form-v2-words';
+import {
+  AmountSheet,
+  ColourSheet,
+  DescriptionSheet,
+  NamesSheet,
+  OptionSheet,
+  PicturesSheet,
+  SizeColourSheet,
+  SkuSheet,
+  StockBoxSheet,
+  UnitSheet,
+} from './form-v2-sheets';
+import { PolicyField } from './policy-field';
+import { AdjustRow } from './stock-delivery-card';
+import { OptionNameTaken, splitOf, useOptionWriter, type ColourPick } from './use-option-writer';
 
 /**
  * The product editor (TENANT-DASHBOARD-DESIGN §7.4, the prototype's `product` and Parts 13 and 14's states): Basics,
@@ -290,6 +341,9 @@ function ProductPage({
   // Decision C: a product made to order by the old switch, its line's বন্ধ করুন pressed.
   const [countOn, setCountOn] = useState(false);
   const quickAdd = !fullOpen && !(product === null && isCombo);
+  // The product form v2 (the owner 2026-12-14; the sketch's `pfw-*`): add and edit of an ordinary product. A saved combo
+  // keeps the built short form (its parts, no options of its own).
+  const v2 = quickAdd && !isCombo;
   // A saved product that counts no stock yet takes its first count in the same boxes, one per variant (§7.50a).
   const savedCounted = saved.settings.stockTracking === StockTracking.Tracked;
   const firstCount =
@@ -519,6 +573,27 @@ function ProductPage({
   const [editSheet, setEditSheet] = useState<
     'options' | 'offers' | 'addOns' | 'parts' | 'combos' | null
   >(null);
+  // The product form v2's own pages and sheets: each item's price and stock, the description, the designs' names, size
+  // and colour, a colour of the seller's own, an option of theirs and its pictures, and আরও সেটিংস' rows.
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [descOpen, setDescOpen] = useState(false);
+  const [namesOpen, setNamesOpen] = useState(false);
+  const [sizeColourOpen, setSizeColourOpen] = useState(false);
+  const [colourOpen, setColourOpen] = useState(false);
+  const [addedColours, setAddedColours] = useState<ColourPick[]>([]);
+  const [optionOpen, setOptionOpen] = useState<{ attributeId: string | null } | null>(null);
+  const [picturesFor, setPicturesFor] = useState<string | null>(null);
+  const [moreSheet, setMoreSheet] = useState<'stock' | 'unit' | 'cost' | 'sku' | 'weight' | null>(
+    null,
+  );
+  const [addOnsOpen, setAddOnsOpen] = useState(false);
+  const [optionError, setOptionError] = useState<string | null>(null);
+  const writer = useOptionWriter();
+  const factorsText = useFactorsText();
+  // Each item's price and stock is a page of its own: it opens at its top, and so does the form after it.
+  useEffect(() => {
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  }, [itemsOpen]);
   // CMB-08 (§7.50a): the combos a saved product is a part of, for the কম্বো group's যে কম্বোতে আছে.
   const holding = useProductCombos(product && !isCombo ? product.id : null);
   const holdingCombos = holding.data?.combos ?? [];
@@ -527,7 +602,7 @@ function ProductPage({
   const delivery = useDeliverySettings();
   const quickMode = quickStockMode(form, product === null ? quickSplit : true, designAttributeId);
   const stockChecks =
-    quickAdd && product === null ? quickStockProblems(form, quickMode) : { cells: [] };
+    quickAdd && !v2 && product === null ? quickStockProblems(form, quickMode) : { cells: [] };
   const preset = sizePreset(defaults.data?.presetKey);
   const sizeAttribute = attributes.data?.find(
     (each) => each.name === 'Size' && each.scope === 'platform' && !each.retired,
@@ -646,6 +721,9 @@ function ProductPage({
     form.settings.stockTracking === StockTracking.Tracked &&
     isMeasured(form.settings.stockUnit);
   const own = problemsOf(form);
+  // Decision 1 (the owner, 2026-12-14): a new product needs a photo or a video besides its name and price; one still
+  // uploading counts as none until it joins the product. The long editor, a combo and an edit keep their own rules.
+  const needsPhoto = v2 && product === null && form.imageIds.length === 0 && form.videoId === null;
   // A quick Add stock box that can't be added, said under it once Save is tried; or what the server said of its row.
   const unitWord = t(`su_${saved.settings.stockUnit}`);
   const quickProblems: Record<string, string> = {
@@ -709,6 +787,7 @@ function ProductPage({
     quick: Object.keys(quickProblems).length > 0 ? 'quick' : undefined,
     // Quick add (§7.4b, §7.50): split boxes left empty beside ones with a number, once Save is tried.
     stock: tried && quickAdd && stockChecks.cells.length > 0 ? 'stock' : undefined,
+    photo: tried && needsPhoto ? t('pfwErrPhoto') : undefined,
     // CMB-01: Save tried with nothing inside, or a part the server refused.
     parts:
       (tried && own.parts) || Object.keys(serverProblems).some((key) => key.startsWith('parts'))
@@ -754,10 +833,12 @@ function ProductPage({
     if (form.splits.some((each) => each.options.length === 0)) return;
     if (Object.keys(quickRead.problems).length > 0 || Object.keys(openingRead).length > 0) return;
     if (quickAdd && stockChecks.cells.length > 0) return;
+    if (needsPhoto) return;
     if (product === null) {
       // The shop's first product: its saved sheet pushes the app (`oe-saved`).
       const first = room.data?.used === 0;
-      create.mutate(createBody(quickAdd ? quickBody(form, quickMode) : form, designs.labels), {
+      const body = v2 ? v2Body(form) : quickAdd ? quickBody(form, quickMode) : form;
+      create.mutate(createBody(body, designs.labels), {
         onSuccess: (made) => {
           forget([...made.images.map((image) => image.id), made.video?.id ?? null], []);
           // A new product says it is saved in its sheet; a combo, as before.
@@ -923,7 +1004,9 @@ function ProductPage({
   const busy = create.isPending || save.isPending || addStocks.isPending;
   // §7.50a: the short form's edit is titled as one; the long editor keeps the product's name.
   const title =
-    quickAdd && product ? (
+    v2 && itemsOpen ? (
+      t('pfwItemsTitle')
+    ) : quickAdd && product ? (
       t('oeEditTitle')
     ) : product ? (
       isCombo ? (
@@ -1051,13 +1134,890 @@ function ProductPage({
         }}
       />
     ) : null;
+
+  // ---------------------------------------------------------------- the product form v2 (`pfw-*`)
+  const grouped = groupedStrip(form);
+  const tiles = stripTiles(form, grouped);
+  const colourAttribute = attributes.data ? colourAttributeOf(attributes.data) : undefined;
+  const colourSplit =
+    form.splits.find((split) => split.attributeId === colourAttribute?.id) ?? null;
+  const customSplits = form.splits.filter(
+    (split) =>
+      split.attributeId !== designAttributeId &&
+      split.attributeId !== sizeAttribute?.id &&
+      split.attributeId !== colourAttribute?.id,
+  );
+  const optionsRoom = optionRoom(form);
+  const splitIds = {
+    design: designAttributeId,
+    size: sizeAttribute?.id ?? null,
+    colour: colourAttribute?.id ?? null,
+  };
+  const itemSum = itemFactors(form, splitIds, grouped);
+  const items = itemRows(form, designAttributeId);
+  // Every photo is an item of its own; the items' page and its price line show once an option is chosen too
+  // (`pfw-short` has neither), and the স্টক row opens the page whenever there are several items.
+  const several = form.splits.length > 0 && form.variants.length > 1;
+  const optionsChosen =
+    several && form.splits.some((split) => split.attributeId !== designAttributeId);
+  const formUnit = t(`su_${form.settings.stockUnit}`);
+  const language = i18n.language === 'en' ? 'en' : 'bn';
+  const coverOf = (key: string): string | undefined =>
+    media.items.get(photosOf(form, key)[0] ?? '')?.thumbnail;
+  const productPhotos = form.imageIds.flatMap((id) => {
+    const item = media.items.get(id);
+    return item ? [item] : [];
+  });
+  const addOns = addOnsList(form.addOns);
+  const otherGroups = form.addOns.length - (addOns.length > 0 ? 1 : 0);
+
+  /** The splits changed as they now stand, the rows following them (the variants card's rule). */
+  function changeSplits(next: (splits: SplitAttribute[]) => SplitAttribute[]): void {
+    setForm((current) => {
+      const splits = next(current.splits);
+      return { ...current, splits, variants: reconcile(splits, current.variants, saved.variants) };
+    });
+    setServerProblems({});
+    setMatrixProblems({});
+  }
+
+  /** PF-04: the sizes and colours chosen, written to the shop's attributes, then splitting the product. */
+  async function applySizeColour(sizes: string[], colours: ColourPick[]): Promise<void> {
+    const sizeAt = sizeAttribute;
+    if (!sizeAt) return;
+    setOptionError(null);
+    const adding =
+      (sizes.length > 0 && !sizeSplit ? 1 : 0) +
+      (colours.length > 0 && colourAttribute && !colourSplit ? 1 : 0);
+    if (adding > optionsRoom) {
+      setOptionError(t('pfwLimitReached', { n: MAX_VARIANT_ATTRIBUTES }));
+      return;
+    }
+    try {
+      const sizeOptions = await writer.values(sizeAt, sizes);
+      const colourOptions = colourAttribute ? await writer.colours(colourAttribute, colours) : [];
+      changeSplits((splits) => {
+        const next = withSplit(splits, splitOf(sizeAt, sizeOptions), colourAttribute?.id ?? null);
+        return colourAttribute ? withSplit(next, splitOf(colourAttribute, colourOptions)) : next;
+      });
+      setSizeColourOpen(false);
+      setAddedColours([]);
+    } catch (error) {
+      setOptionError(errorText(error));
+    }
+  }
+
+  /** PF-05: an option of the seller's own, its attribute found by its name or made, then its pictures if asked. */
+  async function applyOption(option: {
+    name: string;
+    values: string[];
+    pictures: boolean;
+  }): Promise<void> {
+    const editingId = optionOpen?.attributeId ?? null;
+    const editing = form.splits.find((split) => split.attributeId === editingId) ?? null;
+    setOptionError(null);
+    if (!editing && optionsRoom < 1) {
+      setOptionError(t('pfwLimitReached', { n: MAX_VARIANT_ATTRIBUTES }));
+      return;
+    }
+    try {
+      const split = await writer.custom(attributes.data ?? [], option.name, option.values);
+      changeSplits((splits) =>
+        withSplit(
+          editing && editing.attributeId !== split.attributeId
+            ? splits.filter((each) => each.attributeId !== editing.attributeId)
+            : splits,
+          split,
+        ),
+      );
+      setOptionOpen(null);
+      if (option.pictures) setPicturesFor(split.attributeId);
+    } catch (error) {
+      setOptionError(
+        error instanceof OptionNameTaken
+          ? t('pfwOptionNotSplit', { name: error.taken })
+          : errorText(error),
+      );
+    }
+  }
+
+  /** PF-10: the pictures put on an option's values (the shop's own); switched off, they come off. */
+  async function applyPictures(
+    on: boolean,
+    pictures: Map<string, { id: string; thumbnail: string } | null>,
+  ): Promise<void> {
+    const split = form.splits.find((each) => each.attributeId === picturesFor);
+    const attribute = attributes.data?.find((each) => each.id === picturesFor);
+    if (!split || !attribute) {
+      setPicturesFor(null);
+      return;
+    }
+    const changes = new Map<string, string | null>();
+    for (const option of split.options) {
+      const want = on ? (pictures.get(option.id)?.id ?? null) : null;
+      if (want !== (option.swatchImage?.id ?? null)) changes.set(option.id, want);
+    }
+    try {
+      const done = await writer.pictures(attribute, changes);
+      changeSplits((splits) =>
+        splits.map((each) =>
+          each.attributeId === split.attributeId
+            ? { ...each, options: each.options.map((option) => done.get(option.id) ?? option) }
+            : each,
+        ),
+      );
+      setPicturesFor(null);
+    } catch (error) {
+      showToast(errorText(error));
+    }
+  }
+
+  /** The place of one item among the form's rows. */
+  const rowAt = (optionIds: readonly string[]): number =>
+    form.variants.findIndex((row) => keyOf(row.optionIds) === keyOf(optionIds));
+  /** The size and colour sheet's line: how many items this many sizes and colours make. */
+  const sheetSum = (sizes: number, colours: number): { text: string; over: boolean } => {
+    const counted = (attributeId: string, name: string, n: number): SplitAttribute => ({
+      attributeId,
+      name,
+      dataType: AttributeDataType.EnumSingle,
+      unitKind: null,
+      options: Array.from({ length: n }, (_, at) => ({
+        id: `${attributeId}-${String(at)}`,
+        value: '',
+        swatchColor: null,
+        swatchImage: null,
+      })),
+    });
+    let splits: SplitAttribute[] = form.splits;
+    if (sizeAttribute)
+      splits = withSplit(
+        splits,
+        counted(sizeAttribute.id, sizeAttribute.name, sizes),
+        colourAttribute?.id ?? null,
+      );
+    if (colourAttribute)
+      splits = withSplit(splits, counted(colourAttribute.id, colourAttribute.name, colours));
+    const sum = itemFactors({ splits }, splitIds, grouped);
+    if (sum.factors.length === 0) return { text: '', over: false };
+    const words = factorsText(sum.factors, sum.items, 'pfwMatrix');
+    return {
+      text: video ? `${words} ${t('pfwVideoNot')}` : words,
+      over: sum.items > MAX_VARIANTS_PER_PRODUCT,
+    };
+  };
+  const newStock = newStockSummary(form);
+  const stockSub =
+    product === null
+      ? form.settings.serialTracked
+        ? t('oeSerialAfter')
+        : newStock.kind === 'one'
+          ? t('pfwStockOne', { n: newStock.count, unit: formUnit })
+          : newStock.kind === 'items'
+            ? t('pfwStockPerItem')
+            : t('pfwStockNotSet')
+      : savedCounted
+        ? stock.data
+          ? t('pfwStockOne', { n: stockTotal(stock.data), unit: unitWord })
+          : t('pfwStockSaved')
+        : t('pfwStockNotSet');
+  const sku = skuSummary(form);
+  const oneBox =
+    form.splits.length === 0 ? form.openingStock : (form.variants[0]?.openingStock ?? '');
+  const singleRead = quickAdditions({ one: oneBox }, form.settings.stockUnit).problems;
+  const running = (product?.offers ?? []).filter(
+    (offer) => offer.state === OfferState.Running,
+  ).length;
+  const menuKey = menuPhoto === null ? null : (form.photoDesigns[menuPhoto] ?? null);
+  const menuSiblings =
+    menuKey === null
+      ? []
+      : photosOf(form, menuKey).map((id) => ({
+          id,
+          thumbnail: media.items.get(id)?.thumbnail,
+          number: form.imageIds.indexOf(id) + 1,
+        }));
+  const optionInitial = ((): { name: string; values: string[]; pictures: boolean } | null => {
+    const split = form.splits.find((each) => each.attributeId === optionOpen?.attributeId);
+    return split
+      ? {
+          name: split.name,
+          values: split.options.map((option) => option.value),
+          pictures: split.options.some((option) => option.swatchImage !== null),
+        }
+      : null;
+  })();
+  const picturesSplit = form.splits.find((each) => each.attributeId === picturesFor);
+  const picturesKnown = attributes.data?.find((each) => each.id === picturesFor);
+
+  const v2Page = itemsOpen ? (
+    <Card className="flex max-w-[760px] flex-col px-5 py-4">
+      <p className="mb-2.5 text-[15px] text-fg-muted">
+        {t('pfwItemsIntro', {
+          count: form.variants.length,
+          price: form.price.trim() === '' ? '৳—' : formatTaka(Number(form.price) || 0),
+        })}
+      </p>
+      <ItemsTable
+        rows={items}
+        mainPrice={form.price}
+        unitWord={product === null ? formUnit : unitWord}
+        covers={coverOf}
+        readOnly={!mayManage}
+        priceProblems={(item) =>
+          tableProblems[`variants.${String(rowAt(item.row.optionIds))}.price`]
+        }
+        onPrice={(item, value) => {
+          const at = rowAt(item.row.optionIds);
+          update({
+            variants: form.variants.map((row, index) =>
+              index === at ? { ...row, price: typedItemPrice(value, form.price) } : row,
+            ),
+          });
+        }}
+        stock={
+          product === null
+            ? {
+                head: t('pfwStock'),
+                added: false,
+                value: (item) => item.row.openingStock,
+                problem: (item) =>
+                  tableProblems[`variants.${String(rowAt(item.row.optionIds))}.openingStock`],
+                onChange: (item, value) => {
+                  update(
+                    withCount({
+                      variants: withRowStock(form.variants, item.row.optionIds, value),
+                    }),
+                  );
+                },
+                onSame: (value) => {
+                  update(withCount({ variants: sameForAll(form.variants, value) }));
+                },
+              }
+            : quickOn
+              ? {
+                  head: t('addStockCol'),
+                  added: true,
+                  value: (item) => quick[item.row.id ?? ''] ?? '',
+                  problem: (item) => quickProblems[item.row.id ?? ''],
+                  onChange: (item, value) => {
+                    const id = item.row.id;
+                    if (id) setQuick((current) => ({ ...current, [id]: value }));
+                    setQuickRefused({});
+                    addStocks.reset();
+                  },
+                  onSame: null,
+                }
+              : null
+        }
+      />
+    </Card>
+  ) : (
+    <div className="flex flex-col gap-section lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-columns">
+      <div className="flex flex-col gap-section">
+        <QuickCard>
+          <StripV2
+            tiles={tiles}
+            grouped={grouped}
+            designs={form.designs.length}
+            items={media.items}
+            video={video}
+            uploads={media.uploads}
+            storage={media.storage}
+            readOnly={!mayManage}
+            numberOf={(id) => form.imageIds.indexOf(id) + 1}
+            onOpen={() => {
+              setMediaOpen(true);
+            }}
+            onMenu={setMenuPhoto}
+            onNames={() => {
+              setNamesOpen(true);
+            }}
+            onAddPhotos={media.addPhotos}
+            onAddVideo={media.addVideo}
+            onDismiss={media.dismiss}
+            error={problems.photo}
+          />
+          <Gap />
+          <NamePrice
+            form={form}
+            problems={problems}
+            readOnly={!mayManage}
+            priceLocked={(product?.offers ?? []).some(
+              (offer) => offer.state === OfferState.Running && offer.designIds === null,
+            )}
+            priceHelp={optionsChosen ? t('pfwPriceAll') : null}
+            onChange={update}
+          />
+          <DescriptionBox
+            value={form.description}
+            error={problems.description}
+            readOnly={!mayManage}
+            onOpen={() => {
+              setDescOpen(true);
+            }}
+          />
+          <Gap />
+          <span className="text-[14px] font-medium text-fg-muted">
+            {preset ? t('pfwSizeColour') : t('pfwOptions')}
+          </span>
+          {colourSplit ? (
+            <SplitChips
+              label={t('pfwColourRow')}
+              split={colourSplit}
+              readOnly={!mayManage}
+              onRemove={(optionId) => {
+                removeOption(colourSplit, optionId);
+              }}
+              onMore={() => {
+                setOptionError(null);
+                setSizeColourOpen(true);
+              }}
+            />
+          ) : null}
+          {sizeSplit ? (
+            <SplitChips
+              label={t('qaSize')}
+              split={sizeSplit}
+              readOnly={!mayManage}
+              onRemove={(optionId) => {
+                removeOption(sizeSplit, optionId);
+              }}
+              onMore={() => {
+                setOptionError(null);
+                setSizeColourOpen(true);
+              }}
+            />
+          ) : null}
+          {customSplits.map((split) => (
+            <SplitChips
+              key={split.attributeId}
+              label={split.name}
+              split={split}
+              readOnly={!mayManage}
+              onRemove={(optionId) => {
+                removeOption(split, optionId);
+              }}
+              onMore={() => {
+                setOptionError(null);
+                setOptionOpen({ attributeId: split.attributeId });
+              }}
+            />
+          ))}
+          {mayManage && optionsRoom > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {preset && sizeAttribute && !sizeSplit ? (
+                <DashButton
+                  label={t('pfwAddSize')}
+                  onOpen={() => {
+                    setOptionError(null);
+                    setSizeColourOpen(true);
+                  }}
+                />
+              ) : null}
+              {preset && sizeAttribute && colourAttribute && !colourSplit ? (
+                <DashButton
+                  label={t('pfwAddColour')}
+                  onOpen={() => {
+                    setOptionError(null);
+                    setSizeColourOpen(true);
+                  }}
+                />
+              ) : null}
+              <DashButton
+                label={t('pfwAddOther')}
+                onOpen={() => {
+                  setOptionError(null);
+                  setOptionOpen({ attributeId: null });
+                }}
+              />
+            </div>
+          ) : null}
+          {problems.variants && overLimit(form.splits) ? (
+            <p className="text-[13px] font-medium text-danger">
+              {t('pfwTooMany', { max: MAX_VARIANTS_PER_PRODUCT })}
+            </p>
+          ) : null}
+          {optionsChosen ? (
+            <ItemsLink
+              sum={factorsText(itemSum.factors, itemSum.items)}
+              differing={differingPrices(form)}
+              onOpen={() => {
+                setItemsOpen(true);
+              }}
+            />
+          ) : null}
+          <Gap />
+          <PickField
+            label={`${t('category')} ${t('qaOptional')}`}
+            value={categoryWords}
+            error={problems.category}
+            disabled={!mayManage}
+            onPick={() => {
+              setPicking(true);
+            }}
+          />
+          <PolicyField
+            settings={form.settings}
+            shopDefault={defaults.data?.shopPaymentPolicy ?? null}
+            readOnly={!mayManage}
+            error={problems.policy}
+            onSettings={updateSettings}
+          />
+        </QuickCard>
+      </div>
+      <div className="flex flex-col gap-section">
+        {addOnsOpen ? (
+          <AddOnsPanel
+            list={addOns}
+            others={otherGroups}
+            photos={productPhotos}
+            readOnly={!mayManage}
+            onChange={(list) => {
+              update({ addOns: withAddOnsList(form.addOns, list, t('pfwAddOnGroup')) });
+            }}
+          />
+        ) : null}
+        <MoreCardV2
+          active={form.active}
+          readOnly={!mayManage}
+          onActive={(active) => {
+            update({ active });
+          }}
+          onFull={() => {
+            // Decision D: today's long editor, with everything typed so far; a count typed comes along as v2 counts it,
+            // none leaves the type's own stock settings for the long form to ask (as the built short form did).
+            const counted = product === null ? v2Body(form) : null;
+            if (counted?.settings.stockTracking === StockTracking.Tracked) update(counted);
+            setFullOpen(true);
+          }}
+        >
+          <MoreRowV2
+            title={t('pfwStock')}
+            sub={stockSub}
+            onOpen={() => {
+              if (product === null && several) setItemsOpen(true);
+              else setMoreSheet('stock');
+            }}
+          />
+          {addOnsOpen ? null : (
+            <MoreRowV2
+              title={t('pfwAddOns')}
+              sub={
+                addOns.length > 0
+                  ? addOns
+                      .map((each) => `${each.name} +${formatTaka(Number(each.price) || 0)}`)
+                      .join(' · ')
+                  : t('pfwAddOnsNotSet')
+              }
+              onOpen={() => {
+                setAddOnsOpen(true);
+              }}
+            />
+          )}
+          <MoreRowV2
+            title={t('pfwZones')}
+            sub={deliversTo}
+            onOpen={() => {
+              setQuickZones(true);
+            }}
+          />
+          <MoreRowV2
+            title={t('pfwChart')}
+            sub={form.chart.own ? t('pfwChartOwn') : t('pfwChartNotSet')}
+            onOpen={() => {
+              setChartOpen(true);
+            }}
+          />
+          <MoreRowV2
+            title={t('pfwUnit')}
+            sub={t(`unitName_${form.settings.stockUnit}`)}
+            onOpen={() => {
+              setMoreSheet('unit');
+            }}
+          />
+          {product === null ? (
+            <MoreRowV2
+              title={t('pfwCost')}
+              sub={
+                form.unitCost.trim() === ''
+                  ? t('pfwCostNotSet')
+                  : t('pfwCostEach', {
+                      price: formatTaka(Number(form.unitCost) || 0),
+                      unit: t(`unitName_${form.settings.stockUnit}`),
+                    })
+              }
+              onOpen={() => {
+                setMoreSheet('cost');
+              }}
+            />
+          ) : null}
+          <MoreRowV2
+            title={t('pfwSku')}
+            sub={
+              sku.kind === 'one'
+                ? sku.sku
+                : sku.kind === 'items'
+                  ? t('pfwSkuItems', { count: sku.count })
+                  : t('pfwSkuAuto')
+            }
+            onOpen={() => {
+              setMoreSheet('sku');
+            }}
+          />
+          <MoreRowV2
+            title={t('pfwWeight')}
+            sub={
+              form.settings.weightKg.trim() === ''
+                ? t('pfwWeightNotSet')
+                : t('pfwWeightKg', { n: form.settings.weightKg.trim() })
+            }
+            onOpen={() => {
+              setMoreSheet('weight');
+            }}
+          />
+          {product ? (
+            <MoreRowV2
+              title={t('oeOffers')}
+              sub={running > 0 ? t('oeRunningN', { count: running }) : t('oeNone')}
+              onOpen={() => {
+                setEditSheet('offers');
+              }}
+            />
+          ) : null}
+          {holdingCombos.length > 0 ? (
+            <MoreRowV2
+              title={t('oeInCombos')}
+              sub={t('oeInCombosN', { count: holdingCombos.length })}
+              onOpen={() => {
+                setEditSheet('combos');
+              }}
+            />
+          ) : null}
+        </MoreCardV2>
+        {mayManage && product === null ? (
+          <ComboLink
+            onOpen={() => {
+              update({ kind: ProductKind.Combo });
+            }}
+          />
+        ) : null}
+      </div>
+      <DescriptionSheet
+        open={descOpen}
+        value={form.description}
+        readOnly={!mayManage}
+        onDone={(description) => {
+          setDescOpen(false);
+          update({ description });
+        }}
+        onClose={() => {
+          setDescOpen(false);
+        }}
+      />
+      <NamesSheet
+        open={namesOpen}
+        designs={form.designs.map((design) => {
+          const first = photosOf(form, design.key)[0] ?? '';
+          return {
+            key: design.key,
+            name: shownDesignName(design.name),
+            cover: media.items.get(first)?.thumbnail,
+            photo: form.imageIds.indexOf(first) + 1,
+          };
+        })}
+        onDone={(names) => {
+          setNamesOpen(false);
+          for (const design of withTypedNames(form.designs, names)) {
+            const before = form.designs.find((each) => each.key === design.key);
+            if (before && before.name !== design.name)
+              designs.sheet?.onRename(design.key, design.name);
+          }
+        }}
+        onClose={() => {
+          setNamesOpen(false);
+        }}
+      />
+      {preset || sizeSplit || colourSplit ? (
+        <SizeColourSheet
+          open={sizeColourOpen}
+          preset={preset ?? 'clothing'}
+          sizes={sizeSplit?.options.map((option) => option.value) ?? []}
+          colours={colourChoices(
+            language,
+            colourAttribute?.options ?? [],
+            colourSplit?.options ?? [],
+          )}
+          chosenColours={colourSplit?.options.map((option) => option.value) ?? []}
+          added={addedColours}
+          busy={writer.busy}
+          error={optionError}
+          sum={sheetSum}
+          onOtherColour={() => {
+            setColourOpen(true);
+          }}
+          onDone={(sizes, colours) => {
+            void applySizeColour(sizes, colours);
+          }}
+          onClose={() => {
+            setSizeColourOpen(false);
+            setAddedColours([]);
+          }}
+        />
+      ) : null}
+      <ColourSheet
+        open={colourOpen}
+        language={language}
+        photos={productPhotos}
+        onAdd={(colour) => {
+          setColourOpen(false);
+          setAddedColours((current) => [...current, colour]);
+        }}
+        onClose={() => {
+          setColourOpen(false);
+        }}
+      />
+      <OptionSheet
+        open={optionOpen !== null}
+        initial={optionInitial}
+        busy={writer.busy}
+        error={optionError}
+        onDone={(option) => {
+          void applyOption(option);
+        }}
+        onClose={() => {
+          setOptionOpen(null);
+        }}
+      />
+      <PicturesSheet
+        open={picturesFor !== null}
+        title={picturesSplit?.name ?? ''}
+        values={(picturesSplit?.options ?? []).map((option) => {
+          const known = picturesKnown?.options.find((each) => each.id === option.id);
+          return {
+            id: option.id,
+            value: option.value,
+            swatch: { swatchColor: option.swatchColor, swatchImage: option.swatchImage },
+            own: known === undefined || known.scope === 'shop',
+          };
+        })}
+        photos={productPhotos}
+        busy={writer.busy}
+        onDone={(on, pictures) => {
+          void applyPictures(on, pictures);
+        }}
+        onClose={() => {
+          setPicturesFor(null);
+        }}
+      />
+      <StockBoxSheet
+        open={moreSheet === 'stock'}
+        value={oneBox}
+        unitWord={formUnit}
+        measured={isMeasured(form.settings.stockUnit)}
+        error={
+          singleRead.one === 'whole'
+            ? t('errStockWhole', { unit: formUnit })
+            : singleRead.one
+              ? t('errStockNegative')
+              : problems.opening
+        }
+        onDone={(openingStock) => {
+          setMoreSheet(null);
+          // One item: the product's own box, or its one variant's (one design, say).
+          if (product === null)
+            update(
+              withCount(
+                form.splits.length === 0
+                  ? { openingStock }
+                  : { variants: form.variants.map((row) => ({ ...row, openingStock })) },
+              ),
+            );
+        }}
+        onClose={() => {
+          setMoreSheet(null);
+        }}
+      >
+        {product === null ? (form.settings.serialTracked ? stockPart : undefined) : stockPart}
+      </StockBoxSheet>
+      <UnitSheet
+        open={moreSheet === 'unit'}
+        unit={form.settings.stockUnit}
+        error={problems.unit}
+        onDone={(stockUnit) => {
+          setMoreSheet(null);
+          updateSettings({ stockUnit });
+        }}
+        onClose={() => {
+          setMoreSheet(null);
+        }}
+      />
+      <AmountSheet
+        open={moreSheet === 'cost'}
+        title={t('pfwCost')}
+        label={t('pfwCost')}
+        value={form.unitCost}
+        prefix="৳"
+        help={t('pfwCostHelp')}
+        onDone={(unitCost) => {
+          setMoreSheet(null);
+          update({ unitCost });
+        }}
+        onClose={() => {
+          setMoreSheet(null);
+        }}
+      />
+      <AmountSheet
+        open={moreSheet === 'weight'}
+        title={t('pfwWeight')}
+        label={t('weightKg')}
+        value={form.settings.weightKg}
+        error={problems.weight}
+        extra={
+          form.settings.weightKg.trim() !== '' ? (
+            <AdjustRow
+              on={form.settings.adjustByWeight}
+              readOnly={!mayManage}
+              onChange={(adjustByWeight) => {
+                updateSettings({ adjustByWeight });
+              }}
+            />
+          ) : null
+        }
+        onDone={(weightKg) => {
+          setMoreSheet(null);
+          updateSettings({ weightKg });
+        }}
+        onClose={() => {
+          setMoreSheet(null);
+        }}
+      />
+      <SkuSheet
+        open={moreSheet === 'sku'}
+        rows={
+          form.splits.length === 0
+            ? [{ key: 'one', label: '', sku: form.single.sku, barcode: form.single.barcode }]
+            : items.map((item, at) => ({
+                key: keyOf(item.row.optionIds),
+                label: item.label || t('pfwItemN', { n: at + 1 }),
+                sku: item.row.sku,
+                barcode: item.row.barcode,
+              }))
+        }
+        errors={{}}
+        onDone={(typed) => {
+          setMoreSheet(null);
+          if (form.splits.length === 0) {
+            const one = typed.get('one');
+            if (one) update({ single: one });
+            return;
+          }
+          update({
+            variants: form.variants.map((row) => {
+              const each = typed.get(keyOf(row.optionIds));
+              return each ? { ...row, sku: each.sku, barcode: each.barcode } : row;
+            }),
+          });
+        }}
+        onClose={() => {
+          setMoreSheet(null);
+        }}
+      />
+      {product ? (
+        <Sheet open={editSheet === 'offers'} title={t('oeOffers')} onClose={closeSheet}>
+          <div className="flex flex-col gap-3">
+            {(product.offers ?? []).length > 0 ? (
+              <OfferCards product={product} />
+            ) : (
+              <p className="text-[15px] text-fg-muted">{t('oeNoOffers')}</p>
+            )}
+            {mayManage ? (
+              <Link
+                to="/$shop/offers/new"
+                params={{ shop: slug }}
+                className="self-start font-semibold text-primary"
+              >
+                {t('of.newOffer')}
+              </Link>
+            ) : null}
+          </div>
+        </Sheet>
+      ) : null}
+      {product ? (
+        <StockChangeSheets
+          product={product}
+          stock={stock.data}
+          change={stockChange}
+          onClose={() => {
+            setStockChange(null);
+          }}
+        />
+      ) : null}
+      <CategoryPicker
+        open={picking}
+        chosen={{ categoryIds: form.categoryIds, primaryCategoryId: form.primaryCategoryId }}
+        onDone={(chosen) => {
+          setPicking(false);
+          update(chosen);
+        }}
+        onClose={() => {
+          setPicking(false);
+        }}
+      />
+      <ZonesSheet
+        open={quickZones}
+        chosen={form.deliveryZoneIds}
+        onDone={(deliveryZoneIds) => {
+          setQuickZones(false);
+          update({ deliveryZoneIds });
+        }}
+        onClose={() => {
+          setQuickZones(false);
+        }}
+      />
+      <PhotoMenuSheet
+        open={menuPhoto !== null}
+        photo={photos.find((photo) => photo.id === menuPhoto) ?? null}
+        number={photos.findIndex((photo) => photo.id === menuPhoto) + 1}
+        current={menuKey}
+        designs={(designs.sheet?.list ?? []).map((design) => {
+          const first = photosOf(form, design.key)[0] ?? '';
+          return {
+            key: design.key,
+            label: shownDesignName(design.name),
+            cover: design.cover?.thumbnail,
+            photo: form.imageIds.indexOf(first) + 1,
+          };
+        })}
+        mayBePlain={menuPhoto !== null && (designs.sheet?.mayBePlain(menuPhoto) ?? true)}
+        siblings={grouped ? menuSiblings : []}
+        onPhoto={setMenuPhoto}
+        onRemove={
+          mayManage
+            ? () => {
+                if (menuPhoto !== null) designs.removePhoto(menuPhoto);
+                setMenuPhoto(null);
+              }
+            : null
+        }
+        onChoose={(choice) => {
+          if (menuPhoto !== null) designs.sheet?.onChoose(menuPhoto, choice);
+          setMenuPhoto(null);
+        }}
+        onClose={() => {
+          setMenuPhoto(null);
+        }}
+      />
+    </div>
+  );
+
   return (
     <ShellPage
       title={title}
       actions={product && !quickAdd ? <StockTag state={product.stockState} /> : undefined}
       // §7.49: quick add's row for part 3 under the title -- on the first landing too (ONBOARDING-FLOW-DESIGN §7.9, the
       // owner 2026-12-03: the link card and install row there were redundant after the tour).
-      tutorials={quickAdd && product === null ? TutorialScreen.QuickAdd : undefined}
+      tutorials={quickAdd && product === null && !itemsOpen ? TutorialScreen.QuickAdd : undefined}
       banner={
         faults.length > 0
           ? faults.map((each) => <ErrorBanner key={each.part} error={each.error} />)
@@ -1117,7 +2077,7 @@ function ProductPage({
       ) : null}
       {/* On the short form the offers are a row of আরও সেটিংস (§7.50a). */}
       {product && !quickAdd ? <OfferCards product={product} /> : null}
-      {quickAdd && fee && product === null ? (
+      {quickAdd && fee && product === null && !itemsOpen ? (
         <QuickFee
           need={credits(fee.need, i18n.language)}
           have={credits(fee.have, i18n.language)}
@@ -1135,7 +2095,9 @@ function ProductPage({
           }
         />
       ) : null}
-      {quickAdd ? (
+      {v2 ? (
+        v2Page
+      ) : quickAdd ? (
         <div className="flex flex-col gap-section lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-columns">
           <div className="flex flex-col gap-section">
             <QuickCard>
@@ -1684,14 +2646,26 @@ function ProductPage({
       ) : null}
       {mayManage ? (
         <ActionBar atEnd>
-          <Button
-            busy={busy}
-            disabled={product === null && productShort !== null}
-            aria-describedby={product === null && productShort ? 'new-product-balance' : undefined}
-            onClick={submit}
-          >
-            {count > 0 ? (count === 1 ? t('fixOne') : t('fixMany', { n: count })) : t('save')}
-          </Button>
+          {v2 && itemsOpen ? (
+            <Button
+              onClick={() => {
+                setItemsOpen(false);
+              }}
+            >
+              {t('qaOk')}
+            </Button>
+          ) : (
+            <Button
+              busy={busy}
+              disabled={product === null && productShort !== null}
+              aria-describedby={
+                product === null && productShort ? 'new-product-balance' : undefined
+              }
+              onClick={submit}
+            >
+              {count > 0 ? (count === 1 ? t('fixOne') : t('fixMany', { n: count })) : t('save')}
+            </Button>
+          )}
         </ActionBar>
       ) : null}
       {product ? (
@@ -1775,7 +2749,22 @@ function ProductPage({
         storage={media.storage}
         storageFull={media.storageFull}
         readOnly={!mayManage}
-        designs={designs.sheet}
+        designs={
+          // The product form v2 (PF-13): a design shows a name only once typed; until then its cover's number.
+          v2 && designs.sheet
+            ? {
+                ...designs.sheet,
+                list: designs.sheet.list.map((design) => ({
+                  ...design,
+                  label:
+                    shownDesignName(design.name) ||
+                    t('mmPhoto', {
+                      n: form.imageIds.indexOf(photosOf(form, design.key)[0] ?? '') + 1,
+                    }),
+                })),
+              }
+            : designs.sheet
+        }
         onReorder={designs.reorder}
         onRemove={(id) => {
           if (id === form.videoId) update({ videoId: null });

@@ -110,6 +110,33 @@ export function useAddOptions() {
   });
 }
 
+/**
+ * POST /attributes/:id/options: one of the shop's own values, with its swatch as a colour or a picture (ATR-18) -- the
+ * product form v2's colour (PF-09, `pfw-colour`).
+ */
+export function useCreateOption() {
+  const changed = useAttributesChanged();
+  return useMutation({
+    mutationFn: ({
+      attributeId,
+      value,
+      swatchColor,
+      swatchImageId,
+    }: {
+      attributeId: string;
+      value: string;
+      swatchColor: string | null;
+      swatchImageId: string | null;
+    }) =>
+      tenantSession.client.post<AttributeOption>(`/attributes/${attributeId}/options`, {
+        value: value.trim(),
+        ...(swatchColor ? { swatchColor } : {}),
+        ...(swatchImageId ? { swatchImageId } : {}),
+      }),
+    onSuccess: changed,
+  });
+}
+
 /** PATCH /attributes/:id (ATR-10): the shop's own attribute renamed, retired, or brought back. */
 export function useUpdateAttribute() {
   const changed = useAttributesChanged();

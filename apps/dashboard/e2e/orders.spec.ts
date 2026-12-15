@@ -813,7 +813,7 @@ test('Print label: 3 × 3 with the items, 2 × 3 without, the size kept for next
   );
   await expect(print).toContainText('Order261031-0047');
   await expect(print).toContainText('Cash on delivery৳3,470');
-  await expect(print).toContainText('2 items: Cotton T-shirt ×2, Eid combo ×1');
+  await expect(print).toContainText('2 items: Cotton T-shirt ×2, Eid combo (+ Gift wrap) ×1');
   await expect(print.getByRole('img', { name: '261031-0047', exact: true })).toBeVisible();
   await print.getByRole('radio', { name: '2 × 3 in' }).click();
   await expect(print).not.toContainText('2 items:');

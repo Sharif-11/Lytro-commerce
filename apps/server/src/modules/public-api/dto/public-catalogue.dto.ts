@@ -145,6 +145,8 @@ export class PublicProductDetailDto extends createZodDto(
             name: z.string(),
             priceChange: z.string(),
             isDefault: z.boolean(),
+            // PF-08: the add-on's picture, or none.
+            image: imageViewSchema.nullable(),
           }),
         ),
       }),

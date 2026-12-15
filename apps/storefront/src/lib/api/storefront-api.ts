@@ -259,7 +259,14 @@ export interface ModifierGroup {
   name: string;
   minSelect: number;
   maxSelect: number;
-  options: { id: string; name: string; priceChange: string; isDefault: boolean }[];
+  options: {
+    id: string;
+    name: string;
+    priceChange: string;
+    isDefault: boolean;
+    /** PF-08: the add-on's picture; none, or left out by a server before it. */
+    image?: ImageView | null;
+  }[];
 }
 export interface AskedDetail {
   attributeId: string;

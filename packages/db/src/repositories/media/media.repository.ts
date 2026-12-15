@@ -7,6 +7,7 @@ import {
   media,
   mediaObjects,
   mediaReconciliations,
+  modifierOptions,
   productImages,
   products,
   shopSettings,
@@ -65,6 +66,8 @@ export interface MediaUses {
   icon: boolean;
   /** SB-14, SB-15: the storefront design shows it -- its draft, the live one, or the one before it. */
   storefront: boolean;
+  /** PF-08: the add-ons showing it as their picture; deleting it leaves them without one. */
+  addOns: number;
 }
 
 /** STO-01, STO-09: what an item takes from the shop's storage, every file of it, and a video's length. */
@@ -367,6 +370,12 @@ export class MediaRepository {
           ),
         ),
     );
+    const addOns = await counted(
+      tx
+        .select({ n: count() })
+        .from(modifierOptions)
+        .where(and(eq(modifierOptions.tenantId, tenantId), eq(modifierOptions.imageId, id))),
+    );
     return {
       products: photos,
       videos,
@@ -378,6 +387,7 @@ export class MediaRepository {
       brand: brands > 0,
       icon: icons > 0,
       storefront: designs > 0,
+      addOns,
     };
   }
 

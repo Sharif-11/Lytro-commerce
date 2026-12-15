@@ -549,3 +549,163 @@ describeIfDatabase('modifiers for shoppers (MNU-02, agreed 2026-10-30)', () => {
     );
   });
 });
+
+// The product form v2, PF-08 (the owner approved 2026-12-15, migration 0171): an add-on may show a picture, one of the
+// shop's ready images; the product, its copy and the public product read it with its links, and deleting the image
+// leaves the add-on without one.
+const API_HOST = 'api.localhost';
+
+interface Pictured {
+  id: string;
+  slug: string;
+  modifierGroups: {
+    name: string;
+    options: { name: string; image: { id: string; urls: { thumbnail: string } } | null }[];
+  }[];
+}
+
+/** An image of the shop's at the stage named, moved as an upload moves it (media_ready_check: when and its hash). */
+async function image(
+  tenantId: string,
+  stage: 'uploading' | 'ready' = 'ready',
+  kind: 'image' | 'video' = 'image',
+): Promise<string> {
+  const made = await admin.query<{ id: string }>(
+    `INSERT INTO tenant.media (tenant_id, kind, purpose, content_type, declared_bytes)
+     VALUES ($1, $2, $3, $4, 2048) RETURNING id`,
+    [
+      tenantId,
+      kind,
+      kind === 'image' ? 'product_image' : 'product_video',
+      kind === 'image' ? 'image/jpeg' : 'video/mp4',
+    ],
+  );
+  const id = made.rows[0]?.id ?? '';
+  if (stage === 'ready') {
+    await admin.query("UPDATE tenant.media SET status = 'processing' WHERE id = $1", [id]);
+    await admin.query(
+      `UPDATE tenant.media SET status = 'ready', ready_at = now(),
+         hash = encode(sha256(convert_to(id::text, 'UTF8')), 'hex')
+       WHERE id = $1`,
+      [id],
+    );
+  }
+  return id;
+}
+
+const addOns = (niqab: string | null) => [
+  {
+    name: 'অ্যাড-অন',
+    minSelect: 0,
+    maxSelect: 2,
+    options: [
+      { name: 'নিকাব', priceChange: 150, ...(niqab === null ? {} : { imageId: niqab }) },
+      { name: 'পিন সেট', priceChange: 60, imageId: null },
+    ],
+  },
+];
+
+const pictures = (product: Pictured) =>
+  product.modifierGroups.flatMap((group) =>
+    group.options.map((option) => [option.name, option.image?.id ?? null]),
+  );
+
+async function hijab(shop: ShopClient, niqab: string | null): Promise<HttpResult> {
+  return shop.post('/products', {
+    name: 'হিজাব সেট',
+    basePrice: 850,
+    stockTracking: 'not_tracked',
+    modifierGroups: addOns(niqab),
+  });
+}
+
+describeIfDatabase("an add-on's picture (PF-08)", () => {
+  it('keeps it with its links, on the product, its copy and an edit; the image deleted, the add-on stays', async () => {
+    const shop = await openShop(port, texts, 'mod-pic');
+    const niqab = await image(shop.tenantId);
+    const made = await hijab(shop, niqab);
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const product = made.body as Pictured;
+    expect(pictures(product)).toEqual([
+      ['নিকাব', niqab],
+      ['পিন সেট', null],
+    ]);
+    expect(product.modifierGroups[0]?.options[0]?.image?.urls.thumbnail).toContain(niqab);
+
+    const read = await shop.get(`/products/${product.id}`);
+    expect(pictures(read.body as Pictured)).toEqual(pictures(product));
+    // The library says which add-ons show it (MED-09).
+    const media = await shop.get(`/media/${niqab}`);
+    expect((media.body as { uses: { addOns: number } }).uses.addOns).toBe(1);
+
+    const copy = await shop.post(`/products/${product.id}/duplicate`, {});
+    expect(copy.status, JSON.stringify(copy.body)).toBe(201);
+    expect(pictures(copy.body as Pictured)).toEqual(pictures(product));
+
+    const taken = await shop.patch(`/products/${product.id}`, { modifierGroups: addOns(null) });
+    expect(taken.status, JSON.stringify(taken.body)).toBe(200);
+    expect(pictures(taken.body as Pictured)).toEqual([
+      ['নিকাব', null],
+      ['পিন সেট', null],
+    ]);
+
+    // The copy still shows it until the image goes; then its add-on stays, with no picture.
+    await admin.query('DELETE FROM tenant.media WHERE id = $1', [niqab]);
+    const after = await shop.get(`/products/${(copy.body as Pictured).id}`);
+    expect(pictures(after.body as Pictured)).toEqual([
+      ['নিকাব', null],
+      ['পিন সেট', null],
+    ]);
+  });
+
+  it("refuses another shop's image, a video and one not ready, by its field, changing nothing", async () => {
+    const shop = await openShop(port, texts, 'mod-pic-own');
+    const other = await openShop(port, texts, 'mod-pic-other');
+    for (const refused of [
+      await image(other.tenantId),
+      await image(shop.tenantId, 'ready', 'video'),
+      await image(shop.tenantId, 'uploading'),
+      randomUUID(),
+    ]) {
+      const made = await hijab(shop, refused);
+      expect(made.status, JSON.stringify(made.body)).toBe(400);
+      expect(fieldsOf(made)).toEqual({ modifierGroups: 'not_found' });
+    }
+    const saved = await hijab(shop, null);
+    const id = (saved.body as Pictured).id;
+    const edit = await shop.patch(`/products/${id}`, {
+      name: 'হিজাব সেট – জর্জেট',
+      modifierGroups: addOns(await image(other.tenantId)),
+    });
+    expect(edit.status, JSON.stringify(edit.body)).toBe(400);
+    expect(fieldsOf(edit)).toEqual({ modifierGroups: 'not_found' });
+    const kept = (await shop.get(`/products/${id}`)).body as Pictured & { name: string };
+    expect(kept.name).toBe('হিজাব সেট');
+    expect(pictures(kept)).toEqual([
+      ['নিকাব', null],
+      ['পিন সেট', null],
+    ]);
+  });
+
+  it('gives the public product each add-on with its picture, or none', async () => {
+    const shop = await openShop(port, texts, 'mod-pic-public');
+    const key = await shop.post('/api-keys', { name: 'Website', websites: [SITE] });
+    expect(key.status, JSON.stringify(key.body)).toBe(201);
+    const niqab = await image(shop.tenantId);
+    const made = (await hijab(shop, niqab)).body as Pictured;
+    // By its ID, as its links name it (a Bangla name's slug would need escaping).
+    const path = `/v1/catalogue/products/${made.id}`;
+    const shown = await sendExact(port, 'GET', path, undefined, {
+      host: API_HOST,
+      authorization: `Bearer ${(key.body as { key: string }).key}`,
+      origin: SITE,
+    });
+    expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+    const options = (shown.body as Pictured).modifierGroups[0]?.options ?? [];
+    expect(options.map((option) => [option.name, option.image?.id ?? null])).toEqual([
+      ['নিকাব', niqab],
+      ['পিন সেট', null],
+    ]);
+    expect(Object.keys(options[0]?.image?.urls ?? {}).sort()).toEqual(['main', 'thumbnail']);
+  });
+});

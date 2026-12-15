@@ -2771,3 +2771,14 @@ leave:
 4. **A sample order's pages last an hour** in the browser that placed it; after that its tracking link says the order
    is not found, as nothing was ever saved.
 5. **The preview ends when its dashboard session does** (sign-out, expiry) or after a day; শপটা দেখুন starts a new one.
+
+## 155. `MNU-01`, the product form v2 (PF-08, `pfw-addons`): an add-on's photo — found 2026-12-14, closed 2026-12-15
+
+The owner's decision 9 gives an add-on a name, an extra price and an optional photo. Add-ons are built on the product's
+modifier groups (MNU-01), and `tenant.modifier_options` had no column for a picture.
+
+**Closed 2026-12-15 by the product form v2's pull request** (the owner approved the migration: "Include it in this PR"):
+migration 0171 adds `modifier_options.image_id`, nullable, keyed to the shop's own media (deleting the image clears it)
+and held to a ready image by 0065's trigger. The app's PF-08 and the web's add-ons card take a picture from the product's
+photos or a new one; the product, its copy and the public product read it with its links; the storefront shows it small
+and round beside the add-on. The order and the parcel label still name each add-on by its name only.

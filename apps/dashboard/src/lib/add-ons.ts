@@ -3,11 +3,16 @@ import type { ProductDetail } from '@/types/product';
 // Add-on groups on the product editor (TENANT-DASHBOARD-DESIGN §7.33, MNU-01; agreed in the 4.8c read): the plain rules
 // a seller picks from, and the numbers the server keeps.
 
-/** One extra as typed: its name, what it adds (a minus takes off), and whether it starts picked. */
+/**
+ * One extra as typed: its name, what it adds (a minus takes off), whether it starts picked, and its picture (the product
+ * form v2, PF-08: one of the shop's images by id, with its thumbnail to show; none when left out).
+ */
 export interface AddOnOption {
   name: string;
   priceChange: string;
   isDefault: boolean;
+  imageId?: string | null;
+  thumbnail?: string | null;
 }
 
 /** One group as the form holds it. */
@@ -83,6 +88,8 @@ export function groupsOf(product: Pick<ProductDetail, 'modifierGroups'>): AddOnG
       name: option.name,
       priceChange: String(Number(option.priceChange)),
       isDefault: option.isDefault,
+      imageId: option.image?.id ?? null,
+      thumbnail: option.image?.urls.thumbnail ?? null,
     })),
   }));
 }
@@ -97,6 +104,7 @@ export function groupsBody(groups: readonly AddOnGroup[]) {
       name: option.name,
       priceChange: priceChangeOf(option.priceChange),
       isDefault: option.isDefault,
+      imageId: option.imageId ?? null,
     })),
   }));
 }

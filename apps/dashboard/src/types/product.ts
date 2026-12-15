@@ -147,7 +147,14 @@ export interface ProductDetail {
     name: string;
     minSelect: number;
     maxSelect: number;
-    options: { id: string; name: string; priceChange: string; isDefault: boolean }[];
+    options: {
+      id: string;
+      name: string;
+      priceChange: string;
+      isDefault: boolean;
+      /** The product form v2's add-on picture (PF-08; the owner approved its column 2026-12-15); absent from an older server. */
+      image?: ImageView | null;
+    }[];
   }[];
   name: string;
   slug: string;

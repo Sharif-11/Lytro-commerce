@@ -1,12 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { codeFor, freshPhone, typeCode } from './support';
+import { codeFor, freshPhone, samplePhoto, typeCode } from './support';
 
 // PHASE-3-PLAN Slice 11's "done when" (Slice 11.13b): a seller of clothes, cosmetics or groceries signs up, makes a
 // product with its variants, adds stock, counts it with one item short, orders more from a supplier and records its
 // arrival, and the stock rises -- on a phone, in Bangla, against the real server. On every screen and sheet the words
 // are plain (no inventory jargon, INV-22), and the fields are the shop type's own: a clothing shop never sees an
 // expiry, batch or IMEI field, a cosmetics or grocery shop sees the optional batch code and expiry; groceries count
-// in kg, with decimals.
+// in kg, with decimals. The product is made on the product form v2 (the owner 2026-12-14): a photo first, uploaded to
+// the real server's store (global-setup.ts), then the name, the price and the variants.
 
 interface Preset {
   /** The shop type set-up offers (PST-01) and the shop's name, whose link the server makes. */
@@ -15,8 +16,14 @@ interface Preset {
   slug: string;
   product: string;
   price: string;
-  /** The suggested attribute that splits it into variants, and their options. */
+  /** Its one photo (decision 1: a new product needs a photo or a video), from docs/brand/sample-photos/builder. */
+  photo: string;
+  /**
+   * The attribute that splits it into variants, and their options: a clothing shop's sizes, ready-made under + সাইজ;
+   * any other shop's own option, named under + অন্য অপশন (decision 5).
+   */
   attribute: string;
+  sizes: boolean;
   options: [string, string];
   /** Kept in batches with an expiry (the preset's default, PST-02). */
   batches: boolean;
@@ -36,7 +43,9 @@ const PRESETS: Preset[] = [
     slug: 'rumana-fashion',
     product: 'সুতি টি-শার্ট',
     price: '450',
+    photo: 'fashion-5.jpg',
     attribute: 'Size',
+    sizes: true,
     options: ['M', 'L'],
     batches: false,
     added: '10',
@@ -51,7 +60,9 @@ const PRESETS: Preset[] = [
     slug: 'nupur-beauty',
     product: 'ম্যাট লিপস্টিক',
     price: '650',
+    photo: 'beauty-1.jpg',
     attribute: 'Shade',
+    sizes: false,
     options: ['Ruby', 'Coral'],
     batches: true,
     added: '10',
@@ -66,7 +77,9 @@ const PRESETS: Preset[] = [
     slug: 'karim-store',
     product: 'মসুর ডাল',
     price: '140',
+    photo: 'food-1.jpg',
     attribute: 'Brand',
+    sizes: false,
     options: ['ACI', 'Pran'],
     batches: true,
     added: '12.5',
@@ -169,14 +182,25 @@ async function signUp(page: Page, preset: Preset): Promise<void> {
 }
 
 /**
- * The first product, from where onboarding lands: the short form for every shop (§7.50a). A clothing shop's is name,
- * price and the sizes from the size sheet, with each size's own stock in the grid under আরও সেটিংস › স্টক, so the
- * stock steps after it work on one size as before. A shop that keeps batches, whose product splits by an option that
- * is not size, goes on to today's long editor (the quiet পুরো এডিটর at the foot of আরও সেটিংস) for its variants.
+ * The first product, from where onboarding lands, on the product form v2 (the owner 2026-12-14; `pfw-short`) as a
+ * seller fills it: a photo (decision 1), the name and the price, then the variants (decision 5) -- a clothing shop's
+ * sizes ready-made, any other shop's own option -- and, for a shop that keeps no batches, each size's own stock on the
+ * items page (decision 8), so the stock steps after it work on one variant as before. A shop that keeps batches counts
+ * its stock from the start, as its type does, and leaves the amount to Add stock, which asks for the batch.
  */
 async function makeProduct(page: Page, preset: Preset): Promise<void> {
-  if (preset.batches) await makeInFullForm(page, preset);
-  else await makeInQuickAdd(page, preset);
+  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
+  // No stock box on the first screen (the owner, 2026-12-14): it is a row of আরও সেটিংস.
+  await expect(main(page).getByLabel('কত পিস আছে', { exact: true })).toHaveCount(0);
+  await expectPlainWords(page);
+  await addPhoto(page, preset);
+  await main(page).getByLabel('নাম', { exact: true }).fill(preset.product);
+  await main(page).getByLabel('দাম', { exact: true }).fill(preset.price);
+  if (preset.sizes) await pickSizes(page, preset);
+  else await ownOption(page, preset);
+  if (!preset.batches) await stockByItem(page, preset);
+  await expectPlainWords(page);
+  await main(page).getByRole('button', { name: 'সেভ করুন' }).first().click();
   // After the first save, the product's link to share (`pq-saved`); then on to the product.
   const saved = page.getByRole('dialog', { name: /প্রোডাক্ট সেভ হয়েছে/ });
   await expect(saved).toBeVisible();
@@ -188,60 +212,78 @@ async function makeProduct(page: Page, preset: Preset): Promise<void> {
   await expect(main(page).getByRole('heading', { name: preset.product, level: 1 })).toBeVisible();
 }
 
-async function makeInQuickAdd(page: Page, preset: Preset): Promise<void> {
-  // The stock count left the card for আরও সেটিংস (§7.50).
-  await expect(main(page).getByLabel('নাম', { exact: true })).toBeVisible();
-  await expect(main(page).getByLabel('কত পিস আছে', { exact: true })).toHaveCount(0);
-  await expectPlainWords(page);
-  await main(page).getByLabel('নাম', { exact: true }).fill(preset.product);
-  await main(page).getByLabel('দাম', { exact: true }).fill(preset.price);
-  await main(page).getByRole('button', { name: 'সাইজ যোগ করুন' }).click();
-  const sizes = page.getByRole('dialog', { name: 'সাইজ যোগ করুন' });
-  for (const value of preset.options) {
-    await sizes.getByRole('button', { name: value, exact: true }).click();
-  }
-  await expectPlainWords(page);
-  await sizes
-    .getByRole('button', { name: `${String(preset.options.length)}টি সাইজ যোগ করুন` })
-    .click();
-  await expect(sizes).toBeHidden();
+/**
+ * Decision 1: the product's photo, uploaded to the real server's store and prepared there before it joins the card.
+ * Every photo is a design by default (decision 2); this one is the product's only shot, not a choice of designs, so the
+ * seller says so in the built ⋯ sheet (PD-2's "এটি ডিজাইন নয়"), and the product splits by its sizes or its option alone,
+ * as the stock, count and purchase steps after it read it.
+ */
+async function addPhoto(page: Page, preset: Preset): Promise<void> {
   await main(page)
-    .getByRole('button', { name: /^আরও সেটিংস/ })
-    .click();
-  await expect(main(page).getByText('সব সাইজ মিলিয়ে')).toBeVisible();
-  await main(page).getByRole('button', { name: 'সাইজ অনুযায়ী আলাদা স্টক দিন' }).click();
-  for (const value of preset.options) {
-    await main(page).getByLabel(value, { exact: true }).fill('5');
-  }
+    .locator('input[type=file][accept^="image"]')
+    .first()
+    .setInputFiles(samplePhoto(preset.photo));
+  await expect(main(page).getByRole('button', { name: 'ছবি 1', exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(main(page).getByText(/প্রতিটি ছবি একটি ডিজাইন/)).toBeVisible();
+  await main(page).getByRole('button', { name: 'ছবি 1: এটি কী' }).click();
+  const menu = page.getByRole('dialog', { name: 'এই ছবিটি' });
+  await menu.getByRole('radio', { name: /^এটি ডিজাইন নয়/ }).click();
   await expectPlainWords(page);
-  await main(page).getByRole('button', { name: 'সেভ করুন' }).first().click();
+  await menu.getByRole('button', { name: 'ঠিক আছে' }).click();
+  await expect(menu).toBeHidden();
+  await expect(main(page).getByText('ডিজাইন নয়', { exact: true })).toBeVisible();
 }
 
-async function makeInFullForm(page: Page, preset: Preset): Promise<void> {
-  await main(page)
-    .getByRole('button', { name: /^আরও সেটিংস/ })
-    .click();
-  await expectPlainWords(page);
-  // পুরো এডিটর opens the long editor in place, with what was typed (decision D); the address stays.
-  await main(page).getByRole('button', { name: 'পুরো এডিটর' }).click();
-  await expect(main(page).getByText(`ডিফল্ট: ${preset.type}`)).toBeVisible();
-  await expectPlainWords(page);
-  await main(page).getByLabel('নাম', { exact: true }).fill(preset.product);
-  await main(page).getByLabel('দাম', { exact: true }).fill(preset.price);
-  const card = main(page).getByRole('region', { name: 'অপশন ও ভ্যারিয়েন্ট' });
-  await card.getByRole('button', { name: preset.attribute, exact: true }).click();
-  const add = page.getByRole('dialog', { name: 'অ্যাট্রিবিউট যোগ করুন' });
-  await add.getByRole('radio', { name: /^ভ্যারিয়েন্ট ভাগ করে/ }).click();
-  await add.getByRole('button', { name: 'ঠিক আছে' }).click();
-  const options = page.getByRole('dialog', { name: `${preset.attribute} · অপশন` });
+/** A clothing shop's sizes, ready-made in the size and colour sheet (PF-04, `pfw-short`'s + সাইজ). */
+async function pickSizes(page: Page, preset: Preset): Promise<void> {
+  await main(page).getByRole('button', { name: 'সাইজ', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'সাইজ আর রং' });
   for (const value of preset.options) {
-    await options.getByLabel('অপশন যোগ', { exact: true }).fill(value);
-    await options.getByRole('button', { name: 'বসান' }).click();
-    await expect(options.getByText(value, { exact: true })).toBeVisible();
+    await sheet.getByRole('button', { name: value, exact: true }).click();
   }
-  await options.getByRole('button', { name: 'ঠিক আছে' }).click();
   await expectPlainWords(page);
-  await main(page).getByRole('button', { name: 'সেভ করুন' }).click();
+  await sheet.getByRole('button', { name: 'ঠিক আছে' }).click();
+  await expect(sheet).toBeHidden();
+  for (const value of preset.options) {
+    await expect(main(page).getByRole('button', { name: `${value} সরান` })).toBeVisible();
+  }
+}
+
+/**
+ * Any other shop's own option (PF-05, `pfw-option`): no ready size or colour, + অন্য অপশন instead; the option is the
+ * attribute of that name the shop already sees (its type's), and its values are added to it.
+ */
+async function ownOption(page: Page, preset: Preset): Promise<void> {
+  await expect(main(page).getByRole('button', { name: 'সাইজ', exact: true })).toHaveCount(0);
+  await main(page).getByRole('button', { name: 'অন্য অপশন', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'নিজের অপশন' });
+  await sheet.getByLabel('অপশনের নাম', { exact: true }).fill(preset.attribute);
+  const value = sheet.getByRole('textbox', { name: 'আরেকটা যোগ করুন' });
+  for (const each of preset.options) {
+    await value.fill(each);
+    await value.press('Enter');
+  }
+  await expectPlainWords(page);
+  await sheet.getByRole('button', { name: 'ঠিক আছে' }).click();
+  await expect(sheet).toBeHidden();
+  for (const each of preset.options) {
+    await expect(main(page).getByRole('button', { name: `${each} সরান` })).toBeVisible();
+  }
+}
+
+/** Each variant's own stock on the items page (`pfw-items`, decision 8): 5 of each, as the size grid had them. */
+async function stockByItem(page: Page, preset: Preset): Promise<void> {
+  await main(page)
+    .getByRole('button', { name: /^প্রতিটা আইটেমের দাম আর স্টক/ })
+    .click();
+  for (const value of preset.options) {
+    await main(page).getByLabel(`${value}-এর স্টক`, { exact: true }).fill('5');
+  }
+  await expectPlainWords(page);
+  await main(page).getByRole('button', { name: 'ঠিক আছে' }).first().click();
+  await expect(main(page).getByLabel('দাম', { exact: true })).toBeVisible();
 }
 
 async function addStock(page: Page, preset: Preset): Promise<void> {

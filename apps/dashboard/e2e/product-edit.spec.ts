@@ -2,13 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import { drawnProducts, type ProductFixture } from './support/products';
+import { openQuickMore } from './support/quick-add';
 
-// TENANT-DASHBOARD-DESIGN §7.50a (the sketch's `oe-edit`, `oe-edit-more`; the owner, 2026-11-30: "every time product
-// edit or create screen is the shorter one we pick"): editing a saved product opens the short card filled -- the
-// sizes as chips where size is the first option, the price the default one -- with what the card can't hold in আরও
-// সেটিংস, each row opening its own sheet, never the long editor unless পুরো এডিটর is pressed; the stock count lives
-// in আরও সেটিংস, and a product made to order by the old switch gets its line with বন্ধ করুন (decision C). Each test runs
-// on a phone and on a desktop.
+// The product form v2 (the owner 2026-12-14, decision 12: "edit = the same form, filled"), after TENANT-DASHBOARD-DESIGN
+// §7.50a (`oe-edit`): editing a saved product opens the card filled -- its options as chips, the price the default
+// one, each item's own price on its page -- with আরও সেটিংস beside it as rows, each opening its own sheet, never the
+// long editor unless পুরো এডিটর is pressed; the stock is a row there, and a product made to order by the old switch gets
+// its line with বন্ধ করুন (decision C). Each test runs on a phone and on a desktop.
 
 async function open(page: Page, path: string, state: ShopState = {}): Promise<ApiLog> {
   const log = await mockApi(page, { language: 'en', ...state });
@@ -22,7 +22,6 @@ const save = (page: Page) =>
   main(page)
     .getByRole('button', { name: /^(Save|Fix \d+ things? to save)$/ })
     .first();
-const more = (page: Page) => main(page).getByRole('button', { name: /^More settings/ });
 
 function sent(log: ApiLog, method: string, path: string): Record<string, unknown>[] {
   return log.calls
@@ -78,36 +77,34 @@ async function expectAccessible(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-test('oe-edit: edit is the short card, filled; sizes as chips, the colour and own prices in More settings', async ({
+test('oe-edit: edit is the same form, filled (decision 12): sizes and colours as chips, each item’s price on its page', async ({
   page,
 }) => {
   await open(page, '/products/p-1/edit');
   await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible();
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Cotton T-shirt');
   await expect(main(page).getByLabel('Price', { exact: true })).toHaveValue('450');
-  // Size is the first option: its chips are on the card; the colour is not.
+  await expect(main(page).getByLabel('Price', { exact: true })).toHaveAccessibleDescription(
+    'For all; different ones below',
+  );
+  // The product form v2: every option on the card, the colour too.
   await expect(main(page).getByRole('button', { name: 'Remove S' })).toBeVisible();
-  await expect(main(page).getByRole('button', { name: 'Remove Black' })).toHaveCount(0);
-  await expect(main(page)).toContainText('Some sizes have their own price; see more settings');
+  await expect(main(page).getByRole('button', { name: 'Remove Black' })).toBeVisible();
+  const items = main(page).getByRole('button', { name: /^Each item’s price and stock/ });
+  await expect(items).toContainText('5 sizes × 2 colours = 10 · 4 priced differently');
   // No combo card, no stock box, no long editor's cards.
   await expect(main(page).getByRole('button', { name: 'Making a combo pack?' })).toHaveCount(0);
   await expect(main(page).getByLabel('How many you have')).toHaveCount(0);
   await expect(main(page).getByRole('radio', { name: 'Combo pack' })).toHaveCount(0);
-  await expectAccessible(page);
-
-  await more(page).click();
-  const options = main(page).getByRole('button', { name: /^More options/ });
-  await expect(options).toContainText('1 more kind of option');
-  await expect(
-    main(page).getByRole('button', { name: /^A different price by size or design/ }),
-  ).toContainText('4 own prices');
   await expect(main(page).getByRole('button', { name: /^Offers/ })).toContainText('None');
-  await expect(main(page).getByRole('button', { name: /^Change the stock/ })).toBeVisible();
-  await expect(main(page).getByRole('button', { name: /^Stock history/ })).toBeVisible();
-  await expect(main(page).getByRole('button', { name: 'Write off damaged or lost' })).toBeVisible();
   // অর্ডার পেলে বানাই left the form, add and edit (UI only).
   await expect(main(page).getByRole('switch', { name: /Made to order/ })).toHaveCount(0);
   await expect(main(page).getByRole('button', { name: 'Full editor' })).toBeVisible();
+  await expectAccessible(page);
+
+  await items.click();
+  await expect(main(page).getByLabel('Price of S · Black')).toHaveValue('450');
+  await expect(main(page).getByLabel('Price of XL · Black')).toHaveValue('490');
   await expectAccessible(page);
 });
 
@@ -122,31 +119,22 @@ test("decided A: the card's price changes the default only, with no question and
   expect(sent(log, 'PUT', '/products/p-1/variants')).toHaveLength(0);
 });
 
-test('decided B: a first option that is not size stays off the card, counted in More options', async ({
+test('a product whose one option is a colour shows its colours on the card, sizes a tap away', async ({
   page,
 }) => {
   await open(page, '/products/p-colours/edit', withProducts(colourOnly));
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Colour bag');
-  await expect(main(page).getByRole('button', { name: 'Remove Black' })).toHaveCount(0);
-  await expect(main(page).getByRole('button', { name: 'Add sizes' })).toHaveCount(0);
-  await more(page).click();
-  await expect(main(page).getByRole('button', { name: /^More options/ })).toContainText(
-    '1 more kind of option',
-  );
+  await expect(main(page).getByRole('button', { name: 'Remove Black' })).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Size', exact: true })).toBeVisible();
+  await expect(
+    main(page).getByRole('button', { name: /^Each item’s price and stock/ }),
+  ).toContainText('2 colours = 2 · all one price');
 });
 
-test('the rows open their own sheets, never the long editor: options, offers, add-ons', async ({
+test('each item’s own price is saved with the variants; the rows open their own sheets, never the long editor', async ({
   page,
 }) => {
-  await open(page, '/products/p-1/edit');
-  await more(page).click();
-  await main(page)
-    .getByRole('button', { name: /^More options/ })
-    .click();
-  const prices = page.getByRole('dialog', { name: 'Prices and options' });
-  await expect(prices).toBeVisible();
-  await prices.getByRole('button', { name: 'OK' }).click();
-  await expect(prices).toBeHidden();
+  const log = await open(page, '/products/p-1/edit');
   await main(page)
     .getByRole('button', { name: /^Offers/ })
     .click();
@@ -158,10 +146,20 @@ test('the rows open their own sheets, never the long editor: options, offers, ad
   await main(page)
     .getByRole('button', { name: /^Add-ons/ })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Add-ons' })).toBeVisible();
+  await expect(main(page)).toContainText('Add-ons — the shopper may take them too');
+  await main(page)
+    .getByRole('button', { name: /^Each item’s price and stock/ })
+    .click();
+  await main(page).getByLabel('Price of S · Black').fill('470');
+  await main(page).getByRole('button', { name: 'OK' }).first().click();
   // Still the short form underneath.
-  await expect(main(page).getByLabel('How many you have')).toHaveCount(0);
   await expect(main(page).getByRole('radio', { name: 'Made to order (no stock)' })).toHaveCount(0);
+  await save(page).click();
+  await expect(page).toHaveURL(`/${SLUG}/products/p-1`);
+  const [variants] = sent(log, 'PUT', '/products/p-1/variants');
+  const rows = variants?.variants as { optionIds: string[]; price: number | null }[];
+  expect(rows.filter((row) => row.price === 470)).toHaveLength(1);
+  expect(rows.filter((row) => row.price === 490)).toHaveLength(4);
 });
 
 test('decided D: Full editor opens the long editor with what was typed, at the foot of More settings', async ({
@@ -169,7 +167,6 @@ test('decided D: Full editor opens the long editor with what was typed, at the f
 }) => {
   await open(page, '/products/p-1/edit');
   await main(page).getByLabel('Name', { exact: true }).fill('Cotton T-shirt, round neck');
-  await more(page).click();
   await main(page).getByRole('button', { name: 'Full editor' }).click();
   // Today's long editor: its stock card, with made to order still in it.
   const madeToOrder = main(page).getByRole('radio', { name: 'Made to order (no stock)' });
@@ -190,14 +187,19 @@ test('decided C: made to order by the old switch shows its line; Turn off counts
     '/products/p-made/edit',
     withProducts(unCounted('p-made', '2026-11-20T10:00:00.000Z')),
   );
-  await more(page).click();
-  await expect(main(page)).toContainText('This product is made when ordered');
-  await expect(main(page).getByLabel('How many you have')).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /^Stock Not set/ })).toBeVisible();
+  await main(page)
+    .getByRole('button', { name: /^Stock(?! unit)/ })
+    .click();
+  const stock = page.getByRole('dialog', { name: 'Stock' });
+  await expect(stock).toContainText('This product is made when ordered');
+  await expect(stock.getByLabel('How many you have')).toHaveCount(0);
   await expectAccessible(page);
 
-  await main(page).getByRole('button', { name: 'Turn off' }).click();
-  await expect(main(page)).not.toContainText('This product is made when ordered');
-  await main(page).getByLabel('How many you have').fill('12');
+  await stock.getByRole('button', { name: 'Turn off' }).click();
+  await expect(stock).not.toContainText('This product is made when ordered');
+  await stock.getByLabel('How many you have').fill('12');
+  await stock.getByRole('button', { name: 'OK' }).click();
   await save(page).click();
   await expect(page).toHaveURL(`/${SLUG}/products/p-made`);
   expect(sent(log, 'PATCH', '/products/p-made')).toEqual([
@@ -216,11 +218,15 @@ test('no count since the switch left: no line, the empty box; left empty, nothin
     '/products/p-free/edit',
     withProducts(unCounted('p-free', '2026-12-05T10:00:00.000Z')),
   );
-  await more(page).click();
-  await expect(main(page)).not.toContainText('This product is made when ordered');
-  await expect(main(page).getByLabel('How many you have')).toHaveValue('');
+  await main(page)
+    .getByRole('button', { name: /^Stock(?! unit)/ })
+    .click();
+  const stock = page.getByRole('dialog', { name: 'Stock' });
+  await expect(stock).not.toContainText('This product is made when ordered');
+  await expect(stock.getByLabel('How many you have')).toHaveValue('');
   // Batch 4: the box carries no note about what an empty count does.
-  await expect(main(page)).not.toContainText('A number starts the count.');
+  await expect(stock).not.toContainText('A number starts the count.');
+  await page.keyboard.press('Escape');
   await main(page).getByLabel('Name', { exact: true }).fill('Honey cake, small');
   await save(page).click();
   await expect(page).toHaveURL(`/${SLUG}/products/p-free`);
@@ -257,7 +263,7 @@ test('In combos: the combos a product is in, counted in More settings, each open
   page,
 }) => {
   await open(page, '/products/p-solo/edit', withProducts(solo, pack));
-  await more(page).click();
+  await openQuickMore(page);
   const row = main(page).getByRole('button', { name: /^In combos/ });
   await expect(row).toContainText('1');
   await row.click();
@@ -270,6 +276,6 @@ test('In combos: the combos a product is in, counted in More settings, each open
 
 test('In combos: a product in no combo has no such row', async ({ page }) => {
   await open(page, '/products/p-pack/edit', withProducts(solo, pack));
-  await more(page).click();
+  await openQuickMore(page);
   await expect(main(page).getByRole('button', { name: /^In combos/ })).toHaveCount(0);
 });

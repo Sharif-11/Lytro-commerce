@@ -287,6 +287,10 @@ export const modifierOptions = tenant.table(
     priceChange: numeric('price_change', { precision: 10, scale: 2 }).notNull().default('0'),
     isDefault: boolean('is_default').notNull().default(false),
     position: smallint('position').notNull(),
+    // PF-08 (the owner approved 2026-12-15, migration 0171): an add-on's picture, a ready image of the shop's (MED-03),
+    // or none. Its key to tenant.media and its trigger are hand-written in the migration, as the swatch's are (0065);
+    // deleting the image clears it.
+    imageId: uuid('image_id'),
   },
   (t) => [
     foreignKey({
