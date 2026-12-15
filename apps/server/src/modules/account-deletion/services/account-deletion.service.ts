@@ -9,12 +9,14 @@ import {
   ServerFieldProblemCode,
   TenantState,
   maskedPhone,
-  type AccountDeletionChecked,
-  type AccountDeletionRole,
-  type AccountDeletionStarted,
-  type AccountDeletionView,
 } from '@lytronix/validators';
 import type { DeletedAccountShop, LiveOwnedShop, Transaction } from '@lytronix/db';
+import type {
+  AccountDeletionChecked,
+  AccountDeletionRole,
+  AccountDeletionStarted,
+  AccountDeletionView,
+} from '../dto/account-deletion.dto';
 import { ApiError, FieldsError } from '../../../common/api-error';
 import { DAY_MS } from '../../../common/time';
 import { dhakaDay } from '../../../common/i18n/dates';

@@ -1,7 +1,7 @@
+import type { AccountDeletionChecked, AccountDeletionStarted } from '../dto/account-deletion.dto';
 import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import type { AccountDeletionChecked, AccountDeletionStarted } from '@lytronix/validators';
 import { ClientIp } from '../../../common/client-ip';
 import { ResponseMessage } from '../../../common/decorators/response-message';
 import { SkipTenant } from '../../../common/decorators/skip-tenant';
