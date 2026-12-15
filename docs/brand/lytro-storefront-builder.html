@@ -2907,7 +2907,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .pp-sum .qd-free s{color:var(--muted);font-weight:400;margin-right:6px}
 .pp-sum .qd-free b{color:#1b6b34}
 </style>`);
-const QD_RULES = { free: (x) => L(`${x}টা বা বেশি নিলে ডেলিভারি চার্জ ফ্রি`, `Buy ${x} or more: free delivery`), taka: (x, a) => L(`${x}টা বা বেশি নিলে ৳${a} ছাড়`, `Buy ${x} or more: ৳${a} off`) };
+// The owner, 2026-12-15: "x unit nile, not x nile": the product's own stock unit after the number (পিস here).
+const QD_RULES = { free: (x) => L(`${x} পিস বা বেশি নিলে ডেলিভারি চার্জ ফ্রি`, `Buy ${x} pcs or more: free delivery`), taka: (x, a) => L(`${x} পিস বা বেশি নিলে ৳${a} ছাড়`, `Buy ${x} pcs or more: ৳${a} off`) };
 // o.rule: 'free' (3 or more) or 'taka' (4 or more, ৳500 once); o.q: how many are chosen. Outside Dhaka (৳130), as oe-pp.
 function qdPpPage(o) {
   const p = PP.studio; const x = o.rule === 'free' ? 3 : 4; const amt = 500; const q = o.q || 1; const deliv = 130;
@@ -2920,7 +2921,7 @@ function qdPpPage(o) {
   html = html.replace(`<b>1 ${pw('piece')}</b>`, `<b>${q} ${pw('piece')}</b>`);
   const line = `<div class="r pp-l"><span>${ppImg(p.photos[0], PP_DESIGNS[0][0], 'th')}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr"><b>${L('সাইজ', 'Size')}:</b> M × ${q} ${L('পিস', 'pc')}</span></span></span><span>${money(items)}</span></div>`;
   const short = x - q;
-  const nudge = met ? '' : `<div class="hint qd-nudge">${o.rule === 'free' ? L(`আর ${short}টা নিলে ডেলিভারি চার্জ ফ্রি`, `${short} more for free delivery`) : L(`আর ${short}টা নিলে ৳${amt} ছাড়`, `${short} more for ৳${amt} off`)}</div>`;
+  const nudge = met ? '' : `<div class="hint qd-nudge">${o.rule === 'free' ? L(`আর ${short} পিস নিলে ডেলিভারি চার্জ ফ্রি`, `${short} more pcs for free delivery`) : L(`আর ${short} পিস নিলে ৳${amt} ছাড়`, `${short} more pcs for ৳${amt} off`)}</div>`;
   const cutRow = cut ? `<div class="r qd-cut"><span>${L('বেশি নিলে ছাড়', 'Buy-more discount')}</span><span>−${money(cut)}</span></div><div class="hint qd-ok">${QD_RULES.taka(x, amt)}</div>` : '';
   const delivRow = free ? `<div class="r qd-free"><span>${pw('delivery')} · ${L('ঢাকার বাইরে', 'Outside Dhaka')}</span><span><s>${money(deliv)}</s><b>${L('ফ্রি', 'Free')}</b></span></div><div class="hint qd-ok">${QD_RULES.free(x)}</div>` : `<div class="r"><span>${pw('delivery')} · ${L('ঢাকার বাইরে', 'Outside Dhaka')}</span><span>${money(deliv)}</span></div>`;
   const sum = `<div class="pp-sum">${line}${nudge}${cutRow}${delivRow}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div><a class="pp-cta">`;
@@ -2939,12 +2940,37 @@ const qdOfferPage = (o) => {
   return ofLit(html);
 };
 Object.assign(EDITOR, {
-  'qd-pp': { label: ['বেশি নিলে ছাড়: প্রোডাক্ট পেজ', 'Buy more: the product page'], note: ['দামের নিচে নিয়মটা কথায়: 3টা বা বেশি নিলে ডেলিভারি চার্জ ফ্রি। 1টা নেওয়া আছে, তাই সামারিতে: আর 2টা নিলে ডেলিভারি চার্জ ফ্রি।', "The rule under the price, in words. One is chosen, so the summary says 2 more for free delivery."], render: () => qdPpPage({ rule: 'free', q: 1 }) },
-  'qd-pp-met': { label: ['বেশি নিলে ছাড়: নিয়ম পূরণ', 'Buy more: the rule met'], note: ['3টা নেওয়া হলো: ডেলিভারি ৳130 কাটা, ফ্রি; সর্বমোট আর বাটনের টাকা সাথে সাথে বদলায়।', 'Three chosen: delivery ৳130 struck, free; the total and the button follow.'], render: () => qdPpPage({ rule: 'free', q: 3 }) },
-  'qd-pp-taka': { label: ['বেশি নিলে ছাড়: ৳500 ছাড়', 'Buy more: ৳500 off'], note: ['4টা বা বেশি নিলে ৳500 ছাড়, পুরো লাইন থেকে একবার: 4টা ৳5,000 থেকে ৳4,500, ডেলিভারি আলাদা।', '৳500 off once for 4 or more: 4 of them, ৳5,000 becomes ৳4,500, delivery on top.'], render: () => qdPpPage({ rule: 'taka', q: 4 }) },
+  'qd-pp': { label: ['বেশি নিলে ছাড়: প্রোডাক্ট পেজ', 'Buy more: the product page'], note: ['দামের নিচে নিয়মটা কথায়: 3 পিস বা বেশি নিলে ডেলিভারি চার্জ ফ্রি। 1 পিস নেওয়া আছে, তাই সামারিতে: আর 2 পিস নিলে ডেলিভারি চার্জ ফ্রি।', "The rule under the price, in words. One piece is chosen, so the summary says 2 more pcs for free delivery."], render: () => qdPpPage({ rule: 'free', q: 1 }) },
+  'qd-pp-met': { label: ['বেশি নিলে ছাড়: নিয়ম পূরণ', 'Buy more: the rule met'], note: ['3 পিস নেওয়া হলো: ডেলিভারি ৳130 কাটা, ফ্রি; সর্বমোট আর বাটনের টাকা সাথে সাথে বদলায়।', 'Three pcs chosen: delivery ৳130 struck, free; the total and the button follow.'], render: () => qdPpPage({ rule: 'free', q: 3 }) },
+  'qd-pp-taka': { label: ['বেশি নিলে ছাড়: ৳500 ছাড়', 'Buy more: ৳500 off'], note: ['4 পিস বা বেশি নিলে ৳500 ছাড়, পুরো লাইন থেকে একবার: 4 পিস ৳5,000 থেকে ৳4,500, ডেলিভারি আলাদা।', '৳500 off once for 4 pcs or more: 4 pcs, ৳5,000 becomes ৳4,500, delivery on top.'], render: () => qdPpPage({ rule: 'taka', q: 4 }) },
   'qd-o-dates': { label: ['অফারের পেজ: শেষের সময়', "Offer page: its end"], note: ['অফারের শেষের সময় থাকলে পেজে লেখা থাকে কবে পর্যন্ত; সময় হলে নিজে থেকে শেষ হয় (তারপর o-ended-এর মতো)।', 'An offer with an end says until when; it ends by itself at that time (then as o-ended).'], render: () => qdOfferPage({ cards: OF_CARDS(), name: T(OF_NAME), line: L('১৪টি পণ্যে ২০% ছাড়<br>৩১ ডিসেম্বর, রাত ১১:৫৯ পর্যন্ত', '20% off 14 products<br>Until 31 Dec, 11:59 pm') }) },
   'qd-o-free': { label: ['অফারের পেজ: ফ্রি ডেলিভারি', 'Offer page: free delivery'], note: ['ফ্রি ডেলিভারি অফারে দাম বদলায় না; পেজের মাথায় লেখা থাকে কত টাকার অর্ডারে ফ্রি।', 'A free delivery offer changes no price; its head says from what order total delivery is free.'], render: () => qdOfferPage({ cards: OF_ENDED_CARDS(), name: L('ফ্রি ডেলিভারি', 'Free delivery'), line: L('৳2,000 বা বেশির অর্ডারে ডেলিভারি চার্জ ফ্রি<br>সব পণ্যে', 'Free delivery on orders of ৳2,000 or more<br>Every product') }) },
   'qd-o-hidden': { label: ['অফার পেজে নেই এমন অফার', 'An offer kept off the Offers page'], note: ['সুইচ বন্ধ: অফার চলে, নিজের লিংকে (যেমন লাইভের লিংক) পেজটা খোলে, কিন্তু শপের অফার পেজে নেই, হেডারে অফার লিংকও নেই (অন্য কোনো অফার না থাকলে)।', 'Switch off: the offer runs and its own link (a live stream’s link) opens this page, but it is not on the shop’s Offers page, and the header has no Offers link (with no other offer).'], render: () => qdOfferPage({ cards: OF_CARDS(), name: L('লাইভ অফার', 'Live offer'), line: L('১৪টি পণ্যে ২০% ছাড়', '20% off 14 products'), noLink: true }) },
+});
+// The owner's answer 5 (2026-12-15): a product with a rule carries a small tag under its price on every card in a list --
+// the home's rows, a category's, অফার and an offer's own page -- short, with the product's own unit; the product page,
+// cart and checkout carry the full sentence. The tag stays off the photo, where sale, new and best seller stack.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.card .qd-ct{display:inline-flex;align-items:flex-start;gap:4px;align-self:flex-start;max-width:100%;margin-top:1px;padding:3px 7px;border-radius:6px;background:var(--accent-soft);color:var(--main);font-size:11.5px;font-weight:700;line-height:1.3}
+.card .qd-ct .ico{width:12px;height:12px;flex:none;margin-top:1px}
+</style>`);
+const qdTagText = (r) => r.kind === 'free' ? L(`${r.x} পিস নিলে ডেলিভারি ফ্রি`, `Buy ${r.x} pcs: free delivery`)
+  : r.kind === 'taka' ? L(`${r.x} পিস নিলে ৳${r.amt} ছাড়`, `Buy ${r.x} pcs: ৳${r.amt} off`) : L(`${r.x} পিস নিলে ${r.amt}% ছাড়`, `Buy ${r.x} pcs: ${r.amt}% off`);
+// Each named card gets its tag after its price, wherever it shows on the page (a card can show in two rows).
+function qdTagCards(html, rules) {
+  for (const [name, r] of rules) {
+    const at = `<span class="nm">${T(name)}</span><span class="pr">`;
+    if (!html.includes(at)) throw new Error('QD sketch: the card ' + T(name) + ' not found');
+    html = html.split(at).map((part, i) => (i === 0 ? part : part.replace('</span>', `</span><span class="qd-ct">${ic('tag')}<span>${qdTagText(r)}</span></span>`))).join(at);
+  }
+  return html;
+}
+const QD_HOME_RULES = () => [[HA_ALL.find((p) => p.id === 'K1').n, { kind: 'free', x: 3 }], [HA_ALL.find((p) => p.id === 'S1').n, { kind: 'taka', x: 4, amt: 500 }], [HA_ALL.find((p) => p.id === 'P3').n, { kind: 'pct', x: 5, amt: 8 }]];
+// An offer's page: the offer's price first, then the rule on top (doc rule 7), so a card can show both.
+const QD_OFFER_RULES = () => { const c = OF_CARDS(); return [[c[0].n, { kind: 'free', x: 3 }], [c[2].n, { kind: 'taka', x: 4, amt: 500 }]]; };
+Object.assign(EDITOR, {
+  'qd-home-tag': { label: ['বেশি নিলে ছাড়: হোমের কার্ডে ট্যাগ', 'Buy more: the tag on home cards'], note: ['নিয়ম থাকা প্রোডাক্টের কার্ডে দামের নিচে ছোট ট্যাগ: 3 পিস নিলে ডেলিভারি ফ্রি, 4 পিস নিলে ৳500 ছাড়, 5 পিস নিলে 8% ছাড়। ছবির ওপরের ছাড়/নতুন ট্যাগ যেমন ছিল।', 'A small tag under the price on cards of products with a rule. The sale and new tags on the photo stay as they were.'], render: () => qdTagCards(haProposal(HA_SHOPS.mixed), QD_HOME_RULES()) },
+  'qd-o-tag': { label: ['বেশি নিলে ছাড়: অফারের পেজে ট্যাগ', 'Buy more: the tag on an offer page'], note: ['অফারের দামের সাথেও নিয়ম চলে (আগে অফারের দাম, তারপর নিয়ম), তাই কার্ডে দুটোই।', 'The rule runs on top of the offer price (the offer first, then the rule), so a card shows both.'], render: () => qdTagCards(qdOfferPage({ cards: OF_CARDS(), name: T(OF_NAME), line: L('১৪টি পণ্যে ২০% ছাড়<br>৩১ ডিসেম্বর, রাত ১১:৫৯ পর্যন্ত', '20% off 14 products<br>Until 31 Dec, 11:59 pm') }), QD_OFFER_RULES()) },
 });
 // ---------- end of Quantity rule + offer dates (sketch) ----------
 

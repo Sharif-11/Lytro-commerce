@@ -2053,7 +2053,7 @@ function PF13() {
 }
 
 // ================= QD: the quantity rule + offer dates (owner 2026-12-10; redrawn on form v2 2026-12-15) =================
-// docs/QUANTITY-DISCOUNT-DESIGN.md. One optional rule per product, as the owner wrote it: "[x] নিলে [ডেলিভারি চার্জ ফ্রি |
+// docs/QUANTITY-DISCOUNT-DESIGN.md. One optional rule per product, as the owner wrote it: "[x] <unit> নিলে [ডেলিভারি চার্জ ফ্রি |
 // [y] টাকা ছাড় | [z]% ছাড়]" -- x or more counts, the ৳y comes off the product's total ONCE, free delivery makes the whole
 // order's delivery ৳0. On form v2 it is its own row (like ক্যাটাগরি and পেমেন্ট পলিসি), under the payment policy and above
 // আরও সেটিংস; a tap opens its sheet with the line. Offers gain start and end times, a free delivery kind and the switch for
@@ -2062,25 +2062,31 @@ const qdMustHave = (html, part, what) => { if (!html.includes(part)) throw new E
 const QD_K = { free: 'ডেলিভারি চার্জ ফ্রি', taka: 'টাকা ছাড়', pct: '% ছাড়' };
 const QD_PRICE = 850;
 const qdTk = (n) => '৳' + n.toLocaleString('en-US');
-const qdWords = (r) => r.kind === 'free' ? `<span class="num">${r.x}</span>টা বা বেশি নিলে ডেলিভারি চার্জ ফ্রি`
-  : r.kind === 'taka' ? `<span class="num">${r.x}</span>টা বা বেশি নিলে <span class="num">৳${r.amt}</span> ছাড়` : `<span class="num">${r.x}</span>টা বা বেশি নিলে <span class="num">${r.amt}%</span> ছাড়`;
+// The owner, 2026-12-15: "x unit nile, not x nile". The product's own stock unit (স্টকের একক: পিস by default, or কেজি,
+// গ্রাম, লিটার, মিলি, ডজন, প্যাক, বক্স) stands between the number and নিলে, in the line and in every sentence about the rule.
+const QD_IN = { পিস: 'পিসে', কেজি: 'কেজিতে', গ্রাম: 'গ্রামে', লিটার: 'লিটারে', মিলি: 'মিলিতে', ডজন: 'ডজনে', প্যাক: 'প্যাকে', বক্স: 'বক্সে' };
+const qdU = (r) => (r && r.u) || 'পিস';
+const qdN = (x, u) => `<span class="num">${x}</span> ${u}`;
+const qdWords = (r) => r.kind === 'free' ? `${qdN(r.x, qdU(r))} বা বেশি নিলে ডেলিভারি চার্জ ফ্রি`
+  : r.kind === 'taka' ? `${qdN(r.x, qdU(r))} বা বেশি নিলে <span class="num">৳${r.amt}</span> ছাড়` : `${qdN(r.x, qdU(r))} বা বেশি নিলে <span class="num">${r.amt}%</span> ছাড়`;
 // The row on the form: quiet when unset, the rule in words when set.
-const qdRow = (r) => pfRow('বেশি নিলে ছাড়', r ? `<span style="color:#14521a;font-weight:600">${qdWords(r)}</span>` : 'সেট করা নেই · যেমন <span class="num">3</span>টা নিলে ডেলিভারি ফ্রি');
+const qdRow = (r) => pfRow('বেশি নিলে ছাড়', r ? `<span style="color:#14521a;font-weight:600">${qdWords(r)}</span>` : `সেট করা নেই · যেমন ${qdN(3, 'পিস')} নিলে ডেলিভারি ফ্রি`);
 const qdBox = (v, w, bad, pre = '') => `<span class="num" style="flex:none;width:${w}px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:17px;font-weight:600;background:#fff;box-shadow:inset 0 0 0 ${bad ? '2px #ba1a1a' : '1.5px #6a7875'}">${pre ? `<span style="color:#3a4644;font-weight:500">${pre}</span>` : ''}${v || '<span style="color:#8a9896;font-weight:400">—</span>'}</span>`;
-const qdPick = (kind, open) => `<span style="flex:1;min-width:0;height:52px;border-radius:12px;display:flex;align-items:center;gap:6px;padding:0 10px 0 14px;font-size:15.5px;background:#fff;box-shadow:inset 0 0 0 ${open ? '2px #006b63' : '1.5px #6a7875'};${kind ? 'font-weight:600' : 'color:#6a7875'}"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${kind ? QD_K[kind] : 'সিলেক্ট করুন'}</span>${ic('expand', 's', 'color:#3a4644')}</span>`;
-const qdLine = (r) => `<div style="display:flex;align-items:center;gap:8px;padding:0 16px">${qdBox(r.x, 56, r.errX)}<span style="font-size:16px;font-weight:600;flex:none">নিলে</span>${r.kind === 'taka' ? qdBox(r.amt, 88, r.errAmt, '৳') : r.kind === 'pct' ? qdBox(r.amt, 60, r.errAmt) : ''}${qdPick(r.kind, r.open)}</div>`;
+const qdPick = (kind, open) => `<span style="flex:1;min-width:0;height:52px;border-radius:12px;display:flex;align-items:center;gap:4px;padding:0 8px 0 12px;font-size:15.5px;background:#fff;box-shadow:inset 0 0 0 ${open ? '2px #006b63' : '1.5px #6a7875'};${kind ? 'font-weight:600' : 'color:#6a7875'}"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${kind ? QD_K[kind] : 'সিলেক্ট করুন'}</span>${ic('expand', 's', 'color:#3a4644')}</span>`;
+const qdLine = (r) => `<div style="display:flex;align-items:center;gap:6px;padding:0 16px">${qdBox(r.x, 48, r.errX)}<span style="font-size:16px;font-weight:600;flex:none">${qdU(r)} নিলে</span>${r.kind === 'taka' ? qdBox(r.amt, 74, r.errAmt, '৳') : r.kind === 'pct' ? qdBox(r.amt, 52, r.errAmt) : ''}${qdPick(r.kind, r.open)}</div>`;
 // The picker open: the three choices, as an Android dropdown under the line.
 const qdMenu = (on) => `<div style="margin:6px 16px 0;border-radius:14px;background:#fff;box-shadow:0 6px 20px rgba(16,32,31,.2);padding:6px 0">${[['free', 'পুরো অর্ডারের ডেলিভারি চার্জ ৳0'], ['taka', 'টাকার অঙ্ক দেবেন · এই প্রোডাক্টের মোট দাম থেকে একবার'], ['pct', 'কত শতাংশ দেবেন · এই প্রোডাক্টের মোট দাম থেকে']].map(([k, s]) => `<div style="padding:10px 16px;${on === k ? 'background:#e6f4f1' : ''}"><div style="font-size:15.5px;font-weight:600">${QD_K[k]}</div><div style="font-size:13px;color:#3a4644">${s}</div></div>`).join('')}</div>`;
 const qdHelp = (r) => {
-  if (!r.kind) return 'যেমন: <span class="num">3</span>টা নিলে ডেলিভারি চার্জ ফ্রি। খালি রাখলে কোনো ছাড় নেই।';
+  const u = qdU(r);
+  if (!r.kind) return `যেমন: ${qdN(3, u)} নিলে ডেলিভারি চার্জ ফ্রি। খালি রাখলে কোনো ছাড় নেই।`;
   if (r.kind === 'free') return `${qdWords(r)}, পুরো অর্ডারের। কুরিয়ারের খরচ আপনার।`;
-  const all = Number(r.x) * QD_PRICE;
-  if (r.kind === 'taka') return `${qdWords(r)}: এই প্রোডাক্টের মোট দাম থেকে <b>একবার</b>, প্রতি পিসে না। যেমন <span class="num">${r.x}</span>টা: <span class="num">${qdTk(all)}</span> থেকে <span class="num">${qdTk(all - Number(r.amt))}</span>।`;
+  const all = Number(r.x) * (r.price || QD_PRICE);
+  if (r.kind === 'taka') return `${qdWords(r)}: এই প্রোডাক্টের মোট দাম থেকে <b>একবার</b>, প্রতি ${QD_IN[u]} না। যেমন ${qdN(r.x, u)}: <span class="num">${qdTk(all)}</span> থেকে <span class="num">${qdTk(all - Number(r.amt))}</span>।`;
   const cut = Math.floor((all * Number(r.amt)) / 100);
-  return `${qdWords(r)}: এই প্রোডাক্টের মোট দামের ওপর। যেমন <span class="num">${r.x}</span>টা: <span class="num">${qdTk(all)}</span> থেকে <span class="num">${qdTk(all - cut)}</span>।`;
+  return `${qdWords(r)}: এই প্রোডাক্টের মোট দামের ওপর। যেমন ${qdN(r.x, u)}: <span class="num">${qdTk(all)}</span> থেকে <span class="num">${qdTk(all - cut)}</span>।`;
 };
 const qdUnder = (r) => {
-  const errs = [r.errX ? 'কমপক্ষে <span class="num">2</span>টা হতে হবে।' : '', r.errAmt || ''].filter(Boolean);
+  const errs = [r.errX ? `কমপক্ষে ${qdN(2, qdU(r))} হতে হবে।` : '', r.errAmt || ''].filter(Boolean);
   return errs.length ? `<div style="padding:8px 20px 12px;font-size:13.5px;color:#ba1a1a;font-weight:500;line-height:1.5">${errs.join('<br>')}</div>`
     : `<div style="padding:8px 20px 12px;font-size:13.5px;color:#3a4644;line-height:1.5">${qdHelp(r)}</div>`;
 };
@@ -2113,6 +2119,13 @@ const QD03 = () => qdSheet(qdForm01(), { x: '3', kind: 'free', set: true });
 const QD04 = () => qdSheet(qdForm01(), { x: '4', kind: 'taka', amt: '500', set: true });
 const QD05 = () => qdSheet(qdForm01(), { x: '5', kind: 'pct', amt: '8', set: true });
 const QD06 = () => qdSheet(qdForm01(), { x: '1', kind: 'pct', amt: '95', errX: true, errAmt: '<span class="num">1</span> থেকে <span class="num">90</span>-এর মধ্যে হতে হবে।' });
+// QD-16: a product counted in কেজি (স্টকের একক under আরও সেটিংস): the line and its sentence say কেজি, not পিস.
+const qdCakeForm = () => {
+  let h = qdForm01();
+  for (const [a, b] of [['হিজাব সেট – জর্জেট', 'স্ট্রবেরি কেক'], ['<span class="num">৳850</span>', '<span class="num">৳900</span> <span class="muted" style="font-size:12.5px">· প্রতি কেজি</span>'], ['fashion-5.jpg', 'food-7.jpg'], ['fashion-6.jpg', 'food-7-wide.jpg'], ['fashion-2.jpg', 'food-6.jpg']]) h = h.split(qdMustHave(h, a, a)).join(b);
+  return h;
+};
+const QD16 = () => qdSheet(qdCakeForm(), { x: '2', u: 'কেজি', kind: 'taka', amt: '100', price: 900, set: true });
 
 // Offers: the list with times, a % offer with start and end, the date sheet, a free delivery offer.
 const qdSeg = (on) => `<div style="display:flex;margin:0 16px 14px;border:1px solid var(--outline);border-radius:20px;overflow:hidden">${['% ছাড়', '৳ ছাড়', 'ফ্রি ডেলিভারি'].map((l, i) => `<span style="flex:1;text-align:center;padding:9px 0;font-size:13.5px;font-weight:600;${i === on ? 'background:#cde8e3;color:#06201c' : ''}">${l}</span>`).join('')}</div>`;
@@ -2159,11 +2172,11 @@ const QD_FREE = '<s style="color:#6a7875;font-weight:400">৳70</s> <b style="co
 const qdKV = (l, r, o = {}) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:${o.b ? 16.5 : 14}px;${o.b ? 'font-weight:700' : ''}"><span style="${o.b ? '' : 'color:var(--on-surface-var)'}">${l}</span><span class="num" style="flex:none;${o.green ? 'color:#14521a;font-weight:700' : ''}">${r}</span></div>`;
 const qdWhy = (t) => `<div style="font-size:12.5px;color:#3a4644;margin:-3px 0 4px;line-height:1.45">${t}</div>`;
 const qdItem = (f, n, sub, q, price, chip) => `<div style="display:flex;gap:12px">${img(f, 60, 60, 14)}<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">${n}</div><div style="font-size:13px;color:var(--on-surface-var)">${sub} · × <span class="num">${q}</span></div><div class="num" style="font-weight:600;margin-top:2px">${price}</div><div style="margin-top:5px">${chip}</div></div></div>`;
-const QD_BURKA = '<span class="num">4</span>টা নিলে <span class="num">৳500</span> ছাড়';
-const QD_TEE = '<span class="num">3</span>টা নিলে ডেলিভারি ফ্রি';
+const QD_BURKA = `${qdN(4, 'পিস')} নিলে <span class="num">৳500</span> ছাড়`;
+const QD_TEE = `${qdN(3, 'পিস')} নিলে ডেলিভারি ফ্রি`;
 const qdItems = () => `<div class="card tonal" style="margin:0 16px 12px;padding:14px;display:flex;flex-direction:column;gap:12px">${qdItem('fashion-5.jpg', 'চিকনকারি কুর্তি', 'সাইজ M · সাদা', 4, '৳5,000', qdChip('offer', QD_BURKA))}${qdItem('fashion-1.jpg', 'পোলো শার্ট', 'সাইজ L · লাল', 3, '৳1,950', qdChip('truck', QD_TEE))}</div>`;
 const qdMoneyCard = (returned) => `<div class="card" style="margin:0 16px 12px;padding:14px;box-shadow:0 2px 10px rgba(16,32,31,.08)"><div style="font-size:15px;font-weight:700;margin-bottom:4px">হিসাব</div>
-   ${qdKV('পণ্যের দাম', '৳6,950')}${qdKV('বেশি নিলে ছাড় · চিকনকারি কুর্তি', '−৳500', { green: 1 })}${qdWhy(returned ? 'রিটার্নের পরে <span class="num">2</span>টা রইল, নিয়ম ছিল <span class="num">4</span>টা বা বেশি। ছাড় আগের মতোই আছে।' : QD_BURKA)}
+   ${qdKV('পণ্যের দাম', '৳6,950')}${qdKV('বেশি নিলে ছাড় · চিকনকারি কুর্তি', '−৳500', { green: 1 })}${qdWhy(returned ? `রিটার্নের পরে ${qdN(2, 'পিস')} রইল, নিয়ম ছিল ${qdN(4, 'পিস')} বা বেশি। ছাড় আগের মতোই আছে।` : QD_BURKA)}
    ${qdKV('ডেলিভারি · ঢাকার ভেতরে', QD_FREE)}${qdWhy(`পোলো শার্ট ${QD_TEE} · কুরিয়ারের <span class="num">৳70</span> আপনার`)}
    <div style="height:1px;background:var(--outline-var);margin:6px 0"></div>${qdKV('কাস্টমার দেবেন · ক্যাশ অন ডেলিভারি', '৳6,450', { b: 1 })}</div>`;
 function QD12() {
@@ -4024,11 +4037,12 @@ const SCREENS = [
   ['PF-12', 'h', 'product-payment-policy', PF12, 'PF · পেমেন্ট পলিসি: ক্যাটাগরির নিচে, শপের ডিফল্ট বা নিজের'],
   ['PF-13', 'h', 'product-design-names', PF13, 'PF · ডিজাইনের নাম: ঐচ্ছিক; দিলে কাস্টমারও দেখেন, না দিলে কোনো নাম নেই'],
   ['QD-01', 'h', 'qty-rule-row', QD01, 'QD · ফর্মে নতুন সারি “বেশি নিলে ছাড়”: পেমেন্ট পলিসির নিচে, আরও সেটিংসের আগে; সেট করা নেই'],
-  ['QD-02', 'h', 'qty-rule-picker', QD02, 'QD · সারিতে চাপলে শিট: [3] নিলে [সিলেক্ট করুন ▾], তিনটা অপশন খোলা'],
-  ['QD-03', 'h', 'qty-rule-free', QD03, 'QD · 3টা বা বেশি নিলে ডেলিভারি চার্জ ফ্রি'],
-  ['QD-04', 'h', 'qty-rule-taka', QD04, 'QD · 4টা বা বেশি নিলে ৳500 ছাড়, একবার (প্রতি পিসে না)'],
-  ['QD-05', 'h', 'qty-rule-percent', QD05, 'QD · 5টা বা বেশি নিলে 8% ছাড়'],
+  ['QD-02', 'h', 'qty-rule-picker', QD02, 'QD · সারিতে চাপলে শিট: [3] পিস নিলে [সিলেক্ট করুন ▾], তিনটা অপশন খোলা'],
+  ['QD-03', 'h', 'qty-rule-free', QD03, 'QD · 3 পিস বা বেশি নিলে ডেলিভারি চার্জ ফ্রি'],
+  ['QD-04', 'h', 'qty-rule-taka', QD04, 'QD · 4 পিস বা বেশি নিলে ৳500 ছাড়, একবার (প্রতি পিসে না)'],
+  ['QD-05', 'h', 'qty-rule-percent', QD05, 'QD · 5 পিস বা বেশি নিলে 8% ছাড়'],
   ['QD-06', 'h', 'qty-rule-errors', QD06, 'QD · ভুল: 2-এর কম, 90%-এর বেশি'],
+  ['QD-16', 'h', 'qty-rule-kg', QD16, 'QD · কেজিতে বিক্রি হওয়া প্রোডাক্ট: 2 কেজি বা বেশি নিলে ৳100 ছাড়, প্রতি কেজিতে না'],
   ['QD-07', 'h', 'qty-rule-set', QD07, 'QD · নিয়ম সেট করা ফর্ম (PF-02): সারিতে নিয়মটা কথায়'],
   ['QD-08', 'h', 'offers-dates', QD08, 'QD · অফার: শেষের সময়, শুরুর সময়, অফার পেজে নেই এমন অফার'],
   ['QD-09', 'h', 'offer-dates', QD09, 'QD · নতুন % অফার: শুরু আর শেষের দিন-সময়, অফার পেজের সুইচ'],
