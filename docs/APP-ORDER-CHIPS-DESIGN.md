@@ -129,3 +129,10 @@ asked fields. The owner's order: **design photo cards → add-ons → options �
    web shows the price of one **with** them. Should the web change to match the app?
 2. With the add-on rule line gone, OK to show "সর্বোচ্চ 2টি নেওয়া যায়" only when a shopper taps past the most?
 3. Chips on the return sheet and Edit order too, or keep them one line as drawn?
+
+**The owner's answers (2026-12-15):**
+
+1. Yes: the web's quantity chip also shows the price of one without the add-ons, the add-ons beside it with their own
+   prices, as the app does.
+2. Yes: "সর্বোচ্চ 2টি নেওয়া যায়" shows only when a shopper taps past a group's most.
+3. Not answered yet; as drawn (one line) until the owner says otherwise.
