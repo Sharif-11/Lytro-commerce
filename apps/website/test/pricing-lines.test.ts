@@ -440,8 +440,26 @@ describe('the free-trial card (the owner, 2026-12-08)', () => {
     expect(card?.days).toBe('· ৩০ দিন');
     expect(card?.note).toBe('সব ফিচার, পেমেন্ট লাগবে না');
     expect(texts(card?.lines).length).toBeGreaterThan(0);
-    expect(texts(card?.more)).toEqual(['তারপর বেসিক ৳149 থেকে']);
+    expect(texts(card?.more)).toEqual(['তারপর Basic ৳149 থেকে']);
     expect(card?.cta).toBe('ফ্রি শপ খুলুন');
+  });
+
+  // Small-fixes batch 5: the cheapest plan on sale by its own name, never a fixed "বেসিক".
+  it('names whichever plan is cheapest by the month, in either language', () => {
+    const others = {
+      plans: [plan('Growth', 3, {}), plan('Starter', 2, {})],
+      terms: [MONTH],
+      prices: [
+        { planId: 'Growth', billingTermId: 'month', price: '649.00' },
+        { planId: 'Starter', billingTermId: 'month', price: '349.00' },
+      ],
+    };
+    expect(texts(builder('bn').cards(others, null, RATES, trial).trial?.more)).toEqual([
+      'তারপর Starter ৳349 থেকে',
+    ]);
+    expect(texts(builder('en').cards(others, null, RATES, trial).trial?.more)).toEqual([
+      'Then Starter from ৳349 a month',
+    ]);
   });
 
   it('reads the trial_days setting, in the card and the lead', () => {

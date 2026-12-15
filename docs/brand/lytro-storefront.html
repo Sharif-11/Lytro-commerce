@@ -272,6 +272,7 @@ h1.pt{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spac
 .radio .b{flex:1;min-width:0}
 .radio .b .l1{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .radio .b .l2{font-size:13px;color:var(--muted);margin-top:2px}
+.radio.pay{align-items:center}.radio.pay .dot{margin-top:0}
 .radio .wlogo{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;color:#fff;letter-spacing:.02em}
 .banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-card);font-size:14px;border:1px solid;line-height:1.5}
 .banner.bad{background:var(--danger-soft);border-color:#f3c3c6;color:#7a1f25}
@@ -575,7 +576,6 @@ const S = {
   cf_h: ['অর্ডার হয়ে গেছে', 'Order placed'], cf_p: ['অর্ডার নম্বর {o}। কনফার্মেশন SMS যাচ্ছে {ph}-এ।', 'Order {o}. A confirmation SMS is on its way to {ph}.'], cf_track: ['অর্ডার ট্র্যাক করুন', 'Track the order'], cf_next: ['এরপর কী', 'What happens next'], cf_n1: ['আমরা কল করে কনফার্ম করব', 'We call to confirm'], cf_n2: ['কুরিয়ারে পাঠালে SMS-এ ট্র্যাকিং লিংক পাবেন', 'You get a tracking link by SMS when it ships'], cf_n3: ['ডেলিভারিতে ৳{t} দেবেন', 'Pay ৳{t} on delivery'],
   cf_adv_h: ['এখন ৳{n} পাঠান', 'Now send ৳{n}'], cf_adv_p: ['অর্ডার {o} ৩০ মিনিটের জন্য ধরে রাখা হয়েছে। bKash বা Nagad-এ পাঠিয়ে TrxID দিন।', 'Order {o} is held for 30 minutes. Send by bKash or Nagad and enter the TrxID.'], cf_pay_btn: ['পেমেন্ট পেজে যান', 'Go to the payment page'], 
   pc_h: ['পেমেন্ট হয়নি', 'Payment not completed'], pc_p: ['অর্ডার {o} এখনো {m} মিনিট ধরে রাখা আছে। আবার চেষ্টা করুন বা ক্যাশ অন ডেলিভারিতে বদলান।', 'Order {o} is still held for {m} minutes. Try again, or switch to cash on delivery.'], retry: ['আবার পেমেন্ট করুন', 'Try the payment again'],
-  pm_gateway_hint: ['bKash-এর নিজের পেজে পেমেন্ট; টাকা কাটলেই অর্ডার কনফার্ম', 'Pay on bKash\'s own page; the order confirms the moment it goes through'], pm_manual_hint: ['সেন্ড মানি করে TrxID দিন; আমরা মিলিয়ে কনফার্ম করি', 'Send money and enter the TrxID; we match it and confirm'], 
   cf_route_gateway: ['bKash-এর নিজের পেমেন্ট পেজে যাবেন; টাকা কাটলেই ফিরে আসবেন', 'You go to bKash\'s own payment page and come straight back once it goes through'], cf_route_hosted: ['Nagad-এ সেন্ড মানি করে TrxID দেবেন, Lytro-র সুরক্ষিত পেমেন্ট পেজে', 'Send money by Nagad and enter the TrxID on Lytro\'s secure payment page'], cf_go_gateway: ['bKash-এ পেমেন্ট করুন', 'Pay with bKash'], 
   cf_paid_h: ['পেমেন্ট পেয়েছি, অর্ডার কনফার্ম', 'Payment received, order confirmed'], cf_paid_p: ['৳{n} অগ্রিম জমা হয়েছে। অর্ডার {o} এখন প্রসেসিং-এ যাবে; SMS আসছে।', '৳{n} advance received. Order {o} moves to processing; an SMS is on its way.'], cf_paid_line: ['অগ্রিম পেয়েছি', 'Advance received'],
   cf_checking_h: ['পেমেন্ট মিলিয়ে দেখছি', 'Checking your payment'], cf_checking_p: ['TrxID পেয়েছি। কয়েক মিনিটে মিলিয়ে কনফার্ম করব; অর্ডার {o} ততক্ষণ ধরে রাখা থাকবে।', 'We have the TrxID. It is matched within minutes; order {o} stays held meanwhile.'],
@@ -851,15 +851,15 @@ def('store-off', { group: 'Browse', label: 'Storefront switched off (SFT-16): no
 const later = (k) => `<span class="st info plain">${t(k)}</span>`;
 function checkoutPage(o) {
   o = o || {}; const sub = cartSub(); const d = 70; const adv = o.adv ? 200 : 0; const total = sub + d;
-  /* the official marks from docs/brand/third-party, never recoloured; Rocket and Upay as text in their colours until their marks are fetched */
-  const pm = (id, label, hint, on, logoHtml) => `<label class="radio ${on ? 'on' : ''}" onclick="PAY_METHOD='${id}'"><span class="dot"></span><span class="b"><span class="l1">${logoHtml || ''}<span>${label}</span></span><span class="l2">${hint}</span></span></label>`;
+  /* the official marks from docs/brand/third-party, never recoloured (Rocket's and Upay's since small-fixes batch 5) */
+  const pm = (id, label, on, logoHtml) => `<label class="radio pay ${on ? 'on' : ''}" onclick="PAY_METHOD='${id}'"><span class="dot"></span><span class="b"><span class="l1">${logoHtml || ''}<span>${label}</span></span></span></label>`;
   return `
   <div><h1 class="pt">${t('co_title')} ${later('phase4')}</h1><div class="steps"><i class="on"></i><i class="on"></i><i class="${o.step3 ? 'on' : ''}"></i></div></div>
   ${o.errors ? `<div class="banner bad">${I.warn}<span>${t('err_fix', { n: 3 })}</span></div>` : ''}
   <div class="two"><div style="display:flex;flex-direction:column;gap:16px">
     <div class="card2"><div class="sechead"><h2><span class="stepnum done">1</span>${t('co_contact')}</h2><span class="lnk" onclick="go('account-signin')">${t('co_signin_lnk')}</span></div>${field(t('name'), input(o.errors ? '' : L('রুমানা আক্তার', 'Rumana Akter'), L('যেমন: রুমানা আক্তার', 'e.g. Rumana Akter')))}${field(t('phone_'), input(o.errors ? '0171' : '01711 223344', '01XXXXXXXXX', 'inputmode=tel', o.errors), o.errors ? null : t('co_phone_help'), o.errors ? t('err_phone') : null)}</div>
     <div class="card2"><div class="sechead"><h2><span class="stepnum ${o.errors ? '' : 'done'}">2</span>${t('co_address')}</h2></div><div class="grid2">${field(t('district'), select([['', '—'], ...LOC.districts.map(([k, b, e]) => [k, L(b, e)])], o.nodelivery ? 'bandarban' : 'dhaka'))}${field(t('thana'), select([['', '—'], ...((o.nodelivery ? LOC.thanas.bandarban : LOC.thanas.dhaka)).map(([k, b, e]) => [k, L(b, e)])], o.errors ? '' : (o.nodelivery ? 'ruma' : 'mirpur'), o.errors), null, o.errors ? t('err_thana') : null)}</div>${field(t('address'), textarea(o.errors ? '' : L('বাসা ১২/বি, রোড ৩, মিরপুর ১০', 'House 12/B, Road 3, Mirpur 10'), t('address_ph')), null, o.errors ? t('err_addr') : null)}${o.nodelivery ? `<div class="banner bad">${I.warn}<span><b>${t('no_delivery', { a: L('বান্দরবান', 'Bandarban') })}</b><br>${t('no_delivery_hint')}</span></div>` : ''}${o.limited ? `<div class="banner bad">${I.warn}<span>${t('limited_hint', { p: pName(P[6]), z: L(ZONE.inside.bn, ZONE.inside.en) })}</span></div>` : ''}<label class="line" style="cursor:pointer">${I.check}<span>${t('co_save_addr')}</span></label></div>
-    <div class="card2"><div class="sechead"><h2><span class="stepnum">3</span>${t('co_payment')}</h2></div>${adv ? `<div class="banner warn">${I.info}<span>${t('pm_adv_note', { n: adv, r: total - adv })}</span></div>` : ''}${adv ? '' : pm('cod', t('pay_cod'), t('pay_cod_hint'), true, `<span class="wlogo" style="background:var(--sunken);color:var(--text);height:24px">${I.cash}</span>`)}${pm('bkash', 'bKash', t('pm_gateway_hint'), !!adv && (PAY_METHOD === 'bkash'), LOGOS.bkash)}${pm('nagad', 'Nagad', t('pm_manual_hint'), !!adv && PAY_METHOD === 'nagad', LOGOS.nagad)}${pm('rocket', '', t('pm_manual_hint'), false, LOGOS.rocket)}${pm('bank', t('pm_bank'), L('ব্যাংক অ্যাকাউন্টে পাঠিয়ে রেফারেন্স দিন', 'Transfer to the bank account and enter the reference'), false, LOGOS.bank)}</div>
+    <div class="card2"><div class="sechead"><h2><span class="stepnum">3</span>${t('co_payment')}</h2></div>${adv ? `<div class="banner warn">${I.info}<span>${t('pm_adv_note', { n: adv, r: total - adv })}</span></div>` : ''}${adv ? '' : pm('cod', t('pay_cod'), true, `<span class="wlogo" style="background:var(--sunken);color:var(--text);height:24px">${I.cash}</span>`)}${pm('bkash', 'bKash', !!adv && (PAY_METHOD === 'bkash'), LOGOS.bkash)}${pm('nagad', 'Nagad', !!adv && PAY_METHOD === 'nagad', LOGOS.nagad)}${pm('rocket', 'Rocket', false, LOGOS.rocket)}${pm('bank', t('pm_bank'), false, LOGOS.bank)}</div>
   </div>
   <div class="side"><div class="card2"><h3>${t('co_summary')}</h3>${CART.map((l) => `<div class="cl"><span class="th">${pName(l.p).slice(0, 1)}</span><div class="b"><div class="nm">${pName(l.p)}</div><div class="vr">${L(l.vbn, l.v)} × ${l.qty}</div><div class="row"><span></span><span class="price">${money(l.p.price * l.qty)}</span></div></div></div>`).join('')}<div class="sum"><div class="r"><span class="k">${t('subtotal')}</span><span>${money(sub)}</span></div><div class="r"><span class="k">${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)}</span><span>${money(d)}</span></div><div class="r total"><span>${t('grand_total')}</span><span class="price">${money(total)}</span></div>${adv ? `<div class="r"><span class="k">${t('adv_now')}</span><span class="price">${money(adv)}</span></div><div class="r"><span class="k">${t('cod_rem')}</span><span>${money(total - adv)}</span></div>` : ''}</div><button class="btn primary lg block" onclick="go('${adv ? 'pay-hosted' : 'confirm-cod'}')" ${o.nodelivery || o.limited ? 'disabled' : ''}>${adv ? t('place_adv', { n: adv }) : t('place', { t: money(total) })}</button></div></div></div>`;
 }
@@ -1166,7 +1166,7 @@ body.embedded{background:var(--sky-50)}
   <span class="note">Spec: docs/PAYMENT-PAGE-DESIGN.md</span>
 </div>
 <div class="stage"><div id="frame" class="frame phone" data-lang="bn"></div></div>
-<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; the payments-to-Lytro version is gone. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. bKash and Nagad use the official marks from <code>docs/brand/third-party/</code>; Rocket and Upay are text stand-ins until their marks are fetched.</p>
+<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; the payments-to-Lytro version is gone. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. Every wallet uses its official mark from <code>docs/brand/third-party/</code> (Rocket's and Upay's since small-fixes batch 5, 2026-12-15).</p>
 <script>
 const I = {
   back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
@@ -1220,8 +1220,8 @@ const L = (bn, en) => LANG === 'bn' ? bn : en;
 const W = {
   bkash: { name: 'bKash', up: 'BKASH', col: '#CF2772', ussd: '*247#', logo: '<img src="third-party/bkash.png" alt="bKash">' },
   nagad: { name: 'Nagad', up: 'NAGAD', col: '#D71E22', ussd: '*167#', logo: '<img src="third-party/nagad.png" alt="Nagad">' },
-  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<span class="txt" style="color:#892C8C">Rocket</span>' },
-  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<span class="txt" style="color:#1F4E98">উপায়</span>' },
+  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<img src="third-party/rocket.png" alt="Rocket">' },
+  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<img src="third-party/upay.png" alt="Upay">' },
 };
 const BANK_COL = '#0f766e';
 const VERB = { personal: 'Send Money', agent: 'Cash Out', merchant: 'Payment' };
@@ -1431,8 +1431,8 @@ document.querySelectorAll('#segLang button').forEach(b => b.addEventListener('cl
 const LOGOS = {
   bkash: '<span class="wlogo"><img src="third-party/bkash.png" alt="bKash"></span>',
   nagad: '<span class="wlogo"><img src="third-party/nagad.png" alt="Nagad"></span>',
-  rocket: '<span class="wlogo txt" style="color:#892C8C">Rocket</span>',
-  upay: '<span class="wlogo txt" style="color:#1F4E98">উপায়</span>',
+  rocket: '<span class="wlogo"><img src="third-party/rocket.png" alt="Rocket"></span>',
+  upay: '<span class="wlogo"><img src="third-party/upay.png" alt="Upay"></span>',
   bank: `<span class="wlogo" style="background:var(--sunken);color:var(--text);height:24px">${I.box}</span>`,
 };
 let PAY_METHOD = 'bkash';
@@ -1797,9 +1797,6 @@ def('e48-landing-limited', { group: G48, label: '· a product that only goes to 
 /* ---------- Phase 5, paying (Slice 5.8's part 2, STOREFRONT-DESIGN §8a): the wallets at checkout, straight to the page, and the return ---------- */
 const G58 = 'Phase 5 · paying (Slice 5.8, part 2)';
 Object.assign(S, {
-  pay58Gateway: ['bKash-এর নিজের পেজে পেমেন্ট; টাকা কাটলেই হয়ে যাবে', 'Pay on bKash\'s own page; it is done as soon as the money moves'],
-  pay58Manual: ['টাকা পাঠিয়ে TrxID দিন; মিলিয়ে কনফার্ম করা হবে', 'Send the money and enter the TrxID; it is matched and confirmed'],
-  pay58Bank: ['ব্যাংকে টাকা পাঠিয়ে রেফারেন্স দিন; শপ দেখে কনফার্ম করবে', 'Transfer the money and enter the reference; the shop checks and confirms'],
   pay58Next: ['পরের পেজে পেমেন্ট করবেন', 'You pay on the next page'],
   pay58NoneT: ['এই শপ এখন অনলাইনে পেমেন্ট নিচ্ছে না', 'This shop isn\'t taking online payments right now'],
   pay58NoneP: ['লন থ্রি-পিসে ৳200 অগ্রিম লাগে, তাই এটা এখন অর্ডার করা যাবে না। এটা সরিয়ে বাকিটা অর্ডার করুন, বা শপকে কল করুন।', 'The Lawn three-piece needs a ৳200 advance, so it can\'t be ordered right now. Remove it and order the rest, or call the shop.'],
@@ -1820,9 +1817,10 @@ Object.assign(S, {
   pay58PayNow: ['পেমেন্ট করুন', 'Pay now'],
   pay58TrackCheckP: ['কনফার্ম হলে এখানে দেখতে পাবেন।', 'It will show here once it\'s confirmed.'],
 });
-const pay58Radio = (mark, name, hint, on) => `<label class="radio ${on ? 'on' : ''}"><span class="dot"></span><span class="b"><span class="l1">${mark}${name ? `<span>${name}</span>` : ''}</span><span class="l2">${hint}</span></span></label>`;
+/* Small-fixes batch 5 (the owner): each way is its radio, mark and name alone; how it pays is the payment page's to say. */
+const pay58Radio = (mark, name, on) => `<label class="radio pay ${on ? 'on' : ''}"><span class="dot"></span><span class="b"><span class="l1">${mark}${name ? `<span>${name}</span>` : ''}</span></span></label>`;
 /* A method chooser only where an advance is owed: an order with none is cash on delivery, as Phase 4 built it (PRD-08). */
-const pay58Chooser = () => `<div class="card2"><div class="sechead"><h2>${t('co_payment')} · ${t('adv_now')} ${money(200)}</h2></div>${pay58Radio(LOGOS.bkash, 'bKash', t('pay58Gateway'), true)}${pay58Radio(LOGOS.nagad, 'Nagad', t('pay58Manual'))}${pay58Radio(LOGOS.rocket, '', t('pay58Manual'))}${pay58Radio(LOGOS.upay, '', t('pay58Manual'))}${pay58Radio(LOGOS.bank, t('pm_bank'), t('pay58Bank'))}</div>`;
+const pay58Chooser = () => `<div class="card2"><div class="sechead"><h2>${t('co_payment')} · ${t('adv_now')} ${money(200)}</h2></div>${pay58Radio(LOGOS.bkash, 'bKash', true)}${pay58Radio(LOGOS.nagad, 'Nagad')}${pay58Radio(LOGOS.rocket, 'Rocket')}${pay58Radio(LOGOS.upay, 'Upay')}${pay58Radio(LOGOS.bank, t('pm_bank'))}</div>`;
 const pay58Line = () => `<div class="cl"><span class="th">${L('ল', 'L')}</span><div class="b"><div class="nm">${L('লন থ্রি-পিস', 'Lawn three-piece')}</div><div class="vr"><b>${L('সাইজ', 'Size')}:</b> L × 1</div><div class="vr">${t('pay_adv', { n: 200 })}</div><div class="row"><span></span><span class="price">${money(1850)}</span></div></div></div>`;
 const pay58Total = () => e48Sub() + 1850 + 70;
 const pay58Sum = () => `<div class="sum"><div class="r"><span class="k">${t('subtotal')}</span><span>${money(e48Sub() + 1850)}</span></div><div class="r"><span class="k">${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)}</span><span>${money(70)}</span></div><div class="r total"><span>${t('grand_total')}</span><span class="price">${money(pay58Total())}</span></div><div class="r"><span class="k">${t('e48TaxIn')}</span><span>${money(166.67)}</span></div><div class="r total"><span>${t('adv_now')}</span><span class="price">${money(200)}</span></div><div class="r"><span class="k">${t('cod_rem')}</span><span>${money(pay58Total() - 200)}</span></div></div>`;

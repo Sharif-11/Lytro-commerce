@@ -12,15 +12,14 @@ import { pw } from './words';
  * wallets' marks, and a `.st` tag in given colours.
  */
 
-/** The sketch's `wl()` colours for a method without a mark: Rocket's purple, the bank's blue, Upay's grey. */
+/** The sketch's `wl()` colours for a method without a mark: the bank's blue, any other's grey. */
 const TILE: Record<string, [string, string]> = {
-  rocket: ['#efe3ff', '#3a1f66'],
   bank: ['#dde8ff', '#0b3a7a'],
 };
 
 /**
- * A method's 40dp tile: bKash's and Nagad's original marks on white (`pmMark`, as F's PayMark draws them); Rocket, Upay
- * and the bank keep their coloured names (`wl()`), as the web shows them.
+ * A method's 40dp tile: a wallet's original mark on white (`pmMark`, as F's PayMark draws them; Rocket's and Upay's
+ * since small-fixes batch 5); the bank keeps its coloured name (`wl()`), as the web shows it.
  */
 export function MethodTile(props: { method: AccountMethod; size?: number }): React.JSX.Element {
   const size = props.size ?? 40;

@@ -1,15 +1,23 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { PaymentMethod, PaymentMethodKind, PaymentWay } from '@lytronix/validators/enums';
+import { PaymentMethod } from '@lytronix/validators/enums';
 import type { ShopperPaymentMethod } from '@/lib/api/storefront-api';
 import { money, type Words } from '@/lib/i18n/words';
 import { WALLET_NAMES as NAMES } from '@/lib/order/wallet-names';
 import { Icon } from '../icon';
 
-/** STOREFRONT-DESIGN §8a: a wallet's official mark, never recoloured; Rocket and Upay in their colours until theirs are fetched. */
+// STOREFRONT-DESIGN §8a: the wallets with an official mark (Rocket's and Upay's since small-fixes batch 5).
+const MARKED: readonly PaymentMethod[] = [
+  PaymentMethod.Bkash,
+  PaymentMethod.Nagad,
+  PaymentMethod.Rocket,
+  PaymentMethod.Upay,
+];
+
+/** STOREFRONT-DESIGN §8a: a wallet's official mark, never recoloured, with its name. */
 function markOf(method: PaymentMethod, words: Words): { mark: ReactNode; name: string | null } {
-  if (method === PaymentMethod.Bkash || method === PaymentMethod.Nagad) {
+  if (MARKED.includes(method)) {
     return {
       mark: (
         <span className="wlogo">
@@ -17,26 +25,6 @@ function markOf(method: PaymentMethod, words: Words): { mark: ReactNode; name: s
         </span>
       ),
       name: NAMES[method] ?? null,
-    };
-  }
-  if (method === PaymentMethod.Rocket) {
-    return {
-      mark: (
-        <span className="wlogo txt" style={{ color: '#892C8C' }}>
-          Rocket
-        </span>
-      ),
-      name: null,
-    };
-  }
-  if (method === PaymentMethod.Upay) {
-    return {
-      mark: (
-        <span className="wlogo txt" style={{ color: '#1F4E98' }}>
-          উপায়
-        </span>
-      ),
-      name: null,
     };
   }
   return {
@@ -52,15 +40,10 @@ function markOf(method: PaymentMethod, words: Words): { mark: ReactNode; name: s
   };
 }
 
-function hintOf(row: ShopperPaymentMethod, words: Words): string {
-  if (row.kind === PaymentMethodKind.Bank) return words.t('pay58Bank');
-  if (row.way === PaymentWay.Automated) {
-    return words.t('pay58Gateway', { w: NAMES[row.method] ?? '' });
-  }
-  return words.t('pay58Manual');
-}
-
-/** SFT-10, WAL-05, WAL-10 (`pay58-checkout`, `pay58-landing`): the ways the shop takes an advance, each saying how it pays. */
+/**
+ * SFT-10, WAL-05, WAL-10 (`pay58-checkout`, `pay58-landing`): the ways the shop takes an advance, each its radio, mark and
+ * name only (small-fixes batch 5, the owner: how each pays is the payment page's to say, not the choice's).
+ */
 export function PayChooser({
   methods,
   chosen,
@@ -87,7 +70,7 @@ export function PayChooser({
         const { mark, name } = markOf(row.method, words);
         const on = row.method === chosen;
         return (
-          <label key={row.method} className={on ? 'radio on' : 'radio'}>
+          <label key={row.method} className={on ? 'radio pay on' : 'radio pay'}>
             <input
               type="radio"
               name="pay-method"
@@ -104,7 +87,6 @@ export function PayChooser({
                 {mark}
                 {name ? <span>{name}</span> : null}
               </span>
-              <span className="l2">{hintOf(row, words)}</span>
             </span>
           </label>
         );

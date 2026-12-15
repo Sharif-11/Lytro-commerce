@@ -249,6 +249,7 @@ body:has(.fchat):has(.buybar) .page .foot{padding-bottom:200px}
 .radio .b{flex:1;min-width:0}
 .radio .b .l1{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .radio .b .l2{font-size:13px;color:var(--muted);margin-top:2px}
+.radio.pay{align-items:center}.radio.pay .dot{margin-top:0}
 .radio .wlogo{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;color:#fff;letter-spacing:.02em}
 .banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-card);font-size:14px;border:1px solid;line-height:1.5}
 .banner.bad{background:var(--danger-soft);border-color:#f3c3c6;color:#7a1f25}

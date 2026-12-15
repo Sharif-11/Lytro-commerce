@@ -8,17 +8,22 @@ import facebook from '../../assets/sign-in/facebook.png';
 import google from '../../assets/sign-in/google.png';
 import bkash from '../../assets/wallets/bkash.png';
 import nagad from '../../assets/wallets/nagad.png';
+import rocket from '../../assets/wallets/rocket.png';
+import upay from '../../assets/wallets/upay.png';
 
 /**
  * The owner's fixes (2026-12-11, item 19: "use original logo for bkash, nagad, steadfast, pathao, redx", then every
  * service): each service's own mark, the app's ONE lookup (a provider's key → its picture). From docs/brand/third-party
- * (bKash, Nagad, the couriers, Facebook, Google; see its README) and the storefront's brand-icon.tsx (WhatsApp,
- * Messenger), drawn at 1x/2x/3x from those files, never recoloured, stretched or cropped: each keeps its own shape.
- * A service with no file here (Rocket, Upay, Instagram, YouTube, TikTok, Telegram) is shown by its name.
+ * (bKash, Nagad, Rocket, Upay, the couriers, Facebook, Google; see its README) and the storefront's brand-icon.tsx
+ * (WhatsApp, Messenger), drawn at 1x/2x/3x from those files, never recoloured, stretched or cropped: each keeps its own
+ * shape. A service with no file here (Instagram, YouTube, TikTok, Telegram) is shown by its name.
  */
 const LOGOS = {
   bkash: { source: bkash, ratio: 1434 / 624 },
   nagad: { source: nagad, ratio: 2400 / 1086 },
+  // Small-fixes batch 5: Rocket's and Upay's own marks, in place of their coloured names.
+  rocket: { source: rocket, ratio: 278 / 86 },
+  upay: { source: upay, ratio: 450 / 624 },
   steadfast: { source: steadfast, ratio: 1394 / 338 },
   pathao: { source: pathao, ratio: 100 / 29 },
   redx: { source: redx, ratio: 123 / 47 },

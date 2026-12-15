@@ -8,7 +8,7 @@ import { Icon, T } from './kit';
  * never recoloured, stretched or cropped), from the app's one brand lookup (item 19). Each keeps its own shape.
  */
 
-/** A wallet's mark at a height, its width from its own shape; null for a method without one (Rocket, Upay, cash). */
+/** A wallet's mark at a height, its width from its own shape; null for a method without one (cash, the bank). */
 export function WalletMark(props: {
   method: string;
   height: number;

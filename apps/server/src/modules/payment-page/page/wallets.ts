@@ -32,15 +32,15 @@ const WALLETS: Readonly<Partial<Record<PaymentMethod, WalletFacts>>> = {
     name: 'Rocket',
     upper: 'ROCKET',
     ussd: '*322#',
-    markFile: null,
-    markText: ['Rocket', 'Rocket'],
+    markFile: 'rocket.png',
+    markText: null,
   },
   [PaymentMethod.Upay]: {
     name: 'Upay',
     upper: 'UPAY',
     ussd: '*268#',
-    markFile: null,
-    markText: ['উপায়', 'উপায়'],
+    markFile: 'upay.png',
+    markText: null,
   },
 };
 

@@ -185,7 +185,11 @@ describeIfDatabase('the page on its own host (PAY-01, PAY-23)', () => {
     expect(sheet.headers['content-type']).toContain('text/css');
     expect(sheet.headers['cache-control']).toContain('immutable');
     expect((await raw('GET', js)).headers['content-type']).toContain('javascript');
-    expect((await raw('GET', '/assets/bkash.png')).headers['content-type']).toBe('image/png');
+    // Small-fixes batch 5: every wallet's own mark, Rocket's and Upay's too.
+    for (const mark of ['bkash', 'nagad', 'rocket', 'upay']) {
+      const file = await raw('GET', `/assets/${mark}.png`);
+      expect(file.headers['content-type'], mark).toBe('image/png');
+    }
     const font = await raw('GET', '/assets/fonts/hind-siliguri-bengali-400-normal.woff2');
     expect(font.status).toBe(200);
     for (const path of [
