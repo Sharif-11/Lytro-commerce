@@ -18,6 +18,8 @@ import terms20261120bn from '@/content/legal/terms/2026-11-20.bn.md';
 import terms20261120en from '@/content/legal/terms/2026-11-20.en.md';
 import terms20261208bn from '@/content/legal/terms/2026-12-08.bn.md';
 import terms20261208en from '@/content/legal/terms/2026-12-08.en.md';
+import terms20261215bn from '@/content/legal/terms/2026-12-15.bn.md';
+import terms20261215en from '@/content/legal/terms/2026-12-15.en.md';
 import type { Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 import { type LegalDocument, parseLegalMarkdown } from './legal-markdown';
@@ -30,6 +32,8 @@ export type LegalKind = 'terms' | 'privacy';
 const terms: Record<TermsVersion, Bilingual> = {
   '2026-11-20': { bn: terms20261120bn, en: terms20261120en },
   '2026-12-08': { bn: terms20261208bn, en: terms20261208en },
+  // The owner, 2026-12-15: the free trial is 3 days, as the trial_days setting and the ads say.
+  '2026-12-15': { bn: terms20261215bn, en: terms20261215en },
 };
 const privacy: Record<PrivacyVersion, Bilingual> = {
   '2026-11-20': { bn: privacy20261120bn, en: privacy20261120en },

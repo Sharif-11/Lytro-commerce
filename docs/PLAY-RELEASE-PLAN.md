@@ -1,7 +1,7 @@
 # The seller app 1.0.2 on Google Play: plan
 
 Status: **the owner approved the sketch (2026-12-15, "yes approved"); built on `feat/app-play-ready` as one PR (#500).**
-Built: the server's account deletion (§1.2, migration 0172) with its e2e spec, lytro.app/delete-account, DL-01 to
+Built: the server's account deletion (§1.2, migration 0173) with its e2e spec, lytro.app/delete-account, DL-01 to
 DL-11, the Play flag and every PL screen (PL-01 to PL-16), Home's banners, status-only phone pushes (decision 11), the
 dashboard's buying pages and banners hidden inside the Play app (its `LytroPlay` mark), the web dashboard's Account ›
 delete (case 17, a card and one dialog in the app's words; not sketched for the web), the console's read-only deletion

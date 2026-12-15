@@ -3,6 +3,7 @@ import type { Plan, PlanCatalogue, PlatformRate, TrialPlan } from '@/lib/api/pla
 import { Copy } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 import { formatTaka, PricingModel } from '@/lib/pricing/pricing-model';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 import type { AppUrls } from '@/lib/urls';
 import {
   PricingCards,
@@ -252,9 +253,6 @@ export class PricingViewBuilder {
       .replace('{gateway}', percent(gateway));
   }
 }
-
-/** The free trial's length when the site couldn't read it: the server's own default (TRL-01). */
-const DEFAULT_TRIAL_DAYS = 30;
 
 /** The cheapest monthly price a plan is sold at, or null when none is priced. */
 function cheapestMonthly(catalogue: PlanCatalogue | null): number | null {

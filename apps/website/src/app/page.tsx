@@ -25,6 +25,7 @@ import { pageMetadata } from '@/lib/seo/site-pages';
 import { jsonLdText, landingStructuredData } from '@/lib/seo/structured-data';
 import { AppUrls } from '@/lib/urls';
 import { startingOffer } from '@/lib/pricing/starting-offer';
+import { trialDaysOf } from '@/lib/pricing/trial-days';
 
 export const metadata = pageMetadata('home');
 
@@ -62,6 +63,8 @@ export default async function LandingPage() {
     new HelpLineApi(env).current(),
     plansApi.trial(),
   ]);
+  // TRL-01: the free trial's days as the trial_days setting stands, for every line of the page that names them.
+  const trialDays = trialDaysOf(trial);
 
   return (
     <>
@@ -72,13 +75,14 @@ export default async function LandingPage() {
           __html: jsonLdText(landingStructuredData(env.siteUrl, catalogue, paygPlan)),
         }}
       />
-      <SiteNav language={language} overHero />
+      <SiteNav language={language} overHero trialDays={trialDays} />
       <main className="lp">
         <Hero
           language={language}
           signInUrl={urls.signIn()}
           platformDomain={platformDomain}
           showcaseLive={live.has('showcase')}
+          trialDays={trialDays}
         />
         <Integrations language={language} />
         <Problems language={language} />
@@ -95,10 +99,11 @@ export default async function LandingPage() {
           urls={urls}
         />
         <Proof language={language} />
-        <ZeroRisk language={language} offer={startingOffer(catalogue)} />
+        <ZeroRisk language={language} offer={startingOffer(catalogue)} trialDays={trialDays} />
         <Faq
           language={language}
           offer={startingOffer(catalogue)}
+          trialDays={trialDays}
           whatsapp={helpLine?.whatsapp ?? null}
           fairUse={rates?.some((rate) => rate.key === 'payg_unlock_phone') === true}
         />
