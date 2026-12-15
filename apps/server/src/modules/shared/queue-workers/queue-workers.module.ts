@@ -1,3 +1,4 @@
+import { AccountDeletionModule } from '../../account-deletion/account-deletion.module';
 import { Module } from '@nestjs/common';
 import { IdempotencyModule } from '../../../common/idempotency/idempotency.module';
 import { BillingModule } from '../../billing/billing.module';
@@ -85,6 +86,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
 // since BillingModule doesn't re-export it, even though it imports it for its own internal use.
 @Module({
   imports: [
+    // PLAY-RELEASE-PLAN §1.1: the lifecycle tick runs account deletions' day-7 step.
+    AccountDeletionModule,
     MetaConnectModule,
     // FACEBOOK-CONNECT-PLAN PR 2: the import job and its video attach.
     FacebookImportModule,

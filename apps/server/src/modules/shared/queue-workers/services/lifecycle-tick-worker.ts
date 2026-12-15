@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { QueueName } from '@lytronix/validators';
+import { AccountDeletionTick } from '../../../account-deletion/services/account-deletion-tick';
 import { AddonLifecycleService } from '../../../billing/services/addon-lifecycle.service';
 import { DowngradeService } from '../../../billing/services/downgrade.service';
 import { LifecycleService } from '../../../billing/services/lifecycle.service';
@@ -33,6 +34,7 @@ export class LifecycleTickWorker implements OnModuleInit {
     @Inject(AddonLifecycleService) private readonly addons: AddonLifecycleService,
     @Inject(TrustSmsCheck) private readonly trustSms: TrustSmsCheck,
     @Inject(ChatPush) private readonly operatorPush: ChatPush,
+    @Inject(AccountDeletionTick) private readonly accountDeletions: AccountDeletionTick,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -50,6 +52,8 @@ export class LifecycleTickWorker implements OnModuleInit {
         await this.operatorPush.toOperators(push);
       // PLN-14: after the plans' own renewals and lapses, and the quotes they expired.
       await this.addons.runTick(now);
+      // PLAY-RELEASE-PLAN §1.1: an account deletion's reminder the day before, and its day-7 step.
+      await this.accountDeletions.runTick(now);
     });
   }
 }
