@@ -437,8 +437,10 @@ only adds concrete artifacts to it, nothing new in process:
 - **What's kept:** a shop's home, category, product, landing, new-arrivals and search pages on `<slug>.lytro.app`, for
   shoppers who aren't signed in and read Bangla: 5 minutes (search 1), then handed out stale for 10 more while a fresh
   copy is fetched, and for a day while the server is down or busy. One product's delivery charge
-  (`GET /api/estimate?p=&v=&q=&a=`) is kept the same way. Nothing else is: the cart, checkout, account, orders,
-  tracking, English and signed-in shoppers, and every shop's own domain.
+  (`GET /api/estimate?p=&v=&q=&a=`) is kept the same way, and so is the shop's `/sitemap.xml` (small-fixes batch 5,
+  tagged as a list page, so a new product clears it). Nothing else is: the cart, checkout, account, orders,
+  tracking, English and signed-in shoppers, and every shop's own domain. A shop's `/robots.txt` (its sitemap's
+  address) says `max-age=300` to everyone.
 - **Who decides:** the storefront. Its middleware renders a page it may keep once more inside itself (`lib/edge`) and
   answers with `Cloudflare-CDN-Cache-Control` and `Cache-Tag`, or with a 503 for a busy server's page. Browsers get
   `no-store`. Cloudflare's cache rule only makes shop hosts eligible and skips the two cookies; the origin's headers

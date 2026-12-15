@@ -7,6 +7,7 @@ import { viewContentFor } from '@/components/product/view-content-for';
 import { OfflinePage } from '@/components/pages';
 import { loadOnePage, OnePageInShop } from '@/components/product/one-page-route';
 import { OnePageView } from '@/components/product/one-page-view';
+import { ProductJsonLd } from '@/components/product/product-json-ld';
 import { Footer, Header, Shell } from '@/components/shell';
 import { productOpening } from '@/lib/product/opening';
 import { productMetadata } from '@/lib/product/product-metadata';
@@ -74,6 +75,7 @@ export default withBusyPage(async function LandingPage({ params, searchParams }:
   return (
     <>
       <EdgeMark page={page} products={[product]} />
+      <ProductJsonLd page={page} product={product} path={landingPath(product.id)} />
       <Shell
         brand={page.info.brand}
         language={language}
