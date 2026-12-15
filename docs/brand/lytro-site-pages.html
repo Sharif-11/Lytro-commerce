@@ -408,6 +408,35 @@
     .dv-lim { grid-template-columns: repeat(5, 1fr); }
     .dv-h { grid-template-columns: 260px 1fr; gap: 4px 18px; align-items: baseline; }
   }
+
+  /* Account deletion (lytro.app/delete-account, sketch 2026-12-15, PLAY-RELEASE-PLAN.md): Google Play's web route for
+     deleting an account without the app. Phone, code, what goes, done; an owner's shops go offline at once and are
+     deleted after 7 days (signing in cancels), a staff login goes at once. */
+  .del-main { padding-block: 40px 64px; background: var(--n50); }
+  .del-main .wrap { display: grid; justify-items: center; gap: 20px; }
+  .btn-danger { background: var(--danger); color: var(--white); }
+  .btn-danger:hover { background: #a92830; }
+  .del-list { display: grid; gap: 14px; }
+  .del-list > div { display: grid; grid-template-columns: 36px 1fr; gap: 2px 12px; align-items: start; }
+  .del-list .ic { grid-row: 1 / 3; width: 36px; height: 36px; border-radius: 10px; background: var(--teal-50); color: var(--teal-700); display: grid; place-items: center; }
+  .del-list .ic.red { background: var(--danger-soft); color: var(--danger); }
+  .del-list .ic svg { width: 18px; height: 18px; }
+  .del-list b { font-size: 0.9375rem; }
+  .del-list small { color: var(--n700); font-size: 0.875rem; line-height: 1.55; }
+  .del-shops { display: grid; gap: 8px; }
+  .del-shops > div { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+  .del-shops .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--teal-50); color: var(--teal-700); display: grid; place-items: center; flex: none; }
+  .del-shops .ic svg { width: 18px; height: 18px; }
+  .del-shops b { display: block; font-size: 0.9375rem; }
+  .del-shops span { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--n700); }
+  .del-agree { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; }
+  .del-agree input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--teal-700); flex: none; }
+  .del-info { width: 100%; max-width: 440px; padding: 20px; display: grid; gap: 14px; }
+  .del-info h3 { font-size: 1.0625rem; }
+  .del-info p { font-size: 0.9rem; color: var(--n700); line-height: 1.6; }
+  .del-info a { color: var(--teal-700); font-weight: 600; }
+  .done-h .ok.red { background: var(--danger-soft); color: var(--danger); }
+  .del-keep { justify-self: center; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -429,6 +458,9 @@
   <symbol id="truck" viewBox="0 0 24 24"><path d="M3 7h10v9H3zM13 10h4l3 3v3h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -437,7 +469,7 @@
     <span class="lbl" data-en="Prototype">প্রোটোটাইপ</span>
     <a href="#about" data-page="about" data-en="About">আমাদের সম্পর্কে</a>
     <a href="#contact" data-page="contact" data-en="Contact">যোগাযোগ</a><a href="#contact-closed" data-page="contact-closed" data-en="· closed now">· এখন বন্ধ</a><a href="#contact-unset" data-page="contact-unset" data-en="· no number set">· নম্বর সেট নেই</a>
-    <a href="#signup" data-page="signup" data-en="Sign-up flow">সাইন-আপ ফ্লো</a><a href="#listener" data-page="listener" data-en="Listener app">লিসেনার অ্যাপ</a><a href="#listener-soon" data-page="listener-soon" data-en="· not ready yet">· এখনও তৈরি নয়</a><a href="#developers" data-page="developers" data-en="Developers">ডেভেলপার</a><a href="#developers-toc" data-page="developers-toc" data-en="· a phone: the list open">· ফোনে: লিস্ট খোলা</a><a href="#developers-order" data-page="developers-order" data-en="· a route: POST /v1/orders">· একটি রুট: POST /v1/orders</a>
+    <a href="#signup" data-page="signup" data-en="Sign-up flow">সাইন-আপ ফ্লো</a><a href="#listener" data-page="listener" data-en="Listener app">লিসেনার অ্যাপ</a><a href="#listener-soon" data-page="listener-soon" data-en="· not ready yet">· এখনও তৈরি নয়</a><a href="#developers" data-page="developers" data-en="Developers">ডেভেলপার</a><a href="#developers-toc" data-page="developers-toc" data-en="· a phone: the list open">· ফোনে: লিস্ট খোলা</a><a href="#developers-order" data-page="developers-order" data-en="· a route: POST /v1/orders">· একটি রুট: POST /v1/orders</a><a href="#delete" data-page="delete" data-en="Delete account">অ্যাকাউন্ট ডিলিট</a><a href="#delete-code" data-page="delete-code" data-en="· code">· কোড</a><a href="#delete-owner" data-page="delete-owner" data-en="· owner">· মালিক</a><a href="#delete-staff" data-page="delete-staff" data-en="· staff login">· স্টাফ লগইন</a><a href="#delete-done" data-page="delete-done" data-en="· owner, started">· মালিক, শুরু হয়েছে</a><a href="#delete-staff-done" data-page="delete-staff-done" data-en="· staff, deleted">· স্টাফ, মুছে গেছে</a>
     <div class="lang" role="group" aria-label="Language"><button type="button" id="lang-bn" aria-pressed="true">বাং</button><button type="button" id="lang-en" aria-pressed="false">EN</button></div>
   </div>
 </div>
@@ -672,6 +704,109 @@
           <button type="button" class="btn btn-outline" id="cagain" data-en="Send another">আরেকটা পাঠান</button>
         </div>
       </div>
+    </div>
+  </section>
+  <footer class="site"><div class="wrap"><span class="wordmark"><svg class="wmk" style="height:26px"><use href="#wordmark"/></svg></span><nav><a href="#about" data-en="About">আমাদের সম্পর্কে</a><a href="#contact" data-en="Contact">যোগাযোগ</a><a href="#" data-en="Terms">টার্মস</a><a href="#" data-en="Privacy">প্রাইভেসি</a></nav><span>© 2026 Lytro by Lytronix</span></div></footer>
+</div>
+
+<!-- ============================== DELETE ACCOUNT (lytro.app/delete-account, sketch 2026-12-15) ============================== -->
+<!-- Google Play asks for a web page where anyone can ask to delete their account without the app. The owner's answers
+     (2026-12-14): a code to the account's phone; an owner's shops go offline at once and everything is deleted after 7
+     days, which signing in again can cancel; Lytro's billing records stay; a staff login deletes only itself, at once.
+     The code step never says whether the number has an account (no SMS goes to a number without one). -->
+<div class="page" id="page-delete" hidden>
+  <header class="nav">
+    <div class="wrap">
+      <a href="#about" class="wordmark" aria-label="Lytro"><svg class="wmk"><use href="#wordmark"/></svg></a>
+      <nav class="nav-links" aria-label="Main"><a href="#" data-en="Features">ফিচার</a><a href="#" data-en="Pricing">প্রাইসিং</a><a href="#" data-en="FAQ">প্রশ্নোত্তর</a><a href="#about" data-en="About">আমাদের সম্পর্কে</a><a href="#contact" data-en="Contact">যোগাযোগ</a></nav>
+      <div class="acts"><a href="#" class="login" data-en="Log in">লগইন</a><a href="#signup" class="btn btn-accent cta" data-en="Open a free shop">ফ্রি দোকান খুলুন</a></div>
+    </div>
+  </header>
+  <section class="del-main">
+    <div class="wrap">
+
+      <!-- 1: the phone -->
+      <form class="pane card" id="d-phone" novalidate>
+        <h2 data-en="Delete your account">অ্যাকাউন্ট ডিলিট</h2>
+        <p class="sub" data-en="To delete a Lytro account and its shops, enter the account's phone number. A code goes to that number.">লিট্রো অ্যাকাউন্ট আর তার শপ মুছে ফেলতে অ্যাকাউন্টের ফোন নম্বর দিন। সেই নম্বরে একটা কোড যাবে।</p>
+        <div class="field"><label for="del-phone-in" data-en="Phone number">ফোন নম্বর</label>
+          <div class="phone-f"><span class="cc">🇧🇩 +880</span><input id="del-phone-in" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1XXXXXXXXX" maxlength="11"></div>
+        </div>
+        <a href="#delete-code" class="btn btn-primary" data-en="Send code">কোড পাঠান</a>
+        <p class="legal" data-en="Signed in to the app? You can also do it there: Menu › Account › Delete account.">অ্যাপে লগইন থাকলে সেখানেও করা যায়: মেনু › অ্যাকাউন্ট › অ্যাকাউন্ট ডিলিট করুন।</p>
+      </form>
+      <div class="del-info card" id="d-phone-info">
+        <h3 data-en="What happens">কী হয়</h3>
+        <div><b data-en="If you own shops">আপনি শপের মালিক হলে</b><p data-en="Your shops go offline at once and your staff can no longer sign in. After 7 days the account and everything in its shops is deleted: products, photos, orders, customers. Within those 7 days, signing in again cancels it. Credits left and plan days are not refunded. Invoices for payments to Lytro are kept, as the law requires.">শপ সঙ্গে সঙ্গে অফলাইন হয়, স্টাফরা আর লগইন করতে পারেন না। ৭ দিন পর অ্যাকাউন্ট আর শপের সব মুছে যায়: প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার। এই ৭ দিনে আবার লগইন করলে বাতিল করা যায়। বাকি ক্রেডিট আর প্ল্যানের দিন ফেরত হয় না। লিট্রোকে করা পেমেন্টের ইনভয়েস আইন মেনে রাখা হয়।</p></div>
+        <div><b data-en="If a shop gave you a staff login">শপের দেওয়া স্টাফ লগইন হলে</b><p data-en="Only your login is deleted, at once. The shop, and the work you did in it, stay with the shop.">শুধু আপনার লগইন মুছে যায়, সঙ্গে সঙ্গে। শপ আর আপনার করা কাজের হিসাব শপেই থাকে।</p></div>
+        <div><b data-en="An account without a phone number">ফোন নম্বর ছাড়া অ্যাকাউন্ট</b><p data-en-html="Opened with Google or Facebook only? Sign in to the app or the dashboard and delete it from Menu › Account. Stuck? <a href='#contact'>Contact us</a>.">শুধু Google বা Facebook দিয়ে খোলা? অ্যাপে বা ড্যাশবোর্ডে লগইন করে মেনু › অ্যাকাউন্ট থেকে ডিলিট করুন। আটকে গেলে <a href="#contact">যোগাযোগ করুন</a>।</p></div>
+      </div>
+
+      <!-- 2: the code (the same words whether or not the number has an account) -->
+      <form class="pane card" id="d-code" novalidate hidden>
+        <a href="#delete" class="btn btn-link" style="justify-self:start;margin-left:-10px"><svg style="width:18px;height:18px"><use href="#back"/></svg><span data-en="Change number">নম্বর বদলান</span></a>
+        <h2 data-en="Enter the code">কোডটা দিন</h2>
+        <p class="sub"><span data-en="If this number has a Lytro account, a 6-digit code was sent to">এই নম্বরে লিট্রো অ্যাকাউন্ট থাকলে ৬ সংখ্যার একটা কোড গেছে:</span> <b class="num">01711234567</b></p>
+        <div class="field"><label data-en="Code">কোড</label>
+          <div class="otp"><input inputmode="numeric" maxlength="1" value="4" aria-label="Digit 1"><input inputmode="numeric" maxlength="1" value="8" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" value="2" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" value="9" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" value="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" value="3" aria-label="Digit 6"></div>
+        </div>
+        <div class="resend"><span data-en="No code? Check the number.">কোড না এলে নম্বরটা আবার দেখুন।</span><span class="muted"><span data-en="Resend in">আবার পাঠানো যাবে</span> <span class="num">42</span>s</span></div>
+        <a href="#delete-owner" class="btn btn-primary" data-en="Verify">ভেরিফাই করুন</a>
+      </form>
+
+      <!-- 3a: an owner's account: what goes -->
+      <form class="pane card" id="d-owner" novalidate hidden>
+        <h2 data-en="What will be deleted">যা মুছে যাবে</h2>
+        <p class="sub" data-en="The account of Rumana Akter, with its shops:">রুমানা আক্তারের অ্যাকাউন্ট, তার শপগুলোসহ:</p>
+        <div class="del-shops">
+          <div><span class="ic"><svg><use href="#store"/></svg></span><div><b>মেঘ ফ্যাশন</b><span>megh-fashion.lytro.app</span></div></div>
+          <div><span class="ic"><svg><use href="#store"/></svg></span><div><b>রুমানা কালেকশন</b><span>rumana-collection.lytro.app</span></div></div>
+        </div>
+        <div class="del-list">
+          <div><span class="ic red"><svg><use href="#globe"/></svg></span><b data-en="The shops go offline now">শপ এখনই অফলাইন হবে</b><small data-en="Customers can't order; your 2 staff can't sign in.">কাস্টমার অর্ডার দিতে পারবেন না; আপনার ২ জন স্টাফও লগইন করতে পারবেন না।</small></div>
+          <div><span class="ic red"><svg><use href="#trash"/></svg></span><b data-en="Everything is deleted on 22 December">২২ ডিসেম্বর সব মুছে যাবে</b><small data-en="Products, photos, orders, customers, settings. After that, nothing can be brought back.">প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার, সেটিংস। তারপর আর ফেরত আনা যাবে না।</small></div>
+          <div><span class="ic"><svg><use href="#undo"/></svg></span><b data-en="Changed your mind? Cancel before then">মত বদলালে এর আগে বাতিল করুন</b><small data-en="Sign in with this number in the app or on app.lytro.app and tap Cancel deletion.">অ্যাপে বা app.lytro.app-এ এই নম্বরে লগইন করে “ডিলিট বাতিল করুন” চাপুন।</small></div>
+          <div><span class="ic"><svg><use href="#wallet"/></svg></span><b data-en="Credits and plan days are not refunded">বাকি ক্রেডিট আর প্ল্যানের দিন ফেরত হবে না</b><small data-en="11,795 credits now; 19 days left on Basic.">এখন আছে ১১,৭৯৫ ক্রেডিট; বেসিকের ১৯ দিন বাকি।</small></div>
+          <div><span class="ic"><svg><use href="#shield"/></svg></span><b data-en="Invoices for payments to Lytro are kept">লিট্রোকে করা পেমেন্টের ইনভয়েস থেকে যাবে</b><small data-en="The law requires keeping them.">আইন মেনে এগুলো রাখতে হয়।</small></div>
+        </div>
+        <label class="del-agree"><input type="checkbox" checked><span data-en="I understand: in 7 days everything is deleted.">বুঝেছি, ৭ দিন পর সব মুছে যাবে।</span></label>
+        <a href="#delete-done" class="btn btn-danger" data-en="Delete account">অ্যাকাউন্ট ডিলিট করুন</a>
+        <a href="#about" class="btn btn-link del-keep" data-en="Keep my account">থাক, ডিলিট করব না</a>
+      </form>
+
+      <!-- 3b: a staff login (the shop gave it): only this login, at once -->
+      <form class="pane card" id="d-staff" novalidate hidden>
+        <h2 data-en="Your staff login">আপনার স্টাফ লগইন</h2>
+        <p class="sub" data-en="Sakib Hasan, staff of Megh Fashion.">সাকিব হাসান, মেঘ ফ্যাশন-এর স্টাফ।</p>
+        <div class="del-list">
+          <div><span class="ic"><svg><use href="#store"/></svg></span><b data-en="Only your login is deleted">শুধু আপনার লগইন মুছবে</b><small data-en="Megh Fashion stays as it is; the orders and work you did stay with the shop.">মেঘ ফ্যাশন যেমন আছে থাকবে; আপনার করা অর্ডার আর কাজের হিসাব শপেই থাকবে।</small></div>
+          <div><span class="ic red"><svg><use href="#trash"/></svg></span><b data-en="At once, on every device">এখনই, সব ডিভাইস থেকে</b><small data-en="To work there again, ask the owner to add you again.">আবার কাজ করতে হলে মালিককে নতুন করে যোগ করতে বলুন।</small></div>
+        </div>
+        <label class="del-agree"><input type="checkbox" checked><span data-en="I understand: my login is deleted now.">বুঝেছি, আমার লগইন এখনই মুছে যাবে।</span></label>
+        <a href="#delete-staff-done" class="btn btn-danger" data-en="Delete my login">লগইন ডিলিট করুন</a>
+        <a href="#about" class="btn btn-link del-keep" data-en="Keep it">থাক, ডিলিট করব না</a>
+      </form>
+
+      <!-- 4a: an owner's deletion has started -->
+      <div class="pane card" id="d-done" hidden>
+        <div class="done-h">
+          <div class="ok red"><svg><use href="#clock"/></svg></div>
+          <h2 data-en="Deletion has started">ডিলিট শুরু হয়েছে</h2>
+          <p class="muted" style="font-size:0.9375rem" data-en="Megh Fashion and Rumana Collection are offline now. Everything is deleted on 22 December. Changed your mind? Before then, sign in with this number in the app or on app.lytro.app and tap Cancel deletion. An SMS went to this number too.">মেঘ ফ্যাশন আর রুমানা কালেকশন এখন অফলাইন। ২২ ডিসেম্বর সব মুছে যাবে। মত বদলালে এর আগে অ্যাপে বা app.lytro.app-এ এই নম্বরে লগইন করে “ডিলিট বাতিল করুন” চাপুন। এই নম্বরে একটা SMS-ও গেছে।</p>
+        </div>
+        <a href="#about" class="btn btn-outline" data-en="Back to lytro.app">lytro.app-এ ফিরুন</a>
+      </div>
+
+      <!-- 4b: a staff login is gone -->
+      <div class="pane card" id="d-staff-done" hidden>
+        <div class="done-h">
+          <div class="ok"><svg><use href="#check"/></svg></div>
+          <h2 data-en="Your login is deleted">আপনার লগইন মুছে গেছে</h2>
+          <p class="muted" style="font-size:0.9375rem" data-en="You can no longer sign in to Megh Fashion with it. The shop is as it was.">এই লগইন দিয়ে আর মেঘ ফ্যাশন-এ ঢোকা যাবে না। শপ যেমন ছিল তেমন আছে।</p>
+        </div>
+        <a href="#about" class="btn btn-outline" data-en="Back to lytro.app">lytro.app-এ ফিরুন</a>
+      </div>
+
     </div>
   </section>
   <footer class="site"><div class="wrap"><span class="wordmark"><svg class="wmk" style="height:26px"><use href="#wordmark"/></svg></span><nav><a href="#about" data-en="About">আমাদের সম্পর্কে</a><a href="#contact" data-en="Contact">যোগাযোগ</a><a href="#" data-en="Terms">টার্মস</a><a href="#" data-en="Privacy">প্রাইভেসি</a></nav><span>© 2026 Lytro by Lytronix</span></div></footer>
@@ -1611,7 +1746,7 @@ const DEVAPI = (() => {
     if (saved === 'en') setLang('en');
 
     /* Page switcher by hash */
-    var pages = ['about', 'contact', 'signup', 'listener', 'developers'];
+    var pages = ['about', 'contact', 'signup', 'listener', 'developers', 'delete'];
     function showPage(name) {
       if (pages.indexOf(name) < 0) name = 'about';
       pages.forEach(function (p) { document.getElementById('page-' + p).hidden = (p !== name); });
@@ -1623,7 +1758,13 @@ const DEVAPI = (() => {
       var soon = name === 'listener-soon';
       var contactState = name === 'contact-closed' ? 'closed' : name === 'contact-unset' ? 'unset' : null;
       var dev = name.indexOf('developers') === 0;
-      showPage(soon ? 'listener' : contactState ? 'contact' : dev ? 'developers' : name);
+      var del = name.indexOf('delete') === 0;
+      showPage(soon ? 'listener' : contactState ? 'contact' : dev ? 'developers' : del ? 'delete' : name);
+      if (del) {
+        var step = { 'delete': 'd-phone', 'delete-code': 'd-code', 'delete-owner': 'd-owner', 'delete-staff': 'd-staff', 'delete-done': 'd-done', 'delete-staff-done': 'd-staff-done' }[name] || 'd-phone';
+        ['d-phone', 'd-code', 'd-owner', 'd-staff', 'd-done', 'd-staff-done'].forEach(function (id) { document.getElementById(id).hidden = id !== step; });
+        document.getElementById('d-phone-info').hidden = step !== 'd-phone';
+      }
       if (dev) window.dvState(name);
       document.getElementById('page-listener').classList.toggle('soon', soon);
       document.getElementById('page-contact').classList.toggle('closed', contactState === 'closed');
