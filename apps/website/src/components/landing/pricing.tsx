@@ -35,7 +35,8 @@ const text = {
   },
   trialDays: { bn: '· {days} দিন', en: '· {days} days' },
   trialNote: { bn: 'সব ফিচার, পেমেন্ট লাগবে না', en: 'Every feature, no payment needed' },
-  trialThen: { bn: 'তারপর বেসিক {from} থেকে', en: 'Then Basic from {from} a month' },
+  // Small-fixes batch 5: the cheapest plan by its own name, as its card names it (was a fixed "বেসিক").
+  trialThen: { bn: 'তারপর {plan} {from} থেকে', en: 'Then {plan} from {from} a month' },
   trialThenPlain: { bn: 'তারপর একটা প্ল্যান নিন', en: 'Then pick a plan' },
   trialCta: { bn: 'ফ্রি শপ খুলুন', en: 'Open a free shop' },
   // PP-2, CR-1: a plan whose price includes credits says how many it gives a month.
@@ -205,7 +206,7 @@ export class PricingViewBuilder {
   trialCard(trial: TrialPlan | null, catalogue: PlanCatalogue | null): TrialView | null {
     if (!trial) return null;
     const card = this.lines.card({ limits: trial.limits }, this.lines.flagsOf([]));
-    const from = cheapestMonthly(catalogue);
+    const cheapest = cheapestPlan(catalogue);
     return {
       name: this.copy.of(text.trialName),
       description: this.copy.of(text.trialWho),
@@ -216,9 +217,12 @@ export class PricingViewBuilder {
       more: [
         {
           text:
-            from === null
+            cheapest === null
               ? this.copy.of(text.trialThenPlain)
-              : this.copy.of(text.trialThen).replace('{from}', formatTaka(from)),
+              : this.copy
+                  .of(text.trialThen)
+                  .replace('{plan}', cheapest.name)
+                  .replace('{from}', formatTaka(cheapest.monthly)),
           on: true,
         },
       ],
@@ -254,11 +258,21 @@ const DEFAULT_TRIAL_DAYS = 30;
 
 /** The cheapest monthly price a plan is sold at, or null when none is priced. */
 function cheapestMonthly(catalogue: PlanCatalogue | null): number | null {
+  return cheapestPlan(catalogue)?.monthly ?? null;
+}
+
+/** The plan sold cheapest by the month, and that price (the first in the plans' order on a tie); null for none. */
+function cheapestPlan(catalogue: PlanCatalogue | null): { name: string; monthly: number } | null {
   const model = catalogue ? new PricingModel(catalogue) : null;
-  const monthly = (model?.plans ?? []).flatMap(({ terms }) =>
-    terms.filter((p) => p.term.months === 1).map((p) => p.price),
-  );
-  return monthly.length === 0 ? null : Math.min(...monthly);
+  let cheapest: { name: string; monthly: number } | null = null;
+  for (const { plan, terms } of model?.plans ?? []) {
+    for (const priced of terms.filter((p) => p.term.months === 1)) {
+      if (cheapest === null || priced.price < cheapest.monthly) {
+        cheapest = { name: plan.name, monthly: priced.price };
+      }
+    }
+  }
+  return cheapest;
 }
 
 /** A rate's value as a number, or null when the rates weren't read or don't hold it. */
