@@ -309,7 +309,7 @@ describeIfDatabase('sign-up by phone, end to end', () => {
 });
 
 describeIfDatabase('what an account accepted (LEG-01)', () => {
-  // The terms in force: the newest published version, which the newest migration sets (2026-12-08, PREPAID-PLAN).
+  // The terms in force: the newest published version, which the newest migration sets (2026-12-15, the 3-day trial).
   const FIRST = PUBLISHED_TERMS_VERSIONS[PUBLISHED_TERMS_VERSIONS.length - 1];
   const LATER = '2027-01-15';
   // The privacy policy in force: the newest published version, which the newest migration sets (2026-11-25, MKT).
