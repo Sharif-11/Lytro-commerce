@@ -3527,7 +3527,8 @@ function G39() {
 // as the web's MethodMark and WalletMarks draw them: a white tile with a hairline, the mark contained in it), and a NATIVE
 // flow for paying Lytro (G-40…G-56) in place of SA-36's in-app tab on pay.lytro.app. Words are the built payment page's
 // (apps/server payment-page words.ts, Lytro payee) and trust first's (#475); the few app-only words are named in §7f.
-const PM_LOGO = { bKash: 'third-party/bkash.png', Nagad: 'third-party/nagad.png' };
+// Small-fixes batch 5 (2026-12-15): Rocket's and Upay's own marks too, in place of their coloured names.
+const PM_LOGO = { bKash: 'third-party/bkash.png', Nagad: 'third-party/nagad.png', Rocket: 'third-party/rocket.png', Upay: 'third-party/upay.png' };
 const pmMark = (m, sz = 40) => PM_LOGO[m]
   ? `<span style="width:${sz}px;height:${sz}px;border-radius:12px;border:1px solid var(--outline-var);background:#fff;padding:3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden"><img src="${PM_LOGO[m]}" alt="${m}" style="width:100%;height:100%;object-fit:contain;display:block"></span>`
   : m === 'ব্যাংক'
@@ -3538,9 +3539,9 @@ const pmChip = (m) => `<span style="display:inline-flex;align-items:center;justi
 const pmMarks = (lead, ms) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 20px 12px"><span class="muted" style="font-size:12.5px">${lead}</span>${ms.map(pmChip).join('')}</div>`;
 // A choice row with the mark (the sheets' opt(), with the wallet's mark after the radio).
 const optM = (on, m, t, s = '') => `<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;margin:0 16px 8px;${on ? 'background:#e6f4f1;box-shadow:0 0 0 2px #006b63 inset' : 'background:var(--surface-low)'}">${rad(on)}${pmMark(m, 36)}<div style="flex:1"><div style="font-size:15px;font-weight:600">${t}</div>${s ? `<div style="font-size:12.5px;color:var(--on-surface-var);line-height:1.4">${s}</div>` : ''}</div></div>`;
-// An existing screen redrawn with the marks in place of its text tiles (bKash, Nagad). Rocket, Upay and the bank keep
-// theirs: the web shows those as their names in their colours too.
-const LOGO = (html) => html.replace(/<div style="width:(\d+)px;height:\1px;border-radius:12px;background:#(?:fde3ee|ffe8d6);color:#(?:8a1d4a|8a3d00);display:flex;align-items:center;justify-content:center;font:700 11px Roboto(?:;flex:none)?">(bKash|Nagad)<\/div>/g, (_, sz, m) => pmMark(m, +sz));
+// An existing screen redrawn with the marks in place of its text tiles (bKash, Nagad; Rocket and Upay since small-fixes
+// batch 5). The bank keeps its own: the web shows it as its name in its colour too.
+const LOGO = (html) => html.replace(/<div style="width:(\d+)px;height:\1px;border-radius:12px;background:#(?:fde3ee|ffe8d6|efe3ff|e8efed);color:#(?:8a1d4a|8a3d00|3a1f66|3a4644);display:flex;align-items:center;justify-content:center;font:700 11px Roboto(?:;flex:none)?">(bKash|Nagad|Rocket|Upay)<\/div>/g, (_, sz, m) => pmMark(m, +sz));
 
 // ---- the logo variants of existing screens (the originals stay as drawn) ----
 function C22b() { return LOGO(C22()); }

@@ -17,6 +17,7 @@ import shellBn from '../src/i18n/locales/shell/bn.json';
 import shellEn from '../src/i18n/locales/shell/en.json';
 import shopBn from '../src/i18n/locales/shop/bn.json';
 import shopEn from '../src/i18n/locales/shop/en.json';
+import tutorialsBn from '../src/i18n/locales/tutorials/bn.json';
 
 function keysOf(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -47,4 +48,30 @@ describe('dictionaries', () => {
       expect(keysOf(english).sort()).toEqual(keysOf(bangla).sort());
     }
   });
+
+  // Small-fixes batch 5 (the Bangla pass): choosing is সিলেক্ট করুন, as the app says it, never বাছুন.
+  it('never say বাছুন in Bangla', () => {
+    const bangla = [
+      bn,
+      shellBn,
+      homeBn,
+      menuBn,
+      shopBn,
+      moneyBn,
+      onboardingBn,
+      ordersBn,
+      tutorialsBn,
+    ];
+    const found = bangla.flatMap((dictionary) =>
+      textsOf(dictionary).filter((text) => text.includes('বাছুন')),
+    );
+    expect(found).toEqual([]);
+  });
 });
+
+/** Every text in a dictionary, however deep. */
+function textsOf(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.values(value as Record<string, unknown>).flatMap(textsOf);
+}

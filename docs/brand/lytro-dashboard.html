@@ -2476,7 +2476,7 @@ body.embedded{background:var(--sky-50)}
   <span class="note">Spec: docs/PAYMENT-PAGE-DESIGN.md</span>
 </div>
 <div class="stage"><div id="frame" class="frame phone" data-lang="bn"></div></div>
-<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; a shop paying Lytro sees this same page with its own words: <a href="?payee=lytro">see it as a payment to Lytro</a>. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. bKash and Nagad use the official marks from <code>docs/brand/third-party/</code>; Rocket and Upay are text stand-ins until their marks are fetched.</p>
+<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; a shop paying Lytro sees this same page with its own words: <a href="?payee=lytro">see it as a payment to Lytro</a>. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. Every wallet uses its official mark from <code>docs/brand/third-party/</code> (Rocket's and Upay's since small-fixes batch 5, 2026-12-15).</p>
 <script>
 const I = {
   back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
@@ -2530,8 +2530,8 @@ const L = (bn, en) => LANG === 'bn' ? bn : en;
 const W = {
   bkash: { name: 'bKash', up: 'BKASH', col: '#CF2772', ussd: '*247#', logo: '<img src="third-party/bkash.png" alt="bKash">' },
   nagad: { name: 'Nagad', up: 'NAGAD', col: '#D71E22', ussd: '*167#', logo: '<img src="third-party/nagad.png" alt="Nagad">' },
-  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<span class="txt" style="color:#892C8C">Rocket</span>' },
-  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<span class="txt" style="color:#1F4E98">উপায়</span>' },
+  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<img src="third-party/rocket.png" alt="Rocket">' },
+  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<img src="third-party/upay.png" alt="Upay">' },
 };
 const BANK_COL = '#0f766e';
 const VERB = { personal: 'Send Money', agent: 'Cash Out', merchant: 'Payment' };
@@ -2769,7 +2769,7 @@ Object.assign(S, {
   plPaid:['রিনিউ হয়েছে · মেয়াদ {d} পর্যন্ত','Renewed · runs until {d}'],plUpgraded:['Growth চালু হয়েছে · নতুন মেয়াদ {d} পর্যন্ত','Growth is on · new period runs until {d}'],
   payOnPage:['পেমেন্ট পেজে দিন','Pay on the payment page'],payCancelled:['পেমেন্ট করা হয়নি','No payment was made'],
 });
-const walletLogos = () => `<div class="wl"><span><img src="third-party/bkash.png" alt="bKash"></span><span><img src="third-party/nagad.png" alt="Nagad"></span><span class="txt" style="color:#892C8C">Rocket</span><span class="txt" style="color:#1F4E98">উপায়</span></div>`;
+const walletLogos = () => `<div class="wl"><span><img src="third-party/bkash.png" alt="bKash"></span><span><img src="third-party/nagad.png" alt="Nagad"></span><span><img src="third-party/rocket.png" alt="Rocket"></span><span><img src="third-party/upay.png" alt="Upay"></span></div>`;
 
 /* ---------- the embedded page: the standalone prototype, given a payee, an amount and a reference ---------- */
 const PAYDOC = document.getElementById('paytpl').textContent.replace(/<\\\/script>/g, '<\/script>');
@@ -5826,12 +5826,12 @@ Object.assign(S, {
   pm33HeldD: ['খোলা bKash চেকআউটের ফি। পেমেন্ট না হলে নিজে থেকেই ছাড়া পাবে। বাকি {a} খরচ করতে পারবেন।', "Fees for open bKash checkouts, released by themselves if the payment doesn't happen. You can spend the other {a}."],
 });
 
-/* What a wallet looks like here: its own mark, or its name in its colour as the page writes Rocket and Upay. */
+/* What a wallet looks like here: its own mark (Rocket's and Upay's since small-fixes batch 5). */
 const PM33_MARK = {
   bkash: '<img src="third-party/bkash.png" alt="bKash" style="object-fit:contain">',
   nagad: '<img src="third-party/nagad.png" alt="Nagad" style="object-fit:contain">',
-  rocket: '<span style="font-size:11px;font-weight:700;color:#892C8C">Rocket</span>',
-  upay: '<span style="font-size:11px;font-weight:700;color:#1F4E98">Upay</span>',
+  rocket: '<img src="third-party/rocket.png" alt="Rocket" style="object-fit:contain">',
+  upay: '<img src="third-party/upay.png" alt="Upay" style="object-fit:contain">',
   bank: `<span style="color:var(--n700);display:flex">${ic('banknote')}</span>`,
 };
 const pm33Mark = (m) => `<span class="lead" style="background:#fff;border:1px solid var(--line);padding:3px">${PM33_MARK[m]}</span>`;
@@ -11000,11 +11000,11 @@ const PFW_PALETTE = ['#1d1d1d', '#ffffff', '#7a1f2b', '#c62828', '#e86a92', '#f2
 SCREENS['pfw-colour'] = { ...SCREENS['pfw-short'], base: 'pfw-short', sheet: () => sheet(L('রং যোগ করুন', 'Add a colour'), `${field(L('রঙের নাম', 'Colour name'), L('মেরুন', 'Maroon'))}
   <div class="field"><label>${L('সোয়াচ', 'Swatch')}</label></div><div style="display:flex;gap:8px;margin-bottom:10px"><span class="pq-v" style="background:#e6f4f1;border-color:#006b63">${L('রং', 'Colour')}</span><span class="pq-v">${L('ছবি', 'Picture')}</span></div>
   <div style="display:grid;grid-template-columns:repeat(6,36px);gap:12px;margin:6px 0 12px">${PFW_PALETTE.map((c) => `<span style="width:36px;height:36px;border-radius:50%;background:${c};box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)${c === '#7a1f2b' ? ',0 0 0 3px #fff,0 0 0 5px #006b63' : ''}"></span>`).join('')}</div>
-  <button class="lnk pq-lnk">${L('নিজের রং বাছুন — যেকোনো শেড', 'Pick your own — any shade')} ${ic('right', 16)}</button>
+  <button class="lnk pq-lnk">${L('নিজের রং সিলেক্ট করুন — যেকোনো শেড', 'Pick your own — any shade')} ${ic('right', 16)}</button>
   <p style="margin:12px 0 0;color:var(--n700)">${L('কাস্টমার দেখবেন:', 'Shoppers see:')} <span class="pq-v">${sw('#7a1f2b')}${L('মেরুন', 'Maroon')}</span></p>`, btn('p', L('যোগ করুন', 'Add'))) };
 SCREENS['pfw-imgswatch'] = { ...SCREENS['pfw-short'], base: 'pfw-short', sheet: () => sheet(L('কাপড়', 'Fabric'), `${pfSw(true, L('প্রতিটার ছবি দিন', 'A picture for each'), L('প্রোডাক্টের ছবি থেকে, বা নতুন ছবি; কাস্টমার ছোট গোল ছবি দেখে বাছবেন', 'From the product’s photos or a new one; shoppers pick from small round pictures'))}
   ${[['fashion-3', 'জর্জেট', 'Georgette'], ['fashion-7', 'শিফন', 'Chiffon'], [null, 'কটন', 'Cotton']].map(([im, b, e]) => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)">${im ? `<img src="${PQ_IMG(im)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : `<span style="width:40px;height:40px;border-radius:50%;border:2px dashed var(--n300);display:inline-flex;align-items:center;justify-content:center">${ic('plus', 16)}</span>`}<b style="flex:1;font-weight:600">${L(b, e)}</b><button class="lnk">${im ? L('বদলান', 'Change') : L('ছবি দিন', 'Add a picture')}</button></div>`).join('')}
-  <p style="margin:12px 0 6px;font-size:13px;color:var(--n700)">${L('প্রোডাক্টের ছবি থেকে বাছুন', 'Pick from the product’s photos')}</p><div style="display:flex;gap:8px">${['fashion-3', 'fashion-7', 'fashion-1', 'fashion-2'].map((im) => `<img src="${PQ_IMG(im)}" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover">`).join('')}</div>`, btn('p', L('ঠিক আছে', 'Done'))) };
+  <p style="margin:12px 0 6px;font-size:13px;color:var(--n700)">${L('প্রোডাক্টের ছবি থেকে সিলেক্ট করুন', 'Pick from the product’s photos')}</p><div style="display:flex;gap:8px">${['fashion-3', 'fashion-7', 'fashion-1', 'fashion-2'].map((im) => `<img src="${PQ_IMG(im)}" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover">`).join('')}</div>`, btn('p', L('ঠিক আছে', 'Done'))) };
 
 
 /* The description opens as a large sheet (the owner 2026-12-14: "when any one click description box it will appear as a
@@ -11022,7 +11022,7 @@ SCREENS['pq-photo-menu'] = { ...SCREENS['pq-stock-grouped'], base: 'pq-stock-gro
   <div class="pq-choice on"><span class="radio on"></span><span><b>${L('একই ডিজাইনের আরেকটি ছবি', 'Another photo of a design')}</b><span>${L('কোন ডিজাইনের? এর আলাদা স্টক ঘর থাকবে না।', 'Of which design? It has no stock box of its own.')}</span><span class="pq-which"><span class="on"><img src="${PQ_IMG('fashion-3')}" alt="">${pqDesignName(1)}</span><span><img src="${PQ_IMG('fashion-7')}" alt="">${pqDesignName(2)}</span></span></span></div>
   <div class="pq-choice"><span class="radio"></span><span><b>${L('এটি ডিজাইন নয়', 'Not a design')}</b><span>${L('কাস্টমার ছবিটি দেখবেন, বাছবেন না। স্টক ঘর থাকবে না।', 'The shopper sees it but does not pick it. No stock box.')}</span></span></div>`, btn('p', L('ঠিক আছে', 'OK'), "onclick=\"go('pq-stock-grouped')\"")) };
 /* সাইজ যোগ করুন: letter sizes, free size, a number set 28-44 for pants and blouses, or a typed size. */
-SCREENS['pq-size-add'] = { ...SCREENS['pq-stock-one'], base: 'pq-stock-one', sheet: () => sheet(L('সাইজ যোগ করুন', 'Add sizes'), `<p class="hint">${L('যে সাইজগুলো আছে সেগুলো বাছুন। কাস্টমার এগুলো থেকে বাছবেন।', 'Pick the sizes you have. The shopper chooses from them.')}</p>
+SCREENS['pq-size-add'] = { ...SCREENS['pq-stock-one'], base: 'pq-stock-one', sheet: () => sheet(L('সাইজ যোগ করুন', 'Add sizes'), `<p class="hint">${L('যে সাইজগুলো আছে সেগুলো সিলেক্ট করুন। কাস্টমার এগুলো থেকে বাছবেন।', 'Pick the sizes you have. The shopper chooses from them.')}</p>
   <div class="pq-sizes">${['S', 'M', 'L', 'XL', 'XXL'].map((s) => `<span class="pq-sz ${['S', 'M', 'L'].includes(s) ? 'on' : ''}">${s}</span>`).join('')}<span class="pq-sz wide">${L('ফ্রি সাইজ', 'Free size')}</span></div>
   <div class="pq-szh">${L('নম্বরে (প্যান্ট, ব্লাউজ)', 'In numbers (pants, blouses)')}</div>
   <div class="pq-sizes">${[28, 30, 32, 34, 36, 38, 40, 42, 44].map((s) => `<span class="pq-sz">${s}</span>`).join('')}</div>
@@ -12528,7 +12528,7 @@ const fcPrice = (two) => {
   <div class="card fc-pcard"><div class="fc-pph">${[r.img, r.img + '-tall'].map((n, i) => `<span class="fc-dsn"><img src="${FC_IMG(n)}" alt=""><span>${L(`ডিজাইন ${fcBn(i + 1)}`, `Design ${i + 1}`)}</span></span>`).join('')}</div><p class="help fc-dhelp">${L('প্রতিটা ছবি একটা ডিজাইন; সবগুলোর একই দাম।', 'Every photo is a design; all have the same price.')} ${fcDesignHelp()}</p>
   <div class="fc-quote">“${quote}”<span class="fc-qm">${L('২৮ নভেম্বর', '28 Nov')} · <a href="#">${L('ফেসবুকে দেখুন', 'See on Facebook')}</a></span></div>
   <span class="st warn fc-why">${two ? L('পোস্টে দুটো দাম আছে', 'The post has two prices') : L('পোস্টে দাম নেই', 'The post has no price')}</span>
-  ${two ? `<div class="fc-q"><b>${L('কোনটা দাম?', 'Which is the price?')}</b><div class="fc-pchips"><button class="chip">৳2,500</button><button class="chip">৳2,200</button><button class="chip">${L('অন্য দাম', 'Another')}</button></div><span class="help">${L('আমরা আন্দাজ করি না — পোস্টে যা আছে তা থেকে বাছুন।', 'We never guess — pick from what the post says.')}</span></div>` : field(t('price'), null, { pre: '৳', ph: '0', bad: true, err: L('দাম দিন', 'Give a price') })}
+  ${two ? `<div class="fc-q"><b>${L('কোনটা দাম?', 'Which is the price?')}</b><div class="fc-pchips"><button class="chip">৳2,500</button><button class="chip">৳2,200</button><button class="chip">${L('অন্য দাম', 'Another')}</button></div><span class="help">${L('আমরা আন্দাজ করি না — পোস্টে যা আছে তা থেকে সিলেক্ট করুন।', 'We never guess — pick from what the post says.')}</span></div>` : field(t('price'), null, { pre: '৳', ph: '0', bad: true, err: L('দাম দিন', 'Give a price') })}
   ${field(L('নাম', 'Name'), L(...r.n), { help: L('পোস্টের প্রথম লাইন থেকে — দরকার হলে বদলান', 'From the post’s first line — change it if needed') })}
   <div class="ba-szrow fc-sz"><span class="k">${L('সাইজ', 'Sizes')}</span>${r.sz.split(' · ').map((s) => `<span class="pq-v">${s}${ic('x', 14)}</span>`).join('')}<span class="pq-v add">${ic('plus', 14)}</span></div></div>
   <div class="actionbar">${btn('g', L('এখন না', 'Not now'), "onclick=\"go('fc-products')\"")}${btn('p', L('সেভ করে পরেরটা', 'Save, then the next'), `onclick="go('${two ? 'fc-products' : 'fc-price-two'}')"`)}</div>`;
@@ -12763,7 +12763,7 @@ const fcAiPrice = (kind) => {
   const photos = kind === 'photo' ? `<span class="fc-dsn fc-ptag"><img src="${FC_IMG(r.img)}" alt=""><i>৳2450</i></span>` : [r.img, r.img + '-tall'].map((n) => `<span class="fc-dsn"><img src="${FC_IMG(n)}" alt=""></span>`).join('');
   const why = kind === 'two' ? L('পোস্টে দুটো দাম আছে', 'The post has two prices') : kind === 'photo' ? L('দাম শুধু ছবিতে লেখা', 'The price is only on the photo') : L('পোস্টের লেখায় দাম নেই', 'No price in the post’s words');
   const priceBox = kind === 'two'
-    ? `<div class="fc-q"><b>${L('কোনটা দাম?', 'Which is the price?')}</b><div class="fc-pchips"><button class="chip">৳2,500</button><button class="chip">৳2,200</button><button class="chip">${L('অন্য দাম', 'Another')}</button></div><span class="help">${L('আমরা আন্দাজ করি না — পোস্টে যা আছে তা থেকে বাছুন।', 'We never guess — pick from what the post says.')}</span></div>`
+    ? `<div class="fc-q"><b>${L('কোনটা দাম?', 'Which is the price?')}</b><div class="fc-pchips"><button class="chip">৳2,500</button><button class="chip">৳2,200</button><button class="chip">${L('অন্য দাম', 'Another')}</button></div><span class="help">${L('আমরা আন্দাজ করি না — পোস্টে যা আছে তা থেকে সিলেক্ট করুন।', 'We never guess — pick from what the post says.')}</span></div>`
     : kind === 'photo'
       ? `<div class="fc-photoprice"><div class="fc-lab">${L('ছবিতে লেখা দাম', 'Price on the photo')} ${fcAiMark()}</div><div class="fc-ppv"><b class="num">৳2,450</b>${btn('p sm', `${ic('check', 16)} ${L('ঠিক আছে', 'That’s right')}`, "onclick=\"go('fc-products')\"")}${btn('o sm', L('অন্য দাম দিন', 'Another price'))}</div><span class="help">${L('ছবি থেকে পড়া দাম কখনো নিজে থেকে চালু হয় না — আপনি একবার চাপলেই হবে।', 'A price read from a photo never goes live by itself — one tap from you is enough.')}</span></div>`
       : field(t('price'), null, { pre: '৳', ph: '0', bad: true, err: L('দাম দিন', 'Give a price') });

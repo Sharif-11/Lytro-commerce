@@ -1,12 +1,8 @@
 import { PaymentMethod } from '@lytronix/validators';
 import { Icon } from '@/components/icon';
 import { logoOf } from '@/lib/brand-logos';
-import { walletColour } from '@/lib/wallet-marks';
 
-// The wallets whose own logo the sketch shows (the one brand lookup, item 19); Rocket and Upay are their names in their
-// colours, as the payment page writes them.
-
-const NAMED: readonly PaymentMethod[] = [PaymentMethod.Rocket, PaymentMethod.Upay];
+// Each wallet's own logo, from the one brand lookup (item 19; Rocket's and Upay's since small-fixes batch 5).
 
 /** How money comes, as a row's lead (the prototype's `pm33Mark`): a wallet's mark, or an icon for what has none. */
 export function MethodMark({
@@ -21,10 +17,6 @@ export function MethodMark({
     <span className="flex size-10 flex-none items-center justify-center overflow-hidden rounded-button border border-line bg-white p-[3px]">
       {logo ? (
         <img src={logo} alt={name} className="size-full object-contain" />
-      ) : NAMED.includes(method) ? (
-        <span className="text-[11px] font-bold" style={{ color: walletColour(method) }}>
-          {name}
-        </span>
       ) : (
         <span className="flex text-fg-muted">
           <Icon name={method === PaymentMethod.CashOnDelivery ? 'truck' : 'banknote'} />

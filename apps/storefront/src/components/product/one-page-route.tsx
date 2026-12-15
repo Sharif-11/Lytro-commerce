@@ -6,7 +6,7 @@ import type {
   ShopperPaymentMethod,
 } from '@/lib/api/storefront-api';
 import { categoryById, findCategory } from '@/lib/catalogue/browse';
-import { cardKey, productPath, spreadsDesigns } from '@/lib/design/card-links';
+import { cardKey, landingPath, productPath, spreadsDesigns } from '@/lib/design/card-links';
 import { pageTheme } from '@/lib/design/design-look';
 import { productOpening } from '@/lib/product/opening';
 import { shopChatOf } from '@/lib/shop/shop-chat';
@@ -17,6 +17,7 @@ import { EdgeMark } from '../edge-mark';
 import { ProductCard } from '../product-card';
 import { ShopShell } from '../shop-shell';
 import { OnePageView } from './one-page-view';
+import { ProductJsonLd } from './product-json-ld';
 import { viewContentFor } from './view-content-for';
 
 // Slice 12b's read: more from the shop shows up to eight from the product's main category.
@@ -106,6 +107,11 @@ export function OnePageInShop({
       above={announcement}
     >
       <EdgeMark page={page} products={[product, ...more]} />
+      <ProductJsonLd
+        page={page}
+        product={product}
+        path={source === 'landing_page' ? landingPath(product.id) : productPath(product.id)}
+      />
       <OnePageView
         language={words.language}
         shopName={page.info.name}
