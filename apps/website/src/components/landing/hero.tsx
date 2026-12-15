@@ -3,6 +3,7 @@ import { Icon } from '@/components/ui/icon';
 import { Mark } from '@/components/ui/mark';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 import { ClaimBox } from './claim-box';
 
 const text = {
@@ -14,7 +15,8 @@ const text = {
     bn: 'অর্ডার, বিকাশ-নগদ পেমেন্ট, কুরিয়ার বুকিং আর ফেক অর্ডার চেক, সব এক জায়গায়, পুরোটাই বাংলায়। শুরু করতে কোনো মাসিক ফি নেই।',
     en: 'Orders, bKash and Nagad payments, courier booking and fake-order checks, all in one place and all in Bangla. No monthly fee to start.',
   },
-  trial: { bn: '৩০ দিন ফ্রি ট্রায়াল', en: '30-day free trial' },
+  // The trial's days from the trial_days setting (trial-days.ts), never written here.
+  trial: { bn: '{days} দিন ফ্রি ট্রায়াল', en: '{days}-day free trial' },
   noCard: { bn: 'কার্ড লাগবে না', en: 'No card needed' },
   noFee: { bn: 'মাসিক ফি নেই', en: 'No monthly fee' },
   see: { bn: 'একটা দোকান দেখতে কেমন, দেখুন', en: 'See what a shop looks like' },
@@ -27,14 +29,21 @@ export function Hero({
   signInUrl,
   platformDomain,
   showcaseLive,
+  trialDays = DEFAULT_TRIAL_DAYS,
 }: {
   language: Language;
   signInUrl: string;
   platformDomain: string;
   showcaseLive: boolean;
+  /** The free trial's days, as GET /plans/trial gives them. */
+  trialDays?: number;
 }) {
   const copy = new Copy(language);
-  const ticks = [text.trial, text.noCard, text.noFee];
+  const ticks = [
+    copy.of(text.trial).replace('{days}', copy.count(trialDays)),
+    copy.of(text.noCard),
+    copy.of(text.noFee),
+  ];
   return (
     <section className="hero" id="hero">
       <div className="glow" aria-hidden="true" />
@@ -66,9 +75,9 @@ export function Hero({
           <ClaimBox language={language} signInUrl={signInUrl} platformDomain={platformDomain} />
           <div className="micro">
             {ticks.map((tick) => (
-              <span key={tick.en}>
+              <span key={tick}>
                 <Icon name="check" size={18} strokeWidth={2.4} />
-                <i>{copy.of(tick)}</i>
+                <i>{tick}</i>
               </span>
             ))}
           </div>
