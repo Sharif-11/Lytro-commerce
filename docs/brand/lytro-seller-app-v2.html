@@ -3886,6 +3886,132 @@ function PL16() {
   <div style="margin-top:8px">${amberBtn('আপডেট করুন')}</div></div>${gbar()}`;
 }
 
+// ================= OC: ORDER ITEMS AS CHIPS + THE COURIER LINE (owner 2026-12-15; docs/APP-ORDER-CHIPS-DESIGN.md) =================
+// The owner: "YOU NEED TO USE CHIP FOR EACH VARIANT SELECTED BY CUSTOMER IN SELLER APP SO THAT SELLER CAN EASILY SEE WHICH
+// VARIANT TO BE DELIVERED AND ADD ON SEPERATELY AND IN DETAIL". The web's order items (oi-items, item-chips.tsx) in the app's
+// look. Each item: its photo (tap: large, C-67) with the name and the line's total beside it; under them one row of chips,
+// in the web's order: the design with its photo as a dot, the SKU, the quantity in its unit × the price of one, each option
+// "নাম: মান", what the customer typed. The add-ons sit apart, on their own amber row, each with its name and price, and the
+// row's head says what they add to one piece. A combo lists what is inside, each with its own chips. A returned part says
+// so. Approved too (2026-12-15): with no courier connected, a line under শিপড মার্ক করুন says booking exists.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oc-card{margin:0 16px 12px;padding:4px 14px;border-radius:16px;background:var(--surface-low)}
+.oc-it{padding:12px 0}
+.oc-it + .oc-it{border-top:1px solid var(--outline-var)}
+.oc-top{display:flex;gap:12px;align-items:flex-start}
+.oc-top .nm{flex:1;font-size:15px;font-weight:600;line-height:1.35;padding-top:2px}
+.oc-top .tot{font-size:15px;font-weight:700;padding-top:2px;white-space:nowrap}
+.oc-top .bdg{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#dce4e1;color:#2a3433;font-size:12px;font-weight:600;vertical-align:1px}
+.oc-flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.oc-c{display:inline-flex;align-items:center;gap:4px;min-height:28px;max-width:100%;padding:3px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #c4cfcc;font-size:13px;line-height:1.35;color:#3a4644}
+.oc-c b{font-weight:600;color:#161d1c}
+.oc-c.q{background:#cde8e3;box-shadow:inset 0 0 0 1px rgba(0,107,99,.4)}
+.oc-c.q b{font-weight:700;color:#06201c}
+.oc-c.sku b{font-family:'Roboto Mono',ui-monospace,monospace;font-weight:500;letter-spacing:.2px}
+.oc-c.dz{padding-left:4px}
+.oc-c.dz i{width:20px;height:20px;border-radius:50%;background-size:cover;background-position:center top;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.oc-c.ty{white-space:normal}
+.oc-ao{margin-top:10px;padding:8px 10px 10px;border-radius:12px;background:#fff4dc}
+.oc-ao .h{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:#5a3c00}
+.oc-ao .oc-flow{margin-top:6px}
+.oc-ao .oc-c{background:#fff;box-shadow:inset 0 0 0 1px #f0c46a}
+.oc-ao .oc-c .pr{font-weight:700;color:#5a3c00}
+.oc-in{margin-top:10px;padding:10px 10px 4px;border-radius:12px;background:#fff}
+.oc-in .h{font-size:12.5px;font-weight:600;color:#3a4644}
+.oc-part{display:flex;gap:10px;padding:8px 0}
+.oc-part + .oc-part{border-top:1px solid var(--outline-var)}
+.oc-part .pn{font-size:14px;font-weight:600}
+.oc-part .oc-flow{margin-top:6px}
+.oc-back{margin-top:8px;font-size:12.5px;color:#7a1a12;background:#ffdad6;border-radius:8px;padding:3px 8px;display:inline-block}
+.oc-cc{margin-top:10px;font-size:13.5px;line-height:1.45;color:#2a3433;text-align:center}
+.oc-cc b{color:#006b63;font-weight:700;white-space:nowrap}
+</style>`);
+const ocDot = (f, h = 0) => `<i style="background-image:url('sample-photos/builder/${f}');${h ? `filter:hue-rotate(${h}deg)` : ''}"></i>`;
+const ocChip = (k, v, cls = '', after = '') => `<span class="oc-c ${cls}">${k ? `${k}: ` : ''}<b>${v}</b>${after}</span>`;
+// One item's chips: design (dot), SKU, the quantity in its unit × the price of one, options, typed text.
+const ocChips = (x) => `<div class="oc-flow">${[
+  x.design ? `<span class="oc-c dz">${x.design.f ? ocDot(x.design.f, x.design.h) : ''}${x.design.name.startsWith('ডিজাইন') ? '' : 'ডিজাইন '}<b>${x.design.name}</b></span>` : '',
+  x.sku ? `<span class="oc-c sku">SKU <b>${x.sku}</b></span>` : '',
+  x.q ? ocChip('', x.q, 'q', x.each ? ` <span class="num">× ${x.each}</span>` : '') : '',
+  ...(x.opts || []).map(([k, v]) => ocChip(k, v)),
+  ...(x.typed || []).map(([k, v]) => ocChip(k, `“${v}”`, 'ty')),
+].join('')}</div>`;
+// The add-ons, apart: their own amber row; the head says what they add to one piece (or "ফ্রি" alone when all are free).
+const ocAddons = (x) => x.addons && x.addons.length ? `<div class="oc-ao"><div class="h"><span>অ্যাড-অন${x.perPiece ? ' · প্রতি পিসে' : ''}</span><span class="num">${x.aoSum}</span></div><div class="oc-flow">${x.addons.map(([n, p]) => `<span class="oc-c"><b>${n}</b> <span class="pr num">${p}</span></span>`).join('')}</div></div>` : '';
+const ocInside = (x) => x.parts ? `<div class="oc-in"><div class="h">ভেতরে আছে · <span class="num">${x.parts.length}</span>টি আইটেম</div>${x.parts.map((p) => `<div class="oc-part">${img(p.f, 40, 40, 10, p.h ? `filter:hue-rotate(${p.h}deg)` : '')}<div style="flex:1;min-width:0"><div class="pn">${p.n}</div>${ocChips(p)}</div></div>`).join('')}</div>` : '';
+const ocPic = (x) => (x.g ? `<div style="width:56px;height:56px;border-radius:12px;flex:none;background:${x.g}"></div>` : img(x.f, 56, 56, 12, x.h ? `filter:hue-rotate(${x.h}deg)` : ''));
+const ocItem = (x) => `<div class="oc-it"><div class="oc-top">${ocPic(x)}<div class="nm">${x.n}${x.combo ? '<span class="bdg">কম্বো</span>' : ''}</div><span class="tot num">${x.tot}</span></div>
+  ${ocChips(x)}${ocAddons(x)}${ocInside(x)}${x.back ? `<div class="oc-back"><span class="num">${x.back}</span>টি ফেরত</div>` : ''}${x.short ? `<div class="oc-back"><span class="num">1</span>টা কম · অর্ডারে <span class="num">1</span>, স্টকে <span class="num">0</span></div>` : ''}</div>`;
+const ocCard = (items) => `<div class="oc-card">${items.map(ocItem).join('')}</div>`;
+const OC_KURTI = { f: 'fashion-5.jpg', n: 'চিকনকারি কুর্তি', tot: '৳1,250', design: { f: 'fashion-5.jpg', name: 'সাদা' }, sku: 'CK-WH-M', q: '1 পিস', each: '৳1,250', opts: [['সাইজ', 'M']] };
+const OC_POLO = { f: 'fashion-1.jpg', n: 'পোলো শার্ট', tot: '৳1,300', q: '2 পিস', each: '৳650', opts: [['সাইজ', 'L'], ['রং', 'লাল']] };
+const OC_TEE = { f: 'fashion-3.jpg', n: 'কটন টি-শার্ট', tot: '৳630', sku: 'TS-L-BL', q: '1 পিস', each: '৳500', opts: [['সাইজ', 'L'], ['রং', 'কালো']], typed: [['বুকে নাম', 'রাহিম']], addons: [['গিফট র‍্যাপ', '+৳50'], ['নামের প্রিন্ট', '+৳80'], ['চিরকুট', 'ফ্রি']], aoSum: '+৳130' };
+const OC_COMBO = { f: 'fashion-6.jpg', n: 'বোরকা কম্বো', combo: true, tot: '৳1,500', q: '1 কম্বো', each: '৳1,500', parts: [
+  { f: 'fashion-6.jpg', n: 'কাবুলি বোরকা', design: { f: 'fashion-6.jpg', name: 'ডিজাইন 2' }, sku: 'KB-D2-L', q: '1 পিস', opts: [['সাইজ', 'L']] },
+  { f: 'fashion-2.jpg', h: 200, n: 'জর্জেট হিজাব', sku: 'HJ-BLK', q: '1 পিস', opts: [['রং', 'কালো']] },
+] };
+const OC_SAREE = { f: 'fashion-6.jpg', h: 320, n: 'হাফ সিল্ক জামদানি শাড়ি, পাড়ে জরির কাজ', tot: '৳5,900', design: { name: 'লাল-সোনালি পাড়' }, sku: 'JM-RD-GLD-0142', q: '2 পিস', each: '৳2,450', opts: [['পাড়', 'চওড়া'], ['আঁচল', 'জরি']], typed: [['ব্লাউজের মাপ', 'বুক 36, হাতা 10, কোমর 30, লম্বা 15']], addons: [['ফলস-পিকো', '+৳150'], ['ব্লাউজ সেলাই', '+৳350'], ['গিফট বক্স', 'ফ্রি']], aoSum: '+৳500', perPiece: true };
+const OC_RICE = { g: 'linear-gradient(135deg,#f3e9cf,#d9c48f)', n: 'মিনিকেট চাল', tot: '৳117', sku: 'RICE-MK', q: '1.5 কেজি', each: '৳78', opts: [['ধরন', 'খোলা']] };
+const OC_OIL = { g: 'linear-gradient(135deg,#e2ecf7,#9db8d8)', n: 'সয়াবিন তেল', tot: '৳1,700', sku: 'OIL-5L', q: '2 পিস', each: '৳850 · মোট 10 লিটার', opts: [['বোতল', '5 লিটার']] };
+// The order page's foot with the next step and, under it, the courier line (owner: one line, calm).
+const ocFoot = (btn, line) => `<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30"><div style="display:flex;gap:10px;align-items:center"><span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span>${btn}</div>${line ? `<div class="oc-cc">${line}</div>` : ''}</div>`;
+const OC_LINE_OWNER = 'কুরিয়ার কানেক্ট করলে এখান থেকেই এক ট্যাপে বুক হবে · <b>কানেক্ট করুন ›</b>';
+const OC_LINE_STAFF = 'কুরিয়ারে বুক করতে মালিককে কুরিয়ার কানেক্ট করতে বলুন';
+const ocShip = (line) => ocFoot(`<span class="btn am" style="flex:1">${ic('truck', 's')}শিপড মার্ক করুন</span>`, line);
+const ocConfirmedHdr = () => detHdr('কনফার্মড', 'background:#cde8e3;color:#06201c', 'আজ <span class="num">10:52</span> কনফার্ম');
+// OC-01: a confirmed order, no courier connected: two items as chips; the foot says booking exists.
+function OC01() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px">${custCard(true)}${ocCard([OC_KURTI, OC_POLO])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-02: scrolled to the items: typed text and three add-ons apart (one free).
+function OC02() {
+  return `${detHdr('কনফার্ম বাকি', 'background:#ffefcc;color:#4a3200', 'আজ <span class="num">10:40</span> · শপ থেকে')}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_TEE, OC_KURTI])}</div>
+ ${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn am" style="flex:1">${ic('check', 's')}কনফার্ম করুন</span>`)}${gbar()}`;
+}
+// OC-03: a combo line: what is inside, each with its own design, SKU and quantity.
+function OC03() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_COMBO, OC_POLO])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-04: a long line that wraps: a long name, a design without a photo, a long SKU, long typed text, add-ons per piece.
+function OC04() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_SAREE])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-05: delivered, one piece taken back: the line says how many came back.
+function OC05() {
+  return `${detHdr('ডেলিভারড', 'background:#dcf7e6;color:#0b3d1e', 'আজ <span class="num">5:10</span>')}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_KURTI, { ...OC_POLO, back: 1 }])}</div>
+ ${bottomBar(`<span class="btn o" style="flex:1">${ic('undo' in P ? 'undo' : 'back', 's')}রিটার্ন নিন</span>`)}${gbar()}`;
+}
+// OC-06: weighed and packed items: the quantity in its own unit; a pack's total.
+function OC06() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_RICE, OC_OIL])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-07: a staff member who may not connect couriers: the same line, no link.
+function OC07() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px">${custCard(true)}${ocCard([OC_KURTI, OC_POLO])}</div>
+ ${ocShip(OC_LINE_STAFF)}${gbar()}`;
+}
+// OC-08: the picture, large (C-67), with the same chips and the add-ons under them.
+function OC08() {
+  const x = OC_TEE;
+  const dark = (s) => s.replace(/class="oc-c /g, 'style="background:rgba(255,255,255,.14);box-shadow:none;color:#e6ecea" class="oc-c ').replace(/<b>/g, '<b style="color:#fff">');
+  return `<div style="position:absolute;inset:0;background:#000"></div>${sbar(true)}
+ <div style="position:absolute;top:32px;left:0;right:0;display:flex;align-items:center;color:#fff;padding:4px"><span class="ibtn" style="color:#fff">${ic('close')}</span><div style="flex:1;text-align:center"><span class="num">1 / 2</span></div><span class="ibtn" style="color:#fff">${ic('share')}</span></div>
+ <div style="position:absolute;top:110px;left:0;right:0;height:430px;background:url('sample-photos/builder/fashion-3.jpg') center/cover"></div>
+ <div style="position:absolute;left:16px;right:16px;bottom:40px;color:#fff"><div style="font-size:17px;font-weight:700">${x.n}</div>${dark(ocChips(x))}
+  <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#ffd88a">অ্যাড-অন · <span class="num">${x.aoSum}</span></div><div class="oc-flow" style="margin-top:6px">${x.addons.map(([n, p]) => `<span class="oc-c" style="background:rgba(255,200,90,.18);box-shadow:none;color:#ffe9bf"><b style="color:#fff">${n}</b> <span class="num" style="font-weight:700">${p}</span></span>`).join('')}</div></div>${gbar(true)}`;
+}
+
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
   ['O-01b', 'h', 'welcome-with-phone', O01B, 'O · স্বাগতম আর ফোন নম্বর এক স্ক্রিনে: ছবি আর কথা, তারপর ফোন নম্বর, পাসওয়ার্ড দিয়ে লগইন, টার্মস, স্টাফ (owner 2026-12-08)'],
@@ -4275,6 +4401,14 @@ const SCREENS = [
   ['PL-14', 'h', 'play-storage-full', PL14, 'PL · Play: স্টোরেজ ফুল (D-38), অ্যাড-অন দেখুন নেই'],
   ['PL-15', 'h', 'play-read-no-credits', PL15, 'PL · Play: মেসেজ পড়া, ক্রেডিট নেই (SH-07), টপ-আপ বা প্যাক নেই'],
   ['PL-16', 'h', 'play-update', PL16, 'PL · Play: পুরোনো ভার্সন, "আপডেট করুন" Play Store খোলে, APK নয়'],
+  ['OC-01', 'h', 'order-chips-no-courier', OC01, 'OC · আইটেম চিপে: ডিজাইন, SKU, কতটা × দাম, সাইজ/রং; কুরিয়ার নেই: শিপড মার্ক করুন-এর নিচে কানেক্টের লাইন'],
+  ['OC-02', 'h', 'order-chips-typed-addons', OC02, 'OC · কাস্টমারের লেখা আর অ্যাড-অন আলাদা সারিতে, প্রতিটার দামসহ (একটা ফ্রি)'],
+  ['OC-03', 'h', 'order-chips-combo', OC03, 'OC · কম্বো: ভেতরের প্রতিটা আইটেম নিজের ডিজাইন, SKU, কতটাসহ'],
+  ['OC-04', 'h', 'order-chips-long', OC04, 'OC · লম্বা লাইন: লম্বা নাম, ছবিহীন ডিজাইন, লম্বা লেখা, প্রতি পিসে অ্যাড-অন'],
+  ['OC-05', 'h', 'order-chips-returned', OC05, 'OC · ডেলিভারড, একটা ফেরত: লাইনে কয়টা ফেরত'],
+  ['OC-06', 'h', 'order-chips-units', OC06, 'OC · কেজি আর প্যাক: কতটা নিজের ইউনিটে, প্যাকের মোট'],
+  ['OC-07', 'h', 'order-no-courier-staff', OC07, 'OC · স্টাফ (কুরিয়ার কানেক্ট করতে পারেন না): একই লাইন, লিংক নেই'],
+  ['OC-08', 'h', 'order-picture-chips', OC08, 'OC · ছবি বড় করে (C-67): একই চিপ, নিচে অ্যাড-অন'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
