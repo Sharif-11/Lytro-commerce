@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useFocusEffect,
   useNavigation,
@@ -78,7 +79,7 @@ export function WalletScreen(): React.JSX.Element {
   // Home's টপ-আপ and a "credits are short" link open the sheet here.
   const params = route.params;
   useEffect(() => {
-    if (params?.topUp) setTopUp(true);
+    if (params?.topUp && canBuy()) setTopUp(true);
   }, [params?.at]);
 
   const more = (): void => {
@@ -121,6 +122,9 @@ export function WalletScreen(): React.JSX.Element {
         onPlans={() => {
           navigation.navigate('Plans');
         }}
+        onSupport={() => {
+          navigation.navigate('Chat');
+        }}
         onPayment={(id) => {
           navigation.navigate('BillingPayment', { id });
         }}
@@ -153,13 +157,15 @@ export function WalletScreen(): React.JSX.Element {
             open('Usage');
           }}
         />
-        <MenuRow
-          icon="extension"
-          label={bw('addonsRow')}
-          onPress={() => {
-            open('Addons');
-          }}
-        />
+        {canBuy() ? (
+          <MenuRow
+            icon="extension"
+            label={bw('addonsRow')}
+            onPress={() => {
+              open('Addons');
+            }}
+          />
+        ) : null}
         <MenuRow
           icon="description"
           label={bw('invoicesRow')}
@@ -202,7 +208,21 @@ export function WalletBody(props: {
   onPlans: () => void;
   onPayment: (id: string) => void;
   onMore: () => void;
+  /** PL-03, PL-04 (PLAY-RELEASE-PLAN §2): the Play build's wallet, status only; its stuck state opens Lytro's chat. */
+  play?: boolean;
+  onSupport?: () => void;
 }): React.JSX.Element {
+  const play = props.play ?? !canBuy();
+  const supportBtn = (
+    <View style={styles.pad}>
+      <WideBtn
+        label="লিট্রো সাপোর্টে যোগাযোগ করুন"
+        tone="outline"
+        icon="chat"
+        onPress={props.onSupport ?? props.onPlans}
+      />
+    </View>
+  );
   const insets = useSafeAreaInsets();
   const total = props.balance ? creditsOf(props.balance.amount).toLocaleString('en-US') : '';
   const closed = props.balance?.frozen === true || props.state === 'read_only';
@@ -249,12 +269,15 @@ export function WalletBody(props: {
                 plan: props.planName ?? '',
                 n: Math.abs(creditsOf(cancel.amount)).toLocaleString('en-US'),
               })}
-              action={bw('takePlan')}
-              onAction={props.onPlans}
+              {...(play ? {} : { action: bw('takePlan'), onAction: props.onPlans })}
             />
-            <View style={styles.padTop}>
-              <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
-            </View>
+            {play ? (
+              supportBtn
+            ) : (
+              <View style={styles.padTop}>
+                <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
+              </View>
+            )}
           </>
         ) : closed ? (
           <>
@@ -262,32 +285,37 @@ export function WalletBody(props: {
               tone="red"
               icon="lock"
               text={bw('readOnlyBar')}
-              action={bw('renew')}
-              onAction={props.onPlans}
+              {...(play ? {} : { action: bw('renew'), onAction: props.onPlans })}
             />
             <Note kind="calm" icon="lock">
               {bw('frozenNote')}
             </Note>
-            <View style={styles.pad}>
-              <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
-            </View>
+            {play ? (
+              supportBtn
+            ) : (
+              <View style={styles.pad}>
+                <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
+              </View>
+            )}
           </>
         ) : (
           <>
-            <View style={styles.buttons}>
-              <WideBtn
-                label={bw('creditTopUp')}
-                icon="add"
-                onPress={props.onTopUp}
-                style={{ flexShrink: 0 }}
-              />
-              <WideBtn
-                label={bw('seePlans')}
-                tone="outline"
-                onPress={props.onPlans}
-                style={{ flex: 1, backgroundColor: '#fff' }}
-              />
-            </View>
+            {play ? null : (
+              <View style={styles.buttons}>
+                <WideBtn
+                  label={bw('creditTopUp')}
+                  icon="add"
+                  onPress={props.onTopUp}
+                  style={{ flexShrink: 0 }}
+                />
+                <WideBtn
+                  label={bw('seePlans')}
+                  tone="outline"
+                  onPress={props.onPlans}
+                  style={{ flex: 1, backgroundColor: '#fff' }}
+                />
+              </View>
+            )}
             {notice?.state === 'checking' ? (
               <Note kind="info" icon="clock">
                 {bw('topUpChecking', {

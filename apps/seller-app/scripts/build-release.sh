@@ -7,6 +7,10 @@
 #       lytro-<version>.apk, its .sha256 and latest.json in D:/lytro-release/seller/<version>/ (LYTRO_RELEASE_DIR).
 #   apps/seller-app/scripts/build-release.sh --test <folder outside the repo>
 #       A trial of the same build: any commit, any key (a throwaway one), push optional, into <folder>/<version>/.
+#   apps/seller-app/scripts/build-release.sh --play [--test <folder>]
+#       Google Play's bundle (PLAY-RELEASE-PLAN §3): the same commit, version and key, built with LYTRO_CHANNEL=play (money
+#       screens status only, no Listener download), as lytro-<version>-play.aab and its .sha256 beside that version's APK.
+#       Play holds the same key as the app signing key (decision 7), so Play's copy and the download update each other.
 #
 # Run it in a worktree kept for releases, at a short path such as D:/lytro-worktrees/seller-release (deploy/README.md):
 # it installs that worktree's packages itself, as the path limit below needs.
@@ -31,17 +35,33 @@
 set -euo pipefail
 
 mode=release
+play=no
 out_root="${LYTRO_RELEASE_DIR:-D:/lytro-release/seller}"
-if [ "${1:-}" = "--test" ]; then
-  mode=test
-  out_root="${2:-}"
-  if [ -z "$out_root" ]; then
-    echo "Say where the trial build goes: build-release.sh --test <folder outside the repo>" >&2
-    exit 2
-  fi
-elif [ -n "${1:-}" ]; then
-  echo "Usage: build-release.sh [--test <folder>]" >&2
-  exit 2
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --play)
+      play=yes
+      shift
+      ;;
+    --test)
+      mode=test
+      out_root="${2:-}"
+      if [ -z "$out_root" ]; then
+        echo "Say where the trial build goes: build-release.sh --test <folder outside the repo>" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    *)
+      echo "Usage: build-release.sh [--play] [--test <folder>]" >&2
+      exit 2
+      ;;
+  esac
+done
+if [ "$play" = yes ]; then
+  export LYTRO_CHANNEL=play
+else
+  unset LYTRO_CHANNEL
 fi
 
 native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
@@ -119,7 +139,12 @@ code="$(sed -n 's/^const APP_VERSION_CODE = \([0-9]*\);.*/\1/p' "$app/app.config
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "app.config.ts's APP_VERSION ($version) isn't major.minor.patch."
 [[ "$code" =~ ^[1-9][0-9]*$ ]] || fail "app.config.ts's APP_VERSION_CODE ($code) isn't a whole number."
 out="$out_parent/$version"
-[ ! -e "$out" ] || fail "$(native "$out") exists. A built version is never rebuilt: raise the version in app.config.ts."
+if [ "$play" = yes ]; then
+  # Play's bundle goes beside that version's APK, once.
+  [ ! -e "$out/lytro-$version-play.aab" ] || fail "$(native "$out")/lytro-$version-play.aab exists. Raise the version."
+else
+  [ ! -e "$out" ] || fail "$(native "$out") exists. A built version is never rebuilt: raise the version in app.config.ts."
+fi
 
 # The path limit (above): a worktree path of at most 40 characters, Windows' long paths on, and CMake 3.31.6.
 [ "$(native "$repo" | wc -c)" -le 41 ] ||
@@ -143,6 +168,22 @@ cd "$app"
 EXPO_NO_GIT_STATUS=1 pnpm exec expo prebuild --platform android --no-install --clean
 cd android
 printf 'cmake.dir=%s\n' "$(native "$cmake_dir")" > local.properties
+if [ "$play" = yes ]; then
+  ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --console=plain
+  built="app/build/outputs/bundle/release/app-release.aab"
+  [ -f "$built" ] || fail "Gradle made no $built."
+  mkdir -p "$out"
+  aab="lytro-$version-play.aab"
+  cp "$built" "$out/$aab"
+  cd "$out"
+  sha256="$(sha256sum "$aab" | cut -d' ' -f1)"
+  echo "$sha256  $aab" > "$aab.sha256"
+  echo
+  echo "Built $(native "$out")/$aab ($(wc -c < "$aab" | tr -d ' ') bytes)"
+  echo "SHA-256: $sha256"
+  echo "Upload it to Play Console's closed testing track (PLAY-RELEASE-PLAN §3.7); it is never put on the downloads bucket."
+  exit 0
+fi
 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --console=plain
 
 built="app/build/outputs/apk/release/app-release.apk"

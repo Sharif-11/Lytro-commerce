@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -245,18 +246,23 @@ export function ListenerBody(props: {
       {!phones && !props.failure ? <SkeletonRows rows={2} /> : null}
       {phones && !props.canManage ? <Note kind="calm">{lw('readOnly')}</Note> : null}
       {props.canManage && full ? (
-        <Note
-          kind="info"
-          below={
-            <TextButton
-              label={lw('seePlan')}
-              onPress={props.onPlans}
-              style={{ paddingHorizontal: 0, paddingBottom: 0 }}
-            />
-          }
-        >
-          {lw('full')}
-        </Note>
+        // PL-12 (PLAY-RELEASE-PLAN §2): the Play build never offers an upgrade.
+        canBuy() ? (
+          <Note
+            kind="info"
+            below={
+              <TextButton
+                label={lw('seePlan')}
+                onPress={props.onPlans}
+                style={{ paddingHorizontal: 0, paddingBottom: 0 }}
+              />
+            }
+          >
+            {lw('full')}
+          </Note>
+        ) : (
+          <Note kind="info">{lw('fullPlay')}</Note>
+        )
       ) : null}
       {phones && flagged(phones) ? (
         <Note kind="info" icon="warn">
@@ -277,7 +283,8 @@ export function ListenerBody(props: {
           }}
         />
       ))}
-      {phones ? (
+      {/* Decision 6 (PLAY-RELEASE-PLAN §2.3): the Play build never offers the Listener's download. */}
+      {phones && canBuy() ? (
         <AppCard app={props.app} steps={active.length === 0} onDownload={props.onDownload} />
       ) : null}
       {gone.length > 0 ? (
@@ -596,12 +603,14 @@ export function PairSheetBody(props: {
                 {lw('waiting')}
               </T>
             </View>
-            <TextButton
-              icon="download"
-              label={lw('noApp')}
-              onPress={props.onNoApp}
-              style={{ paddingHorizontal: 0 }}
-            />
+            {canBuy() ? (
+              <TextButton
+                icon="download"
+                label={lw('noApp')}
+                onPress={props.onNoApp}
+                style={{ paddingHorizontal: 0 }}
+              />
+            ) : null}
           </>
         ) : null}
       </View>

@@ -620,7 +620,7 @@ export function e1Links(id: string): void {
         `<div class="li" style="padding:10px 16px"><div class="lead" style="background:${bg};color:${fg}">${sketch(`ic('${icon}','s')`)}</div><div class="tx"><div class="h" style="font-size:15px">${title}</div><div class="s">${sub}</div></div>${right}</div>`;
       bar?.insertAdjacentHTML(
         'afterend',
-        `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">ইনভয়েস, অ্যাক্টিভিটি, প্রোডাক্ট আর স্টক CSV ও JSON হিসেবে। তৈরি হতে কয়েক মিনিট লাগে; লিংক ${n('24')} ঘণ্টা থাকে।</div>` +
+        `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">অর্ডার, কাস্টমার, ইনভয়েস, অ্যাক্টিভিটি, প্রোডাক্ট আর স্টক CSV ও JSON হিসেবে। তৈরি হতে কয়েক মিনিট লাগে; লিংক ${n('24')} ঘণ্টা থাকে।</div>` +
           row(
             'var(--surface-low)',
             '#3a4644',

@@ -1,3 +1,4 @@
+import { canBuy } from '../config';
 import { currentLanguage } from '../i18n';
 import { taka } from '../hub/rules';
 import { dayMonth } from '../billing/rules';
@@ -113,8 +114,10 @@ function shopBannerOf(input: BannerInput, now: Date): Banner | null {
     };
   if (!input.lifecycle) return null;
   const end = input.periodEnd === null ? null : new Date(input.periodEnd).getTime();
+  // PLAY-RELEASE-PLAN §2: the Play build's banners state the plan's position and never point at buying.
+  const play = !canBuy();
   const toPlans = (label: BillingWordKey): Banner['action'] =>
-    input.plans ? { label: bw(label), to: '/plan' } : null;
+    input.plans && !play ? { label: bw(label), to: '/plan' } : null;
   if (input.state === 'trial' && end !== null) {
     const left = Math.max(0, Math.ceil((end - now.getTime()) / DAY));
     return left <= TRIAL_WARNING_DAYS
@@ -129,7 +132,7 @@ function shopBannerOf(input: BannerInput, now: Date): Banner | null {
           key: 'trial',
           tone: 'amber',
           icon: 'schedule',
-          text: bw('bTrial', { n: left }),
+          text: play ? bw('bTrialSoon', { n: left }) : bw('bTrial', { n: left }),
           action: toPlans('seePlans'),
         };
   }
@@ -139,7 +142,7 @@ function shopBannerOf(input: BannerInput, now: Date): Banner | null {
       key: 'grace',
       tone: 'orange',
       icon: 'warn',
-      text: bw('bGrace', { n: since }),
+      text: play ? bw('bGracePlay', { n: since }) : bw('bGrace', { n: since }),
       action: toPlans('renew'),
     };
   }
@@ -148,7 +151,7 @@ function shopBannerOf(input: BannerInput, now: Date): Banner | null {
       key: 'read-only',
       tone: 'red',
       icon: 'lock',
-      text: bw('readOnlyBar'),
+      text: play ? 'শপ এখন শুধু দেখা যাবে। স্টোরফ্রন্ট অফলাইন।' : bw('readOnlyBar'),
       action: toPlans('renew'),
     };
   return null;

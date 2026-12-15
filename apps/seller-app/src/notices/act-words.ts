@@ -333,6 +333,18 @@ export const ACT_WORDS: Readonly<Record<string, { bn: string; en: string }>> = {
     bn: 'Lytro মালিকের লগইন রিসেট করেছে',
     en: "Lytro reset the owner's sign-in",
   },
+  account_deletion_requested: {
+    bn: '{{actor}} অ্যাকাউন্ট ডিলিট করতে বলেছেন; শপ অফলাইন, 7 দিন পর সব মুছে যাবে',
+    en: '{{actor}} asked to delete the account; the shop is offline and everything goes in 7 days',
+  },
+  account_deletion_cancelled: {
+    bn: '{{actor}} অ্যাকাউন্ট ডিলিট বাতিল করেছেন',
+    en: '{{actor}} cancelled deleting the account',
+  },
+  staff_login_self_deleted: {
+    bn: '{{actor}} নিজের লগইন মুছে দিয়েছেন',
+    en: '{{actor}} deleted their own login',
+  },
   signed_out_everywhere: {
     bn: '{{actor}} অন্য সব ডিভাইস থেকে লগআউট করেছেন',
     en: '{{actor}} signed out on every other device',

@@ -1,3 +1,5 @@
+import { DeletionWindowCard } from '../../account/deletion';
+import { canBuy } from '../../config';
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -21,6 +23,7 @@ import { CreditCoin } from '../../billing/credit-coin';
 import {
   credits,
   planCardOf,
+  playPlanCardOf,
   planPillOf,
   daysUntil as daysLeft,
   type PlanCard,
@@ -217,7 +220,14 @@ export function HomeScreen(): React.JSX.Element {
           openWeb('/stock');
         }}
         onTopUp={() => {
-          navigation.navigate('money', { topUp: true, at: Date.now() });
+          // PLAY-RELEASE-PLAN §2: the Play build's credit chip opens the wallet to look, never the top-up.
+          navigation.navigate(
+            'money',
+            canBuy() ? { topUp: true, at: Date.now() } : { at: Date.now() },
+          );
+        }}
+        onShare={() => {
+          void Share.share({ message: `https://${shopLink(hub.slug)}` });
         }}
         onOrder={(order) => {
           navigation.navigate('Order', { id: order.id });
@@ -238,6 +248,7 @@ export function HomeScreen(): React.JSX.Element {
           else goTo(navigation, routeOf(hub.slug, `/${hub.slug}${job.to.path}`));
         }}
         planCard={planCard}
+        deletion={<DeletionWindowCard />}
         planPill={planPillOf(tenant, new Date())}
         onPlans={
           allows(hub.viewer, 'payments:read')
@@ -260,10 +271,13 @@ export function HomeScreen(): React.JSX.Element {
           } else if (item.to !== null) openWeb(item.to);
         }}
         onPlanCard={(card) => {
-          navigation.navigate(
-            'Plans',
-            card.action === 'renew' ? { renew: true, at: Date.now() } : undefined,
-          );
+          // PLAY-RELEASE-PLAN decision 5: the Play build's stuck cards open Lytro's chat.
+          if (card.action === 'support') navigation.navigate('Chat');
+          else if (card.action !== 'none')
+            navigation.navigate(
+              'Plans',
+              card.action === 'renew' ? { renew: true, at: Date.now() } : undefined,
+            );
         }}
         onWhatsapp={(phone) => {
           void hub.api.saveWhatsapp(phone).then(() => {
@@ -308,6 +322,10 @@ export function HomeBody(props: {
   onProduct: () => void;
   onStock: () => void;
   onTopUp: () => void;
+  /** DL-06: an owner's account being deleted, with its cancel (PLAY-RELEASE-PLAN §1). */
+  deletion?: React.ReactNode;
+  /** PL-01 (decision 4): the Play build's fourth quick action shares the shop's link. */
+  onShare?: () => void;
   onOrder: (order: OrderSummary) => void;
   onConfirm: (order: OrderSummary) => void;
   onCall: (order: OrderSummary) => void;
@@ -464,13 +482,23 @@ export function HomeBody(props: {
             fg="#0b3a7a"
             onPress={props.onStock}
           />
-          <QuickAction
-            icon="wallet"
-            label={hw('qaTopUp')}
-            bg="#efe3ff"
-            fg="#3a1f66"
-            onPress={props.onTopUp}
-          />
+          {canBuy() ? (
+            <QuickAction
+              icon="wallet"
+              label={hw('qaTopUp')}
+              bg="#efe3ff"
+              fg="#3a1f66"
+              onPress={props.onTopUp}
+            />
+          ) : (
+            <QuickAction
+              icon="share"
+              label="শপ শেয়ার"
+              bg="#efe3ff"
+              fg="#3a1f66"
+              onPress={props.onShare ?? props.onTopUp}
+            />
+          )}
         </View>
         {props.banners && props.banners.length > 0 ? (
           <View style={{ marginTop: 12 }}>
@@ -482,6 +510,7 @@ export function HomeBody(props: {
             />
           </View>
         ) : null}
+        {props.deletion}
         {props.planCard ? (
           <View
             style={[styles.planCard, props.planCard.tone === 'warn' ? styles.planCardWarn : null]}
@@ -501,17 +530,20 @@ export function HomeBody(props: {
             >
               {props.planCard.body}
             </T>
-            <View style={{ flexDirection: 'row', marginTop: 10 }}>
-              <Btn
-                small
-                tone="outline"
-                label={props.planCard.button}
-                textColor={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
-                onPress={() => {
-                  if (props.planCard) props.onPlanCard?.(props.planCard);
-                }}
-              />
-            </View>
+            {props.planCard.button === '' ? null : (
+              <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                <Btn
+                  small
+                  tone="outline"
+                  {...(props.planCard.action === 'support' ? { icon: 'chat' as const } : {})}
+                  label={props.planCard.button}
+                  textColor={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
+                  onPress={() => {
+                    if (props.planCard) props.onPlanCard?.(props.planCard);
+                  }}
+                />
+              </View>
+            )}
           </View>
         ) : null}
         {props.stack && props.stack.orders.length > 0 ? (
@@ -1013,7 +1045,7 @@ function usePlanCard(hub: Hub): PlanCard | null {
   }, [maybe, state, tenant?.periodEnd]);
   // In grace, which card (the trial's or the plan's) waits for the prices.
   if (!maybe || !tenant || (state === 'grace' && !facts.data)) return null;
-  return planCardOf(
+  return (canBuy() ? planCardOf : playPlanCardOf)(
     {
       state: tenant.state,
       planName: tenant.planName ?? null,

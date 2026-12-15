@@ -618,6 +618,11 @@ const WORDS = {
     bn: 'প্ল্যান {{n}} দিন আগে শেষ হয়েছে। বিক্রি চালু রাখতে রিনিউ করুন।',
     en: 'The plan ended {{n}} days ago. Renew to keep selling.',
   },
+  // PLAY-RELEASE-PLAN §2: the Play build's grace banner, the state only.
+  bGracePlay: {
+    bn: 'প্ল্যান {{n}} দিন আগে শেষ হয়েছে। কিছু দিন পর শপ রিড-অনলি হবে।',
+    en: 'The plan ended {{n}} days ago. In a few days the shop becomes read-only.',
+  },
   // C-84 the set-up checklist (home:ck*)
   setupTitle: { bn: 'শপ প্রস্তুত করুন', en: 'Get your shop ready' },
   setupDone: { bn: '{{done}}/{{total}} হয়েছে', en: '{{done}} of {{total}} done' },
