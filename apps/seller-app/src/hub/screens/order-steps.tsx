@@ -35,6 +35,7 @@ import {
   T,
   Thumb,
 } from '../ui/kit';
+import { DarkChips } from '../ui/item-chips';
 import { hw } from '../words';
 
 /** A step that changes the order, and the line its toast says. */
@@ -836,14 +837,6 @@ export function PictureView(props: {
     const next = shown[(index + step + shown.length) % shown.length];
     if (next) props.onAt(next.id);
   };
-  const chips = item
-    ? [
-        ...item.attributes
-          .filter((attribute) => attribute.variantDefining || attribute.design === true)
-          .map((attribute) => `${attribute.name} ${attribute.value}`.trim()),
-        `× ${String(count(item.quantity))}`,
-      ]
-    : [];
   return (
     <Modal
       visible={item !== undefined}
@@ -902,15 +895,8 @@ export function PictureView(props: {
           <T size={17} weight={700} color="#fff">
             {item?.productName ?? ''}
           </T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-            {chips.map((chip) => (
-              <View key={chip} style={styles.pictureChip}>
-                <T size={13.5} weight={500} color="#fff">
-                  {chip}
-                </T>
-              </View>
-            ))}
-          </View>
+          {/* OC-08: the order page's chips on black, and the add-ons under them. */}
+          {item ? <DarkChips item={item} /> : null}
         </View>
       </View>
     </Modal>
@@ -937,13 +923,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pictureFoot: { position: 'absolute', left: 16, right: 16 },
-  pictureChip: {
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    justifyContent: 'center',
-  },
   pad: { paddingHorizontal: 16 },
   help: { paddingHorizontal: 20, paddingBottom: 8 },
   chips: {

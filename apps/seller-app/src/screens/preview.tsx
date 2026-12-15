@@ -24,6 +24,7 @@ import { PrintPreview } from '../print/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
 import { PlayPreview } from '../preview-play';
+import { OcPreview } from '../hub/preview-oc';
 import { PolishPreview } from '../preview-polish';
 import { StockPreview } from '../stock/preview-values';
 import { ApiKeysPreview } from '../api-keys/preview-values';
@@ -322,6 +323,15 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PL-15':
     case 'PL-16':
       return <PlayPreview id={props.id} />;
+    case 'OC-01':
+    case 'OC-02':
+    case 'OC-03':
+    case 'OC-04':
+    case 'OC-05':
+    case 'OC-06':
+    case 'OC-07':
+    case 'OC-08':
+      return <OcPreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

@@ -181,6 +181,8 @@ const PLAY_SHEET_TOP = 419;
 /** DL-08's snackbar (the sketch's snack: 110dp over the phone's foot, 48dp tall), and PL-14's card over the form's foot. */
 const PLAY_TOAST = { top: 636, bottom: 694 };
 const PLAY_STORAGE_TOP = 566;
+/** OC-01's foot: the step (12 + 48), the courier line (10 + two lines), and 30 under it. */
+const OC_FOOT = 140;
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
@@ -507,6 +509,15 @@ const SCREENS: readonly Screen[] = [
   },
   { id: 'PL-15', title: 'play-read-no-credits', foot: { dp: 70 } },
   { id: 'PL-16', title: 'play-update' },
+  // 1.0.3 (APP-ORDER-CHIPS-DESIGN): the order's items as chips; the foot with the courier line under its step (OC_FOOT).
+  { id: 'OC-01', title: 'order-chips-no-courier', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  { id: 'OC-02', title: 'order-chips-typed-addons', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'OC-03', title: 'order-chips-combo', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  { id: 'OC-04', title: 'order-chips-long', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  { id: 'OC-05', title: 'order-chips-returned', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'OC-06', title: 'order-chips-units', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  { id: 'OC-07', title: 'order-chips-staff-line', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  { id: 'OC-08', title: 'order-chips-picture', edit: greyPhotos },
 ];
 
 /**

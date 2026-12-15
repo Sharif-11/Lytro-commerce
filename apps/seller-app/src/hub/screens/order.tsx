@@ -27,9 +27,9 @@ import {
   firstShortItem,
   laterAt,
   laterTimes,
-  lineDetail,
   localPhone,
   shortName,
+  allows,
   shortOf,
   stepOf,
   taka,
@@ -52,6 +52,8 @@ import {
 } from '../ui/kit';
 import { ErrorNote, LoadFailed } from '../ui/failure';
 import { FraudSheet } from '../ui/fraud';
+import { ItemBlock } from '../ui/item-chips';
+import { Text } from '../../ui/text';
 import { hw, hwOf } from '../words';
 import { CourierTile } from '../../couriers/ui';
 import { hasLogo } from '../../ui/brand-logos';
@@ -236,6 +238,8 @@ export function OrderScreen(): React.JSX.Element {
   // With no courier connected, the next step is Mark shipped by hand (agreed 2026-11-06, as the web).
   const byHand = can.book && couriers.data !== null && connected.length === 0;
   const short = Number(order.short) > 0;
+  // OC-01, OC-07: under শিপড মার্ক করুন, one line says booking exists (not while the order waits for stock).
+  const courierLine = byHand && !short && order.status !== 'shipped';
   const stockItem = can.addStock ? firstShortItem(order) : null;
   const asks =
     (couriers.data ?? []).find((each) => each.courierKey === order.parcel?.courierKey)
@@ -290,6 +294,7 @@ export function OrderScreen(): React.JSX.Element {
         order={order}
         can={can}
         now={now}
+        footLine={courierLine}
         onBack={() => {
           navigation.goBack();
         }}
@@ -363,159 +368,169 @@ export function OrderScreen(): React.JSX.Element {
       <View
         style={[styles.foot, { paddingBottom: 30 + insets.bottom - Math.min(insets.bottom, 20) }]}
       >
-        {order.status === 'shipped' ? (
-          <>
-            <Btn
-              tone="outline"
-              icon="call"
-              label={hw('customer')}
-              onPress={call}
-              style={{ flex: 1 }}
-            />
-            {can.returnItems && can.coming ? (
+        <View style={styles.footRow}>
+          {order.status === 'shipped' ? (
+            <>
               <Btn
-                tone="tonal"
-                label={hw('returnItems')}
-                onPress={() => {
-                  setOpen({ kind: 'return' });
-                }}
-                style={{ flex: 1.3 }}
+                tone="outline"
+                icon="call"
+                label={hw('customer')}
+                onPress={call}
+                style={{ flex: 1 }}
               />
-            ) : order.trackingLink ? (
-              <Btn
-                tone="tonal"
-                icon="share"
-                label={hw('trackingLink')}
-                onPress={shareTracking}
-                style={{ flex: 1.3 }}
-              />
-            ) : can.deliver ? (
-              <Btn
-                label={hw('deliveredBtn')}
-                onPress={() => {
-                  setOpen({ kind: 'deliver' });
-                }}
-                style={{ flex: 1.3 }}
-              />
-            ) : null}
-          </>
-        ) : (
-          <>
-            {/* C-20: a booked order's foot is its tracking link and its label; ⋮ stays in the header. */}
-            {can.booked && can.print && order.trackingLink && !can.retry && !can.settle ? null : (
-              <IconButton
-                icon="more"
-                label="more"
-                tint={color.onSurface}
-                onPress={() => {
-                  setOpen({ kind: 'menu' });
-                }}
-                style={styles.more}
-              />
-            )}
-            {can.handOver ? (
-              step(
-                hw('handOver'),
-                () => {
-                  setOpen({ kind: 'handover' });
-                },
-                { disabled: short },
-              )
-            ) : can.release ? (
-              <>
+              {can.returnItems && can.coming ? (
                 <Btn
-                  tone="outline"
-                  label={hw('releaseHold')}
-                  busy={busy}
+                  tone="tonal"
+                  label={hw('returnItems')}
                   onPress={() => {
-                    run(() => hub.api.setHold(order.id, false), hw('releasedToast'));
+                    setOpen({ kind: 'return' });
                   }}
-                  style={{ flex: 1 }}
-                />
-                {can.call ? (
-                  <Btn icon="call" label={hw('call')} onPress={call} style={{ flex: 1.2 }} />
-                ) : null}
-              </>
-            ) : can.confirm ? (
-              step(
-                hw('confirmIt'),
-                () => {
-                  run(
-                    () => hub.api.logCall(order.id, { outcome: 'confirmed' }),
-                    hw('confirmedToast', { n: order.orderNumber }),
-                  );
-                },
-                { icon: 'check', busy },
-              )
-            ) : can.settle ? (
-              // C-49: settled from the note above; booking again waits until then.
-              <View style={styles.greyStep}>
-                <Icon name="truck" size={20} color="#6a7875" />
-                <T size={15} weight={600} color="#6a7875">
-                  {hw('bookIt')}
-                </T>
-              </View>
-            ) : can.retry ? (
-              step(
-                hw('crTryAgain'),
-                () => {
-                  run(() => hub.api.settleParcel(order.id, { outcome: 'retry' }));
-                },
-                { busy },
-              )
-            ) : can.book ? (
-              byHand ? (
-                step(
-                  hw('markShipped'),
-                  () => {
-                    setOpen({ kind: 'ship' });
-                  },
-                  // OB-9: the order waits for stock (C-22); its ship step waits too.
-                  { icon: 'truck', disabled: short },
-                )
-              ) : (
-                step(
-                  hw('bookIt'),
-                  () => {
-                    setOpen({ kind: 'book' });
-                  },
-                  { icon: 'truck', disabled: short || couriers.data === null },
-                )
-              )
-            ) : can.booked && can.print ? (
-              // C-20: booked and waiting for the pickup: the tracking link, and the label to stick on.
-              <>
-                {order.trackingLink ? (
-                  <Btn
-                    tone="outline"
-                    icon="share"
-                    label={hw('trackingLink')}
-                    onPress={shareTracking}
-                    style={{ flex: 1 }}
-                  />
-                ) : null}
-                <Btn
-                  icon="print"
-                  label={hw('printLabel')}
-                  onPress={printLabel}
                   style={{ flex: 1.3 }}
                 />
-              </>
-            ) : order.parcel && order.trackingLink ? (
-              step(hw('trackingLink'), shareTracking, { icon: 'share', tone: 'tonal' })
-            ) : can.returnItems ? (
-              step(
-                hw('returnItems'),
-                () => {
-                  setOpen({ kind: 'return' });
-                },
-                { tone: 'outline' },
-              )
-            ) : (
-              step(hw('onWeb'), web, { icon: 'web', tone: 'outline' })
-            )}
-          </>
-        )}
+              ) : order.trackingLink ? (
+                <Btn
+                  tone="tonal"
+                  icon="share"
+                  label={hw('trackingLink')}
+                  onPress={shareTracking}
+                  style={{ flex: 1.3 }}
+                />
+              ) : can.deliver ? (
+                <Btn
+                  label={hw('deliveredBtn')}
+                  onPress={() => {
+                    setOpen({ kind: 'deliver' });
+                  }}
+                  style={{ flex: 1.3 }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              {/* C-20: a booked order's foot is its tracking link and its label; ⋮ stays in the header. */}
+              {can.booked && can.print && order.trackingLink && !can.retry && !can.settle ? null : (
+                <IconButton
+                  icon="more"
+                  label="more"
+                  tint={color.onSurface}
+                  onPress={() => {
+                    setOpen({ kind: 'menu' });
+                  }}
+                  style={styles.more}
+                />
+              )}
+              {can.handOver ? (
+                step(
+                  hw('handOver'),
+                  () => {
+                    setOpen({ kind: 'handover' });
+                  },
+                  { disabled: short },
+                )
+              ) : can.release ? (
+                <>
+                  <Btn
+                    tone="outline"
+                    label={hw('releaseHold')}
+                    busy={busy}
+                    onPress={() => {
+                      run(() => hub.api.setHold(order.id, false), hw('releasedToast'));
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  {can.call ? (
+                    <Btn icon="call" label={hw('call')} onPress={call} style={{ flex: 1.2 }} />
+                  ) : null}
+                </>
+              ) : can.confirm ? (
+                step(
+                  hw('confirmIt'),
+                  () => {
+                    run(
+                      () => hub.api.logCall(order.id, { outcome: 'confirmed' }),
+                      hw('confirmedToast', { n: order.orderNumber }),
+                    );
+                  },
+                  { icon: 'check', busy },
+                )
+              ) : can.settle ? (
+                // C-49: settled from the note above; booking again waits until then.
+                <View style={styles.greyStep}>
+                  <Icon name="truck" size={20} color="#6a7875" />
+                  <T size={15} weight={600} color="#6a7875">
+                    {hw('bookIt')}
+                  </T>
+                </View>
+              ) : can.retry ? (
+                step(
+                  hw('crTryAgain'),
+                  () => {
+                    run(() => hub.api.settleParcel(order.id, { outcome: 'retry' }));
+                  },
+                  { busy },
+                )
+              ) : can.book ? (
+                byHand ? (
+                  step(
+                    hw('markShipped'),
+                    () => {
+                      setOpen({ kind: 'ship' });
+                    },
+                    // OB-9: the order waits for stock (C-22); its ship step waits too.
+                    { icon: 'truck', disabled: short },
+                  )
+                ) : (
+                  step(
+                    hw('bookIt'),
+                    () => {
+                      setOpen({ kind: 'book' });
+                    },
+                    { icon: 'truck', disabled: short || couriers.data === null },
+                  )
+                )
+              ) : can.booked && can.print ? (
+                // C-20: booked and waiting for the pickup: the tracking link, and the label to stick on.
+                <>
+                  {order.trackingLink ? (
+                    <Btn
+                      tone="outline"
+                      icon="share"
+                      label={hw('trackingLink')}
+                      onPress={shareTracking}
+                      style={{ flex: 1 }}
+                    />
+                  ) : null}
+                  <Btn
+                    icon="print"
+                    label={hw('printLabel')}
+                    onPress={printLabel}
+                    style={{ flex: 1.3 }}
+                  />
+                </>
+              ) : order.parcel && order.trackingLink ? (
+                step(hw('trackingLink'), shareTracking, { icon: 'share', tone: 'tonal' })
+              ) : can.returnItems ? (
+                step(
+                  hw('returnItems'),
+                  () => {
+                    setOpen({ kind: 'return' });
+                  },
+                  { tone: 'outline' },
+                )
+              ) : (
+                step(hw('onWeb'), web, { icon: 'web', tone: 'outline' })
+              )}
+            </>
+          )}
+        </View>
+        {courierLine ? (
+          <CourierLine
+            canConnect={allows(hub.viewer, 'couriers:manage')}
+            onConnect={() => {
+              navigation.navigate('Couriers');
+            }}
+          />
+        ) : null}
       </View>
       {error && open === null ? (
         <View style={[styles.errorBar, { bottom: 96 + insets.bottom }]}>
@@ -912,6 +927,10 @@ export function OrderBody(props: {
   stock?: React.ReactNode;
   /** The payments, once there are some. */
   payments?: React.ReactNode;
+  /** OC-01: the foot carries the courier line too, so the page ends higher. */
+  footLine?: boolean;
+  /** LYTRO_PREVIEW builds only (OC-02…OC-06): the page scrolled to its items, as the sketch draws them. */
+  scrollY?: number;
 }): React.JSX.Element {
   const { order, now } = props;
   const insets = useSafeAreaInsets();
@@ -982,7 +1001,8 @@ export function OrderBody(props: {
       </TealHeader>
       <ScrollView
         style={{ flex: 1, marginTop: 164 + insets.top }}
-        contentContainerStyle={{ paddingBottom: 110 }}
+        contentContainerStyle={{ paddingBottom: props.footLine === true ? 160 : 110 }}
+        {...(props.scrollY === undefined ? {} : { contentOffset: { x: 0, y: props.scrollY } })}
       >
         <NetBar />
         {props.top}
@@ -1199,46 +1219,40 @@ export function OrderBody(props: {
             </Pressable>
           ) : null}
         </View>
+        {/* OC-01 to OC-06: each item with its chips, the add-ons apart (the web's order and words). */}
         <View style={[styles.card, styles.items]}>
-          {order.items.map((item, index) => {
-            const short = shortOf(item);
-            return (
-              <View key={item.id} style={[styles.item, index > 0 && { marginTop: 12 }]}>
-                <Pressable
-                  disabled={!item.thumbnail || !props.onPicture}
-                  accessibilityRole="imagebutton"
-                  onPress={() => {
-                    props.onPicture?.(item.id);
-                  }}
-                >
-                  <Thumb uri={item.thumbnail?.url} size={64} radius={14} />
-                </Pressable>
-                <View style={{ flex: 1 }}>
-                  <T size={15} weight={600}>
-                    {item.productName}
-                  </T>
-                  <T size={13} color={color.onSurfaceVariant}>
-                    {lineDetail(item)}
-                  </T>
-                  <T size={14} weight={600} style={{ marginTop: 2 }}>
-                    {taka(item.itemTotal)}
-                  </T>
-                  {short ? (
-                    <View style={styles.shortLine}>
-                      <T size={12.5} color="#7a1a12">
-                        {hw('shortLine', { n: short.short, o: short.ordered, s: short.inStock })}
-                      </T>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })}
+          {order.items.map((item, index) => (
+            <ItemBlock key={item.id} item={item} first={index === 0} onPicture={props.onPicture} />
+          ))}
         </View>
         {props.stock}
         {props.payments}
       </ScrollView>
     </>
+  );
+}
+
+/**
+ * OC-01, OC-07 (APP-ORDER-CHIPS-DESIGN §3): with no courier connected, booking exists: whoever may connect couriers gets
+ * the link to Settings › কুরিয়ার; a staff member who may not, who to ask.
+ */
+export function CourierLine(props: {
+  canConnect: boolean;
+  onConnect: () => void;
+}): React.JSX.Element {
+  return props.canConnect ? (
+    <T size={13.5} line={1.45} color="#2a3433" style={styles.courierLine}>
+      {hw('ocCourierLine')}
+      <T size={13.5} line={1.45} weight={700} color={color.primary}>
+        <Text onPress={props.onConnect} accessibilityRole="link">
+          {hw('ocCourierLink').replace(' ', '\u00a0')}
+        </Text>
+      </T>
+    </T>
+  ) : (
+    <T size={13.5} line={1.45} color="#2a3433" style={styles.courierLine}>
+      {hw('ocCourierStaff')}
+    </T>
   );
 }
 
@@ -1578,7 +1592,13 @@ const styles = StyleSheet.create({
     elevation: 2,
     shadowColor: '#10201f',
   },
-  items: { padding: 14, backgroundColor: color.surfaceLow, elevation: 0 },
+  // `.oc-card`: 4dp above and below the items, 14dp from the sides.
+  items: {
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+    backgroundColor: color.surfaceLow,
+    elevation: 0,
+  },
   item: { flexDirection: 'row', gap: 12 },
   shortLine: {
     marginTop: 4,
@@ -1653,10 +1673,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 16,
     backgroundColor: color.surfaceContainer,
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
   },
+  footRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  // `.oc-cc`: 10dp under the step, centred, 13.5/1.45.
+  courierLine: { marginTop: 10, textAlign: 'center' },
   more: { borderWidth: 1, borderColor: color.outline, width: 48, height: 48 },
   greyStep: {
     flex: 1,

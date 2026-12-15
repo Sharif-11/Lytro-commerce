@@ -163,9 +163,20 @@ export interface OrderItem {
   itemDiscount: string;
   itemTotal: string;
   captured: { attributeId: string; name: string; value: string }[];
-  modifiers: { groupId: string; optionId: string; optionName: string }[];
+  /** MNU-02: the add-ons chosen, already in the unit price; their names and prices as ordered (OC-02). */
+  modifiers: {
+    groupId: string;
+    optionId: string;
+    optionName: string;
+    groupName?: string;
+    priceChange?: string;
+  }[];
   components: OrderComponent[];
   returnedQuantity: string;
+  /** UOM-01: the unit the line is counted in (OC-06); absent from a server before it, read as পিস. */
+  stockUnit?: string;
+  /** A pack's amount of its unit in one piece ("5" litres a bottle), or null (OC-06's "মোট 10 লিটার"). */
+  packAmount?: string | null;
   /** Its weight as ordered, for the courier's weight (null when the product has none). */
   weightKg?: string | null;
   /** PD-9: a design's line prints its SKU on the label (C-23). */
@@ -179,6 +190,10 @@ export interface OrderComponent {
   productName: string;
   attributes?: LineAttribute[];
   quantity?: string;
+  /** The owner, 2026-11-19: its SKU, unit and photo as ordered (OC-03's chips inside a combo). */
+  sku?: string | null;
+  stockUnit?: string;
+  thumbnail?: { mediaId: string; url: string; largeUrl?: string } | null;
 }
 
 export interface OrderCall {
