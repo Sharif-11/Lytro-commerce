@@ -2028,6 +2028,53 @@ def('oe-placed', { ...SCREENS['confirm-cod'], group: OE_G, label: 'Sample produc
 def('oe-search', { group: OE_G, label: 'Search · the box says প্রোডাক্ট খুঁজুন', url: 'megh.lytro.app/search', render: () => { const keep = S.search_ph; S.search_ph = ['প্রোডাক্ট খুঁজুন', 'Search products']; try { return shell({}, homePage(), searchOverlay()); } finally { S.search_ph = keep; } } });
 /* ---------- end of Onboarding ease (sketch) ---------- */
 
+/* ---------- Quantity rule (sketch 2026-12-15; docs/QUANTITY-DISCOUNT-DESIGN.md) ----------
+   The cart and checkout as built (e48-cart, oe-checkout): each line with a rule says where it stands -- a nudge while
+   short ("আর 1টা নিলে ডেলিভারি চার্জ ফ্রি"), a note once met -- and the cut and the free delivery are their own lines
+   in the totals. The kurti: 4 or more, ৳500 off once. The polo shirt: 3 or more, free delivery. */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.qd-sfn{font-size:13px;font-weight:600;margin-top:3px}
+.qd-sfn.ok{color:var(--success)}
+.qd-sfn.nudge{color:var(--accent-text)}
+.sum .r.qd-cut span:last-child{color:var(--success);font-weight:700}
+.sum .r.qd-free s{color:var(--muted);margin-right:6px}
+.sum .r.qd-free b{color:var(--success)}
+</style>`);
+const QD_SF_LINES = (poloQ) => [
+  { n: pName(P[0]), v: L('<b>সাইজ:</b> M · <b>রঙ:</b> সাদা', '<b>Size:</b> M · <b>Color:</b> White'), q: 4, p: 1250 },
+  { n: L('পোলো শার্ট', 'Polo shirt'), v: L('<b>সাইজ:</b> L · <b>রঙ:</b> লাল', '<b>Size:</b> L · <b>Color:</b> Red'), q: poloQ, p: 650 },
+];
+const qdSfNotes = (poloQ) => [
+  `<div class="qd-sfn ok">${L('4টা নিয়েছেন: ৳500 ছাড় পেয়েছেন', '4 in the cart: ৳500 off')}</div>`,
+  poloQ >= 3 ? `<div class="qd-sfn ok">${L('3টা নিয়েছেন: ডেলিভারি চার্জ ফ্রি', '3 in the cart: free delivery')}</div>`
+    : `<div class="qd-sfn nudge">${L(`আর ${3 - poloQ}টা নিলে ডেলিভারি চার্জ ফ্রি`, `${3 - poloQ} more for free delivery`)}</div>`,
+];
+const qdSfWith = (html, note, before) => { if (!html.includes(before)) throw new Error('QD storefront: ' + before + ' not found'); return html.replace(before, note + before); };
+const qdSfSum = (poloQ) => {
+  const sub = QD_SF_LINES(poloQ).reduce((a, l) => a + l.p * l.q, 0); const n = QD_SF_LINES(poloQ).reduce((a, l) => a + l.q, 0);
+  const free = poloQ >= 3; const total = sub - 500 + (free ? 0 : 70);
+  return `<div class="sum"><div class="r"><span class="k">${t('subtotal')} · ${t('cart_n', { n })}</span><span class="price">${money(sub)}</span></div>
+    <div class="r qd-cut"><span class="k">${L('বেশি নিলে ছাড় · ', 'Buy-more discount · ')}${pName(P[0])}</span><span>−${money(500)}</span></div>
+    <div class="r ${free ? 'qd-free' : ''}"><span class="k">${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)}</span><span>${free ? `<s>${money(70)}</s><b>${L('ফ্রি', 'Free')}</b>` : money(70)}</span></div>
+    <div class="r total"><span>${t('total')}</span><span class="price">${money(total)}</span></div></div>`;
+};
+const QD_SF_G = 'Quantity rule (sketch 2026-12-15)';
+def('qd-cart', { base: 'product', group: QD_SF_G, label: 'Cart · one rule met (৳500 off), one a piece short (a nudge)', url: 'megh.lytro.app/cart', render: () => {
+  const notes = qdSfNotes(2);
+  const lines = QD_SF_LINES(2).map((l, i) => qdSfWith(e48CartLine(l), notes[i], '<div class="row">')).join('');
+  return shell(pHdr(P[0]), productPage(P[0]), sheet(`${t('cart_title')} · ${t('cart_n', { n: 6 })}`, `<div>${lines}</div>${qdSfSum(2)}`, e48CartFoot(), { drawer: true, close: 'product' }));
+} });
+def('qd-checkout', { group: QD_SF_G, label: 'Checkout · both rules met: the cut and free delivery as their own lines', url: 'megh.lytro.app/checkout', render: () => {
+  let html = oeCheckout();
+  const old = E48_LINES().map((l) => e48Line(l)).join('');
+  const notes = qdSfNotes(3);
+  const mine = QD_SF_LINES(3).map((l, i) => qdSfWith(e48Line(l), notes[i], '<div class="row">')).join('');
+  if (!html.includes(old) || !html.includes(e48Sum())) throw new Error('QD storefront: the checkout summary not found');
+  html = html.replace(old, mine).replace(e48Sum(), qdSfSum(3));
+  return shell(coHdr48(), html);
+} });
+/* ---------- end of Quantity rule (sketch) ---------- */
+
 /* ---------- toolbar ---------- */
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};
