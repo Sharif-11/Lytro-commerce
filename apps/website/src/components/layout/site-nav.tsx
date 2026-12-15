@@ -6,6 +6,7 @@ import { Wordmark } from '@/components/ui/wordmark';
 import { SiteEnvironment } from '@/lib/env';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 import { liveServices } from '@/lib/services';
 import { AppUrls } from '@/lib/urls';
 import { LanguageToggle } from './language-toggle';
@@ -23,9 +24,10 @@ const text = {
   cta: { bn: 'ফ্রি দোকান খুলুন', en: 'Open a free shop' },
   start: { bn: 'শুরু করুন', en: 'Start' },
   language: { bn: 'ভাষা', en: 'Language' },
+  // The trial's days from the trial_days setting (trial-days.ts), never written here.
   note: {
-    bn: '৩০ দিন ফ্রি ট্রায়াল। কার্ড নেই, মাসিক ফি নেই।',
-    en: '30-day free trial. No card, no monthly fee.',
+    bn: '{days} দিন ফ্রি ট্রায়াল। কার্ড নেই, মাসিক ফি নেই।',
+    en: '{days}-day free trial. No card, no monthly fee.',
   },
   openMenu: { bn: 'মেনু খুলুন', en: 'Open menu' },
   closeMenu: { bn: 'মেনু বন্ধ করুন', en: 'Close menu' },
@@ -39,9 +41,12 @@ const text = {
 export function SiteNav({
   language,
   overHero = false,
+  trialDays = DEFAULT_TRIAL_DAYS,
 }: {
   language: Language;
   overHero?: boolean;
+  /** The free trial's days: the landing page passes GET /plans/trial's; other pages say the default. */
+  trialDays?: number;
 }) {
   const copy = new Copy(language);
   const env = SiteEnvironment.current();
@@ -110,7 +115,7 @@ export function SiteNav({
         <a href={urls.logIn()} className="btn btn-ghost">
           {copy.of(text.login)}
         </a>
-        <p className="note">{copy.of(text.note)}</p>
+        <p className="note">{copy.of(text.note).replace('{days}', copy.count(trialDays))}</p>
       </div>
       <div className="logos">
         {liveServices.map((service) => (

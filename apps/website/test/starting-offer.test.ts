@@ -55,7 +55,20 @@ describe('the starting offer on lytro.app (§11)', () => {
     expect(startingOffer(null)).toBeNull();
     expect(feeAnswer(new Copy('en'), null)).not.toMatch(/৳|credit/);
     expect(trialPromise(new Copy('bn'), null)).toBe(
-      '৩০ দিন সব ফিচারসহ ফ্রি। তারপর শপ চালু রাখতে একটা প্ল্যান নিন।',
+      '৩ দিন সব ফিচারসহ ফ্রি। তারপর শপ চালু রাখতে একটা প্ল্যান নিন।',
     );
+  });
+
+  // The owner, 2026-12-15 ("change lytro.app to match the ad"): the trial's days come from the trial_days setting,
+  // 3 when the page couldn't read it, never written into the words.
+  it('names the trial days it is given, and 3 without them', () => {
+    const bn = new Copy('bn');
+    expect(feeAnswer(bn, startingOffer(live))).toMatch(/^৩ দিনের ফ্রি ট্রায়ালের পর/);
+    expect(feeAnswer(new Copy('en'), null, 7)).toMatch(/^After the free 7-day trial, yes:/);
+    expect(trialPromise(bn, startingOffer(live), 14)).toMatch(/^১৪ দিন সব ফিচারসহ ফ্রি।/);
+    expect(trialPromise(new Copy('en'), null)).toMatch(/^3 days free with everything\./);
+    for (const answer of [feeAnswer(bn, null), trialPromise(bn, null)]) {
+      expect(answer).not.toMatch(/৩০|30/);
+    }
   });
 });

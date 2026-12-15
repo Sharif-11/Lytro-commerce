@@ -422,12 +422,13 @@ describe('plan credits on the cards (PREPAID-PLAN PP-2, PP-15, §11)', () => {
 
   it('§11: the lead starts from the cheapest monthly price', () => {
     expect(builder('en').lead(catalogue)).toMatch(/Then from .*149 a month\./);
-    expect(builder('bn').lead(null)).toBe('সব প্ল্যান একই ৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু।');
+    // The owner, 2026-12-15: without the live trial, the shared default (trial-days.ts), as the ads say.
+    expect(builder('bn').lead(null)).toBe('সব প্ল্যান একই ৩ দিনের ফ্রি ট্রায়াল দিয়ে শুরু।');
   });
 });
 
 describe('the free-trial card (the owner, 2026-12-08)', () => {
-  const trial = { limits: { products: null, staff: 5, storage_mb: 500 }, days: 30 };
+  const trial = { limits: { products: null, staff: 5, storage_mb: 500 }, days: 3 };
   const catalogue = {
     plans: [plan('Basic', 1, {}, { platformFee: '99.00' })],
     terms: [MONTH],
@@ -437,7 +438,7 @@ describe('the free-trial card (the owner, 2026-12-08)', () => {
   it('comes first, from the live trial: its price, days, note, limits and the cheapest plan after it', () => {
     const card = builder('bn').cards(catalogue, null, RATES, trial).trial;
     expect(card?.name).toBe('ফ্রি ট্রায়াল');
-    expect(card?.days).toBe('· ৩০ দিন');
+    expect(card?.days).toBe('· ৩ দিন');
     expect(card?.note).toBe('সব ফিচার, পেমেন্ট লাগবে না');
     expect(texts(card?.lines).length).toBeGreaterThan(0);
     expect(texts(card?.more)).toEqual(['তারপর Basic ৳149 থেকে']);
