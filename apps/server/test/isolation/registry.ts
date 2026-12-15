@@ -36,6 +36,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
     'adds Google to the session account only, with its own nonce; a held account is refused',
   'POST /me/signout-everywhere': "ends only the session account's own other sessions",
   'PUT /me/name': "keeps the name on the session person's own row in the named shop only",
+  // App 1.0.2 (PLAY-RELEASE-PLAN), checked in test/account-deletion.e2e.spec.ts: a deletion is asked, coded, confirmed
+  // and cancelled for the session account only; an owner's deletion takes the shops that account owns, never another's.
+  'GET /me/deletion':
+    "shows what the session account's own deletion would take, its own shops only",
+  'POST /me/deletion/code': "sends the code to the session account's own phone or email only",
+  'POST /me/deletion': 'deletes or schedules the session account only, with the shops it owns',
+  'POST /me/deletion/cancel': "cancels the session account's own scheduled deletion only",
   // Slice 7.3, checked in test/email.e2e.spec.ts: the language is kept on the person's own row in the shop the call
   // names, the owner's row for an owner's session.
   'PUT /me/language': "keeps the language on the session person's own row in the named shop only",

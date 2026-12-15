@@ -1,10 +1,12 @@
 import Constants from 'expo-constants';
+import { sellsIn } from './channel';
 
 interface Extra {
   apiHost?: string;
   turnstileSiteKey?: string | null;
   preview?: boolean;
   downloadUrl?: string;
+  channel?: 'play' | 'direct';
 }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
@@ -23,7 +25,7 @@ export const DOWNLOAD_URL = (extra.downloadUrl ?? 'https://download.lytro.app/se
   '',
 );
 /** How the dashboard's pages know they run inside the app (apps/dashboard/src/lib/install-prompt.ts `inSellerApp`). */
-export const USER_AGENT_MARK = `LytroSellerApp/${APP_VERSION}`;
+export const USER_AGENT_MARK = `LytroSellerApp/${APP_VERSION}${extra.channel === 'play' ? ' LytroPlay' : ''}`;
 /**
  * A build for the screen comparison only (LYTRO_PREVIEW, never a release): `lytro://preview/<screen>` opens a screen with
  * the sketch's own sample values, so it can be laid beside the sketch (apps/seller-app/compare).
@@ -35,3 +37,19 @@ export const PREVIEW = extra.preview === true;
  * 2026-12-03 and the sign-in's login config is empty; O-04's hand-off is the flow that comes with it.
  */
 export const FACEBOOK_SIGN_IN = false;
+
+/**
+ * PLAY-RELEASE-PLAN §2 (the owner's "Status only", 2026-12-14): which store this build is for. The Google Play bundle
+ * (LYTRO_CHANNEL=play) shows the plan and the credits as they are, with no buy, renew, top-up or upgrade and no word
+ * about paying anywhere else (Play's payments policy), and no Listener download (decision 6). The download from
+ * download.lytro.app keeps every buying screen.
+ */
+export const CHANNEL: 'play' | 'direct' = extra.channel === 'play' ? 'play' : 'direct';
+
+/** The one question every buying place asks (PLAY-RELEASE-PLAN §2): may this build sell plans, credits or add-ons? */
+export function canBuy(channel: 'play' | 'direct' = CHANNEL): boolean {
+  return sellsIn(channel);
+}
+
+/** The app's listing on Google Play, which the Play build's Update screen opens (PL-16). */
+export const PLAY_LISTING_URL = 'https://play.google.com/store/apps/details?id=app.lytro.seller';

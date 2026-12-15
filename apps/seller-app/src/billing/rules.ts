@@ -804,7 +804,8 @@ export interface PlanCard {
   title: string;
   body: string;
   button: string;
-  action: 'plans' | 'renew';
+  /** Where the button goes; the Play build's cards have no button (`none`) or open Lytro's chat (`support`). */
+  action: 'plans' | 'renew' | 'support' | 'none';
 }
 
 /** Which of G-16…G-21 Home shows, if any. Never a top-up or pay-as-you-go card: there is no pay-as-you-go. */
@@ -885,5 +886,54 @@ export function planCardOf(input: PlanCardInput, now: Date): PlanCard | null {
       };
     default:
       return null;
+  }
+}
+
+/**
+ * PLAY-RELEASE-PLAN §2, PL-06 to PL-08 (the owner's "Status only"): Home's plan card in the Google Play build -- the date
+ * and what follows, never a price, a plan to take or a renewal. Once the shop can't move on by itself (the term over,
+ * read-only), its one button opens Lytro's chat, লিট্রো সাপোর্টে যোগাযোগ করুন (decision 5).
+ */
+export function playPlanCardOf(input: PlanCardInput, now: Date): PlanCard | null {
+  const card = planCardOf(input, now);
+  if (card === null) return null;
+  const grace = input.lapseStages?.grace ?? 3;
+  const cancelled =
+    input.prepaid !== null && creditsOf(input.prepaid) > 0 ? credits(input.prepaid) : null;
+  const support = { button: 'লিট্রো সাপোর্টে যোগাযোগ করুন', action: 'support' as const };
+  const none = { button: '', action: 'none' as const };
+  switch (input.state) {
+    case 'trial':
+      return {
+        ...card,
+        ...none,
+        body: `তার ${String(grace)} দিন পর শপ রিড-অনলি হবে আর স্টোরফ্রন্ট অফলাইন হবে। সব ডেটা থাকবে।`,
+      };
+    case 'active':
+      return {
+        ...card,
+        ...none,
+        body:
+          cancelled !== null
+            ? `মেয়াদ শেষ হলে ${cancelled} ক্রেডিট বাতিল হবে।`
+            : 'মেয়াদ শেষ হলেও সব ডেটা থাকবে।',
+      };
+    case 'grace': {
+      const end =
+        input.periodEnd !== null
+          ? dayMonth(new Date(new Date(input.periodEnd).getTime() + grace * DAY).toISOString())
+          : null;
+      const after = end !== null ? `${genitive(end)} পর` : 'কয়েক দিন পর';
+      return {
+        ...card,
+        ...support,
+        body:
+          cancelled !== null
+            ? `${after} শপ রিড-অনলি হবে আর ${cancelled} ক্রেডিট বাতিল হবে।`
+            : `${after} শপ রিড-অনলি হবে আর স্টোরফ্রন্ট অফলাইন হবে।`,
+      };
+    }
+    default:
+      return { ...card, ...support, body: 'শপ এখন শুধু দেখা যাবে। স্টোরফ্রন্ট অফলাইন।' };
   }
 }

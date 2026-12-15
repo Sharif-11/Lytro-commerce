@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useNavigation,
   useRoute,
@@ -163,6 +164,11 @@ export function SmsScreen(): React.JSX.Element {
             setOpen({ kind: 'phone' });
           }}
           onTopUp={() => {
+            // PL-11 (PLAY-RELEASE-PLAN §2): the Play build's action is Lytro's chat, not a top-up.
+            if (!canBuy()) {
+              navigation.navigate('Chat');
+              return;
+            }
             navigation.navigate('Tabs', {
               screen: 'money',
               params: { topUp: true, at: Date.now() },
@@ -380,7 +386,14 @@ export function SettingsTab(props: {
           kind="info"
           icon="warn"
           style={styles.note}
-          {...(readOnly ? {} : { below: action(sw('topUp'), props.onTopUp) })}
+          {...(readOnly
+            ? {}
+            : {
+                below: action(
+                  canBuy() ? sw('topUp') : 'লিট্রো সাপোর্টে যোগাযোগ করুন',
+                  props.onTopUp,
+                ),
+              })}
         >
           {banners.short}
         </Note>

@@ -1,3 +1,5 @@
+import { PlanStatusScreen } from './billing/screens/plan-status';
+import { AccountDeleteScreen } from './account/deletion';
 import { MaterialIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -53,7 +55,7 @@ import { currentLanguage, useLanguage } from './i18n';
 import { HUBS, type HubId } from './lib/hubs';
 import { watchForUpdates } from './lib/app-update';
 import { useNet } from './lib/net';
-import { APP_HOST } from './config';
+import { APP_HOST, canBuy } from './config';
 import { chatAlerts, type ChatAlert } from './push/chat-alerts';
 import { newOrderAlerts } from './push/new-order-alerts';
 import { clearNewOrderNotices, refreshBadge, ringNewOrder } from './push/push';
@@ -535,13 +537,14 @@ export function ShopTabs(props: {
           <Stack.Screen name="Bell" component={BellScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="Incomplete" component={IncompleteScreen} />
-          <Stack.Screen name="Plans" component={PlansScreen} />
+          {/* PLAY-RELEASE-PLAN §2: the Play build has the plan's status (PL-02, PL-08) and no way to pay Lytro. */}
+          <Stack.Screen name="Plans" component={canBuy() ? PlansScreen : PlanStatusScreen} />
           <Stack.Screen name="Billing" component={BillingScreen} />
           <Stack.Screen name="BillingPayment" component={BillingPaymentScreen} />
           <Stack.Screen name="Usage" component={UsageScreen} />
           <Stack.Screen name="Addons" component={AddonsScreen} />
           <Stack.Screen name="Invoices" component={InvoicesScreen} />
-          <Stack.Screen name="Pay" component={PayScreen} />
+          {canBuy() ? <Stack.Screen name="Pay" component={PayScreen} /> : null}
           <Stack.Screen name="Suspended">
             {() => (
               <SuspendedScreen
@@ -597,6 +600,7 @@ export function ShopTabs(props: {
             options={{ animation: 'fade' }}
           />
           <Stack.Screen name="Account" component={AccountScreen} />
+          <Stack.Screen name="AccountDelete" component={AccountDeleteScreen} />
           <Stack.Screen name="SignInWays" component={SignInWaysScreen} />
           {/* PR D: the shoppers' payments, sales, Lytro's notices and the activity log. */}
           <Stack.Screen name="Payments" component={PaymentsScreen} />

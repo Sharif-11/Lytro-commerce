@@ -28,6 +28,14 @@ export interface MailReader {
  * not have a shop to choose it in. The code comes first in each, as the SMS codes say it (D7-26).
  */
 function otpText(code: string, purpose: ChallengeKind): { subject: string; body: string } {
+  if (purpose === ChallengeKind.DeleteAccount) {
+    return {
+      subject: 'Lytro অ্যাকাউন্ট ডিলিটের কোড / Your account deletion code',
+      body:
+        `Lytro অ্যাকাউন্ট ডিলিট করার OTP হচ্ছে ${code}। কোডটি 5 মিনিট কাজ করবে। আপনি না চাইলে কাউকে দেবেন না।\n\n` +
+        `Your code to delete your Lytro account is ${code}. It expires in 5 minutes. If you didn't ask, ignore it.`,
+    };
+  }
   if (purpose === ChallengeKind.Reset) {
     return {
       subject: 'Lytro-এ পাসওয়ার্ড রিসেটের কোড / Your password reset code',

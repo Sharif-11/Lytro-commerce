@@ -1,0 +1,248 @@
+/* PLAY-RELEASE-PLAN §1.1 case 13: lytro.app/delete-account, as the sketch draws it (lytro-site-pages.html #delete). */
+.del-main {
+  padding-block: 40px 64px;
+  background: var(--n50);
+}
+.del-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding-inline: 16px;
+}
+.del-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--sh-sm);
+}
+.del-pane {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px 20px;
+  display: grid;
+  gap: 16px;
+}
+.del-pane h2 {
+  font-size: 1.375rem;
+}
+.del-sub {
+  color: var(--n700);
+  font-size: 0.9375rem;
+  margin-top: -6px;
+}
+.del-field {
+  display: grid;
+  gap: 6px;
+}
+.del-field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--n700);
+}
+.del-phone {
+  display: flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--white);
+  min-height: 50px;
+}
+.del-phone .cc {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--n50);
+  border-right: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--n700);
+  white-space: nowrap;
+}
+.del-phone input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  font: inherit;
+  font-size: 1.0625rem;
+  padding: 12px 14px;
+  letter-spacing: 0.04em;
+}
+.del-otp {
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  text-align: center;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  min-height: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.del-resend {
+  font-size: 0.875rem;
+  color: var(--n700);
+}
+.del-legal {
+  font-size: 0.8125rem;
+  color: var(--n700);
+  text-align: center;
+}
+.del-err {
+  font-size: 0.875rem;
+  color: var(--danger);
+  font-weight: 500;
+}
+.del-link {
+  background: transparent;
+  color: var(--teal-700);
+  padding: 8px 10px;
+  min-height: 40px;
+  font-weight: 600;
+  justify-self: start;
+  margin-left: -10px;
+}
+.del-keep {
+  justify-self: center;
+  margin-left: 0;
+}
+.del-danger {
+  background: var(--danger);
+  color: var(--white);
+}
+.del-danger:hover {
+  background: #a92830;
+}
+.del-danger:disabled,
+.del-pane .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.del-list {
+  display: grid;
+  gap: 14px;
+}
+.del-list > div {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 2px 12px;
+  align-items: start;
+}
+.del-list .ic {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--teal-50);
+  color: var(--teal-700);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.del-list .ic.red {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.del-list b {
+  font-size: 0.9375rem;
+}
+.del-list small {
+  color: var(--n700);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.del-shops {
+  display: grid;
+  gap: 8px;
+}
+.del-shops > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.del-shops .ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--teal-50);
+  color: var(--teal-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.del-shops b {
+  display: block;
+  font-size: 0.9375rem;
+}
+.del-shops span {
+  font-size: 0.8125rem;
+  color: var(--n700);
+}
+.del-agree {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.9375rem;
+}
+.del-agree input {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  accent-color: var(--teal-700);
+  flex: none;
+}
+.del-tip {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--n50);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--n700);
+}
+.del-info {
+  width: 100%;
+  max-width: 440px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+.del-info h3 {
+  font-size: 1.0625rem;
+}
+.del-info p {
+  font-size: 0.9rem;
+  color: var(--n700);
+  line-height: 1.6;
+}
+.del-info a {
+  color: var(--teal-700);
+  font-weight: 600;
+}
+.del-done {
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.del-done .ok {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+}
+.del-done .ok.red {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.del-muted {
+  color: var(--n700);
+  font-size: 0.9375rem;
+}

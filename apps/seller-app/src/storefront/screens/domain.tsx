@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ApiClientError } from '@lytronix/api-client';
 import { useState } from 'react';
@@ -186,11 +187,15 @@ export function DomainBody(props: {
             {sw('dmOfferT')}
           </T>
           <T size={14} color={color.onSurfaceVariant} line={1.5} style={{ marginTop: 6 }}>
-            {sw('dmOfferP', { address: props.address })}
+            {canBuy()
+              ? sw('dmOfferP', { address: props.address })
+              : sw('dmOfferPlay', { address: props.address })}
           </T>
-          <View style={{ flexDirection: 'row', marginTop: 12 }}>
-            <Btn small tone="filled" label={`${sw('seePlans')}${HANG}`} onPress={props.onPlans} />
-          </View>
+          {canBuy() ? (
+            <View style={{ flexDirection: 'row', marginTop: 12 }}>
+              <Btn small tone="filled" label={`${sw('seePlans')}${HANG}`} onPress={props.onPlans} />
+            </View>
+          ) : null}
         </Card>
       </Page>
     );
@@ -315,7 +320,7 @@ export function DomainBody(props: {
           <T size={13.5} color={color.onSurfaceVariant} line={1.5} style={{ marginTop: 6 }}>
             {wordsText(domainHint(domain, props.address))}
           </T>
-          {domain.state === 'off' ? (
+          {domain.state === 'off' && canBuy() ? (
             <View style={{ flexDirection: 'row', marginTop: 10 }}>
               <Btn small tone="filled" label={`${sw('seePlans')}${HANG}`} onPress={props.onPlans} />
             </View>

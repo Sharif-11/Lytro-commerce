@@ -7,8 +7,8 @@ import { currentLanguage } from '../i18n';
 const WORDS = {
   title: { bn: 'ডেটা এক্সপোর্ট', en: 'Data export' },
   lead: {
-    bn: 'ইনভয়েস, অ্যাক্টিভিটি, প্রোডাক্ট আর স্টক CSV ও JSON হিসেবে। তৈরি হতে কয়েক মিনিট লাগে; লিংক 24 ঘণ্টা থাকে।',
-    en: 'Invoices, activity, products and stock as CSV and JSON. Takes a few minutes; the link lasts 24 hours.',
+    bn: 'অর্ডার, কাস্টমার, ইনভয়েস, অ্যাক্টিভিটি, প্রোডাক্ট আর স্টক CSV ও JSON হিসেবে। তৈরি হতে কয়েক মিনিট লাগে; লিংক 24 ঘণ্টা থাকে।',
+    en: 'Orders, customers, invoices, activity, products and stock as CSV and JSON. Takes a few minutes; the link lasts 24 hours.',
   },
   empty: { bn: 'এখনো কোনো এক্সপোর্ট নেই।', en: 'No exports yet.' },
   failed: { bn: 'হয়নি, আবার ট্রাই করুন', en: 'Failed, try again' },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QueueName } from '@lytronix/validators';
 import { LifecycleTickWorker } from '../src/modules/shared/queue-workers/services/lifecycle-tick-worker';
+import type { AccountDeletionTick } from '../src/modules/account-deletion/services/account-deletion-tick';
 import type { AddonLifecycleService } from '../src/modules/billing/services/addon-lifecycle.service';
 import type { DowngradeService } from '../src/modules/billing/services/downgrade.service';
 import type { LifecycleService } from '../src/modules/billing/services/lifecycle.service';
@@ -61,6 +62,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
     const addons = { runTick: () => Promise.resolve({}) } as unknown as AddonLifecycleService;
     const trustSms = { flagDue: () => Promise.resolve([]) } as unknown as TrustSmsCheck;
     const operatorPush = { toOperators: () => Promise.resolve() } as unknown as ChatPush;
+    const accountDeletions = { runTick: () => Promise.resolve() } as unknown as AccountDeletionTick;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -70,6 +72,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       addons,
       trustSms,
       operatorPush,
+      accountDeletions,
     );
 
     await worker.onModuleInit();
@@ -131,6 +134,13 @@ describe('LifecycleTickWorker (D2-6)', () => {
         return Promise.resolve();
       },
     } as unknown as ChatPush;
+    // PLAY-RELEASE-PLAN §1.1: account deletions' reminder and day-7 step run last.
+    const accountDeletions = {
+      runTick: () => {
+        order.push('account-deletions');
+        return Promise.resolve();
+      },
+    } as unknown as AccountDeletionTick;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -140,6 +150,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       addons,
       trustSms,
       operatorPush,
+      accountDeletions,
     );
 
     await worker.onModuleInit();
@@ -154,6 +165,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       'trust-sms',
       'operator-push',
       'addons',
+      'account-deletions',
     ]);
   });
 });

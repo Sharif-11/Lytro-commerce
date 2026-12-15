@@ -88,6 +88,31 @@ export function inSellerApp(userAgent: string): boolean {
 }
 
 /**
+ * PLAY-RELEASE-PLAN §2 (the owner's "Status only", 2026-12-14): the seller app's Google Play build marks its user agent
+ * `LytroPlay`. Its web pages then sell nothing: no plan, renewal, top-up or add-on, and no word about paying elsewhere.
+ */
+export function inPlayApp(userAgent: string): boolean {
+  return inSellerApp(userAgent) && /\bLytroPlay\b/.test(userAgent);
+}
+
+/** Whether this page runs inside the Play build of the seller app. */
+export function runsInPlayApp(): boolean {
+  return typeof window !== 'undefined' && inPlayApp(window.navigator.userAgent);
+}
+
+/**
+ * The pages that sell Lytro's plans, credits or add-ons: in the Play build's web view each goes to the shop's Home,
+ * since the app shows the plan and the credits natively, status only.
+ */
+export const BUYING_PAGES = ['plan', 'renew', 'balance', 'addons', 'billing'] as const;
+
+/** Whether a dashboard path is one of the buying pages of its shop (`/<shop>/plan`, `/<shop>/billing/<id>`). */
+export function isBuyingPath(pathname: string): boolean {
+  const page = pathname.split('/').filter(Boolean)[1];
+  return page !== undefined && (BUYING_PAGES as readonly string[]).includes(page);
+}
+
+/**
  * §7.8: Facebook's, Messenger's or Instagram's own browser, where a downloaded file doesn't reliably open -- nor in the
  * seller app's web view, which adds contacts its own way.
  */

@@ -1,3 +1,4 @@
+import { DeletionCard } from './deletion-card';
 import { useState } from 'react';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -269,6 +270,8 @@ export function Shop(): React.JSX.Element {
         afterFigures={<VisitsCard shopId={data.id} />}
       />
       {/* TRUST-FIRST-PAYMENTS TF-D7 (sketch O11): whether its payments turn on at their TrxID, and turning it back on. */}
+      {/* PLAY-RELEASE-PLAN §1.2: an owner's account deletion, read only. */}
+      <DeletionCard shopId={data.id} />
       <TrustCard shopId={data.id} shopName={data.shopName} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PaymentsCard shop={data} />

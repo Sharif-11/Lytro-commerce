@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { RequestContext } from '../common/request-id/request-context';
 import { SetupAwareActivityLog } from './setup-aware-activity-log';
 import {
+  AccountDeletionRepository,
   AccountRepository,
   DatabaseProbe,
   ChallengeRepository,
@@ -146,6 +147,7 @@ import { PrimaryWatch } from './primary-watch';
     { provide: DatabaseProbe, useFactory: () => new DatabaseProbe() },
     PrimaryWatch,
     { provide: TransactionRunner, useFactory: () => new TransactionRunner() },
+    { provide: AccountDeletionRepository, useFactory: () => new AccountDeletionRepository() },
     { provide: AccountRepository, useFactory: () => new AccountRepository() },
     { provide: ChallengeRepository, useFactory: () => new ChallengeRepository() },
     { provide: SessionRepository, useFactory: () => new SessionRepository() },
@@ -518,6 +520,7 @@ import { PrimaryWatch } from './primary-watch';
     ActivityLogRepository,
     JobOutboxRepository,
     RoleRepository,
+    AccountDeletionRepository,
     AccountRepository,
     ChallengeRepository,
     SessionRepository,

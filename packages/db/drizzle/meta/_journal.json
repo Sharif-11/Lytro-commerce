@@ -1205,6 +1205,13 @@
       "when": 1797323578384,
       "tag": "0172_terms_version_2026_12_15",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1797330000000,
+      "tag": "0173_account_deletions",
+      "breakpoints": true
     }
   ]
 }

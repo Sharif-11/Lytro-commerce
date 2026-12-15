@@ -8,6 +8,7 @@ export * from './api/identity/phone-signup/phone-signup-common';
 export * from './api/identity/me-language';
 export * from './api/identity/me-account';
 export * from './api/auth/auth-code';
+export * from './api/auth/account-deletion';
 export * from './api/auth/auth-password';
 export * from './api/auth/auth-identities';
 export * from './api/auth/auth-hand-off';

@@ -131,6 +131,14 @@ export const MESSAGE_KEYS = [
   'ShopDataDeletionStarted',
   'ConfirmAddressWrong',
   'ShopAlreadyDeleted',
+  // PLAY-RELEASE-PLAN §1: deleting an account (DL-01 to DL-11, lytro.app/delete-account).
+  'AccountHasNoCodeAddress',
+  'AccountDeletionNotFound',
+  'AccountDeletionTicketExpired',
+  'AccountDeletionStarted',
+  'AccountDeleted',
+  'AccountDeletionCancelled',
+  'AccountDeletionRead',
   // OPERATOR-CREATED-SHOPS-PLAN (CS-1 to CS-12): shops Lytro creates for a seller.
   'CreatedShopMade',
   'CreatedShopsRetrieved',

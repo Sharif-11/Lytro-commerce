@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -387,13 +388,26 @@ function ChooseSheet(props: {
           <ErrorNote failure={props.failure} />
           <View style={[styles.pad, { marginTop: 4 }]}>
             {pick && props.fee && props.fee.more > 0 ? (
-              <Btn
-                label={hw('feeTopUp')}
-                onPress={() => {
-                  props.onClose();
-                  navigation.navigate('Web', { path: `/${hub.slug}/balance` });
-                }}
-              />
+              canBuy() ? (
+                <Btn
+                  label={hw('feeTopUp')}
+                  onPress={() => {
+                    props.onClose();
+                    navigation.navigate('Web', { path: `/${hub.slug}/balance` });
+                  }}
+                />
+              ) : (
+                // PL-09 (PLAY-RELEASE-PLAN §2): the Play build has no top-up; Lytro's chat instead (decision 5).
+                <Btn
+                  tone="outline"
+                  icon="chat"
+                  label="লিট্রো সাপোর্টে যোগাযোগ করুন"
+                  onPress={() => {
+                    props.onClose();
+                    navigation.navigate('Chat');
+                  }}
+                />
+              )
             ) : pick ? (
               <BookButton
                 label={hw('bookWith', { c: pick.name })}

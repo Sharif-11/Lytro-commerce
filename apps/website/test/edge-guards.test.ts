@@ -43,7 +43,12 @@ describe('what the edge’s kept pages rely on', () => {
   });
 
   it('only the language reader touches the request’s cookies on the server, and it only reads', () => {
-    expect(namesMatching(/from 'next\/headers'/)).toEqual(['lib/i18n/read-language.ts']);
+    // PLAY-RELEASE-PLAN §1.1 case 13: lytro.app/delete-account's server actions run per POST, never in a kept page; they
+    // read the visitor's address headers to pass on to the backend's code limits.
+    expect(namesMatching(/from 'next\/headers'/)).toEqual([
+      'app/(legal)/delete-account/actions.ts',
+      'lib/i18n/read-language.ts',
+    ]);
     expect(
       namesMatching(
         /cookies\(\)\s*\)?\s*\.(set|delete)\(|\.cookies\.(set|delete)\(|['"]set-cookie['"]/i,

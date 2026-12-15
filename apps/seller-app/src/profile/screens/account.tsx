@@ -3,6 +3,7 @@ import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigat
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { DeleteRow } from '../../account/deletion';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
 import { Dialog, DialogText } from '../../hub/ui/dialog';
 import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
@@ -43,6 +44,8 @@ export function AccountBody(props: {
   onLanguage: () => void;
   onSignOut: () => void;
   onSignOutEverywhere: () => void;
+  /** DL-01, DL-02 (PLAY-RELEASE-PLAN §1): the last row, deleting the account or a staff sign-in's own login. */
+  onDelete?: () => void;
   failure?: React.ReactNode;
   over?: React.ReactNode;
 }): React.JSX.Element {
@@ -130,6 +133,9 @@ export function AccountBody(props: {
               <Btn tone="outline" label={pw('signOut')} onPress={props.onSignOut} />
             )}
           </View>
+          {props.onDelete ? (
+            <DeleteRow staff={view.staffOf !== null} onPress={props.onDelete} />
+          ) : null}
         </>
       )}
     </Page>
@@ -219,6 +225,9 @@ export function AccountScreen(): React.JSX.Element {
         setSheet('language');
       }}
       onSignOut={hub.signOut}
+      onDelete={() => {
+        navigation.navigate('AccountDelete');
+      }}
       onSignOutEverywhere={() => {
         setOutFailure(null);
         setSheet('out');
