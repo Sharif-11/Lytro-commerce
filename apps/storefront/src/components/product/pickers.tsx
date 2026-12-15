@@ -2,7 +2,7 @@
 
 import { CAPTURED_VALUE_MAX_LENGTH } from '@lytronix/validators/common';
 import { useMemo, useState } from 'react';
-import type { ModifierGroup, PublicProduct } from '@/lib/api/storefront-api';
+import type { PublicProduct } from '@/lib/api/storefront-api';
 import type { CartLine } from '@/lib/cart/cart-store';
 import { money, type Words } from '@/lib/i18n/words';
 import {
@@ -77,20 +77,18 @@ export function usePicks(product: PublicProduct) {
 
 export type Picks = ReturnType<typeof usePicks>;
 
-/** The rule a group is held to, as its label says it. */
-function ruleText(group: ModifierGroup, words: Words): string {
-  if (group.minSelect === 0) return words.t('rule_optional', { n: group.maxSelect });
-  if (group.minSelect === group.maxSelect) return words.t('rule_pick', { n: group.minSelect });
-  return words.t('rule_range', { a: group.minSelect, b: group.maxSelect });
-}
-
 function priceChangeText(priceChange: string): string {
   const amount = Number(priceChange);
   if (amount === 0) return '';
   return amount > 0 ? `+${money(amount)}` : `−${money(-amount)}`;
 }
 
-/** MNU-01: each group with its rule and its options with their price; the total in the bar follows. */
+/**
+ * MNU-01: each group's options with their price; the total in the bar follows. The owner (2026-12-15, `ao-pp`): right under
+ * the design photos, with no heading and no rule line, the groups one under another; a group's most is said only when a
+ * shopper taps past it ("সর্বোচ্চ 2টি নেওয়া যায়", until a pick changes), and a group that must be picked says so under it
+ * once the shopper tries to order.
+ */
 export function AddOnGroups({
   product,
   picks,
@@ -100,21 +98,15 @@ export function AddOnGroups({
   picks: Picks;
   words: Words;
 }) {
+  const [overMost, setOverMost] = useState<string | null>(null);
+  if (product.modifierGroups.length === 0) return null;
   return (
-    <>
+    <div className="opt ao-groups">
       {product.modifierGroups.map((group) => {
         const held = picks.addOns[group.id] ?? [];
         const one = group.maxSelect === 1;
         return (
-          <div className="opt" key={group.id}>
-            <div className="lb">
-              <span>
-                {words.t('e48Addons')} · {group.name}
-              </span>
-              <span className="sub" style={{ fontSize: 12 }}>
-                {ruleText(group, words)}
-              </span>
-            </div>
+          <div className="ao-grp" key={group.id}>
             <div className="addons" role={one ? 'radiogroup' : 'group'} aria-label={group.name}>
               {group.options.map((option) => {
                 const on = held.includes(option.id);
@@ -131,7 +123,9 @@ export function AddOnGroups({
                       borderRadius: 10,
                     }}
                     onClick={() => {
-                      picks.setAddOns(toggleAddOn(picks.addOns, group, option.id));
+                      const full = !one && !on && held.length >= group.maxSelect;
+                      setOverMost(full ? group.id : null);
+                      if (!full) picks.setAddOns(toggleAddOn(picks.addOns, group, option.id));
                     }}
                   >
                     <span className="dot" />
@@ -153,17 +147,20 @@ export function AddOnGroups({
                 );
               })}
             </div>
+            {overMost === group.id ? (
+              <div className="ao-most" role="status">
+                {words.t('addon_most', { n: group.maxSelect })}
+              </div>
+            ) : null}
             {picks.shortShown.includes(group.id) ? (
-              <div className="field">
-                <div className="err" role="alert">
-                  {words.t(one ? 'e48PickErr' : 'rule_pick', { n: group.minSelect })}
-                </div>
+              <div className="ao-err" role="alert">
+                {words.t(one ? 'e48PickErr' : 'rule_pick', { n: group.minSelect })}
               </div>
             ) : null}
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
