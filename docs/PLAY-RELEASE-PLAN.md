@@ -1,7 +1,12 @@
 # The seller app 1.0.2 on Google Play: plan
 
-Status: **the owner answered every question (2026-12-15); the sketch below includes those answers.** Nothing is built
-yet. The build goes on this branch (`docs/play-ready`) as one PR.
+Status: **the owner approved the sketch (2026-12-15, "yes approved"); built on `feat/app-play-ready` as one PR.**
+Built: the server's account deletion (§1.2, migration 0172), lytro.app/delete-account, DL-01 to DL-11, the Play flag and
+its status-only screens PL-01 to PL-07, PL-09, PL-11, PL-12 and PL-16, Home's banners, the export lead line (case 8) and
+`build-release.sh --play`. Still to do before the first Play upload: PL-10 (add-ons), PL-13 (own domain), PL-14 (product
+limit links), PL-15 (reading a message), the dashboard's own buying parts inside the Play app's web pages (the app now
+marks its user agent `LytroPlay`), the reminder pushes' wording (decision 11), the web dashboard's Account › delete
+(case 17) and the operator console's state (§1.2).
 
 Sketch: `docs/brand/lytro-seller-app-v2.html`, screens **DL-01 to DL-11** (account deletion) and **PL-01 to PL-16**
 (the Play build). `docs/brand/lytro-site-pages.html` has the page `#delete` and its steps (lytro.app/delete-account).
