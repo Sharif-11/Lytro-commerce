@@ -437,6 +437,8 @@
   .del-info a { color: var(--teal-700); font-weight: 600; }
   .done-h .ok.red { background: var(--danger-soft); color: var(--danger); }
   .del-keep { justify-self: center; }
+  .del-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--n50); font-size: 0.875rem; line-height: 1.55; color: var(--n700); }
+  .del-tip svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--teal-700); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -766,9 +768,10 @@
           <div><span class="ic red"><svg><use href="#globe"/></svg></span><b data-en="The shops go offline now">শপ এখনই অফলাইন হবে</b><small data-en="Customers can't order; your 2 staff can't sign in.">কাস্টমার অর্ডার দিতে পারবেন না; আপনার ২ জন স্টাফও লগইন করতে পারবেন না।</small></div>
           <div><span class="ic red"><svg><use href="#trash"/></svg></span><b data-en="Everything is deleted on 22 December">২২ ডিসেম্বর সব মুছে যাবে</b><small data-en="Products, photos, orders, customers, settings. After that, nothing can be brought back.">প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার, সেটিংস। তারপর আর ফেরত আনা যাবে না।</small></div>
           <div><span class="ic"><svg><use href="#undo"/></svg></span><b data-en="Changed your mind? Cancel before then">মত বদলালে এর আগে বাতিল করুন</b><small data-en="Sign in with this number in the app or on app.lytro.app and tap Cancel deletion.">অ্যাপে বা app.lytro.app-এ এই নম্বরে লগইন করে “ডিলিট বাতিল করুন” চাপুন।</small></div>
-          <div><span class="ic"><svg><use href="#wallet"/></svg></span><b data-en="Credits and plan days are not refunded">বাকি ক্রেডিট আর প্ল্যানের দিন ফেরত হবে না</b><small data-en="11,795 credits now; 19 days left on Basic.">এখন আছে ১১,৭৯৫ ক্রেডিট; বেসিকের ১৯ দিন বাকি।</small></div>
+          <div><span class="ic"><svg><use href="#wallet"/></svg></span><b data-en="Credits and plan days are not refunded">বাকি ক্রেডিট আর প্ল্যানের দিন ফেরত হবে না</b><small data-en="1,240 credits now; 19 days left on Basic.">এখন আছে ১,২৪০ ক্রেডিট; বেসিকের ১৯ দিন বাকি।</small></div>
           <div><span class="ic"><svg><use href="#shield"/></svg></span><b data-en="Invoices for payments to Lytro are kept">লিট্রোকে করা পেমেন্টের ইনভয়েস থেকে যাবে</b><small data-en="The law requires keeping them.">আইন মেনে এগুলো রাখতে হয়।</small></div>
         </div>
+        <p class="del-tip"><svg><use href="#boxes"/></svg><span data-en="First, in the app or the dashboard, download the list of orders and customers from Menu › Settings › Data export.">আগে অ্যাপে বা ড্যাশবোর্ডে মেনু › সেটিংস › ডেটা এক্সপোর্ট থেকে অর্ডার আর কাস্টমারের তালিকা নামিয়ে নিন।</span></p>
         <label class="del-agree"><input type="checkbox" checked><span data-en="I understand: in 7 days everything is deleted.">বুঝেছি, ৭ দিন পর সব মুছে যাবে।</span></label>
         <a href="#delete-done" class="btn btn-danger" data-en="Delete account">অ্যাকাউন্ট ডিলিট করুন</a>
         <a href="#about" class="btn btn-link del-keep" data-en="Keep my account">থাক, ডিলিট করব না</a>
