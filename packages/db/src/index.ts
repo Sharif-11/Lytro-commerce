@@ -40,6 +40,11 @@ export {
   type ChallengeRow,
 } from './repositories/identity/challenge.repository';
 export { AccountRepository, type AcceptedTerms } from './repositories/identity/account.repository';
+export {
+  AccountDeletionRepository,
+  FORMER_STAFF_NAME,
+  type LiveOwnedShop,
+} from './repositories/identity/account-deletion.repository';
 export { OauthStateRepository } from './repositories/identity/oauth-state.repository';
 export {
   SignInFailureRepository,
