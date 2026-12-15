@@ -387,17 +387,20 @@ test.describe('what the shop refuses', () => {
     await seedCart(page, [hijabLine(), lawnLine()]);
     await page.goto(shop.url('/checkout'));
     await fillOrderForm(page);
-    // Cash on delivery isn't offered, and every wallet says how it pays.
+    // Cash on delivery isn't offered, and each way is its mark and name alone (small-fixes batch 5): how it pays is
+    // the payment page's to say.
     const payment = page.locator('.card2', { hasText: 'Advance now ৳200' });
     await expect(payment).not.toContainText('Cash on delivery');
     await expect(payment.locator('.radio')).toHaveCount(5);
-    await expect(payment.locator('.radio', { hasText: 'bKash' })).toContainText(
-      "Pay on bKash's own page",
-    );
-    await expect(payment.locator('.radio', { hasText: 'Nagad' })).toContainText('enter the TrxID');
-    await expect(payment.locator('.radio', { hasText: 'Bank transfer' })).toContainText(
-      'the reference',
-    );
+    await expect(payment.locator('.radio .l1')).toHaveText([
+      'bKash',
+      'Nagad',
+      'Rocket',
+      'Upay',
+      'Bank transfer',
+    ]);
+    await expect(payment.locator('.radio .l2')).toHaveCount(0);
+    await expect(payment).not.toContainText('TrxID');
     await expect(page.locator('.side .sum')).toContainText('Advance now');
     await expect(page.locator('.side .sum')).toContainText('Pay on delivery');
     await expect(page.locator('.side')).toContainText('You pay on the next page');

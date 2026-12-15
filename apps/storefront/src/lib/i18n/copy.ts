@@ -177,8 +177,6 @@ export const COPY = {
   pc_p: ["অর্ডার {o} এখনো {m} মিনিট ধরে রাখা আছে। আবার চেষ্টা করুন বা ক্যাশ অন ডেলিভারিতে বদলান।", "Order {o} is still held for {m} minutes. Try again, or switch to cash on delivery."],
   retry: ["আবার পেমেন্ট করুন", "Try the payment again"],
   switch_cod: ["ক্যাশ অন ডেলিভারিতে বদলান", "Switch to cash on delivery"],
-  pm_gateway_hint: ["bKash-এর নিজের পেজে পেমেন্ট; টাকা কাটলেই অর্ডার কনফার্ম", "Pay on bKash's own page; the order confirms the moment it goes through"],
-  pm_manual_hint: ["সেন্ড মানি করে TrxID দিন; আমরা মিলিয়ে কনফার্ম করি", "Send money and enter the TrxID; we match it and confirm"],
   cf_route_gateway: ["bKash-এর নিজের পেমেন্ট পেজে যাবেন; টাকা কাটলেই ফিরে আসবেন", "You go to bKash's own payment page and come straight back once it goes through"],
   cf_route_hosted: ["Nagad-এ সেন্ড মানি করে TrxID দেবেন, Lytro-র সুরক্ষিত পেমেন্ট পেজে", "Send money by Nagad and enter the TrxID on Lytro's secure payment page"],
   cf_go_gateway: ["bKash-এ পেমেন্ট করুন", "Pay with bKash"],

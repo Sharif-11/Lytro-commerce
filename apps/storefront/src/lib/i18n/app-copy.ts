@@ -2,19 +2,8 @@
 // "Megh", its ৳70/৳130 zones and its phone number into a few lines). Each line here either replaces one of those with
 // a line that takes the shop's real values, or is a line the prototype had no screen for. COPY stays as drawn.
 export const APP_COPY = {
-  // Slice 5.8's part 2 (STOREFRONT-DESIGN §8a): the wallets at checkout, and the return.
-  pay58Gateway: [
-    '{w}-এর নিজের পেজে পেমেন্ট; টাকা কাটলেই হয়ে যাবে',
-    "Pay on {w}'s own page; it is done as soon as the money moves",
-  ],
-  pay58Manual: [
-    'টাকা পাঠিয়ে TrxID দিন; মিলিয়ে কনফার্ম করা হবে',
-    'Send the money and enter the TrxID; it is matched and confirmed',
-  ],
-  pay58Bank: [
-    'ব্যাংকে টাকা পাঠিয়ে রেফারেন্স দিন; শপ দেখে কনফার্ম করবে',
-    'Transfer the money and enter the reference; the shop checks and confirms',
-  ],
+  // Slice 5.8's part 2 (STOREFRONT-DESIGN §8a): the wallets at checkout, and the return. Each choice says no more than
+  // its name (small-fixes batch 5): how it pays is the payment page's to say.
   pay58Next: ['পরের পেজে পেমেন্ট করবেন', 'You pay on the next page'],
   pay58PlaceAny: ['অর্ডার দিয়ে পেমেন্ট করুন', 'Place order and pay'],
   pay58NoneT: [
