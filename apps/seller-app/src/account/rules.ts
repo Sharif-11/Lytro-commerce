@@ -1,4 +1,3 @@
-import { canBuy } from '../config';
 import { currentLanguage } from '../i18n';
 import { taka } from '../hub/rules';
 import { dayMonth } from '../billing/rules';
@@ -33,6 +32,8 @@ export interface BannerInput {
   plans: boolean;
   /** False where a page draws the trial's or the plan's end itself (Home's G-16…G-21 card). */
   lifecycle: boolean;
+  /** PLAY-RELEASE-PLAN §2: the Google Play build, whose banners state the position and never point at buying. */
+  play?: boolean;
 }
 
 function hhmm(iso: string): string {
@@ -115,7 +116,7 @@ function shopBannerOf(input: BannerInput, now: Date): Banner | null {
   if (!input.lifecycle) return null;
   const end = input.periodEnd === null ? null : new Date(input.periodEnd).getTime();
   // PLAY-RELEASE-PLAN §2: the Play build's banners state the plan's position and never point at buying.
-  const play = !canBuy();
+  const play = input.play === true;
   const toPlans = (label: BillingWordKey): Banner['action'] =>
     input.plans && !play ? { label: bw(label), to: '/plan' } : null;
   if (input.state === 'trial' && end !== null) {

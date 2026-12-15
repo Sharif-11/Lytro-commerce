@@ -126,6 +126,7 @@ export function HomeScreen(): React.JSX.Element {
       isOwner: hub.viewer.isOwner,
       plans: allows(hub.viewer, 'payments:read'),
       lifecycle: planCard === null,
+      play: !canBuy(),
     },
     new Date(),
   );
