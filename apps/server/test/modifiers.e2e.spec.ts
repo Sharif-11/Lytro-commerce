@@ -693,7 +693,9 @@ describeIfDatabase("an add-on's picture (PF-08)", () => {
     expect(key.status, JSON.stringify(key.body)).toBe(201);
     const niqab = await image(shop.tenantId);
     const made = (await hijab(shop, niqab)).body as Pictured;
-    const shown = await sendExact(port, 'GET', `/v1/catalogue/products/${made.slug}`, undefined, {
+    // By its ID, as its links name it (a Bangla name's slug would need escaping).
+    const path = `/v1/catalogue/products/${made.id}`;
+    const shown = await sendExact(port, 'GET', path, undefined, {
       host: API_HOST,
       authorization: `Bearer ${(key.body as { key: string }).key}`,
       origin: SITE,
