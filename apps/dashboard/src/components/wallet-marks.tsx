@@ -2,8 +2,8 @@ import { logoOf } from '@/lib/brand-logos';
 import { walletColour, walletProviders } from '@/lib/wallet-marks';
 import type { PlatformWallet } from '@/types/billing';
 
-// The wallets whose own logo the sketch shows (the dashboard's one brand lookup, item 19); any other is its name in its
-// colour, as the sketch writes Rocket and Upay.
+// Each wallet's own logo, from the dashboard's one brand lookup (item 19; Rocket's and Upay's since small-fixes batch 5);
+// any other is its name, in its colour when the dashboard knows it.
 
 /**
  * The platform's wallets as a row of marks (the prototype's `.wl`): what a payment to Lytro can be sent by, under the

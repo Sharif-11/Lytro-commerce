@@ -36,11 +36,6 @@ export const WALLET_COLOUR: Record<string, string> = {
   bank: '#0f766e',
 };
 
-const TEXT_MARKS: Record<string, { word: string; colour: string }> = {
-  rocket: { word: 'Rocket', colour: '#892c8c' },
-  upay: { word: 'উপায়', colour: '#1f4e98' },
-};
-
 export interface Typed {
   transactionId: string;
   senderNumber: string;
@@ -199,7 +194,7 @@ export function SendMoneyPage(props: {
   );
 }
 
-/** The page's header mark: the wallet's own image in the grey box, or its coloured name (Rocket, Upay, the bank). */
+/** The page's header mark: the wallet's own image in the grey box, or the bank's name in its colour. */
 function HeadMark(props: { method: string }): React.JSX.Element {
   const mark = logoOf(props.method);
   if (mark) {
@@ -212,13 +207,6 @@ function HeadMark(props: { method: string }): React.JSX.Element {
       />
     );
   }
-  const word = TEXT_MARKS[props.method];
-  if (word)
-    return (
-      <PageText size={18} weight={700} color={word.colour}>
-        {word.word}
-      </PageText>
-    );
   return (
     <PageText size={18} weight={700} color="#0f766e">
       {bw('bank')}

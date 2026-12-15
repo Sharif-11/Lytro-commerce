@@ -207,7 +207,7 @@ body.embedded{background:var(--sky-50)}
   <span class="note">Spec: docs/PAYMENT-PAGE-DESIGN.md</span>
 </div>
 <div class="stage"><div id="frame" class="frame phone" data-lang="bn"></div></div>
-<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; a shop paying Lytro sees this same page with its own words: <a href="?payee=lytro">see it as a payment to Lytro</a>. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. bKash and Nagad use the official marks from <code>docs/brand/third-party/</code>; Rocket and Upay are text stand-ins until their marks are fetched.</p>
+<p class="caption"><b>How to read this.</b> The layout follows the reference page element for element, with the same spacing values its markup uses. Redrawn for Slice 5.8's part 2 (<code>docs/PAYMENT-PAGE-DESIGN.md</code> v3): what PAY-05 asks that the reference lacks is drawn (the sender number, the countdown, the shop's note, bank transfer, the English switch); WhatsApp and call replace the three contact buttons; every wallet the shop takes shows, and one on automated hands on to its own checkout; nothing promises an SMS; a shop paying Lytro sees this same page with its own words: <a href="?payee=lytro">see it as a payment to Lytro</a>. Bangla mode has Bangla labels throughout (PAY-22), and faded or light text is now readable. The real page is a redirect and is served by the server; this file only draws it. Every wallet uses its official mark from <code>docs/brand/third-party/</code> (Rocket's and Upay's since small-fixes batch 5, 2026-12-15).</p>
 <script>
 const I = {
   back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
@@ -261,8 +261,8 @@ const L = (bn, en) => LANG === 'bn' ? bn : en;
 const W = {
   bkash: { name: 'bKash', up: 'BKASH', col: '#CF2772', ussd: '*247#', logo: '<img src="third-party/bkash.png" alt="bKash">' },
   nagad: { name: 'Nagad', up: 'NAGAD', col: '#D71E22', ussd: '*167#', logo: '<img src="third-party/nagad.png" alt="Nagad">' },
-  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<span class="txt" style="color:#892C8C">Rocket</span>' },
-  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<span class="txt" style="color:#1F4E98">উপায়</span>' },
+  rocket: { name: 'Rocket', up: 'ROCKET', col: '#892C8C', ussd: '*322#', logo: '<img src="third-party/rocket.png" alt="Rocket">' },
+  upay: { name: 'Upay', up: 'UPAY', col: '#1F4E98', ussd: '*268#', logo: '<img src="third-party/upay.png" alt="Upay">' },
 };
 const BANK_COL = '#0f766e';
 const VERB = { personal: 'Send Money', agent: 'Cash Out', merchant: 'Payment' };
