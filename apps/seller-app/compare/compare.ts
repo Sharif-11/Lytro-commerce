@@ -175,6 +175,10 @@ const ORDERS_TABS_END = 270;
 /** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
 const POLISH_SHEET_TOP = { 'C-97': 224 };
 
+/** DL-07's question over the deletion's Home, and PL-09's booking sheet: where the sketch draws them (dp). */
+const PLAY_DIALOG = { top: 270, bottom: 530 };
+const PLAY_SHEET_TOP = 419;
+
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
   // The welcome with the phone (SELLER-APP-DESIGN §3.6): O-01b as built, Google and Facebook hidden until they are live.
@@ -437,6 +441,46 @@ const SCREENS: readonly Screen[] = [
     edit: [polishEdit, overOrder],
     bands: sheetAt(POLISH_SHEET_TOP['C-97']),
   },
+  // 1.0.2 (PLAY-RELEASE-PLAN): deleting the account (DL-*) and the Google Play build's money screens, status only (PL-*,
+  // drawn by the preview build as the Play channel). The Homes as C-11, down to the tab bar; a page's foot bar from the
+  // bottom; PL-09's booking sheet alone (the sketch draws it over the Orders list, the preview over the order).
+  { id: 'DL-01', title: 'account-delete-row', edit: e1Profile },
+  { id: 'DL-02', title: 'staff-login-delete-row', edit: e1Profile },
+  { id: 'DL-03', title: 'account-delete-explain', foot: { dp: 70 } },
+  { id: 'DL-04', title: 'account-delete-code', foot: { dp: 70 } },
+  { id: 'DL-05', title: 'account-delete-started', foot: { dp: 70 } },
+  { id: 'DL-06', title: 'account-delete-window-home', contentDp: 672, edit: homeEdit },
+  {
+    id: 'DL-07',
+    title: 'account-delete-cancel',
+    edit: homeEdit,
+    bands: dialogAt(PLAY_DIALOG.top, PLAY_DIALOG.bottom),
+  },
+  { id: 'DL-08', title: 'account-delete-cancelled', contentDp: 672, edit: homeEdit },
+  { id: 'DL-09', title: 'staff-login-delete-explain', foot: { dp: 70 } },
+  { id: 'DL-10', title: 'staff-login-delete-code', foot: { dp: 70 } },
+  { id: 'DL-11', title: 'staff-login-deleted', foot: { dp: 70 } },
+  { id: 'PL-01', title: 'play-home', contentDp: 672, edit: homeEdit },
+  { id: 'PL-02', title: 'play-plan-status' },
+  { id: 'PL-03', title: 'play-wallet', contentDp: 672, edit: gEdit },
+  { id: 'PL-04', title: 'play-wallet-credit-cancelled', contentDp: 672, edit: gEdit },
+  { id: 'PL-05', title: 'play-billing' },
+  { id: 'PL-06', title: 'play-home-trial-ending', contentDp: 672, edit: homeEdit },
+  { id: 'PL-07', title: 'play-home-plan-ended', contentDp: 672, edit: homeEdit },
+  { id: 'PL-08', title: 'play-read-only' },
+  {
+    id: 'PL-09',
+    title: 'play-booking-short',
+    edit: gEdit,
+    bands: [{ from: PLAY_SHEET_TOP, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  { id: 'PL-10', title: 'play-add-ons' },
+  { id: 'PL-11', title: 'play-sms-short' },
+  { id: 'PL-12', title: 'play-listener-full', foot: { dp: 70 } },
+  { id: 'PL-13', title: 'play-domain-not-in-plan' },
+  { id: 'PL-14', title: 'play-storage-full', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'PL-15', title: 'play-read-no-credits', foot: { dp: 70 } },
+  { id: 'PL-16', title: 'play-update' },
 ];
 
 /**

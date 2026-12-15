@@ -4,6 +4,7 @@ import { creditsOf } from '@lytronix/validators/common';
 import { useHub, useLoad, type RootParams } from '../../hub/hub-context';
 import { T } from '../../hub/ui/kit';
 import { color } from '../../ui/theme';
+import type { UsageFigure } from '../model';
 import { dayMonth, daysUntil } from '../rules';
 import { Banner, Kv, MenuPage, Meter, Sec, WideBtn } from '../ui';
 import { figureOf, metersOf } from './extras';
@@ -16,13 +17,34 @@ import { figureOf, metersOf } from './extras';
 export function PlanStatusScreen(): React.JSX.Element {
   const hub = useHub();
   const navigation = useNavigation<NavigationProp<RootParams>>();
-  const tenant = hub.me?.tenant ?? null;
   const usage = useLoad(() => hub.billing.usage(), []);
   const balance = useLoad(() => hub.billing.balance(), []);
+  return (
+    <PlanStatusBody
+      tenant={hub.me?.tenant ?? null}
+      metrics={usage.data?.metrics ?? []}
+      balance={balance.data ?? null}
+      now={new Date()}
+      onSupport={() => {
+        navigation.navigate('Chat');
+      }}
+    />
+  );
+}
+
+/** PL-02 and PL-08 as drawn, from their values alone (the preview build shows them with the sketch's). */
+export function PlanStatusBody(props: {
+  tenant: { state: string; periodEnd: string | null; planName?: string | null } | null;
+  metrics: readonly UsageFigure[];
+  balance: { amount: string } | null;
+  now: Date;
+  onSupport: () => void;
+}): React.JSX.Element {
+  const { tenant } = props;
   const readOnly = tenant?.state === 'read_only' || tenant?.state === 'locked';
   const end = tenant?.periodEnd ?? null;
-  const left = daysUntil(end, new Date());
-  const credits = balance.data ? creditsOf(balance.data.amount).toLocaleString('en-US') : '';
+  const left = daysUntil(end, props.now);
+  const credits = props.balance ? creditsOf(props.balance.amount).toLocaleString('en-US') : '';
   return (
     <MenuPage title="প্ল্যান">
       {readOnly ? (
@@ -66,15 +88,13 @@ export function PlanStatusScreen(): React.JSX.Element {
             label="লিট্রো সাপোর্টে যোগাযোগ করুন"
             tone="outline"
             icon="chat"
-            onPress={() => {
-              navigation.navigate('Chat');
-            }}
+            onPress={props.onSupport}
           />
         </View>
       ) : (
         <>
           <Sec title="এই মাসের ব্যবহার" />
-          {metersOf(usage.data?.metrics ?? []).map(({ title, figure, pct }) => (
+          {metersOf(props.metrics).map(({ title, figure, pct }) => (
             <Meter
               key={figure.metric}
               title={title}

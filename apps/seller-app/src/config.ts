@@ -46,8 +46,24 @@ export const FACEBOOK_SIGN_IN = false;
  */
 export const CHANNEL: 'play' | 'direct' = extra.channel === 'play' ? 'play' : 'direct';
 
+/** LYTRO_PREVIEW builds only: the channel a preview screen is drawn as (the PL-* previews draw the Play build's). */
+let previewChannel: 'play' | 'direct' | null = null;
+
+/**
+ * The comparison's PL-* screens (apps/seller-app/compare) draw the Play build's money screens from the preview build.
+ * Only a preview build listens: a release never changes its channel.
+ */
+export function showPreviewAs(channel: 'play' | 'direct' | null): void {
+  if (PREVIEW) previewChannel = channel;
+}
+
+/** The store this build is for, as its screens draw it (a preview's own, else the build's). */
+export function channelNow(): 'play' | 'direct' {
+  return previewChannel ?? CHANNEL;
+}
+
 /** The one question every buying place asks (PLAY-RELEASE-PLAN §2): may this build sell plans, credits or add-ons? */
-export function canBuy(channel: 'play' | 'direct' = CHANNEL): boolean {
+export function canBuy(channel: 'play' | 'direct' = channelNow()): boolean {
   return sellsIn(channel);
 }
 

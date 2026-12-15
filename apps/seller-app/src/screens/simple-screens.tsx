@@ -1,6 +1,6 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CHANNEL, DOWNLOAD_URL, PLAY_LISTING_URL } from '../config';
+import { channelNow, DOWNLOAD_URL, PLAY_LISTING_URL } from '../config';
 import { t } from '../i18n';
 import { newestAppUrl } from '../lib/app-download';
 import { AmberButton, TextButton } from '../ui/buttons';
@@ -21,7 +21,7 @@ export function UpdateScreen(): React.JSX.Element {
           label={t('update')}
           onPress={() => {
             // PL-16 (PLAY-RELEASE-PLAN §2): the Play build updates from its Play listing, never an APK.
-            if (CHANNEL === 'play') {
+            if (channelNow() === 'play') {
               void Linking.openURL(PLAY_LISTING_URL);
               return;
             }

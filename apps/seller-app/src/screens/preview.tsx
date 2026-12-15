@@ -23,10 +23,12 @@ import { OffersPreview } from '../offers/preview-values';
 import { PrintPreview } from '../print/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
+import { PlayPreview } from '../preview-play';
 import { PolishPreview } from '../preview-polish';
 import { StockPreview } from '../stock/preview-values';
 import { ApiKeysPreview } from '../api-keys/preview-values';
 import { CategoriesPreview } from '../categories/preview-values';
+import { showPreviewAs } from '../config';
 import { CouriersPreview } from '../couriers/preview-values';
 import { DeliveryPreview } from '../delivery/preview-values';
 import { ExportPreview } from '../export/preview-values';
@@ -54,6 +56,8 @@ const nothing = (): void => undefined;
  * to a server.
  */
 export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element {
+  // 1.0.2's PL-* screens are the Google Play build's: drawn as that channel, every other screen as this build's.
+  showPreviewAs(props.id.startsWith('PL-') ? 'play' : null);
   switch (props.id) {
     case 'C-01':
       return <SplashScreen />;
@@ -290,6 +294,34 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'C-96':
     case 'C-97':
       return <PolishPreview id={props.id} />;
+    case 'DL-01':
+    case 'DL-02':
+    case 'DL-03':
+    case 'DL-04':
+    case 'DL-05':
+    case 'DL-06':
+    case 'DL-07':
+    case 'DL-08':
+    case 'DL-09':
+    case 'DL-10':
+    case 'DL-11':
+    case 'PL-01':
+    case 'PL-02':
+    case 'PL-03':
+    case 'PL-04':
+    case 'PL-05':
+    case 'PL-06':
+    case 'PL-07':
+    case 'PL-08':
+    case 'PL-09':
+    case 'PL-10':
+    case 'PL-11':
+    case 'PL-12':
+    case 'PL-13':
+    case 'PL-14':
+    case 'PL-15':
+    case 'PL-16':
+      return <PlayPreview id={props.id} />;
     case 'C-05':
       return (
         <PasswordScreen

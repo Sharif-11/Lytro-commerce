@@ -39,12 +39,12 @@ const APP: ListenerApp = {
   },
 };
 
-/** F-31 with the sketch's values. */
-export function ListenerPreview(): React.JSX.Element {
+/** F-31 with the sketch's values; `full`, PL-12's plan with its one phone paired. */
+export function ListenerPreview(props: { full?: boolean }): React.JSX.Element {
   return (
     <HubContext.Provider value={PREVIEW_HUB}>
       <ListenerBody
-        phones={PHONES}
+        phones={props.full === true ? { ...PHONES, limit: 1 } : PHONES}
         app={APP}
         failure={null}
         canManage
