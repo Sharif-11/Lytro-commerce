@@ -134,7 +134,7 @@ export function Sec(props: {
 }): React.JSX.Element {
   return (
     <View style={[styles.sec, props.first ? { paddingTop: 0 } : null]}>
-      <T size={16} weight={700}>
+      <T size={16} weight={700} clip>
         {props.title}
       </T>
       {props.right}
@@ -146,7 +146,7 @@ export function Sec(props: {
 export function Kv(props: { k: string; v: React.ReactNode }): React.JSX.Element {
   return (
     <View style={styles.kv}>
-      <T size={14.5} color={color.onSurfaceVariant}>
+      <T size={14.5} color={color.onSurfaceVariant} clip>
         {props.k}
       </T>
       {typeof props.v === 'string' ? (

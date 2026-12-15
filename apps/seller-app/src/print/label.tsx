@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Image, StyleSheet, View, type TextStyle } from 'react-native';
+import { Text } from '../ui/text';
 import { barsOf, code128 } from '@lytronix/validators/common';
 import { currentLanguage } from '../i18n';
 import { font, typeStyle } from '../ui/theme';

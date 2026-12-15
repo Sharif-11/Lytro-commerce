@@ -4,13 +4,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type StyleProp,
   type TextProps,
   type TextStyle,
 } from 'react-native';
+import { Text } from '../../ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { logoOf } from '../../ui/brand-logos';
 import { Bar, Icon, IconButton } from '../../hub/ui/kit';

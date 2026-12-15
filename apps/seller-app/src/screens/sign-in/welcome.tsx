@@ -6,12 +6,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '../../ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import facebookMark from '../../../assets/sign-in/facebook.png';
 import googleMark from '../../../assets/sign-in/google.png';

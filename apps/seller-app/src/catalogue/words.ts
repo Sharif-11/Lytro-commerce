@@ -534,6 +534,11 @@ const WORDS = {
     bn: 'স্টোরেজ ফুল: {{limit}}-এর {{used}}। আপলোড হয়নি। পুরোনো ছবি ডিলিট করুন, বা স্টোরেজ বাড়ান।',
     en: 'Storage is full: {{used}} of {{limit}}. The upload was refused. Delete old photos, or get more storage.',
   },
+  // PL-14 (PLAY-RELEASE-PLAN §2): the Play build never asks for more storage, which is bought.
+  storagePlay: {
+    bn: 'স্টোরেজ ফুল: {{limit}}-এর {{used}}। আপলোড হয়নি। জায়গা করতে পুরোনো ছবি ডিলিট করুন।',
+    en: 'Storage is full: {{used}} of {{limit}}. The upload was refused. Delete old photos to make room.',
+  },
   storageOwner: {
     bn: 'স্টোরেজ ফুল: {{limit}}-এর {{used}}। আপলোড হয়নি। পুরোনো ছবি ডিলিট করুন, বা স্টোরেজ বাড়াতে শপের মালিককে বলুন।',
     en: 'Storage is full: {{used}} of {{limit}}. The upload was refused. Delete old photos, or ask the shop owner for more storage.',

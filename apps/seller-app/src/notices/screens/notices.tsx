@@ -6,7 +6,8 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { openLink } from '../../lib/custom-tab';
 import { MenuPage } from '../../billing/ui';
 import { dayMonth } from '../../billing/rules';

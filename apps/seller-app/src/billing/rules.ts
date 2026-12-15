@@ -10,6 +10,7 @@ import type {
   PayMethod,
   PayView,
   Plan,
+  PlanPriceOption,
 } from './model';
 import { bw, bwOf, type BillingWordKey } from './words';
 
@@ -68,6 +69,21 @@ export function termCredit(
     months,
     termPrice,
   });
+}
+
+/**
+ * PL-02's "প্রতি মাসে পাবেন": what the shop's own plan gives back each month (the 1-month price less Lytro's fee), in
+ * taka, or null for a plan without credits or while it isn't known. The shop's plan is the one its prices offer to renew.
+ */
+export function monthlyCreditOf(
+  plans: readonly Pick<Plan, 'id' | 'platformFee'>[],
+  monthPrices: readonly Pick<PlanPriceOption, 'planId' | 'move' | 'price'>[],
+): string | null {
+  const own = monthPrices.find((option) => option.move === 'renewal');
+  const plan = own ? plans.find((each) => each.id === own.planId) : undefined;
+  if (!own || !plan) return null;
+  const credit = termCredit(plan, own.price, 1, own.price);
+  return creditsOf(credit) > 0 ? credit : null;
 }
 
 /** BIL-09: the new amount when the server refused the one the seller saw (AmountChanged), else null. */
@@ -915,7 +931,7 @@ export function playPlanCardOf(input: PlanCardInput, now: Date): PlanCard | null
         ...none,
         body:
           cancelled !== null
-            ? `মেয়াদ শেষ হলে ${cancelled} ক্রেডিট বাতিল হবে।`
+            ? `মেয়াদ শেষ হলে ${cancelled} বাতিল হবে।`
             : 'মেয়াদ শেষ হলেও সব ডেটা থাকবে।',
       };
     case 'grace': {
@@ -929,7 +945,7 @@ export function playPlanCardOf(input: PlanCardInput, now: Date): PlanCard | null
         ...support,
         body:
           cancelled !== null
-            ? `${after} শপ রিড-অনলি হবে আর ${cancelled} ক্রেডিট বাতিল হবে।`
+            ? `${after} শপ রিড-অনলি হবে আর ${cancelled} বাতিল হবে।`
             : `${after} শপ রিড-অনলি হবে আর স্টোরফ্রন্ট অফলাইন হবে।`,
       };
     }

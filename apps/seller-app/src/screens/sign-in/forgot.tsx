@@ -1,6 +1,7 @@
 import { bdMobileNumber } from '@lytronix/validators/common';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t, useLanguage } from '../../i18n';
 import type { AppSession, SignedIn } from '../../session/app-session';

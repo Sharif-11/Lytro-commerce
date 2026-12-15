@@ -8,7 +8,8 @@ import { currentLanguage } from '../i18n';
 const WORDS = {
   // Home (C-11, G-27)
   shopOn: { bn: 'শপ চালু আছে', en: 'Shop is open' },
-  shopOff: { bn: 'শপ বন্ধ আছে', en: 'Shop is closed' },
+  // DL-06: a shop no shopper can order from reads অফলাইন, as the deletion's card and the read-only banner say it.
+  shopOff: { bn: 'শপ অফলাইন', en: 'Shop is offline' },
   // The plan pill on Home (C-11b, the owner 2026-12-12); a paid plan's pill says the plan's own name.
   planTrialDays: {
     bn: 'ফ্রি ট্রায়াল · {{count}} দিন বাকি',
@@ -430,6 +431,10 @@ const WORDS = {
     en: 'No credits, so the message could not be read.',
   },
   readNoBalD: { bn: 'নিচে নিজে লিখলেও চলবে', en: 'You can also write it below' },
+  readNoBalPlayD: {
+    bn: 'নিচের ঘরগুলো নিজে লিখুন; মেসেজটা রাখা আছে।',
+    en: 'Fill in the boxes below yourself; the message is kept.',
+  },
   readBuy: { bn: '200টি পড়া', en: '200 reads' },
   readOffline: { bn: 'ইন্টারনেট নেই। মেসেজটা রাখা আছে।', en: 'No internet. The message is kept.' },
   readOfflineD: {
