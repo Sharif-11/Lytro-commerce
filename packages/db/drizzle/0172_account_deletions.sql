@@ -15,4 +15,11 @@ CREATE TABLE "control"."account_deletions" (
 --> statement-breakpoint
 ALTER TABLE "control"."account_deletions" ADD CONSTRAINT "account_deletions_subscriber_id_subscribers_id_fk" FOREIGN KEY ("subscriber_id") REFERENCES "control"."subscribers"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "account_deletions_open_idx" ON "control"."account_deletions" USING btree ("subscriber_id") WHERE "control"."account_deletions"."cancelled_at" IS NULL AND "control"."account_deletions"."done_at" IS NULL;--> statement-breakpoint
-CREATE INDEX "account_deletions_due_idx" ON "control"."account_deletions" USING btree ("deletes_at") WHERE "control"."account_deletions"."cancelled_at" IS NULL AND "control"."account_deletions"."done_at" IS NULL;
+CREATE INDEX "account_deletions_due_idx" ON "control"."account_deletions" USING btree ("deletes_at") WHERE "control"."account_deletions"."cancelled_at" IS NULL AND "control"."account_deletions"."done_at" IS NULL;--> statement-breakpoint
+-- The app's own role reads and writes the requests; a row is closed, never deleted.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lytronix_app') THEN
+    GRANT SELECT, INSERT, UPDATE ON control.account_deletions TO lytronix_app;
+  END IF;
+END $$;

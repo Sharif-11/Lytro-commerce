@@ -12,6 +12,7 @@ export interface AccountDeletionStore {
   /** Work in one shop's tenant schema (RLS): its staff rows. */
   inShop<T>(tenantId: string, work: (tx: Transaction) => Promise<T>): Promise<T>;
   findOpen(subscriberId: string): Promise<SelectAccountDeletion | null>;
+  latestForShop(tenantId: string): Promise<SelectAccountDeletion | null>;
   insert(
     tx: Transaction,
     values: {

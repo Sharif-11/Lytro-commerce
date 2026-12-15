@@ -109,6 +109,23 @@ export class AccountDeletionService {
     };
   }
 
+  /** The console's read (PLAY-RELEASE-PLAN §1.2): the newest account deletion that took this shop, if any. */
+  async ofShop(tenantId: string): Promise<{
+    requestedAt: string;
+    deletesAt: string;
+    cancelledAt: string | null;
+    doneAt: string | null;
+  } | null> {
+    const row = await this.store.latestForShop(tenantId);
+    if (row === null) return null;
+    return {
+      requestedAt: row.requestedAt.toISOString(),
+      deletesAt: row.deletesAt.toISOString(),
+      cancelledAt: row.cancelledAt?.toISOString() ?? null,
+      doneAt: row.doneAt?.toISOString() ?? null,
+    };
+  }
+
   /** DL-04, DL-10: the code, to the account's own phone (or email), or to a staff login's own phone. */
   async sendCode(asker: DeletionAsker): Promise<CodeIssued & { to: string }> {
     const destination = await this.destinationOf(asker);
@@ -126,7 +143,7 @@ export class AccountDeletionService {
   async confirm(asker: DeletionAsker, code: string): Promise<AccountDeletionStarted> {
     const destination = await this.destinationOf(asker);
     if (!destination) throw new ApiError('conflict', 'AccountHasNoCodeAddress', {});
-    await this.codes.verify(
+    await this.codes.spend(
       destination.value,
       destination.channel,
       code,
@@ -171,7 +188,7 @@ export class AccountDeletionService {
     const subscriberId = await this.store.subscriberOf(IdentityKind.Phone, phone);
     if (subscriberId === null) throw this.codeRefused();
     try {
-      await this.codes.verify(phone, ChallengeChannel.Sms, code, ChallengeKind.DeleteAccount);
+      await this.codes.spend(phone, ChallengeChannel.Sms, code, ChallengeKind.DeleteAccount);
     } catch (error) {
       if (error instanceof FieldsError) throw this.codeRefused();
       throw error;

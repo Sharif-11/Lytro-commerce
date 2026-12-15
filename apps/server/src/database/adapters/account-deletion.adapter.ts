@@ -43,6 +43,10 @@ export class DrizzleAccountDeletionStore implements AccountDeletionStore {
     return this.deletions.findOpen(this.db, subscriberId);
   }
 
+  latestForShop(tenantId: string): Promise<SelectAccountDeletion | null> {
+    return this.deletions.latestForShop(this.db, tenantId);
+  }
+
   insert(
     tx: Transaction,
     values: {

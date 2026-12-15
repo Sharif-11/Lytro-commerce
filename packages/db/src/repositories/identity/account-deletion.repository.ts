@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { TenantState } from '@lytronix/validators';
 import type { Executor } from '../../transactions';
 import {
@@ -87,6 +87,17 @@ export class AccountDeletionRepository {
           lte(accountDeletions.deletesAt, by),
         ),
       );
+  }
+
+  /** OPERATOR (PLAY-RELEASE-PLAN §1.2): the newest account deletion that took this shop, open, cancelled or done. */
+  async latestForShop(db: Executor, tenantId: string): Promise<SelectAccountDeletion | null> {
+    const rows = await db
+      .select()
+      .from(accountDeletions)
+      .where(sql`${accountDeletions.shops} @> ${JSON.stringify([{ tenantId }])}::jsonb`)
+      .orderBy(desc(accountDeletions.requestedAt))
+      .limit(1);
+    return rows[0] ?? null;
   }
 
   /** The open requests whose seven days are over. */
