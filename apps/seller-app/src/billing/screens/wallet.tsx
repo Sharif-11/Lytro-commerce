@@ -157,15 +157,13 @@ export function WalletScreen(): React.JSX.Element {
             open('Usage');
           }}
         />
-        {canBuy() ? (
-          <MenuRow
-            icon="extension"
-            label={bw('addonsRow')}
-            onPress={() => {
-              open('Addons');
-            }}
-          />
-        ) : null}
+        <MenuRow
+          icon="extension"
+          label={bw('addonsRow')}
+          onPress={() => {
+            open('Addons');
+          }}
+        />
         <MenuRow
           icon="description"
           label={bw('invoicesRow')}

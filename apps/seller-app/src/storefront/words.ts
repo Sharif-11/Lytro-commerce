@@ -120,6 +120,11 @@ const WORDS = {
     bn: 'Growth আর Pro প্ল্যানে নিজের ডোমেইন থাকে। {{address}} সবসময় চালু থাকে।',
     en: 'Growth and Pro plans include your own domain. {{address}} always keeps working.',
   },
+  // PL-13 (PLAY-RELEASE-PLAN §2): the Play build names no plans.
+  dmOfferPlay: {
+    bn: 'আপনার এখনকার প্ল্যানে নিজের ডোমেইন নেই। {{address}} সবসময় চালু থাকে।',
+    en: "Your current plan doesn't include your own domain. {{address}} always keeps working.",
+  },
   dmRemoveT: { bn: '{{domain}} সরিয়ে দেবেন?', en: 'Remove {{domain}}?' },
   dmRemoveCons: {
     bn: '{{domain}}-এ শপ সাথে সাথে বন্ধ হবে; {{address}} চালু থাকবে। পরে আবার যোগ করতে পারবেন।',

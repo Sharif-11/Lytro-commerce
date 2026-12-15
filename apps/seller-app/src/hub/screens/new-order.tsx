@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { ApiClientError } from '@lytronix/api-client';
 import {
   useNavigation,
@@ -651,7 +652,13 @@ function outcomeBanner(outcome: Outcome | null): {
     case 'none':
       return { kind: 'grey', icon: 'info', text: hw('readNone'), sub: hw('readNoneD') };
     case 'nobal':
-      return { kind: 'info', icon: 'warn', text: hw('readNoBal'), sub: hw('readNoBalD') };
+      // PL-15 (PLAY-RELEASE-PLAN §2): the Play build says what happened, with no top-up or pack.
+      return {
+        kind: 'info',
+        icon: 'warn',
+        text: canBuy() ? hw('readNoBal') : hw('readNoBalPlay'),
+        sub: hw('readNoBalD'),
+      };
     case 'offline':
       return { kind: 'grey', icon: 'cloudoff', text: hw('readOffline'), sub: hw('readOfflineD') };
     case 'minute':

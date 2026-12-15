@@ -139,3 +139,34 @@ describe('inside the seller app (SELLER-APP-PLAN SA-3)', () => {
     expect(inAppBrowser(app)).toBe(true);
   });
 });
+
+describe("the seller app's Play build (PLAY-RELEASE-PLAN §2)", () => {
+  it('is named by its user agent mark', async () => {
+    const { inPlayApp } = await import('@/lib/install-prompt');
+    expect(inPlayApp('Mozilla/5.0 (Linux; Android 14) LytroSellerApp/1.0.2 LytroPlay')).toBe(true);
+    expect(inPlayApp('Mozilla/5.0 (Linux; Android 14) LytroSellerApp/1.0.2')).toBe(false);
+    expect(inPlayApp('Mozilla/5.0 LytroPlay')).toBe(false);
+  });
+
+  it('sends its buying pages home, and nothing else', async () => {
+    const { isBuyingPath } = await import('@/lib/install-prompt');
+    for (const path of [
+      '/megh/plan',
+      '/megh/renew',
+      '/megh/balance',
+      '/megh/addons',
+      '/megh/billing/p1',
+    ]) {
+      expect(isBuyingPath(path)).toBe(true);
+    }
+    for (const path of [
+      '/megh',
+      '/megh/orders',
+      '/megh/usage',
+      '/megh/payments',
+      '/megh/settings/sms',
+    ]) {
+      expect(isBuyingPath(path)).toBe(false);
+    }
+  });
+});

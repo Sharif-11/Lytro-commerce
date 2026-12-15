@@ -424,6 +424,11 @@ const WORDS = {
     bn: 'ব্যালেন্সে মেসেজ পড়ার টাকা নেই, প্যাকও শেষ। টপ-আপ করুন, বা 200টি মেসেজ পড়ার প্যাক কিনুন।',
     en: 'No balance to read messages and the pack is used up. Top up, or buy a pack of 200 reads.',
   },
+  // PL-15: the Play build's, with no top-up or pack.
+  readNoBalPlay: {
+    bn: 'ক্রেডিট নেই, তাই মেসেজটা পড়া যায়নি।',
+    en: 'No credits, so the message could not be read.',
+  },
   readNoBalD: { bn: 'নিচে নিজে লিখলেও চলবে', en: 'You can also write it below' },
   readBuy: { bn: '200টি পড়া', en: '200 reads' },
   readOffline: { bn: 'ইন্টারনেট নেই। মেসেজটা রাখা আছে।', en: 'No internet. The message is kept.' },

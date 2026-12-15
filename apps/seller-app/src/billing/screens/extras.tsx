@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -173,9 +174,11 @@ export function UsageBody(props: {
           </T>
         </>
       ) : null}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-        <WideBtn tone="outline" label={bw('seeAddons')} onPress={props.onAddons} />
-      </View>
+      {canBuy() ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <WideBtn tone="outline" label={bw('seeAddons')} onPress={props.onAddons} />
+        </View>
+      ) : null}
     </MenuPage>
   );
 }
@@ -276,6 +279,33 @@ export function AddonsBody(props: {
       ? notice.addons[0].labelBn
       : notice.addons[0].labelEn
     : '';
+  // PL-10 (PLAY-RELEASE-PLAN §2): the Play build lists only the add-ons already on, with no price and nothing to buy.
+  if (!canBuy()) {
+    const on = props.offers.filter((offer) => offer.blockedBy === 'AddonAlreadyActive');
+    return (
+      <MenuPage title={bw('addonsT')}>
+        {on.length === 0 ? (
+          <T size={13.5} color={color.onSurfaceVariant} style={{ paddingHorizontal: 20 }}>
+            কোনো অ্যাড-অন চালু নেই।
+          </T>
+        ) : (
+          on.map((offer) => (
+            <Row
+              key={offer.addon.id}
+              pad={20}
+              titleSize={15}
+              title={addonName(offer)}
+              right={
+                <T size={12.5} weight={600} color="#14521a">
+                  {bw('active')}
+                </T>
+              }
+            />
+          ))
+        )}
+      </MenuPage>
+    );
+  }
   return (
     <MenuPage title={bw('addonsT')}>
       <T

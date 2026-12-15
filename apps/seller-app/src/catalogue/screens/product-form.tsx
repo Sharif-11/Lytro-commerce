@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useNavigation,
   useRoute,
@@ -1785,7 +1786,8 @@ export function FormBody(props: {
               {view.storageFull.line}
             </T>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              {view.storageFull.addons ? (
+              {/* PL-14 (PLAY-RELEASE-PLAN §2): the Play build offers no add-on to buy. */}
+              {view.storageFull.addons && canBuy() ? (
                 <Btn small label={cw('seeAddons')} onPress={props.onAddons} />
               ) : null}
               <Btn
