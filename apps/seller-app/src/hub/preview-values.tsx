@@ -1,11 +1,13 @@
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PlanCard, PlanPill } from '../billing/rules';
 import { color } from '../ui/theme';
 import type { HomeView, Order, OrderItem, OrderSummary } from './model';
 import { choicesOf, jobsOf } from './rules';
 import { HomeBody } from './screens/home';
 import { OrderBody } from './screens/order';
-import { Btn, IconButton } from './ui/kit';
+import { Btn, IconButton, Toast, type ToastLine } from './ui/kit';
 import { hw } from './words';
 
 const nothing = (): void => undefined;
@@ -72,6 +74,16 @@ const NEW_ORDERS: OrderSummary[] = [
  */
 export function HomePreview(props: {
   stack?: 'deck' | 'arrives' | 'confirmed';
+  /** 1.0.2's Homes (DL-06…DL-08, PL-01, PL-06, PL-07): the plan's own pill. */
+  pill?: PlanPill;
+  /** No waiting order: the sketch's Home with one card in the new order's place. */
+  noOrder?: boolean;
+  /** DL-06, DL-07: the shop offline while its account is being deleted. */
+  offline?: boolean;
+  planCard?: PlanCard | null;
+  deletion?: React.ReactNode;
+  /** DL-08's snackbar, kept on screen for the comparison. */
+  toast?: string;
 }): React.JSX.Element {
   const deck =
     props.stack === undefined
@@ -83,14 +95,18 @@ export function HomePreview(props: {
       <HomeBody
         shopName="মেঘ ফ্যাশন"
         logo={null}
-        open
+        open={props.offline !== true}
         home={HOME}
         // C-11's pill: the trial with 2 days left (C-11b draws the other looks); C-11d…C-11f's Growth.
         planPill={
-          deck
+          props.pill ??
+          (deck
             ? { kind: 'growth', name: 'গ্রোথ', days: 0 }
-            : { kind: 'trial', name: 'Trial', days: 2 }
+            : { kind: 'trial', name: 'Trial', days: 2 })
         }
+        planCard={props.planCard ?? null}
+        deletion={props.deletion}
+        onShare={nothing}
         onPlans={() => undefined}
         jobs={jobsOf(
           HOME,
@@ -99,10 +115,12 @@ export function HomePreview(props: {
           NOW,
         )}
         stack={
-          deck ?? {
-            orders: [waiting('7', 'রুমানা আক্তার', '1320', 'চিকনকারি কুর্তি', 0)],
-            total: 1,
-          }
+          props.noOrder === true
+            ? null
+            : (deck ?? {
+                orders: [waiting('7', 'রুমানা আক্তার', '1320', 'চিকনকারি কুর্তি', 0)],
+                total: 1,
+              })
         }
         glowAt={props.stack === 'arrives' ? NOW.getTime() : 0}
         viewer={{ isOwner: true, permissions: [] }}
@@ -123,8 +141,23 @@ export function HomePreview(props: {
         onJob={nothing}
         onWhatsapp={nothing}
       />
+      {props.toast ? <KeptToast text={props.toast} /> : null}
     </View>
   );
+}
+
+/** A toast hides after four seconds; the comparison shoots later, so the preview shows it again before it goes. */
+function KeptToast(props: { text: string }): React.JSX.Element {
+  const [line, setLine] = useState<ToastLine>({ text: props.text, at: Date.now() });
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLine({ text: props.text, at: Date.now() });
+    }, 3000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [props.text]);
+  return <Toast toast={line} bottom={110} />;
 }
 
 function line(

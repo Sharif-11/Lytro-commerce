@@ -52,7 +52,7 @@ type Marks = Partial<
 >;
 
 /** How the last read went (Part 37's `p37ReadCard` states, SH-04…SH-08). */
-type Outcome =
+export type Outcome =
   | { kind: 'reading' }
   | { kind: 'done'; read: AddressRead; again: boolean }
   | { kind: 'none' }
@@ -88,7 +88,11 @@ let locationsKept: Locations | null = null;
  * with "মেসেজ পেস্ট করুন" (the clipboard read on that tap only), fills the customer by the web's reader (ORD-30…34); a
  * second message joins the first and both are read again. Nothing is saved until "অর্ডার সেভ করুন".
  */
-export function NewOrderScreen(): React.JSX.Element {
+export function NewOrderScreen(props: {
+  /** LYTRO_PREVIEW builds only (compare/): a message already read, with what the reading said (PL-15). */
+  preset?: { parts: string[]; outcome: Outcome };
+}): React.JSX.Element {
+  const { preset } = props;
   const hub = useHub();
   const navigation = useNavigation<NavigationProp<RootParams>>();
   const route = useRoute<RouteProp<RootParams, 'NewOrder'>>();
@@ -97,8 +101,8 @@ export function NewOrderScreen(): React.JSX.Element {
   const [step, setStep] = useState(1);
   const [customer, setCustomer] = useState<Customer>(EMPTY);
   const [marks, setMarks] = useState<Marks>({});
-  const [parts, setParts] = useState<string[]>([]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [parts, setParts] = useState<string[]>(preset?.parts ?? []);
+  const [outcome, setOutcome] = useState<Outcome | null>(preset?.outcome ?? null);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [advance, setAdvance] = useState(false);
   const [method, setMethod] = useState<'cash' | 'bkash' | 'nagad' | 'rocket' | 'upay'>('bkash');
@@ -132,6 +136,7 @@ export function NewOrderScreen(): React.JSX.Element {
 
   // SH-13: the two ways, once, the first time New order opens.
   useEffect(() => {
+    if (preset) return;
     void SecureStore.getItemAsync(TIP_KEY).then((seen) => {
       if (seen === null && may) setTip(true);
     });

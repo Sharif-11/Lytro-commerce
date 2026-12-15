@@ -122,21 +122,31 @@ export interface DeletionMoney {
   planLine: string | null;
 }
 
+/** LYTRO_PREVIEW builds only (compare/): one step drawn with the sketch's values, with no server. */
+export interface DeletionPreset {
+  view: DeletionView;
+  step: 'explain' | 'code' | 'done';
+  agreed?: boolean;
+  code?: string;
+  deletesAt?: string | null;
+}
+
 /**
  * DL-03 to DL-05 (an owner), DL-09 to DL-11 (a staff login): the explainer with its tick, the code, and done. Done signs
  * the phone out, since every session of the account (or the login) ended on the server.
  */
-export function AccountDeleteScreen(): React.JSX.Element {
+export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.JSX.Element {
+  const { preset } = props;
   const hub = useHub();
   const api = new DeletionApi(hub.client);
-  const load = useLoad(() => api.view(), []);
-  const [agreed, setAgreed] = useState(false);
-  const [step, setStep] = useState<'explain' | 'code' | 'done'>('explain');
-  const [to, setTo] = useState<string | null>(null);
-  const [code, setCode] = useState('');
+  const load = useLoad(() => (preset ? Promise.resolve(preset.view) : api.view()), []);
+  const [agreed, setAgreed] = useState(preset?.agreed ?? false);
+  const [step, setStep] = useState<'explain' | 'code' | 'done'>(preset?.step ?? 'explain');
+  const [to, setTo] = useState<string | null>(preset?.view.to ?? null);
+  const [code, setCode] = useState(preset?.code ?? '');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof failureOf> | null>(null);
-  const [deletesAt, setDeletesAt] = useState<string | null>(null);
+  const [deletesAt, setDeletesAt] = useState<string | null>(preset?.deletesAt ?? null);
   const view = load.data;
   const staff = view?.role === 'staff';
   const title = staff ? 'লগইন ডিলিট' : 'অ্যাকাউন্ট ডিলিট';
@@ -242,7 +252,8 @@ export function AccountDeleteScreen(): React.JSX.Element {
           </T>
         </View>
         <View style={{ marginTop: 26 }}>
-          <CodeBoxes value={code} onChange={setCode} label="কোড" autoFocus />
+          {/* A preview draws no keyboard, as the sketch doesn't. */}
+          <CodeBoxes value={code} onChange={setCode} label="কোড" autoFocus={preset === undefined} />
         </View>
         {failure ? <ErrorNote failure={failure} /> : null}
       </Page>
@@ -401,13 +412,20 @@ function moneyOf(hub: ReturnType<typeof useHub>): DeletionMoney {
  * DL-06 to DL-08: signing in within the 7 days, Home shows the deletion with its cancel. Read only for an owner whose
  * shop is archived (the deletion takes it there), so every other Home asks nothing more.
  */
-export function DeletionWindowCard(): React.JSX.Element | null {
+export function DeletionWindowCard(props: {
+  /** LYTRO_PREVIEW builds only (compare/): the card with the sketch's values, and DL-07's question open. */
+  preset?: { view: DeletionView; asking: boolean };
+}): React.JSX.Element | null {
+  const { preset } = props;
   const hub = useHub();
   const owner = hub.viewer.isOwner;
   const archived = hub.me?.tenant?.state === 'archived';
   const api = new DeletionApi(hub.client);
-  const load = useLoad(async () => (owner && archived ? api.view() : null), [owner, archived]);
-  const [asking, setAsking] = useState(false);
+  const load = useLoad(
+    async () => (preset ? preset.view : owner && archived ? api.view() : null),
+    [owner, archived],
+  );
+  const [asking, setAsking] = useState(preset?.asking ?? false);
   const [busy, setBusy] = useState(false);
   const view = load.data;
   if (!view || view.deletesAt === null) return null;

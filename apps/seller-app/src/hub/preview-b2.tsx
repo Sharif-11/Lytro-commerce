@@ -1,12 +1,14 @@
+import { NavigationContext } from '@react-navigation/native';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import { HubContext, type Hub } from './hub-context';
 import type { HubApi } from './hub-api';
 import type { CourierConnection, Order, OrderItem, OrderPayment } from './model';
-import { choicesOf } from './rules';
+import { PREVIEW_NAVIGATION } from './preview-hub';
+import { bookingFee, choicesOf } from './rules';
 import { OrderBody } from './screens/order';
-import { RedxSheet } from './screens/order-courier';
+import { BookFlow, RedxSheet } from './screens/order-courier';
 import { PaymentLinkSheet, RecordPaymentSheet, VoidDialog } from './screens/order-money';
 import { DeleteDialog, ReturnSheet, ShipSheet } from './screens/order-steps';
 import { Btn, IconButton } from './ui/kit';
@@ -267,7 +269,22 @@ const REDX: CourierConnection = {
   retiring: false,
 };
 
-/** B2's screens with the sketch's values (C-41, C-51, C-60, C-61, C-63, C-64, C-66). */
+const STEADFAST: CourierConnection = {
+  courierKey: 'steadfast',
+  name: 'Steadfast',
+  isDefault: true,
+  retiring: false,
+};
+
+/** PL-09's order: ৳1,850, so Basic's order fee is 1.5% of it, 2,775 credits (at least 2,000). */
+const SHORT_OF_CREDITS: Order = {
+  ...CONFIRMED,
+  grandTotal: '1850',
+  due: '1850',
+  codAmount: '1850',
+};
+
+/** B2's screens with the sketch's values (C-41, C-51, C-60, C-61, C-63, C-64, C-66; 1.0.2's PL-09). */
 export function B2Preview(props: { id: string }): React.JSX.Element | null {
   const inner = ((): React.JSX.Element | null => {
     switch (props.id) {
@@ -389,6 +406,32 @@ export function B2Preview(props: { id: string }): React.JSX.Element | null {
             />
           </>
         );
+      // PL-09 (1.0.2's Play build): booking with 1,240 credits, 1,535 short; Lytro's chat in the top-up's place.
+      case 'PL-09':
+        return (
+          <NavigationContext.Provider value={PREVIEW_NAVIGATION as never}>
+            <Base order={SHORT_OF_CREDITS} step={bookStep} />
+            <BookFlow
+              open
+              order={SHORT_OF_CREDITS}
+              onClose={nothing}
+              onBooked={nothing}
+              onLost={nothing}
+              onShipByHand={nothing}
+              preset={{
+                step: { kind: 'choose' },
+                couriers: [STEADFAST],
+                fee: bookingFee({
+                  grandTotal: '1850',
+                  min: '20',
+                  pct: '1.5',
+                  amount: '12.40',
+                  held: '0',
+                }),
+              }}
+            />
+          </NavigationContext.Provider>
+        );
       default:
         return null;
     }
@@ -397,4 +440,13 @@ export function B2Preview(props: { id: string }): React.JSX.Element | null {
 }
 
 /** The ids B2's previews draw, for the preview link. */
-export const B2_PREVIEWS = ['C-41', 'C-51', 'C-60', 'C-61', 'C-63', 'C-64', 'C-66'] as const;
+export const B2_PREVIEWS = [
+  'C-41',
+  'C-51',
+  'C-60',
+  'C-61',
+  'C-63',
+  'C-64',
+  'C-66',
+  'PL-09',
+] as const;
