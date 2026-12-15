@@ -9,6 +9,26 @@ import { expect, type Page } from '@playwright/test';
 export const SERVER_PORT = 3100;
 /** The built dashboard, beside the mocked suite's 4173. */
 export const DASHBOARD_PORT = 4174;
+/** The walkthrough's media store (storage.ts), which the server stores in and the browser uploads to. */
+export const STORAGE_PORT = 3190;
+const STORAGE = `http://127.0.0.1:${String(STORAGE_PORT)}`;
+/** The media store's settings the server reads (apps/server/src/config/env.ts); no key is real. */
+export const STORAGE_ENV: Record<string, string> = {
+  MEDIA_STORAGE_ENDPOINT: STORAGE,
+  MEDIA_STORAGE_PATH_STYLE: 'true',
+  MEDIA_SIGNER_ACCESS_KEY: 'walkthrough-signer',
+  MEDIA_SIGNER_SECRET_KEY: 'walkthrough-signer-secret',
+  MEDIA_PROCESSOR_ACCESS_KEY: 'walkthrough-processor',
+  MEDIA_PROCESSOR_SECRET_KEY: 'walkthrough-processor-secret',
+  MEDIA_DELETER_ACCESS_KEY: 'walkthrough-deleter',
+  MEDIA_DELETER_SECRET_KEY: 'walkthrough-deleter-secret',
+  // The photos are read from the media bucket, as a shop's are from its public address.
+  MEDIA_PUBLIC_BASE_URL: `${STORAGE}/lytro-media`,
+};
+/** A real product photo of the sketches' own (docs/brand/sample-photos/builder), as a seller picks one from the phone. */
+export function samplePhoto(name: string): string {
+  return resolve(import.meta.dirname, '../../../docs/brand/sample-photos/builder', name);
+}
 /** The server's output: in development its SMS stub prints every message there (D6). */
 export const SERVER_LOG = resolve(
   import.meta.dirname,
