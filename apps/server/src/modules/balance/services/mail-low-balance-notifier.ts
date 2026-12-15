@@ -15,7 +15,7 @@ export function lowBalanceWords(thresholdPaisa: bigint, balanceAfter: string): M
         subject: 'আপনার ব্যালেন্স শেষ',
         body:
           `আপনার শপের ব্যালেন্স শেষ: ${balanceAfter} TK। SMS, অর্ডার ফি আর অন্য চার্জ দিতে থাকতে ড্যাশবোর্ড ` +
-          'থেকে ব্যালেন্স টপ-আপ করুন।',
+          'থেকে ক্রেডিট টপ-আপ করুন।',
       },
       en: {
         subject: 'Your balance has run out',
@@ -31,7 +31,7 @@ export function lowBalanceWords(thresholdPaisa: bigint, balanceAfter: string): M
       subject: 'আপনার ব্যালেন্স কম',
       body:
         `আপনার শপের ব্যালেন্স ${balanceAfter} TK, ${threshold} TK-এর কম। SMS, অর্ডার ফি আর অন্য চার্জ দিতে থাকতে ` +
-        'ড্যাশবোর্ড থেকে ব্যালেন্স টপ-আপ করুন।',
+        'ড্যাশবোর্ড থেকে ক্রেডিট টপ-আপ করুন।',
     },
     en: {
       subject: 'Your balance is low',
@@ -49,7 +49,7 @@ export function feeShortWords(balance: string): MailWords {
       subject: 'ব্যালেন্স কম, তাই পেমেন্ট নিজে থেকে ভেরিফাই হচ্ছে না',
       body:
         `আপনার ${balance} TK ব্যালেন্স দিয়ে একটা পেমেন্ট নিজে থেকে ভেরিফাই করার ছোট ফি দেওয়া যায়নি, তাই পেমেন্টটি ` +
-        'হাতে চেক করা হবে, ফ্রিতে। পেমেন্ট যেন নিজে থেকে ভেরিফাই হয়, সেজন্য ড্যাশবোর্ড থেকে ব্যালেন্স টপ-আপ করুন।',
+        'হাতে চেক করা হবে, ফ্রিতে। পেমেন্ট যেন নিজে থেকে ভেরিফাই হয়, সেজন্য ড্যাশবোর্ড থেকে ক্রেডিট টপ-আপ করুন।',
     },
     en: {
       subject: 'Your balance is too low to verify payments by themselves',
