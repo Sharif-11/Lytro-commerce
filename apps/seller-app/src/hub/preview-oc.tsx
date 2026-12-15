@@ -206,13 +206,13 @@ function order(status: Order['status'], items: OrderItem[]): Order {
     deliveryAddress: 'বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা',
     deliveryZone: null,
     cancelReason: null,
-    subtotal: '2550',
+    subtotal: '1900',
     deliveryCharge: '70',
     discount: '0',
-    grandTotal: '2620',
+    grandTotal: '1970',
     advanceDue: '0',
-    codAmount: '2620',
-    due: '2620',
+    codAmount: '1970',
+    due: '1970',
     courierName: null,
     trackingCode: null,
     trackingLink: null,
@@ -283,6 +283,7 @@ function Page(props: {
         now={NOW}
         onBack={nothing}
         onMenu={nothing}
+        onPrint={nothing}
         onCall={nothing}
         onWhatsapp={nothing}
         onCheck={nothing}
@@ -308,33 +309,57 @@ function Picture(): React.JSX.Element {
 
 /** LYTRO_PREVIEW builds only (compare/): OC-01…OC-08 with the sketch's values; nothing talks to a server. */
 export function OcPreview(props: { id: OcPreviewId }): React.JSX.Element {
-  // The sketch scrolls OC-02…OC-06 to the items: the customer's card first (179dp).
+  // The sketch scrolls OC-02…OC-06 to the items (its customer's card, 179dp); the built page holds more above them
+  // (C-18's steps once confirmed, the tap-to-check row), so it scrolls that much further to lay the items where drawn.
   const ITEMS = 179;
+  const STEPS = 144;
+  const CHECK = 45;
   switch (props.id) {
     case 'OC-01':
-      return <Page order={order('confirmed', [KURTI, POLO])} step="ship" line="owner" />;
+      return (
+        <Page order={order('confirmed', [KURTI, POLO])} step="ship" line="owner" scrollY={STEPS} />
+      );
     case 'OC-02':
-      return <Page order={order('pending', [TEE, KURTI])} step="confirm" scrollY={ITEMS} />;
+      return <Page order={order('pending', [TEE, KURTI])} step="confirm" scrollY={ITEMS + CHECK} />;
     case 'OC-03':
       return (
-        <Page order={order('confirmed', [COMBO, POLO])} step="ship" line="owner" scrollY={ITEMS} />
+        <Page
+          order={order('confirmed', [COMBO, POLO])}
+          step="ship"
+          line="owner"
+          scrollY={ITEMS + STEPS}
+        />
       );
     case 'OC-04':
-      return <Page order={order('confirmed', [SAREE])} step="ship" line="owner" scrollY={ITEMS} />;
+      return (
+        <Page
+          order={order('confirmed', [SAREE])}
+          step="ship"
+          line="owner"
+          scrollY={ITEMS + STEPS}
+        />
+      );
     case 'OC-05':
       return (
         <Page
           order={order('delivered', [KURTI, { ...POLO, returnedQuantity: '1' }])}
           step="return"
-          scrollY={ITEMS}
+          scrollY={ITEMS + STEPS}
         />
       );
     case 'OC-06':
       return (
-        <Page order={order('confirmed', [RICE, OIL])} step="ship" line="owner" scrollY={ITEMS} />
+        <Page
+          order={order('confirmed', [RICE, OIL])}
+          step="ship"
+          line="owner"
+          scrollY={ITEMS + STEPS}
+        />
       );
     case 'OC-07':
-      return <Page order={order('confirmed', [KURTI, POLO])} step="ship" line="staff" />;
+      return (
+        <Page order={order('confirmed', [KURTI, POLO])} step="ship" line="staff" scrollY={STEPS} />
+      );
     case 'OC-08':
       return <Picture />;
   }

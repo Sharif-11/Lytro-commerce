@@ -863,7 +863,7 @@ export function PictureView(props: {
           <Image
             source={{ uri: url }}
             resizeMode="cover"
-            style={[styles.pictureImage, { top: insets.top + 88 }]}
+            style={[styles.pictureImage, { top: insets.top + 78 }]}
           />
         ) : null}
         {shown.length > 1 ? (
@@ -875,7 +875,7 @@ export function PictureView(props: {
               }}
               style={[
                 styles.pictureArrow,
-                { top: insets.top + 298, left: 8, transform: [{ rotate: '180deg' }] },
+                { top: insets.top + 269, left: 8, transform: [{ rotate: '180deg' }] },
               ]}
             >
               <Icon name="chev" color="#fff" />
@@ -885,13 +885,15 @@ export function PictureView(props: {
               onPress={() => {
                 go(1);
               }}
-              style={[styles.pictureArrow, { top: insets.top + 298, right: 8 }]}
+              style={[styles.pictureArrow, { top: insets.top + 269, right: 8 }]}
             >
               <Icon name="chev" color="#fff" />
             </Pressable>
           </>
         ) : null}
-        <View style={[styles.pictureFoot, { bottom: 24 + insets.bottom }]}>
+        <View
+          style={[styles.pictureFoot, { bottom: 40 + insets.bottom - Math.min(insets.bottom, 20) }]}
+        >
           <T size={17} weight={700} color="#fff">
             {item?.productName ?? ''}
           </T>
@@ -912,7 +914,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  pictureImage: { position: 'absolute', left: 0, right: 0, height: 470 },
+  // OC-08: the picture 78dp under the status bar, 430dp tall; grey while it loads.
+  pictureImage: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 430,
+    backgroundColor: '#e8efed',
+  },
   pictureArrow: {
     position: 'absolute',
     width: 48,

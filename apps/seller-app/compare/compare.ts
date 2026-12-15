@@ -183,6 +183,17 @@ const PLAY_TOAST = { top: 636, bottom: 694 };
 const PLAY_STORAGE_TOP = 566;
 /** OC-01's foot: the step (12 + 48), the courier line (10 + two lines), and 30 under it. */
 const OC_FOOT = 140;
+/** Where OC-02…OC-06 lay the items: just under the order's header (196dp), less a few dp. */
+const OC_ITEMS = 192;
+
+/** An OC screen: its items from `top` down to the foot (aligned under the status bar), the foot `foot` dp from the bottom. */
+function ocBands(top: number, foot: number): Screen['bands'] {
+  const footTop = HEIGHT - foot;
+  return [
+    { from: top, to: footTop - SEAM_DP, anchor: 'top' },
+    { from: footTop, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
 
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
@@ -453,7 +464,8 @@ const SCREENS: readonly Screen[] = [
   { id: 'DL-02', title: 'staff-login-delete-row', edit: e1Profile },
   { id: 'DL-03', title: 'account-delete-explain', foot: { dp: 70 } },
   { id: 'DL-04', title: 'account-delete-code', foot: { dp: 70 } },
-  { id: 'DL-05', title: 'account-delete-started', foot: { dp: 70 } },
+  // DL-05, DL-11: the words sit in the middle of the whole phone, status bar and all, as the sketch's dlDone.
+  { id: 'DL-05', title: 'account-delete-started', fullBleed: true, foot: { dp: 70 } },
   { id: 'DL-06', title: 'account-delete-window-home', contentDp: 672, edit: homeEdit },
   {
     id: 'DL-07',
@@ -473,7 +485,7 @@ const SCREENS: readonly Screen[] = [
   },
   { id: 'DL-09', title: 'staff-login-delete-explain', foot: { dp: 70 } },
   { id: 'DL-10', title: 'staff-login-delete-code', foot: { dp: 70 } },
-  { id: 'DL-11', title: 'staff-login-deleted', foot: { dp: 70 } },
+  { id: 'DL-11', title: 'staff-login-deleted', fullBleed: true, foot: { dp: 70 } },
   { id: 'PL-01', title: 'play-home', contentDp: 672, edit: [liveCard, homeEdit] },
   { id: 'PL-02', title: 'play-plan-status', edit: meterAt80 },
   { id: 'PL-03', title: 'play-wallet', contentDp: 672, edit: [gEdit, walletCoins] },
@@ -510,13 +522,20 @@ const SCREENS: readonly Screen[] = [
   { id: 'PL-15', title: 'play-read-no-credits', foot: { dp: 70 } },
   { id: 'PL-16', title: 'play-update' },
   // 1.0.3 (APP-ORDER-CHIPS-DESIGN): the order's items as chips; the foot with the courier line under its step (OC_FOOT).
-  { id: 'OC-01', title: 'order-chips-no-courier', foot: { dp: OC_FOOT }, edit: greyPhotos },
-  { id: 'OC-02', title: 'order-chips-typed-addons', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'OC-03', title: 'order-chips-combo', foot: { dp: OC_FOOT }, edit: greyPhotos },
-  { id: 'OC-04', title: 'order-chips-long', foot: { dp: OC_FOOT }, edit: greyPhotos },
-  { id: 'OC-05', title: 'order-chips-returned', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'OC-06', title: 'order-chips-units', foot: { dp: OC_FOOT }, edit: greyPhotos },
-  { id: 'OC-07', title: 'order-chips-staff-line', foot: { dp: OC_FOOT }, edit: greyPhotos },
+  // The OC sketch draws the page above the items simply (no steps card, the number already checked); what changed is
+  // the items and the foot, so those are compared: the items from where the sketch lays them, the foot from the bottom.
+  { id: 'OC-01', title: 'order-chips-no-courier', bands: ocBands(370, OC_FOOT), edit: greyPhotos },
+  {
+    id: 'OC-02',
+    title: 'order-chips-typed-addons',
+    bands: ocBands(OC_ITEMS, 90),
+    edit: greyPhotos,
+  },
+  { id: 'OC-03', title: 'order-chips-combo', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-04', title: 'order-chips-long', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-05', title: 'order-chips-returned', bands: ocBands(OC_ITEMS, 90), edit: greyPhotos },
+  { id: 'OC-06', title: 'order-chips-units', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-07', title: 'order-chips-staff-line', bands: ocBands(370, OC_FOOT), edit: greyPhotos },
   { id: 'OC-08', title: 'order-chips-picture', edit: greyPhotos },
 ];
 
