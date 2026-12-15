@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import type { LineAttribute, OrderComponent, OrderItem } from '@/types/orders';
-import { quantityOf } from './order-auto';
+import { oneWithoutAddOns, quantityOf } from './order-auto';
 
 // The owner, 2026-11-19 (the sketch's `oi-items`): an item at a glance, as small rounded chips -- the design and the SKU
 // first, then the quantity in its unit with the price of one, then each option by its name, what the customer typed,
@@ -100,7 +100,7 @@ export function ItemChips({ item }: { item: OrderItem }): React.JSX.Element {
             ? t('qtyCombo', { count: Number(quantity.amount), n: quantity.amount })
             : t(`qty_${quantity.unit}`, { n: quantity.amount })}
         </b>{' '}
-        <span className="num">× {formatTaka(item.unitPrice)}</span>
+        <span className="num">× {formatTaka(oneWithoutAddOns(item))}</span>
         {item.packAmount !== null ? (
           <span>
             {' '}
