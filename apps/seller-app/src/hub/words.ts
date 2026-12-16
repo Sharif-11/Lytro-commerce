@@ -8,7 +8,28 @@ import { currentLanguage } from '../i18n';
 const WORDS = {
   // Home (C-11, G-27)
   shopOn: { bn: 'শপ চালু আছে', en: 'Shop is open' },
-  shopOff: { bn: 'শপ বন্ধ আছে', en: 'Shop is closed' },
+  // OC-01..OC-08 (APP-ORDER-CHIPS-DESIGN §2): an order's items as chips, in the web's words (orders/bn.json).
+  ocCombo: { bn: '{{n}} কম্বো', en: '{{n}} combo' },
+  ocComboTag: { bn: 'কম্বো', en: 'Combo' },
+  ocPack: { bn: 'মোট {{amount}}', en: '{{amount}} in all' },
+  ocPerCombo: { bn: 'প্রতি কম্বোতে {{n}}', en: '{{n}} in each combo' },
+  ocInside: { bn: 'ভেতরে আছে · {{n}}টি আইটেম', en: 'Inside · {{n}} items' },
+  ocAddOns: { bn: 'অ্যাড-অন', en: 'Add-ons' },
+  ocPerPiece: { bn: 'অ্যাড-অন · প্রতি পিসে', en: 'Add-ons · each piece' },
+  ocFree: { bn: 'ফ্রি', en: 'Free' },
+  ocBack: { bn: '{{n}}টি ফেরত', en: '{{n}} returned' },
+  // OC-01, OC-07: with no courier connected, a line under শিপড মার্ক করুন says booking exists.
+  ocCourierLine: {
+    bn: 'কুরিয়ার কানেক্ট করলে এখান থেকেই এক ট্যাপে বুক হবে · ',
+    en: 'Connect a courier to book it from here in one tap · ',
+  },
+  ocCourierLink: { bn: 'কানেক্ট করুন ›', en: 'Connect ›' },
+  ocCourierStaff: {
+    bn: 'কুরিয়ারে বুক করতে মালিককে কুরিয়ার কানেক্ট করতে বলুন',
+    en: 'To book a courier, ask the owner to connect one',
+  },
+  // DL-06: a shop no shopper can order from reads অফলাইন, as the deletion's card and the read-only banner say it.
+  shopOff: { bn: 'শপ অফলাইন', en: 'Shop is offline' },
   // The plan pill on Home (C-11b, the owner 2026-12-12); a paid plan's pill says the plan's own name.
   planTrialDays: {
     bn: 'ফ্রি ট্রায়াল · {{count}} দিন বাকি',
@@ -424,7 +445,16 @@ const WORDS = {
     bn: 'ব্যালেন্সে মেসেজ পড়ার টাকা নেই, প্যাকও শেষ। টপ-আপ করুন, বা 200টি মেসেজ পড়ার প্যাক কিনুন।',
     en: 'No balance to read messages and the pack is used up. Top up, or buy a pack of 200 reads.',
   },
+  // PL-15: the Play build's, with no top-up or pack.
+  readNoBalPlay: {
+    bn: 'ক্রেডিট নেই, তাই মেসেজটা পড়া যায়নি।',
+    en: 'No credits, so the message could not be read.',
+  },
   readNoBalD: { bn: 'নিচে নিজে লিখলেও চলবে', en: 'You can also write it below' },
+  readNoBalPlayD: {
+    bn: 'নিচের ঘরগুলো নিজে লিখুন; মেসেজটা রাখা আছে।',
+    en: 'Fill in the boxes below yourself; the message is kept.',
+  },
   readBuy: { bn: '200টি পড়া', en: '200 reads' },
   readOffline: { bn: 'ইন্টারনেট নেই। মেসেজটা রাখা আছে।', en: 'No internet. The message is kept.' },
   readOfflineD: {

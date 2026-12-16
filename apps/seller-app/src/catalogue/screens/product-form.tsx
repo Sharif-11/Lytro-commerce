@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useNavigation,
   useRoute,
@@ -981,10 +982,17 @@ function FormScreen(props: {
       storageFull === null
         ? null
         : {
-            line: cw(allows(hub.viewer, 'payments:manage') ? 'storageLine' : 'storageOwner', {
-              used: sizeText(storageFull.used),
-              limit: sizeText(storageFull.limit ?? storageFull.used),
-            }),
+            line: cw(
+              !canBuy()
+                ? 'storagePlay'
+                : allows(hub.viewer, 'payments:manage')
+                  ? 'storageLine'
+                  : 'storageOwner',
+              {
+                used: sizeText(storageFull.used),
+                limit: sizeText(storageFull.limit ?? storageFull.used),
+              },
+            ),
             addons: allows(hub.viewer, 'payments:manage'),
           },
     saving,
@@ -1773,32 +1781,6 @@ export function FormBody(props: {
             {view.problems.photo}
           </T>
         ) : null}
-        {view.storageFull ? (
-          <View style={styles.full}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="warn" size={20} color="#410002" />
-              <T size={15} weight={700} color="#410002">
-                {cw('storageFull')}
-              </T>
-            </View>
-            <T size={13.5} color="#410002" style={{ marginTop: 4 }}>
-              {view.storageFull.line}
-            </T>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              {view.storageFull.addons ? (
-                <Btn small label={cw('seeAddons')} onPress={props.onAddons} />
-              ) : null}
-              <Btn
-                small
-                tone="outline"
-                label={cw('seePhotos')}
-                textColor="#410002"
-                style={{ borderColor: '#410002' }}
-                onPress={props.onPhotos}
-              />
-            </View>
-          </View>
-        ) : null}
         <View style={{ height: 16 }} />
         {view.priceFirst ? [priceField, nameField] : [nameField, priceField]}
         <Pressable
@@ -1907,6 +1889,34 @@ export function FormBody(props: {
           }}
         />
       </ScrollView>
+      {/* D-38, PL-14: the card stands over the form, 6dp above its foot, as the sketch's (bottom 96). */}
+      {view.storageFull ? (
+        <View style={[styles.full, { bottom: 96 + Math.max(0, insets.bottom - 20) }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="warn" size={20} color="#410002" />
+            <T size={15} weight={700} color="#410002" clip>
+              {cw('storageFull')}
+            </T>
+          </View>
+          <T size={13.5} color="#410002" style={{ marginTop: 4 }}>
+            {view.storageFull.line}
+          </T>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            {/* PL-14 (PLAY-RELEASE-PLAN §2): the Play build offers no add-on to buy. */}
+            {view.storageFull.addons && canBuy() ? (
+              <Btn small label={cw('seeAddons')} onPress={props.onAddons} />
+            ) : null}
+            <Btn
+              small
+              tone="outline"
+              label={cw('seePhotos')}
+              textColor="#410002"
+              style={{ borderColor: '#410002' }}
+              onPress={props.onPhotos}
+            />
+          </View>
+        </View>
+      ) : null}
       <FootBar>
         <Btn label={cw('save')} busy={view.saving} style={{ flex: 1 }} onPress={props.onSave} />
       </FootBar>
@@ -2618,8 +2628,11 @@ const styles = StyleSheet.create({
   },
   whichChosen: { backgroundColor: '#e6f4f1', borderWidth: 2, borderColor: color.primary },
   full: {
-    marginHorizontal: 12,
-    marginBottom: 14,
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    zIndex: 40,
+    elevation: 4,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 16,

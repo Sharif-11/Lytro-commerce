@@ -5,6 +5,7 @@ export * from './enums';
 export * from './control/platform';
 export * from './control/plans';
 export * from './control/identity';
+export * from './control/account-deletions';
 export * from './control/tenancy';
 export * from './control/sessions';
 export * from './control/created-shops';

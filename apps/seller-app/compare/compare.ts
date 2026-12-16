@@ -175,6 +175,26 @@ const ORDERS_TABS_END = 270;
 /** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
 const POLISH_SHEET_TOP = { 'C-97': 224 };
 
+/** DL-07's question over the deletion's Home, and PL-09's booking sheet: where the sketch draws them (dp). */
+const PLAY_DIALOG = { top: 270, bottom: 530 };
+const PLAY_SHEET_TOP = 419;
+/** DL-08's snackbar (the sketch's snack: 110dp over the phone's foot, 48dp tall), and PL-14's card over the form's foot. */
+const PLAY_TOAST = { top: 636, bottom: 694 };
+const PLAY_STORAGE_TOP = 566;
+/** OC-01's foot: the step (12 + 48), the courier line (10 + two lines), and 30 under it. */
+const OC_FOOT = 140;
+/** Where OC-02…OC-06 lay the items: just under the order's header (196dp), less a few dp. */
+const OC_ITEMS = 192;
+
+/** An OC screen: its items from `top` down to the foot (aligned under the status bar), the foot `foot` dp from the bottom. */
+function ocBands(top: number, foot: number): Screen['bands'] {
+  const footTop = HEIGHT - foot;
+  return [
+    { from: top, to: footTop - SEAM_DP, anchor: 'top' },
+    { from: footTop, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
+
 const SCREENS: readonly Screen[] = [
   { id: 'C-01', title: 'splash', fullBleed: true },
   // The welcome with the phone (SELLER-APP-DESIGN §3.6): O-01b as built, Google and Facebook hidden until they are live.
@@ -437,6 +457,86 @@ const SCREENS: readonly Screen[] = [
     edit: [polishEdit, overOrder],
     bands: sheetAt(POLISH_SHEET_TOP['C-97']),
   },
+  // 1.0.2 (PLAY-RELEASE-PLAN): deleting the account (DL-*) and the Google Play build's money screens, status only (PL-*,
+  // drawn by the preview build as the Play channel). The Homes as C-11, down to the tab bar; a page's foot bar from the
+  // bottom; PL-09's booking sheet alone (the sketch draws it over the Orders list, the preview over the order).
+  { id: 'DL-01', title: 'account-delete-row', edit: e1Profile },
+  { id: 'DL-02', title: 'staff-login-delete-row', edit: e1Profile },
+  { id: 'DL-03', title: 'account-delete-explain', foot: { dp: 70 } },
+  { id: 'DL-04', title: 'account-delete-code', foot: { dp: 70 } },
+  // DL-05, DL-11: the words sit in the middle of the whole phone, status bar and all, as the sketch's dlDone.
+  { id: 'DL-05', title: 'account-delete-started', fullBleed: true, foot: { dp: 70 } },
+  { id: 'DL-06', title: 'account-delete-window-home', contentDp: 672, edit: homeEdit },
+  {
+    id: 'DL-07',
+    title: 'account-delete-cancel',
+    edit: homeEdit,
+    bands: dialogAt(PLAY_DIALOG.top, PLAY_DIALOG.bottom),
+  },
+  // The page from the top, the snackbar from the foot (both lay it 110dp over the phone's foot).
+  {
+    id: 'DL-08',
+    title: 'account-delete-cancelled',
+    edit: homeEdit,
+    bands: [
+      { from: SKETCH_STATUS_DP, to: PLAY_TOAST.top - SEAM_DP, anchor: 'top' },
+      { from: PLAY_TOAST.top, to: PLAY_TOAST.bottom, anchor: 'bottom' },
+    ],
+  },
+  { id: 'DL-09', title: 'staff-login-delete-explain', foot: { dp: 70 } },
+  { id: 'DL-10', title: 'staff-login-delete-code', foot: { dp: 70 } },
+  { id: 'DL-11', title: 'staff-login-deleted', fullBleed: true, foot: { dp: 70 } },
+  { id: 'PL-01', title: 'play-home', contentDp: 672, edit: [liveCard, homeEdit] },
+  { id: 'PL-02', title: 'play-plan-status', edit: meterAt80 },
+  { id: 'PL-03', title: 'play-wallet', contentDp: 672, edit: [gEdit, walletCoins] },
+  {
+    id: 'PL-04',
+    title: 'play-wallet-credit-cancelled',
+    contentDp: 672,
+    edit: [gEdit, walletCoins],
+  },
+  { id: 'PL-05', title: 'play-billing' },
+  { id: 'PL-06', title: 'play-home-trial-ending', contentDp: 672, edit: homeEdit },
+  { id: 'PL-07', title: 'play-home-plan-ended', contentDp: 672, edit: homeEdit },
+  { id: 'PL-08', title: 'play-read-only' },
+  {
+    id: 'PL-09',
+    title: 'play-booking-short',
+    edit: gEdit,
+    bands: [{ from: PLAY_SHEET_TOP, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  { id: 'PL-10', title: 'play-add-ons' },
+  { id: 'PL-11', title: 'play-sms-short', edit: e1Sms },
+  { id: 'PL-12', title: 'play-listener-full', foot: { dp: 70 }, edit: e1Links },
+  { id: 'PL-13', title: 'play-domain-not-in-plan' },
+  // The form from the top; the card over its foot (bottom 96) and the foot from the bottom.
+  {
+    id: 'PL-14',
+    title: 'play-storage-full',
+    edit: greyPhotos,
+    bands: [
+      { from: SKETCH_STATUS_DP, to: PLAY_STORAGE_TOP - SEAM_DP, anchor: 'top' },
+      { from: PLAY_STORAGE_TOP, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+    ],
+  },
+  { id: 'PL-15', title: 'play-read-no-credits', foot: { dp: 70 } },
+  { id: 'PL-16', title: 'play-update' },
+  // 1.0.3 (APP-ORDER-CHIPS-DESIGN): the order's items as chips; the foot with the courier line under its step (OC_FOOT).
+  // The OC sketch draws the page above the items simply (no steps card, the number already checked); what changed is
+  // the items and the foot, so those are compared: the items from where the sketch lays them, the foot from the bottom.
+  { id: 'OC-01', title: 'order-chips-no-courier', bands: ocBands(370, OC_FOOT), edit: greyPhotos },
+  {
+    id: 'OC-02',
+    title: 'order-chips-typed-addons',
+    bands: ocBands(OC_ITEMS, 90),
+    edit: greyPhotos,
+  },
+  { id: 'OC-03', title: 'order-chips-combo', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-04', title: 'order-chips-long', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-05', title: 'order-chips-returned', bands: ocBands(OC_ITEMS, 90), edit: greyPhotos },
+  { id: 'OC-06', title: 'order-chips-units', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-07', title: 'order-chips-staff-line', bands: ocBands(370, OC_FOOT), edit: greyPhotos },
+  { id: 'OC-08', title: 'order-chips-picture', edit: greyPhotos },
 ];
 
 /**
@@ -452,6 +552,61 @@ function homeEdit(id: string): void {
     (span) => span.style.marginLeft === 'auto' && span.textContent.trim() === '৳1,240',
   );
   if (pill) pill.innerHTML = '<span class="num">124,000</span> ক্রেডিট';
+}
+
+/**
+ * PL-01: the new order on Home is the live orders' card as built (#496, C-11d: its call button beside কনফার্ম); the
+ * sketch's PL-01 reuses C-11's card from before it. Runs in the page.
+ */
+function liveCard(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  const card = Array.from(phone?.querySelectorAll<HTMLElement>('.card') ?? []).find((each) =>
+    each.style.borderLeft.includes('5px'),
+  );
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const stack = new Function(
+    "return orderStack([{ img: 'fashion-5.jpg', name: 'রুমানা আক্তার', amt: '৳1,320', item: 'চিকনকারি কুর্তি', when: 'এইমাত্র' }])",
+  ) as () => string;
+  if (card) card.outerHTML = stack();
+}
+
+/**
+ * PL-02: a meter turns amber at 80%, as the web's and G-12's do; the sketch drew the storage's 72% amber by hand. Runs
+ * in the page.
+ */
+function meterAt80(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  for (const bar of Array.from(phone?.querySelectorAll<HTMLElement>('i') ?? [])) {
+    if (bar.style.height === '8px' && parseFloat(bar.style.width) < 80)
+      bar.style.background = '#006b63';
+  }
+}
+
+/**
+ * PL-03, PL-04: the credit icon beside every credit figure (the owner 2026-12-12, #495: two coins), which G-01 and G-02
+ * were drawn before: 34dp and 8dp before the total; 14dp in a history row, 1dp from its sign and 2dp from its number.
+ * Runs in the page.
+ */
+function walletCoins(id: string): void {
+  const phone = document.querySelector(`.device[data-id="${id}"] .phone`);
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const coin = new Function('px', 'return coins(px)') as (px: number) => string;
+  const total = Array.from(phone?.querySelectorAll<HTMLElement>('.num') ?? []).find(
+    (each) => each.style.fontSize === '36px',
+  );
+  if (total) {
+    total.style.display = 'flex';
+    total.style.alignItems = 'center';
+    total.style.gap = '8px';
+    total.innerHTML = `${coin(34)}<span>${total.textContent}</span>`;
+  }
+  for (const amount of Array.from(phone?.querySelectorAll<HTMLElement>('.li > span.num') ?? [])) {
+    const text = amount.textContent;
+    const sign = /^[−+]/.test(text) ? text.slice(0, 1) : '';
+    amount.style.display = 'inline-flex';
+    amount.style.alignItems = 'center';
+    amount.innerHTML = `${sign}<span style="display:inline-flex;margin:0 2px 0 1px">${coin(14)}</span>${text.slice(sign.length)}`;
+  }
 }
 
 /**

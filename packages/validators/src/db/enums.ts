@@ -66,6 +66,8 @@ export enum ChallengeChannel {
 export enum ChallengeKind {
   Signin = 'signin',
   Reset = 'reset',
+  // PLAY-RELEASE-PLAN §1 (the owner, 2026-12-14): the code that confirms deleting an account or a staff login.
+  DeleteAccount = 'delete_account',
 }
 
 export enum SmsKind {
@@ -228,6 +230,11 @@ export enum AuditAction {
   // their account, and added a Google sign-in from the app (the summary names the kind).
   SignedOutEverywhere = 'signed_out_everywhere',
   SignInWayAdded = 'sign_in_way_added',
+  // PLAY-RELEASE-PLAN §1 (the owner, 2026-12-14/15): the owner asked to delete the account (its shops go offline at
+  // once, everything is deleted after 7 days), cancelled that within the 7 days, or a staff login deleted itself.
+  AccountDeletionRequested = 'account_deletion_requested',
+  AccountDeletionCancelled = 'account_deletion_cancelled',
+  StaffLoginSelfDeleted = 'staff_login_self_deleted',
   // ADM-13, D8-13 (Slice 8.3): the operator took the shop offline to delete its data on request.
   ShopDataDeletionRequested = 'shop_data_deletion_requested',
   // OPERATOR-CREATED-SHOPS-PLAN CS-4, CS-7: Lytro made the shop for its seller from the console, opened setup mode in
@@ -587,6 +594,8 @@ export const DELETION_AUDIT_ACTIONS: ReadonlySet<AuditAction> = new Set([
   AuditAction.DeletionWarningSent,
   AuditAction.TenantDeleted,
   AuditAction.ShopDataDeletionRequested,
+  AuditAction.AccountDeletionRequested,
+  AuditAction.AccountDeletionCancelled,
   AuditAction.ShopClosed,
   AuditAction.DataExportRequested,
   AuditAction.DataExportDownloaded,

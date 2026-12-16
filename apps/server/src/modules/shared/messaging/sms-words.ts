@@ -16,6 +16,21 @@ export function resetCodeText(code: string): string {
   return `Lytro-এ পাসওয়ার্ড রিসেটের জন্য OTP হচ্ছে ${code}। কারো সাথে শেয়ার করবেন না।`;
 }
 
+/** PLAY-RELEASE-PLAN §1: the code that confirms deleting an account or a staff login. */
+export function deleteCodeText(code: string): string {
+  return `Lytro অ্যাকাউন্ট ডিলিট করার OTP হচ্ছে ${code}। আপনি না চাইলে কাউকে দেবেন না।`;
+}
+
+/** PLAY-RELEASE-PLAN §1.1 case 1: the account's shops went offline; everything goes on the date unless cancelled. */
+export function accountDeletionStartedText(date: string): string {
+  return `আপনার লিট্রো অ্যাকাউন্ট আর শপ ${date} মুছে যাবে। বাতিল করতে এর মধ্যে লগইন করে "ডিলিট বাতিল করুন" চাপুন।`;
+}
+
+/** The same, the day before. */
+export function accountDeletionTomorrowText(date: string): string {
+  return `কাল ${date} আপনার লিট্রো অ্যাকাউন্ট আর শপ মুছে যাবে। রাখতে চাইলে আজই লগইন করে "ডিলিট বাতিল করুন" চাপুন।`;
+}
+
 /** CUS-04: a customer's sign-up code at a shop, in the language its storefront is read in. */
 export function shopperCodeText(language: Language, shopName: string, code: string): string {
   return language === 'en'

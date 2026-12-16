@@ -2469,6 +2469,56 @@ Object.assign(EDITOR, {
   'oe-pp-l': { label: ['ল্যান্ডিং পেজ /l/: নতুন অর্ডার ফর্ম', 'Landing page /l/: the new order form'], note: ['/l/ লিংক একই পেজ খোলে (২০২৬-১১-২৪ থেকে); এখানে অন্য থিমে (রাজকীয়, পারফিউম)।', 'The /l/ link opens the same page (since 2026-11-24); shown here in another theme (Royal, perfume).'], render: () => oePpPage({ theme: 'royal' }) },
 });
 
+// ---------- App order chips, part 3: the shopper's add-ons under the design photos (sketch 2026-12-15) ----------
+// The owner: "HERE THE ADD ON IN CUSTOMER STOREFRONT MUST BE UNDER THE DESIGN IMAGE WITH NO TITLE OVER THE VARIANT SO
+// CUSTOMER EASILY SEE THIS". The product page as built (oe-pp: one page for /p/ and /l/) had the add-ons last, after the
+// quantity, under "অ্যাড-অন · <group>" and a rule line. Now they come right under the design photos, above the size, with
+// no heading and no rule line: each add-on as built (its dot, its small round photo when it has one, its name, its price);
+// several groups one under another with a gap; a product without design photos has them where the photos would be. A
+// group that must be picked shows the built error under it when the shopper taps order without a pick.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ao-grp{display:flex;flex-direction:column;gap:8px}
+.ao-grp + .ao-grp{margin-top:14px}
+.ao-o{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;color:var(--text);line-height:1.35}
+.ao-o .dot{width:20px;height:20px;border-radius:50%;border:2px solid #9aa5a3;flex:none;display:flex;align-items:center;justify-content:center}
+.ao-o.on{border-color:var(--text)}
+.ao-o.on .dot{border-color:var(--text)}
+.ao-o.on .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--text)}
+.ao-o .pic{width:32px;height:32px;border-radius:50%;background-size:cover;background-position:center top;flex:none}
+.ao-o .l1{flex:1;font-weight:600}
+.ao-o .pr{font-size:14px;font-weight:600}
+.ao-err{font-size:13.5px;color:#b3261e;font-weight:600}
+</style>`);
+// [name, price (0 = no price shown, as built), on, photo]
+const AO_KURTI = [[L('ম্যাচিং ওড়না', 'Matching orna'), 350, false, 'fashion-5'], [L('গিফট র‍্যাপ', 'Gift wrap'), 50, true]];
+const AO_PACK = [[L('সাধারণ প্যাকেট', 'Plain packet'), 0, false], [L('গিফট বক্স', 'Gift box'), 80, false]];
+const AO_PERFUME = [[L('গিফট র‍্যাপ', 'Gift wrap'), 50, false], [L('নাম খোদাই', 'Name engraved'), 150, false]];
+const aoGroup = (opts, err) => `<div class="ao-grp">${opts.map(([n, p, on, ph]) => `<span class="ao-o ${on ? 'on' : ''}"><span class="dot"></span>${ph ? `<i class="pic" style="background-image:url('${img(ph)}')"></i>` : ''}<span class="l1">${n}</span>${p ? `<span class="pr">+${money(p)}</span>` : ''}</span>`).join('')}${err ? `<div class="ao-err" role="alert">${L('একটি সিলেক্ট করুন', 'Pick one')}</div>` : ''}</div>`;
+// The add-ons go before the first option row (the size, or the quantity when there is none): right under the design
+// photos, or right under the price's chips when the product has no design photos.
+function aoPage(o) {
+  let html = oePpPage({ theme: o.theme });
+  const at = '<div class="pp-opt"><div class="pp-lb">';
+  if (!html.includes(at)) throw new Error('Add-ons sketch: the first option row not found');
+  html = html.replace(at, () => `<div class="pp-opt">${o.groups.map(([opts, err]) => aoGroup(opts, err)).join('')}</div>${at}`);
+  if (o.plus) {
+    const p = PP[o.theme || 'studio'];
+    const sum = /(<div class="pp-sum">[\s\S]*?)<span>([^<]*)<\/span><\/div>/;
+    if (!sum.test(html)) throw new Error('Add-ons sketch: the summary line not found');
+    html = html.replace(sum, (m, a) => `${a}<span>${money(p.price + o.plus)}</span></div>`);
+    const total = money(p.price + 130); if (!html.includes(total)) throw new Error('Add-ons sketch: the total not found');
+    html = html.split(total).join(money(p.price + 130 + o.plus));
+  }
+  return html;
+}
+Object.assign(EDITOR, {
+  'ao-pp': { label: ['অ্যাড-অন: ডিজাইনের ছবির নিচে', 'Add-ons: under the design photos'], note: ['অ্যাড-অন এখন ডিজাইনের ছবির ঠিক নিচে, সাইজের আগে; কোনো টাইটেল বা নিয়মের লাইন নেই। গিফট র‍্যাপ নেওয়া: সামারি আর মোট সাথে সাথে বদলায়।', 'The add-ons now sit right under the design photos, before the size, with no title or rule line. Gift wrap picked: the summary and the total follow.'], render: () => aoPage({ groups: [[AO_KURTI]], plus: 50 }) },
+  'ao-pp-two': { label: ['অ্যাড-অন: দুটো গ্রুপ', 'Add-ons: two groups'], note: ['দুটো গ্রুপ, একটার নিচে আরেকটা, মাঝে একটু ফাঁকা; কোনো টাইটেল নেই। প্যাকেটের গ্রুপে একটাই নেওয়া যায় (রেডিওর মতো)।', 'Two groups, one under the other with a gap, no titles. The packing group takes one (like a radio).'], render: () => aoPage({ groups: [[AO_KURTI], [AO_PACK]], plus: 50 }) },
+  'ao-pp-nodesign': { label: ['অ্যাড-অন: ডিজাইনের ছবি নেই', 'Add-ons: no design photos'], note: ['ডিজাইনের ছবি না থাকলে অ্যাড-অন সেখানেই, দামের নিচে, পরিমাণের আগে।', 'With no design photos the add-ons sit in their place, under the price, before the quantity.'], render: () => aoPage({ theme: 'royal', groups: [[AO_PERFUME]] }) },
+  'ao-pp-required-nudge': { label: ['অ্যাড-অন: সিলেক্ট করা বাকি', 'Add-ons: a pick missing'], note: ['প্যাকেট বেছে নিতে হয়; না নিয়ে অর্ডার চাপলে পেজ এখানে আসে আর গ্রুপের নিচে লাল লেখা: একটি সিলেক্ট করুন (যেমন বানানো আছে)।', 'Packing must be picked; ordering without it brings the page here with the built red line under the group: Pick one.'], render: () => aoPage({ groups: [[AO_KURTI], [AO_PACK, true]], plus: 50 }) },
+});
+// ---------- end of App order chips, part 3 (sketch) ----------
+
 // ---------- Onboarding ease: shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built) ----------
 // ONBOARDING-FLOW-DESIGN §7.6. Right after set-up, a new shop that shows sample products opens on its own shop, full
 // screen inside the dashboard, a bar fixed at the bottom: (1) the shop with the samples, (2) the logo, uploaded in place,

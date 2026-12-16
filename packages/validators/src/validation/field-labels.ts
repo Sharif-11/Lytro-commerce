@@ -496,6 +496,8 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   preview: null,
   // SELLER-APP-PLAN SA-8: the push token Firebase gave the seller app on this phone, sent by the app, never typed.
   token: null,
+  // PLAY-RELEASE-PLAN §1.1 case 13: the web deletion's proof of the code, set by the server, never typed.
+  ticket: null,
   // ONBOARDING-FLOW-DESIGN §7.7: the hand-off link's landing (install step or Home) and its lifetime, set by the
   // dashboard and the server, never typed.
   to: null,

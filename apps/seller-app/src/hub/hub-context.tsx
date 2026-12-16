@@ -146,6 +146,8 @@ export interface RootParams extends Record<string, object | undefined> {
   TutorialPlay: { id: string };
   /** F-36: the account. */
   Account: undefined;
+  /** DL-03 to DL-11 (PLAY-RELEASE-PLAN §1): deleting the account, or a staff sign-in's own login. */
+  AccountDelete: undefined;
   /** O-26, O-27: the ways to sign in. */
   SignInWays: undefined;
   // PR D: the shoppers' payments, sales, Lytro's notices and the activity log.

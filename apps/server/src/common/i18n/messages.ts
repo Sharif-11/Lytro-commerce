@@ -515,6 +515,34 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: "That isn't this shop's address.",
     bn: 'এটা এই শপের অ্যাড্রেস নয়।',
   },
+  AccountHasNoCodeAddress: {
+    en: 'This account has no phone or email to send a code to. Sign in again with Google or Facebook.',
+    bn: 'এই অ্যাকাউন্টে কোড পাঠানোর মতো ফোন বা ইমেইল নেই। Google বা Facebook দিয়ে আবার লগইন করুন।',
+  },
+  AccountDeletionNotFound: {
+    en: 'This account is not being deleted.',
+    bn: 'এই অ্যাকাউন্ট ডিলিট হচ্ছে না।',
+  },
+  AccountDeletionTicketExpired: {
+    en: 'That took too long. Start again with your phone number.',
+    bn: 'অনেক সময় হয়ে গেছে। ফোন নম্বর দিয়ে আবার শুরু করুন।',
+  },
+  AccountDeletionStarted: {
+    en: 'The account will be deleted.',
+    bn: 'অ্যাকাউন্ট ডিলিট হবে।',
+  },
+  AccountDeleted: {
+    en: 'The login is deleted.',
+    bn: 'লগইন মুছে গেছে।',
+  },
+  AccountDeletionCancelled: {
+    en: 'Deletion cancelled. Everything is as before.',
+    bn: 'ডিলিট বাতিল হয়েছে। সব আগের মতো।',
+  },
+  AccountDeletionRead: {
+    en: 'Here is what deleting would take.',
+    bn: 'ডিলিট করলে যা যাবে।',
+  },
   ShopAlreadyDeleted: {
     en: "This shop's data has already been deleted.",
     bn: 'এই শপের ডেটা আগেই ডিলিট হয়ে গেছে।',

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { loginCodeText, resetCodeText, shopReadyText } from '../sms-words';
+import { deleteCodeText, loginCodeText, resetCodeText, shopReadyText } from '../sms-words';
 import type { FailedSmsRow, ShopMessages, Transaction } from '@lytronix/db';
 import { ChallengeKind, QueueName, SmsKind } from '@lytronix/validators';
 import { MINUTE_MS } from '../../../../common/time';
@@ -37,7 +37,12 @@ export class MessagingService {
     code: string,
     purpose: ChallengeKind,
   ): Promise<QueuedMessage> {
-    const body = purpose === ChallengeKind.Reset ? resetCodeText(code) : loginCodeText(code);
+    const body =
+      purpose === ChallengeKind.Reset
+        ? resetCodeText(code)
+        : purpose === ChallengeKind.DeleteAccount
+          ? deleteCodeText(code)
+          : loginCodeText(code);
     const id = await this.store.insert(tx, { toPhone: phone, kind: SmsKind.Otp, body: null });
     return { id, toPhone: phone, body };
   }

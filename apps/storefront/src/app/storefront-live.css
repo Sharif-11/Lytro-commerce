@@ -138,6 +138,22 @@ button.radio {
   flex-direction: column;
   gap: 8px;
 }
+/* The owner, 2026-12-15 (`ao-pp`): the add-on groups under the design photos, one under another, no headings. */
+.ao-grp + .ao-grp {
+  margin-top: 14px;
+}
+.ao-err,
+.ao-most {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ao-err {
+  color: #b3261e;
+}
+.ao-most {
+  color: var(--muted);
+}
 button.vb.gone {
   opacity: 0.4;
   text-decoration: line-through;

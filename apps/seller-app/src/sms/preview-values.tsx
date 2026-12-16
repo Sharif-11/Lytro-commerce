@@ -124,7 +124,12 @@ const LOG: SmsLogRow[] = [
   ),
 ];
 
-function Settings(props: { ownerPhone: string | null; nameOpen?: boolean }): React.JSX.Element {
+function Settings(props: {
+  ownerPhone: string | null;
+  nameOpen?: boolean;
+  /** PL-11: 20 credits left, an SMS needs 55. */
+  balance?: { amount: string };
+}): React.JSX.Element {
   const shown = settings(props.ownerPhone);
   return (
     <SmsBody
@@ -145,7 +150,7 @@ function Settings(props: { ownerPhone: string | null; nameOpen?: boolean }): Rea
     >
       <SettingsTab
         settings={shown}
-        balance={null}
+        balance={props.balance ?? null}
         isOwner
         readOnly={false}
         canSeeRates
@@ -161,12 +166,20 @@ function Settings(props: { ownerPhone: string | null; nameOpen?: boolean }): Rea
   );
 }
 
-/** LYTRO_PREVIEW builds only: F-12, F-13 (the log), F-14 (the name sheet over F-12) and O-25 (no phone yet). */
-export function SmsPreview(props: { id: 'F-12' | 'F-13' | 'F-14' | 'O-25' }): React.JSX.Element {
+/**
+ * LYTRO_PREVIEW builds only: F-12, F-13 (the log), F-14 (the name sheet over F-12), O-25 (no phone yet) and PL-11 (the
+ * Play build's F-12 short of credits).
+ */
+export function SmsPreview(props: {
+  id: 'F-12' | 'F-13' | 'F-14' | 'O-25' | 'PL-11';
+}): React.JSX.Element {
   let screen: React.JSX.Element;
   switch (props.id) {
     case 'F-12':
       screen = <Settings ownerPhone="01711234567" />;
+      break;
+    case 'PL-11':
+      screen = <Settings ownerPhone="01711234567" balance={{ amount: '0.20' }} />;
       break;
     case 'F-14':
       screen = <Settings ownerPhone="01711234567" nameOpen />;

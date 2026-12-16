@@ -1,4 +1,6 @@
 import type { Metadata, MetadataRoute } from 'next';
+import { Copy } from '@/lib/i18n/copy';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 
 // lytro.app's own pages, one definition each: their address, the title and description search engines and link
 // previews show (in Bangla, the site's default language), and when each last changed, for the sitemap. The titles
@@ -9,6 +11,10 @@ export type SitePageKey =
   'home' | 'about' | 'contact' | 'listener' | 'developers' | 'terms' | 'privacy';
 
 export const SITE_NAME = 'Lytro';
+
+// The free trial's days in the home page's description: metadata is built before any plan is read, so it says the
+// shared default (trial-days.ts), which moves with the trial_days setting.
+const TRIAL_DAYS_BN = new Copy('bn').count(DEFAULT_TRIAL_DAYS);
 
 interface SitePage {
   path: string;
@@ -28,8 +34,9 @@ export const SITE_PAGES: Readonly<Record<SitePageKey, SitePage>> = {
     title: 'অনলাইন দোকান ও ই-কমার্স ওয়েবসাইট, বাংলায় · Lytro',
     absolute: true,
     description:
-      'ফেসবুক সেলারের নিজের ই-কমার্স ওয়েবসাইট: অর্ডার, বিকাশ-নগদ পেমেন্ট, Steadfast-Pathao-RedX কুরিয়ার বুকিং আর ফেক অর্ডার চেক এক জায়গায়। ৩০ দিন ফ্রি, কার্ড লাগে না।',
-    updated: '2026-11-24',
+      'ফেসবুক সেলারের নিজের ই-কমার্স ওয়েবসাইট: অর্ডার, বিকাশ-নগদ পেমেন্ট, Steadfast-Pathao-RedX কুরিয়ার বুকিং আর ফেক অর্ডার চেক এক জায়গায়। ' +
+      `${TRIAL_DAYS_BN} দিন ফ্রি, কার্ড লাগে না।`,
+    updated: '2026-12-15',
     changeFrequency: 'weekly',
     priority: 1,
   },
@@ -75,7 +82,7 @@ export const SITE_PAGES: Readonly<Record<SitePageKey, SitePage>> = {
     path: '/terms',
     title: 'ব্যবহারের শর্তাবলি',
     description: 'Lytro ব্যবহারের শর্তাবলি: আপনার আর Lytro-র দায়িত্ব, প্ল্যান ও পেমেন্টের নিয়ম।',
-    updated: '2026-11-24',
+    updated: '2026-12-15',
     changeFrequency: 'monthly',
     priority: 0.3,
   },

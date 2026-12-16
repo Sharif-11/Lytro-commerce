@@ -1,3 +1,4 @@
+import { runsInPlayApp } from '@/lib/install-prompt';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Permission, TenantState } from '@lytronix/validators';
@@ -76,6 +77,8 @@ function ShopBanner(): React.JSX.Element | null {
       </Banner>
     );
   }
+  // PLAY-RELEASE-PLAN §2: inside the Play build, the app's own Home states the plan's position; these sell, so none.
+  if (runsInPlayApp()) return null;
   if (tenant.state === TenantState.Trial) {
     const left = daysUntil(tenant.periodEnd);
     if (left !== null && left <= TRIAL_WARNING_DAYS) {

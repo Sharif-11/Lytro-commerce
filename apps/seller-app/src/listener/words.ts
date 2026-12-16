@@ -83,6 +83,11 @@ const WORDS = {
     en: "All your plan's phones are paired. Cancel one, or upgrade.",
   },
   seePlan: { bn: 'প্ল্যান দেখুন', en: 'See plans' },
+  // PL-12: the Play build's words, with no upgrade.
+  fullPlay: {
+    bn: 'এই প্ল্যানের সব ফোন পেয়ার করা আছে। নতুন ফোন পেয়ার করতে আগে একটি ক্যানসেল করুন।',
+    en: "All your plan's phones are paired. To pair a new one, cancel one first.",
+  },
   readOnly: {
     bn: 'ফোন পেয়ার বা ক্যানসেল করতে পারেন শপের মালিক বা অনুমতি পাওয়া স্টাফ।',
     en: 'The owner, or staff allowed to, can pair or cancel phones.',

@@ -3,6 +3,7 @@ import { whatsappHref } from '@/lib/contact/help-line-words';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 import { feeAnswer, type StartingOffer } from '@/lib/pricing/starting-offer';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 
 const text = {
   eyebrow: { bn: 'প্রশ্ন থাকতে পারে', en: 'Questions' },
@@ -79,6 +80,7 @@ export function Faq({
   whatsapp,
   fairUse = false,
   offer = null,
+  trialDays = DEFAULT_TRIAL_DAYS,
 }: {
   language: Language;
   whatsapp: string | null;
@@ -86,6 +88,8 @@ export function Faq({
   fairUse?: boolean;
   /** PREPAID-PLAN §11: the cheapest plan's monthly price and credits, from the live plans; null shows no figures. */
   offer?: StartingOffer | null;
+  /** The free trial's days, as GET /plans/trial gives them. */
+  trialDays?: number;
 }) {
   const copy = new Copy(language);
   const lead =
@@ -120,7 +124,7 @@ export function Faq({
               <div className="a">
                 <p>
                   {item.live === true
-                    ? feeAnswer(copy, offer)
+                    ? feeAnswer(copy, offer, trialDays)
                     : copy.of(fairUse ? (item.aFairUse ?? item.a) : item.a)}
                 </p>
               </div>

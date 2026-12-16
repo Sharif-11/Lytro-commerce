@@ -1,3 +1,4 @@
+import { DeleteAccountCard } from './delete-account';
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -305,6 +306,7 @@ function OwnAccount({ connected }: { connected: IdentityKind | null }): React.JS
       >
         {t('idLastCons')}
       </Dialog>
+      <DeleteAccountCard staff={false} />
       <Toast message={toast.message} />
     </ShellPage>
   );
@@ -364,6 +366,7 @@ function StaffAccount(): React.JSX.Element {
           toast.show(t('pwChanged'));
         }}
       />
+      <DeleteAccountCard staff />
       <Toast message={toast.message} />
     </ShellPage>
   );

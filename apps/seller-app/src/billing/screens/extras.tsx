@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,7 +22,7 @@ import {
   type FeeRates,
 } from '../rules';
 import { CreditFigure } from '../credit-coin';
-import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, WideBtn } from '../ui';
+import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, StateChip, WideBtn } from '../ui';
 import { bw, bwOf } from '../words';
 import { providersOf } from './wallet';
 
@@ -173,9 +174,11 @@ export function UsageBody(props: {
           </T>
         </>
       ) : null}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-        <WideBtn tone="outline" label={bw('seeAddons')} onPress={props.onAddons} />
-      </View>
+      {canBuy() ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <WideBtn tone="outline" label={bw('seeAddons')} onPress={props.onAddons} />
+        </View>
+      ) : null}
     </MenuPage>
   );
 }
@@ -276,6 +279,31 @@ export function AddonsBody(props: {
       ? notice.addons[0].labelBn
       : notice.addons[0].labelEn
     : '';
+  // PL-10 (PLAY-RELEASE-PLAN §2): the Play build lists only the add-ons already on, with no price and nothing to buy.
+  if (!canBuy()) {
+    const on = props.offers.filter((offer) => offer.blockedBy === 'AddonAlreadyActive');
+    return (
+      <MenuPage title={bw('addonsT')}>
+        <T size={13.5} color={color.onSurfaceVariant} style={styles.playLead}>
+          {on.length === 0 ? 'কোনো অ্যাড-অন চালু নেই।' : 'এখন চালু থাকা অ্যাড-অন'}
+        </T>
+        {on.map((offer) => (
+          <Row
+            key={offer.addon.id}
+            pad={20}
+            titleSize={15}
+            title={addonName(offer)}
+            {...(offer.expiresAt ? { sub: `${dayMonth(offer.expiresAt)} পর্যন্ত` } : {})}
+            right={
+              <View style={{ alignSelf: 'center' }}>
+                <StateChip label={bw('active')} tone="d" />
+              </View>
+            }
+          />
+        ))}
+      </MenuPage>
+    );
+  }
   return (
     <MenuPage title={bw('addonsT')}>
       <T
@@ -510,6 +538,8 @@ export function InvoicesScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  // PL-10's line over the add-ons that are on (the sketch's 0 20 8).
+  playLead: { paddingHorizontal: 20, paddingBottom: 8 },
   lead: {
     width: 40,
     height: 40,

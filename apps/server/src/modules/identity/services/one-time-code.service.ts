@@ -73,7 +73,9 @@ type Delivery =
 export class OneTimeCodeService {
   constructor(
     @Inject(CHALLENGE_STORE) private readonly challenges: ChallengeStore,
-    @Inject(SIGNUP_GATEWAY) private readonly gateway: Pick<SignupGateway, 'run'>,
+    @Inject(SIGNUP_GATEWAY)
+    private readonly gateway: Pick<SignupGateway, 'run'> &
+      Partial<Pick<SignupGateway, 'consumeChallenge'>>,
     @Inject(SIGNUP_SETTINGS) private readonly settings: SignupSettings,
     @Inject(OneTimeCodeHasher) private readonly hasher: OneTimeCodeHasher,
     @Inject(MessagingService) private readonly messaging: MessagingService,
@@ -293,6 +295,27 @@ export class OneTimeCodeService {
   }
 
   /** Returns the challenge the code was checked against, or throws the matching error. */
+  /**
+   * PLAY-RELEASE-PLAN §1: checks a code and spends it, so it can't be used twice -- for an action that isn't a sign-in
+   * (deleting an account), which has no session of its own to spend it in.
+   */
+  async spend(
+    destination: string,
+    channel: ChallengeChannel,
+    code: string,
+    kind: ChallengeKind,
+  ): Promise<void> {
+    const challengeId = await this.verify(destination, channel, code, kind);
+    const consume = this.gateway.consumeChallenge?.bind(this.gateway);
+    if (!consume) throw new Error('the codes gateway cannot spend a code');
+    const spent = await this.gateway.run((tx) => consume(tx, challengeId, this.settings.now()));
+    if (!spent) {
+      throw new FieldsError([
+        { field: 'code', problem: ServerFieldProblemCode.Expired, messageKey: 'CodeInvalid' },
+      ]);
+    }
+  }
+
   async verify(
     destination: string,
     channel: ChallengeChannel,

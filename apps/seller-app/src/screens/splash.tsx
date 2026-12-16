@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/text';
 import { t, useLanguage } from '../i18n';
 import { Mark } from '../ui/brand-bar';
 import { color, font, typeStyle } from '../ui/theme';

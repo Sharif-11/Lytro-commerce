@@ -1,7 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { PASSWORD_MAX_LENGTH } from '@lytronix/validators/common';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shopHost } from '../../catalogue/rules';
 import { SITE_URL } from '../../config';

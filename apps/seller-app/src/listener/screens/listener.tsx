@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -91,6 +92,9 @@ export function ListenerScreen(): React.JSX.Element {
       onRetry={load}
       onPair={() => {
         setPairing(true);
+      }}
+      onFull={() => {
+        hub.toast(lw('fullPlay'));
       }}
       onOpen={(phone) => {
         setOpenId(phone.id);
@@ -214,6 +218,8 @@ export function ListenerBody(props: {
   now: Date;
   onRetry: () => void;
   onPair: () => void;
+  /** PL-12: ফোন পেয়ার করুন tapped with every phone of the plan paired (the Play build keeps the button). */
+  onFull?: () => void;
   onOpen: (phone: ListenerPhone) => void;
   onCancel: (phone: ListenerPhone) => void;
   onDownload: (url: string) => void;
@@ -228,8 +234,13 @@ export function ListenerBody(props: {
     <Page
       title={lw('title')}
       foot={
-        props.canManage && phones && !full ? (
-          <Btn label={lw('pair')} onPress={props.onPair} style={{ flex: 1 }} />
+        // PL-12: the Play build keeps ফোন পেয়ার করুন when the plan's phones are all paired; a tap says so again.
+        props.canManage && phones && (!full || !canBuy()) ? (
+          <Btn
+            label={lw('pair')}
+            onPress={full ? (props.onFull ?? props.onPair) : props.onPair}
+            style={{ flex: 1 }}
+          />
         ) : undefined
       }
       over={props.sheets}
@@ -245,18 +256,21 @@ export function ListenerBody(props: {
       {!phones && !props.failure ? <SkeletonRows rows={2} /> : null}
       {phones && !props.canManage ? <Note kind="calm">{lw('readOnly')}</Note> : null}
       {props.canManage && full ? (
-        <Note
-          kind="info"
-          below={
-            <TextButton
-              label={lw('seePlan')}
-              onPress={props.onPlans}
-              style={{ paddingHorizontal: 0, paddingBottom: 0 }}
-            />
-          }
-        >
-          {lw('full')}
-        </Note>
+        // PL-12 (PLAY-RELEASE-PLAN §2): the Play build never offers an upgrade.
+        canBuy() ? (
+          <Note
+            kind="info"
+            below={
+              <TextButton
+                label={lw('seePlan')}
+                onPress={props.onPlans}
+                style={{ paddingHorizontal: 0, paddingBottom: 0 }}
+              />
+            }
+          >
+            {lw('full')}
+          </Note>
+        ) : null
       ) : null}
       {phones && flagged(phones) ? (
         <Note kind="info" icon="warn">
@@ -277,9 +291,12 @@ export function ListenerBody(props: {
           }}
         />
       ))}
-      {phones ? (
+      {/* Decision 6 (PLAY-RELEASE-PLAN §2.3): the Play build never offers the Listener's download; PL-12 draws its
+          line where the Listener's card stands. */}
+      {phones && canBuy() ? (
         <AppCard app={props.app} steps={active.length === 0} onDownload={props.onDownload} />
       ) : null}
+      {props.canManage && full && !canBuy() ? <Note kind="info">{lw('fullPlay')}</Note> : null}
       {gone.length > 0 ? (
         <View style={{ marginTop: 14 }}>
           <View style={styles.goneHead}>
@@ -596,12 +613,14 @@ export function PairSheetBody(props: {
                 {lw('waiting')}
               </T>
             </View>
-            <TextButton
-              icon="download"
-              label={lw('noApp')}
-              onPress={props.onNoApp}
-              style={{ paddingHorizontal: 0 }}
-            />
+            {canBuy() ? (
+              <TextButton
+                icon="download"
+                label={lw('noApp')}
+                onPress={props.onNoApp}
+                style={{ paddingHorizontal: 0 }}
+              />
+            ) : null}
           </>
         ) : null}
       </View>

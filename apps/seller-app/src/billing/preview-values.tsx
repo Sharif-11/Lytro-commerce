@@ -102,18 +102,35 @@ const HISTORY_PAYMENTS: BillingPayment[] = [
   payment('t0', 'top_up', '50', 'paid', { method: 'bkash' }),
 ];
 
-/** G-01 with the sketch's values: 11,795 credits, a ৳500 top-up being checked. */
-export function WalletPreview(props: { topUp?: boolean }): React.JSX.Element {
+/** PL-04's (G-02's) history: Basic not renewed, its 1,795 prepaid credits cancelled at midnight on 7 January. */
+const CANCELLED: LedgerEntry[] = [
+  entry(7, 'adjustment', '-17.95', '2027-01-06T18:00:00Z', {
+    reference: { kind: 'prepaid_cancelled' },
+  }),
+  ...ENTRIES,
+];
+
+/**
+ * G-01 with the sketch's values: 11,795 credits, a ৳500 top-up being checked. `cancelled`: PL-04 (G-02), Basic not
+ * renewed, the shop read-only and its prepaid credits gone.
+ */
+export function WalletPreview(props: { topUp?: boolean; cancelled?: boolean }): React.JSX.Element {
+  const cancelled = props.cancelled === true;
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
       <WalletBody
-        balance={BALANCE}
-        state="active"
+        balance={cancelled ? { ...BALANCE, amount: '0', prepaid: '0' } : BALANCE}
+        state={cancelled ? 'read_only' : 'active'}
         planName="বেসিক"
-        payments={HISTORY_PAYMENTS}
-        entries={ENTRIES}
+        payments={
+          cancelled
+            ? HISTORY_PAYMENTS.filter((each) => each.state !== 'checking')
+            : HISTORY_PAYMENTS
+        }
+        entries={cancelled ? CANCELLED : ENTRIES}
         hasMore={false}
-        now={NOW}
+        // G-02's day: the 8th, so the cancel on the 7th reads "7 জানু. 00:00".
+        now={cancelled ? new Date('2027-01-08T04:42:00.000Z') : NOW}
         onMenu={nothing}
         onTopUp={nothing}
         onPlans={nothing}

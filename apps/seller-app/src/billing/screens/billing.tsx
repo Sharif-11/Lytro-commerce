@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useFocusEffect,
   useNavigation,
@@ -95,7 +96,8 @@ export function BillingScreen(): React.JSX.Element {
   );
 
   const tenant = hub.me?.tenant ?? null;
-  const manage = allows(hub.viewer, 'payments:manage');
+  // PLAY-RELEASE-PLAN §2, PL-05: the Play build's billing is the plan and the history only, nothing to pay.
+  const manage = canBuy() && allows(hub.viewer, 'payments:manage');
   const now = new Date();
   const deleted = tenant?.lapseStages
     ? tenant.lapseStages.grace +
@@ -457,7 +459,7 @@ export function BillingPaymentScreen(): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const payment = found.data;
   const topUp = payment?.kind === 'top_up';
-  const manage = allows(hub.viewer, topUp ? 'balance:manage' : 'payments:manage');
+  const manage = canBuy() && allows(hub.viewer, topUp ? 'balance:manage' : 'payments:manage');
   const now = new Date();
   const finish = (): void => {
     if (!payment) return;
@@ -503,7 +505,9 @@ export function BillingPaymentScreen(): React.JSX.Element {
       ) : payment.state === 'rejected' ||
         payment.state === 'expired' ||
         payment.state === 'cancelled' ? (
-        <WideBtn label={bw('payAgain')} onPress={again} style={{ flex: 1 }} />
+        canBuy() ? (
+          <WideBtn label={bw('payAgain')} onPress={again} style={{ flex: 1 }} />
+        ) : null
       ) : null
     ) : null;
   if (!payment)

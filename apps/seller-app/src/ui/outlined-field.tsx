@@ -1,12 +1,12 @@
 import {
   StyleSheet,
-  Text,
   TextInput,
   View,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './text';
 import { color, font, typeStyle } from './theme';
 
 /**

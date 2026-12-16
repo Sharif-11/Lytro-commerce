@@ -315,6 +315,10 @@ import {
     PhoneNumberFormat,
     PasswordHasher,
     SignInLockout,
+    // PLAY-RELEASE-PLAN §1: account deletion's code, its web page's bot check.
+    OneTimeCodeService,
+    OneTimeCodeHasher,
+    HumanCheck,
   ],
 })
 export class IdentityModule {}

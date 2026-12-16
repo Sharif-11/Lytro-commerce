@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import {
   useFocusEffect,
   useNavigation,
@@ -312,6 +313,7 @@ export function OrdersScreen(): React.JSX.Element {
               isOwner: hub.viewer.isOwner,
               plans: allows(hub.viewer, 'payments:read'),
               lifecycle: true,
+              play: !canBuy(),
             },
             new Date(),
           )}

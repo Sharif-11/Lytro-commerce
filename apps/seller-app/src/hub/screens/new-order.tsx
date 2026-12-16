@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { ApiClientError } from '@lytronix/api-client';
 import {
   useNavigation,
@@ -51,7 +52,7 @@ type Marks = Partial<
 >;
 
 /** How the last read went (Part 37's `p37ReadCard` states, SH-04…SH-08). */
-type Outcome =
+export type Outcome =
   | { kind: 'reading' }
   | { kind: 'done'; read: AddressRead; again: boolean }
   | { kind: 'none' }
@@ -87,7 +88,11 @@ let locationsKept: Locations | null = null;
  * with "মেসেজ পেস্ট করুন" (the clipboard read on that tap only), fills the customer by the web's reader (ORD-30…34); a
  * second message joins the first and both are read again. Nothing is saved until "অর্ডার সেভ করুন".
  */
-export function NewOrderScreen(): React.JSX.Element {
+export function NewOrderScreen(props: {
+  /** LYTRO_PREVIEW builds only (compare/): a message already read, with what the reading said (PL-15). */
+  preset?: { parts: string[]; outcome: Outcome };
+}): React.JSX.Element {
+  const { preset } = props;
   const hub = useHub();
   const navigation = useNavigation<NavigationProp<RootParams>>();
   const route = useRoute<RouteProp<RootParams, 'NewOrder'>>();
@@ -96,8 +101,8 @@ export function NewOrderScreen(): React.JSX.Element {
   const [step, setStep] = useState(1);
   const [customer, setCustomer] = useState<Customer>(EMPTY);
   const [marks, setMarks] = useState<Marks>({});
-  const [parts, setParts] = useState<string[]>([]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [parts, setParts] = useState<string[]>(preset?.parts ?? []);
+  const [outcome, setOutcome] = useState<Outcome | null>(preset?.outcome ?? null);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [advance, setAdvance] = useState(false);
   const [method, setMethod] = useState<'cash' | 'bkash' | 'nagad' | 'rocket' | 'upay'>('bkash');
@@ -131,6 +136,7 @@ export function NewOrderScreen(): React.JSX.Element {
 
   // SH-13: the two ways, once, the first time New order opens.
   useEffect(() => {
+    if (preset) return;
     void SecureStore.getItemAsync(TIP_KEY).then((seen) => {
       if (seen === null && may) setTip(true);
     });
@@ -651,7 +657,13 @@ function outcomeBanner(outcome: Outcome | null): {
     case 'none':
       return { kind: 'grey', icon: 'info', text: hw('readNone'), sub: hw('readNoneD') };
     case 'nobal':
-      return { kind: 'info', icon: 'warn', text: hw('readNoBal'), sub: hw('readNoBalD') };
+      // PL-15 (PLAY-RELEASE-PLAN §2): the Play build says what happened, with no top-up or pack.
+      return {
+        kind: 'info',
+        icon: 'warn',
+        text: canBuy() ? hw('readNoBal') : hw('readNoBalPlay'),
+        sub: canBuy() ? hw('readNoBalD') : hw('readNoBalPlayD'),
+      };
     case 'offline':
       return { kind: 'grey', icon: 'cloudoff', text: hw('readOffline'), sub: hw('readOfflineD') };
     case 'minute':

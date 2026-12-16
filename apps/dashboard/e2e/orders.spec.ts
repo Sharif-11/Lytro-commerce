@@ -144,7 +144,8 @@ test("the order: who and where, the customer's note, the items with a combo insi
   await expect(main(page)).toContainText('Inside · 2 items');
   await expect(main(page)).toContainText('Cotton panjabi');
   await expect(main(page)).toContainText('Size: M');
-  await expect(main(page)).toContainText('1 combo × ৳2,500');
+  // The owner, 2026-12-15 (APP-ORDER-CHIPS-DESIGN answer 1): one piece without its add-ons, ৳2,500 less the ৳50 wrap.
+  await expect(main(page)).toContainText('1 combo × ৳2,450');
   await expect(main(page)).toContainText('Add-on: Gift wrap +৳50');
   await expect(main(page)).toContainText('2 pcs × ৳450');
   await expect(main(page)).toContainText('Colour: Black');

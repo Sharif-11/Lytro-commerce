@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { canBuy } from '../config';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SwatchPick } from '@lytronix/validators/common';
 import { unitWord } from '../stock/words';
@@ -338,8 +339,26 @@ function designsForm(names: readonly string[]): ProductForm {
 }
 
 /** PF-01 and PF-02 (and D-07, the form they replace), with the sketch's values. */
-export function FormPreview(props: { full?: boolean }): React.JSX.Element {
-  return <FormFrame view={props.full ? FULL_VIEW : SHORT_VIEW} name={HIJAB} price="850" />;
+export function FormPreview(props: { full?: boolean; storageFull?: boolean }): React.JSX.Element {
+  const view = props.full ? FULL_VIEW : SHORT_VIEW;
+  return (
+    <FormFrame
+      view={
+        props.storageFull === true
+          ? // PL-14 (D-38 over PF-01): 5 GB of 5 GB, the photo not uploaded.
+            {
+              ...view,
+              storageFull: {
+                line: cw(canBuy() ? 'storageLine' : 'storagePlay', { used: '5 GB', limit: '5 GB' }),
+                addons: true,
+              },
+            }
+          : view
+      }
+      name={HIJAB}
+      price="850"
+    />
+  );
 }
 
 /** SH-15: three photos shared from the gallery, each a design, the price asked first. */

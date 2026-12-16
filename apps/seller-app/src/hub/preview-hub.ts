@@ -45,3 +45,17 @@ export const PREVIEW_HUB: Hub = {
   arrivedAt: 0,
   bellAt: 0,
 };
+
+/**
+ * LYTRO_PREVIEW builds only (1.0.2's PL-09, PL-15): a navigator for a screen that asks for one, outside any navigator.
+ * Every call does nothing (an added listener's removal too), so the screen draws as it would and goes nowhere.
+ */
+export const PREVIEW_NAVIGATION = new Proxy(
+  {},
+  {
+    get: () => () => nothing,
+  },
+);
+
+/** The route a preview's screen reads its params from: none. */
+export const PREVIEW_ROUTE = { key: 'preview', name: 'preview', params: {} };

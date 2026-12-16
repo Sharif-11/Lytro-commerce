@@ -1,3 +1,4 @@
+import { statusOnlyPush } from './status-only-push';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   NEW_ORDERS_PUSH_LINES,
@@ -205,7 +206,10 @@ export class PushSender {
     }));
     // SELLER-APP-DESIGN §4: the icon's count rides on the alert, so it is right while the app is closed.
     const phoneOptions: PushOptions = { ...push.options, unread };
-    const phoneMessage = phones.length > 0 && push.phone ? await push.phone() : push.message;
+    // Decision 11 (PLAY-RELEASE-PLAN): the phones' copy says how things stand, never asks to pay.
+    const phoneMessage = statusOnlyPush(
+      phones.length > 0 && push.phone ? await push.phone() : push.message,
+    );
     for (const phone of phones) {
       await this.deliver(tenantId, result, {
         failures: phone.failures,

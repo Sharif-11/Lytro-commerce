@@ -1,3 +1,4 @@
+import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -318,17 +319,29 @@ function ChooseSheet(props: {
     .filter(Boolean)
     .join(', ');
   const loginEnded = pick?.state === 'login_refused';
+  // PL-09 (PLAY-RELEASE-PLAN §2): short of credits in the Play build, the sheet is G-15's as drawn -- the fee, the
+  // shortfall, বুক করুন greyed and Lytro's chat; there is nothing to choose a courier for until credits come.
+  const playShort =
+    !canBuy() && pick !== null && props.fee !== null && props.fee.more > 0 && !loginEnded;
   return (
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={loginEnded ? hw('bookWith', { c: pick.name }) : hw('bookT')}
-      sub={loginEnded ? undefined : hw('bookD', { a: taka(props.order.due), p: place })}
+      title={
+        loginEnded
+          ? hw('bookWith', { c: pick.name })
+          : playShort
+            ? 'কুরিয়ারে বুক করুন'
+            : hw('bookT')
+      }
+      sub={
+        loginEnded || playShort ? undefined : hw('bookD', { a: taka(props.order.due), p: place })
+      }
       scroll
     >
       {loginEnded ? null : props.loading ? <SkeletonRows rows={2} /> : null}
       {!props.loading && sorted.length === 0 ? <Note kind="calm">{hw('noCourier')}</Note> : null}
-      {loginEnded
+      {loginEnded || playShort
         ? null
         : sorted.map((each) => (
             <Choice
@@ -383,17 +396,42 @@ function ChooseSheet(props: {
       ) : (
         <>
           {pick && props.fee ? <FeeRows order={props.order} fee={props.fee} /> : null}
-          {pick ? props.note(pick.name) : null}
+          {pick && !playShort ? props.note(pick.name) : null}
           <ErrorNote failure={props.failure} />
           <View style={[styles.pad, { marginTop: 4 }]}>
             {pick && props.fee && props.fee.more > 0 ? (
-              <Btn
-                label={hw('feeTopUp')}
-                onPress={() => {
-                  props.onClose();
-                  navigation.navigate('Web', { path: `/${hub.slug}/balance` });
-                }}
-              />
+              canBuy() ? (
+                <Btn
+                  label={hw('feeTopUp')}
+                  onPress={() => {
+                    props.onClose();
+                    navigation.navigate('Web', { path: `/${hub.slug}/balance` });
+                  }}
+                />
+              ) : (
+                // PL-09 (PLAY-RELEASE-PLAN §2): the Play build has no top-up; বুক করুন greyed, then Lytro's chat
+                // (decision 5).
+                <View style={{ gap: 8 }}>
+                  <Btn
+                    tone="grey"
+                    label="বুক করুন"
+                    disabled
+                    textColor="#6a7875"
+                    onPress={() => undefined}
+                    style={{ backgroundColor: '#e3ebe9', opacity: 1 }}
+                  />
+                  <Btn
+                    tone="outline"
+                    icon="chat"
+                    label="লিট্রো সাপোর্টে যোগাযোগ করুন"
+                    style={{ backgroundColor: '#ffffff' }}
+                    onPress={() => {
+                      props.onClose();
+                      navigation.navigate('Chat');
+                    }}
+                  />
+                </View>
+              )
             ) : pick ? (
               <BookButton
                 label={hw('bookWith', { c: pick.name })}

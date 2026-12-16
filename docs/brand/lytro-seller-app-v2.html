@@ -3868,6 +3868,302 @@ function G56() {
   ])}${ppLegal}`);
 }
 
+// ================= DL + PL: APP 1.0.2 FOR GOOGLE PLAY (owner 2026-12-15: "can we start app 1.0.2 play ready now?") =================
+// DL: deleting the account, which Google Play requires both in the app and on a web page (lytro.app/delete-account). The
+// owner's answers (2026-12-14): a code to the account's phone; the shop goes offline at once; everything is deleted for
+// good after a 7-day window ("Auto after 7 days"), in which signing in again shows the deletion with a cancel; Lytro's own
+// billing records stay. Staff delete only their own login ("Only their own login"), at once; the shop is untouched.
+// PL: the Play build shows plan and credit STATUS ONLY ("Status only"): no buy, renew, top-up, upgrade or add-on button
+// and not a word about paying anywhere else (Google Play's payments policy). The APK from download.lytro.app keeps every
+// buying screen as built. docs/PLAY-RELEASE-PLAN.md lists every screen and every case.
+const DL_RED = '#ba1a1a';
+const dlRow = (t, s) => `<div class="li" style="padding:9px 16px"><div class="lead" style="background:#ffdad6;color:${DL_RED}">${ic('del', 's')}</div><div class="tx"><div class="h" style="font-size:15px;font-weight:600;color:${DL_RED}">${t}</div><div class="s">${s}</div></div>${ic('chev', 's', 'color:#3a4644')}</div>`;
+const dlRedBtn = (l) => `<span class="btn" style="flex:1;background:${DL_RED};color:#fff">${l}</span>`;
+const dlWhat = (icn, t, s, red = false) => `<div style="display:flex;gap:12px;padding:7px 20px;align-items:flex-start"><div class="lead" style="background:${red ? '#ffdad6' : 'var(--surface-low)'};color:${red ? DL_RED : '#006b63'}">${ic(icn, 's')}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;line-height:1.4">${t}</div><div style="font-size:13px;color:var(--on-surface-var);line-height:1.5;margin-top:2px">${s}</div></div></div>`;
+const dlShop = (name, addr) => `<div class="li" style="padding:7px 14px;min-height:0"><div class="lead" style="background:#d3f2ee;color:#043b36">${ic('store', 's')}</div><div class="tx"><div class="h" style="font-size:15px;font-weight:600">${name}</div><div class="s" style="font-family:Roboto">${addr}</div></div></div>`;
+const dlAgree = (t) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 20px 4px">${tick()}<div style="font-size:14px;line-height:1.5">${t}</div></div>`;
+const dlCode = (sub) => `<div style="padding:6px 20px 0"><div style="font-size:22px;font-weight:700;line-height:1.3">কোডটা দিন</div><div class="muted" style="font-size:14.5px;margin-top:6px;line-height:1.5">${sub}</div></div>
+  <div class="otp" style="margin-top:26px">${['4', '8', '2', '9', '1', '3'].map((d, i) => `<i class="${i === 5 ? 'on' : ''}">${d}</i>`).join('')}</div>
+  <div class="muted" style="text-align:center;margin-top:14px;font-size:13px">কোডটি <span class="num">10</span> মিনিট পর্যন্ত কাজ করবে।</div>
+  <div class="muted" style="text-align:center;margin-top:8px;font-size:13.5px"><span class="num">42</span> সেকেন্ড পর আবার পাঠানো যাবে</div>`;
+const dlDone = (icn, t, body, red = true) => `${sbar()}<div style="position:absolute;top:44px;left:0;right:0;bottom:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px;text-align:center;gap:12px">
+  <div style="width:72px;height:72px;border-radius:24px;background:${red ? '#ffdad6' : '#d3f2ee'};color:${red ? DL_RED : '#043b36'};display:flex;align-items:center;justify-content:center">${ic(icn, 'l')}</div>
+  <div style="font-size:22px;font-weight:700;line-height:1.3">${t}</div>${body}</div>
+  <div style="position:absolute;left:16px;right:16px;bottom:34px">${amberBtn('ঠিক আছে')}</div>${gbar()}`;
+const dlP = (t) => `<div style="font-size:14.5px;line-height:1.6;color:var(--on-surface-var)">${t}</div>`;
+// Home with one card where the new-order card sits (the built Home, C-11), for the window and for the Play status cards.
+const dlOffline = (html) => html.replace('<i style="width:7px;height:7px;border-radius:50%;background:#7ef0c0"></i>শপ চালু আছে', '<i style="width:7px;height:7px;border-radius:50%;background:#ffb4ab"></i>শপ অফলাইন');
+const dlHome = (plan, card) => C09(true, plan).replace('<div class="sec" style="padding-top:14px;justify-content:flex-end">', `${card}<div class="sec" style="padding-top:14px;justify-content:flex-end">`);
+const dlWindowCard = () => `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#ffdad6;color:#410002"><div style="font-size:16px;font-weight:700;display:flex;gap:8px;align-items:center">${ic('del', 's')}<span>অ্যাকাউন্ট ডিলিট হচ্ছে · <span class="num">22</span> ডিসেম্বর</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:4px">দুটো শপই অফলাইন, কাস্টমার অর্ডার দিতে পারছেন না। বাতিল করলে সব আগের মতো চালু হবে।</div><div style="display:flex;margin-top:10px"><span class="btn sm" style="background:${DL_RED};color:#fff">ডিলিট বাতিল করুন</span></div></div>`;
+
+// DL-01 the owner's Account (F-36): the last row deletes the account, below সব ডিভাইস থেকে লগআউট
+function DL01() {
+  return F36().replace('সব ডিভাইস থেকে লগআউট</span></div>', `সব ডিভাইস থেকে লগআউট</span></div>${dlRow('অ্যাকাউন্ট ডিলিট করুন', 'আপনার শপ আর অ্যাকাউন্ট মুছে যাবে')}`);
+}
+// DL-02 a staff sign-in's Account (the shop's staff login, TEN-31, as built): its own delete touches only this login
+function DL02() {
+  return menuPage('অ্যাকাউন্ট', `<div style="display:flex;gap:12px;align-items:center;padding:0 20px 12px"><div style="width:56px;height:56px;border-radius:50%;background:#0e7d74;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700">স</div><div><div style="font-size:18px;font-weight:700">সাকিব হাসান</div><div class="muted num" style="font-size:13px">01819456320</div></div></div>
+  <div style="padding:4px 20px 6px;font-size:14px;font-weight:700">মেঘ ফ্যাশন-এ স্টাফ হিসেবে লগইন</div>
+  ${setRow('lock', 'পাসওয়ার্ড', 'দেওয়া আছে · বদলান')}${setRow('apps', 'ভাষা', 'বাংলা')}
+  <div style="padding:8px 20px 4px;font-size:13px;line-height:1.5" class="muted">শপের দেওয়া পাসওয়ার্ড দিয়ে লগইন করেছেন। ইমেইল বা Google যোগ করতে, বা নিজের শপ খুলতে, নিজের ফোন দিয়ে লগইন করুন।</div>
+  <div style="padding:12px 16px"><span class="btn o" style="width:100%">লগআউট</span></div>${dlRow('আমার লগইন ডিলিট করুন', 'শুধু আপনার লগইন মুছবে; শপ যেমন আছে থাকবে')}`);
+}
+// DL-03 the owner's explainer: the shops that go, what happens now and after 7 days, the cancel, what is lost, what stays
+function DL03() {
+  return menuPage('অ্যাকাউন্ট ডিলিট', `<div style="padding:0 20px 8px;font-size:14.5px;line-height:1.5">অ্যাকাউন্টের সাথে আপনার এই শপগুলোও মুছে যাবে:</div>
+  <div class="card" style="margin:0 16px 8px;padding:4px 0">${dlShop('মেঘ ফ্যাশন', 'megh-fashion.lytro.app')}${dlShop('রুমানা কালেকশন', 'rumana-collection.lytro.app')}</div>
+  ${dlWhat('cloudoff', 'শপ এখনই অফলাইন হবে', 'কাস্টমার অর্ডার দিতে পারবেন না। আপনার <span class="num">2</span> জন স্টাফও আর লগইন করতে পারবেন না।', true)}
+  ${dlWhat('del', '<span class="num">7</span> দিন পর সব মুছে যাবে', '<span class="num">22</span> ডিসেম্বর: প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার, সেটিংস, সব। তারপর আর ফেরত আনা যাবে না।', true)}
+  ${dlWhat('refresh', 'এর মধ্যে মত বদলালে বাতিল করুন', 'এই নম্বরে আবার লগইন করে "ডিলিট বাতিল করুন" চাপলেই সব আগের মতো।')}
+  ${dlWhat('wallet', 'বাকি ক্রেডিট আর প্ল্যানের দিন ফেরত হবে না', 'এখন আছে <span class="num">1,240</span> ক্রেডিট, বেসিকের <span class="num">19</span> দিন বাকি।')}
+  ${dlWhat('receipt', 'লিট্রোকে করা পেমেন্টের হিসাব থেকে যাবে', 'ইনভয়েস আর পেমেন্টের রেকর্ড আইন মেনে রাখতে হয়।')}
+  ${nt('আগে মেনু › সেটিংস › ডেটা এক্সপোর্ট থেকে অর্ডার আর কাস্টমারের তালিকা নামিয়ে নিন।', 'calm', 'download')}
+  ${dlAgree('বুঝেছি, <span class="num">7</span> দিন পর সব মুছে যাবে।')}<div style="height:100px"></div>`, footBar(dlRedBtn('<span><span class="num">017•••••842</span>-এ কোড পাঠান</span>')));
+}
+// DL-04 the code to the account's phone; the red button is the last step (no auto-submit on the sixth digit)
+function DL04() {
+  return menuPage('অ্যাকাউন্ট ডিলিট', dlCode('<span class="num">017•••••842</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে। কোড দিয়ে নিচের বোতাম চাপলেই ডিলিট শুরু হবে।'), footBar(dlRedBtn('অ্যাকাউন্ট ডিলিট করুন')));
+}
+// DL-05 done: both shops offline now, deleted on the 22nd; signed out everywhere (staff too); sign in again to cancel
+function DL05() {
+  return dlDone('clock', 'ডিলিট শুরু হয়েছে', `${dlP('মেঘ ফ্যাশন আর রুমানা কালেকশন এখন অফলাইন। <span style="white-space:nowrap"><span class="num">22</span> ডিসেম্বর</span> সব মুছে যাবে।')}${dlP('মত বদলালে এর আগে এই নম্বরে লগইন করে বাতিল করুন। সব ডিভাইস থেকে লগআউট হয়েছে; <span class="num">017•••••842</span>-এ একটা SMS-ও গেছে।')}`);
+}
+// DL-06 signing in during the 7 days: Home, read-only, with the deletion's card and its cancel
+function DL06() {
+  return dlOffline(dlHome('basic', dlWindowCard()));
+}
+// DL-07 cancel the deletion?
+function DL07() {
+  return dlgOn(DL06(), 'ডিলিট বাতিল করবেন?', 'মেঘ ফ্যাশন আর রুমানা কালেকশন আবার অনলাইন হবে, স্টাফরা আবার লগইন করতে পারবেন। কিছুই মুছবে না।', `${fB('ডিলিট বাতিল করুন')}${tB('এখন না')}`);
+}
+// DL-08 cancelled: everything as it was
+function DL08() {
+  return `${C09(true, 'basic')}${snack('ডিলিট বাতিল হয়েছে। দুটো শপ আবার অনলাইন।')}`;
+}
+// DL-09 a staff login's explainer: only this login goes, at once; the shop and the work done stay
+function DL09() {
+  return menuPage('লগইন ডিলিট', `<div style="padding:0 20px 8px;font-size:14.5px;line-height:1.5">মেঘ ফ্যাশন-এ আপনার স্টাফ লগইন মুছে যাবে।</div>
+  ${dlWhat('person', 'শুধু আপনার লগইন মুছবে', 'মেঘ ফ্যাশন যেমন আছে তেমন থাকবে। আপনার করা অর্ডার আর কাজের হিসাব শপেই থাকবে।')}
+  ${dlWhat('logout', 'এখনই সব ডিভাইস থেকে লগআউট', 'এই লগইন দিয়ে আর ঢোকা যাবে না। আবার কাজ করতে হলে মালিককে নতুন করে যোগ করতে বলুন।', true)}
+  ${dlAgree('বুঝেছি, আমার লগইন এখনই মুছে যাবে।')}`, footBar(dlRedBtn('<span><span class="num">018•••••320</span>-এ কোড পাঠান</span>')));
+}
+// DL-10 the staff login's code, to the phone the shop gave it
+function DL10() {
+  return menuPage('লগইন ডিলিট', dlCode('<span class="num">018•••••320</span> নম্বরে <span class="num">6</span> সংখ্যার একটি কোড পাঠানো হয়েছে। কোড দিয়ে নিচের বোতাম চাপলেই লগইন মুছে যাবে।'), footBar(dlRedBtn('লগইন ডিলিট করুন')));
+}
+// DL-11 the staff login is gone
+function DL11() {
+  return dlDone('check', 'আপনার লগইন মুছে গেছে', dlP('মেঘ ফ্যাশন-এ এই লগইন দিয়ে আর ঢোকা যাবে না। শপ যেমন ছিল তেমন আছে।'), false);
+}
+
+// ---- PL: the Play build's status-only screens (each from the built screen, its buying parts taken out) ----
+const plCard = (t, b, warn = false, act = '') => `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:${warn ? '#ffdad6' : '#fff8e6'};color:${warn ? '#410002' : '#4a3200'}"><div style="font-size:16px;font-weight:700">${t}</div><div style="font-size:13.5px;line-height:1.5;margin-top:4px">${b}</div>${act ? `<div style="display:flex;margin-top:10px">${act}</div>` : ''}</div>`;
+const plNoDep = (html) => html.split(DEP_BASIC).join('');
+// The Play Home: its quick action টপ-আপ becomes শপ শেয়ার (decision 4), on every Home drawn here; it opens Android's
+// share sheet with the shop's link, as the Orders tab's empty state "শপের লিংক শেয়ার করুন" does.
+const qaLabel = (l) => `</div><span style="font-size:12.5px;font-weight:600;text-align:center;line-height:1.3">${l}</span>`;
+const plQuick = (html) => html.replace(`${ic('wallet')}${qaLabel('টপ-আপ')}`, `${ic('share')}${qaLabel('শপ শেয়ার')}`);
+// Decision 5: where the Play build leaves the seller no way forward, one button opens the live chat with Lytro (#456).
+const plHelp = (extra = '') => `<span class="btn o" style="width:100%;background:#fff;${extra}">${ic('chat', 's')}লিট্রো সাপোর্টে যোগাযোগ করুন</span>`;
+// PL-01 Home: the quick action টপ-আপ becomes ক্রেডিট (opens the wallet, to look); the plan pill opens PL-02
+function PL01() {
+  return plQuick(C09(false, 'basic'));
+}
+// PL-02 the plan, as status: the plan, its end, the credits, this month's use; no other plans, no prices, no buttons
+function PL02() {
+  return menuPage('প্ল্যান', `<div class="card" style="margin:0 16px 12px;padding:14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="font-size:20px;font-weight:700">বেসিক · মাসিক</span>${G.pill('চালু', '#d3f2ee', '#043b36')}</div>
+   <div style="margin-top:6px">${kv('মেয়াদ', '<span class="num">3</span> জানুয়ারি পর্যন্ত · <span class="num">19</span> দিন বাকি')}${kv('আপনার ক্রেডিট', `<span style="display:inline-flex;gap:4px;align-items:center">${coins(16)}<span class="num">1,240</span></span>`)}${kv('প্রতি মাসে পাবেন', G.cr('5,000'))}</div></div>
+  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">21</span>', '<span class="num">25</span>', 84, '#f2a516')}${meter('স্টোরেজ', '<span class="num">180 MB</span>', '<span class="num">250 MB</span>', 72, '#f2a516')}`);
+}
+// PL-03 the wallet (G-01) without ক্রেডিট টপ-আপ and প্ল্যান দেখুন: the total, a payment still being checked, the history
+function PL03() {
+  return plNoDep(G01().replace(/<div style="display:flex;gap:10px;padding:12px 16px 8px">[\s\S]*?প্ল্যান দেখুন<\/span><\/div>/, '<div style="height:12px"></div>'));
+}
+// PL-04 the wallet after a missed renewal (G-02): the same line; প্ল্যান নিন becomes লিট্রো সাপোর্টে যোগাযোগ করুন
+function PL04() {
+  return plNoDep(G02().replace('<b style="white-space:nowrap;text-decoration:underline">প্ল্যান নিন</b>', '').replace('<div style="padding:12px 16px 8px"><span class="btn am" style="width:100%">প্ল্যান নিন</span></div>', `<div style="padding:12px 16px 8px">${plHelp()}</div>`));
+}
+// PL-05 billing (E-04): the plan and the payments, without রিনিউ করুন and প্ল্যান বদলান
+function PL05() {
+  return E04().replace('<div style="display:flex;gap:8px;margin-top:10px"><span class="btn sm am">রিনিউ করুন</span><span class="btn sm o">প্ল্যান বদলান</span></div>', '');
+}
+// PL-06 Home near the trial's end (G-16): the date and what follows, no plan or price
+function PL06() {
+  return plQuick(dlHome('trial', plCard('ট্রায়াল <span class="num">2</span> দিন পর শেষ হবে (<span class="num">17</span> ডিসেম্বর)।', 'তার <span class="num">3</span> দিন পর শপ রিড-অনলি হবে আর স্টোরফ্রন্ট অফলাইন হবে। সব ডেটা থাকবে।')));
+}
+// PL-07 Home after Basic's term ended (G-20): the date and what is lost, no রিনিউ; লিট্রো সাপোর্টে যোগাযোগ করুন
+function PL07() {
+  return plQuick(dlHome('basic', plCard('বেসিকের মেয়াদ শেষ।', '<span class="num">6</span> জানুয়ারির পর শপ রিড-অনলি হবে আর <span class="num">1,795</span> ক্রেডিট বাতিল হবে।', true, `<span class="btn sm o" style="background:#fff;border-color:#410002;color:#410002">${ic('chat', 'xs')}লিট্রো সাপোর্টে যোগাযোগ করুন</span>`)));
+}
+// PL-08 read-only (G-21): the state only; the banner loses রিনিউ করুন and the page's button becomes লিট্রো সাপোর্টে যোগাযোগ করুন
+function PL08() {
+  return menuPage('প্ল্যান', `${bnr('#ffdad6', '#410002', 'lock', 'শপ এখন শুধু দেখা যাবে। স্টোরফ্রন্ট অফলাইন।', '')}<div class="card" style="margin:12px 16px;padding:14px"><div class="muted" style="font-size:12.5px">শপ</div><div style="font-size:17px;font-weight:700">রিড-অনলি ${G.pill('স্টোরফ্রন্ট অফলাইন', '#ffdad6', '#410002')}</div><div style="font-size:13.5px;margin-top:6px;line-height:1.5">বেসিকের মেয়াদ <span class="num">6</span> জানুয়ারি শেষ হয়েছে। শপ রিড-অনলি, স্টোরফ্রন্ট বন্ধ। সব ডেটা আছে।</div></div><div style="padding:0 16px">${plHelp()}</div>`);
+}
+// PL-09 booking a courier with too few credits (G-15): the shortfall, বুক করুন greyed, লিট্রো সাপোর্টে যোগাযোগ করুন instead of ক্রেডিট টপ-আপ
+function PL09() {
+  return plNoDep(G15().replace('<span class="num">1,200</span>', '<span class="num">1,240</span>').replace('<span class="num">1,575</span>', '<span class="num">1,535</span>').replace('<span class="btn am" style="width:100%;">ক্রেডিট টপ-আপ</span>', `<span class="btn" style="width:100%;background:#e3ebe9;color:#6a7875">বুক করুন</span><div style="height:8px"></div>${plHelp()}`));
+}
+// PL-10 add-ons (G-13): only the ones already on, with their end dates; no কিনুন, no wallets (no add-on: no menu row)
+function PL10() {
+  const a = (t, s) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:15px">${t}</div><div class="s">${s}</div></div><span class="st st-d">চালু</span></div>`;
+  return menuPage('অ্যাড-অন', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">এখন চালু থাকা অ্যাড-অন</div>${a('আরও <span class="num">1</span> স্টাফ', '<span class="num">31</span> ডিসেম্বর পর্যন্ত')}${a('<span class="num">5 GB</span> স্টোরেজ', '<span class="num">9</span> জানুয়ারি পর্যন্ত')}`);
+}
+// PL-11 SMS (F-12) when credits are short: the line stays; its টপ-আপ becomes লিট্রো সাপোর্টে যোগাযোগ করুন
+function PL11() {
+  return F12().replace('<div style="padding:12px 16px 2px;font-size:16px;font-weight:700">কাস্টমারকে</div>', `<div style="height:8px"></div>${nt(`ক্রেডিট পর্যাপ্ত নেই, তাই চালু করা SMS যাচ্ছে না। একটা SMS-এ <span class="num">55</span> লাগে, আছে <span class="num">20</span>।<div style="margin-top:6px;font-weight:700;color:#006b63;display:flex;gap:6px;align-items:center">${ic('chat', 'xs')}লিট্রো সাপোর্টে যোগাযোগ করুন</div>`, 'info', 'warn')}<div style="padding:12px 16px 2px;font-size:16px;font-weight:700">কাস্টমারকে</div>`);
+}
+// PL-12 the listener phones (F-31) when the plan's phones are all paired: no "আপগ্রেড", no প্ল্যান দেখুন; and the
+// Listener app's card is hidden in the Play build (decision 6: no download from inside a Play app)
+function PL12() {
+  return F31().replace('<span class="num">2</span>টির মধ্যে <span class="num">1</span>টি ফোন পেয়ার করা আছে।', '<span class="num">1</span>টির মধ্যে <span class="num">1</span>টি ফোন পেয়ার করা আছে।')
+    .replace(/<div class="card tonal" style="margin:0 16px;padding:12px 14px"><b>Lytro Listener অ্যাপ<\/b>[\s\S]*?<\/span><\/div><\/div>/, nt('এই প্ল্যানের সব ফোন পেয়ার করা আছে। নতুন ফোন পেয়ার করতে আগে একটি ক্যানসেল করুন।', 'info', 'info'));
+}
+// PL-13 own domain on a plan without one: the fact, no plan names, no প্ল্যান দেখুন
+function PL13() {
+  return menuPage('নিজের ডোমেইন', `<div class="card" style="margin:0 16px;padding:14px"><div style="font-size:17px;font-weight:600">নিজের ডোমেইন, যেমন megh.com</div><div style="font-size:14px;line-height:1.5;margin-top:6px;color:var(--on-surface-var)">আপনার এখনকার প্ল্যানে নিজের ডোমেইন নেই। <span style="font-family:Roboto">megh-fashion.lytro.app</span> সবসময় চালু থাকে।</div></div>`);
+}
+// PL-14 storage full (D-38, over the v2 form PF-01 as built in #497): delete old photos; অ্যাড-অন দেখুন goes
+function PL14() {
+  return D38().replace(D07(), PF01()).replace('পুরোনো ছবি ডিলিট করুন, বা স্টোরেজ বাড়ান।', 'জায়গা করতে পুরোনো ছবি ডিলিট করুন।').replace('<span class="btn sm am">অ্যাড-অন দেখুন</span>', '');
+}
+// PL-15 reading a message with no credits (SH-07): not read, type it in; no টপ-আপ, no পড়ার প্যাক
+function PL15() {
+  return SH07().replace('ব্যালেন্সে মেসেজ পড়ার টাকা নেই, প্যাকও শেষ। টপ-আপ করুন, বা 200টি মেসেজ পড়ার প্যাক কিনুন।', 'ক্রেডিট নেই, তাই মেসেজটা পড়া যায়নি।').replace('<b>টপ-আপ</b> · <b>200টি পড়া</b> · নিচে নিজে লিখলেও চলবে', 'নিচের ঘরগুলো নিজে লিখুন; মেসেজটা রাখা আছে।');
+}
+// PL-16 too old to run (SA-16's Update screen, as built): the Play copy opens Play's own listing, never an APK
+function PL16() {
+  return `${sbar()}<div style="position:absolute;top:44px;left:0;right:0;padding:24px 20px;display:flex;flex-direction:column;gap:12px">
+  <div style="font-size:24px;font-weight:700;line-height:1.3">অ্যাপটা আপডেট করুন</div>
+  <div style="font-size:15px;line-height:1.55;color:var(--on-surface-var)">লিট্রোর এই সংস্করণ আর চলে না। Play Store থেকে নতুন সংস্করণ নিয়ে আবার খুলুন।</div>
+  <div style="margin-top:8px">${amberBtn('আপডেট করুন')}</div></div>${gbar()}`;
+}
+
+// ================= OC: ORDER ITEMS AS CHIPS + THE COURIER LINE (owner 2026-12-15; docs/APP-ORDER-CHIPS-DESIGN.md) =================
+// The owner: "YOU NEED TO USE CHIP FOR EACH VARIANT SELECTED BY CUSTOMER IN SELLER APP SO THAT SELLER CAN EASILY SEE WHICH
+// VARIANT TO BE DELIVERED AND ADD ON SEPERATELY AND IN DETAIL". The web's order items (oi-items, item-chips.tsx) in the app's
+// look. Each item: its photo (tap: large, C-67) with the name and the line's total beside it; under them one row of chips,
+// in the web's order: the design with its photo as a dot, the SKU, the quantity in its unit × the price of one, each option
+// "নাম: মান", what the customer typed. The add-ons sit apart, on their own amber row, each with its name and price, and the
+// row's head says what they add to one piece. A combo lists what is inside, each with its own chips. A returned part says
+// so. Approved too (2026-12-15): with no courier connected, a line under শিপড মার্ক করুন says booking exists.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.oc-card{margin:0 16px 12px;padding:4px 14px;border-radius:16px;background:var(--surface-low)}
+.oc-it{padding:12px 0}
+.oc-it + .oc-it{border-top:1px solid var(--outline-var)}
+.oc-top{display:flex;gap:12px;align-items:flex-start}
+.oc-top .nm{flex:1;font-size:15px;font-weight:600;line-height:1.35;padding-top:2px}
+.oc-top .tot{font-size:15px;font-weight:700;padding-top:2px;white-space:nowrap}
+.oc-top .bdg{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#dce4e1;color:#2a3433;font-size:12px;font-weight:600;vertical-align:1px}
+.oc-flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.oc-c{display:inline-flex;align-items:center;gap:4px;min-height:28px;max-width:100%;padding:3px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #c4cfcc;font-size:13px;line-height:1.35;color:#3a4644}
+.oc-c b{font-weight:600;color:#161d1c}
+.oc-c.q{background:#cde8e3;box-shadow:inset 0 0 0 1px rgba(0,107,99,.4)}
+.oc-c.q b{font-weight:700;color:#06201c}
+.oc-c.sku b{font-family:'Roboto Mono',ui-monospace,monospace;font-weight:500;letter-spacing:.2px}
+.oc-c.dz{padding-left:4px}
+.oc-c.dz i{width:20px;height:20px;border-radius:50%;background-size:cover;background-position:center top;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.oc-c.ty{white-space:normal}
+.oc-ao{margin-top:10px;padding:8px 10px 10px;border-radius:12px;background:#fff4dc}
+.oc-ao .h{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:#5a3c00}
+.oc-ao .oc-flow{margin-top:6px}
+.oc-ao .oc-c{background:#fff;box-shadow:inset 0 0 0 1px #f0c46a}
+.oc-ao .oc-c .pr{font-weight:700;color:#5a3c00}
+.oc-in{margin-top:10px;padding:10px 10px 4px;border-radius:12px;background:#fff}
+.oc-in .h{font-size:12.5px;font-weight:600;color:#3a4644}
+.oc-part{display:flex;gap:10px;padding:8px 0}
+.oc-part + .oc-part{border-top:1px solid var(--outline-var)}
+.oc-part .pn{font-size:14px;font-weight:600}
+.oc-part .oc-flow{margin-top:6px}
+.oc-back{margin-top:8px;font-size:12.5px;color:#7a1a12;background:#ffdad6;border-radius:8px;padding:3px 8px;display:inline-block}
+.oc-cc{margin-top:10px;font-size:13.5px;line-height:1.45;color:#2a3433;text-align:center}
+.oc-cc b{color:#006b63;font-weight:700;white-space:nowrap}
+</style>`);
+const ocDot = (f, h = 0) => `<i style="background-image:url('sample-photos/builder/${f}');${h ? `filter:hue-rotate(${h}deg)` : ''}"></i>`;
+const ocChip = (k, v, cls = '', after = '') => `<span class="oc-c ${cls}">${k ? `${k}: ` : ''}<b>${v}</b>${after}</span>`;
+// One item's chips: design (dot), SKU, the quantity in its unit × the price of one, options, typed text.
+const ocChips = (x) => `<div class="oc-flow">${[
+  x.design ? `<span class="oc-c dz">${x.design.f ? ocDot(x.design.f, x.design.h) : ''}${x.design.name.startsWith('ডিজাইন') ? '' : 'ডিজাইন '}<b>${x.design.name}</b></span>` : '',
+  x.sku ? `<span class="oc-c sku">SKU <b>${x.sku}</b></span>` : '',
+  x.q ? ocChip('', x.q, 'q', x.each ? ` <span class="num">× ${x.each}</span>` : '') : '',
+  ...(x.opts || []).map(([k, v]) => ocChip(k, v)),
+  ...(x.typed || []).map(([k, v]) => ocChip(k, `“${v}”`, 'ty')),
+].join('')}</div>`;
+// The add-ons, apart: their own amber row; the head says what they add to one piece (or "ফ্রি" alone when all are free).
+const ocAddons = (x) => x.addons && x.addons.length ? `<div class="oc-ao"><div class="h"><span>অ্যাড-অন${x.perPiece ? ' · প্রতি পিসে' : ''}</span><span class="num">${x.aoSum}</span></div><div class="oc-flow">${x.addons.map(([n, p]) => `<span class="oc-c"><b>${n}</b> <span class="pr num">${p}</span></span>`).join('')}</div></div>` : '';
+const ocInside = (x) => x.parts ? `<div class="oc-in"><div class="h">ভেতরে আছে · <span class="num">${x.parts.length}</span>টি আইটেম</div>${x.parts.map((p) => `<div class="oc-part">${img(p.f, 40, 40, 10, p.h ? `filter:hue-rotate(${p.h}deg)` : '')}<div style="flex:1;min-width:0"><div class="pn">${p.n}</div>${ocChips(p)}</div></div>`).join('')}</div>` : '';
+const ocPic = (x) => (x.g ? `<div style="width:56px;height:56px;border-radius:12px;flex:none;background:${x.g}"></div>` : img(x.f, 56, 56, 12, x.h ? `filter:hue-rotate(${x.h}deg)` : ''));
+const ocItem = (x) => `<div class="oc-it"><div class="oc-top">${ocPic(x)}<div class="nm">${x.n}${x.combo ? '<span class="bdg">কম্বো</span>' : ''}</div><span class="tot num">${x.tot}</span></div>
+  ${ocChips(x)}${ocAddons(x)}${ocInside(x)}${x.back ? `<div class="oc-back"><span class="num">${x.back}</span>টি ফেরত</div>` : ''}${x.short ? `<div class="oc-back"><span class="num">1</span>টা কম · অর্ডারে <span class="num">1</span>, স্টকে <span class="num">0</span></div>` : ''}</div>`;
+const ocCard = (items) => `<div class="oc-card">${items.map(ocItem).join('')}</div>`;
+const OC_KURTI = { f: 'fashion-5.jpg', n: 'চিকনকারি কুর্তি', tot: '৳1,250', design: { f: 'fashion-5.jpg', name: 'সাদা' }, sku: 'CK-WH-M', q: '1 পিস', each: '৳1,250', opts: [['সাইজ', 'M']] };
+const OC_POLO = { f: 'fashion-1.jpg', n: 'পোলো শার্ট', tot: '৳1,300', q: '2 পিস', each: '৳650', opts: [['সাইজ', 'L'], ['রং', 'লাল']] };
+const OC_TEE = { f: 'fashion-3.jpg', n: 'কটন টি-শার্ট', tot: '৳630', sku: 'TS-L-BL', q: '1 পিস', each: '৳500', opts: [['সাইজ', 'L'], ['রং', 'কালো']], typed: [['বুকে নাম', 'রাহিম']], addons: [['গিফট র‍্যাপ', '+৳50'], ['নামের প্রিন্ট', '+৳80'], ['চিরকুট', 'ফ্রি']], aoSum: '+৳130' };
+const OC_COMBO = { f: 'fashion-6.jpg', n: 'বোরকা কম্বো', combo: true, tot: '৳1,500', q: '1 কম্বো', each: '৳1,500', parts: [
+  { f: 'fashion-6.jpg', n: 'কাবুলি বোরকা', design: { f: 'fashion-6.jpg', name: 'ডিজাইন 2' }, sku: 'KB-D2-L', q: '1 পিস', opts: [['সাইজ', 'L']] },
+  { f: 'fashion-2.jpg', h: 200, n: 'জর্জেট হিজাব', sku: 'HJ-BLK', q: '1 পিস', opts: [['রং', 'কালো']] },
+] };
+const OC_SAREE = { f: 'fashion-6.jpg', h: 320, n: 'হাফ সিল্ক জামদানি শাড়ি, পাড়ে জরির কাজ', tot: '৳5,900', design: { name: 'লাল-সোনালি পাড়' }, sku: 'JM-RD-GLD-0142', q: '2 পিস', each: '৳2,450', opts: [['পাড়', 'চওড়া'], ['আঁচল', 'জরি']], typed: [['ব্লাউজের মাপ', 'বুক 36, হাতা 10, কোমর 30, লম্বা 15']], addons: [['ফলস-পিকো', '+৳150'], ['ব্লাউজ সেলাই', '+৳350'], ['গিফট বক্স', 'ফ্রি']], aoSum: '+৳500', perPiece: true };
+const OC_RICE = { g: 'linear-gradient(135deg,#f3e9cf,#d9c48f)', n: 'মিনিকেট চাল', tot: '৳117', sku: 'RICE-MK', q: '1.5 কেজি', each: '৳78', opts: [['ধরন', 'খোলা']] };
+const OC_OIL = { g: 'linear-gradient(135deg,#e2ecf7,#9db8d8)', n: 'সয়াবিন তেল', tot: '৳1,700', sku: 'OIL-5L', q: '2 পিস', each: '৳850 · মোট 10 লিটার', opts: [['বোতল', '5 লিটার']] };
+// The order page's foot with the next step and, under it, the courier line (owner: one line, calm).
+const ocFoot = (btn, line) => `<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30"><div style="display:flex;gap:10px;align-items:center"><span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span>${btn}</div>${line ? `<div class="oc-cc">${line}</div>` : ''}</div>`;
+const OC_LINE_OWNER = 'কুরিয়ার কানেক্ট করলে এখান থেকেই এক ট্যাপে বুক হবে · <b>কানেক্ট করুন ›</b>';
+const OC_LINE_STAFF = 'কুরিয়ারে বুক করতে মালিককে কুরিয়ার কানেক্ট করতে বলুন';
+const ocShip = (line) => ocFoot(`<span class="btn am" style="flex:1">${ic('truck', 's')}শিপড মার্ক করুন</span>`, line);
+const ocConfirmedHdr = () => detHdr('কনফার্মড', 'background:#cde8e3;color:#06201c', 'আজ <span class="num">10:52</span> কনফার্ম');
+// OC-01: a confirmed order, no courier connected: two items as chips; the foot says booking exists.
+function OC01() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px">${custCard(true)}${ocCard([OC_KURTI, OC_POLO])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-02: scrolled to the items: typed text and three add-ons apart (one free).
+function OC02() {
+  return `${detHdr('কনফার্ম বাকি', 'background:#ffefcc;color:#4a3200', 'আজ <span class="num">10:40</span> · শপ থেকে')}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_TEE, OC_KURTI])}</div>
+ ${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn am" style="flex:1">${ic('check', 's')}কনফার্ম করুন</span>`)}${gbar()}`;
+}
+// OC-03: a combo line: what is inside, each with its own design, SKU and quantity.
+function OC03() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_COMBO, OC_POLO])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-04: a long line that wraps: a long name, a design without a photo, a long SKU, long typed text, add-ons per piece.
+function OC04() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_SAREE])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-05: delivered, one piece taken back: the line says how many came back.
+function OC05() {
+  return `${detHdr('ডেলিভারড', 'background:#dcf7e6;color:#0b3d1e', 'আজ <span class="num">5:10</span>')}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_KURTI, { ...OC_POLO, back: 1 }])}</div>
+ ${bottomBar(`<span class="btn o" style="flex:1">${ic('undo' in P ? 'undo' : 'back', 's')}রিটার্ন নিন</span>`)}${gbar()}`;
+}
+// OC-06: weighed and packed items: the quantity in its own unit; a pack's total.
+function OC06() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([OC_RICE, OC_OIL])}</div>
+ ${ocShip(OC_LINE_OWNER)}${gbar()}`;
+}
+// OC-07: a staff member who may not connect couriers: the same line, no link.
+function OC07() {
+  return `${ocConfirmedHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px">${custCard(true)}${ocCard([OC_KURTI, OC_POLO])}</div>
+ ${ocShip(OC_LINE_STAFF)}${gbar()}`;
+}
+// OC-08: the picture, large (C-67), with the same chips and the add-ons under them.
+function OC08() {
+  const x = OC_TEE;
+  const dark = (s) => s.replace(/class="oc-c /g, 'style="background:rgba(255,255,255,.14);box-shadow:none;color:#e6ecea" class="oc-c ').replace(/<b>/g, '<b style="color:#fff">');
+  return `<div style="position:absolute;inset:0;background:#000"></div>${sbar(true)}
+ <div style="position:absolute;top:32px;left:0;right:0;display:flex;align-items:center;color:#fff;padding:4px"><span class="ibtn" style="color:#fff">${ic('close')}</span><div style="flex:1;text-align:center"><span class="num">1 / 2</span></div><span class="ibtn" style="color:#fff">${ic('share')}</span></div>
+ <div style="position:absolute;top:110px;left:0;right:0;height:430px;background:url('sample-photos/builder/fashion-3.jpg') center/cover"></div>
+ <div style="position:absolute;left:16px;right:16px;bottom:40px;color:#fff"><div style="font-size:17px;font-weight:700">${x.n}</div>${dark(ocChips(x))}
+  <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#ffd88a">অ্যাড-অন · <span class="num">${x.aoSum}</span></div><div class="oc-flow" style="margin-top:6px">${x.addons.map(([n, p]) => `<span class="oc-c" style="background:rgba(255,200,90,.18);box-shadow:none;color:#ffe9bf"><b style="color:#fff">${n}</b> <span class="num" style="font-weight:700">${p}</span></span>`).join('')}</div></div>${gbar(true)}`;
+}
+
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
   ['O-01b', 'h', 'welcome-with-phone', O01B, 'O · স্বাগতম আর ফোন নম্বর এক স্ক্রিনে: ছবি আর কথা, তারপর ফোন নম্বর, পাসওয়ার্ড দিয়ে লগইন, টার্মস, স্টাফ (owner 2026-12-08)'],
@@ -4246,6 +4542,41 @@ const SCREENS = [
   ['G-54', 'h', 'pay-lytro-review', G54, 'G · লিট্রোকে পেমেন্ট: টাকা মিলছে না (রিভিউ)'],
   ['G-55', 'h', 'pay-lytro-rejected', G55, 'G · লিট্রোকে পেমেন্ট: পরে রিজেক্ট, প্ল্যান আগের মতো'],
   ['G-56', 'h', 'pay-lytro-bank', G56, 'G · লিট্রোকে পেমেন্ট: ব্যাংক ট্রান্সফার, হাতে চেক (ওয়েব পেমেন্ট পেজের মতো)'],
+  ['DL-01', 'h', 'account-delete-row', DL01, 'DL · অ্যাকাউন্ট (মালিক): শেষ সারি "অ্যাকাউন্ট ডিলিট করুন"'],
+  ['DL-02', 'h', 'staff-login-delete-row', DL02, 'DL · অ্যাকাউন্ট (স্টাফ লগইন): "আমার লগইন ডিলিট করুন", শুধু এই লগইন'],
+  ['DL-03', 'h', 'account-delete-explain', DL03, 'DL · মালিক: কোন শপ যাবে, এখনই অফলাইন, 7 দিন পর মুছবে, বাতিল, ক্রেডিট ফেরত নেই, হিসাব থাকে, আগে ডেটা এক্সপোর্ট'],
+  ['DL-04', 'h', 'account-delete-code', DL04, 'DL · মালিক: অ্যাকাউন্টের ফোনে কোড, লাল বোতামেই শেষ ধাপ'],
+  ['DL-05', 'h', 'account-delete-started', DL05, 'DL · ডিলিট শুরু: শপ অফলাইন, 22 ডিসেম্বর মুছবে, সব ডিভাইস থেকে লগআউট, SMS'],
+  ['DL-06', 'h', 'account-delete-window-home', DL06, 'DL · 7 দিনের মধ্যে আবার লগইন: হোমে ডিলিটের কার্ড, "ডিলিট বাতিল করুন"'],
+  ['DL-07', 'h', 'account-delete-cancel', DL07, 'DL · ডিলিট বাতিল করবেন?'],
+  ['DL-08', 'h', 'account-delete-cancelled', DL08, 'DL · বাতিল হয়েছে: দুটো শপ আবার অনলাইন'],
+  ['DL-09', 'h', 'staff-login-delete-explain', DL09, 'DL · স্টাফ: শুধু নিজের লগইন, এখনই; শপ আর কাজের হিসাব থাকে'],
+  ['DL-10', 'h', 'staff-login-delete-code', DL10, 'DL · স্টাফ: লগইনের ফোনে কোড'],
+  ['DL-11', 'h', 'staff-login-deleted', DL11, 'DL · স্টাফের লগইন মুছে গেছে'],
+  ['PL-01', 'h', 'play-home', PL01, 'PL · Play: হোম; টপ-আপের জায়গায় "শপ শেয়ার" (শেয়ার শিটে শপের লিংক), প্ল্যান পিল চাপলে PL-02'],
+  ['PL-02', 'h', 'play-plan-status', PL02, 'PL · Play: প্ল্যান শুধু অবস্থা; অন্য প্ল্যান, দাম, বোতাম নেই'],
+  ['PL-03', 'h', 'play-wallet', PL03, 'PL · Play: ওয়ালেট (G-01), টপ-আপ আর প্ল্যান দেখুন নেই'],
+  ['PL-04', 'h', 'play-wallet-credit-cancelled', PL04, 'PL · Play: রিনিউ হয়নি (G-02), প্ল্যান নিন-এর জায়গায় সাপোর্টে যোগাযোগ'],
+  ['PL-05', 'h', 'play-billing', PL05, 'PL · Play: বিলিং (E-04), রিনিউ আর প্ল্যান বদলান নেই'],
+  ['PL-06', 'h', 'play-home-trial-ending', PL06, 'PL · Play: হোম, ট্রায়াল শেষ হচ্ছে (G-16), শুধু তারিখ আর কী হবে'],
+  ['PL-07', 'h', 'play-home-plan-ended', PL07, 'PL · Play: হোম, বেসিকের মেয়াদ শেষ (G-20), রিনিউ নেই, সাপোর্টে যোগাযোগ'],
+  ['PL-08', 'h', 'play-read-only', PL08, 'PL · Play: রিড-অনলি (G-21), শুধু অবস্থা আর সাপোর্টে যোগাযোগ'],
+  ['PL-09', 'h', 'play-booking-short', PL09, 'PL · Play: কুরিয়ার বুক, ক্রেডিট কম (G-15), টপ-আপ নেই, সাপোর্টে যোগাযোগ'],
+  ['PL-10', 'h', 'play-add-ons', PL10, 'PL · Play: অ্যাড-অন, শুধু চালুগুলো, কিনুন নেই'],
+  ['PL-11', 'h', 'play-sms-short', PL11, 'PL · Play: SMS, ক্রেডিট কম, টপ-আপ নেই, সাপোর্টে যোগাযোগ'],
+  ['PL-12', 'h', 'play-listener-full', PL12, 'PL · Play: লিসেনার ফোন ভর্তি, আপগ্রেড নেই; লিসেনার অ্যাপের কার্ড Play-তে নেই'],
+  ['PL-13', 'h', 'play-domain-not-in-plan', PL13, 'PL · Play: নিজের ডোমেইন এই প্ল্যানে নেই, প্ল্যান দেখুন নেই'],
+  ['PL-14', 'h', 'play-storage-full', PL14, 'PL · Play: স্টোরেজ ফুল (D-38), অ্যাড-অন দেখুন নেই'],
+  ['PL-15', 'h', 'play-read-no-credits', PL15, 'PL · Play: মেসেজ পড়া, ক্রেডিট নেই (SH-07), টপ-আপ বা প্যাক নেই'],
+  ['PL-16', 'h', 'play-update', PL16, 'PL · Play: পুরোনো ভার্সন, "আপডেট করুন" Play Store খোলে, APK নয়'],
+  ['OC-01', 'h', 'order-chips-no-courier', OC01, 'OC · আইটেম চিপে: ডিজাইন, SKU, কতটা × দাম, সাইজ/রং; কুরিয়ার নেই: শিপড মার্ক করুন-এর নিচে কানেক্টের লাইন'],
+  ['OC-02', 'h', 'order-chips-typed-addons', OC02, 'OC · কাস্টমারের লেখা আর অ্যাড-অন আলাদা সারিতে, প্রতিটার দামসহ (একটা ফ্রি)'],
+  ['OC-03', 'h', 'order-chips-combo', OC03, 'OC · কম্বো: ভেতরের প্রতিটা আইটেম নিজের ডিজাইন, SKU, কতটাসহ'],
+  ['OC-04', 'h', 'order-chips-long', OC04, 'OC · লম্বা লাইন: লম্বা নাম, ছবিহীন ডিজাইন, লম্বা লেখা, প্রতি পিসে অ্যাড-অন'],
+  ['OC-05', 'h', 'order-chips-returned', OC05, 'OC · ডেলিভারড, একটা ফেরত: লাইনে কয়টা ফেরত'],
+  ['OC-06', 'h', 'order-chips-units', OC06, 'OC · কেজি আর প্যাক: কতটা নিজের ইউনিটে, প্যাকের মোট'],
+  ['OC-07', 'h', 'order-no-courier-staff', OC07, 'OC · স্টাফ (কুরিয়ার কানেক্ট করতে পারেন না): একই লাইন, লিংক নেই'],
+  ['OC-08', 'h', 'order-picture-chips', OC08, 'OC · ছবি বড় করে (C-67): একই চিপ, নিচে অ্যাড-অন'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');

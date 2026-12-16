@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { failureOf, useHub, type Failure } from '../hub/hub-context';
 import { ErrorNote } from '../hub/ui/failure';
+import { useCountdown } from '../lib/countdown';
 import { Field } from '../hub/ui/field';
 import { Btn, Sheet, T } from '../hub/ui/kit';
 import { CODE_LENGTH, CodeBoxes } from '../ui/code-boxes';
@@ -15,25 +16,6 @@ export type PhoneStep =
   | { kind: 'phone' }
   | { kind: 'code'; phone: string; minutes: number }
   | { kind: 'taken'; phone: string };
-
-/** Seconds left of a wait started at `seconds` (0 once over); starts again whenever `round` changes. */
-function useCountdown(seconds: number, round: number): number {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    setLeft(seconds);
-    if (seconds <= 0) return undefined;
-    const started = Date.now();
-    const every = setInterval(() => {
-      const rest = Math.max(0, seconds - Math.floor((Date.now() - started) / 1000));
-      setLeft(rest);
-      if (rest === 0) clearInterval(every);
-    }, 500);
-    return () => {
-      clearInterval(every);
-    };
-  }, [seconds, round]);
-  return left;
-}
 
 /**
  * The owner's phone (F-11; the web's payment-methods/phone-sheet, `sh-pm33-phone`, `sh-pm33-code`, `sh-pm33-taken`):

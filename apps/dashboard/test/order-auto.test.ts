@@ -15,6 +15,7 @@ import {
   autoConfirmed,
   autoVerified,
   confirmedByPayment,
+  oneWithoutAddOns,
   picturesOf,
   quantityOf,
 } from '../src/views/orders/order-auto';
@@ -170,5 +171,24 @@ describe('the pictures an order’s lightbox steps through', () => {
     expect(picturesOf([item({ id: 'a', thumbnail: { mediaId: 'm1', url: 'a-small' } })])).toEqual([
       { itemId: 'a', url: 'a-small' },
     ]);
+  });
+});
+
+// The owner, 2026-12-15 (APP-ORDER-CHIPS-DESIGN answer 1): the quantity chip's price is one piece without the add-ons.
+describe('the price of one on the quantity chip', () => {
+  const addOn = (priceChange: string) => ({
+    groupId: 'g',
+    groupName: 'অ্যাড-অন',
+    optionId: priceChange,
+    optionName: 'গিফট র‍্যাপ',
+    priceChange,
+  });
+  it('leaves the add-ons out, which sit beside it with their own prices', () => {
+    expect(
+      oneWithoutAddOns({ unitPrice: '630.00', modifiers: [addOn('50'), addOn('80'), addOn('0')] }),
+    ).toBe('500');
+  });
+  it('is the unit price when there are none', () => {
+    expect(oneWithoutAddOns({ unitPrice: '1250.00', modifiers: [] })).toBe('1250');
   });
 });

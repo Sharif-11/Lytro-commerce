@@ -23,15 +23,18 @@ async function openCart(page: Page) {
 }
 
 test.describe('add-ons', () => {
-  test('each group says its rule, its price joins the total, and it stays on the line', async ({
+  test('the add-ons stand before the size with no heading, the price joins the total, it stays on the line', async ({
     page,
   }) => {
     const shop = await openShop(page, (language) => ({
       products: [panjabi(language, { extra: { modifierGroups: [GIFT_WRAP] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
-    await expect(page.getByText('Add-ons · Gift wrap')).toBeVisible();
-    await expect(page.getByText('Optional · at most 1')).toBeVisible();
+    // The owner, 2026-12-15 (`ao-pp`): no "Add-ons · group" heading and no rule line, right before the options.
+    await expect(page.getByText('Add-ons · Gift wrap')).toHaveCount(0);
+    await expect(page.getByText('Optional · at most 1')).toHaveCount(0);
+    const options = page.locator('.buy .opt');
+    await expect(options.first()).toHaveClass(/ao-groups/);
     const wrap = page.getByRole('radio', { name: /Gift wrap/ });
     await expect(wrap).toHaveAttribute('aria-checked', 'false');
     await wrap.click();
@@ -45,6 +48,33 @@ test.describe('add-ons', () => {
     await expect(cart.locator('.cl')).toContainText('+ Gift wrap ৳50');
     await expect(cart.locator('.cl .price')).toHaveText('৳1,300');
     await expect(cart.locator('.r').first()).toContainText('৳1,300');
+  });
+
+  test("says a group's most only when a shopper taps past it", async ({ page }) => {
+    const two = {
+      ...GIFT_WRAP,
+      maxSelect: 2,
+      options: [
+        { id: WRAP, name: 'Gift wrap', priceChange: '50.00', isDefault: false },
+        { id: idOf('card'), name: 'Card', priceChange: '0.00', isDefault: false },
+        { id: idOf('print'), name: 'Name print', priceChange: '80.00', isDefault: false },
+      ],
+    };
+    const shop = await openShop(page, (language) => ({
+      products: [panjabi(language, { extra: { modifierGroups: [two] } })],
+    }));
+    await page.goto(shop.url('/p/cotton-panjabi'));
+    await expect(page.getByText('At most 2 can be taken')).toHaveCount(0);
+    await page.getByRole('checkbox', { name: /Gift wrap/ }).click();
+    await page.getByRole('checkbox', { name: /Card/ }).click();
+    await page.getByRole('checkbox', { name: /Name print/ }).click();
+    await expect(page.getByText('At most 2 can be taken')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /Name print/ })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    await page.getByRole('checkbox', { name: /Card/ }).click();
+    await expect(page.getByText('At most 2 can be taken')).toHaveCount(0);
   });
 
   test('taps again to clear an optional one', async ({ page }) => {
@@ -65,7 +95,8 @@ test.describe('add-ons', () => {
       products: [panjabi(language, { extra: { modifierGroups: [PACKING] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
-    await expect(page.getByText('Pick 1', { exact: true })).toBeVisible();
+    // No rule line until the shopper tries to order without a pick (`ao-pp-required-nudge`).
+    await expect(page.getByText('Pick 1', { exact: true })).toHaveCount(0);
     await addButton(page).click();
     await expect(alertOn(page)).toHaveText('Pick one');
     // The cart's count, not the toast: a toast that came would be gone again by the end of a retry.
