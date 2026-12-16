@@ -37,7 +37,8 @@ test.describe('a measured product (LND-07, UOM-04)', () => {
 
     await quantity(page).fill('0.25');
     await expect(quantity(page)).toHaveValue('0.25');
-    await expect(page.locator('.buybar .tot .price, .buybar .price').first()).toContainText('৳20');
+    // The item total follows the amount; the phone's sticky bar shows no amount (`of-bar`, the owner 2026-12-16).
+    await expect(page.locator('.side .sum .r').first()).toHaveText(/৳20$/);
     // Not a quantity: nothing changes, and leaving the box shows what still stands.
     for (const wrong of ['0', '-1', '1.2345', 'abc', '100']) {
       await quantity(page).fill(wrong);
