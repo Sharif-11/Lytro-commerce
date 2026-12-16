@@ -220,6 +220,8 @@ const orderDetails = {
   deliveryCharge: priceField.nullable().optional(),
   discount: priceField.optional(),
   notes: textField(ORDER_NOTES_MAX_LENGTH).nullable().optional(),
+  // QUANTITY-DISCOUNT-DESIGN QD-11 (§7.4): the products whose rule is removed on this order (New order's সরান).
+  removedRules: z.array(catalogueIdSchema).max(200).optional(),
 };
 
 type OrderDetails = {

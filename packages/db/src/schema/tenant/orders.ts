@@ -43,6 +43,8 @@ import {
   TRACKING_CODE_MAX_LENGTH,
   TRACKING_LINK_MAX_LENGTH,
   type AttributeDataType,
+  type DeliveryFreeBy,
+  type OrderQuantityRule,
   TAX_CLASS_NAME_MAX_LENGTH,
   VerificationLevel,
 } from '@lytronix/validators';
@@ -148,6 +150,12 @@ export const orders = tenant.table(
     // ORD-06: the delivery charge was set by hand rather than worked out.
     deliveryChargeByHand: boolean('delivery_charge_by_hand').notNull().default(false),
     discount: money('discount').notNull().default('0'),
+    // QUANTITY-DISCOUNT-DESIGN QD-7, §7.1: the delivery charge a rule or a free delivery offer took off (what the
+    // shopper would have paid), which of the two did, and the copy of each product's rule the order was priced with
+    // (QD-12: placed orders keep it; QD-14: an edit re-applies it from here).
+    deliveryWaived: money('delivery_waived').notNull().default('0'),
+    deliveryFreeBy: text('delivery_free_by').$type<DeliveryFreeBy>(),
+    quantityRules: jsonb('quantity_rules').$type<OrderQuantityRule[]>().notNull().default([]),
     grandTotal: money('grand_total').notNull(),
     // PRD-08, ORD-16: what must be paid before delivery, and what is collected on delivery.
     advanceDue: money('advance_due').notNull().default('0'),
@@ -314,6 +322,8 @@ export const orderLines = tenant.table(
     // INV-24: how much of a shared stock one unit used, so a return restores the same; null otherwise.
     packAmount: numeric('pack_amount', { precision: 14, scale: 3 }),
     itemDiscount: money('item_discount').notNull().default('0'),
+    // QD-5, QD-6 (§7.1): this line's share of its product's rule cut; the item total is after it.
+    ruleDiscount: money('rule_discount').notNull().default('0'),
     itemTotal: money('item_total').notNull(),
     // ATR-13, ORD-06a: the effective weight per unit, the variant's or product's own delivery charge (null: a zone
     // line), the mode it is worked out by, and what this line itself adds to the delivery charge.

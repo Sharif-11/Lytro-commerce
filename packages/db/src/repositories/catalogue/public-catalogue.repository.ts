@@ -53,6 +53,11 @@ export interface PublicProductRow {
    * shows the video's poster (STO-09).
    */
   videoId: string | null;
+  /** QUANTITY-DISCOUNT-DESIGN QD-40: the product's rule (all null for none) and stock unit, for the card's tag. */
+  qtyRuleMin: number | null;
+  qtyRuleKind: string | null;
+  qtyRuleAmount: number | null;
+  stockUnit: string;
 }
 
 /** SB-10: what a storefront card's badges say about one product, beyond its own row. */
@@ -367,7 +372,15 @@ export class PublicCatalogueRepository {
     // DC-1, DC-5: what a card shows -- a design's own figures for a design's card, else the product's.
     const card = filter.designs ? DESIGN_CARD : PRODUCT_CARD;
     if (filter.designs) where.push(SHOWN_CARD);
-    if (filter.onSale) where.push(sql`${card.discount} > 0`);
+    if (filter.onSale) {
+      where.push(sql`${card.discount} > 0`);
+      // QUANTITY-DISCOUNT-DESIGN OD-6: a running offer kept off the shop's অফার page keeps its products off it too; they
+      // sell at its price and its own link still lists them.
+      where.push(sql`NOT EXISTS (
+        SELECT 1 FROM tenant.offer_prices op
+        JOIN tenant.offers o ON o.tenant_id = op.tenant_id AND o.id = op.offer_id
+        WHERE op.tenant_id = p.tenant_id AND op.product_id = p.id AND NOT o.in_sale_list)`);
+    }
     const { keys, descending } = this.orderOf(filter.sort, score, card);
     // The owner, 2026-11-25 ("the storefront must be populated even if there is no stock. And just re order the stock
     // out products at last"): the cards in stock first, then the sold-out ones, each part in the order's own keys. The
@@ -484,11 +497,16 @@ export class PublicCatalogueRepository {
       design_cover: string | null;
       design_left: string | null;
       video_id: string | null;
+      qty_rule_min: number | null;
+      qty_rule_kind: string | null;
+      qty_rule_amount: number | null;
+      stock_unit: string;
     }>(sql`
       ${filter.designs ? designCards(tenantId) : sql``}
       SELECT s.id, s.slug, s.name, s.min_price, s.max_price, s.min_regular_price, s.best_discount, s.stock_state,
         to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
         s.design_id, s.design_cover, s.design_left, s.video_id,
+        s.qty_rule_min, s.qty_rule_kind, s.qty_rule_amount, s.stock_unit,
         ARRAY[${sql.join(
           names.map((name) => sql`${name}::text`),
           sql`, `,
@@ -497,7 +515,7 @@ export class PublicCatalogueRepository {
         SELECT p.id, p.slug, p.name, ${card.price} AS min_price, ${card.high} AS max_price,
           ${card.regular} AS min_regular_price, ${card.discount} AS best_discount, ${card.stock} AS stock_state,
           p.created_at, ${card.design} AS design_id, ${card.cover} AS design_cover,
-          p.video_id,
+          p.video_id, p.qty_rule_min, p.qty_rule_kind, p.qty_rule_amount, p.stock_unit,
           ${
             filter.designs
               ? sql`CASE WHEN c.stock = ${StockState.Low} AND p.stock_tracking = ${StockTracking.Tracked}
@@ -534,6 +552,10 @@ export class PublicCatalogueRepository {
       designCover: row.design_cover,
       designLeft: row.design_left === null ? null : Number(row.design_left),
       videoId: row.video_id,
+      qtyRuleMin: row.qty_rule_min,
+      qtyRuleKind: row.qty_rule_kind,
+      qtyRuleAmount: row.qty_rule_amount,
+      stockUnit: row.stock_unit,
     }));
   }
 
