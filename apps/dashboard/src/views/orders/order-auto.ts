@@ -47,6 +47,15 @@ export function quantityOf(item: Pick<OrderItem, 'quantity' | 'stockUnit' | 'pac
   };
 }
 
+/**
+ * The owner, 2026-12-15 (APP-ORDER-CHIPS-DESIGN §6, answer 1): the quantity chip's price of one WITHOUT the add-ons, so
+ * the add-ons beside it, each with its price, read as a sum (৳500 + ৳130 = ৳630, the unit price, MNU-02).
+ */
+export function oneWithoutAddOns(item: Pick<OrderItem, 'unitPrice' | 'modifiers'>): string {
+  const addOns = item.modifiers.reduce((sum, modifier) => sum + Number(modifier.priceChange), 0);
+  return String(Number(item.unitPrice) - addOns);
+}
+
 /** The pictures the lightbox steps through, in the order's item order: one for each item that has one. */
 export function picturesOf(items: readonly OrderItem[]): { itemId: string; url: string }[] {
   return items.flatMap((item) =>

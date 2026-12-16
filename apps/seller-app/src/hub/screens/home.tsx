@@ -374,7 +374,7 @@ export function HomeBody(props: {
             </T>
             <View style={styles.openRow}>
               <View style={[styles.openDot, !props.open && { backgroundColor: '#ffb4a9' }]} />
-              <T size={12.5} color="rgba(255,255,255,0.92)">
+              <T size={12.5} color="rgba(255,255,255,0.92)" clip>
                 {props.open ? hw('shopOn') : hw('shopOff')}
               </T>
             </View>
@@ -539,6 +539,14 @@ export function HomeBody(props: {
                   {...(props.planCard.action === 'support' ? { icon: 'chat' as const } : {})}
                   label={props.planCard.button}
                   textColor={props.planCard.tone === 'warn' ? '#410002' : '#4a3200'}
+                  {...(props.planCard.action === 'support'
+                    ? {
+                        style: {
+                          backgroundColor: '#ffffff',
+                          borderColor: props.planCard.tone === 'warn' ? '#410002' : '#4a3200',
+                        },
+                      }
+                    : {})}
                   onPress={() => {
                     if (props.planCard) props.onPlanCard?.(props.planCard);
                   }}
@@ -574,7 +582,7 @@ export function HomeBody(props: {
           // The owner's fixes (item 8): the section stays, without its "আজকের কাজ" title; সব keeps its place.
           <View style={[styles.sec, styles.secEnd]}>
             <Pressable onPress={props.onAll} hitSlop={10}>
-              <T size={14} weight={600} color={color.primary}>
+              <T size={14} weight={600} color={color.primary} clip>
                 {hw('all')}
               </T>
             </Pressable>
@@ -677,7 +685,7 @@ export function HomeBody(props: {
                 {hw('fbConnect')}
               </T>
               <View style={styles.soon}>
-                <T size={11} weight={700} color="#5a3c00" line={1.3}>
+                <T size={11} weight={700} color="#5a3c00" line={1.3} clip>
                   {hw('soon')}
                 </T>
               </View>

@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { canBuy } from '../config';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SwatchPick } from '@lytronix/validators/common';
 import { unitWord } from '../stock/words';
@@ -348,7 +349,7 @@ export function FormPreview(props: { full?: boolean; storageFull?: boolean }): R
             {
               ...view,
               storageFull: {
-                line: cw('storageLine', { used: '5 GB', limit: '5 GB' }),
+                line: cw(canBuy() ? 'storageLine' : 'storagePlay', { used: '5 GB', limit: '5 GB' }),
                 addons: true,
               },
             }

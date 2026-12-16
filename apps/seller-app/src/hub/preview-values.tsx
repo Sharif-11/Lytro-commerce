@@ -84,6 +84,8 @@ export function HomePreview(props: {
   deletion?: React.ReactNode;
   /** DL-08's snackbar, kept on screen for the comparison. */
   toast?: string;
+  /** 1.0.2's Homes: the balance in taka as the sketch's 1,240 credits ("12.40"); C-11's stays ৳1,240's 124,000. */
+  balance?: string;
 }): React.JSX.Element {
   const deck =
     props.stack === undefined
@@ -96,7 +98,11 @@ export function HomePreview(props: {
         shopName="মেঘ ফ্যাশন"
         logo={null}
         open={props.offline !== true}
-        home={HOME}
+        home={
+          props.balance === undefined
+            ? HOME
+            : { ...HOME, balance: { amount: props.balance, low: false } }
+        }
         // C-11's pill: the trial with 2 days left (C-11b draws the other looks); C-11d…C-11f's Growth.
         planPill={
           props.pill ??

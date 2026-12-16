@@ -4,7 +4,8 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
+import { Text } from './ui/text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   onShare,

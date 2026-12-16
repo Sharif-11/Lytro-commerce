@@ -5,11 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { failureOf, useHub, useLoad } from '../hub/hub-context';
 import { Dialog, DialogText } from '../hub/ui/dialog';
 import { ErrorNote, LoadFailed } from '../hub/ui/failure';
-import { Btn, Icon, Note, SkeletonRows, T } from '../hub/ui/kit';
+import { Btn, Note, SkeletonRows, T } from '../hub/ui/kit';
+import { useCountdown } from '../lib/countdown';
+import { TextButton } from '../ui/buttons';
 import { Page } from '../settings/kit';
 import { CodeBoxes, CODE_LENGTH } from '../ui/code-boxes';
 import { color } from '../ui/theme';
-import { deletionDay, shopsLine } from './deletion-rules';
+import { deletionDay, deletionMoneyOf, shopsLine } from './deletion-rules';
 
 export { deletionDay, shopsLine };
 
@@ -26,6 +28,13 @@ export interface DeletionView {
   to: string | null;
 }
 
+/** POST /me/deletion/code: where the code went, how long it works and when another may be sent (CodeIssuedDto). */
+export interface DeletionCodeSent {
+  to: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
 /** The account's deletion calls (apps/server account-deletion, the web's lytro.app/delete-account is its twin). */
 export class DeletionApi {
   constructor(private readonly api: ApiClient) {}
@@ -34,8 +43,8 @@ export class DeletionApi {
     return this.api.get<DeletionView>('/me/deletion');
   }
 
-  sendCode(): Promise<{ to: string }> {
-    return this.api.post<{ to: string }>('/me/deletion/code');
+  sendCode(): Promise<DeletionCodeSent> {
+    return this.api.post<DeletionCodeSent>('/me/deletion/code');
   }
 
   confirm(code: string): Promise<{ role: DeletionView['role']; deletesAt: string | null }> {
@@ -90,7 +99,7 @@ function What(props: {
         <T size={15} weight={700} line={1.4}>
           {props.title}
         </T>
-        <T size={13} color={color.onSurfaceVariant} line={1.5}>
+        <T size={13} color={color.onSurfaceVariant} line={1.5} style={{ marginTop: 2 }}>
           {props.text}
         </T>
       </View>
@@ -116,12 +125,6 @@ function Agree(props: { text: string; on: boolean; onToggle: () => void }): Reac
   );
 }
 
-/** What the explainer needs besides the server's view: Home's credits and plan, for "ফেরত হবে না". */
-export interface DeletionMoney {
-  credits: string | null;
-  planLine: string | null;
-}
-
 /** LYTRO_PREVIEW builds only (compare/): one step drawn with the sketch's values, with no server. */
 export interface DeletionPreset {
   view: DeletionView;
@@ -129,6 +132,11 @@ export interface DeletionPreset {
   agreed?: boolean;
   code?: string;
   deletesAt?: string | null;
+  /** DL-04, DL-10: the code's minutes and the seconds left before another may be sent (the sketch's 10 and 42). */
+  minutes?: number;
+  resendIn?: number;
+  /** DL-03: the moment the explainer is drawn at (its "22 ডিসেম্বর" and the plan's days left). */
+  now?: string;
 }
 
 /**
@@ -147,10 +155,17 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof failureOf> | null>(null);
   const [deletesAt, setDeletesAt] = useState<string | null>(preset?.deletesAt ?? null);
+  const [minutes, setMinutes] = useState(preset?.minutes ?? 10);
+  const [wait, setWait] = useState({ seconds: preset?.resendIn ?? 0, round: 0 });
+  const resendIn = useCountdown(wait.seconds, wait.round);
   const view = load.data;
   const staff = view?.role === 'staff';
   const title = staff ? 'লগইন ডিলিট' : 'অ্যাকাউন্ট ডিলিট';
-  const money = moneyOf(hub);
+  const now = preset?.now ? new Date(preset.now) : new Date();
+  const money = deletionMoneyOf(
+    { balance: hub.home?.balance?.amount ?? null, tenant: hub.me?.tenant ?? null },
+    now,
+  );
 
   const send = (): void => {
     setBusy(true);
@@ -160,6 +175,8 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
       .then((sent) => {
         setTo(sent.to);
         setCode('');
+        setMinutes(Math.max(1, Math.round(sent.expiresInSeconds / 60)));
+        setWait((last) => ({ seconds: sent.resendAfterSeconds, round: last.round + 1 }));
         setStep('code');
       })
       .catch((error: unknown) => {
@@ -194,7 +211,7 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
           <View style={[styles.doneMark, { backgroundColor: owner ? RED_SOFT : '#d3f2ee' }]}>
             <MaterialIcons
               name={owner ? 'schedule' : 'check'}
-              size={36}
+              size={28}
               color={owner ? RED : '#043b36'}
             />
           </View>
@@ -203,8 +220,9 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
           </T>
           {owner ? (
             <>
+              {/* The date stays on one line (a no-break space), as the sketch's nowrap keeps it. */}
               <T size={14.5} line={1.6} color={color.onSurfaceVariant} style={styles.center}>
-                {`${shopsLine(view.shops)} এখন অফলাইন। ${deletionDay(deletesAt)} সব মুছে যাবে।`}
+                {`${shopsLine(view.shops)} এখন অফলাইন। ${deletionDay(deletesAt).replace(' ', '\u00a0')} সব মুছে যাবে।`}
               </T>
               <T size={14.5} line={1.6} color={color.onSurfaceVariant} style={styles.center}>
                 {`মত বদলালে এর আগে এই নম্বরে লগইন করে বাতিল করুন। সব ডিভাইস থেকে লগআউট হয়েছে; ${to ?? ''}-এ একটা SMS-ও গেছে।`}
@@ -254,6 +272,18 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
         <View style={{ marginTop: 26 }}>
           {/* A preview draws no keyboard, as the sketch doesn't. */}
           <CodeBoxes value={code} onChange={setCode} label="কোড" autoFocus={preset === undefined} />
+        </View>
+        <T size={13} color={color.onSurfaceVariant} style={styles.valid}>
+          {`কোডটি ${String(minutes)} মিনিট পর্যন্ত কাজ করবে।`}
+        </T>
+        <View style={styles.resend}>
+          {resendIn > 0 ? (
+            <T size={13.5} color={color.onSurfaceVariant}>
+              {`${String(resendIn)} সেকেন্ড পর আবার পাঠানো যাবে`}
+            </T>
+          ) : (
+            <TextButton label="আবার কোড পাঠান" disabled={busy} onPress={send} />
+          )}
         </View>
         {failure ? <ErrorNote failure={failure} /> : null}
       </Page>
@@ -331,10 +361,10 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
                   <MaterialIcons name="store" size={20} color="#043b36" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <T size={15} weight={600}>
+                  <T size={15} weight={600} line={1.35}>
                     {shop.name}
                   </T>
-                  <T size={13} color={color.onSurfaceVariant} style={styles.latin}>
+                  <T size={13} color={color.onSurfaceVariant} line={1.4} style={styles.latin}>
                     {`${shop.slug}.lytro.app`}
                   </T>
                 </View>
@@ -354,7 +384,7 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
           <What
             icon="delete"
             title="7 দিন পর সব মুছে যাবে"
-            text={`${deletionDay(new Date(Date.now() + 7 * 86_400_000).toISOString())}: প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার, সেটিংস, সব। তারপর আর ফেরত আনা যাবে না।`}
+            text={`${deletionDay(new Date(now.getTime() + 7 * 86_400_000).toISOString())}: প্রোডাক্ট, ছবি, অর্ডার, কাস্টমার, সেটিংস, সব। তারপর আর ফেরত আনা যাবে না।`}
             red
           />
           <What
@@ -391,21 +421,6 @@ export function AccountDeleteScreen(props: { preset?: DeletionPreset }): React.J
       {failure ? <ErrorNote failure={failure} /> : null}
     </Page>
   );
-}
-
-/** Home's credits and the plan's days, for the explainer's "ফেরত হবে না" line. */
-function moneyOf(hub: ReturnType<typeof useHub>): DeletionMoney {
-  const home = hub.home as unknown as {
-    credits?: number | null;
-    planName?: string | null;
-    planDaysLeft?: number | null;
-  } | null;
-  const credits = typeof home?.credits === 'number' ? home.credits.toLocaleString('en-US') : null;
-  const planLine =
-    home?.planName && typeof home.planDaysLeft === 'number'
-      ? `${home.planName}-এর ${String(home.planDaysLeft)} দিন বাকি`
-      : null;
-  return { credits, planLine };
 }
 
 /**
@@ -455,7 +470,7 @@ export function DeletionWindowCard(props: {
   return (
     <View style={styles.window}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Icon name="delete" size={20} color="#410002" />
+        <MaterialIcons name="delete" size={20} color="#410002" />
         <T size={16} weight={700} color="#410002">
           {`অ্যাকাউন্ট ডিলিট হচ্ছে · ${deletionDay(view.deletesAt)}`}
         </T>
@@ -553,12 +568,17 @@ const styles = StyleSheet.create({
   },
   latin: { fontFamily: 'Roboto' },
   pad: { paddingHorizontal: 20, paddingTop: 6 },
+  valid: { textAlign: 'center', marginTop: 14 },
+  resend: { alignItems: 'center', marginTop: 8 },
   done: { flex: 1, backgroundColor: color.surface },
+  // dlDone: the words sit between 44dp from the phone's top and 110dp from its bottom (28dp over the button's top).
   doneMiddle: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
+    paddingTop: 44,
+    paddingBottom: 28,
     gap: 12,
   },
   doneMark: {

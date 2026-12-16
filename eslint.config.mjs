@@ -215,6 +215,28 @@ export default tseslint.config(
     },
   },
   {
+    // The owner, 2026-12-15 ("there is such character clipping issues in many places"): Android lays a line out a pixel
+    // narrower than it measured it and drops its last word, so every text in the seller app goes through
+    // src/ui/text.tsx, which ends it in a hanging space.
+    files: ['apps/seller-app/src/**/*.{ts,tsx}'],
+    ignores: ['apps/seller-app/src/ui/text.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text'],
+              message:
+                "Use Text from src/ui/text.tsx (or the kit's T): it keeps the last word Android would cut.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // TanStack Router's own documented pattern (`throw redirect(...)`, `throw notFound()`) throws a plain
     // object, not an Error — the library's control-flow mechanism, not a mistake to flag here.
     files: ['apps/dashboard/src/routes/**/*.{ts,tsx}', 'apps/operator/src/routes/**/*.{ts,tsx}'],

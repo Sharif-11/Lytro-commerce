@@ -1,7 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { monogramLetter } from '@lytronix/validators/common';
 import { Fragment } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { shopHost } from '../../catalogue/rules';
 import { SITE_URL } from '../../config';

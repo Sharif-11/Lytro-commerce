@@ -22,7 +22,7 @@ import {
   type FeeRates,
 } from '../rules';
 import { CreditFigure } from '../credit-coin';
-import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, WideBtn } from '../ui';
+import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, StateChip, WideBtn } from '../ui';
 import { bw, bwOf } from '../words';
 import { providersOf } from './wallet';
 
@@ -284,25 +284,23 @@ export function AddonsBody(props: {
     const on = props.offers.filter((offer) => offer.blockedBy === 'AddonAlreadyActive');
     return (
       <MenuPage title={bw('addonsT')}>
-        {on.length === 0 ? (
-          <T size={13.5} color={color.onSurfaceVariant} style={{ paddingHorizontal: 20 }}>
-            কোনো অ্যাড-অন চালু নেই।
-          </T>
-        ) : (
-          on.map((offer) => (
-            <Row
-              key={offer.addon.id}
-              pad={20}
-              titleSize={15}
-              title={addonName(offer)}
-              right={
-                <T size={12.5} weight={600} color="#14521a">
-                  {bw('active')}
-                </T>
-              }
-            />
-          ))
-        )}
+        <T size={13.5} color={color.onSurfaceVariant} style={styles.playLead}>
+          {on.length === 0 ? 'কোনো অ্যাড-অন চালু নেই।' : 'এখন চালু থাকা অ্যাড-অন'}
+        </T>
+        {on.map((offer) => (
+          <Row
+            key={offer.addon.id}
+            pad={20}
+            titleSize={15}
+            title={addonName(offer)}
+            {...(offer.expiresAt ? { sub: `${dayMonth(offer.expiresAt)} পর্যন্ত` } : {})}
+            right={
+              <View style={{ alignSelf: 'center' }}>
+                <StateChip label={bw('active')} tone="d" />
+              </View>
+            }
+          />
+        ))}
       </MenuPage>
     );
   }
@@ -540,6 +538,8 @@ export function InvoicesScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  // PL-10's line over the add-ons that are on (the sketch's 0 20 8).
+  playLead: { paddingHorizontal: 20, paddingBottom: 8 },
   lead: {
     width: 40,
     height: 40,

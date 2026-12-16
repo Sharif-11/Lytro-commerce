@@ -662,7 +662,7 @@ function outcomeBanner(outcome: Outcome | null): {
         kind: 'info',
         icon: 'warn',
         text: canBuy() ? hw('readNoBal') : hw('readNoBalPlay'),
-        sub: hw('readNoBalD'),
+        sub: canBuy() ? hw('readNoBalD') : hw('readNoBalPlayD'),
       };
     case 'offline':
       return { kind: 'grey', icon: 'cloudoff', text: hw('readOffline'), sub: hw('readOfflineD') };

@@ -1,7 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { NavigationRouteContext } from '@react-navigation/native';
 import { useContext } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './text';
 import { hw } from '../hub/words';
 import { useNet } from '../lib/net';
 import { font, typeStyle } from './theme';

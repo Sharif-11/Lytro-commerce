@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { DeleteRow } from '../../account/deletion';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
 import { Dialog, DialogText } from '../../hub/ui/dialog';
@@ -10,7 +11,7 @@ import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
 import { Btn, Icon, SkeletonRows, T } from '../../hub/ui/kit';
 import { useLanguage, words } from '../../i18n';
 import { PhoneSheet } from '../../pay-methods/phone-sheet';
-import { Group, Lead, Page, SetRow } from '../../settings/kit';
+import { Lead, Page, SetRow } from '../../settings/kit';
 import { LANGUAGE_KEY } from '../../ui/brand-bar';
 import { color } from '../../ui/theme';
 import { ProfileApi } from '../profile-api';
@@ -60,7 +61,10 @@ export function AccountBody(props: {
       ) : (
         <>
           <View style={styles.head}>
-            <View style={styles.avatar}>
+            {/* DL-02: a staff login's circle is the shop's teal; the owner's own stays F-36's purple. */}
+            <View
+              style={[styles.avatar, view.staffOf !== null ? { backgroundColor: '#0e7d74' } : null]}
+            >
               {view.head.initial ? (
                 <T size={22} weight={700} color="#ffffff" line={1.3}>
                   {view.head.initial}
@@ -81,7 +85,12 @@ export function AccountBody(props: {
             </View>
           </View>
           {view.staffOf !== null ? (
-            <Group title={pw('staffTitle', { shop: view.staffOf })} />
+            // DL-02: the shop's line under the head, 14/700 (the sketch's 4 20 6).
+            <View style={styles.staffOf}>
+              <T size={14} weight={700}>
+                {pw('staffTitle', { shop: view.staffOf })}
+              </T>
+            </View>
           ) : (
             <SetRow
               icon={<MaterialIcons name="edit" size={20} color={color.primary} />}
@@ -125,7 +134,14 @@ export function AccountBody(props: {
             sub={languageName(props.language)}
             onPress={props.onLanguage}
           />
-          {view.staffOf !== null ? <Lead>{pw('staffNote')}</Lead> : null}
+          {view.staffOf !== null ? (
+            // DL-02: the note as drawn, 13/1.5, 8dp under the rows.
+            <View style={styles.staffNote}>
+              <Lead size={13} line={1.5} bottom={4}>
+                {pw('staffNote')}
+              </Lead>
+            </View>
+          ) : null}
           <View style={styles.out}>
             {view.staffOf === null ? (
               <Btn tone="outline" label={pw('outEverywhere')} onPress={props.onSignOutEverywhere} />
@@ -347,4 +363,6 @@ const styles = StyleSheet.create({
   },
   latin: { fontFamily: 'sans-serif' },
   out: { paddingVertical: 12, paddingHorizontal: 16 },
+  staffOf: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 6 },
+  staffNote: { paddingTop: 8 },
 });

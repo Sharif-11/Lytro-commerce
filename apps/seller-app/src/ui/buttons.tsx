@@ -2,11 +2,11 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './text';
 import { color, font, typeStyle } from './theme';
 
 interface ButtonProps {
@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
   filled: { backgroundColor: color.primary },
   amber: { backgroundColor: color.accent },
   off: { opacity: 0.55 },
-  label: typeStyle(15, font.semibold),
+  // The whole button's width, centred: Android lays a label out a pixel narrower than it measured and wraps its last
+  // word out of a 48dp button (PL-16's "আপডেট করুন" read "আপডেট"); stretched, the label has the room it measured.
+  label: { ...typeStyle(15, font.semibold), alignSelf: 'stretch', textAlign: 'center' },
   filledLabel: { color: color.onPrimary },
   amberLabel: { color: color.onAccent },
   text: { ...typeStyle(14, font.semibold), color: color.primary },

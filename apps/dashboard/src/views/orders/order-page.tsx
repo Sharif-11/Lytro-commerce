@@ -337,7 +337,40 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
         ) : null}
       </div>
     ) : null;
-  const next = opens ?? blockedNext ?? usual;
+  // The owner (2026-12-15, APP-ORDER-CHIPS-DESIGN §3, `cc-no-courier`): with no courier connected, Mark shipped stays the
+  // step, and one calm line says booking exists -- under the button on a phone, before it on a computer. Whoever may
+  // connect couriers gets the link; anyone else, who to ask. Not while the couriers load, nor while the order waits.
+  const courierLine =
+    usual !== null &&
+    opens === null &&
+    blockedNext === null &&
+    can.ship &&
+    !book &&
+    couriers.data !== undefined;
+  const plain = opens ?? blockedNext ?? usual;
+  const next = courierLine ? (
+    <div className="flex flex-col gap-2 lg:flex-row-reverse lg:items-center lg:gap-4">
+      {plain}
+      <p className="text-center text-[14px] leading-[1.45] text-neutral-700 lg:text-right">
+        {may(Permission.CouriersManage) ? (
+          <>
+            {t('ccLine')}&nbsp;·{' '}
+            <Link
+              to="/$shop/settings/couriers"
+              params={{ shop: slug }}
+              className="font-bold whitespace-nowrap text-primary"
+            >
+              {t('ccConnect')}
+            </Link>
+          </>
+        ) : (
+          t('ccStaff')
+        )}
+      </p>
+    </div>
+  ) : (
+    plain
+  );
   const blockedOpen =
     waiting && (open?.kind === 'book' || open?.kind === 'ship' || open?.kind === 'handover');
 

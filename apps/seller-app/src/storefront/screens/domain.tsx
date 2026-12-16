@@ -182,7 +182,8 @@ export function DomainBody(props: {
   if (step.kind === 'offer') {
     return (
       <Page title={sw('sDomain')}>
-        <Card style={styles.offer}>
+        {/* PL-13: the Play card is the sketch's own, 14dp inside. */}
+        <Card style={[styles.offer, canBuy() ? null : { paddingHorizontal: 14 }]}>
           <T size={17} weight={600}>
             {sw('dmOfferT')}
           </T>

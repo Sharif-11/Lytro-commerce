@@ -183,6 +183,15 @@ export const PREVIEW_SCREENS = [
   'PL-14',
   'PL-15',
   'PL-16',
+  // 1.0.3 (APP-ORDER-CHIPS-DESIGN): an order's items as chips, and the courier line.
+  'OC-01',
+  'OC-02',
+  'OC-03',
+  'OC-04',
+  'OC-05',
+  'OC-06',
+  'OC-07',
+  'OC-08',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

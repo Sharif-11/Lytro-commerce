@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/text';
 import { copyText } from '../../../modules/lytro-share/src';
 import { useNet } from '../../lib/net';
 import { useScreenKey } from '../../ui/net-bar';

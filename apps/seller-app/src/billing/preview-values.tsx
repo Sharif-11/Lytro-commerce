@@ -107,6 +107,7 @@ const CANCELLED: LedgerEntry[] = [
   entry(7, 'adjustment', '-17.95', '2027-01-06T18:00:00Z', {
     reference: { kind: 'prepaid_cancelled' },
   }),
+  ...ENTRIES,
 ];
 
 /**
@@ -121,10 +122,15 @@ export function WalletPreview(props: { topUp?: boolean; cancelled?: boolean }): 
         balance={cancelled ? { ...BALANCE, amount: '0', prepaid: '0' } : BALANCE}
         state={cancelled ? 'read_only' : 'active'}
         planName="বেসিক"
-        payments={cancelled ? [] : HISTORY_PAYMENTS}
+        payments={
+          cancelled
+            ? HISTORY_PAYMENTS.filter((each) => each.state !== 'checking')
+            : HISTORY_PAYMENTS
+        }
         entries={cancelled ? CANCELLED : ENTRIES}
         hasMore={false}
-        now={cancelled ? new Date('2027-01-07T04:42:00.000Z') : NOW}
+        // G-02's day: the 8th, so the cancel on the 7th reads "7 জানু. 00:00".
+        now={cancelled ? new Date('2027-01-08T04:42:00.000Z') : NOW}
         onMenu={nothing}
         onTopUp={nothing}
         onPlans={nothing}

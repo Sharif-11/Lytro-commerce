@@ -88,10 +88,29 @@ const DELETION_HUB: Hub = {
   } as unknown as Hub['me'],
 };
 
+/** DL-03's owner before the deletion: 1,240 credits, Basic to 3 January (19 days from DL_NOW). */
+const OWNER_HUB: Hub = {
+  ...PREVIEW_HUB,
+  home: { balance: { amount: '12.40', low: false } } as unknown as Hub['home'],
+  me: {
+    tenant: {
+      shopName: 'মেঘ ফ্যাশন',
+      state: 'active',
+      planName: 'বেসিক',
+      periodEnd: '2027-01-02T18:00:00.000Z',
+    },
+  } as unknown as Hub['me'],
+};
+
+/** The sketch's day for the deletion screens: 15 December, so the 7 days end on the 22nd. */
+const DL_NOW = '2026-12-15T06:00:00.000Z';
+
+/** The sketch's credits on 1.0.2's Homes: 1,240 (taka 12.40). */
+const CREDITS = '12.40';
+
 /** F-36's person (DL-01): her phone, her email and her Google account. */
 const OWN: Identity[] = [
   { id: 'i1', kind: 'phone', value: '01711234567' },
-  { id: 'i2', kind: 'email', value: 'rumana.megh@gmail.com' },
   { id: 'i3', kind: 'google', value: 'rumana.megh@gmail.com' },
 ];
 
@@ -260,7 +279,7 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
           ? 'code'
           : 'done';
       return (
-        <HubContext.Provider value={DELETION_HUB}>
+        <HubContext.Provider value={owner ? OWNER_HUB : DELETION_HUB}>
           <AccountDeleteScreen
             preset={{
               view: owner ? OWNER : STAFF,
@@ -268,6 +287,9 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
               agreed: true,
               code: '482913',
               deletesAt: owner ? DELETES_AT : null,
+              minutes: 10,
+              resendIn: 42,
+              now: DL_NOW,
             }}
           />
         </HubContext.Provider>
@@ -279,6 +301,7 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
         <HubContext.Provider value={DELETION_HUB}>
           <HomePreview
             pill={BASIC}
+            balance={CREDITS}
             noOrder
             offline
             deletion={
@@ -293,9 +316,16 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
         </HubContext.Provider>
       );
     case 'DL-08':
-      return <HomePreview pill={BASIC} noOrder toast="ডিলিট বাতিল হয়েছে। দুটো শপ আবার অনলাইন।" />;
+      return (
+        <HomePreview
+          pill={BASIC}
+          balance={CREDITS}
+          noOrder
+          toast="ডিলিট বাতিল হয়েছে। দুটো শপ আবার অনলাইন।"
+        />
+      );
     case 'PL-01':
-      return <HomePreview pill={BASIC} />;
+      return <HomePreview pill={BASIC} balance={CREDITS} />;
     case 'PL-02':
     case 'PL-08': {
       const readOnly = props.id === 'PL-08';
@@ -304,10 +334,16 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
           tenant={
             readOnly
               ? { state: 'read_only', periodEnd: '2027-01-05T18:00:00.000Z', planName: 'বেসিক' }
-              : { state: 'active', periodEnd: '2027-01-02T18:00:00.000Z', planName: 'বেসিক' }
+              : {
+                  state: 'active',
+                  periodEnd: '2027-01-02T18:00:00.000Z',
+                  planName: 'বেসিক',
+                  billingTerm: { labelBn: 'মাসিক', labelEn: 'Monthly' },
+                }
           }
           metrics={USAGE}
-          balance={{ amount: '12.40' }}
+          balance={{ amount: CREDITS }}
+          monthlyCredit="50.00"
           now={new Date('2026-12-15T06:00:00.000Z')}
           onSupport={nothing}
         />
@@ -344,8 +380,10 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
       return (
         <HomePreview
           noOrder
+          balance={CREDITS}
           planCard={card(
-            { state: 'trial', periodEnd: '2026-12-17T18:00:00.000Z', onTrialPlan: true },
+            // 17 December, 11:00 in Dhaka: 2 days from the 15th's noon, as the pill says.
+            { state: 'trial', periodEnd: '2026-12-17T05:00:00.000Z', onTrialPlan: true },
             '2026-12-15T06:00:00.000Z',
           )}
         />
@@ -354,6 +392,7 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
       return (
         <HomePreview
           pill={BASIC}
+          balance={CREDITS}
           noOrder
           planCard={card(
             {

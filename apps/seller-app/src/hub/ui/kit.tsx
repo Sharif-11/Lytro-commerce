@@ -19,12 +19,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '../../ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNet } from '../../lib/net';
 import { NetBar } from '../../ui/net-bar';
@@ -156,10 +156,8 @@ export function T(props: {
   style?: StyleProp<TextStyle>;
   lines?: number;
   /**
-   * One line at its whole width, cut at its edge rather than ended with "…". Android lays a label out a pixel narrower
-   * than it measured it, and the last word ("কনফার্ম বাকি"'s বাকি) breaks onto a line that isn't shown: a trailing space
-   * is measured but hangs past the line's end, so the words keep that pixel. A whole space: a hair space (HANG) was
-   * too little for F-15's "সবসময় চালু", which lost চালু (the polish), though C-15's pill is 3dp wider for it.
+   * One line at its whole width, cut at its edge rather than ended with "…". Every text ends in the hanging space that
+   * keeps its last word (ui/text.tsx); a hair space (HANG) was too little for F-15's "সবসময় চালু" (the polish).
    */
   clip?: boolean;
   /** One line that shrinks (to 70%) rather than be cut: Home's sales amount beside the plan pill. */
@@ -176,7 +174,6 @@ export function T(props: {
           : font.regular;
   return (
     <Text
-      textBreakStrategy="simple"
       numberOfLines={props.clip || props.fit ? 1 : props.lines}
       {...(props.clip ? { ellipsizeMode: 'clip' as const } : {})}
       {...(props.fit ? { adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : {})}
@@ -186,15 +183,8 @@ export function T(props: {
         props.style,
       ]}
     >
-      {withTaka(
-        // Every one-line text keeps clip's trailing space, not only clipped ones: Android lays a single line out a pixel
-        // narrower than it measured it, so without the space the last Bangla word ends in "…" (the owner's phone,
-        // 2026-12-11: "আগের ..." for আগের ধাপ, "কাস্টমা" for কাস্টমার).
-        (props.clip || props.lines === 1) && typeof props.children === 'string'
-          ? `${props.children} `
-          : props.children,
-        props.weight,
-      )}
+      {/* The hanging space comes from ui/text.tsx's Text, after the last piece, so ৳ keeps its own span. */}
+      {withTaka(props.children, props.weight)}
     </Text>
   );
 }

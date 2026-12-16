@@ -93,6 +93,9 @@ export function ListenerScreen(): React.JSX.Element {
       onPair={() => {
         setPairing(true);
       }}
+      onFull={() => {
+        hub.toast(lw('fullPlay'));
+      }}
       onOpen={(phone) => {
         setOpenId(phone.id);
       }}
@@ -215,6 +218,8 @@ export function ListenerBody(props: {
   now: Date;
   onRetry: () => void;
   onPair: () => void;
+  /** PL-12: ফোন পেয়ার করুন tapped with every phone of the plan paired (the Play build keeps the button). */
+  onFull?: () => void;
   onOpen: (phone: ListenerPhone) => void;
   onCancel: (phone: ListenerPhone) => void;
   onDownload: (url: string) => void;
@@ -229,8 +234,13 @@ export function ListenerBody(props: {
     <Page
       title={lw('title')}
       foot={
-        props.canManage && phones && !full ? (
-          <Btn label={lw('pair')} onPress={props.onPair} style={{ flex: 1 }} />
+        // PL-12: the Play build keeps ফোন পেয়ার করুন when the plan's phones are all paired; a tap says so again.
+        props.canManage && phones && (!full || !canBuy()) ? (
+          <Btn
+            label={lw('pair')}
+            onPress={full ? (props.onFull ?? props.onPair) : props.onPair}
+            style={{ flex: 1 }}
+          />
         ) : undefined
       }
       over={props.sheets}
@@ -260,9 +270,7 @@ export function ListenerBody(props: {
           >
             {lw('full')}
           </Note>
-        ) : (
-          <Note kind="info">{lw('fullPlay')}</Note>
-        )
+        ) : null
       ) : null}
       {phones && flagged(phones) ? (
         <Note kind="info" icon="warn">
@@ -283,10 +291,12 @@ export function ListenerBody(props: {
           }}
         />
       ))}
-      {/* Decision 6 (PLAY-RELEASE-PLAN §2.3): the Play build never offers the Listener's download. */}
+      {/* Decision 6 (PLAY-RELEASE-PLAN §2.3): the Play build never offers the Listener's download; PL-12 draws its
+          line where the Listener's card stands. */}
       {phones && canBuy() ? (
         <AppCard app={props.app} steps={active.length === 0} onDownload={props.onDownload} />
       ) : null}
+      {props.canManage && full && !canBuy() ? <Note kind="info">{lw('fullPlay')}</Note> : null}
       {gone.length > 0 ? (
         <View style={{ marginTop: 14 }}>
           <View style={styles.goneHead}>

@@ -363,7 +363,13 @@ export function OnePageView(props: OnePageViewProps) {
       designs.nudge();
       return false;
     }
-    return main !== null && extrasReady && picks.ready();
+    const ready = main !== null && extrasReady && picks.ready();
+    // `ao-pp-required-nudge`: a group that must be picked, left empty, brings the page to it (its error shows under it).
+    if (!ready)
+      requestAnimationFrame(() => {
+        document.querySelector('.ao-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    return ready;
   };
 
   const confirm = async () => {
@@ -574,6 +580,8 @@ export function OnePageView(props: OnePageViewProps) {
               pick(designs.tap(card, selection));
             }}
           />
+          {/* The owner, 2026-12-15 (`ao-pp`): the add-ons right under the design photos, before the size. */}
+          {soldOut ? null : <AddOnGroups product={product} picks={picks} words={words} />}
           <OptionRows
             product={product}
             choice={choice}
@@ -597,12 +605,7 @@ export function OnePageView(props: OnePageViewProps) {
               onChange={setQuantity}
             />
           )}
-          {soldOut ? null : (
-            <>
-              <AddOnGroups product={product} picks={picks} words={words} />
-              <AskedFields product={product} picks={picks} words={words} />
-            </>
-          )}
+          {soldOut ? null : <AskedFields product={product} picks={picks} words={words} />}
           {extras.map((extra) => (
             <ExtraLineBox
               key={extra.key}

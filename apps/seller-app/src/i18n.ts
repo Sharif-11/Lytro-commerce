@@ -91,6 +91,11 @@ const WORDS = {
     bn: 'লিট্রোর এই সংস্করণ আর চলে না। নতুন সংস্করণ নিয়ে আবার খুলুন।',
     en: 'This version of Lytro no longer works. Get the new one and open it again.',
   },
+  // PL-16 (PLAY-RELEASE-PLAN §2): the Play copy updates from its own listing.
+  updateLeadPlay: {
+    bn: 'লিট্রোর এই সংস্করণ আর চলে না। Play Store থেকে নতুন সংস্করণ নিয়ে আবার খুলুন।',
+    en: 'This version of Lytro no longer works. Get the new one from the Play Store and open it again.',
+  },
   update: { bn: 'আপডেট করুন', en: 'Update' },
   pickShop: { bn: 'কোন শপে যাবেন?', en: 'Which shop?' },
   owner: { bn: 'মালিক', en: 'Owner' },

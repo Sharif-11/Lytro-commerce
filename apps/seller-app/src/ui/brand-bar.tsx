@@ -1,14 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './text';
 import { t, useLanguage, words, type Language } from '../i18n';
 import { MARK_PNG } from './mark-image';
 import { color, font, typeStyle } from './theme';

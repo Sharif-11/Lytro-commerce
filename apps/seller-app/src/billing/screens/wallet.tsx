@@ -211,8 +211,9 @@ export function WalletBody(props: {
   onSupport?: () => void;
 }): React.JSX.Element {
   const play = props.play ?? !canBuy();
-  const supportBtn = (
-    <View style={styles.pad}>
+  // PL-04: under a banner it stands 12dp clear, as প্ল্যান নিন did (padTop); under a note, as the note leaves it (pad).
+  const supportBtn = (under: 'banner' | 'note'): React.JSX.Element => (
+    <View style={under === 'banner' ? styles.padTop : styles.pad}>
       <WideBtn
         label="লিট্রো সাপোর্টে যোগাযোগ করুন"
         tone="outline"
@@ -270,7 +271,7 @@ export function WalletBody(props: {
               {...(play ? {} : { action: bw('takePlan'), onAction: props.onPlans })}
             />
             {play ? (
-              supportBtn
+              supportBtn('banner')
             ) : (
               <View style={styles.padTop}>
                 <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
@@ -289,7 +290,7 @@ export function WalletBody(props: {
               {bw('frozenNote')}
             </Note>
             {play ? (
-              supportBtn
+              supportBtn('note')
             ) : (
               <View style={styles.pad}>
                 <WideBtn label={bw('takePlan')} onPress={props.onPlans} />
@@ -298,7 +299,10 @@ export function WalletBody(props: {
           </>
         ) : (
           <>
-            {play ? null : (
+            {/* PL-03: the buttons' row goes, and the 12dp it stood clear of the header stays. */}
+            {play ? (
+              <View style={{ height: 12 }} />
+            ) : (
               <View style={styles.buttons}>
                 <WideBtn
                   label={bw('creditTopUp')}

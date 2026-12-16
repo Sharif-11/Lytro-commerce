@@ -350,6 +350,31 @@ export function SettingsTab(props: {
   const action = (label: string, onPress: () => void): React.JSX.Element => (
     <Btn label={label} tone="text" small onPress={onPress} style={styles.noteAction} />
   );
+  const shortNote = banners.short ? (
+    <Note
+      kind="info"
+      icon="warn"
+      style={styles.note}
+      {...(readOnly
+        ? {}
+        : {
+            below: canBuy() ? (
+              action(sw('topUp'), props.onTopUp)
+            ) : (
+              <Btn
+                label="লিট্রো সাপোর্টে যোগাযোগ করুন"
+                tone="text"
+                small
+                icon="chat"
+                onPress={props.onTopUp}
+                style={[styles.noteAction, styles.noteChat]}
+              />
+            ),
+          })}
+    >
+      {banners.short}
+    </Note>
+  ) : null;
   const row = (setting: SmsEventSetting, asksPhone: boolean): React.JSX.Element => (
     <EventRow
       key={setting.event}
@@ -381,23 +406,7 @@ export function SettingsTab(props: {
           {banners.cap.text}
         </Note>
       ) : null}
-      {banners.short ? (
-        <Note
-          kind="info"
-          icon="warn"
-          style={styles.note}
-          {...(readOnly
-            ? {}
-            : {
-                below: action(
-                  canBuy() ? sw('topUp') : 'লিট্রো সাপোর্টে যোগাযোগ করুন',
-                  props.onTopUp,
-                ),
-              })}
-        >
-          {banners.short}
-        </Note>
-      ) : null}
+      {banners.short && canBuy() ? shortNote : null}
       {banners.allOff ? (
         <Note kind="blue" style={styles.note}>
           {sw('smsOffNote')}
@@ -415,6 +424,8 @@ export function SettingsTab(props: {
         sub={capLine(settings)}
         {...(readOnly ? { bare: true } : { onPress: props.onCap })}
       />
+      {/* PL-11 (PLAY-RELEASE-PLAN §2): the Play build's line sits over কাস্টমারকে, with Lytro's chat in the top-up's place. */}
+      {banners.short && !canBuy() ? <View style={styles.playShort}>{shortNote}</View> : null}
       <Heading title={sw('toCustomer')} />
       <Hint>{sw('toCustomerD')}</Hint>
       {groups.shopper.map((setting) => row(setting, false))}
@@ -680,6 +691,10 @@ const styles = StyleSheet.create({
   lead: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 4 },
   note: { marginTop: 8, marginBottom: 4 },
   noteAction: { alignSelf: 'flex-start', marginLeft: -14, marginTop: 2, height: 32 },
+  // PL-11: the chat line 6dp under the words, its icon 6dp from them (the sketch's).
+  noteChat: { marginTop: 0, gap: 6 },
+  // The note keeps its own 8dp above (the sketch's 8px spacer); 12dp under it before কাস্টমারকে, as nt's margin.
+  playShort: { paddingBottom: 8 },
   hint: { paddingHorizontal: 16, paddingBottom: 4 },
   askPhone: {
     marginTop: 4,
