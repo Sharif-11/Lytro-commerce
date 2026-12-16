@@ -4012,6 +4012,73 @@ function OC08() {
   <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#ffd88a">অ্যাড-অন · <span class="num">${x.aoSum}</span></div><div class="oc-flow" style="margin-top:6px">${x.addons.map(([n, p]) => `<span class="oc-c" style="background:rgba(255,200,90,.18);box-shadow:none;color:#ffe9bf"><b style="color:#fff">${n}</b> <span class="num" style="font-weight:700">${p}</span></span>`).join('')}</div></div>${gbar(true)}`;
 }
 
+// ---------- Orders past the plan's quota (sketch 2026-12-16; docs/OVER-QUOTA-ORDERS-DESIGN.md) ----------
+// The owner: "for trial, seller needs to upgrade to a plan, for basic and others we need to mask the orders exceeding
+// quota and suggest upgrade or deduce per order credit". The button's words and icon are the owner's: "{X} ক্রেডিট দিয়ে
+// অর্ডার আনলক করুন" with a padlock ("thala not key"): an OPEN padlock on the unlock buttons, a CLOSED one as the locked
+// mark. Drawn on the built order page (C-15 with OC's chips), the list (C-12) and Home (C-11).
+P.lockOpen = 'M7 10V6a5 5 0 0 1 10 0v1h-2V6a3 3 0 0 0-6 0v4zM5 10h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z';
+const OQ_M = '017•••••567';
+const oqCr = (n) => `<span style="display:inline-flex;gap:4px;align-items:center;vertical-align:-3px">${coins(14)}${G.cr(n)}</span>`;
+const oqWrap = 'white-space:normal;height:auto;min-height:48px;line-height:1.3;padding:10px 18px;text-align:center';
+const oqUnlockBtn = (n, all = false, extra = '') => `<span class="btn am" style="width:100%;${oqWrap};${extra}">${ic('lockOpen', 's', 'flex:none')}<span><span class="num">${n}</span> ক্রেডিট দিয়ে ${all ? 'সব অর্ডার' : 'অর্ডার'} আনলক করুন</span></span>`;
+const oqCard = (kind) => {
+  const head = `<div style="display:flex;gap:8px;align-items:center;font-size:16px;font-weight:700">${ic('lock', 's', 'color:#8a5d00')}অর্ডারটি লক করা</div>`;
+  const box = (inner) => `<div style="margin:0 16px 12px;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b">${head}${inner}</div>`;
+  const p = (t) => `<div style="font-size:14px;line-height:1.55;margin-top:6px">${t}</div>`;
+  const month = p('এই মাসের <span class="num">100</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা। প্রোডাক্ট, দাম আর জেলা দেখা যাচ্ছে।');
+  if (kind === 'trial') return box(`${p('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা। একটা প্ল্যান নিলে লক করা অর্ডারগুলো খুলে যাবে।')}<div style="margin-top:12px">${amberBtn('প্ল্যান নিন')}</div>`);
+  if (kind === 'low') return box(`${month}${p(`আনলক করতে লাগবে ${G.cr('1,000')}, আপনার আছে ${G.cr('400')}। অর্ডারটি হারাবে না, লক করা থাকবে।`)}<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${amberBtn('ক্রেডিট টপ-আপ')}<span class="btn o" style="width:100%">আপগ্রেড করুন</span></div>`);
+  return box(`${month}<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${oqUnlockBtn('1,000')}<span class="btn o" style="width:100%">আপগ্রেড করুন</span></div>${p(`আপনার আছে ${oqCr('4,350')} · স্টার্টারে মাসে <span class="num">300</span>টা অর্ডার। ফেক মনে হলে আনলক না করেই ক্যানসেল করুন, কোনো খরচ নেই।`)}`);
+};
+// The customer, masked: the first letter, the phone's first and last three, the district; no call, no WhatsApp.
+const oqCust = () => `<div class="card" style="margin:0 16px 12px;padding:14px;box-shadow:0 2px 10px rgba(16,32,31,.08)">
+   <div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:16px;font-weight:700">র•••</div><div class="num" style="font-size:14.5px">${OQ_M}</div></div>
+    <span class="ibtn" style="background:var(--surface-low);color:#3a4644;width:44px;height:44px">${ic('lock', 's')}</span></div>
+   <div style="display:flex;gap:8px;margin-top:8px;font-size:14px">${ic('pin', 's', 'color:#3a4644')}জেলা: ঢাকা</div>
+   <div style="font-size:13px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">পুরো ঠিকানা আর কাস্টমারের নোট অর্ডার আনলক করলে দেখা যাবে।</div>
+  </div>`;
+const oqHdr = () => detHdr('<span style="display:inline-flex;gap:4px;align-items:center">' + ic('lock', 's', 'width:14px;height:14px') + 'লক করা</span>', 'background:#ffefcc;color:#4a3200', 'আজ <span class="num">10:40</span> · শপ থেকে');
+const oqFoot = (kind) => bottomBar(kind === 'trial' ? '<span class="btn am" style="flex:1">প্ল্যান নিন</span>' : kind === 'low' ? '<span class="btn am" style="flex:1">ক্রেডিট টপ-আপ</span>' : oqUnlockBtn('1,000', false, 'flex:1;width:auto;padding:10px 14px'));
+// OQ-02 (and -05, -06): a locked order: the card on top, the masked customer, the items as chips.
+function oqOrder(kind) {
+  return `${oqHdr()}${sbar(true)}
+ <div class="scroll" style="top:196px">${oqCard(kind)}${oqCust()}${ocCard([OC_KURTI, OC_POLO])}</div>
+ ${oqFoot(kind)}${gbar()}`;
+}
+function OQ02() { return oqOrder('paid'); }
+function OQ05() { return oqOrder('trial'); }
+function OQ06() { return oqOrder('low'); }
+// OQ-01: the orders: two locked (the closed padlock and the masked phone where the name goes), a typed one open.
+function OQ01(trial = false) {
+  const row = (o) => `<div class="fg"><div class="li" style="padding:12px 16px;align-items:flex-start">${img(o.ph, 60, 60, 14)}<div class="tx"><div style="display:flex;justify-content:space-between;gap:8px"><span class="h" style="display:inline-flex;gap:6px;align-items:center">${o.lock ? `${ic('lock', 's', 'width:16px;height:16px;color:#8a5d00')}<span class="num">${OQ_M}</span>` : o.n}</span><span class="h num">৳${o.amt}</span></div><div style="font-size:13px;color:var(--on-surface-var)">${o.item} · <span class="num">#${o.no}</span></div><div style="display:flex;gap:8px;align-items:center;margin-top:5px">${o.lock ? '<span class="st" style="background:#ffefcc;color:#4a3200">লক করা</span>' : `<span class="st st-${o.st[0]}">${o.st[1]}</span>`}<span style="font-size:12.5px;color:var(--on-surface-var)">${o.t}</span></div></div></div></div>`;
+  const list = [{ ...ORD[0], lock: true }, { ...ORD[1], lock: true }, { n: 'মারিয়া আহমেদ', no: '261203-0003', item: 'পাঞ্জাবি · XL · নিজে লেখা', amt: '1,850', st: ['p', 'কনফার্ম বাকি'], t: '40 মিনিট', ph: 'fashion-4.jpg' }];
+  const top = trial
+    ? nt('<b><span class="num">2</span>টা অর্ডার লক করা</b> · ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ। <b>প্ল্যান নিন ›</b>', 'info', 'lock')
+    : nt('<b><span class="num">2</span>টা অর্ডার লক করা</b> · এই মাসের <span class="num">100</span>টা অর্ডার শেষ। <b>সব আনলক ›</b>', 'info', 'lock');
+  return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${ordTabs()}<div style="height:12px"></div>${top}
+  ${list.map(row).join('')}
+ </div>${efab('নতুন অর্ডার', 112)}${nav(1, { 1: '<span class="bdg">3</span>' })}${gbar()}`;
+}
+// OQ-03: unlocking: what it takes, what is left, and that nothing comes back on a later cancel or return.
+function OQ03() {
+  return sheetOn(OQ02(), `${shT('অর্ডারটি আনলক করবেন?', 'আনলক করলে কাস্টমারের নাম, নম্বর, ঠিকানা আর নোট দেখা যাবে; কল, কনফার্ম আর কুরিয়ার সব করা যাবে।')}<div style="padding:0 20px 8px">${kv('আনলক', G.cr('1,000'))}${kv('আপনার আছে', G.cr('4,350'))}${kv('আনলকের পর থাকবে', G.cr('3,350'))}</div>
+   ${nt('পরে ক্যানসেল বা রিটার্ন হলেও ক্রেডিট ফেরত হবে না।', 'calm', 'info')}<div style="padding:0 16px">${oqUnlockBtn('1,000')}</div>`);
+}
+// OQ-04: Home: this month's 100 used, three locked: unlock all with credits, or upgrade.
+function OQ04() {
+  const h = C09(false, 'basic');
+  const anchor = '<div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516';
+  if (h.split(anchor).length !== 2) throw new Error('OQ-04: the new-order card not found');
+  const card = `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b"><div style="display:flex;gap:8px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.4">${ic('lock', 's', 'color:#8a5d00;flex:none;margin-top:2px')}<span>এই মাসের <span class="num">100</span>টা অর্ডার শেষ · <span class="num">3</span>টা অর্ডার লক করা</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:6px">নতুন অর্ডার আসতেই থাকবে, শুধু কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা থাকবে। আপগ্রেড করলে লক করা অর্ডারগুলো খুলে যাবে।</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${oqUnlockBtn('3,000', true)}<span class="btn o" style="width:100%">আপগ্রেড করুন</span></div><div style="font-size:13px;margin-top:8px">আপনার আছে ${oqCr('4,350')}</div></div>`;
+  const chip = '<span><span class="num">1,240</span> ক্রেডিট</span>';
+  if (h.split(chip).length !== 2) throw new Error('OQ-04: the credits chip not found');
+  return h.replace(chip, '<span><span class="num">4,350</span> ক্রেডিট</span>').replace(anchor, card + anchor);
+}
+// OQ-07: unlocked: the order as any other, and the note of what it took.
+function OQ07() { return `${C13()}${snack('অর্ডার আনলক হয়েছে · <span class="num">1,000</span> ক্রেডিট কাটা হয়েছে')}`; }
+// ---------- end of Orders past the plan's quota (sketch) ----------
+
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
   ['O-01b', 'h', 'welcome-with-phone', O01B, 'O · স্বাগতম আর ফোন নম্বর এক স্ক্রিনে: ছবি আর কথা, তারপর ফোন নম্বর, পাসওয়ার্ড দিয়ে লগইন, টার্মস, স্টাফ (owner 2026-12-08)'],
@@ -4409,6 +4476,14 @@ const SCREENS = [
   ['OC-06', 'h', 'order-chips-units', OC06, 'OC · কেজি আর প্যাক: কতটা নিজের ইউনিটে, প্যাকের মোট'],
   ['OC-07', 'h', 'order-no-courier-staff', OC07, 'OC · স্টাফ (কুরিয়ার কানেক্ট করতে পারেন না): একই লাইন, লিংক নেই'],
   ['OC-08', 'h', 'order-picture-chips', OC08, 'OC · ছবি বড় করে (C-67): একই চিপ, নিচে অ্যাড-অন'],
+  ['OQ-01', 'h', 'over-quota-orders', () => OQ01(), 'OQ · অর্ডার: কোটার বাইরের দুটো লক করা (তালা, ঢাকা নম্বর), নিজে লেখাটা খোলা, ওপরে লাইন'],
+  ['OQ-02', 'h', 'over-quota-locked-order', OQ02, 'OQ · লক করা অর্ডার: প্রোডাক্ট, দাম, জেলা দেখা যায়; নাম, নম্বর, ঠিকানা ঢাকা; ক্রেডিট দিয়ে আনলক বা আপগ্রেড'],
+  ['OQ-03', 'h', 'over-quota-unlock-sheet', OQ03, 'OQ · আনলক শিট: 1,000 ক্রেডিট, কত থাকবে, ফেরত হয় না'],
+  ['OQ-04', 'h', 'over-quota-home', OQ04, 'OQ · হোম: এই মাসের 100টা শেষ, 3টা লক করা: সব আনলক বা আপগ্রেড'],
+  ['OQ-05', 'h', 'over-quota-trial', OQ05, 'OQ · ট্রায়ালের 5টা শেষ: শুধু প্ল্যান নিন, ক্রেডিট দিয়ে নয়'],
+  ['OQ-06', 'h', 'over-quota-low-credits', OQ06, 'OQ · ক্রেডিট কম: টপ-আপ বা আপগ্রেড, অর্ডার লক থাকে'],
+  ['OQ-07', 'h', 'over-quota-unlocked', OQ07, 'OQ · আনলক হয়েছে: সাধারণ অর্ডার, স্ন্যাকবারে কাটা ক্রেডিট'],
+  ['OQ-08', 'h', 'over-quota-orders-trial', () => OQ01(true), 'OQ · ট্রায়ালে অর্ডার লিস্ট: ওপরের লাইনে প্ল্যান নিন'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
