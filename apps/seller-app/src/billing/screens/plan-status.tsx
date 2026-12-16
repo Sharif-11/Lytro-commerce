@@ -143,14 +143,16 @@ export function PlanStatusBody(props: {
 
 const styles = StyleSheet.create({
   // The sketch's card: 16dp from the sides, 14dp inside.
+  // The sketch's card: 16dp from the sides, 12dp clear below, 14dp inside.
   card: {
     marginHorizontal: 16,
+    marginBottom: 12,
     padding: 14,
     borderRadius: 16,
     backgroundColor: '#ffffff',
   },
   // PL-08: under the banner, 12dp clear above and below (PL-02's card starts right under the bar).
-  cardRo: { marginTop: 12, marginBottom: 12 },
+  cardRo: { marginTop: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   roRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   credits: { flexDirection: 'row', alignItems: 'center', gap: 4 },
