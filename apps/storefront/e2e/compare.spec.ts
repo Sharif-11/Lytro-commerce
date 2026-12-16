@@ -693,6 +693,9 @@ const PAIRS: Pair[] = [
     name: 'landing-placed',
     screen: 'e48-landing-placed',
     path: '/l/cotton-panjabi',
+    // STOREFRONT-ORDER-FLOW-FIXES §3: under the computer layout the order now opens in a sheet over the page
+    // (`of-sheet`, the builder sketch); the placed page this screen draws stays the computer's.
+    devices: ['desktop'],
     then: async (page, language) => {
       await fillLanding(page, language);
       await page
@@ -700,6 +703,8 @@ const PAIRS: Pair[] = [
         .fill(pick(language, 'বাসা ১২/বি, রোড ৩, মিরপুর ১০', 'House 12/B, Road 3, Mirpur 10'));
       await placeAndWait(page);
       await expect(page.locator('.bare.placed')).toBeVisible();
+      // `of-desk`: the tracking ID glows for two seconds; the picture is taken after.
+      await expect(page.locator('.pv-tid')).not.toHaveClass(/glow/, { timeout: 4000 });
     },
   },
   {

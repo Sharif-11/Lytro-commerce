@@ -971,16 +971,199 @@ button.vb.pic img {
 .pp-facts .kv .v {
   font-weight: 600;
 }
-.pp-bar .tot .price s {
-  margin-left: 6px;
-  color: var(--subtle);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 400;
+/* `of-bar` (STOREFRONT-ORDER-FLOW-FIXES §2): one row, Add to cart with its icon beside Order, no amount. */
+.pp-bar {
+  gap: 10px;
 }
-.pp-bar .tot .k {
-  color: var(--success);
+.pp-bar .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 7px;
+  font-weight: 700;
+}
+.pp-bar .pp-cart {
+  border-color: var(--text);
+}
+.pp-bar .pp-cart svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+/* `of-sheet-closed`: the placed order's green line, just above the bar, until the shopper leaves the page. */
+.pp-placed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(69px + env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #e8f5ec;
+  border-top: 1px solid #b7dfc3;
+  color: #14532d;
+  font-size: 14px;
   font-weight: 600;
+}
+.pp-placed-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.pp-placed-open svg.i {
+  width: 18px;
+  height: 18px;
+  color: #15803d;
+}
+.pp-placed b {
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.pp-placed a {
+  margin-left: auto;
+  font-weight: 700;
+  color: #14532d;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+body:has(.pp-placed) .fchat {
+  bottom: calc(128px + env(safe-area-inset-bottom));
+}
+@container (min-width: 1024px) {
+  .pp-placed {
+    display: none;
+  }
+}
+
+/* `of-sheet`: the placed order over the kept product page, its tracking ID first in view. */
+.scrim.ps-scrim {
+  align-items: flex-end;
+}
+.ps {
+  position: relative;
+  width: 100%;
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
+  padding: 8px 0 0;
+  overflow: hidden;
+}
+.ps .grab {
+  width: 42px;
+  height: 5px;
+  border-radius: 9px;
+  background: #cfd9d9;
+  margin: 0 auto 4px;
+  flex: none;
+}
+.ps .x {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: #f1f5f4;
+  z-index: 1;
+}
+.ps-body {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.ps-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-right: 44px;
+}
+.ps-head .ok {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ps-head h2 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ps-head p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #3f3f46;
+  margin-top: 3px;
+}
+.ps-tid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.ps-tid .k {
+  display: block;
+  font-size: 13px;
+  color: #3f3f46;
+}
+.ps-tid b {
+  display: block;
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  font-size: 21px;
+  color: var(--text);
+  margin-top: 2px;
+}
+.ps-tid .cp {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  flex: none;
+}
+.ps .ps-trk {
+  height: 50px;
+  font-weight: 700;
+}
+
+/* `of-desk`: on a computer the placed page comes to the tracking ID, which glows for two seconds. */
+.pv-tid {
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+.pv-tid.glow {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 @container (min-width: 1024px) {
   /* On a computer the built gallery stays: the photo fits the window's height (PD-18), its thumbnails beside it. */

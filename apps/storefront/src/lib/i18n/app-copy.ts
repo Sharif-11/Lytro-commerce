@@ -248,6 +248,8 @@ export const APP_COPY = {
   pp_note: ['+ দোকানকে কিছু বলতে চাইলে লিখুন', '+ A note for the shop'],
   pp_pay_arrive: ['পণ্য হাতে পেয়ে দেবেন {n}', 'Pay {n} when it arrives'],
   pp_track: ['অর্ডারের পর একটা ট্র্যাকিং লিংক পাবেন', 'You get a tracking link after ordering'],
+  // `of-sheet-closed`: the green line's link to the tracking page, short beside the ID.
+  pp_track_short: ['ট্র্যাক করুন', 'Track'],
   pp_t1: ['হাতে পেয়ে টাকা', 'Pay on delivery'],
   pp_t1s: ['অগ্রিম লাগবে না', 'Nothing in advance'],
   pp_t1a: ['অল্প অগ্রিম', 'A small advance'],

@@ -80,7 +80,8 @@ test.describe('the order', () => {
       '/track/K7F2M9QX',
     );
     await expect(page.locator('footer.foot')).toBeHidden();
-    await expect(page.locator('.buybar')).toHaveCount(0);
+    // STOREFRONT-ORDER-FLOW-FIXES §3: on a phone the page stays under the order's sheet, the bar hidden behind it.
+    await expect(page.locator('.buybar')).toBeHidden();
 
     const { orders } = await shop.sent();
     expect(orders).toHaveLength(1);
