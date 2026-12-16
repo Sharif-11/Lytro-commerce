@@ -122,6 +122,8 @@ export class SamplePreviews {
         productName: sample.name[language],
         variantId: variant.id,
         sku: null,
+        // QUANTITY-DISCOUNT-DESIGN: a sample product has no rule.
+        quantityRule: null,
         active: true,
         archived: false,
         stockState: variant.stockState,

@@ -38,6 +38,9 @@ import {
   type OrderListQuery,
   type OverrideOrderInput,
   type UpdateOrderInput,
+  type OrderQuantityRule,
+  type QuantityRule,
+  DeliveryFreeBy,
 } from '@lytronix/validators';
 import { ApiError, FieldsError, type InvalidField } from '../../../common/api-error';
 import { largeImageUrlOf } from '../../../common/media-links';
@@ -121,6 +124,15 @@ interface ItemEntry {
   kept: OrderLineRecord | null;
 }
 
+/** QD-14: the rule a line is priced by -- the order's kept copy of its product's, else the product's own now. */
+function ruleOfLine(
+  kept: OrderQuantityRule | undefined,
+  own: QuantityRule | null,
+): QuantityRule | null {
+  if (kept === undefined) return own;
+  return { minQuantity: kept.minQuantity, kind: kept.kind, amount: kept.amount };
+}
+
 /** One item ready to price and store: its snapshot, and what pricing reads of it. */
 interface PlannedLine {
   /** ORD-06: its unit price was set by hand, so the history records it. */
@@ -146,6 +158,8 @@ export interface NewOrderSpec {
   discount: string;
   /** ORD-06: the delivery charge staff set by hand, or null to work it out. */
   byHand: string | null;
+  /** QD-11: the products whose rule staff removed on this order; a shopper's order removes none. */
+  removedRules?: readonly string[];
   confirmed: boolean;
   notes: string | null;
   /** LND-07: what the shopper wrote for the shop. */
@@ -206,10 +220,23 @@ function totalsOf(
   price: OrderPrice,
 ): Pick<
   OrderRecord,
-  'subtotal' | 'deliveryCharge' | 'discount' | 'grandTotal' | 'advanceDue' | 'codAmount' | 'due'
+  | 'subtotal'
+  | 'deliveryCharge'
+  | 'discount'
+  | 'grandTotal'
+  | 'advanceDue'
+  | 'codAmount'
+  | 'due'
+  | 'deliveryWaived'
+  | 'deliveryFreeBy'
+  | 'quantityRules'
 > {
   return {
     subtotal: price.subtotal,
+    // QD-7, QD-12: what delivery free took off, by what, and the copy of each rule it was priced with.
+    deliveryWaived: price.deliveryWaived,
+    deliveryFreeBy: price.deliveryFreeBy,
+    quantityRules: price.quantityRules,
     deliveryCharge: price.deliveryCharge,
     discount: price.discount,
     grandTotal: price.grandTotal,
@@ -278,6 +305,7 @@ function itemView(
     quantity: line.quantity,
     packAmount: line.packAmount,
     itemDiscount: line.itemDiscount,
+    ruleDiscount: line.ruleDiscount,
     itemTotal: line.itemTotal,
     weightKg: line.weightKg,
     ownDeliveryCharge: line.ownDeliveryCharge,
@@ -377,6 +405,7 @@ export class OrderService {
         items: input.items,
         discount: money(input.discount ?? 0),
         byHand: byHand ? money(input.deliveryCharge ?? 0) : null,
+        removedRules: input.removedRules ?? [],
         confirmed: input.status === OrderStatus.Confirmed,
         notes: input.notes ?? null,
         shopperNote: null,
@@ -446,6 +475,12 @@ export class OrderService {
     if (spec.shopper) this.refuseForShopper(destination, planned, variants);
     const price = this.priceOf(spec.type, destination, planned, spec.discount, {
       byHand: spec.byHand,
+      removedRules: spec.removedRules ?? [],
+      freeDeliveryOffer: await this.pricing.freeDeliveryOfferWithin(
+        tx,
+        tenantId,
+        planned.map((line) => line.row.productId),
+      ),
     });
     // PAY-01, LND-10, D5-9 (Phase 5 Slice 5.2): a shopper's order needing an advance waits on its payment, Unverified,
     // until the payment is verified -- refused when the shopper has no way to pay it.
@@ -593,6 +628,12 @@ export class OrderService {
           type === FulfilmentType.Delivery && input.deliveryCharge != null
             ? money(input.deliveryCharge)
             : null,
+        removedRules: input.removedRules ?? [],
+        freeDeliveryOffer: await this.pricing.freeDeliveryOfferWithin(
+          tx,
+          tenantId,
+          planned.map((line) => line.row.productId),
+        ),
       });
       return {
         items: planned.map((line, index) => ({
@@ -605,7 +646,11 @@ export class OrderService {
           itemTotal: price.lines[index]?.itemTotal ?? '0.00',
           deliveryCharge: price.lines[index]?.deliveryCharge ?? '0.00',
           advance: price.lines[index]?.advance ?? '0.00',
+          ruleDiscount: price.lines[index]?.ruleDiscount ?? '0.00',
         })),
+        quantityRules: price.quantityRules,
+        deliveryWaived: price.deliveryWaived,
+        deliveryFreeBy: price.deliveryFreeBy,
         deliveryZone: destination.zone
           ? {
               id: destination.zone.id,
@@ -885,7 +930,9 @@ export class OrderService {
         tenantId,
         entries.map((entry) => entry.item.variantId),
       );
-      const planned = this.plan(entries, variants);
+      // QD-14: re-priced from the copy of each rule the order kept; a rule removed on it stays removed unless the edit
+      // says which are removed now.
+      const planned = this.plan(entries, variants, order.quantityRules);
       // CMB-03: a new combo item's components; a kept one keeps what it was ordered with (agreed 2026-10-30).
       const components = await this.combos.plan(tx, tenantId, entries, variants);
       const byHand = delivering && merged.deliveryCharge !== null;
@@ -894,7 +941,21 @@ export class OrderService {
         destination,
         planned,
         input.discount !== undefined ? money(input.discount) : order.discount,
-        { byHand: byHand ? money(merged.deliveryCharge ?? 0) : null },
+        {
+          byHand: byHand ? money(merged.deliveryCharge ?? 0) : null,
+          removedRules:
+            input.removedRules ??
+            order.quantityRules.filter((rule) => rule.removed).map((rule) => rule.productId),
+          // OD-14: an order made free by an offer keeps it after the offer ends.
+          freeDeliveryOffer:
+            order.deliveryFreeBy === DeliveryFreeBy.Offer
+              ? { minOrder: null }
+              : await this.pricing.freeDeliveryOfferWithin(
+                  tx,
+                  tenantId,
+                  planned.map((line) => line.row.productId),
+                ),
+        },
       );
 
       const now = new Date();
@@ -1531,7 +1592,13 @@ export class OrderService {
    * ORD-46, ATR-08, ATR-09, UOM-04: each item as it will be stored: an item already on the order keeps its snapshot; a
    * new one is read from its variant now. Every problem is refused at once, naming its field.
    */
-  private plan(entries: ItemEntry[], variants: Map<string, OrderableVariant>): PlannedLine[] {
+  private plan(
+    entries: ItemEntry[],
+    variants: Map<string, OrderableVariant>,
+    keptRules: readonly OrderQuantityRule[] = [],
+  ): PlannedLine[] {
+    // QD-14: a product already on the order is priced by the copy of its rule the order kept; one new to it, by its own.
+    const ruleKept = new Map(keptRules.map((rule) => [rule.productId, rule]));
     const problems: InvalidField[] = [];
     const planned: PlannedLine[] = [];
     entries.forEach(({ item, kept }, index) => {
@@ -1659,6 +1726,15 @@ export class OrderService {
           paymentPolicy: snapshot.paymentPolicy,
           policyAdvance: snapshot.policyAdvance,
           taxRate: snapshot.taxRate,
+          rule: {
+            productId: snapshot.productId,
+            productName: snapshot.productName,
+            stockUnit: snapshot.stockUnit,
+            quantityRule: ruleOfLine(
+              snapshot.productId === null ? undefined : ruleKept.get(snapshot.productId),
+              variant?.quantityRule ?? null,
+            ),
+          },
         },
         kept,
       });
@@ -1672,7 +1748,13 @@ export class OrderService {
     destination: Destination,
     planned: PlannedLine[],
     discount: string,
-    delivery: { byHand: string | null },
+    delivery: {
+      byHand: string | null;
+      /** QD-11: the products whose rule is removed on this order. */
+      removedRules?: readonly string[];
+      /** OD-7: a running free delivery offer covering one of the products. */
+      freeDeliveryOffer?: { minOrder: string | null } | null;
+    },
   ): OrderPrice {
     return this.pricing.price({
       fulfilmentType: type,
@@ -1681,6 +1763,8 @@ export class OrderService {
       lines: planned.map((line) => line.pricing),
       discount,
       deliveryChargeByHand: delivery.byHand,
+      removedRules: delivery.removedRules ?? [],
+      freeDeliveryOffer: delivery.freeDeliveryOffer ?? null,
     });
   }
 
@@ -1706,6 +1790,7 @@ export class OrderService {
         deliveryCharge: priced.deliveryCharge,
         advance: priced.advance,
         taxAmount: priced.tax,
+        ruleDiscount: priced.ruleDiscount,
       };
     });
   }
@@ -1942,6 +2027,10 @@ export class OrderService {
       subtotal: order.subtotal,
       deliveryCharge: order.deliveryCharge,
       deliveryChargeByHand: order.deliveryChargeByHand,
+      // QD-7, QD-12, QD-18: what delivery free took off, by what, and each rule the order was priced with.
+      deliveryWaived: order.deliveryWaived,
+      deliveryFreeBy: order.deliveryFreeBy,
+      quantityRules: order.quantityRules,
       discount: order.discount,
       grandTotal: order.grandTotal,
       advanceDue: order.advanceDue,

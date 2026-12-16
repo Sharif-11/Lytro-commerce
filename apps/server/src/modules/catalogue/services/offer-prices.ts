@@ -12,6 +12,8 @@ import { CatalogueVersion } from './catalogue-version';
  */
 export function cutPrice(price: string, cut: OfferCut): number | null {
   const paisa = Math.round(Number(price) * 100);
+  // OD-7: a free delivery offer changes no price.
+  if (cut.kind === OfferCutKind.FreeDelivery) return Math.floor(paisa / 100);
   const after =
     cut.kind === OfferCutKind.Percent
       ? Math.floor((paisa * (100 - cut.amount)) / 10_000)
@@ -19,11 +21,17 @@ export function cutPrice(price: string, cut: OfferCut): number | null {
   return after >= 1 ? after : null;
 }
 
-/** OF-2: an offer's cut as its row keeps it. */
-export function cutOf(row: { cutKind: OfferCutKind; cutAmount: number }): OfferCut {
+/** OF-2: an offer's cut as its row keeps it (OD-7: a free delivery offer's has no amount). */
+export function cutOf(row: { cutKind: OfferCutKind; cutAmount: number | null }): OfferCut {
+  if (row.cutKind === OfferCutKind.FreeDelivery) return { kind: OfferCutKind.FreeDelivery };
   return row.cutKind === OfferCutKind.Taka
-    ? { kind: OfferCutKind.Taka, amount: row.cutAmount }
-    : { kind: OfferCutKind.Percent, amount: row.cutAmount };
+    ? { kind: OfferCutKind.Taka, amount: row.cutAmount ?? 0 }
+    : { kind: OfferCutKind.Percent, amount: row.cutAmount ?? 0 };
+}
+
+/** OD-7: whether an offer sets prices (a % or ৳ cut) rather than making delivery free. */
+export function setsPrices(cut: OfferCut): boolean {
+  return cut.kind !== OfferCutKind.FreeDelivery;
 }
 
 /** What a size sells at now: its own price, else its product's. */
@@ -86,7 +94,7 @@ export class OfferPrices {
   async apply(
     tx: Transaction,
     tenantId: string,
-    offer: { id: string; cutKind: OfferCutKind; cutAmount: number },
+    offer: { id: string; cutKind: OfferCutKind; cutAmount: number | null },
     sizes: readonly OfferSizeRow[],
   ): Promise<void> {
     if (sizes.length === 0) return;
@@ -171,7 +179,9 @@ export class OfferPrices {
    */
   async joinNewSizes(tx: Transaction, tenantId: string, productId: string): Promise<boolean> {
     const holders = (await this.store.holders(tx, tenantId, [productId], null)).filter(
-      (holder) => holder.offerState === OfferState.Running,
+      // OD-7: a free delivery offer sets no price, so a new size has nothing to join.
+      (holder) =>
+        holder.offerState === OfferState.Running && holder.offerKind !== OfferCutKind.FreeDelivery,
     );
     if (holders.length === 0) return false;
     const taken = new Set(

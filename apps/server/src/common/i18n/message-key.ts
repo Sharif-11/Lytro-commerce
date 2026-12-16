@@ -666,6 +666,12 @@ export const MESSAGE_KEYS = [
   'StorefrontCategoryNotFound',
   'StorefrontProductNotFound',
   'RegularPriceBelowPrice',
+  // QUANTITY-DISCOUNT-DESIGN QD-25: a rule's ৳ cut more than x pieces cost.
+  'QuantityRuleAbovePrice',
+  // OD-4, OD-7, OD-12: an offer's end already past or before its start; its kind or a begun start changed.
+  'OfferEndInPast',
+  'OfferKindFixed',
+  'OfferStartFixed',
   // STOREFRONT-BUILDER-PLAN DC-2, DC-6 (2026-11-18): design cards, and the seller's order of the shop's cards.
   'StorefrontCardsRetrieved',
   'StorefrontOrderSaved',

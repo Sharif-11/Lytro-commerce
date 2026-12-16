@@ -8,6 +8,7 @@ import {
   StockUnit,
   publicCatalogueVersionedSchema,
   publicProductListSchema,
+  quantityRuleReadSchema,
 } from '@lytronix/validators';
 import { imageViewSchema, videoViewSchema } from '../../../common/dto/media-views.dto';
 
@@ -44,6 +45,9 @@ const productCardSchema = z.object({
   designId: z.string().nullable(),
   // The owner, 2026-11-25: the product has a video (a play mark on its card).
   hasVideo: z.boolean(),
+  // QUANTITY-DISCOUNT-DESIGN QD-40: the product's rule and unit, for the tag under the price.
+  quantityRule: quantityRuleReadSchema.nullable(),
+  stockUnit: z.string(),
 });
 
 // OFFERS-PLAN OF-8, OF-12: an offer by its link name.
@@ -52,8 +56,15 @@ export class PublicOfferDto extends createZodDto(
     name: z.string(),
     slug: z.string(),
     state: z.enum(['running', 'ended']),
-    cut: z.object({ kind: z.enum(['percent', 'taka']), amount: z.number() }),
+    cut: z.object({
+      kind: z.enum(['percent', 'taka', 'free_delivery']),
+      amount: z.number().nullable(),
+    }),
     products: z.number(),
+    // QUANTITY-DISCOUNT-DESIGN OD-1, OD-8, OD-9: its end, a free delivery offer's least order and reach.
+    endsAt: z.string().nullable(),
+    minOrder: z.string().nullable(),
+    wholeShop: z.boolean(),
   }),
 ) {}
 
@@ -131,6 +142,7 @@ export class PublicProductDetailDto extends createZodDto(
       .nullable(),
     paymentPolicy: z.enum(PaymentPolicy),
     advanceAmount: z.string().nullable(),
+    quantityRule: quantityRuleReadSchema.nullable(),
     deliveryZoneIds: z.array(z.string()),
     // MNU-01 (Slice 4.6b): the modifier groups a shopper chooses from.
     modifierGroups: z.array(

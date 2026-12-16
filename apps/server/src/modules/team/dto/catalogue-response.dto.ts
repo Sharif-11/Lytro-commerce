@@ -14,6 +14,7 @@ import {
   OfferState,
   StockUnit,
   dateField,
+  quantityRuleReadSchema,
 } from '@lytronix/validators';
 import {
   imageViewSchema,
@@ -208,6 +209,8 @@ export const productDetailSchema = z.object({
   advanceAmount: z.string().nullable(),
   effectivePaymentPolicy: z.enum(PaymentPolicy),
   effectiveAdvanceAmount: z.string().nullable(),
+  // QUANTITY-DISCOUNT-DESIGN QD-1: its one rule, or null.
+  quantityRule: quantityRuleReadSchema.nullable(),
   active: z.boolean(),
   archived: z.boolean(),
   condition: z.enum(ItemCondition),

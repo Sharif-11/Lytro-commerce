@@ -4,6 +4,8 @@ import type {
   ParcelAttention,
   ParcelReading,
   ParcelState,
+  DeliveryFreeBy,
+  OrderQuantityRule,
 } from '@lytronix/validators';
 import type {
   LineAttributeSnapshot,
@@ -141,6 +143,8 @@ export interface OrderItemView {
   quantity: string;
   packAmount: string | null;
   itemDiscount: string;
+  /** QD-5, QD-6: its share of its product's rule cut. */
+  ruleDiscount: string;
   itemTotal: string;
   weightKg: string | null;
   ownDeliveryCharge: string | null;
@@ -312,6 +316,10 @@ export interface OrderView {
   subtotal: string;
   deliveryCharge: string;
   deliveryChargeByHand: boolean;
+  /** QD-7, QD-12: delivery made free, by what, and the copy of each rule the order was priced with. */
+  deliveryWaived: string;
+  deliveryFreeBy: DeliveryFreeBy | null;
+  quantityRules: OrderQuantityRule[];
   discount: string;
   grandTotal: string;
   advanceDue: string;
@@ -477,6 +485,8 @@ export interface OrderQuote {
     itemTotal: string;
     deliveryCharge: string;
     advance: string;
+    /** QD-5, QD-6: its share of its product's rule cut. */
+    ruleDiscount: string;
   }[];
   deliveryZone: { id: string; name: Bilingual; charge: string } | null;
   subtotal: string;
@@ -488,6 +498,11 @@ export interface OrderQuote {
   /** TAX-03: what the grand total includes, a line per class and rate. */
   taxes: OrderTaxLine[];
   warnings: OrderWarning[];
+  /** QD-11 (§7.4): each product's rule as it applies, for New order's lines and their সরান. */
+  quantityRules: OrderQuantityRule[];
+  /** QD-7, OD-7: the delivery charge made free, and by what. */
+  deliveryWaived: string;
+  deliveryFreeBy: DeliveryFreeBy | null;
 }
 
 /** D4-8: an order made, or the reply stored for the same key earlier, replayed. */

@@ -30,4 +30,7 @@ export type OfferStore = Pick<
   | 'designPrices'
   | 'publicOffer'
   | 'byIds'
+  | 'freeDeliveryCovering'
+  | 'due'
+  | 'setSchedule'
 >;

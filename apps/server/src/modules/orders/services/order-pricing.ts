@@ -1,8 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
 import {
+  DeliveryFreeBy,
   DeliveryMode,
   FieldProblemCode,
+  type OrderQuantityRule,
+  type QuantityRule,
+  QuantityRuleKind,
   type DeliveryChoice,
   FulfilmentType,
   PaymentPolicy,
@@ -26,9 +30,12 @@ import { comboFigures } from '../../inventory/services/combo-figures';
 import { DeliveryZoneService } from '../../delivery/services/delivery-zone.service';
 import { LocationService } from '../../delivery/services/location.service';
 import type { DeliveryPlace, ResolvedZoneView } from '../../delivery/types/delivery';
+import type { OfferStore } from '../../catalogue/ports/offer-store';
+import { OFFER_STORE } from '../../catalogue/tokens';
 import type { OrderStore } from '../ports/order-store';
 import { ORDER_STORE } from '../tokens';
 import type { LineModifierSnapshot, OrderTaxLine } from '../types/orders';
+import { applyQuantityRules } from './quantity-rules';
 
 /** One item as pricing reads it: its price, quantity and discount, and how it delivers and is paid for. */
 export interface PricingLine {
@@ -45,6 +52,17 @@ export interface PricingLine {
   policyAdvance: string | null;
   /** TAX-02: the line's tax rate (a percent), or null for untaxed. */
   taxRate: string | null;
+  /**
+   * QUANTITY-DISCOUNT-DESIGN QD-3: the product the line is of (null for none, as a line of a deleted product), its name
+   * and stock unit for the rule's copy (QD-12, QD-26), and the rule that prices it: the order's kept copy on an edit
+   * (QD-14), else the product's own. Left out, the line has no rule.
+   */
+  rule?: {
+    productId: string | null;
+    productName: string;
+    stockUnit: string;
+    quantityRule: QuantityRule | null;
+  };
 }
 
 export interface PricingInput {
@@ -57,6 +75,13 @@ export interface PricingInput {
   discount: string;
   /** ORD-06: the order's delivery charge set by hand; null works it out. */
   deliveryChargeByHand: string | null;
+  /** QD-11: the products whose rule the seller removed on this order. */
+  removedRules?: readonly string[];
+  /**
+   * OD-7, OD-8: a running free delivery offer that covers one of the lines' products (the whole shop's, or one listing
+   * it), with its least order; null or left out when none does.
+   */
+  freeDeliveryOffer?: { minOrder: string | null } | null;
 }
 
 export interface PricedLine {
@@ -67,6 +92,8 @@ export interface PricedLine {
   advance: string;
   /** TAX-02, TAX-03 (agreed 2026-10-30): the tax its total includes, after its share of the order's discount. */
   tax: string;
+  /** QD-5, QD-6: its share of its product's rule cut; the item total is after it. */
+  ruleDiscount: string;
 }
 
 export interface OrderPrice {
@@ -79,6 +106,12 @@ export interface OrderPrice {
   grandTotal: string;
   advanceDue: string;
   codAmount: string;
+  /** QD-7, OD-7: the delivery charge a rule or a free delivery offer took off; "0.00" when none did. */
+  deliveryWaived: string;
+  /** QD-20: what made delivery free, the offer named first; null when nothing was waived. */
+  deliveryFreeBy: DeliveryFreeBy | null;
+  /** QD-12: the copy of each product's rule the order is priced with. */
+  quantityRules: OrderQuantityRule[];
 }
 
 function max(a: bigint, b: bigint): bigint {
@@ -199,7 +232,7 @@ export function priceOrder(input: PricingInput): OrderPrice {
   const delivering = input.fulfilmentType === FulfilmentType.Delivery;
   const rate = input.extraChargePerKg;
   const problems: InvalidField[] = [];
-  const lines = input.lines.map((line, index) => {
+  const worked = input.lines.map((line, index) => {
     const amount = quantityTimesCost(line.quantity, line.unitPrice);
     const discount = toPaisa(line.itemDiscount);
     if (discount > amount) {
@@ -209,7 +242,7 @@ export function priceOrder(input: PricingInput): OrderPrice {
         max: Number(fromPaisa(amount)),
       });
     }
-    const itemTotal = max(amount - discount, 0n);
+    const total = max(amount - discount, 0n);
     const extra =
       line.deliveryMode === DeliveryMode.Adjustable && line.weightKg !== null
         ? weightExtraPaisa(line.weightKg, line.quantity, rate)
@@ -224,13 +257,32 @@ export function priceOrder(input: PricingInput): OrderPrice {
         delivery = quantityTimesCost(line.quantity, line.ownDeliveryCharge);
       }
     }
+    return { total, delivery };
+  });
+  // QD-3..QD-13: each product's rule, on its lines' totals after their own discounts.
+  const ruled = applyQuantityRules(
+    input.lines.map((line, index) => ({
+      productId: line.rule?.productId ?? null,
+      productName: line.rule?.productName ?? '',
+      stockUnit: line.rule?.stockUnit ?? '',
+      quantity: line.quantity,
+      total: worked[index]?.total ?? 0n,
+      rule: line.rule?.quantityRule ?? null,
+    })),
+    new Set(input.removedRules ?? []),
+  );
+  const lines = worked.map((line, index) => {
+    const source = input.lines[index];
+    const ruleCut = ruled.cuts[index] ?? 0n;
+    const itemTotal = max(line.total - ruleCut, 0n);
+    // PRD-08, QD-29: the advance is the product's, never more than the line after its cut.
     let advance = 0n;
-    if (line.paymentPolicy === PaymentPolicy.PartialAdvance && line.policyAdvance !== null) {
-      advance = min(toPaisa(line.policyAdvance), itemTotal);
-    } else if (line.paymentPolicy === PaymentPolicy.FullPrepayment) {
+    if (source?.paymentPolicy === PaymentPolicy.PartialAdvance && source.policyAdvance !== null) {
+      advance = min(toPaisa(source.policyAdvance), itemTotal);
+    } else if (source?.paymentPolicy === PaymentPolicy.FullPrepayment) {
       advance = itemTotal;
     }
-    return { itemTotal, delivery, advance };
+    return { itemTotal, ruleCut, delivery: line.delivery, advance };
   });
   const subtotal = lines.reduce((sum, line) => sum + line.itemTotal, 0n);
   const orderDiscount = toPaisa(input.discount);
@@ -256,10 +308,16 @@ export function priceOrder(input: PricingInput): OrderPrice {
   const zoneCharged =
     delivering && anyZoneLine && input.zoneCharge !== null ? toPaisa(input.zoneCharge) : null;
   const workedOut = (zoneCharged ?? 0n) + lines.reduce((sum, line) => sum + line.delivery, 0n);
-  const deliveryCharge =
-    delivering && input.deliveryChargeByHand !== null
-      ? toPaisa(input.deliveryChargeByHand)
-      : workedOut;
+  // OD-7, OD-8, QD-7, QD-19, QD-20: delivery free by a running offer (its least order met by the goods after every cut)
+  // or by a met rule -- the offer named first -- unless the charge was set by hand. Nothing to waive at ৳0 (QD-21).
+  const byHand = delivering && input.deliveryChargeByHand !== null;
+  const offer = input.freeDeliveryOffer ?? null;
+  const offerFree =
+    offer !== null &&
+    (offer.minOrder === null || subtotal - orderDiscount >= toPaisa(offer.minOrder));
+  const freeBy = offerFree ? DeliveryFreeBy.Offer : ruled.freeDelivery ? DeliveryFreeBy.Rule : null;
+  const waived = delivering && !byHand && freeBy !== null ? workedOut : 0n;
+  const deliveryCharge = byHand ? toPaisa(input.deliveryChargeByHand ?? '0') : workedOut - waived;
   const grandTotal = subtotal - orderDiscount + deliveryCharge;
   const advance =
     lines.reduce((sum, line) => sum + line.advance, 0n) + (deliveryFirst ? deliveryCharge : 0n);
@@ -270,6 +328,7 @@ export function priceOrder(input: PricingInput): OrderPrice {
       deliveryCharge: fromPaisa(line.delivery),
       advance: fromPaisa(line.advance),
       tax: fromPaisa(taxes[index] ?? 0n),
+      ruleDiscount: fromPaisa(line.ruleCut),
     })),
     subtotal: fromPaisa(subtotal),
     zoneCharged: zoneCharged === null ? null : fromPaisa(zoneCharged),
@@ -278,6 +337,9 @@ export function priceOrder(input: PricingInput): OrderPrice {
     grandTotal: fromPaisa(grandTotal),
     advanceDue: fromPaisa(advanceDue),
     codAmount: fromPaisa(grandTotal - advanceDue),
+    deliveryWaived: fromPaisa(waived),
+    deliveryFreeBy: waived > 0n ? freeBy : null,
+    quantityRules: ruled.rules,
   };
 }
 
@@ -294,7 +356,22 @@ export class OrderPricing {
     @Inject(LocationService) private readonly locations: LocationService,
     @Inject(DeliveryZoneService) private readonly zones: DeliveryZoneService,
     @Inject(ShopDeliveryRateService) private readonly rates: ShopDeliveryRateService,
+    @Inject(OFFER_STORE) private readonly offers: OfferStore,
   ) {}
+
+  /**
+   * OD-7, OD-8: the running free delivery offer covering any of these products (the whole shop's, or one holding one
+   * of them), with its least order; null when none does.
+   */
+  async freeDeliveryOfferWithin(
+    tx: Transaction,
+    tenantId: string,
+    productIds: readonly (string | null | undefined)[],
+  ): Promise<{ minOrder: string | null } | null> {
+    const ids = [...new Set(productIds.filter((id): id is string => typeof id === 'string'))];
+    const found = await this.offers.freeDeliveryCovering(tx, tenantId, ids);
+    return found === null ? null : { minOrder: found.minOrder };
+  }
 
   /** The thana delivered to, or a refusal naming `locationId`; read before the order's transaction opens. */
   async thanaOf(locationId: number): Promise<ResolvedZoneView['location']> {
@@ -417,6 +494,7 @@ export class OrderPricing {
             advance: null,
             paymentPolicy: null,
             choicesFit: true,
+            ruleDiscount: null,
           };
         }
         const problems: InvalidField[] = [];
@@ -439,6 +517,12 @@ export class OrderPricing {
           deliveryMode: variant.deliveryMode,
           paymentPolicy: variant.paymentPolicy,
           policyAdvance: variant.advanceAmount,
+          rule: {
+            productId: variant.productId,
+            productName: variant.productName,
+            stockUnit: variant.stockUnit,
+            quantityRule: variant.quantityRule,
+          },
         });
         return {
           variantId: item.variantId,
@@ -452,6 +536,7 @@ export class OrderPricing {
           advance: null,
           paymentPolicy: variant.paymentPolicy,
           choicesFit: problems.length === 0 && !belowZero,
+          ruleDiscount: null,
         };
       });
       if (lines.length === 0) {
@@ -465,9 +550,19 @@ export class OrderPricing {
           notDeliveredHere: [],
           taxes: [],
           advance: null,
+          quantityRules: [],
+          deliveryWaived: '0.00',
+          deliveryFreeBy: null,
+          freeDelivery: false,
         };
       }
-      // The items' own totals and advances, which no zone changes.
+      // OD-7: a running free delivery offer on any of them (a sample product is never in one).
+      const freeDeliveryOffer = await this.freeDeliveryOfferWithin(
+        tx,
+        tenantId,
+        products.map((row) => row.productId),
+      );
+      // The items' own totals and advances, which no zone changes; each rule's cut is in them (QD-10).
       const itemsOnly = priceOrder({
         fulfilmentType: FulfilmentType.Delivery,
         zoneCharge: null,
@@ -475,6 +570,7 @@ export class OrderPricing {
         lines,
         discount: '0.00',
         deliveryChargeByHand: null,
+        freeDeliveryOffer,
       });
       const pricedLines = itemsOnly.lines.values();
       for (const item of items) {
@@ -482,10 +578,21 @@ export class OrderPricing {
         const priced = pricedLines.next().value;
         item.itemTotal = priced?.itemTotal ?? null;
         item.advance = priced?.advance ?? null;
+        item.ruleDiscount = priced?.ruleDiscount ?? null;
       }
+      // QD-7, OD-7: delivery free whatever the place, by a met rule or a running offer's least order met.
+      const freeDelivery =
+        itemsOnly.quantityRules.some(
+          (rule) => rule.met && !rule.removed && rule.kind === QuantityRuleKind.FreeDelivery,
+        ) ||
+        (freeDeliveryOffer !== null &&
+          (freeDeliveryOffer.minOrder === null ||
+            toPaisa(itemsOnly.subtotal) >= toPaisa(freeDeliveryOffer.minOrder)));
       const goods = {
         lines: items,
         subtotal: itemsOnly.subtotal,
+        quantityRules: itemsOnly.quantityRules,
+        freeDelivery,
         // TAX-03: what the items' total includes, a line per class; the delivery charge carries none.
         taxes: taxesOf(
           products.map((row, index) => ({
@@ -503,6 +610,7 @@ export class OrderPricing {
           lines,
           discount: '0.00',
           deliveryChargeByHand: null,
+          freeDeliveryOffer,
         }).deliveryCharge;
       const limitedAway = (zoneId: string): string[] => [
         ...new Set(
@@ -523,9 +631,12 @@ export class OrderPricing {
           lines,
           discount: '0.00',
           deliveryChargeByHand: null,
+          freeDeliveryOffer,
         });
         return {
           ...goods,
+          deliveryWaived: delivered.deliveryWaived,
+          deliveryFreeBy: delivered.deliveryFreeBy,
           zone: { id: zone.id, name: zone.label, charge: zone.charge, noDelivery: zone.noDelivery },
           deliveryCharge: delivered.deliveryCharge,
           range: null,
@@ -543,6 +654,8 @@ export class OrderPricing {
       const to = charges.at(-1);
       return {
         ...goods,
+        deliveryWaived: '0.00',
+        deliveryFreeBy: null,
         zone: null,
         deliveryCharge: null,
         range: from !== undefined && to !== undefined ? { from, to } : null,
@@ -585,6 +698,8 @@ export interface EstimateLine {
   paymentPolicy: PaymentPolicy | null;
   /** MNU-03 (Slice 4.8e): whether the add-ons asked for would be taken; an order for them is refused otherwise. */
   choicesFit: boolean;
+  /** QD-10: its share of its product's rule cut; null when it is not available. */
+  ruleDiscount: string | null;
 }
 
 /** SFT-20: a cart's items as they stand, and their delivery, to a thana or, before one is chosen, as a range. */
@@ -608,4 +723,11 @@ export interface DeliveryEstimate {
   notDeliveredHere: string[];
   /** TAX-03 (Slice 4.8e): what the items' total includes, a line per class and rate. */
   taxes: OrderTaxLine[];
+  /** QD-10, QD-35: each product's rule as it applies to these items (met or a piece short, the cut). */
+  quantityRules: OrderQuantityRule[];
+  /** QD-7, OD-7: delivery is free for these items, wherever they go (a met rule, or a running offer's least order met). */
+  freeDelivery: boolean;
+  /** At a known place: the charge made free, and by what. */
+  deliveryWaived: string;
+  deliveryFreeBy: DeliveryFreeBy | null;
 }
