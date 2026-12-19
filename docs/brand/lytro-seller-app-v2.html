@@ -4035,17 +4035,17 @@ const oqCard = (kind) => {
   const head = `<div style="display:flex;gap:8px;align-items:center;font-size:16px;font-weight:700">${ic('lock', 's', 'color:#8a5d00')}অর্ডারটি লক করা</div>`;
   const box = (inner) => `<div style="margin:0 16px 12px;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b">${head}${inner}</div>`;
   const p = (t) => `<div style="font-size:14px;line-height:1.55;margin-top:6px">${t}</div>`;
-  const month = p('এই মাসের <span class="num">100</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা। প্রোডাক্ট, দাম আর জেলা দেখা যাচ্ছে।');
-  if (kind === 'trial') return box(`${p('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা। একটা প্ল্যান নিলে লক করা অর্ডারগুলো খুলে যাবে।')}<div style="margin-top:12px">${amberBtn('প্ল্যান নিন')}</div>`);
-  if (kind === 'low') return box(`${month}${p(`আনলক করতে লাগবে ${G.cr('1,000')}, আপনার আছে ${G.cr('400')}। অর্ডারটি হারাবে না, লক করা থাকবে।`)}${oqWays(oqUnlockBtn('1,000'), true)}`);
-  return box(`${month}${oqWays(oqUnlockBtn('1,000'), false)}${p(`আপনার আছে ${oqCr('4,350')} · স্টার্টারে মাসে <span class="num">300</span>টা অর্ডার। ফেক মনে হলে আনলক না করেই ক্যানসেল করুন, কোনো খরচ নেই।`)}`);
+  const month = p('এই মাসের <span class="num">100</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।');
+  if (kind === 'trial') return box(`${p('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।')}<div style="margin-top:12px">${amberBtn('প্ল্যান নিন')}</div>`);
+  if (kind === 'low') return box(`${month}${p(`লাগবে ${G.cr('1,000')}, আছে ${G.cr('400')}।`)}${oqWays(oqUnlockBtn('1,000'), true)}`);
+  return box(`${month}${oqWays(oqUnlockBtn('1,000'), false)}${p(`আপনার আছে ${oqCr('4,350')} · ফেক মনে হলে আনলক না করে ক্যানসেল করুন।`)}`);
 };
 // The customer, masked: the first letter, the phone's first and last three, the district; no call, no WhatsApp.
 const oqCust = () => `<div class="card" style="margin:0 16px 12px;padding:14px;box-shadow:0 2px 10px rgba(16,32,31,.08)">
    <div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:16px;font-weight:700">র•••</div><div class="num" style="font-size:14.5px">${OQ_M}</div></div>
     <span class="ibtn" style="background:var(--surface-low);color:#3a4644;width:44px;height:44px">${ic('lock', 's')}</span></div>
    <div style="display:flex;gap:8px;margin-top:8px;font-size:14px">${ic('pin', 's', 'color:#3a4644')}জেলা: ঢাকা</div>
-   <div style="font-size:13px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">পুরো ঠিকানা আর কাস্টমারের নোট অর্ডার আনলক করলে দেখা যাবে।</div>
+   <div style="font-size:13px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">আনলক করলে পুরো ঠিকানা দেখা যাবে।</div>
   </div>`;
 const oqHdr = () => detHdr('<span style="display:inline-flex;gap:4px;align-items:center">' + ic('lock', 's', 'width:14px;height:14px') + 'লক করা</span>', 'background:#ffefcc;color:#4a3200', 'আজ <span class="num">10:40</span> · শপ থেকে');
 const oqFoot = (kind) => bottomBar(kind === 'trial' ? '<span class="btn am" style="flex:1">প্ল্যান নিন</span>' : kind === 'low' ? '<span class="btn am" style="flex:1">ক্রেডিট টপ-আপ</span>' : oqUnlockBtn('1,000', false, 'flex:1;width:auto;padding:10px 14px'));
@@ -4071,15 +4071,15 @@ function OQ01(trial = false) {
 }
 // OQ-03: unlocking: what it takes, what is left, and that nothing comes back on a later cancel or return.
 function OQ03() {
-  return sheetOn(OQ02(), `${shT('অর্ডারটি আনলক করবেন?', 'আনলক করলে কাস্টমারের নাম, নম্বর, ঠিকানা আর নোট দেখা যাবে; কল, কনফার্ম আর কুরিয়ার সব করা যাবে।')}<div style="padding:0 20px 8px">${kv('আনলক', G.cr('1,000'))}${kv('আপনার আছে', G.cr('4,350'))}${kv('আনলকের পর থাকবে', G.cr('3,350'))}</div>
-   ${nt('পরে ক্যানসেল বা রিটার্ন হলেও ক্রেডিট ফেরত হবে না।', 'calm', 'info')}<div style="padding:0 16px">${oqUnlockBtn('1,000')}</div>`);
+  return sheetOn(OQ02(), `${shT('অর্ডারটি আনলক করবেন?')}<div style="padding:0 20px 8px">${kv('আনলক', G.cr('1,000'))}${kv('আপনার আছে', G.cr('4,350'))}${kv('আনলকের পর থাকবে', G.cr('3,350'))}</div>
+   ${nt('ক্রেডিট ফেরত হবে না।', 'calm', 'info')}<div style="padding:0 16px">${oqUnlockBtn('1,000')}</div>`);
 }
 // OQ-04: Home: this month's 100 used, three locked: unlock all with credits, or upgrade.
 function OQ04() {
   const h = C09(false, 'basic');
   const anchor = '<div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516';
   if (h.split(anchor).length !== 2) throw new Error('OQ-04: the new-order card not found');
-  const card = `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b"><div style="display:flex;gap:8px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.4">${ic('lock', 's', 'color:#8a5d00;flex:none;margin-top:2px')}<span>এই মাসের <span class="num">100</span>টা অর্ডার শেষ · <span class="num">3</span>টা অর্ডার লক করা</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:6px">নতুন অর্ডার আসতেই থাকবে, শুধু কাস্টমারের নাম, নম্বর আর ঠিকানা ঢাকা থাকবে। আপগ্রেড করলে লক করা অর্ডারগুলো খুলে যাবে।</div>${oqWays(oqUnlockBtn('3,000', true), false)}<div style="font-size:13px;margin-top:8px">আপনার আছে ${oqCr('4,350')}</div></div>`;
+  const card = `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b"><div style="display:flex;gap:8px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.4">${ic('lock', 's', 'color:#8a5d00;flex:none;margin-top:2px')}<span>এই মাসের <span class="num">100</span>টা অর্ডার শেষ · <span class="num">3</span>টা অর্ডার লক করা</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:6px">নতুন অর্ডার আসতেই থাকবে, কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক থাকবে।</div>${oqWays(oqUnlockBtn('3,000', true), false)}<div style="font-size:13px;margin-top:8px">আপনার আছে ${oqCr('4,350')}</div></div>`;
   const chip = '<span><span class="num">1,240</span> ক্রেডিট</span>';
   if (h.split(chip).length !== 2) throw new Error('OQ-04: the credits chip not found');
   return h.replace(chip, '<span><span class="num">4,350</span> ক্রেডিট</span>').replace(anchor, card + anchor);
@@ -4093,15 +4093,15 @@ function OQ07() { return `${C13()}${snack('অর্ডার আনলক হ�
 // typed stays on the form. Quick add, the camera add, a duplicate, the Facebook import and a bulk add reach the same.
 function oqProduct(kind) {
   const full = 'আপনার প্ল্যানের <span class="num">10</span>টা প্রোডাক্ট ফুল।';
-  if (kind === 'staff') return sheetOn(PF01(), `${shT(full, 'নতুন প্রোডাক্ট যোগ করতে শপের মালিককে বলুন। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।')}<div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
+  if (kind === 'staff') return sheetOn(PF01(), `${shT(full, 'নতুন প্রোডাক্ট যোগ করতে মালিককে বলুন।')}<div style="padding:0 16px">${amberBtn('ঠিক আছে')}</div>`);
   const product = kind !== 'edit';
   const short = kind === 'low';
   const total = product ? '1,030' : '30';
   const sub = product
-    ? `এই প্রোডাক্টটা যোগ করতে একবার <b><span class="num">${total}</span> ক্রেডিট</b> লাগবে, প্রোডাক্ট আর তার ছবির স্টোরেজ মিলিয়ে। অথবা আপগ্রেড করুন।`
-    : 'নতুন ছবিগুলো রাখতে স্টোরেজের বাইরে লাগবে <span class="num">2.4</span> MB, ধরা হবে <b><span class="num">3</span> MB</b>। প্রতি MB <span class="num">10</span> ক্রেডিট, সবসময় পূর্ণ MB ধরে।';
+    ? ''
+    : '';
   const use = product ? oqAddBtn(total) : `<span class="btn am" style="width:100%;${oqWrap}">${ic('lockOpen', 's', 'flex:none')}<span><span class="num">30</span> ক্রেডিট দিয়ে সেভ করুন</span></span>`;
-  const rows = `${product ? kv('প্রোডাক্ট (<span class="num">10</span>টা ফুল)', G.cr('1,000')) : ''}${kv('ছবি · <span class="num">2.4</span> MB স্টোরেজ ফুলের পরে → <span class="num">3</span> MB', G.cr('30'))}${kv('<b>মোট</b>', `<b>${G.cr(total)}</b>`)}${kv('আপনার আছে', short ? G.cr('400') : G.cr('4,350'))}`;
+  const rows = `${product ? kv('প্রোডাক্ট', G.cr('1,000')) : ''}${kv('ছবি · <span class="num">3</span> MB', G.cr('30'))}${kv('<b>মোট</b>', `<b>${G.cr(total)}</b>`)}${kv('আপনার আছে', short ? G.cr('400') : G.cr('4,350'))}`;
   const addon = (t) => `<div style="padding:10px 20px 0;font-size:13.5px;color:var(--on-surface-var)">${t}</div>`;
   return sheetOn(oqProductBase(kind), `${shT(product ? full : 'স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${rows}</div>
    ${short ? nt('যোগ করতে আরও <span class="num">630</span> ক্রেডিট লাগবে।', 'err', 'info') : ''}<div style="padding:0 16px">${oqWays(use, short).replace('margin-top:12px', 'margin-top:4px')}</div>
@@ -4121,17 +4121,36 @@ function oqStore(kind) {
   const many = kind === 'many';
   const play = kind === 'play';
   const n = many ? '40' : '20';
-  const sub = many ? 'এই <span class="num">3</span>টা ছবি রাখতে প্ল্যানের <span class="num">50</span> MB-র বাইরে লাগবে <span class="num">3.2</span> MB, ধরা হবে <b><span class="num">4</span> MB</b>। প্রতি MB <span class="num">10</span> ক্রেডিট, সবসময় পূর্ণ MB ধরে।'
-    : 'এই ছবিটা <span class="num">2</span> MB; প্ল্যানের <span class="num">50</span> MB-র বাইরে যাবে <span class="num">1.5</span> MB, ধরা হবে <b><span class="num">2</span> MB</b>। প্রতি MB <span class="num">10</span> ক্রেডিট, সবসময় পূর্ণ MB ধরে।';
-  const use = `<span class="btn am" style="width:100%;${oqWrap}">${ic('lockOpen', 's', 'flex:none')}<span>এই আপলোডে <span class="num">${n}</span> ক্রেডিট দিয়ে চালিয়ে যান</span></span>`;
+  const sub = many ? ''
+    : '';
+  const use = `<span class="btn am" style="width:100%;${oqWrap}">${ic('lockOpen', 's', 'flex:none')}<span><span class="num">${n}</span> ক্রেডিট দিয়ে চালিয়ে যান</span></span>`;
   const sw = `<div style="display:flex;gap:12px;align-items:center;padding:14px 20px 0">${msw(false)}<span style="flex:1;font-size:14px;line-height:1.45">স্টোরেজ ফুল থাকলে প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন</span></div>`;
   const ways = play
     ? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${use}</div><div style="padding:12px 4px 0;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div>`
     : `${oqWays(use, false).replace('margin-top:12px', 'margin-top:4px')}<div style="padding:12px 4px 0;font-size:13.5px;color:var(--on-surface-var)">বেশি ছবি? <b style="color:#006b63">এক্সট্রা স্টোরেজ · +<span class="num">1,024</span> MB · <span class="num">৳29</span></b></div>`;
-  return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${kv('এই আপলোডে', G.cr(n))}${kv('আপনার আছে', G.cr('4,350'))}</div><div style="padding:0 16px">${ways}</div>${play ? '' : sw}`);
+  return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${kv(many ? 'ছবি · <span class="num">4</span> MB' : 'ছবি · <span class="num">2</span> MB', G.cr(n))}${kv('আপনার আছে', G.cr('4,350'))}</div><div style="padding:0 16px">${ways}</div>${play ? '' : sw}`);
 }
 function OQS1() { return oqStore('one'); }
 function OQS2() { return oqStore('play'); }
+// OQ-D1..D2: a move to a lower plan, on the plans screen (G-05): allowed only once what the shop holds fits; no credits buy
+// past it. The lower plan's button is off with what to delete and links; once it fits, it turns on (the period's end).
+function oqDown(ok) {
+  const li = (done, t, link) => `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13.5px;line-height:1.45;color:${done ? '#14521a' : '#5a1d14'}">${ic(done ? 'check' : 'info', 's', `flex:none;margin-top:1px;color:${done ? '#1b6b34' : '#b3261e'}`)}<div style="flex:1">${t}${link && !done ? ` <b style="color:#006b63;white-space:nowrap">${link} ›</b>` : ''}</div></div>`;
+  const todo = ok
+    ? `${li(true, 'প্রোডাক্ট ঠিক আছে: <span class="num">10</span>টা')}${li(true, 'স্টোরেজ ঠিক আছে: <span class="num">48</span> MB')}${li(true, 'স্টাফ ঠিক আছে: <span class="num">1</span> জন')}`
+    : `${li(false, '<span class="num">40</span>টা প্রোডাক্ট ডিলিট করুন (আছে <span class="num">50</span>, বেসিকে <span class="num">10</span>)', 'প্রোডাক্ট দেখুন')}${li(false, '<span class="num">200</span> MB ছবি-ভিডিও মুছুন (আছে <span class="num">250</span> MB, বেসিকে <span class="num">50</span> MB)', 'বড় ফাইলগুলো দেখুন')}${li(false, '<span class="num">1</span> জন স্টাফ সরান (আছে <span class="num">2</span>, বেসিকে <span class="num">1</span>)', 'টিম দেখুন')}`;
+  const act = ok
+    ? `<span class="btn o sm" style="width:100%">মেয়াদ শেষে বেসিকে যান</span><div style="font-size:12.5px;margin-top:8px;line-height:1.5" class="muted"><span class="num">9</span> ডিসেম্বর বেসিকে যাবে।</div>${todo}`
+    : `<span class="btn o sm" style="width:100%;opacity:.45">বেসিকে যান</span><div style="font-size:13.5px;font-weight:700;margin-top:10px">বেসিকে যেতে আগে এগুলো কমান:</div>${todo}`;
+  const head = `<div class="card tonal" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">Starter · <span class="num">১</span> মাস</div><div style="font-size:13px;margin-top:4px">প্রোডাক্ট <span class="num">${ok ? 10 : 50}</span> · স্টোরেজ <span class="num">${ok ? 48 : 250}</span> MB · স্টাফ <span class="num">${ok ? 1 : 2}</span></div></div>`;
+  return `${pageBar('প্ল্যান')}${head}
+  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">100</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { act })}
+  ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2,048</span> MB', { cur: true })}
+  ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,500</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · <span class="num">4,096</span> MB', { act: '<span class="btn am sm" style="width:100%">Growth নিন</span>' })}
+  <div style="height:40px"></div></div>${gbar()}`;
+}
+function OQD1() { return oqDown(false); }
+function OQD2() { return oqDown(true); }
 // ---------- end of Orders past the plan's quota (sketch) ----------
 
 const SCREENS = [
@@ -4543,8 +4562,10 @@ const SCREENS = [
   ['OQ-P2', 'h', 'over-limit-product-low', OQP2, 'OQ · প্রোডাক্ট ফুল, ক্রেডিট কম: টপ-আপ আগে'],
   ['OQ-P3', 'h', 'over-limit-product-staff', OQP3, 'OQ · প্রোডাক্ট ফুল, স্টাফ: মালিককে বলুন'],
   ['OQ-P4', 'h', 'over-limit-product-edit', OQP4, 'OQ · প্রোডাক্ট এডিট, নতুন ছবি স্টোরেজের বাইরে: শুধু স্টোরেজের লাইন, 30 ক্রেডিট'],
-  ['OQ-S1', 'h', 'over-limit-storage', OQS1, 'OQ · প্রোডাক্টের বাইরে আপলোড (ক্যাটাগরির ছবি), স্টোরেজ ফুল: 2 MB ধরা, 20 ক্রেডিট, আপগ্রেড, টপ-আপ, +1,024 MB অ্যাড-অন'],
+  ['OQ-S1', 'h', 'over-limit-storage', OQS1, 'OQ · প্রোডাক্টের বাইরে আপলোড (ক্যাটাগরির ছবি), স্টোরেজ ফুল: 2 MB, 20 ক্রেডিট, আপগ্রেড, টপ-আপ, +1,024 MB অ্যাড-অন'],
   ['OQ-S2', 'h', 'over-limit-storage-play', OQS2, 'OQ · Play বিল্ড: কেনা নেই; আছে এমন ক্রেডিট খরচ (প্রশ্ন), পুরোনো ছবি ডিলিট করুন'],
+  ['OQ-D1', 'h', 'downgrade-blocked', OQD1, 'OQ · নিচের প্ল্যানে যাওয়া বন্ধ: কী কমাতে হবে, লিংকসহ; ক্রেডিট দিয়ে নয়'],
+  ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · কমানো হলে বোতাম চালু: মেয়াদ শেষে বেসিকে যান'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
