@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ShopperItem, TaxLine } from '@/lib/api/storefront-api';
 import { money, plainNumber, type Words } from '@/lib/i18n/words';
+import { addOnText } from '@/lib/order/add-on-text';
 import { quantityText } from '@/lib/order/order-form';
 import { Icon } from '../icon';
 import { ChoiceText } from './choice-text';
@@ -20,11 +21,16 @@ export function LineThumb({ name, image }: { name: string; image: string | null 
 export function LineExtras({
   parts,
   addOns,
+  count = 1,
+  withMoney = true,
   answers,
   words,
 }: {
   parts?: string | null;
   addOns?: readonly { name: string; price: string }[];
+  /** How many of the line there are: its add-ons are on each (pieces, a weight, combos). */
+  count?: number;
+  withMoney?: boolean;
   answers?: readonly { name: string; value: string }[];
   words: Words;
 }) {
@@ -33,7 +39,7 @@ export function LineExtras({
       {parts ? <div className="vr">{words.t('e48Choices', { x: parts })}</div> : null}
       {addOns?.map((row) => (
         <div className="vr" key={row.name}>
-          {words.t('e48AddOn', { a: row.name })} {money(row.price)}
+          {addOnText(row, count, words, withMoney)}
         </div>
       ))}
       {answers?.map((row) => (
