@@ -1,3 +1,5 @@
+import type { QuantityRule } from '@lytronix/validators';
+
 /**
  * What the catalogue's screens (PR C: D-01…D-18, D-37, D-38, SH-15…SH-18) read from the dashboard's API, the fields
  * they use. Each mirrors the dashboard's own type (apps/dashboard/src/types/product.ts, catalogue.ts, attribute.ts,
@@ -150,6 +152,8 @@ export interface ProductDetail {
   modifierGroups: ModifierGroupView[];
   paymentPolicy: PaymentPolicy | null;
   advanceAmount: string | null;
+  /** QUANTITY-DISCOUNT-DESIGN QD-1: its one rule, or null (absent from an older server). */
+  quantityRule?: QuantityRule | null;
   sizeChart: SizeChartView | null;
   deliveryZoneIds: string[];
   active: boolean;

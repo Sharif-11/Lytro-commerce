@@ -13,6 +13,7 @@ import {
   ProductsPreview,
   SharedPreview,
 } from '../catalogue/preview-values';
+import { QdFormPreview } from '../catalogue/preview-qd';
 import { PeoplePreview } from '../customers/preview-values';
 import { HubContext } from '../hub/hub-context';
 import { B2Preview } from '../hub/preview-b2';
@@ -163,6 +164,15 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PF-12':
     case 'PF-13':
       return <FormSheetPreview id={props.id} />;
+    case 'QD-01':
+    case 'QD-02':
+    case 'QD-03':
+    case 'QD-04':
+    case 'QD-05':
+    case 'QD-06':
+    case 'QD-07':
+    case 'QD-16':
+      return <QdFormPreview id={props.id} />;
     case 'SH-15':
       return <SharedPreview />;
     case 'D-19':

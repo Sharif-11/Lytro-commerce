@@ -92,6 +92,8 @@ export function OpenRow(props: {
   sub: string;
   onPress: () => void;
   subColor?: string;
+  /** QD-07: a set rule reads bold. */
+  subWeight?: 400 | 500 | 600 | 700;
 }): React.JSX.Element {
   return (
     <Pressable
@@ -104,7 +106,13 @@ export function OpenRow(props: {
         <T size={15} weight={500} line={1.35}>
           {props.title}
         </T>
-        <T size={13} color={props.subColor ?? color.onSurfaceVariant} line={1.4} lines={2}>
+        <T
+          size={13}
+          weight={props.subWeight}
+          color={props.subColor ?? color.onSurfaceVariant}
+          line={1.4}
+          lines={2}
+        >
           {props.sub}
         </T>
       </View>
