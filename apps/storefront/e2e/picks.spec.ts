@@ -39,9 +39,9 @@ test.describe('add-ons', () => {
     await expect(wrap).toHaveAttribute('aria-checked', 'false');
     await wrap.click();
     await expect(wrap).toHaveAttribute('aria-checked', 'true');
-    if (test.info().project.name === 'phone') {
-      await expect(page.locator('.buybar .price')).toHaveText('৳1,300');
-    }
+    // The line's price takes the add-on; the phone's sticky bar shows no amount (`of-bar`, the owner 2026-12-16).
+    await expect(page.locator('.side .sum .r').first()).toContainText('৳1,300');
+    await expect(page.locator('.buybar .price')).toHaveCount(0);
     await addButton(page).click();
     await page.getByRole('button', { name: 'View cart' }).click();
     const cart = page.getByRole('dialog');

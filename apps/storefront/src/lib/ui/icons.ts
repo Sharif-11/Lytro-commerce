@@ -3,6 +3,8 @@
 export const ICONS = {
   search: "<svg class=\"i\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/></svg>",
   bag: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M6 8h12l1 13H5z\"/><path d=\"M9 8V6a3 3 0 0 1 6 0v2\"/></svg>",
+  // The sticky bar's Add to cart (`of-bar`, docs/brand/lytro-storefront-builder.html, its `P.cart`).
+  cart: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.4 11h10.2L20 8H6.2\"/><circle cx=\"9.5\" cy=\"19.5\" r=\"1.3\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.3\"/></svg>",
   back: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M15 6l-6 6 6 6\"/></svg>",
   chev: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M9 6l6 6-6 6\"/></svg>",
   down: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M6 9l6 6 6-6\"/></svg>",

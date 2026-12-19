@@ -2519,6 +2519,101 @@ Object.assign(EDITOR, {
 });
 // ---------- end of App order chips, part 3 (sketch) ----------
 
+// ---------- Storefront order flow (sketch 2026-12-16; docs/STOREFRONT-ORDER-FLOW-FIXES.md) ----------
+// The owner: (1) the sticky Order took the shopper back to the form even with every box filled -- fixed in code, no new
+// look; (2) "the sticky order button should not render the amount instead give add cart button here", then "add to cart
+// button with icon and order button in same line": the phone's sticky bar is two buttons in one row, no amount, no
+// payment line; with no storefront (a /l/ link alone) there is no cart, so Order alone; (3) "After customer order please
+// scroll to the tracking code portion automatically in larger screen and a bottom sheet in mobile screen": on a phone the
+// placed order opens in a sheet over the product page, its tracking ID first; on a computer the placed page is brought to
+// the tracking ID, which glows for a moment. The words are the built ones (copy.ts) except the strip's "ট্র্যাক করুন".
+Object.assign(P, { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>' });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.of-vp{height:800px}
+.of-pg{transform:translateY(var(--y,0px))}
+.of-pg .pp-bar{display:none}
+.of-bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 16px 14px;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+.of-bar a{flex:1 1 0;min-width:0;height:48px;border-radius:var(--r-btn);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.of-bar .cart{border:1.5px solid var(--text);color:var(--text);background:var(--bg)}
+.of-bar .go{background:var(--btn-bg);color:var(--btn-fg)}
+.of-bar .ico{width:20px;height:20px}
+.of-strip{position:absolute;left:0;right:0;bottom:73px;z-index:4;display:flex;align-items:center;gap:8px;padding:10px 16px;background:#e8f5ec;border-top:1px solid #b7dfc3;color:#14532d;font-size:14px;font-weight:600}
+.of-strip .ico{width:18px;height:18px;color:#15803d}
+.of-strip b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;font-weight:700}
+.of-strip a{margin-left:auto;font-weight:700;color:#14532d;text-decoration:underline;white-space:nowrap}
+.of-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:86%;overflow:hidden;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:8px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.of-sheet .grab{width:42px;height:5px;border-radius:9px;background:#cfd9d9;margin:0 auto}
+.of-sheet .x{position:absolute;top:14px;right:12px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);background:#f1f5f4}
+.of-head{display:flex;gap:12px;align-items:flex-start;padding-right:44px}
+.of-ok{width:40px;height:40px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex:none}
+.shop .of-head h2{font-size:19px;font-weight:700;color:var(--text);line-height:1.3;font-family:var(--fb)}
+.of-head p{font-size:14px;line-height:1.5;color:#3f3f46;margin:3px 0 0}
+.of-tid{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;transition:box-shadow .3s}
+.of-tid .k{font-size:13px;color:#3f3f46}
+.of-tid b{display:block;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em;font-size:21px;color:var(--text);margin-top:2px}
+.of-tid .cp{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--text);flex:none}
+.of-tid.glow{border-color:var(--main);box-shadow:0 0 0 5px color-mix(in srgb, var(--main) 22%, transparent)}
+.shop .of-trk{height:50px;border-radius:var(--r-btn);background:var(--btn-bg);color:var(--btn-fg);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.of-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.shop .of-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--text);font-family:var(--fb)}
+.of-line{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.4}
+.of-line img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.of-line .nm{font-weight:600;color:var(--text)} .of-line .vr{color:#3f3f46;font-size:13px}
+.of-line .pr{margin-left:auto;font-weight:700;white-space:nowrap}
+.of-tl{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45;color:#3f3f46}
+.of-tl span{display:flex;gap:9px;align-items:flex-start}
+.of-tl i{width:11px;height:11px;border-radius:50%;border:2px solid #9aa5a3;margin-top:5px;flex:none}
+.of-tl .done{color:var(--text);font-weight:600}
+.of-tl .done i{background:#15803d;border-color:#15803d}
+.of-desk{max-width:560px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:14px}
+.of-desk .of-head{padding-right:0}
+.of-widths{display:flex;flex-direction:column;gap:18px;padding:20px;background:#f4f6f5}
+.of-widths .cap{font-size:13px;color:#3f3f46;margin-bottom:5px;font-weight:600}
+.of-widths .w{position:relative;height:72px;border:1px dashed #9aa5a3;background:#fff;overflow:hidden}
+</style>`);
+const OF = { tid: 'K7F2M9QX', num: '#261216-0007', phone: '01711223344' };
+// The bar as the phone shows it at the bottom of the product page: Add to cart (with its icon) and Order now, one row.
+const ofBar = (o = {}) => `<div class="of-bar">${o.noCart ? '' : `<a class="cart">${ic('cart')}${L('কার্টে রাখুন', 'Add to cart')}</a>`}<a class="go">${L('অর্ডার করুন', 'Order now')}</a></div>`;
+// The placed order as PlacedView has it: the thanks, the tracking ID with Copy, Track, the items, what happens next.
+function ofPlaced(o = {}) {
+  const p = PP.studio; const total = p.price + 130;
+  return `<div class="of-head"><span class="of-ok">${ic('check')}</span><div><h2>${L('ধন্যবাদ! অর্ডার হয়েছে', 'Thank you! Your order is placed')}</h2><p>${L(`অর্ডার নম্বর ${OF.num}। শপ ${OF.phone}-এ কল করে কনফার্ম করবে।`, `Order ${OF.num}. The shop will call ${OF.phone} to confirm it.`)}</p></div></div>`
+    + `<div class="of-tid ${o.glow ? 'glow' : ''}"><span><span class="k">${L('ট্র্যাকিং আইডি', 'Tracking ID')}</span><b>${OF.tid}</b></span><span class="cp" aria-label="${L('কপি করুন', 'Copy')}">${ic('copy')}</span></div>`
+    + `<a class="of-trk">${L('অর্ডার ট্র্যাক করুন', 'Track the order')}</a>`
+    + `<div class="of-card"><h3>${L('আইটেম', 'Items')}</h3><div class="of-line">${ppImg(p.photos[0])}<span><span class="nm">${T(p.n)}</span><br><span class="vr">${L('সাইজ', 'Size')}: M × 1 ${L('পিস', 'pc')}</span></span><span class="pr">${money(p.price)}</span></div></div>`
+    + `<div class="of-card"><h3>${L('এরপর কী', 'What happens next')}</h3><div class="of-tl"><span class="done"><i></i>${L('অর্ডার হয়েছে', 'Placed')}</span><span><i></i>${L('আমরা কল করে কনফার্ম করব', 'We call to confirm')}</span><span><i></i>${L('পাঠানোর পর কুরিয়ার আর ট্র্যাকিং কোড ট্র্যাকিং পেজে দেখাবে', 'Once it ships, the courier and tracking code show on your tracking page')}</span><span><i></i>${L(`ডেলিভারিতে ৳${total.toLocaleString('en-US')} দেবেন`, `Pay ৳${total.toLocaleString('en-US')} on delivery`)}</span></div></div>`;
+}
+// A phone's screen: the product page as built (oe-pp) moved up by o.y (where the shopper is), and over it what o draws.
+function ofPhone(o) {
+  const page = oePpPage({ off: o.off });
+  const vars = (page.match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  if (vars === undefined) throw new Error('Order flow sketch: the page has no theme');
+  const sheet = o.sheet ? `<div class="scrim"></div><div class="of-sheet"><div class="grab"></div><span class="x" aria-label="${L('বন্ধ করুন', 'Close')}">${ic('x')}</span>${ofPlaced()}</div>` : '';
+  const strip = o.strip ? `<div class="of-strip">${ic('check')}<span>${L('অর্ডার হয়েছে', 'Placed')} · <b>${OF.tid}</b></span><a>${L('ট্র্যাক করুন', 'Track')} ›</a></div>` : '';
+  return `<div class="shop of-vp" style="${vars}"><div class="of-pg" style="--y:-${o.y || 0}px">${page}</div>${strip}${o.noBar ? '' : ofBar({ noCart: o.off })}${sheet}</div>`;
+}
+// The same bar at the narrowest and the common phone widths, to check the two labels fit on one row.
+function ofWidths() {
+  const vars = (oePpPage({}).match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  return `<div class="shop of-widths" style="${vars}">${[320, 360, 390, 412].map((w) => `<div><div class="cap">${w} px</div><div class="w" style="width:${w}px">${ofBar()}</div></div>`).join('')}<div><div class="cap">${L('স্টোরফ্রন্ট বন্ধ (/l/ লিংক): কার্ট নেই', 'Storefront off (/l/ link): no cart')} · 320 px</div><div class="w" style="width:320px">${ofBar({ noCart: true })}</div></div></div>`;
+}
+// The computer: the placed page as built, brought to the tracking ID, which glows for two seconds.
+function ofDesk() {
+  const shop = SHOPS.studio;
+  const vars = Object.entries(THEMES.studio.v).map(([k, v]) => `--${k}:${v}`).join(';');
+  return `<div class="shop" style="${vars}">${SECTIONS.announce('studio', shop)}${SECTIONS.header('studio', shop)}<div class="of-desk">${ofPlaced({ glow: true })}</div></div>`;
+}
+Object.assign(EDITOR, {
+  'of-bar': { label: ['স্টিকি বার: কার্ট আর অর্ডার, এক লাইনে', 'Sticky bar: cart and order, one row'], note: ['ফোনের নিচের বারে টাকা আর পেমেন্টের লেখা নেই; বাঁয়ে "কার্টে রাখুন" (কার্টের আইকনসহ), ডানে "অর্ডার করুন"। সব ঘর ঠিক থাকলে অর্ডার করুন সোজা অর্ডার দেয়; কোনো ঘর বাকি থাকলে সেই ঘরে নিয়ে যায়।', 'No amount or payment line on the phone’s bar: "Add to cart" (with the cart icon) on the left, "Order now" on the right. With every box filled, Order now places the order; with one missing it goes to that box.'], render: () => ofPhone({ y: 0 }) },
+  'of-bar-form': { label: ['স্টিকি বার: ফর্মের কাছে', 'Sticky bar: by the form'], note: ['ফর্মের কাছে এলেও বার একই থাকে; মোট টাকা ফর্মের বাটনে ("পণ্য হাতে পেয়ে ... দেবেন"), বারে নয়।', 'By the form the bar stays the same; the total is on the form’s button, not on the bar.'], render: () => ofPhone({ y: 1320 }) },
+  'of-bar-landing': { label: ['স্টিকি বার: স্টোরফ্রন্ট বন্ধ', 'Sticky bar: storefront off'], note: ['শুধু /l/ লিংক (স্টোরফ্রন্ট বন্ধ): কার্ট নেই, তাই শুধু "অর্ডার করুন", পুরো চওড়া।', 'A /l/ link alone (storefront off): no cart, so "Order now" alone, full width.'], render: () => ofPhone({ y: 0, off: true }) },
+  'of-bar-widths': { label: ['স্টিকি বার: ফোনের চওড়া', 'Sticky bar: phone widths'], note: ['320, 360, 390 আর 412 px চওড়ায় দুটো বাটন এক লাইনে, পুরো লেখাসহ। (কম্পিউটার ফ্রেমে দেখুন।)', 'At 320, 360, 390 and 412 px the two buttons sit in one row with their whole words. (View in the computer frame.)'], render: () => ofWidths() },
+  'of-sheet': { label: ['অর্ডারের পর: ফোনে নিচের শিট', 'After ordering: the phone’s sheet'], note: ['অর্ডার হলে পেজ বদলায় না; নিচ থেকে শিট ওঠে, প্রথমেই ট্র্যাকিং আইডি (কপি বাটনসহ) আর "অর্ডার ট্র্যাক করুন"। নিচে স্ক্রল করলে আইটেম আর এরপর কী। পেছনের ফর্ম খালি হয়ে যায়।', 'The page stays; a sheet rises with the tracking ID first (with Copy) and "Track the order"; the items and what happens next scroll inside it. The form behind is cleared.'], render: () => ofPhone({ y: 1320, sheet: true }) },
+  'of-sheet-closed': { label: ['অর্ডারের পর: শিট বন্ধ করলে', 'After ordering: the sheet closed'], note: ['✕ বা ফোনের ব্যাক বাটনে শিট বন্ধ হয়; বারের ওপরে ছোট সবুজ লাইন থাকে: অর্ডার হয়েছে · ট্র্যাকিং আইডি · ট্র্যাক করুন। লাইনে চাপলে শিট আবার খোলে। ফর্ম খালি, আরেকটা অর্ডার দেওয়া যায়।', 'Close (✕) or the phone’s Back closes it; a slim green line stays above the bar: placed · the tracking ID · Track. Tapping it opens the sheet again. The form is empty for another order.'], render: () => ofPhone({ y: 1320, strip: true }) },
+  'of-desk': { label: ['অর্ডারের পর: কম্পিউটারে', 'After ordering: on a computer'], note: ['বড় স্ক্রিনে অর্ডার হলে আগের মতো অর্ডারের পেজ দেখায়, আর পেজ নিজে থেকে ট্র্যাকিং আইডিতে আসে; আইডির বক্স ২ সেকেন্ড হালকা জ্বলে।', 'On a large screen the placed page shows as built, and the page comes to the tracking ID by itself; its box glows softly for 2 seconds.'], render: () => ofDesk() },
+});
+// ---------- end of Storefront order flow (sketch) ----------
+
 // ---------- Onboarding ease: shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built) ----------
 // ONBOARDING-FLOW-DESIGN §7.6. Right after set-up, a new shop that shows sample products opens on its own shop, full
 // screen inside the dashboard, a bar fixed at the bottom: (1) the shop with the samples, (2) the logo, uploaded in place,

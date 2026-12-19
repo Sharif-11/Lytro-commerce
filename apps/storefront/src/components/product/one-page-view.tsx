@@ -23,7 +23,20 @@ import {
 } from '@/lib/cart/cart-store';
 import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
 import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
-import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
+import {
+  ADDRESS_MAX,
+  lineQuantityText,
+  NAME_MAX,
+  NOTE_MAX,
+  type OrderFieldName,
+  orderFieldProblems,
+} from '@/lib/order/order-form';
+import {
+  keepPlacedLine,
+  type PlacedSummary,
+  placedLineOnOpen,
+  summaryOf,
+} from '@/lib/order/placed-line';
 import { lineImageOf, withDesign } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
 import { nothingToOrder, type Selection, VariantChoice } from '@/lib/product/variant-choice';
@@ -43,6 +56,7 @@ import { ChoiceText } from '../order/choice-text';
 import { DeliveryWhere } from '../order/delivery-where';
 import { LineExtras, NoticeBanner, TaxRows } from '../order/order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from '../order/pay-chooser';
+import { PlacedLine, PlacedSheet } from '../order/placed-sheet';
 import { PlacedView } from '../order/placed-view';
 import { useOrderPlacing } from '../order/use-order-placing';
 import { useOrderDraft } from '@/lib/order/use-order-draft';
@@ -64,7 +78,6 @@ import {
   MorePhotos,
   PayDeliveryChips,
   payKindOf,
-  payTitle,
   Questions,
   TrustStrip,
 } from './one-page-parts';
@@ -110,6 +123,14 @@ interface ExtraLine {
   selection: Selection;
   quantity: number;
 }
+
+/** The box on the order form each field's problem belongs to, for the sticky Order to bring the shopper to it. */
+const FIELD_BOX: Record<OrderFieldName, string> = {
+  customerName: '#order-name',
+  phone: '#order-phone',
+  deliveryChoice: '.pp-form .dw-zones',
+  deliveryAddress: '#order-address',
+};
 
 /**
  * What a line's buyer picked, each option with its name as the seller typed it (the owner, 2026-11-27); PD-6: never a
@@ -160,6 +181,16 @@ export function OnePageView(props: OnePageViewProps) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [toast, setToast] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  // STOREFRONT-ORDER-FLOW-FIXES §3 (the owner, 2026-12-16): placed on a computer, the placed page replaces this one,
+  // brought to the tracking ID; placed on a phone, this page stays with the order in a sheet over it (`of-sheet`) and,
+  // once that is closed, the green line above the bar (`of-sheet-closed`), kept for a reload of this page in the tab.
+  const [placedWide, setPlacedWide] = useState(false);
+  const [kept, setKept] = useState<PlacedSummary | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // The sticky Order tapped with every box right while the delivery charge for a just-changed choice is on its way: the
+  // order goes once the charge is in, as the form's own button (disabled until then) would.
+  const [barWaits, setBarWaits] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const begun = useRef(false);
   // MO-1: a design, colour or size picked here is told to the shop's pixel once a page.
@@ -333,18 +364,42 @@ export function OnePageView(props: OnePageViewProps) {
     trackPurchase(placed);
   }, [placed]);
 
-  if (placed) {
-    return (
-      <PlacedView
-        language={props.language}
-        orderNumber={placed.orderNumber}
-        trackingId={placed.trackingId}
-        codAmount={placed.codAmount}
-        items={placed.items}
-        landing
-      />
+  // `of-sheet-closed`: a reload of this page in the same tab brings the green line back; any other arrival forgets it.
+  useEffect(() => {
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as
+        PerformanceNavigationTiming | undefined;
+      const order = placedLineOnOpen(window.sessionStorage, product.id, navigation?.type);
+      if (order) setKept(order);
+    } catch {
+      // No session store: nothing was kept.
+    }
+  }, [product.id]);
+
+  // The phone's Back closes the sheet: opening it adds a history entry on this same page, Back takes it away.
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    const onBack = () => {
+      setSheetOpen(false);
+    };
+    window.addEventListener('popstate', onBack);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+    };
+  }, [sheetOpen]);
+  const openSheet = () => {
+    const state: unknown = window.history.state;
+    window.history.pushState(
+      { ...(state && typeof state === 'object' ? state : {}), lytroPlacedSheet: true },
+      '',
     );
-  }
+    setSheetOpen(true);
+  };
+  const closeSheetOfOrder = useCallback(() => {
+    const state: unknown = window.history.state;
+    if (state && typeof state === 'object' && 'lytroPlacedSheet' in state) window.history.back();
+    else setSheetOpen(false);
+  }, []);
 
   /** LND-15: the shopper starts the form. */
   const begin = () => {
@@ -386,7 +441,24 @@ export function OnePageView(props: OnePageViewProps) {
     if (order.payment) {
       trackAddPaymentInfo(metaItemsOf(lines), Number(order.grandTotal));
       window.location.assign(order.payment.paymentUrl);
-    } else setPlaced(order);
+      return;
+    }
+    setPlaced(order);
+    // The sticky bar shows on a phone and a tablet only (under the computer layout), so it tells which this is.
+    const onPhone = bar.current !== null && window.getComputedStyle(bar.current).display !== 'none';
+    if (!onPhone) {
+      setPlacedWide(true);
+      return;
+    }
+    const summary = summaryOf(order);
+    try {
+      keepPlacedLine(window.sessionStorage, product.id, summary);
+    } catch {
+      // No session store: the line lives as long as the page.
+    }
+    placing.startAnother();
+    setKept(summary);
+    openSheet();
   };
 
   const addToCart = () => {
@@ -410,14 +482,59 @@ export function OnePageView(props: OnePageViewProps) {
     else target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const canConfirm =
+  // Everything the order needs but the delivery charge's answer, which only takes a moment after a choice changes.
+  const readyButCharge =
     (main !== null || designs.needed) &&
     extrasReady &&
     !soldOut &&
     (!paysFirst || (paying && method !== null)) &&
     !undeliverable &&
-    !placing.placing &&
-    answer.settled;
+    !placing.placing;
+  const canConfirm = readyButCharge && answer.settled;
+
+  /**
+   * The sticky bar's Order (the owner, 2026-12-16: it took the shopper back to the form even with every box filled). With
+   * every field right it orders, as the form's own button does; with one missing it brings the shopper to that box, not
+   * to the top of the form; before anything is typed it brings them to the form, with nothing marked red.
+   */
+  const orderFromBar = () => {
+    if (designs.needed) {
+      designs.nudge();
+      return;
+    }
+    const wrong = orderFieldProblems(placing.fields);
+    if (wrong.length === 0) {
+      if (canConfirm) {
+        void confirm();
+        return;
+      }
+      // An order already on its way: a second tap sends nothing (SFT-06).
+      if (placing.placing) return;
+      // Only the delivery charge is still coming: the order goes the moment it is in (below).
+      if (readyButCharge) {
+        setBarWaits(true);
+        return;
+      }
+      // The fields are right but the order still waits on a choice by the button (the wallet for an advance, a place it
+      // can't go): the button and what it waits on.
+      document.querySelector('.pp-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    // Inside or outside Dhaka may come chosen from an earlier visit (SFT-20), so only what was typed counts as started.
+    const typed =
+      placing.fields.customerName.trim() !== '' ||
+      placing.fields.phone.trim() !== '' ||
+      placing.fields.deliveryAddress.trim() !== '';
+    const missing = wrong[0];
+    const first = typed && missing ? document.querySelector<HTMLElement>(FIELD_BOX[missing]) : null;
+    if (!first) {
+      scrollToForm();
+      return;
+    }
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (first instanceof HTMLInputElement || first instanceof HTMLTextAreaElement)
+      first.focus({ preventScroll: true });
+  };
   const callShop = props.shopPhone ? (
     <a className="btn ghost sm" href={`tel:${props.shopPhone}`}>
       <Icon name="phone" /> {words.t('e48CallShop')}
@@ -500,7 +617,6 @@ export function OnePageView(props: OnePageViewProps) {
     shownRegular !== null && price !== null && product.combo === null
       ? discountPercent(price, shownRegular)
       : 0;
-  const pay = payTitle(product, words);
   const cod = payKindOf(product) === 'cod';
   const whatsapp = props.chat.whatsapp;
   const messenger = props.chat.messenger;
@@ -535,6 +651,27 @@ export function OnePageView(props: OnePageViewProps) {
       </a>
     ) : null,
   ].filter((button) => button !== null);
+
+  // The sticky Order's wait for the delivery charge: once it is in, the order goes, if it still can.
+  useEffect(() => {
+    if (!barWaits || !answer.settled) return;
+    setBarWaits(false);
+    if (canConfirm) void confirm();
+  }, [barWaits, answer.settled, canConfirm, confirm]);
+
+  if (placed && placedWide) {
+    return (
+      <PlacedView
+        language={props.language}
+        orderNumber={placed.orderNumber}
+        trackingId={placed.trackingId}
+        codAmount={placed.codAmount}
+        items={placed.items}
+        landing
+        bringToTracking
+      />
+    );
+  }
 
   return (
     <>
@@ -894,22 +1031,30 @@ export function OnePageView(props: OnePageViewProps) {
       />
 
       {soldOut || props.ordersPaused === true ? null : (
-        <div className="buybar pp-bar">
-          <span className="tot">
-            {/* The line as picked: its price with any add-ons, times the quantity (a half kg reads half the price). */}
-            <span className="price">
-              {price === null ? '' : money((Number(price) + picks.addOnsPrice) * quantity)}
-              {shownRegular ? (
-                <s>{money((Number(shownRegular) + picks.addOnsPrice) * quantity)}</s>
-              ) : null}
-            </span>
-            <span className="k">{pay}</span>
-          </span>
-          <button type="button" className="btn primary" onClick={scrollToForm}>
-            {words.t('order_now')}
-          </button>
-        </div>
+        <>
+          {kept && !sheetOpen ? (
+            <PlacedLine trackingId={kept.trackingId} words={words} onOpen={openSheet} />
+          ) : null}
+          {/* `of-bar` (the owner, 2026-12-16: "the sticky order button should not render the amount instead give add
+              cart button here", "add to cart button with icon and order button in same line"): one row, no amount --
+              the total lives on the form's own button. With the storefront off (a /l/ link alone) there is no cart, so
+              Order alone, full width (`of-bar-landing`). */}
+          <div className="buybar pp-bar" ref={bar}>
+            {props.storefrontOn ? (
+              <button type="button" className="btn ghost pp-cart" onClick={addToCart}>
+                <Icon name="cart" />
+                {words.t('add')}
+              </button>
+            ) : null}
+            <button type="button" className="btn primary" onClick={orderFromBar}>
+              {words.t('order_now')}
+            </button>
+          </div>
+        </>
       )}
+      {kept && sheetOpen ? (
+        <PlacedSheet order={kept} words={words} onClose={closeSheetOfOrder} />
+      ) : null}
 
       {toast ? (
         <div className="toast" role="status">
