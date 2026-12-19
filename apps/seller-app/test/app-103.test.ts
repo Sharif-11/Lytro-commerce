@@ -119,7 +119,6 @@ describe('the order items as chips', () => {
     expect(view.typed).toEqual([{ name: 'বুকে নাম', value: 'রাহিম' }]);
     expect(view.addOns).toEqual({
       sum: '+৳130',
-      perPiece: false,
       list: [
         { name: 'গিফট র‍্যাপ', price: '+৳50' },
         { name: 'নামের প্রিন্ট', price: '+৳80' },
@@ -128,7 +127,7 @@ describe('the order items as chips', () => {
     });
   });
 
-  it('says প্রতি পিসে for more than one, and a lowering add-on with its minus (OC-04)', () => {
+  it('counts an add-on on every piece, and a lowering add-on with its minus (OC-04, AQ-01)', () => {
     const view = itemChipsOf(
       line({
         quantity: '2',
@@ -137,7 +136,8 @@ describe('the order items as chips', () => {
       }),
     );
     expect(view.quantity.each).toBe('× ৳2,450');
-    expect(view.addOns?.perPiece).toBe(true);
+    // The owner, 2026-12-19 (`AQ-01`): the add-on is on both pieces, so its chip and the box say what they come to.
+    expect(view.addOns).toEqual({ sum: '+৳1,000', list: [{ name: 'ফলস × 2', price: '+৳1,000' }] });
     expect(addOnPrice('-20')).toBe('−৳20');
   });
 

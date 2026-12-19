@@ -16,8 +16,11 @@ export interface ItemChipsView {
   quantity: { amount: string; each: string | null };
   options: { name: string; value: string }[];
   typed: { name: string; value: string }[];
-  /** The add-ons' box: its head's sum for one piece, "প্রতি পিসে" when more than one, each with its price. */
-  addOns: { sum: string; perPiece: boolean; list: { name: string; price: string }[] } | null;
+  /**
+   * The add-ons' box (the owner, 2026-12-19, `AQ-01`): an add-on is on every piece, so the head sums what they come to
+   * for the line, and each chip says how many: "গিফট র‍্যাপ × 2" "+৳100".
+   */
+  addOns: { sum: string; list: { name: string; price: string }[] } | null;
   /** OC-05: how many came back, or 0. */
   back: number;
 }
@@ -79,11 +82,13 @@ export function itemChipsOf(item: OrderItem): ItemChipsView {
       item.modifiers.length === 0
         ? null
         : {
-            sum: addOnPrice(String(addOns)),
-            perPiece: quantity > 1,
+            sum: addOnPrice(String(addOns * quantity)),
             list: item.modifiers.map((modifier) => ({
-              name: modifier.optionName,
-              price: addOnPrice(modifier.priceChange),
+              name:
+                quantity === 1
+                  ? modifier.optionName
+                  : `${modifier.optionName} × ${amountOf(quantity)}`,
+              price: addOnPrice(String(Number(modifier.priceChange ?? 0) * quantity)),
             })),
           },
     back: count(item.returnedQuantity),
