@@ -5,12 +5,14 @@ import type {
   BrandSpacing,
   DeliveryChoice,
   ItemCondition,
+  OrderQuantityRule,
   OrderStatus,
   PaymentMethod,
   PaymentMethodKind,
   PaymentPolicy,
   PaymentSessionState,
   PaymentWay,
+  QuantityRule,
   StockState,
   StockUnit,
   StorefrontSection,
@@ -169,8 +171,12 @@ export interface PublicOffer {
   name: string;
   slug: string;
   state: 'running' | 'ended';
-  cut: { kind: 'percent' | 'taka'; amount: number };
+  cut: { kind: 'percent' | 'taka' | 'free_delivery'; amount: number | null };
   products: number;
+  /** QUANTITY-DISCOUNT-DESIGN OD-1, OD-8, OD-9: its end, a free delivery offer's least order and reach. */
+  endsAt?: string | null;
+  minOrder?: string | null;
+  wholeShop?: boolean;
 }
 
 export interface OptionValue {
@@ -244,6 +250,8 @@ export interface PublicProduct {
   variants: ProductVariant[];
   sizeChart: SizeChart | null;
   paymentPolicy: PaymentPolicy;
+  /** QUANTITY-DISCOUNT-DESIGN QD-10: its one rule, said under the price; absent from an older server. */
+  quantityRule?: QuantityRule | null;
   advanceAmount: string | null;
   deliveryZoneIds: string[];
   /** MNU-01: what a shopper chooses as they order it; empty for none. */
@@ -311,6 +319,9 @@ export interface ProductCard {
   swatches: OptionValue[];
   /** The owner, 2026-11-25: the product has a video, so its card shows a play mark; absent from an older server. */
   hasVideo?: boolean;
+  /** QUANTITY-DISCOUNT-DESIGN QD-40: its rule and stock unit, for the tag under the price; absent from an older server. */
+  quantityRule?: QuantityRule | null;
+  stockUnit?: string;
   // SB-10, SB-21: absent from an older server's answer.
   /** The regular price struck through beside the lowest price; null when that is not on sale. */
   minRegularPrice?: string | null;
@@ -392,6 +403,8 @@ export interface EstimateLine {
   paymentPolicy: PaymentPolicy | null;
   /** MNU-03: whether the add-ons asked for would be taken; an order for them is refused otherwise. */
   choicesFit: boolean;
+  /** QD-10: its share of its product's rule cut; absent from an older server. */
+  ruleDiscount?: string | null;
 }
 /** TAX-03: one class's tax a total includes. */
 export interface TaxLine {
@@ -410,6 +423,12 @@ export interface DeliveryEstimate {
   deliverable: boolean;
   notDeliveredHere: string[];
   taxes: TaxLine[];
+  /** QD-10: each product's rule as it applies (met or short, its cut); absent from an older server. */
+  quantityRules?: OrderQuantityRule[];
+  /** QD-7, OD-7: delivery free for these items wherever they go. */
+  freeDelivery?: boolean;
+  /** At a known place: the charge made free. */
+  deliveryWaived?: string;
 }
 
 /** ORD-02: one item of an order, as a shopper's checkout names it. */

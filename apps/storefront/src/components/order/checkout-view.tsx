@@ -1,5 +1,6 @@
 'use client';
 
+import { beforeCuts, FreeDeliveryValue, RuleRows } from '../product/quantity-rule';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type MetaItem,
@@ -554,14 +555,22 @@ export function CheckoutView(props: CheckoutViewProps) {
             <div className="sum">
               <div className="r">
                 <span className="k">{words.t('subtotal')}</span>
-                <span>{money(subtotal)}</span>
+                <span>{money(beforeCuts(subtotal, estimate?.quantityRules))}</span>
               </div>
+              {/* QD-10: each rule's cut as its own line, a nudge for one still short. */}
+              <RuleRows rules={estimate?.quantityRules ?? []} words={words} />
               <div className="r">
                 <span className="k">
                   {words.t('delivery')}
                   {zone && exact !== null ? ` · ${words.pick(zone.name)}` : ''}
                 </span>
-                <span>{exact !== null ? money(exact) : range ? rangeText(range, words) : '—'}</span>
+                {estimate?.freeDelivery === true ? (
+                  <FreeDeliveryValue waived={estimate.deliveryWaived ?? null} words={words} />
+                ) : (
+                  <span>
+                    {exact !== null ? money(exact) : range ? rangeText(range, words) : '—'}
+                  </span>
+                )}
               </div>
               <div className="r total">
                 <span>{words.t('grand_total')}</span>

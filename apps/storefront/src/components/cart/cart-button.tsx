@@ -1,5 +1,6 @@
 'use client';
 
+import { beforeCuts, RuleRows } from '../product/quantity-rule';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type DeliveryChoice, PaymentPolicy } from '@lytronix/validators/enums';
 import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
@@ -405,8 +406,10 @@ function Summary({
           <span className="k">
             {words.t('subtotal')} · {words.count('cart_n', cart.items)}
           </span>
-          <span className="price">{money(cart.subtotal)}</span>
+          <span className="price">{money(beforeCuts(cart.subtotal, estimate?.quantityRules))}</span>
         </div>
+        {/* QD-10: a met rule's cut, a nudge for one still short. */}
+        <RuleRows rules={estimate?.quantityRules ?? []} words={words} />
         <div className="r">
           <span className="k">
             {words.t('delivery')}
