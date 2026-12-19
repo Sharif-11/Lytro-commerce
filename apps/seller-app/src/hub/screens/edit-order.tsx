@@ -12,6 +12,7 @@ import type { OrderEdit } from '../hub-api';
 import { failureOf, useHub, useLoad, type Failure, type RootParams } from '../hub-context';
 import { ErrorNote, LoadFailed } from '../ui/failure';
 import type { DraftLine } from '../model';
+import { addOnsLine } from '../item-chips';
 import { amountOf, choicesOf, count, editedItems, lineDetail, taka, type EditLine } from '../rules';
 import { Field } from '../ui/field';
 import {
@@ -63,7 +64,11 @@ export function EditOrderScreen(): React.JSX.Element {
         variantId: item.variantId ?? '',
         quantity: count(item.quantity),
         productName: item.productName,
-        detail: lineDetail(item).replace(/ · × \d+(\.\d+)?$/, ''),
+        detail: lineDetail(item, false).replace(/ · × \d+(\.\d+)?$/, ''),
+        addOns: item.modifiers.map((modifier) => ({
+          name: modifier.optionName,
+          price: modifier.priceChange ?? '0',
+        })),
         values: item.attributes
           .filter((attribute) => attribute.variantDefining || attribute.design === true)
           .map((attribute) => `${attribute.name} ${attribute.value}`.trim()),
@@ -200,6 +205,11 @@ export function EditOrderScreen(): React.JSX.Element {
                     <T size={12.5} color={color.onSurfaceVariant}>
                       {line.detail}
                     </T>
+                    {line.addOns.length > 0 ? (
+                      <T size={12.5} color={color.onSurfaceVariant}>
+                        {addOnsLine(line.addOns, line.quantity)}
+                      </T>
+                    ) : null}
                     <T size={14} weight={600}>
                       {taka(line.byHand ?? line.unitPrice)}
                     </T>
@@ -345,6 +355,7 @@ function fromDraft(line: DraftLine): EditLine {
     quantity: line.quantity,
     productName: line.productName,
     detail: [line.label, line.choiceText].filter(Boolean).join(' · '),
+    addOns: line.addOns ?? [],
     values: line.label === '' ? [] : line.label.split(' · '),
     unitPrice: line.price,
     itemDiscount: '0',

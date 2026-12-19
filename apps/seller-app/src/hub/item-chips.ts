@@ -55,6 +55,23 @@ function optionsOf(attributes: readonly LineAttribute[]): ItemChipsView['options
 /** A count as typed on the order: 2, 1.5, never 2.000. */
 const amountOf = (value: string | number): string => String(Number(value));
 
+/**
+ * A line's add-ons with its count, as the order chips say them (the owner, 2026-12-19, ADDON-QUANTITY-DESIGN): an
+ * add-on is on every piece, so "গিফট র‍্যাপ × 2 +৳100"; at one piece its price of one; a free one ফ্রি. For New order
+ * and Edit order, whose quantity changes on the screen.
+ */
+export function addOnsLine(
+  addOns: readonly { name: string; price: string }[] | undefined,
+  quantity: number,
+): string {
+  return (addOns ?? [])
+    .map((addOn) => {
+      const name = quantity === 1 ? addOn.name : `${addOn.name} × ${amountOf(quantity)}`;
+      return `${name} ${addOnPrice(String(Number(addOn.price) * quantity))}`;
+    })
+    .join(', ');
+}
+
 /** OC-01 to OC-06: an order line's chips. */
 export function itemChipsOf(item: OrderItem): ItemChipsView {
   const combo = item.components.length > 0;

@@ -32,6 +32,7 @@ import {
   phonesIn,
   taka,
 } from '../rules';
+import { addOnsLine } from '../item-chips';
 import { Field } from '../ui/field';
 import { Bar, Btn, Chip, Choice, Icon, IconButton, Note, Sheet, T, Thumb } from '../ui/kit';
 import { ProductGrid, type DraftLine } from '../ui/product-picker';
@@ -989,6 +990,12 @@ function Review(props: {
                 .filter(Boolean)
                 .join(' · ')}
             </T>
+            {/* The owner, 2026-12-19/20: each add-on with the line's count, "গিফট র‍্যাপ × 2 +৳100". */}
+            {line.addOns && line.addOns.length > 0 ? (
+              <T size={13} color={color.onSurfaceVariant}>
+                {addOnsLine(line.addOns, line.quantity)}
+              </T>
+            ) : null}
           </View>
           <T size={14} weight={600}>
             {taka(count(line.price) * line.quantity)}
