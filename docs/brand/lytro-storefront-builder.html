@@ -2614,6 +2614,60 @@ Object.assign(EDITOR, {
 });
 // ---------- end of Storefront order flow (sketch) ----------
 
+// ---------- Add-on quantity (sketch 2026-12-19; docs/ADDON-QUANTITY-DESIGN.md) ----------
+// The owner, 2026-12-19: a ticked add-on counts for every piece; raising the quantity raises it ("make it simpler, raising
+// quantity raise add on"). The add-on row and every list say the count and its money: "× 2 · ৳100". Some pieces with it
+// and some without: the same product added to the cart twice, once ticked and once not (the cart keeps them apart).
+// The product page as built (oe-pp, add-ons under the design photos), the gift wrap ticked.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ao-o .pr.n{font-weight:700}
+.pp-sum .vr.ao{display:block;color:var(--text)}
+</style>`);
+const AQ_WRAP = () => [L('গিফট র‍্যাপ', 'Gift wrap'), 50];
+const AQ_ORNA = () => [L('ম্যাচিং ওড়না', 'Matching orna'), 350, 'fashion-5'];
+// The add-on rows: a ticked one shows its count and money once the quantity is 2 or more; the rest their price.
+const aqGroup = (q, ticked) => `<div class="ao-grp">${[AQ_ORNA(), AQ_WRAP()].map(([n, p, ph]) => {
+  const on = ticked.includes(n);
+  const pr = on && q > 1 ? `<span class="pr n">× ${q} · ${money(p * q)}</span>` : `<span class="pr">+${money(p)}</span>`;
+  return `<span class="ao-o ${on ? 'on' : ''}"><span class="dot"></span>${ph ? `<i class="pic" style="background-image:url('${img(ph)}')"></i>` : ''}<span class="l1">${n}</span>${pr}</span>`;
+}).join('')}</div>`;
+const aqMoney = (q, addons) => (PP.studio.price + addons.reduce((s, [, pr]) => s + pr, 0)) * q;
+// o.q: the quantity; o.addons: the ticked add-ons.
+function aqPage(o) {
+  const p = PP.studio;
+  let html = oePpPage({});
+  const at = '<div class="pp-opt"><div class="pp-lb">';
+  if (!html.includes(at)) throw new Error('Add-on quantity sketch: the first option row not found');
+  html = html.replace(at, () => `<div class="pp-opt">${aqGroup(o.q, o.addons.map(([n]) => n))}</div>${at}`);
+  const qty = `<span class="pp-qty"><i>−</i><b>1 ${pw('piece')}</b><i>+</i></span>`;
+  if (!html.includes(qty)) throw new Error('Add-on quantity sketch: the quantity not found');
+  html = html.replace(qty, `<span class="pp-qty"><i>−</i><b>${o.q} ${pw('piece')}</b><i>+</i></span>`);
+  const ao = o.addons.map(([n]) => `<span class="vr ao">+ ${n} × ${o.q}</span>`).join('');
+  const line = `<div class="r pp-l"><span>${ppImg(p.photos[0], PP_DESIGNS[0][0], 'th')}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr"><b>${L('সাইজ', 'Size')}:</b> M × ${o.q} ${L('পিস', 'pc')}</span>${ao}</span></span><span>${money(aqMoney(o.q, o.addons))}</span></div>`;
+  const total = aqMoney(o.q, o.addons) + 130;
+  const sum = /<div class="pp-sum">[\s\S]*?<\/div>\s*<a class="pp-cta">/;
+  if (!sum.test(html)) throw new Error('Add-on quantity sketch: the summary not found');
+  html = html.replace(sum, () => `<div class="pp-sum">${line}<div class="r"><span>${pw('delivery')} · ${L('ঢাকার বাইরে', 'Outside Dhaka')}</span><span>${money(130)}</span></div><div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div><a class="pp-cta">`);
+  return html.replace(/(<a class="pp-cta">[\s\S]*?)<small>[\s\S]*?<\/small>/, (m, a) => `${a}<small>${pw('pay_arrive', { n: money(total) })}</small>`);
+}
+// The placed order's sheet (of-sheet): the line with its add-on and the same count.
+function aqSheet() {
+  const p = PP.studio; const q = 2; const a = [AQ_WRAP()];
+  let html = ofPhone({ y: 1320, sheet: true });
+  const one = /<div class="of-line">[\s\S]*?<\/span><\/div><\/div>/;
+  if (!one.test(html)) throw new Error('Add-on quantity sketch: the sheet item not found');
+  html = html.replace(one, () => `<div class="of-line">${ppImg(p.photos[0])}<span><span class="nm">${T(p.n)}</span><br><span class="vr">${L('সাইজ', 'Size')}: M × ${q} ${L('পিস', 'pc')}</span><br><span class="vr">+ ${a[0][0]} × ${q}</span></span><span class="pr">${money(aqMoney(q, a))}</span></div></div>`);
+  const was = money(p.price + 130);
+  if (!html.includes(was)) throw new Error('Add-on quantity sketch: the sheet total not found');
+  return html.split(was).join(money(aqMoney(q, a) + 130));
+}
+Object.assign(EDITOR, {
+  'aq-pp-all': { label: ['অ্যাড-অন: পরিমাণের সাথে', 'Add-on: follows the quantity'], note: ['গিফট র‍্যাপ টিক, পরিমাণ 2: র‍্যাপও 2টা, পাশে × 2 · ৳100; সামারিতে কাপড়ের নিচে + গিফট র‍্যাপ × 2।', 'Gift wrap ticked, 2 pieces: 2 wraps, "× 2 · ৳100" beside it; the summary shows + Gift wrap × 2 under the piece.'], render: () => aqPage({ q: 2, addons: [AQ_WRAP()] }) },
+  'aq-pp-five': { label: ['অ্যাড-অন: পরিমাণ বাড়ালে', 'Add-on: the quantity raised'], note: ['পরিমাণ 5 করলে র‍্যাপও 5টা: × 5 · ৳250, সামারি আর মোট সাথে সাথে।', 'Raised to 5: 5 wraps, "× 5 · ৳250"; the summary and the total follow.'], render: () => aqPage({ q: 5, addons: [AQ_WRAP()] }) },
+  'aq-sheet': { label: ['অর্ডারের পর: অ্যাড-অনের সংখ্যা', 'After ordering: the add-on’s count'], note: ['অর্ডার হওয়ার শিটেও + গিফট র‍্যাপ × 2।', 'The placed sheet shows + Gift wrap × 2 too.'], render: () => aqSheet() },
+});
+// ---------- end of Add-on quantity (sketch) ----------
+
 // ---------- Onboarding ease: shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built) ----------
 // ONBOARDING-FLOW-DESIGN §7.6. Right after set-up, a new shop that shows sample products opens on its own shop, full
 // screen inside the dashboard, a bar fixed at the bottom: (1) the shop with the samples, (2) the logo, uploaded in place,

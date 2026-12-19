@@ -8,7 +8,12 @@ import {
   trackPurchase,
 } from '@/lib/meta/shop-events';
 import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
-import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
+import {
+  deliveryCookieValue,
+  deliveryOptions,
+  deliveryShown,
+  openingChoice,
+} from '@/lib/delivery-choice';
 import {
   checkCart,
   type CheckedLine,
@@ -179,13 +184,12 @@ export function CheckoutView(props: CheckoutViewProps) {
   const paying = canPayFirst && counted.some(paysFirst);
   const subtotal = counted.reduce((sum, line) => sum + (line.total ?? 0), 0);
   const delivery = fields.delivery;
-  const zone = delivery !== null ? (estimate?.zone ?? null) : null;
-  const exact =
-    delivery !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
-      ? Number(estimate.deliveryCharge)
-      : null;
+  // The owner, 2026-12-19: inside or outside shows its own charge at once; the server's answer for the choice takes over.
+  const shown = deliveryShown(options, delivery, estimate, answer.settled);
+  const zone = shown.zone;
+  const exact = shown.charge;
   const range = delivery === null ? (estimate?.range ?? null) : null;
-  const undeliverable = delivery !== null && estimate !== null && !estimate.deliverable;
+  const undeliverable = shown.undeliverable;
   const total = totalWith(subtotal, exact, range);
   const advance = paying && estimate?.advance ? Number(estimate.advance) : null;
   const canPlace =
@@ -444,7 +448,8 @@ export function CheckoutView(props: CheckoutViewProps) {
                 document.cookie = deliveryCookieValue(next);
               }}
             />
-            {undeliverable ? (
+            {/* What cannot go there is the server's to name, so the banner waits for its answer. */}
+            {undeliverable && estimate ? (
               <DeliveryBanner estimate={estimate} words={words} shopPhone={props.shopPhone} />
             ) : null}
             <div className="field">
@@ -520,6 +525,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                     name: row.name,
                     price: row.priceChange,
                   }))}
+                  count={checked.line.quantity}
                   answers={checked.line.answers}
                   words={words}
                 />

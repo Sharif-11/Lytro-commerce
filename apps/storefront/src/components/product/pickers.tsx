@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { PublicProduct } from '@/lib/api/storefront-api';
 import type { CartLine } from '@/lib/cart/cart-store';
 import { money, type Words } from '@/lib/i18n/words';
+import { addOnCountText } from '@/lib/order/add-on-text';
 import {
   addOnsPrice,
   addOnsShort,
@@ -92,10 +93,13 @@ function priceChangeText(priceChange: string): string {
 export function AddOnGroups({
   product,
   picks,
+  quantity = 1,
   words,
 }: {
   product: PublicProduct;
   picks: Picks;
+  /** The line's quantity: a ticked add-on is on every piece (ADDON-QUANTITY-DESIGN, `aq-pp-all`). */
+  quantity?: number;
   words: Words;
 }) {
   const [overMost, setOverMost] = useState<string | null>(null);
@@ -140,9 +144,16 @@ export function AddOnGroups({
                     <span className="b">
                       <span className="l1">{option.name}</span>
                     </span>
-                    <span className="price" style={{ fontSize: 14 }}>
-                      {priceChangeText(option.priceChange)}
-                    </span>
+                    {/* The owner, 2026-12-19: ticked past one piece, how many and what they come to. */}
+                    {on && quantity !== 1 ? (
+                      <span className="price n" style={{ fontSize: 14, fontWeight: 700 }}>
+                        {addOnCountText(option.priceChange, quantity, words)}
+                      </span>
+                    ) : (
+                      <span className="price" style={{ fontSize: 14 }}>
+                        {priceChangeText(option.priceChange)}
+                      </span>
+                    )}
                   </button>
                 );
               })}

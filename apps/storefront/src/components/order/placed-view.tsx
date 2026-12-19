@@ -5,7 +5,7 @@ import type { ShopperItem } from '@/lib/api/storefront-api';
 import { type Language, plainNumber, Words } from '@/lib/i18n/words';
 import { placedPhoneKey } from '@/lib/order/order-form';
 import { Icon } from '../icon';
-import { itemDetail, SummaryLine } from './order-parts';
+import { itemDetail, LineExtras, SummaryLine } from './order-parts';
 
 /** ORD-17: the shopper's number comes from the phone that placed the order, the server never giving one back. */
 export function usePlacedPhone(trackingId: string): string | null {
@@ -105,7 +105,15 @@ export function PlacedItems({ items, words }: { items: ShopperItem[]; words: Wor
           image={item.thumbnail}
           detail={itemDetail(item, words)}
           total={item.itemTotal}
-        />
+        >
+          {/* ADDON-QUANTITY-DESIGN (`aq-sheet`): each add-on with how many, the line's total beside it. */}
+          <LineExtras
+            addOns={item.modifiers.map((row) => ({ name: row.optionName, price: row.priceChange }))}
+            count={Number(item.quantity)}
+            withMoney={false}
+            words={words}
+          />
+        </SummaryLine>
       ))}
     </div>
   );

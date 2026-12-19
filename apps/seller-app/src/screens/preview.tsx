@@ -329,6 +329,8 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'OC-04':
     case 'OC-05':
     case 'OC-06':
+    case 'AQ-01':
+    case 'AQ-02':
     case 'OC-07':
     case 'OC-08':
       return <OcPreview id={props.id} />;

@@ -40,8 +40,8 @@ export interface DraftLine {
   choiceText: string | null;
   /** MNU-02: the options chosen in each add-on group. */
   modifiers: { groupId: string; optionIds: string[] }[] | null;
-  /** The add-ons, as the line says them ("Gift wrap +৳50"). */
-  modifierText: string | null;
+  /** MNU-02: the add-ons chosen, each with its price for one; the line says them with its count (addOnsText). */
+  addOnRows: { name: string; price: string }[] | null;
   /** ATR-08: what is asked when ordering it; null on a saved line until its product is read. */
   asked: PickerAsked[] | null;
   /** ATR-08: the answers given. */
@@ -214,11 +214,9 @@ export function createOf(draft: OrderDraft, counter: boolean): OrderBody {
 }
 
 /** How a saved line reads on the form: its variant, a combo's choices, its add-ons. */
-export type LineWords = (
-  item: OrderItem,
-) => Pick<DraftLine, 'label' | 'choiceText' | 'modifierText'>;
+export type LineWords = (item: OrderItem) => Pick<DraftLine, 'label' | 'choiceText' | 'addOnRows'>;
 
-const UNSAID: LineWords = () => ({ label: '', choiceText: null, modifierText: null });
+const UNSAID: LineWords = () => ({ label: '', choiceText: null, addOnRows: null });
 
 /**
  * MO-4 (`mo2-prefilled`): New order filled from an incomplete order -- its phone, name, address and items, each a new
@@ -238,7 +236,7 @@ export function incompleteDraftOf(incomplete: IncompleteOrderView): OrderDraft {
       productName: line.productName,
       label: line.label,
       choiceText: null,
-      modifierText: null,
+      addOnRows: null,
       image: line.image,
       combo: false,
       base: line.price,
