@@ -537,6 +537,13 @@ const SCREENS: readonly Screen[] = [
   { id: 'OC-06', title: 'order-chips-units', bands: ocBands(OC_ITEMS, OC_FOOT), edit: greyPhotos },
   { id: 'OC-07', title: 'order-chips-staff-line', bands: ocBands(370, OC_FOOT), edit: greyPhotos },
   { id: 'OC-08', title: 'order-chips-picture', edit: greyPhotos },
+  // ADDON-QUANTITY-DESIGN: the add-on counted with its line, the same order as the sketch.
+  {
+    id: 'AQ-01',
+    title: 'addon-quantity-order',
+    bands: ocBands(OC_ITEMS, 90),
+    edit: greyPhotos,
+  },
 ];
 
 /**

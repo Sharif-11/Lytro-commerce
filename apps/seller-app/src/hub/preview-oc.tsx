@@ -19,6 +19,8 @@ export const OC_PREVIEWS = [
   'OC-06',
   'OC-07',
   'OC-08',
+  // ADDON-QUANTITY-DESIGN (the owner, 2026-12-19): the same panjabi twice, 2 with the gift wrap counted, 3 without.
+  'AQ-01',
 ] as const;
 export type OcPreviewId = (typeof OC_PREVIEWS)[number];
 
@@ -95,6 +97,26 @@ const KURTI = item({
   total: '1250',
   attributes: [design('সাদা'), option('সাইজ', 'M')],
   sku: 'CK-WH-M',
+});
+/** AQ-01: one panjabi bought twice, 2 with the gift wrap (its count and money) and 3 without. */
+const PANJABI_WRAPPED = item({
+  id: 'panjabi-wrap',
+  name: 'কটন পাঞ্জাবি',
+  unit: '1300',
+  quantity: '2',
+  total: '2600',
+  attributes: [design('সাদা'), option('সাইজ', 'M')],
+  sku: 'CP-WH-M',
+  addOns: [['গিফট র‍্যাপ', '50']],
+});
+const PANJABI = item({
+  id: 'panjabi',
+  name: 'কটন পাঞ্জাবি',
+  unit: '1250',
+  quantity: '3',
+  total: '3750',
+  attributes: [design('সাদা'), option('সাইজ', 'M')],
+  sku: 'CP-WH-M',
 });
 const POLO = item({
   id: 'polo',
@@ -321,6 +343,14 @@ export function OcPreview(props: { id: OcPreviewId }): React.JSX.Element {
       );
     case 'OC-02':
       return <Page order={order('pending', [TEE, KURTI])} step="confirm" scrollY={ITEMS + CHECK} />;
+    case 'AQ-01':
+      return (
+        <Page
+          order={order('pending', [PANJABI_WRAPPED, PANJABI])}
+          step="confirm"
+          scrollY={ITEMS + CHECK}
+        />
+      );
     case 'OC-03':
       return (
         <Page

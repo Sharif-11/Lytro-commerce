@@ -190,6 +190,7 @@ export const PREVIEW_SCREENS = [
   'OC-04',
   'OC-05',
   'OC-06',
+  'AQ-01',
   'OC-07',
   'OC-08',
 ] as const;
