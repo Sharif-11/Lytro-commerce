@@ -64,7 +64,7 @@ export type Outcome =
   | { kind: 'long' }
   | { kind: 'said'; text: string };
 
-interface Customer {
+export interface Customer {
   name: string;
   phone: string;
   zillaId: number | null;
@@ -928,7 +928,8 @@ function Way(props: { icon: React.ReactNode; title: string; steps: string }): Re
 }
 
 /** C-27: who, what, the totals from the server's quote, how it's paid, then save. */
-function Review(props: {
+/** C-27, and AQ-02 in LYTRO_PREVIEW builds: what is about to be ordered, its lines with their add-ons counted. */
+export function Review(props: {
   customer: Customer;
   place: string;
   lines: DraftLine[];

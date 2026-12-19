@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { LineAttribute, Order, OrderComponent, OrderItem } from './model';
 import { choicesOf } from './rules';
+import { Review } from './screens/new-order';
 import { CourierLine, OrderBody } from './screens/order';
 import { PictureView } from './screens/order-steps';
 import { Btn, IconButton } from './ui/kit';
@@ -21,6 +22,8 @@ export const OC_PREVIEWS = [
   'OC-08',
   // ADDON-QUANTITY-DESIGN (the owner, 2026-12-19): the same panjabi twice, 2 with the gift wrap counted, 3 without.
   'AQ-01',
+  // New order's review: the same panjabi twice, the add-on counted with the line (no sketch screen; proof only).
+  'AQ-02',
 ] as const;
 export type OcPreviewId = (typeof OC_PREVIEWS)[number];
 
@@ -207,7 +210,13 @@ const OIL = item({
   packAmount: '5',
 });
 
-function order(status: Order['status'], items: OrderItem[]): Order {
+/** `money`: the order's items and delivery when a screen draws its own (AQ-01's ৳6,350 + ৳130 = ৳6,480). */
+function order(
+  status: Order['status'],
+  items: OrderItem[],
+  money: { items: number; delivery: number } = { items: 1900, delivery: 70 },
+): Order {
+  const total = String(money.items + money.delivery);
   return {
     id: 'oc',
     orderNumber: '261203-0007',
@@ -228,13 +237,13 @@ function order(status: Order['status'], items: OrderItem[]): Order {
     deliveryAddress: 'বাসা ১২, রোড ৪, মিরপুর ১০, ঢাকা',
     deliveryZone: null,
     cancelReason: null,
-    subtotal: '1900',
-    deliveryCharge: '70',
+    subtotal: String(money.items),
+    deliveryCharge: String(money.delivery),
     discount: '0',
-    grandTotal: '1970',
+    grandTotal: total,
     advanceDue: '0',
-    codAmount: '1970',
-    due: '1970',
+    codAmount: total,
+    due: total,
     courierName: null,
     trackingCode: null,
     trackingLink: null,
@@ -343,10 +352,63 @@ export function OcPreview(props: { id: OcPreviewId }): React.JSX.Element {
       );
     case 'OC-02':
       return <Page order={order('pending', [TEE, KURTI])} step="confirm" scrollY={ITEMS + CHECK} />;
+    case 'AQ-02':
+      return (
+        <Review
+          customer={{
+            name: 'রুমানা আক্তার',
+            phone: '01711234567',
+            zillaId: null,
+            locationId: null,
+            address: 'বাসা ৭, কলেজ রোড, গাজীপুর সদর',
+            notes: '',
+          }}
+          place="ঢাকার বাইরে"
+          lines={[
+            {
+              variantId: 'panjabi-wrap',
+              quantity: 2,
+              productName: 'কটন পাঞ্জাবি',
+              label: 'সাদা · M',
+              price: '1300.00',
+              image: null,
+              addOns: [{ name: 'গিফট র‍্যাপ', price: '50' }],
+            },
+            {
+              variantId: 'panjabi',
+              quantity: 3,
+              productName: 'কটন পাঞ্জাবি',
+              label: 'সাদা · M',
+              price: '1250.00',
+              image: null,
+            },
+          ]}
+          quote={{
+            subtotal: '6350',
+            deliveryCharge: '130',
+            discount: '0',
+            grandTotal: '6480',
+            deliveryZone: null,
+          }}
+          advance={false}
+          method="cash"
+          amount=""
+          trx=""
+          confirmed={false}
+          error={null}
+          onChangeCustomer={nothing}
+          onAdvance={nothing}
+          onMethod={nothing}
+          onAmount={nothing}
+          onTrx={nothing}
+          onConfirmed={nothing}
+          onRemove={nothing}
+        />
+      );
     case 'AQ-01':
       return (
         <Page
-          order={order('pending', [PANJABI_WRAPPED, PANJABI])}
+          order={order('pending', [PANJABI_WRAPPED, PANJABI], { items: 6350, delivery: 130 })}
           step="confirm"
           scrollY={ITEMS + CHECK}
         />
