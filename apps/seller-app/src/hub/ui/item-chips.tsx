@@ -108,7 +108,7 @@ function AddOnBox(props: { addOns: NonNullable<ItemChipsView['addOns']> }): Reac
     <View style={styles.addOnBox}>
       <View style={styles.addOnHead}>
         <T size={12.5} weight={600} color="#5a3c00">
-          {props.addOns.perPiece ? hw('ocPerPiece') : hw('ocAddOns')}
+          {hw('ocAddOns')}
         </T>
         <T size={12.5} weight={600} color="#5a3c00">
           {props.addOns.sum}

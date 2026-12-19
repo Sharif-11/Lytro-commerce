@@ -330,6 +330,7 @@ export function TrackingView({
                   name: row.optionName,
                   price: row.priceChange,
                 }))}
+                count={Number(item.quantity)}
                 answers={item.captured}
                 words={words}
               />

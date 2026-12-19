@@ -20,7 +20,12 @@ import {
   estimateItemOf,
   orderItemOf,
 } from '@/lib/cart/cart-store';
-import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
+import {
+  deliveryCookieValue,
+  deliveryOptions,
+  deliveryShown,
+  openingChoice,
+} from '@/lib/delivery-choice';
 import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
 import {
   ADDRESS_MAX,
@@ -329,12 +334,12 @@ export function OnePageView(props: OnePageViewProps) {
       : null;
   const itemTotal = asked ?? worked;
   const delivery = fields.delivery;
-  const exact =
-    delivery !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
-      ? Number(estimate.deliveryCharge)
-      : null;
+  // The owner, 2026-12-19: inside or outside shows its own charge at once, before a design is picked too; the server's
+  // answer for the choice on the page takes over when it comes.
+  const shown = deliveryShown(options, delivery, estimate, answer.settled);
+  const exact = shown.charge;
   const range = delivery === null ? (estimate?.range ?? null) : null;
-  const undeliverable = delivery !== null && estimate !== null && !estimate.deliverable;
+  const undeliverable = shown.undeliverable;
   const total = totalWith(itemTotal, exact, range);
   // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
@@ -718,7 +723,9 @@ export function OnePageView(props: OnePageViewProps) {
             }}
           />
           {/* The owner, 2026-12-15 (`ao-pp`): the add-ons right under the design photos, before the size. */}
-          {soldOut ? null : <AddOnGroups product={product} picks={picks} words={words} />}
+          {soldOut ? null : (
+            <AddOnGroups product={product} picks={picks} quantity={quantity} words={words} />
+          )}
           <OptionRows
             product={product}
             choice={choice}
@@ -905,6 +912,8 @@ export function OnePageView(props: OnePageViewProps) {
                           name: row.name,
                           price: row.priceChange,
                         }))}
+                        count={line.quantity}
+                        withMoney={false}
                         answers={picks.lineFields.answers}
                         words={words}
                       />
@@ -920,7 +929,7 @@ export function OnePageView(props: OnePageViewProps) {
                 <div className="r">
                   <span className="k">
                     {words.t('delivery')}
-                    {exact !== null && estimate?.zone ? ` · ${words.pick(estimate.zone.name)}` : ''}
+                    {exact !== null && shown.zone ? ` · ${words.pick(shown.zone.name)}` : ''}
                   </span>
                   <span>
                     {exact !== null ? money(exact) : highest !== null ? money(highest) : '—'}
@@ -939,7 +948,7 @@ export function OnePageView(props: OnePageViewProps) {
                   />
                 ) : null}
               </div>
-              {undeliverable ? (
+              {undeliverable && estimate ? (
                 <DeliveryBanner estimate={estimate} words={words} shopPhone={props.shopPhone} />
               ) : null}
               {paying ? (

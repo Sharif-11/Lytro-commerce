@@ -15,7 +15,6 @@ const WORDS = {
   ocPerCombo: { bn: 'প্রতি কম্বোতে {{n}}', en: '{{n}} in each combo' },
   ocInside: { bn: 'ভেতরে আছে · {{n}}টি আইটেম', en: 'Inside · {{n}} items' },
   ocAddOns: { bn: 'অ্যাড-অন', en: 'Add-ons' },
-  ocPerPiece: { bn: 'অ্যাড-অন · প্রতি পিসে', en: 'Add-ons · each piece' },
   ocFree: { bn: 'ফ্রি', en: 'Free' },
   ocBack: { bn: '{{n}}টি ফেরত', en: '{{n}} returned' },
   // OC-01, OC-07: with no courier connected, a line under শিপড মার্ক করুন says booking exists.

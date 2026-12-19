@@ -429,8 +429,10 @@ export interface DraftLine {
   modifiers?: { groupId: string; optionIds: string[] }[];
   /** ATR-08: the answers given. */
   captured?: { attributeId: string; value: string }[];
-  /** What was chosen, as the line says it ("ওড়না · লাল, গিফট র‍্যাপ +৳50"). */
+  /** A combo's choices, as the line says them ("ওড়না · লাল"). */
   choiceText?: string;
+  /** MNU-02: the add-ons chosen, each with its price for one; the line says them with its count (addOnsLine). */
+  addOns?: { name: string; price: string }[];
 }
 
 export interface PickerPart {

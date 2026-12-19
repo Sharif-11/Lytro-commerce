@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deletionMoneyOf } from '../src/account/deletion-rules';
 import { monthlyCreditOf, playPlanCardOf } from '../src/billing/rules';
-import { addOnPrice, componentChipsOf, itemChipsOf } from '../src/hub/item-chips';
+import { addOnPrice, addOnsLine, componentChipsOf, itemChipsOf } from '../src/hub/item-chips';
 import type { OrderItem } from '../src/hub/model';
 
 // 1.0.3: the 1.0.2 screens brought to the sketch (DL-03's money line, PL-02's monthly credits, PL-07's words).
@@ -119,7 +119,6 @@ describe('the order items as chips', () => {
     expect(view.typed).toEqual([{ name: 'বুকে নাম', value: 'রাহিম' }]);
     expect(view.addOns).toEqual({
       sum: '+৳130',
-      perPiece: false,
       list: [
         { name: 'গিফট র‍্যাপ', price: '+৳50' },
         { name: 'নামের প্রিন্ট', price: '+৳80' },
@@ -128,7 +127,7 @@ describe('the order items as chips', () => {
     });
   });
 
-  it('says প্রতি পিসে for more than one, and a lowering add-on with its minus (OC-04)', () => {
+  it('counts an add-on on every piece, and a lowering add-on with its minus (OC-04, AQ-01)', () => {
     const view = itemChipsOf(
       line({
         quantity: '2',
@@ -137,7 +136,8 @@ describe('the order items as chips', () => {
       }),
     );
     expect(view.quantity.each).toBe('× ৳2,450');
-    expect(view.addOns?.perPiece).toBe(true);
+    // The owner, 2026-12-19 (`AQ-01`): the add-on is on both pieces, so its chip and the box say what they come to.
+    expect(view.addOns).toEqual({ sum: '+৳1,000', list: [{ name: 'ফলস × 2', price: '+৳1,000' }] });
     expect(addOnPrice('-20')).toBe('−৳20');
   });
 
@@ -173,5 +173,23 @@ describe('the order items as chips', () => {
 
   it('says how many came back (OC-05)', () => {
     expect(itemChipsOf(line({ returnedQuantity: '1' })).back).toBe(1);
+  });
+});
+
+// The owner, 2026-12-19/20 ("WHY DON'T YOU COVER APPS"): New order's and Edit order's lines say each add-on with the line's
+// count as it changes on the screen, as the order chips do (ADDON-QUANTITY-DESIGN).
+describe("New order's and Edit order's add-on line", () => {
+  const wrap = { name: 'গিফট র‍্যাপ', price: '50' };
+  it('at one piece the price of one', () => {
+    expect(addOnsLine([wrap], 1)).toBe('গিফট র‍্যাপ +৳50');
+  });
+  it('with the count and what they come to as the quantity rises', () => {
+    expect(addOnsLine([wrap], 2)).toBe('গিফট র‍্যাপ × 2 +৳100');
+    expect(addOnsLine([wrap, { name: 'চিরকুট', price: '0' }], 3)).toBe(
+      'গিফট র‍্যাপ × 3 +৳150, চিরকুট × 3 ফ্রি',
+    );
+  });
+  it('none says nothing', () => {
+    expect(addOnsLine(undefined, 2)).toBe('');
   });
 });

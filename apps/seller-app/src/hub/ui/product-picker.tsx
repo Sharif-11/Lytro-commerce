@@ -362,9 +362,6 @@ export function ChoicesSheet(props: {
         return each ? [partLabel(each)] : [];
       }),
     );
-    const optionText = chosenOptions.map((option) =>
-      count(option.priceChange) === 0 ? option.name : `${option.name} +${taka(option.priceChange)}`,
-    );
     const captured = product.asked.flatMap((each) => {
       const value = (answers[each.attributeId] ?? '').trim();
       return value === '' ? [] : [{ attributeId: each.attributeId, value }];
@@ -393,7 +390,16 @@ export function ChoicesSheet(props: {
           }
         : {}),
       ...(captured.length > 0 ? { captured } : {}),
-      choiceText: [...partText, ...optionText].join(', '),
+      choiceText: partText.join(', '),
+      // ADDON-QUANTITY-DESIGN: kept as rows, so the line says them with its count as it changes.
+      ...(chosenOptions.length > 0
+        ? {
+            addOns: chosenOptions.map((option) => ({
+              name: option.name,
+              price: option.priceChange,
+            })),
+          }
+        : {}),
     });
   };
   const tag = (

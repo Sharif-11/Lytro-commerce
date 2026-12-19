@@ -283,8 +283,15 @@ test.describe('the form', () => {
     const shop = await openShop(page);
     await seedCart(page, [hijabLine()]);
     await page.goto(shop.url('/checkout'));
+    // Inside answered first, so the change to outside is the one waiting. The zone's own charge shows at once (the
+    // owner, 2026-12-19), so the server's answer for inside is waited for itself.
+    const insideAnswered = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/estimate') &&
+        (response.request().postData() ?? '').includes('"inside"'),
+    );
     await fillOrderForm(page);
-    // Inside answered first, so the change to outside is the one waiting.
+    await insideAnswered;
     await expect(page.locator('.sum .r.total .price')).toHaveText('৳770');
     await page.route('**/api/estimate', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));

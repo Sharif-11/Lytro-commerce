@@ -250,6 +250,8 @@ export const APP_COPY = {
   pp_track: ['অর্ডারের পর একটা ট্র্যাকিং লিংক পাবেন', 'You get a tracking link after ordering'],
   // `of-sheet-closed`: the green line's link to the tracking page, short beside the ID.
   pp_track_short: ['ট্র্যাক করুন', 'Track'],
+  // ADDON-QUANTITY-DESIGN: an add-on that costs nothing, beside its count ("× 2 · ফ্রি").
+  ao_free: ['ফ্রি', 'Free'],
   pp_t1: ['হাতে পেয়ে টাকা', 'Pay on delivery'],
   pp_t1s: ['অগ্রিম লাগবে না', 'Nothing in advance'],
   pp_t1a: ['অল্প অগ্রিম', 'A small advance'],
