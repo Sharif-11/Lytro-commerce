@@ -1407,5 +1407,22 @@
   "pfwWhichPhoto": "Which photo?",
   "pfwPhotosVideo": "Photos and videos",
   "pfwErrPhoto": "Add a photo or a video",
-  "pfwAddOnPhoto": "The add-on’s picture (optional)"
+  "pfwAddOnPhoto": "The add-on’s picture (optional)",
+  "qdTitle": "Buy more, pay less",
+  "qdTake": "{{unit}} or more:",
+  "qdSelect": "Select",
+  "qdFree": "Free delivery",
+  "qdFreeSub": "The whole order delivers for ৳0",
+  "qdTaka": "taka off",
+  "qdTakaSub": "You type the amount · once, off this product's total",
+  "qdPct": "% off",
+  "qdPctSub": "You type the percent · off this product's total",
+  "qdHelpEmpty": "For example: buy 3 {{unit}}, free delivery. Leave it empty for none.",
+  "qdHelpFree": "Buy {{x}} {{unit}} or more: the whole order delivers free. You pay the courier.",
+  "qdHelpTaka": "Buy {{x}} {{unit}} or more: ৳{{amount}} off this product's total, once, not per {{each}}. {{x}} {{unit}}: {{before}} becomes {{after}}.",
+  "qdHelpPct": "Buy {{x}} {{unit}} or more: {{amount}}% off this product's total. {{x}} {{unit}}: {{before}} becomes {{after}}.",
+  "qdErrMin": "At least 2 {{unit}}.",
+  "qdErrMax": "No more than 999 {{unit}}.",
+  "qdErrPct": "Between 1 and 90.",
+  "qdErrTotal": "{{x}} {{unit}} cost {{total}}; the discount cannot be more."
 }
