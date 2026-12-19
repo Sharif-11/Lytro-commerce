@@ -1,4 +1,4 @@
-import { money, type Words } from '@/lib/i18n/words';
+import { money, type Words } from '../i18n/words';
 
 /** A count as an order writes it: 2, 1.5, never 2.000. */
 const countText = (count: number): string => String(Number(count.toFixed(3)));
