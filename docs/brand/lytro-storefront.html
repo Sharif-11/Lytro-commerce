@@ -2028,6 +2028,29 @@ def('oe-placed', { ...SCREENS['confirm-cod'], group: OE_G, label: 'Sample produc
 def('oe-search', { group: OE_G, label: 'Search · the box says প্রোডাক্ট খুঁজুন', url: 'megh.lytro.app/search', render: () => { const keep = S.search_ph; S.search_ph = ['প্রোডাক্ট খুঁজুন', 'Search products']; try { return shell({}, homePage(), searchOverlay()); } finally { S.search_ph = keep; } } });
 /* ---------- end of Onboarding ease (sketch) ---------- */
 
+/* ---------- Add-on quantity (sketch 2026-12-19; docs/ADDON-QUANTITY-DESIGN.md) ----------
+   The owner, 2026-12-19: a ticked add-on counts for every piece of its line, so the line says "× 2" and its money; some
+   pieces with the add-on and some without = the product added to the cart twice, once ticked and once not, and the cart
+   keeps them as two lines ("the customer can add the same products twice with or without add on"). */
+const AQ_LINES = () => [
+  { n: pName(P[0]), v: L('<b>সাইজ:</b> M · <b>রঙ:</b> সাদা', '<b>Size:</b> M · <b>Color:</b> White'), q: 2, p: 1250, addon: [t('e48GiftWrap'), 50] },
+  { n: pName(P[0]), v: L('<b>সাইজ:</b> M · <b>রঙ:</b> সাদা', '<b>Size:</b> M · <b>Color:</b> White'), q: 3, p: 1250 },
+];
+const aqAddon = (l) => (l.addon ? `<div class="vr">${t('e48AddOn', { a: l.addon[0] })} × ${l.q} · ${money(l.addon[1] * l.q)}</div>` : '');
+const aqAmount = (l) => (l.p + (l.addon ? l.addon[1] : 0)) * l.q;
+const aqCartLine = (l) => `<div class="cl"><span class="th">${l.n.slice(0, 1)}</span><div class="b"><div class="nm">${l.n}</div><div class="vr">${l.v}</div>${aqAddon(l)}<div class="row">${qty(l.q)}<span class="price">${money(aqAmount(l))}</span></div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>`;
+const aqLine = (l) => `<div class="cl"><span class="th">${l.n.slice(0, 1)}</span><div class="b"><div class="nm">${l.n}</div><div class="vr">${l.v} × ${l.q}</div>${aqAddon(l)}<div class="row"><span></span><span class="price">${money(aqAmount(l))}</span></div></div></div>`;
+const aqSub = () => AQ_LINES().reduce((a, l) => a + aqAmount(l), 0);
+const aqSum = () => `<div class="sum"><div class="r"><span class="k">${t('subtotal')} · ${t('cart_n', { n: 5 })}</span><span class="price">${money(aqSub())}</span></div><div class="r"><span class="k">${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)}</span><span>${money(70)}</span></div><div class="r total"><span>${t('total')}</span><span class="price">${money(aqSub() + 70)}</span></div></div>`;
+def('aq-cart', { base: 'product', group: 'Add-on quantity (sketch 2026-12-19)', label: 'Cart · one product twice: 2 with gift wrap, 3 without', url: 'megh.lytro.app/cart', render: () => shell(pHdr(P[0]), productPage(P[0]), sheet(`${t('cart_title')} · ${t('cart_n', { n: 5 })}`, `<div>${AQ_LINES().map(aqCartLine).join('')}</div>${aqSum()}`, e48CartFoot(), { drawer: true, close: 'product' })) });
+def('aq-checkout', { group: 'Add-on quantity (sketch 2026-12-19)', label: 'Checkout · the same two lines, the add-on with its count', url: 'megh.lytro.app/checkout', render: () => {
+  const h = e48Checkout({ sum: aqSum() });
+  const lines = E48_LINES().map(e48Line).join('');
+  if (!h.includes(lines)) throw new Error('Add-on quantity sketch: the checkout lines not found');
+  return shell(coHdr48(), h.replace(lines, () => AQ_LINES().map(aqLine).join('')));
+} });
+/* ---------- end of Add-on quantity (sketch) ---------- */
+
 /* ---------- toolbar ---------- */
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};
