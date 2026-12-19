@@ -13184,19 +13184,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    The owner, 2026-12-19: a ticked add-on counts for every piece of its line, so the seller sees it with the count and its
    money: "অ্যাড-অন: গিফট র‍্যাপ × 2 +৳100". One product bought twice -- 2 with the wrap, 3 without -- is two lines. */
 const AQW_ITEMS = () => [
-  { g: PD40_G[1], n: L('চিকনকারি কুর্তি', 'Chikankari kurti'), design: { g: PD40_G[1], name: L('সাদা', 'White') }, sku: 'CK-WH-M', q: 2, unit: 'pc', p: 1250, amt: 2600, opts: [[L('সাইজ', 'Size'), 'M']], addons: [[L('গিফট র‍্যাপ × 2', 'Gift wrap × 2'), 100]] },
-  { g: PD40_G[1], n: L('চিকনকারি কুর্তি', 'Chikankari kurti'), design: { g: PD40_G[1], name: L('সাদা', 'White') }, sku: 'CK-WH-M', q: 3, unit: 'pc', p: 1250, amt: 3750, opts: [[L('সাইজ', 'Size'), 'M']] },
+  { g: PD40_G[1], n: L('কটন পাঞ্জাবি', 'Cotton panjabi'), design: { g: PD40_G[1], name: L('সাদা', 'White') }, sku: 'CP-WH-M', q: 2, unit: 'pc', p: 1250, amt: 2600, opts: [[L('সাইজ', 'Size'), 'M']], addons: [[L('গিফট র‍্যাপ × 2', 'Gift wrap × 2'), 100]] },
+  { g: PD40_G[1], n: L('কটন পাঞ্জাবি', 'Cotton panjabi'), design: { g: PD40_G[1], name: L('সাদা', 'White') }, sku: 'CP-WH-M', q: 3, unit: 'pc', p: 1250, amt: 3750, opts: [[L('সাইজ', 'Size'), 'M']] },
 ];
 const aqwItem = (x) => `<div class="oi-item"><button class="oi-pic" style="background:${x.g}" aria-label="${t('fxTapLarge')}">${ic('search', 16)}</button>
     <div class="oi-l1"><b class="oi-amt num">${money(x.amt)}</b><span class="oi-name">${x.n}</span></div>
     ${oiChips(x, oiQty(x.q, x.unit), `<span class="num">× ${money(x.p)}</span>`)}</div>`;
 const aqwCard = (items) => `<div class="card flush"><div style="padding:16px 16px 4px" class="sechead"><h3 style="margin:0">${t('itemsL')} <span class="oi-count num">${items.length}</span></h3><span class="fx-hint">${t('fxTapLarge')}</span></div><div class="list">${items.map(aqwItem).join('')}</div></div>`;
+// The money as the order has it: delivery outside Dhaka (৳130), the total the customer pays.
+const aqwPricing = (sub) => `<div class="card"><h3>${t('pricing')}</h3>${kv(t('subtotal'), money(sub))}${kv(t('deliveryZone', { z: L('ঢাকার বাইরে', 'Outside Dhaka') }), money(130))}${kv(t('grandTotal'), money(sub + 130), 'total')}${kv(t('cod'), `<span class="due">${money(sub + 130)}</span>`)}</div>`;
 const aqwDetail = (items) => {
   let h = o29Detail({});
   h = h.split(fxMust(h, o29Items({}), 'the items card')).join(aqwCard(items));
-  return h.split(fxMust(h, o29Pricing({ counter: undefined, paid: undefined }), 'the pricing card')).join(fxPricing(items.reduce((s, x) => s + x.amt, 0)));
+  return h.split(fxMust(h, o29Pricing({ counter: undefined, paid: undefined }), 'the pricing card')).join(aqwPricing(items.reduce((s, x) => s + x.amt, 0)));
 };
-SCREENS['aqw-order'] = { ...O29_ORDER, render: () => `<div class="split detail-only"><div class="list-col">${title('hubOrders')}${secChips('orders', 'orders')}${o29List({ sel: '261031-0047' })}</div><div class="detail">${aqwDetail(AQW_ITEMS())}</div></div>` };
+SCREENS['aqw-order'] = { ...O29_ORDER, render: () => `<div class="split detail-only"><div class="list-col">${title('hubOrders')}${secChips('orders', 'orders')}${o29List({ sel: '261031-0047' })}</div><div class="detail">${aqwDetail(AQW_ITEMS())}</div></div>`.split('01711 234 567').join('01711234567') };
 /* ---------- end of Add-on quantity (sketch) ---------- */
 
 </script>

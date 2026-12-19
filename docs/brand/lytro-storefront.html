@@ -2041,13 +2041,17 @@ const aqAmount = (l) => (l.p + (l.addon ? l.addon[1] : 0)) * l.q;
 const aqCartLine = (l) => `<div class="cl"><span class="th">${l.n.slice(0, 1)}</span><div class="b"><div class="nm">${l.n}</div><div class="vr">${l.v}</div>${aqAddon(l)}<div class="row">${qty(l.q)}<span class="price">${money(aqAmount(l))}</span></div><button class="rmi" aria-label="${t('remove')}" title="${t('remove')}">${I.trash}</button></div></div>`;
 const aqLine = (l) => `<div class="cl"><span class="th">${l.n.slice(0, 1)}</span><div class="b"><div class="nm">${l.n}</div><div class="vr">${l.v} × ${l.q}</div>${aqAddon(l)}<div class="row"><span></span><span class="price">${money(aqAmount(l))}</span></div></div></div>`;
 const aqSub = () => AQ_LINES().reduce((a, l) => a + aqAmount(l), 0);
-const aqSum = () => `<div class="sum"><div class="r"><span class="k">${t('subtotal')} · ${t('cart_n', { n: 5 })}</span><span class="price">${money(aqSub())}</span></div><div class="r"><span class="k">${t('delivery')} · ${L(ZONE.inside.bn, ZONE.inside.en)}</span><span>${money(70)}</span></div><div class="r total"><span>${t('total')}</span><span class="price">${money(aqSub() + 70)}</span></div></div>`;
+const aqSum = () => `<div class="sum"><div class="r"><span class="k">${t('subtotal')} · ${t('cart_n', { n: 5 })}</span><span class="price">${money(aqSub())}</span></div><div class="r"><span class="k">${t('delivery')} · ${L(ZONE.outside.bn, ZONE.outside.en)}</span><span>${money(ZONE.outside.charge)}</span></div><div class="r total"><span>${t('total')}</span><span class="price">${money(aqSub() + ZONE.outside.charge)}</span></div></div>`;
 def('aq-cart', { base: 'product', group: 'Add-on quantity (sketch 2026-12-19)', label: 'Cart · one product twice: 2 with gift wrap, 3 without', url: 'megh.lytro.app/cart', render: () => shell(pHdr(P[0]), productPage(P[0]), sheet(`${t('cart_title')} · ${t('cart_n', { n: 5 })}`, `<div>${AQ_LINES().map(aqCartLine).join('')}</div>${aqSum()}`, e48CartFoot(), { drawer: true, close: 'product' })) });
 def('aq-checkout', { group: 'Add-on quantity (sketch 2026-12-19)', label: 'Checkout · the same two lines, the add-on with its count', url: 'megh.lytro.app/checkout', render: () => {
   const h = e48Checkout({ sum: aqSum() });
   const lines = E48_LINES().map(e48Line).join('');
   if (!h.includes(lines)) throw new Error('Add-on quantity sketch: the checkout lines not found');
-  return shell(coHdr48(), h.replace(lines, () => AQ_LINES().map(aqLine).join('')));
+  // The address as built now (ONBOARDING §7.2): inside or outside Dhaka in place of a district and thana; outside here.
+  const g0 = h.indexOf('<div class="grid2">'); const a0 = g0 < 0 ? -1 : h.indexOf('</div>', h.indexOf('</div>', h.indexOf('</select>', h.indexOf('</select>', g0) + 1)) + 1) + 6;
+  if (g0 < 0 || a0 < 6) throw new Error('Add-on quantity sketch: the district and thana not found');
+  const page = (h.slice(0, g0) + oeWhere({ zone: 'out' }) + h.slice(a0)).replace(lines, () => AQ_LINES().map(aqLine).join(''));
+  return shell(coHdr48(), page.split(L('বাসা ১২/বি, রোড ৩, মিরপুর ১০', 'House 12/B, Road 3, Mirpur 10')).join(L('বাসা ৭, কলেজ রোড, গাজীপুর সদর', 'House 7, College Road, Gazipur Sadar')).split('01711 223344').join('01711223344'));
 } });
 /* ---------- end of Add-on quantity (sketch) ---------- */
 
