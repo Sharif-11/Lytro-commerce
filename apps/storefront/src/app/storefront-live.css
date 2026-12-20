@@ -551,6 +551,148 @@ button.vb.pic img {
 .pp .thumbs i.on {
   border-color: var(--text);
 }
+/* ONE-ROW-DESIGNS (the owner, 2026-12-20, `od-a`): with designs, the row under the photo is the design picker, no
+   title over it: one cell per design, ringed and ticked when picked; the cell whose photo is on show is lightly outlined;
+   the video's cell plays and never picks. */
+.pp .thumbs.pp-drow {
+  gap: 10px;
+  padding: 4px;
+  margin-top: 6px;
+  border-radius: 12px;
+}
+.pp-dcell {
+  flex: none;
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.pp .thumbs .pp-dbtn {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 85px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  overflow: hidden;
+  background: var(--sunken);
+  padding: 0;
+}
+.pp .thumbs .pp-dbtn i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background-position: center top;
+  background-size: cover;
+}
+.pp .thumbs .pp-dbtn.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.pp .thumbs .pp-dbtn.view {
+  border-color: #9ca3af;
+}
+.pp-dbtn .tk {
+  display: none;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  align-items: center;
+  justify-content: center;
+}
+.pp-dbtn .tk svg.i {
+  width: 13px;
+  height: 13px;
+}
+.pp-dbtn.on .tk {
+  display: flex;
+}
+.pp-dbtn.vid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+}
+.pp-dbtn .pl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.pp-dbtn .pl svg.i {
+  width: 26px;
+  height: 26px;
+}
+.pp-dcell .pname {
+  max-width: 68px;
+}
+.pp-dcell:has(.on) .pname {
+  color: var(--text);
+  font-weight: 700;
+}
+/* A choice left out when Order or Add to cart was tapped: ringed and said in the form's own error red. */
+.pp .thumbs.pp-drow.bad,
+.opt.bad .vals {
+  outline: 2px solid var(--danger);
+  outline-offset: 3px;
+}
+.opt.bad .vals {
+  border-radius: 10px;
+}
+.pp-cerr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--danger);
+}
+.pp-cerr svg.i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.pp-cerr.wide {
+  display: none;
+}
+/* The owner, 2026-12-20 ("left and right scroll button ... this is rotating"): the big photo's arrows. */
+.pp-arw {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #18181b;
+}
+.pp-arw.l {
+  left: 10px;
+}
+.pp-arw.r {
+  right: 10px;
+}
+.pp-arw svg.i {
+  width: 20px;
+  height: 20px;
+}
 /* The owner, 2026-11-25 (beside Bonik at 320 x 616): on a phone the photo, its thumbnails and the product's name all
    show at once, and the whole picture. The frame keeps the photo's shape but is never taller than square, nor than the
    screen less the header (145px), the thumbnail row (68px), the gap to the name and two lines of it (100px) and the order
@@ -560,6 +702,14 @@ button.vb.pic img {
   .pp .gal .gallery .main {
     width: 100%;
     max-height: min(100cqw, calc(var(--vh, 100svh) - 381px));
+  }
+  /* ONE-ROW-DESIGNS: the design row's cells are taller than plain thumbnails (85px against 58px, 31px more), and a
+     named design's name adds a line under them. */
+  .pp .gal:has(.pp-drow) .gallery .main {
+    max-height: min(100cqw, calc(var(--vh, 100svh) - 412px));
+  }
+  .pp .gal:has(.pp-drow .pname) .gallery .main {
+    max-height: min(100cqw, calc(var(--vh, 100svh) - 432px));
   }
   .pp .gal .gallery .main img,
   .pp .gal .gallery .main video {
@@ -1178,6 +1328,30 @@ body:has(.pp-placed) .fchat {
   .pp .thumbs i {
     width: 72px;
     height: 90px;
+  }
+  /* ONE-ROW-DESIGNS (`od-a-desk`): the design row stands at the photo's left; its error is said in the buying column. */
+  .pp .thumbs.pp-drow {
+    margin-top: 0;
+    padding: 0;
+    max-height: var(--ph);
+    overflow-y: auto;
+  }
+  .pp-dcell {
+    width: 72px;
+  }
+  .pp .thumbs .pp-dbtn {
+    width: 72px;
+    height: 90px;
+  }
+  .pp-dcell .pname {
+    max-width: 72px;
+  }
+  .pp .gal > .pp-cerr {
+    display: none;
+  }
+  .pp-cerr.wide {
+    display: flex;
+    margin: 0 0 12px;
   }
   .pp-photos {
     grid-template-columns: repeat(4, 1fr);
