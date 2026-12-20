@@ -98,6 +98,11 @@ export const APP_COPY = {
   dw_only: ['এই প্রোডাক্ট শুধু {z}-এ যায়', 'This product only goes to {z}'],
   dw_err: ['ডেলিভারি কোথায় সিলেক্ট করুন', 'Choose where it goes'],
   dw_done: ['ঠিক আছে', 'Done'],
+  // ONE-ROW-DESIGNS (the owner, 2026-12-20): the big photo's rotating arrows, and a choice left out as an input error.
+  photo_prev: ['আগের ছবি', 'Previous photo'],
+  photo_next: ['পরের ছবি', 'Next photo'],
+  pick_design: ['একটি ডিজাইন সিলেক্ট করুন', 'Select a design'],
+  pick_option: ['{name} সিলেক্ট করুন', 'Select {name}'],
   // ONBOARDING-FLOW-DESIGN §7.2: the header box and the search panel say what they find.
   search_ph: ['প্রোডাক্ট খুঁজুন', 'Search products'],
   // PRD-17: a chart the shop gave as a photo.

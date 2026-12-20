@@ -195,6 +195,7 @@ export function OptionRows({
   words,
   onPick,
   sizeChartLink,
+  missing = [],
 }: {
   product: PublicProduct;
   choice: VariantChoice;
@@ -202,6 +203,8 @@ export function OptionRows({
   words: Words;
   onPick: (attributeId: string, valueId: string) => void;
   sizeChartLink: ReactNode;
+  /** ONE-ROW-DESIGNS: the rows Order or Add to cart found unpicked; each shows its error until picked. */
+  missing?: readonly string[];
 }) {
   const rows = product.options.filter((option) => !option.designs);
   if (rows.length === 0) {
@@ -220,8 +223,9 @@ export function OptionRows({
         const pickedId = selection[option.attributeId];
         const picked = option.values.find((value) => value.id === pickedId);
         const swatches = option.values.some((value) => value.swatchColor ?? value.swatchImage);
+        const bad = missing.includes(option.attributeId) && picked === undefined;
         return (
-          <div className="opt" key={option.attributeId}>
+          <div className={bad ? 'opt bad' : 'opt'} key={option.attributeId}>
             <div className="lb">
               <span>
                 {option.name}: <b>{picked ? optionText(option, picked.value, words) : '—'}</b>
@@ -252,6 +256,12 @@ export function OptionRows({
                   );
                 })}
             </div>
+            {bad ? (
+              <div className="pp-cerr" role="alert">
+                <Icon name="alert" />
+                {words.t('pick_option', { name: option.name })}
+              </div>
+            ) : null}
           </div>
         );
       })}
