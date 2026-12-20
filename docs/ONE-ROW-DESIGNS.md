@@ -1,7 +1,7 @@
 # One row of photos: picking a design on the product page
 
-Sketch for the owner's approval (2026-12-20). Screens: `docs/brand/lytro-storefront-builder.html`, ids `od-*`. Shots:
-`Desktop/Lytro screenshots/one-row-designs/`. Nothing is built yet.
+Approved by the owner 2026-12-20: "option A, but don't give any title such as design". Screens: `docs/brand/lytro-storefront-builder.html`, ids `od-*`. Shots:
+`Desktop/Lytro screenshots/one-row-designs/`. Built in feat/one-row-designs.
 
 ## 1. The owner's words
 
@@ -22,19 +22,28 @@ The one product page (`/p/` and `/l/` share `one-page-view.tsx`; the landing pag
 So the shopper sees two rows of nearly the same photos and can't tell which one picks the design (`od-before`). Ordering
 before picking a design only shakes the cards; nothing says what is missing.
 
-## 3. A (recommended): one row, the row picks the design
+## 3. A (chosen): one row, the row picks the design
 
 - The thumbnails under the big photo **are** the design picker: one cell per design (its first photo), its name under
-  it when the seller named it. A tap picks the design: the cell is ringed, ticked, and "ডিজাইন: নীল" shows above the
-  row; the big photo shows that design (`od-a`, `od-a-picked`).
-- That design's other photos are swiped in the big photo, with its own count and dots ("2 / 3").
-- Before a pick, the big photo swipes through all the product's photos, as today.
+  it when the seller named it. A tap picks the design: the cell is ringed and ticked; the big photo shows that design
+  (`od-a`, `od-a-picked`). **No title over the row** (the owner: no "ডিজাইন" or "ডিজাইন: নীল"); the pick shows by
+  its ring and tick alone, and each cell keeps the design's own name under it only when the seller named it.
+- **Rotating ‹ › on the big photo** (the owner, 2026-12-20: "if there are multiple image there are left and right
+  scroll button to see every image without selecting. this is rotating"): whenever the product has more than one
+  image, ‹ › and a swipe step through EVERY image — each design's photos in row order, then the video — without
+  picking anything. › on the last goes to the first, ‹ on the first goes to the last. The count reads "n / total"
+  (`od-a-picked` 5 / 8, `od-a-browse` 7 / 8). On a computer ←/→ do the same when the photo has focus.
+- Browsing never changes the pick: the picked design keeps its ring and tick; the cell whose photo is on show (when it
+  isn't the picked one) gets a light grey outline only (`od-a-browse`). Tapping a cell picks that design and brings
+  its first photo to the big photo.
+- The video is one image in the sequence: its poster with ▶, played by a tap; the arrows skip nothing.
 - The video's cell is last in the row; a tap plays it and never picks a design.
 - The separate design-card row is gone. The add-ons (under the designs since #502) now come first in the buying column,
   after the price chips, before the size: the same place they already take when a product has no design photos.
-- A product **without designs** keeps plain photo thumbnails: a tap shows that photo, no tick, no names (`od-a-plain`).
-- On a computer the row stands at the big photo's left, top to bottom, as the strip does today; "ডিজাইন: নীল" and its
-  error sit in the buying column (`od-a-desk`).
+- A product **without designs** keeps plain photo thumbnails: a tap shows that photo, no tick, no names, and the same
+  rotating ‹ › over its photos (`od-a-plain`).
+- On a computer the row stands at the big photo's left, top to bottom, as the strip does today; no title anywhere; when
+  a design is missing, its error line sits in the buying column (`od-a-desk`, `od-a-desk-error`).
 
 ## 4. B (to compare): no strip, the cards moved up and bigger
 
