@@ -14,7 +14,9 @@ import { fillOrderForm, hijabLine, openShop, panjabiLine, seedCart } from './sup
 // photo, never by a name; the order, the cart and every page after keep that design's photo; the quantity says its unit;
 // the cart's trash button and its undo; the highest delivery charge until the address is known.
 
-const cards = (page: Page) => page.locator('.pcards .pcard');
+// ONE-ROW-DESIGNS (the owner, 2026-12-20): one cell per design in the row under the photo, no title over it.
+const cards = (page: Page) => page.locator('.pp-drow .pp-dbtn:not(.vid)');
+const row = (page: Page) => page.locator('.pp-drow');
 const mainPhoto = (page: Page) => page.locator('.gallery .main img');
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true }).last();
@@ -50,19 +52,21 @@ async function swipe(page: Page, from: number, to: number) {
 }
 
 test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
-  test('offers every design photo as a card, in the gallery order, with nothing chosen and no word on them', async ({
+  test('offers one cell per design in the row under the photo, its cover, nothing chosen and no title', async ({
     page,
   }) => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/irani-burka'));
-    // Batch 4 (the owner: "no stock info"): the switched-off design (photo 5) isn't shown at all.
-    await expect(cards(page)).toHaveCount(5);
-    for (const [at, photo] of [1, 2, 3, 4, 6].entries()) {
+    // Batch 4 (the owner: "no stock info"): the switched-off design (photo 5) isn't shown at all; design 2's two photos
+    // are one cell, its cover.
+    await expect(cards(page)).toHaveCount(4);
+    for (const [at, photo] of [1, 2, 4, 6].entries()) {
       await expect(cards(page).nth(at)).toHaveAttribute('aria-label', `Photo ${String(photo)}`);
     }
     await expect(cards(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
-    // No name, number, "Design" or stock word for the shopper.
-    await expect(page.locator('.buy')).not.toContainText('Design');
+    // The separate design cards are gone; no title, number, "Design" or stock word for the shopper.
+    await expect(page.locator('.pcards')).toHaveCount(0);
+    await expect(page.locator('.pdp')).not.toContainText('Design');
     await expect(page.locator('.buy')).not.toContainText('Sold out');
     await expect(cards(page).nth(0)).toHaveText('');
     await expect(page.locator('.buy .opt .lb').first()).toContainText('Size');
@@ -73,12 +77,11 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
   }) => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/irani-burka'));
-    // The second design's second angle.
-    await cards(page).nth(2).click();
-    await expect(cards(page).nth(2)).toHaveAttribute('aria-checked', 'true');
-    await expect(cards(page).nth(2)).toHaveClass(/\bon\b/);
-    await expect(cards(page).nth(1)).toHaveClass(/\bsame\b/);
-    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(2));
+    // The second design, by its cover.
+    await cards(page).nth(1).click();
+    await expect(cards(page).nth(1)).toHaveAttribute('aria-checked', 'true');
+    await expect(cards(page).nth(1)).toHaveClass(/\bon\b/);
+    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(1));
     await size(page, 'L').click();
     await button(page, 'Add to cart').click();
     await expect(page.locator('.hdr .badge')).toHaveText('1');
@@ -88,7 +91,7 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
     expect(line?.choice).toBe('L');
   });
 
-  test('buying before choosing scrolls to the cards and shakes them, the buttons keeping their words', async ({
+  test('buying before choosing rings the row red and says so, as an input error, until a design is picked', async ({
     page,
   }) => {
     const shop = await openShop(page, withDesigns());
@@ -97,19 +100,40 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
       scroller.scrollTo({ top: scroller.scrollHeight });
     });
     await button(page, 'Add to cart').click();
-    await expect(page.locator('.pcards')).toHaveClass(/\bnudge\b/);
-    await expect(page.locator('.pcards')).toBeInViewport();
+    await expect(row(page)).toHaveClass(/\bbad\b/);
+    await expect(row(page)).toBeInViewport();
+    await expect(page.getByRole('alert').filter({ hasText: 'Select a design' })).toBeVisible();
     await expect(button(page, 'Add to cart')).toBeEnabled();
     expect(await cartLines(page)).toEqual([]);
-    // The shake ends, and a second try shakes again.
-    await expect(page.locator('.pcards')).not.toHaveClass(/\bnudge\b/);
     if (test.info().project.name === 'desktop') {
-      // The one product page (SB-31): ordering before choosing shakes them too.
+      // The one product page (SB-31): ordering before choosing says it too, beside the row on a computer.
       await page.getByRole('button', { name: 'Confirm order' }).click();
-      await expect(page.locator('.pcards')).toHaveClass(/\bnudge\b/);
+      await expect(page.locator('.buy .pp-cerr.wide')).toBeVisible();
       expect(new URL(page.url()).pathname).toBe('/p/designed');
     }
     expect(await cartLines(page)).toEqual([]);
+    // A tap on a design clears it.
+    await cards(page).nth(0).click();
+    await expect(row(page)).not.toHaveClass(/\bbad\b/);
+    await expect(page.getByRole('alert').filter({ hasText: 'Select a design' })).toHaveCount(0);
+  });
+
+  test('a design and a size both left out: both red, the page at the first, each clearing on its own', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, withDesigns());
+    await page.goto(shop.url('/p/irani-burka'));
+    // The size the page opens on, taken off: the shopper picks nothing at all.
+    const sized = page.locator('.buy .vals[aria-label="Size"] button[aria-pressed="true"]');
+    if ((await sized.count()) > 0) test.skip(true, 'the page opens with a size chosen');
+    await button(page, 'Add to cart').click();
+    await expect(row(page)).toHaveClass(/\bbad\b/);
+    await expect(page.locator('.buy .opt.bad')).toContainText('Select Size');
+    await cards(page).nth(0).click();
+    await expect(row(page)).not.toHaveClass(/\bbad\b/);
+    await expect(page.locator('.buy .opt.bad')).toContainText('Select Size');
+    await size(page, 'M').click();
+    await expect(page.locator('.buy .opt.bad')).toHaveCount(0);
   });
 
   test('swiping the gallery goes round, past the last to the first, and never chooses (PD-5)', async ({
@@ -122,11 +146,60 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
     await swipe(page, 100, 300);
     await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(5));
     await expect(cards(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
-    // Batch 4: the switched-off design's card isn't shown, so photo 6 is the fifth card.
-    await cards(page).nth(4).click();
+    // Batch 4: the switched-off design's cell isn't shown, so photo 6's design is the fourth cell.
+    await cards(page).nth(3).click();
     await swipe(page, 300, 100);
     await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(0));
-    await expect(cards(page).nth(4)).toHaveAttribute('aria-checked', 'true');
+    await expect(cards(page).nth(3)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('the arrows go round every photo both ways and never choose; the cell on show is outlined (the owner, 2026-12-20)', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, withDesigns());
+    await page.goto(shop.url('/p/irani-burka'));
+    const next = page.locator('.gallery .pp-arw.r');
+    const prev = page.locator('.gallery .pp-arw.l');
+    await expect(next).toBeVisible();
+    await expect(page.locator('.pp-count')).toHaveText('1 / 6');
+    // Past the last, the first; before the first, the last.
+    await prev.click();
+    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(5));
+    await expect(page.locator('.pp-count')).toHaveText('6 / 6');
+    await next.click();
+    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(0));
+    // Design 2 picked; browsing to design 3's photo keeps the pick and outlines design 3's cell only.
+    await cards(page).nth(1).click();
+    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(1));
+    await next.click();
+    await next.click();
+    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(3));
+    await expect(cards(page).nth(1)).toHaveAttribute('aria-checked', 'true');
+    await expect(cards(page).nth(2)).toHaveClass(/\bview\b/);
+    await expect(cards(page).nth(2)).toHaveAttribute('aria-checked', 'false');
+    if (test.info().project.name === 'desktop') {
+      // The keyboard's arrows on the photo do the same.
+      await page.locator('.gallery .main').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(4));
+      await page.keyboard.press('ArrowLeft');
+      await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(3));
+    }
+    await expect(cards(page).nth(1)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('a product without designs keeps plain thumbnails, with the same arrows', async ({
+    page,
+  }) => {
+    const shop = await openShop(page, () => ({ products: [panjabi('en')] }));
+    await page.goto(shop.url('/p/cotton-panjabi'));
+    await expect(page.locator('.pp-drow')).toHaveCount(0);
+    const photos = await page.locator('.pp .thumbs button').count();
+    if (photos > 1) {
+      await expect(page.locator('.gallery .pp-arw.r')).toBeVisible();
+    } else {
+      await expect(page.locator('.gallery .pp-arw')).toHaveCount(0);
+    }
   });
 
   test('a product with one design shows no cards, and that design is chosen (PD-12)', async ({
@@ -134,7 +207,7 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
   }) => {
     const shop = await openShop(page, withDesigns({ designs: [1, 1] }));
     await page.goto(shop.url('/p/irani-burka'));
-    await expect(page.locator('.pcards')).toHaveCount(0);
+    await expect(page.locator('.pp-drow')).toHaveCount(0);
     await button(page, 'Add to cart').click();
     const [line] = await cartLines(page);
     expect(line?.variantId).toBe(designedVariant(1, 'S'));
@@ -147,7 +220,6 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url(`/p/irani-burka?v=${designedVariant(2, 'XL')}`));
     await expect(cards(page).nth(1)).toHaveAttribute('aria-checked', 'true');
-    await expect(cards(page).nth(2)).toHaveClass(/\bsame\b/);
     await expect(size(page, 'XL')).toHaveAttribute('aria-pressed', 'true');
     await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(1));
   });
@@ -185,7 +257,7 @@ test.describe('the chosen design after ordering (PD-6, PD-7)', () => {
   }) => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/irani-burka'));
-    await cards(page).nth(2).click();
+    await cards(page).nth(1).click();
     await size(page, 'M').click();
     await button(page, 'Add to cart').click();
     await page.goto(shop.url('/checkout'));
@@ -245,8 +317,8 @@ test.describe('the landing page (PD-4, PD-6, PD-25)', () => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/l/irani-burka'));
     await page.getByRole('button', { name: 'Confirm order' }).click();
-    await expect(page.locator('.pcards')).toHaveClass(/\bnudge\b/);
-    await cards(page).nth(3).click();
+    await expect(row(page)).toHaveClass(/\bbad\b/);
+    await cards(page).nth(2).click();
     const summary = page.locator('.side .cl');
     await expect(summary.locator('img')).toHaveAttribute('src', designPhoto(3));
     // The option named in bold as the seller typed it, never the design's name (PD-6; the owner, 2026-11-27).

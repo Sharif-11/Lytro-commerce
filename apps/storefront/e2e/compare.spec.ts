@@ -1142,7 +1142,8 @@ const PAIRS: Pair[] = [
     shop: (language) => ({ products: [designed(language)] }),
     devices: ['phone', 'tablet', 'desktop'],
     then: async (page) => {
-      await page.locator('.pcards .pcard').nth(2).click();
+      // ONE-ROW-DESIGNS: the second design, by its cell in the row under the photo.
+      await page.locator('.pp-drow .pp-dbtn').nth(1).click();
       await page
         .locator('.buy .vals')
         .last()
@@ -1176,7 +1177,7 @@ const PAIRS: Pair[] = [
     shop: (language) => ({ products: [designed(language)] }),
     devices: ['phone', 'tablet', 'desktop'],
     then: async (page) => {
-      await page.locator('.pcards .pcard').nth(2).click();
+      await page.locator('.pp-drow .pp-dbtn').nth(1).click();
       await page
         .locator('.buy .vals')
         .last()

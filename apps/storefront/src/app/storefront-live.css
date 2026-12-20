@@ -703,6 +703,14 @@ button.vb.pic img {
     width: 100%;
     max-height: min(100cqw, calc(var(--vh, 100svh) - 381px));
   }
+  /* ONE-ROW-DESIGNS: the design row's cells are taller than plain thumbnails (85px against 58px, 31px more), and a
+     named design's name adds a line under them. */
+  .pp .gal:has(.pp-drow) .gallery .main {
+    max-height: min(100cqw, calc(var(--vh, 100svh) - 412px));
+  }
+  .pp .gal:has(.pp-drow .pname) .gallery .main {
+    max-height: min(100cqw, calc(var(--vh, 100svh) - 432px));
+  }
   .pp .gal .gallery .main img,
   .pp .gal .gallery .main video {
     object-fit: contain;

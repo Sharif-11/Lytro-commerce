@@ -434,13 +434,17 @@ export function OnePageView(props: OnePageViewProps) {
    * choice still to make -- the design, a size or colour -- shows its error at once, and the page goes to the first.
    */
   const choicesReady = (): boolean => {
-    if (!designs.needed && unpickedOptions.length === 0) return true;
-    setChoicesAsked(true);
+    // A must-pick add-on is a choice too (`ao-pp-required-nudge`): its error shows with the others.
+    const addOnsReady = picks.ready();
+    const picked = !designs.needed && unpickedOptions.length === 0;
+    if (picked && addOnsReady) return true;
+    if (!picked) setChoicesAsked(true);
+    // The first left out, top to bottom: the design row under the photo, then the buying column's add-ons and options.
     if (designs.needed) designs.nudge();
     else
       requestAnimationFrame(() => {
         document
-          .querySelector('.buy .opt.bad')
+          .querySelector('.buy .ao-err, .buy .opt.bad')
           ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     return false;
@@ -449,13 +453,7 @@ export function OnePageView(props: OnePageViewProps) {
   /** The choices first (ONE-ROW-DESIGNS); then whether what is picked can be had. */
   const readyToBuy = (): boolean => {
     if (!choicesReady()) return false;
-    const ready = main !== null && extrasReady && picks.ready();
-    // `ao-pp-required-nudge`: a group that must be picked, left empty, brings the page to it (its error shows under it).
-    if (!ready)
-      requestAnimationFrame(() => {
-        document.querySelector('.ao-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    return ready;
+    return main !== null && extrasReady;
   };
 
   const confirm = async () => {

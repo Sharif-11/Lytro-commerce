@@ -121,7 +121,7 @@ test.describe("a shop's pages kept at the edge", () => {
     // The page as every shopper gets it opens on no design and outside...
     expect(answer?.headers()[EDGE]).toMatch(/^max-age=300,/);
     // ...and this shopper's link chooses the design and size, the gallery on its cover.
-    const cards = page.locator('.pcards .pcard');
+    const cards = page.locator('.pp-drow .pp-dbtn');
     await expect(cards.nth(1)).toHaveAttribute('aria-checked', 'true');
     await expect(
       page
