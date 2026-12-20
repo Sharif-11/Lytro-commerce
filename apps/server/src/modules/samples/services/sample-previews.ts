@@ -205,6 +205,9 @@ export class SamplePreviews {
       grandTotal: total,
       codAmount: total,
       taxes: [],
+      // A sample product has no rule.
+      quantityRules: [],
+      deliveryWaived: '0.00',
       purchaseEventId: purchaseEventIdOf(trackingId),
       payment: null,
     };

@@ -477,6 +477,9 @@ interface ShopperTotals {
   grandTotal: string;
   codAmount: string;
   taxes: TaxLine[];
+  /** QD-17: each cut and the free delivery, as checkout showed them; absent from an older server. */
+  quantityRules?: OrderQuantityRule[];
+  deliveryWaived?: string;
 }
 /** ORD-02, LND-11: an order as placed; `purchaseEventId` is what the browser's `Purchase` carries (LND-16). */
 export interface PlacedOrder extends ShopperTotals {

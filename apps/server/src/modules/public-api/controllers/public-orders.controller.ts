@@ -13,6 +13,7 @@ import {
   type PublicOrderInput,
   type TenantState,
   coercedDateField,
+  orderQuantityRuleSchema,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
@@ -74,6 +75,9 @@ const totals = {
   grandTotal: z.string(),
   codAmount: z.string(),
   taxes: z.array(taxLineSchema),
+  // QUANTITY-DISCOUNT-DESIGN QD-17: each cut and the free delivery, as checkout showed them.
+  quantityRules: z.array(orderQuantityRuleSchema),
+  deliveryWaived: z.string(),
 };
 export class PublicOrderBodyDto extends createZodDto(publicOrderSchema) {}
 export class PlacedOrderDto extends createZodDto(

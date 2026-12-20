@@ -535,6 +535,9 @@ export interface ShopperTotals {
   codAmount: string;
   /** TAX-03 (Slice 4.6a): what the grand total includes, a line per class and rate. */
   taxes: OrderTaxLine[];
+  /** QD-17: the rules that cut the order (its own lines on the placed and tracking pages), and delivery made free. */
+  quantityRules: OrderQuantityRule[];
+  deliveryWaived: string;
 }
 
 /** TAX-03: one class's tax an order's total includes ("includes ৳X VAT (15%)"). */
