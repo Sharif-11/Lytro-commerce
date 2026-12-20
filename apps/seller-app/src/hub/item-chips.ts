@@ -16,8 +16,11 @@ export interface ItemChipsView {
   quantity: { amount: string; each: string | null };
   options: { name: string; value: string }[];
   typed: { name: string; value: string }[];
-  /** The add-ons' box: its head's sum for one piece, "প্রতি পিসে" when more than one, each with its price. */
-  addOns: { sum: string; perPiece: boolean; list: { name: string; price: string }[] } | null;
+  /**
+   * The add-ons' box (the owner, 2026-12-19, `AQ-01`): an add-on is on every piece, so the head sums what they come to
+   * for the line, and each chip says how many: "গিফট র‍্যাপ × 2" "+৳100".
+   */
+  addOns: { sum: string; list: { name: string; price: string }[] } | null;
   /** OC-05: how many came back, or 0. */
   back: number;
 }
@@ -52,6 +55,23 @@ function optionsOf(attributes: readonly LineAttribute[]): ItemChipsView['options
 /** A count as typed on the order: 2, 1.5, never 2.000. */
 const amountOf = (value: string | number): string => String(Number(value));
 
+/**
+ * A line's add-ons with its count, as the order chips say them (the owner, 2026-12-19, ADDON-QUANTITY-DESIGN): an
+ * add-on is on every piece, so "গিফট র‍্যাপ × 2 +৳100"; at one piece its price of one; a free one ফ্রি. For New order
+ * and Edit order, whose quantity changes on the screen.
+ */
+export function addOnsLine(
+  addOns: readonly { name: string; price: string }[] | undefined,
+  quantity: number,
+): string {
+  return (addOns ?? [])
+    .map((addOn) => {
+      const name = quantity === 1 ? addOn.name : `${addOn.name} × ${amountOf(quantity)}`;
+      return `${name} ${addOnPrice(String(Number(addOn.price) * quantity))}`;
+    })
+    .join(', ');
+}
+
 /** OC-01 to OC-06: an order line's chips. */
 export function itemChipsOf(item: OrderItem): ItemChipsView {
   const combo = item.components.length > 0;
@@ -79,11 +99,13 @@ export function itemChipsOf(item: OrderItem): ItemChipsView {
       item.modifiers.length === 0
         ? null
         : {
-            sum: addOnPrice(String(addOns)),
-            perPiece: quantity > 1,
+            sum: addOnPrice(String(addOns * quantity)),
             list: item.modifiers.map((modifier) => ({
-              name: modifier.optionName,
-              price: addOnPrice(modifier.priceChange),
+              name:
+                quantity === 1
+                  ? modifier.optionName
+                  : `${modifier.optionName} × ${amountOf(quantity)}`,
+              price: addOnPrice(String(Number(modifier.priceChange ?? 0) * quantity)),
             })),
           },
     back: count(item.returnedQuantity),

@@ -536,6 +536,7 @@ describe("the edit page's items (C-35, C-39, C-40)", () => {
     quantity: 1,
     productName: 'চিকনকারি কুর্তি',
     detail: 'সাইজ M',
+    addOns: [],
     values: ['সাইজ M'],
     unitPrice: '1250.00',
     itemDiscount: '0',

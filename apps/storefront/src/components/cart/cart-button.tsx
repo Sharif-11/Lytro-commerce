@@ -341,6 +341,7 @@ function CartLineRow({
         <LineExtras
           parts={line.partsText}
           addOns={line.addOns?.map((row) => ({ name: row.name, price: row.priceChange }))}
+          count={line.quantity}
           answers={line.answers}
           words={words}
         />

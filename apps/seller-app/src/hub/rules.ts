@@ -143,11 +143,11 @@ export function itemsLine(order: { items: number; firstItem?: string | null }): 
 }
 
 /** A line's details: "সাইজ M · ডিজাইন সাদা · × 1", as C-15 writes them. */
-export function lineDetail(item: OrderItem): string {
+export function lineDetail(item: OrderItem, withAddOns = true): string {
   const parts = item.attributes
     .filter((attribute) => attribute.variantDefining || attribute.design === true)
     .map((attribute) => `${attribute.name} ${attribute.value}`.trim());
-  parts.push(...item.modifiers.map((modifier) => modifier.optionName));
+  if (withAddOns) parts.push(...item.modifiers.map((modifier) => modifier.optionName));
   parts.push(`× ${String(count(item.quantity))}`);
   return parts.join(' · ');
 }
@@ -1068,6 +1068,8 @@ export interface EditLine {
   quantity: number;
   productName: string;
   detail: string;
+  /** Its add-ons, each with its price for one; the line says them with its count (ADDON-QUANTITY-DESIGN). */
+  addOns: { name: string; price: string }[];
   /** C-39's chips: the variant's values. */
   values: string[];
   unitPrice: string;
