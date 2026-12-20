@@ -1,3 +1,4 @@
+import type { OfferBody } from './rules';
 import type { ApiClient } from '@lytronix/api-client';
 import type { Offer, OfferCut, OfferItem, OfferPick, OfferPickPage, OfferSummary } from './model';
 
@@ -48,17 +49,12 @@ export class OffersApi {
   }
 
   /** POST /offers (OF-14): a new offer, started now or kept for later. */
-  create(body: {
-    name: string;
-    cut: OfferCut;
-    items: OfferPick[];
-    start: boolean;
-  }): Promise<Offer> {
+  create(body: OfferBody & { start: boolean }): Promise<Offer> {
     return this.api.post<Offer>('/offers', body);
   }
 
   /** PATCH /offers/:id (OF-15): its name, cut or products; live at once while it runs. */
-  update(id: string, body: { name: string; cut: OfferCut; items: OfferPick[] }): Promise<Offer> {
+  update(id: string, body: OfferBody): Promise<Offer> {
     return this.api.patch<Offer>(`/offers/${encodeURIComponent(id)}`, body);
   }
 

@@ -73,6 +73,142 @@ function AboveTabs(props: { children: React.ReactNode }): React.JSX.Element {
 }
 
 /** The offers' screens with the sketch's values: D-26 the list, D-27 a new offer being typed. */
+// QUANTITY-DISCOUNT-DESIGN QD-08: the list with times, a free delivery offer and one kept off the অফার page.
+const QD_OFFERS: OfferSummary[] = [
+  {
+    id: 'eid',
+    name: 'ঈদ অফার',
+    slug: 'eid',
+    state: 'running',
+    cut: { kind: 'percent', amount: 15 },
+    products: 22,
+    designs: 0,
+    startedAt: '2026-12-10T04:00:00.000Z',
+    endedAt: null,
+    createdAt: '2026-12-09T04:00:00.000Z',
+    endsAt: '2026-12-31T17:59:00.000Z',
+    inSaleList: true,
+  },
+  {
+    id: 'free',
+    name: 'ফ্রি ডেলিভারি',
+    slug: 'free',
+    state: 'running',
+    cut: { kind: 'free_delivery', amount: 0 },
+    products: 0,
+    designs: 0,
+    startedAt: '2026-12-12T04:00:00.000Z',
+    endedAt: null,
+    createdAt: '2026-12-12T04:00:00.000Z',
+    minOrder: '2000.00',
+    wholeShop: true,
+    inSaleList: true,
+  },
+  {
+    id: 'live',
+    name: 'লাইভ অফার',
+    slug: 'live',
+    state: 'running',
+    cut: { kind: 'percent', amount: 20 },
+    products: 14,
+    designs: 0,
+    startedAt: '2026-12-14T12:00:00.000Z',
+    endedAt: null,
+    createdAt: '2026-12-14T12:00:00.000Z',
+    inSaleList: false,
+  },
+  {
+    id: 'winter',
+    name: 'শীতের সেল',
+    slug: 'winter',
+    state: 'waiting',
+    cut: { kind: 'taka', amount: 200 },
+    products: 9,
+    designs: 0,
+    startedAt: null,
+    endedAt: null,
+    createdAt: '2026-12-14T08:00:00.000Z',
+    startsAt: '2026-12-15T04:00:00.000Z',
+    inSaleList: true,
+  },
+];
+
+const QD_DRAFT = {
+  name: 'শীতের সেল',
+  kind: 'percent' as const,
+  amount: '15',
+  picks: Array.from({ length: 22 }, (_, index) => ({
+    productId: `p${String(index)}`,
+    designId: null,
+  })),
+  startsAt: '2026-12-15T04:00:00.000Z',
+  endsAt: '2026-12-31T17:59:00.000Z',
+  inSaleList: true,
+};
+
+/** QD-08..QD-11 with the sketch's values. */
+export function QdOffersPreview(props: {
+  id: 'QD-08' | 'QD-09' | 'QD-10' | 'QD-11';
+}): React.JSX.Element {
+  if (props.id === 'QD-08')
+    return (
+      <AboveTabs>
+        <OffersBody
+          offers={QD_OFFERS}
+          loading={false}
+          failure={null}
+          state="all"
+          typed=""
+          searching={false}
+          onTyped={nothing}
+          onSearch={nothing}
+          onFilter={nothing}
+          onHub={nothing}
+          onOpen={nothing}
+          onAdd={nothing}
+          onRetry={nothing}
+        />
+      </AboveTabs>
+    );
+  const draft =
+    props.id === 'QD-11'
+      ? {
+          name: 'ফ্রি ডেলিভারি',
+          kind: 'free_delivery' as const,
+          amount: '',
+          picks: [],
+          minOrder: '2000',
+          wholeShop: true,
+          inSaleList: true,
+        }
+      : QD_DRAFT;
+  return (
+    <View style={{ flex: 1, backgroundColor: color.surface }}>
+      <OfferBody
+        title="নতুন অফার"
+        draft={draft}
+        readOnly={false}
+        live={false}
+        ended={false}
+        low={[]}
+        held={[]}
+        failure={null}
+        busy={false}
+        foot={['save']}
+        startBlocked={false}
+        onDraft={nothing}
+        onPick={nothing}
+        onAct={nothing}
+        onBack={nothing}
+        onMore={null}
+        {...(props.id === 'QD-10'
+          ? { openWhen: 'end' as const, today: new Date('2026-12-15T05:00:00.000Z') }
+          : {})}
+      />
+    </View>
+  );
+}
+
 export function OffersPreview(props: { id: 'D-26' | 'D-27' }): React.JSX.Element {
   if (props.id === 'D-26')
     return (

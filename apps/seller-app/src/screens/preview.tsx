@@ -20,7 +20,7 @@ import { B2Preview } from '../hub/preview-b2';
 import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
-import { OffersPreview } from '../offers/preview-values';
+import { OffersPreview, QdOffersPreview } from '../offers/preview-values';
 import { PrintPreview } from '../print/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
@@ -333,6 +333,11 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PL-15':
     case 'PL-16':
       return <PlayPreview id={props.id} />;
+    case 'QD-08':
+    case 'QD-09':
+    case 'QD-10':
+    case 'QD-11':
+      return <QdOffersPreview id={props.id} />;
     case 'QD-12':
     case 'QD-13':
     case 'QD-14':

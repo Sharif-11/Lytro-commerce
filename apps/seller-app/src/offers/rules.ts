@@ -1,3 +1,4 @@
+import { offerTimeText } from '@lytronix/validators';
 import {
   OFFER_NAME_MAX_LENGTH,
   OFFER_PERCENT_MAX,
@@ -31,6 +32,7 @@ export const STATE_TONE: Record<OfferState, 'd' | 'p' | 'x'> = {
 
 /** How much off, as the web's line says it: "20% ছাড়", "৳500 ছাড়". */
 export function cutText(cut: OfferCut): string {
+  if (cut.kind === 'free_delivery') return ow('qdFree');
   return cut.kind === 'percent'
     ? ow('percentOff', { n: cut.amount })
     : ow('takaOff', { amount: taka(cut.amount) });
@@ -72,16 +74,36 @@ export function offerDay(iso: string): string {
  * started (running) or ended (ended); an offer not started says no day.
  */
 export function offerLine(
-  offer: Pick<OfferSummary, 'cut' | 'products' | 'state' | 'startedAt' | 'endedAt'>,
+  offer: Pick<
+    OfferSummary,
+    | 'cut'
+    | 'products'
+    | 'state'
+    | 'startedAt'
+    | 'endedAt'
+    | 'startsAt'
+    | 'endsAt'
+    | 'inSaleList'
+    | 'wholeShop'
+  >,
 ): string {
+  const language = currentLanguage();
   return [
     cutText(offer.cut),
-    productsText(offer.products),
+    // QD-08 (OD-9): a free delivery offer on every product says so in place of a count.
+    offer.wholeShop === true ? ow('qdEvery') : productsText(offer.products),
     offer.state === 'ended' && offer.endedAt
       ? ow('endedOn', { date: offerDay(offer.endedAt) })
-      : offer.state === 'running' && offer.startedAt
-        ? ow('since', { date: offerDay(offer.startedAt) })
-        : null,
+      : offer.state === 'running' && offer.endsAt
+        ? // OD-13: a running offer with an end says until when.
+          ow('qdUntil', { when: offerTimeText(offer.endsAt, language) })
+        : offer.state === 'running' && offer.startedAt
+          ? ow('since', { date: offerDay(offer.startedAt) })
+          : offer.state === 'waiting' && offer.startsAt
+            ? ow('qdFrom', { when: offerTimeText(offer.startsAt, language) })
+            : null,
+    // OD-6: one kept off the shop's অফার page says so.
+    offer.inSaleList === false ? ow('qdOffPage') : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -132,6 +154,8 @@ export function cutAmount(typed: string): number {
 
 /** OF-2, OF-18: what's wrong with the cut: nothing typed, or out of range (a percent 1–90, whole taka from 1). */
 export function cutProblem(cut: OfferCut): 'empty' | 'range' | null {
+  // OD-7: a free delivery offer has no amount to check.
+  if (cut.kind === 'free_delivery') return null;
   if (cut.amount <= 0) return 'empty';
   if (cut.kind === 'percent')
     return cut.amount >= OFFER_PERCENT_MIN && cut.amount <= OFFER_PERCENT_MAX ? null : 'range';
@@ -197,11 +221,24 @@ export interface OfferDraft {
   kind: OfferCutKind;
   amount: string;
   picks: OfferPick[];
+  /** QD-09..QD-11: when it runs (ISO, null for none), the অফার page switch, free delivery's least order and reach. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  inSaleList?: boolean;
+  minOrder?: string;
+  wholeShop?: boolean;
 }
 
 /** The cut the draft says. */
 export function cutOf(draft: Pick<OfferDraft, 'kind' | 'amount'>): OfferCut {
-  return { kind: draft.kind, amount: cutAmount(draft.amount) };
+  return { kind: draft.kind, amount: draft.kind === 'free_delivery' ? 0 : cutAmount(draft.amount) };
+}
+
+/** OD-4: an end after the start, and not past. */
+export function endProblem(draft: Pick<OfferDraft, 'startsAt' | 'endsAt'>, now: Date): boolean {
+  if (!draft.endsAt) return false;
+  const end = Date.parse(draft.endsAt);
+  return end <= now.getTime() || (draft.startsAt ? end <= Date.parse(draft.startsAt) : false);
 }
 
 /** Saving needs a name, a cut in range and at least one product. */
@@ -210,20 +247,46 @@ export function draftReady(draft: OfferDraft): boolean {
     draft.name.trim() !== '' &&
     draft.name.trim().length <= OFFER_NAME_MAX_LENGTH &&
     cutProblem(cutOf(draft)) === null &&
-    draft.picks.length > 0
+    (draft.picks.length > 0 || (draft.kind === 'free_delivery' && draft.wholeShop === true)) &&
+    !endProblem(draft, new Date())
   );
 }
 
 /** PATCH /offers/:id (OF-15): its name, its cut and its products, live at once while it runs. */
-export function updateBody(draft: OfferDraft): { name: string; cut: OfferCut; items: OfferPick[] } {
-  return { name: draft.name.trim(), cut: cutOf(draft), items: draft.picks };
+export function updateBody(draft: OfferDraft, started = false): OfferBody {
+  const free = draft.kind === 'free_delivery';
+  const every = free && draft.wholeShop === true;
+  return {
+    name: draft.name.trim(),
+    cut: free ? { kind: 'free_delivery' } : cutOf(draft),
+    items: every ? [] : draft.picks,
+    // OD-12: a start can't move once the offer runs.
+    ...(started || draft.startsAt === undefined ? {} : { startsAt: draft.startsAt }),
+    ...(draft.endsAt === undefined ? {} : { endsAt: draft.endsAt }),
+    ...(draft.inSaleList === undefined ? {} : { inSaleList: draft.inSaleList }),
+    ...(free
+      ? {
+          minOrder: draft.minOrder ? Number(latinDigits(draft.minOrder)) : null,
+          wholeShop: draft.wholeShop === true,
+        }
+      : {}),
+  };
+}
+
+/** What a save sends: the web's fields, the cut without an amount for free delivery (OD-7). */
+export interface OfferBody {
+  name: string;
+  cut: OfferCut | { kind: 'free_delivery' };
+  items: OfferPick[];
+  startsAt?: string | null;
+  endsAt?: string | null;
+  inSaleList?: boolean;
+  minOrder?: number | null;
+  wholeShop?: boolean;
 }
 
 /** POST /offers (OF-1, OF-14): a new offer, started at once or kept for later. */
-export function createBody(
-  draft: OfferDraft,
-  start: boolean,
-): { name: string; cut: OfferCut; items: OfferPick[]; start: boolean } {
+export function createBody(draft: OfferDraft, start: boolean): OfferBody & { start: boolean } {
   return { ...updateBody(draft), start };
 }
 

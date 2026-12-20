@@ -69,3 +69,60 @@ describe("an order's rules (QD-12..QD-15)", () => {
     expect(hub.workingRules(order).map((each) => each.productId)).toEqual(['kurti', 'polo']);
   });
 });
+
+const offers = await import('../src/offers/rules');
+
+describe('offers with times and free delivery (QD-08..QD-11)', () => {
+  const base = {
+    name: 'ফ্রি ডেলিভারি',
+    kind: 'free_delivery' as const,
+    amount: '',
+    picks: [],
+    minOrder: '2000',
+    wholeShop: true,
+    inSaleList: true,
+  };
+
+  it('a free delivery offer on every product needs no products and sends no amount', () => {
+    expect(offers.draftReady(base)).toBe(true);
+    expect(offers.createBody(base, true)).toMatchObject({
+      cut: { kind: 'free_delivery' },
+      items: [],
+      minOrder: 2000,
+      wholeShop: true,
+      start: true,
+    });
+  });
+
+  it('an end must come after the start and not be past', () => {
+    const now = new Date('2026-12-15T05:00:00.000Z');
+    expect(
+      offers.endProblem(
+        { startsAt: '2026-12-20T04:00:00.000Z', endsAt: '2026-12-19T04:00:00.000Z' },
+        now,
+      ),
+    ).toBe(true);
+    expect(offers.endProblem({ endsAt: '2026-12-14T04:00:00.000Z' }, now)).toBe(true);
+    expect(offers.endProblem({ endsAt: '2026-12-31T17:59:00.000Z' }, now)).toBe(false);
+  });
+
+  it("a running offer's start never moves once it runs (OD-12)", () => {
+    const draft = { ...base, startsAt: '2026-12-15T04:00:00.000Z' };
+    expect(offers.updateBody(draft, true)).not.toHaveProperty('startsAt');
+    expect(offers.updateBody(draft, false)).toHaveProperty('startsAt');
+  });
+
+  it("the list's line says until when, from when, and when kept off the অফার page", () => {
+    expect(
+      offers.offerLine({
+        cut: { kind: 'percent', amount: 15 },
+        products: 22,
+        state: 'running',
+        startedAt: '2026-12-10T04:00:00.000Z',
+        endedAt: null,
+        endsAt: '2026-12-31T17:59:00.000Z',
+        inSaleList: false,
+      }),
+    ).toBe('15% ছাড় · 22টি প্রোডাক্ট · 31 ডিসেম্বর, রাত 11:59 পর্যন্ত · শপের অফার পেজে নেই');
+  });
+});
