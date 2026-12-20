@@ -16,6 +16,8 @@ import type {
   StockUnit,
   ParcelAttention,
   VerificationLevel,
+  DeliveryFreeBy,
+  OrderQuantityRule,
 } from '@lytronix/validators';
 import type { OrderListParcel, OrderParcel } from './couriers';
 import type { Bilingual } from './onboarding';
@@ -149,6 +151,8 @@ export interface OrderItem {
   quantity: string;
   packAmount: string | null;
   itemDiscount: string;
+  /** QD-5, QD-6: its share of its product's rule cut (absent from an older server). */
+  ruleDiscount?: string;
   itemTotal: string;
   weightKg: string | null;
   modifiers: LineModifier[];
@@ -243,6 +247,10 @@ export interface Order {
   subtotal: string;
   deliveryCharge: string;
   deliveryChargeByHand: boolean;
+  /** QD-7, QD-12: delivery made free, by what, and each rule the order was priced with. */
+  deliveryWaived?: string;
+  deliveryFreeBy?: DeliveryFreeBy | null;
+  quantityRules?: OrderQuantityRule[];
   discount: string;
   grandTotal: string;
   /** PYG-02: when it was first handled (shipped, booked or handed over), the order fee taken then; null before. */
@@ -374,4 +382,7 @@ export interface OrderQuote {
   codAmount: string;
   taxes: { name: string; rate: string; amount: string }[];
   warnings: OrderWarning[];
+  /** QD-11, QD-14: each rule as it applies, and delivery made free (absent from an older server). */
+  quantityRules?: OrderQuantityRule[];
+  deliveryWaived?: string;
 }

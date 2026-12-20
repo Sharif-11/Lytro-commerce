@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { OFFER_PICKABLE_PAGE_SIZE, type OfferCut } from '@lytronix/validators';
+import { OFFER_PICKABLE_PAGE_SIZE, offerCutAmount, type OfferCut } from '@lytronix/validators';
 import { tenantSession } from '@/session/tenant-session';
 import type { Offer, OfferItem, OfferPick, OfferPickPage, OfferSummary } from '@/types/offers';
 import { PRODUCTS_QUERY_KEY } from './catalogue';
@@ -72,7 +72,8 @@ export function useOfferPreview(body: {
         items: body.items,
         ...(body.offerId ? { offerId: body.offerId } : {}),
       }),
-    enabled: body.items.length > 0 && body.cut.amount > 0,
+    // OD-7: a free delivery offer changes no price, so there is nothing to preview.
+    enabled: body.items.length > 0 && (offerCutAmount(body.cut) ?? 0) > 0,
     placeholderData: keepPreviousData,
     retry: false,
   });

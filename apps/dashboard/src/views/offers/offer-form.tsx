@@ -6,6 +6,7 @@ import {
   OFFER_PERCENT_MAX,
   OfferCutKind,
   type OfferCut,
+  offerCutAmount,
 } from '@lytronix/validators';
 import { useCreateOffer, useOfferPreview, useOfferStep, useUpdateOffer } from '@/api/offers';
 import { ErrorBanner } from '@/components/error-banner';
@@ -95,13 +96,16 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
   const { slug, showToast } = useShell();
   const [name, setName] = useState(offer?.name ?? '');
   const [kind, setKind] = useState<OfferCutKind>(offer?.cut.kind ?? OfferCutKind.Percent);
-  const [amount, setAmount] = useState(offer ? String(offer.cut.amount) : '20');
+  const [amount, setAmount] = useState(offer ? String(offerCutAmount(offer.cut) ?? '') : '20');
   const [picks, setPicks] = useState<OfferPick[]>(
     offer?.items.map((item) => ({ productId: item.productId, designId: item.designId })) ?? [],
   );
   const [picking, setPicking] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const cut: OfferCut = { kind, amount: amountOf(amount) };
+  const cut: OfferCut =
+    kind === OfferCutKind.FreeDelivery
+      ? { kind: OfferCutKind.FreeDelivery }
+      : { kind, amount: amountOf(amount) };
   const preview = useOfferPreview({ cut, items: picks, offerId: offer?.id ?? null });
   const create = useCreateOffer();
   const update = useUpdateOffer(offer?.id ?? '');
@@ -109,7 +113,10 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
   const items = preview.data?.items ?? [];
   const low = items.filter((item) => item.belowOne);
   const held = items.filter((item) => item.heldBy !== null);
-  const ready = name.trim() !== '' && cut.amount > 0 && picks.length > 0;
+  const ready =
+    name.trim() !== '' &&
+    (cut.kind === OfferCutKind.FreeDelivery || (offerCutAmount(cut) ?? 0) > 0) &&
+    picks.length > 0;
   const busy = create.isPending || update.isPending || start.isPending;
   const failed = create.error ?? update.error ?? start.error;
 

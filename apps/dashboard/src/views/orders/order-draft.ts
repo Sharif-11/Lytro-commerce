@@ -72,6 +72,8 @@ export interface OrderDraft {
   /** ORD-07: confirmed on the phone as it was taken. */
   confirmed: boolean;
   note: string;
+  /** QUANTITY-DISCOUNT-DESIGN QD-11: the products whose rule is removed on this order (সরান). */
+  removedRules: string[];
 }
 
 export const EMPTY_DRAFT: OrderDraft = {
@@ -83,6 +85,7 @@ export const EMPTY_DRAFT: OrderDraft = {
   table: '',
   lines: [],
   discount: '0',
+  removedRules: [],
   byHand: false,
   charge: '',
   paid: false,
@@ -178,6 +181,7 @@ export function quoteOf(
     ...(chosen ? { deliveryChoice: zoneChoice } : {}),
     ...(discount !== null ? { discount } : {}),
     items: draft.lines.map((line) => itemOf(line, true)),
+    ...(draft.removedRules.length > 0 ? { removedRules: draft.removedRules } : {}),
   };
 }
 
@@ -210,6 +214,7 @@ export function createOf(draft: OrderDraft, counter: boolean): OrderBody {
     ...(draft.confirmed && !counter ? { status: OrderStatus.Confirmed } : {}),
     payment: paymentOf(draft),
     items: draft.lines.map((line) => itemOf(line, false)),
+    ...(draft.removedRules.length > 0 ? { removedRules: draft.removedRules } : {}),
   };
 }
 
@@ -265,6 +270,10 @@ export function draftOf(order: Order, words: LineWords = UNSAID): OrderDraft {
     address: order.deliveryAddress ?? '',
     table: order.tableRef ?? '',
     discount: String(Number(order.discount)),
+    // QD-14: a rule removed on the order stays removed in its editor.
+    removedRules: (order.quantityRules ?? [])
+      .filter((rule) => rule.removed)
+      .map((rule) => rule.productId),
     byHand,
     charge: byHand ? String(Number(order.deliveryCharge)) : '',
     note: order.notes ?? '',
@@ -307,6 +316,9 @@ export function editOf(order: Order, draft: OrderDraft): UpdateOrderInput | null
   const chargeWas = (before as { deliveryCharge?: number }).deliveryCharge ?? null;
   if (charge !== chargeWas) body['deliveryCharge'] = charge;
   if ((created.discount ?? 0) !== (before.discount ?? 0)) body['discount'] = created.discount ?? 0;
+  if ([...draft.removedRules].sort().join() !== [...was.removedRules].sort().join()) {
+    body['removedRules'] = draft.removedRules;
+  }
   const items = draft.lines.map((line) => itemOf(line, false));
   if (JSON.stringify(items) !== JSON.stringify(was.lines.map((line) => itemOf(line, false)))) {
     body['items'] = items;

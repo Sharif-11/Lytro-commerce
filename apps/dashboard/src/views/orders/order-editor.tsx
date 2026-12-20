@@ -9,9 +9,12 @@ import {
   FulfilmentType,
   PaymentMethod,
   Permission,
+  QuantityRuleKind,
+  ruleTagText,
   SmsEvent,
   type AddressRead,
   type IncompleteOrderView,
+  type OrderQuantityRule,
 } from '@lytronix/validators';
 import { useDeliverySettings, useLocations } from '@/api/delivery';
 import { useCustomerByPhone } from '@/api/customers';
@@ -713,6 +716,14 @@ function OrderEditor({
           <Totals
             draft={draft}
             quote={priced}
+            onRule={(productId, removed) => {
+              setDraft((now) => ({
+                ...now,
+                removedRules: removed
+                  ? [...now.removedRules.filter((id) => id !== productId), productId]
+                  : now.removedRules.filter((id) => id !== productId),
+              }));
+            }}
             counter={counter}
             noDelivery={noDelivery}
             foot={
@@ -964,6 +975,7 @@ function Totals({
   counter,
   noDelivery,
   foot,
+  onRule,
 }: {
   draft: OrderDraft;
   quote: OrderQuote | undefined;
@@ -971,9 +983,28 @@ function Totals({
   noDelivery: boolean;
   /** What closes the card: the SMS the order sends (Part 37). */
   foot?: ReactNode;
+  /** QD-11, QD-15: সরান (true) or ফিরিয়ে দিন (false) on a product's rule. */
+  onRule: (productId: string, removed: boolean) => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('orders');
   const bn = i18n.language === 'bn';
+  // QUANTITY-DISCOUNT-DESIGN QD-14: each product's rule applied by itself, removable on this order.
+  const rules = (quote?.quantityRules ?? []).filter((rule) => rule.met);
+  const cuts = rules
+    .filter((rule) => !rule.removed)
+    .reduce((sum, rule) => sum + Number(rule.cut), 0);
+  const waived = Number(quote?.deliveryWaived ?? 0);
+  const toggle = (rule: OrderQuantityRule) => (
+    <button
+      type="button"
+      className="ml-2 text-[13px] font-semibold text-primary"
+      onClick={() => {
+        onRule(rule.productId, !rule.removed);
+      }}
+    >
+      {rule.removed ? t('qdPutBack') : t('qdRemove')}
+    </button>
+  );
   const total = Number(quote?.grandTotal ?? 0);
   const paid = draft.paid ? (amountOf(draft.amount) ?? 0) : 0;
   const zone =
@@ -987,11 +1018,54 @@ function Totals({
   return (
     <Card>
       <h3 className="mb-1 text-[17px] font-semibold">{t('pricing')}</h3>
-      <Kv label={t('subtotal')} value={formatTaka(quote?.subtotal ?? 0)} />
+      <Kv
+        label={t('subtotal')}
+        value={formatTaka(quote ? String(Number(quote.subtotal) + cuts) : 0)}
+      />
+      {rules.map((rule) =>
+        rule.kind === QuantityRuleKind.FreeDelivery ? (
+          <p key={rule.productId} className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">
+            {rule.removed
+              ? t('qdRemoved')
+              : `${rule.productName} ${ruleTagText(rule, rule.stockUnit, bn ? 'bn' : 'en')}`}
+            {toggle(rule)}
+          </p>
+        ) : (
+          <Kv
+            key={rule.productId}
+            label={
+              <span>
+                {t('qdCut', { name: rule.productName })}
+                {toggle(rule)}
+              </span>
+            }
+            value={
+              rule.removed ? (
+                <span className="text-fg-muted">{t('qdRemoved')}</span>
+              ) : (
+                <span className="font-semibold text-success">−{formatTaka(rule.cut)}</span>
+              )
+            }
+          />
+        ),
+      )}
       {counter ? null : (
         <Kv
           label={t('deliveryZone', { zone })}
-          value={quote && !(noDelivery && !draft.byHand) ? formatTaka(quote.deliveryCharge) : '—'}
+          value={
+            quote && !(noDelivery && !draft.byHand) ? (
+              waived > 0 ? (
+                <span>
+                  <s className="mr-1.5 text-fg-muted">{formatTaka(String(waived))}</s>
+                  <b className="text-success">{t('qdFree')}</b>
+                </span>
+              ) : (
+                formatTaka(quote.deliveryCharge)
+              )
+            ) : (
+              '—'
+            )
+          }
         />
       )}
       <Kv label={t('discount')} value={formatTaka(quote?.discount ?? 0)} />

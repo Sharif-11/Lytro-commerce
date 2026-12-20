@@ -1024,6 +1024,7 @@
     "ended": "Ended",
     "endedHead": "Ended",
     "empty": "No offers yet. Pick products, or some of their designs, say how much off, and start. Prices change at once, the old price shown struck through.",
+    "freeDelivery": "Free delivery",
     "percentOff": "{{n}}% off",
     "takaOff": "{{amount}} off",
     "products_one": "{{count}} product",

@@ -22,9 +22,11 @@ export function spanText(span: PriceSpan): string {
 export function useOfferWords() {
   const { t, i18n } = useTranslation('shop');
   const cut = (value: OfferCut): string =>
-    value.kind === OfferCutKind.Percent
-      ? t('of.percentOff', { n: value.amount })
-      : t('of.takaOff', { amount: formatTaka(value.amount) });
+    value.kind === OfferCutKind.FreeDelivery
+      ? t('of.freeDelivery')
+      : value.kind === OfferCutKind.Percent
+        ? t('of.percentOff', { n: value.amount })
+        : t('of.takaOff', { amount: formatTaka(value.amount) });
   const state = (value: OfferState): [StatusTone, string] => {
     const [tone, key] = STATE[value];
     return [tone, t(key)];

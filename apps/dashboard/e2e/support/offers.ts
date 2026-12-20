@@ -55,6 +55,7 @@ export interface OffersFixture {
 
 /** OF-2, OF-11, OF-18: the price after the cut, whole taka rounded down; null below ৳1. */
 function cutPrice(price: number, cut: OfferCut): number | null {
+  if (cut.kind === OfferCutKind.FreeDelivery) return price;
   const after =
     cut.kind === OfferCutKind.Percent
       ? Math.floor((price * (100 - cut.amount)) / 100)

@@ -797,5 +797,13 @@
   "incAgoHour_one": "{{count}} hour ago",
   "incAgoHour_other": "{{count}} hours ago",
   "incZone_inside": "Inside",
-  "incZone_outside": "Outside"
+  "incZone_outside": "Outside",
+  "qdCut": "Buy-more discount · {{name}}",
+  "qdFree": "Free",
+  "qdFreeWhy": "{{name}} {{rule}} · you pay the courier {{amount}}",
+  "qdOfferWhy": "Free delivery offer · you pay the courier {{amount}}",
+  "qdReturned": "After the return {{left}} are left; the rule was {{min}} or more. The discount stays as it was.",
+  "qdRemove": "Remove",
+  "qdRemoved": "Discount removed",
+  "qdPutBack": "Put it back"
 }

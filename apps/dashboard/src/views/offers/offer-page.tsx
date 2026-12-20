@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { OfferCutKind, OfferState, Permission } from '@lytronix/validators';
+import { OfferCutKind, OfferState, Permission, offerCutAmount } from '@lytronix/validators';
 import { useDeleteOffer, useOffer, useOfferStep, useUpdateOffer } from '@/api/offers';
 import { ErrorBanner } from '@/components/error-banner';
 import { Icon } from '@/components/icon';
@@ -39,12 +39,12 @@ function ChangeSheet({
   const { t } = useTranslation('shop');
   const update = useUpdateOffer(offer.id);
   const [kind, setKind] = useState<OfferCutKind>(offer.cut.kind);
-  const [amount, setAmount] = useState(String(offer.cut.amount));
+  const [amount, setAmount] = useState(String(offerCutAmount(offer.cut) ?? ''));
 
   useEffect(() => {
     if (!open) return;
     setKind(offer.cut.kind);
-    setAmount(String(offer.cut.amount));
+    setAmount(String(offerCutAmount(offer.cut) ?? ''));
     update.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
