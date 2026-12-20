@@ -1,4 +1,13 @@
-import { draftOf, NO_RULE, ruleBody, type RuleDraft } from '@lytronix/validators';
+import {
+  draftOf,
+  NO_RULE,
+  QuantityRuleKind,
+  ruleBody,
+  ruleText,
+  type RuleDraft,
+} from '@lytronix/validators';
+import { currentLanguage } from '../i18n';
+import { cw } from './words';
 import {
   addOnsOf,
   itemStockOf,
@@ -1368,3 +1377,16 @@ export function countProblem(typed: string, unit: string): 'negative' | 'whole' 
 }
 
 export type { StockTracking };
+
+/** QD-07: the row's words -- quiet when unset, the rule in words when set. */
+export function ruleRowText(draft: RuleDraft, unit: string): { text: string; set: boolean } {
+  const min = Number(draft.min);
+  if (draft.kind === null || !Number.isInteger(min) || min < 2) {
+    return { text: cw('qdUnset'), set: false };
+  }
+  const amount = draft.kind === QuantityRuleKind.FreeDelivery ? null : Number(draft.amount);
+  return {
+    text: ruleText({ minQuantity: min, kind: draft.kind, amount }, unit, currentLanguage()),
+    set: true,
+  };
+}

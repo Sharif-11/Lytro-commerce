@@ -1,3 +1,5 @@
+import type { OrderQuantityRule } from '@lytronix/validators';
+import { RuleChip } from '../ui/rule-money';
 import { canBuy } from '../../config';
 import { ApiClientError } from '@lytronix/api-client';
 import {
@@ -122,6 +124,8 @@ export function NewOrderScreen(props: {
   }, []);
   const may = allows(hub.viewer, 'orders:manage');
 
+  // QD-11, QD-15: the rules the seller removed on this order, by product.
+  const [removedRules, setRemovedRules] = useState<string[]>([]);
   const quote = useLoad(
     () =>
       lines.length === 0
@@ -131,8 +135,9 @@ export function NewOrderScreen(props: {
             ...(customer.locationId !== null ? { locationId: customer.locationId } : {}),
             ...(customer.address.trim() !== '' ? { deliveryAddress: customer.address.trim() } : {}),
             items: lines.map((line) => lineItem(line, true)),
+            ...(removedRules.length > 0 ? { removedRules } : {}),
           }),
-    [lines, customer.locationId],
+    [lines, customer.locationId, removedRules],
   );
 
   // SH-13: the two ways, once, the first time New order opens.
@@ -259,6 +264,7 @@ export function NewOrderScreen(props: {
         : {}),
       items: lines.map((line) => lineItem(line, false)),
       ...(params.incompleteId !== undefined ? { fromIncompleteId: params.incompleteId } : {}),
+      ...(removedRules.length > 0 ? { removedRules } : {}),
     };
     attempt.current = attemptFor(attempt.current, JSON.stringify(body), randomKey);
     setSaving(true);
@@ -460,6 +466,13 @@ export function NewOrderScreen(props: {
             place={[thana?.nameBn, zilla?.nameBn].filter(Boolean).join(', ')}
             lines={lines}
             quote={quote.data ?? null}
+            onRule={(productId, removed) => {
+              setRemovedRules((current) =>
+                removed
+                  ? [...current.filter((id) => id !== productId), productId]
+                  : current.filter((id) => id !== productId),
+              );
+            }}
             advance={advance}
             method={method}
             amount={amount}
@@ -947,8 +960,16 @@ export function Review(props: {
   onTrx: (text: string) => void;
   onConfirmed: (on: boolean) => void;
   onRemove: (variantId: string) => void;
+  /** QD-15: সরান (true) or ফিরিয়ে দিন (false) on a product's rule. */
+  onRule: (productId: string, removed: boolean) => void;
 }): React.JSX.Element {
   const zone = props.quote?.deliveryZone?.name.bn ?? props.place;
+  // QD-14: each product's rule as the quote applied it, by the line's product name.
+  const rules = (props.quote?.quantityRules ?? []).filter((rule) => rule.met);
+  const cuts = rules
+    .filter((rule) => !rule.removed)
+    .reduce((sum, rule) => sum + Number(rule.cut), 0);
+  const waived = Number(props.quote?.deliveryWaived ?? 0);
   const sum = (key: 'subtotal' | 'deliveryCharge' | 'grandTotal'): string =>
     props.quote ? taka(props.quote[key]) : '—';
   const methods: ['cash' | 'bkash' | 'nagad' | 'rocket' | 'upay', string][] = [
@@ -997,6 +1018,18 @@ export function Review(props: {
                 {addOnsLine(line.addOns, line.quantity)}
               </T>
             ) : null}
+            {/* QD-14, QD-15: the rule applied by itself, with সরান; removed, with ফিরিয়ে দিন. */}
+            {(() => {
+              const rule = rules.find((each) => each.productName === line.productName);
+              return rule ? (
+                <RuleToggle
+                  rule={rule}
+                  onToggle={(removed) => {
+                    props.onRule(rule.productId, removed);
+                  }}
+                />
+              ) : null;
+            })()}
           </View>
           <T size={14} weight={600}>
             {taka(count(line.price) * line.quantity)}
@@ -1013,8 +1046,26 @@ export function Review(props: {
         </View>
       ))}
       <View style={{ marginTop: 12, paddingHorizontal: 4 }}>
-        <Sum label={hw('goodsPrice')} value={sum('subtotal')} />
-        <Sum label={hw('deliveryTo', { z: zone })} value={sum('deliveryCharge')} />
+        <Sum
+          label={hw('goodsPrice')}
+          value={props.quote ? taka(Number(props.quote.subtotal) + cuts) : '—'}
+        />
+        {rules
+          .filter((rule) => !rule.removed && Number(rule.cut) > 0)
+          .map((rule) => (
+            <Sum
+              key={rule.productId}
+              label={hw('qdCutRow', { name: rule.productName })}
+              value={`−${taka(rule.cut)}`}
+              green
+            />
+          ))}
+        <Sum
+          label={hw('deliveryTo', { z: zone })}
+          value={waived > 0 ? `${taka(waived)} → ${hw('qdFree')}` : sum('deliveryCharge')}
+          struck={waived > 0 ? taka(waived) : undefined}
+          green={waived > 0}
+        />
         <View style={styles.sumLine} />
         <Sum label={hw('customerWillPay')} value={sum('grandTotal')} bold />
       </View>
@@ -1096,7 +1147,15 @@ export function Review(props: {
   );
 }
 
-function Sum(props: { label: string; value: string; bold?: boolean }): React.JSX.Element {
+function Sum(props: {
+  label: string;
+  value: string;
+  bold?: boolean;
+  /** QD-14: a cut or a free delivery reads green. */
+  green?: boolean;
+  /** QD-14: delivery made free -- the charge struck, then ফ্রি. */
+  struck?: string;
+}): React.JSX.Element {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 }}>
       <T
@@ -1106,14 +1165,73 @@ function Sum(props: { label: string; value: string; bold?: boolean }): React.JSX
       >
         {props.label}
       </T>
-      <T size={props.bold ? 16.5 : 14} weight={props.bold ? 700 : 400}>
-        {props.value}
-      </T>
+      {props.struck ? (
+        <T size={14}>
+          <T size={14} color="#6a7875" style={{ textDecorationLine: 'line-through' }}>
+            {props.struck}
+          </T>
+          <T size={14} weight={700} color="#14521a">
+            {` ${hw('qdFree')}`}
+          </T>
+        </T>
+      ) : (
+        <T
+          size={props.bold ? 16.5 : 14}
+          weight={props.bold || props.green ? 700 : 400}
+          color={props.green ? '#14521a' : undefined}
+        >
+          {props.value}
+        </T>
+      )}
+    </View>
+  );
+}
+
+/** QD-14, QD-15: a line's rule as New order applied it -- the green chip with সরান, or removed with ফিরিয়ে দিন. */
+function RuleToggle(props: {
+  rule: OrderQuantityRule;
+  onToggle: (removed: boolean) => void;
+}): React.JSX.Element {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      {props.rule.removed ? (
+        <View style={styles.ruleOff}>
+          <Icon name="close" size={14} color="#3a4644" />
+          <T size={12.5} weight={700} color="#3a4644">
+            {hw('qdRemoved')}
+          </T>
+        </View>
+      ) : (
+        <RuleChip rule={props.rule} />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 3 }}
+        onPress={() => {
+          props.onToggle(!props.rule.removed);
+        }}
+      >
+        {props.rule.removed ? <Icon name="refresh" size={14} color={color.primary} /> : null}
+        <T size={13} weight={600} color={color.primary}>
+          {props.rule.removed ? hw('qdPutBack') : hw('qdRemove')}
+        </T>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  ruleOff: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    backgroundColor: '#e8efed',
+    marginTop: 6,
+  },
   screen: { flex: 1, backgroundColor: '#0a5953' },
   sheet: {
     flex: 1,

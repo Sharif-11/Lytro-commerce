@@ -193,6 +193,10 @@ export const PREVIEW_SCREENS = [
   'PL-15',
   'PL-16',
   // 1.0.3 (APP-ORDER-CHIPS-DESIGN): an order's items as chips, and the courier line.
+  'QD-12',
+  'QD-13',
+  'QD-14',
+  'QD-15',
   'OC-01',
   'OC-02',
   'OC-03',

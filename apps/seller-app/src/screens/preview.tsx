@@ -333,6 +333,10 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PL-15':
     case 'PL-16':
       return <PlayPreview id={props.id} />;
+    case 'QD-12':
+    case 'QD-13':
+    case 'QD-14':
+    case 'QD-15':
     case 'OC-01':
     case 'OC-02':
     case 'OC-03':

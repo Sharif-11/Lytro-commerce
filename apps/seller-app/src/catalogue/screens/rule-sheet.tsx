@@ -13,25 +13,13 @@ import { Btn, Icon, Sheet, T } from '../../hub/ui/kit';
 import { currentLanguage } from '../../i18n';
 import { color, font } from '../../ui/theme';
 import { cw } from '../words';
+export { ruleRowText } from '../rules';
 
 // QUANTITY-DISCOUNT-DESIGN QD-02..QD-06, QD-16 (the owner, 2026-12-10 and 15): the product's one rule as the owner wrote
 // it -- `[ x ] পিস নিলে [ ▾ ]`, the product's own unit after the box, the ৳ or % box beside the picker, the picker's three
 // choices as a dropdown under the line, the worked example (or the refusal) under it, নিয়ম সরান once set, and ঠিক আছে.
 
 const taka = (amount: number): string => `৳${amount.toLocaleString('en-US')}`;
-
-/** QD-07: the row's words -- quiet when unset, the rule in words when set. */
-export function ruleRowText(draft: RuleDraft, unit: string): { text: string; set: boolean } {
-  const min = Number(draft.min);
-  if (draft.kind === null || !Number.isInteger(min) || min < 2) {
-    return { text: cw('qdUnset'), set: false };
-  }
-  const amount = draft.kind === QuantityRuleKind.FreeDelivery ? null : Number(draft.amount);
-  return {
-    text: ruleText({ minQuantity: min, kind: draft.kind, amount }, unit, currentLanguage()),
-    set: true,
-  };
-}
 
 export function QuantityRuleSheet(props: {
   open: boolean;

@@ -1067,6 +1067,27 @@ const WORDS = {
     en: 'The app reopens in a second; nothing you typed is lost',
   },
   updateBtn: { bn: 'আপডেট', en: 'Update' },
+  // QUANTITY-DISCOUNT-DESIGN QD-12..QD-15: an order's rules -- the chip on an item, the হিসাব card, New order's সরান.
+  qdMoney: { bn: 'হিসাব', en: 'Money' },
+  qdCutRow: { bn: 'বেশি নিলে ছাড় · {{name}}', en: 'Buy-more discount · {{name}}' },
+  qdDeliveryRow: { bn: 'ডেলিভারি · {{zone}}', en: 'Delivery · {{zone}}' },
+  qdFree: { bn: 'ফ্রি', en: 'Free' },
+  qdFreeWhy: {
+    bn: '{{name}} {{rule}} · কুরিয়ারের {{amount}} আপনার',
+    en: '{{name}} {{rule}} · you pay the courier {{amount}}',
+  },
+  qdOfferWhy: {
+    bn: 'ফ্রি ডেলিভারি অফার · কুরিয়ারের {{amount}} আপনার',
+    en: 'Free delivery offer · you pay the courier {{amount}}',
+  },
+  qdReturned: {
+    bn: 'রিটার্নের পরে {{left}} রইল, নিয়ম ছিল {{min}} বা বেশি। ছাড় আগের মতোই আছে।',
+    en: 'After the return {{left}} are left; the rule was {{min}} or more. The discount stays as it was.',
+  },
+  qdPays: { bn: 'কাস্টমার দেবেন', en: 'Customer pays' },
+  qdRemove: { bn: 'সরান', en: 'Remove' },
+  qdRemoved: { bn: 'ছাড় সরানো হয়েছে', en: 'Discount removed' },
+  qdPutBack: { bn: 'ফিরিয়ে দিন', en: 'Put it back' },
 } as const;
 
 export type HubWordKey = keyof typeof WORDS;

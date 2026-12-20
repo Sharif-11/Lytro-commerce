@@ -1,3 +1,5 @@
+import type { DeliveryFreeBy, OrderQuantityRule } from '@lytronix/validators';
+
 /**
  * The dashboard API's order, home, bell and chat answers, as the app reads them (apps/dashboard/src/types/orders.ts,
  * home.ts, couriers.ts; packages/validators' enums). The app keeps its own copy of the shapes it uses, as it does for
@@ -173,6 +175,8 @@ export interface OrderItem {
   }[];
   components: OrderComponent[];
   returnedQuantity: string;
+  /** QD-5, QD-6: its share of its product's rule cut (absent from an older server). */
+  ruleDiscount?: string;
   /** UOM-01: the unit the line is counted in (OC-06); absent from a server before it, read as পিস. */
   stockUnit?: string;
   /** A pack's amount of its unit in one piece ("5" litres a bottle), or null (OC-06's "মোট 10 লিটার"). */
@@ -356,6 +360,10 @@ export interface Order {
   notes: string | null;
   createdAt: string;
   items: OrderItem[];
+  /** QD-7, QD-12: delivery made free, by what, and the copy of each rule (absent from an older server). */
+  deliveryWaived?: string;
+  deliveryFreeBy?: DeliveryFreeBy | null;
+  quantityRules?: OrderQuantityRule[];
   short: string;
   calls: OrderCall[];
   payments: OrderPayment[];
@@ -466,6 +474,9 @@ export interface OrderQuote {
   deliveryCharge: string;
   discount: string;
   grandTotal: string;
+  /** QD-11, QD-14: each product's rule as it applies, and delivery made free (absent from an older server). */
+  quantityRules?: OrderQuantityRule[];
+  deliveryWaived?: string;
   deliveryZone: { id: string; name: { en: string; bn: string }; charge: string } | null;
 }
 

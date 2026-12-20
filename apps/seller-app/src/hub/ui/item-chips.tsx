@@ -1,3 +1,5 @@
+import type { OrderQuantityRule } from '@lytronix/validators';
+import { RuleChip } from './rule-money';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { color } from '../../ui/theme';
 import { componentChipsOf, itemChipsOf, type ItemChipsView } from '../item-chips';
@@ -134,6 +136,8 @@ export function ItemBlock(props: {
   item: OrderItem;
   first: boolean;
   onPicture?: (itemId: string) => void;
+  /** QD-12: its product's rule, when it worked on this order. */
+  rule?: OrderQuantityRule;
 }): React.JSX.Element {
   const { item } = props;
   const view = itemChipsOf(item);
@@ -168,6 +172,7 @@ export function ItemBlock(props: {
         </T>
       </View>
       <ChipRow view={view} />
+      {props.rule ? <RuleChip rule={props.rule} /> : null}
       {view.addOns ? <AddOnBox addOns={view.addOns} /> : null}
       {item.components.length > 0 ? (
         <View style={styles.inside}>
