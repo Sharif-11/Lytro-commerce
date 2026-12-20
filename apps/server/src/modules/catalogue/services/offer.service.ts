@@ -601,18 +601,31 @@ export class OfferService {
    * one that can't start (OD-5: a product's price now below the cut) is left waiting and its row cleared, so it isn't
    * tried every minute. One shop's trouble never stops the others'.
    */
-  async runSchedule(now: Date): Promise<{ started: number; ended: number; failed: number }> {
+  async runSchedule(now: Date): Promise<{
+    started: number;
+    ended: number;
+    failed: number;
+    /** Each offer started or ended, for its shop's notification (OD-2). */
+    changed: { tenantId: string; offerId: string; name: string; action: 'start' | 'end' }[];
+  }> {
     const due = await this.transactions.run((tx) => this.store.due(tx, now, 100));
-    const done = { started: 0, ended: 0, failed: 0 };
+    const done = {
+      started: 0,
+      ended: 0,
+      failed: 0,
+      changed: [] as { tenantId: string; offerId: string; name: string; action: 'start' | 'end' }[],
+    };
     const system: CatalogueActor = { userId: null, ip: null };
     for (const each of due) {
       try {
         if (each.action === 'start') {
-          await this.start(each.tenantId, each.offerId, system);
+          const view = await this.start(each.tenantId, each.offerId, system);
           done.started += 1;
+          done.changed.push({ ...each, name: view.name });
         } else {
-          await this.end(each.tenantId, each.offerId, system);
+          const view = await this.end(each.tenantId, each.offerId, system);
           done.ended += 1;
+          done.changed.push({ ...each, name: view.name });
         }
       } catch (error) {
         done.failed += 1;

@@ -39,6 +39,8 @@ const KIND_WORDS: Readonly<Record<NotificationKind, readonly [string, string?]>>
   [NotificationKind.CourierConnection]: ['p37NkCourierConn'],
   [NotificationKind.CourierRetiring]: ['p37NkCourierRetire'],
   [NotificationKind.CourierBack]: ['p37NkCourierBack'],
+  [NotificationKind.OfferStarted]: ['qdNkOfferStarted'],
+  [NotificationKind.OfferEnded]: ['qdNkOfferEnded'],
   [NotificationKind.LowStock]: ['p37NkLowStock'],
   [NotificationKind.BatchExpiring]: ['p37NkExpiring'],
   [NotificationKind.HeldStockExpired]: ['p37NkHeldExpired'],

@@ -39,6 +39,8 @@ export const NOTIFICATION_LINKS = {
   payments: '/payments',
   paymentMethods: '/settings/payment-methods',
   couriers: '/settings/couriers',
+  // QUANTITY-DISCOUNT-DESIGN OD-2: an offer that started or ended on schedule.
+  offer: (offerId: string): string => `/offers/${offerId}`,
   courier: (courierKey: string): string => `/settings/couriers/${courierKey}`,
   listener: '/settings/listener',
   billing: '/billing',
@@ -386,6 +388,28 @@ export function courierRetiringText(input: {
 }
 
 /** CRR-24: a retired courier is back. */
+/** OD-2: an offer started by itself at its time. */
+export function offerStartedText(name: string): NotificationText {
+  return {
+    bn: { title: `${name} শুরু হয়েছে`, body: 'সময় হওয়ায় অফারটি নিজে থেকে শুরু হয়েছে।' },
+    en: { title: `${name} has started`, body: 'The offer started by itself at its time.' },
+  };
+}
+
+/** OD-2: an offer ended by itself at its time; the old prices are back. */
+export function offerEndedText(name: string): NotificationText {
+  return {
+    bn: {
+      title: `${name} শেষ হয়েছে`,
+      body: 'সময় হওয়ায় অফারটি নিজে থেকে শেষ হয়েছে। আগের দাম ফিরে এসেছে।',
+    },
+    en: {
+      title: `${name} has ended`,
+      body: 'The offer ended by itself at its time. The old prices are back.',
+    },
+  };
+}
+
 export function courierBackText(courierKey: CourierKey): NotificationText {
   const courier = COURIER_NAMES[courierKey];
   return {

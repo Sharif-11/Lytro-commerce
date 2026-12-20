@@ -2134,6 +2134,9 @@ export enum NotificationKind {
   CourierConnection = 'courier_connection',
   CourierRetiring = 'courier_retiring',
   CourierBack = 'courier_back',
+  // QUANTITY-DISCOUNT-DESIGN OD-2: an offer started or ended by itself at its time.
+  OfferStarted = 'offer_started',
+  OfferEnded = 'offer_ended',
   // WAL-18 (Slice 8.7): Lytro retiring a payment method type the shop uses, and bringing it back.
   PaymentMethodRetiring = 'payment_method_retiring',
   PaymentMethodBack = 'payment_method_back',

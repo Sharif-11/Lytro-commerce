@@ -1,5 +1,11 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { QueueName } from '@lytronix/validators';
+import { NotificationKind, QueueName } from '@lytronix/validators';
+import { Notifications } from '../../../notifications/services/notifications';
+import {
+  NOTIFICATION_LINKS,
+  offerEndedText,
+  offerStartedText,
+} from '../../../notifications/notification-words';
 import { OfferService } from '../../../catalogue/services/offer.service';
 import { PgBossClient } from '../../queue/services/pg-boss-client';
 
@@ -14,6 +20,7 @@ export class OfferScheduleTickWorker implements OnModuleInit {
   constructor(
     @Inject(PgBossClient) private readonly pgBoss: PgBossClient,
     @Inject(OfferService) private readonly offers: OfferService,
+    @Inject(Notifications) private readonly notifications: Notifications,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -21,6 +28,16 @@ export class OfferScheduleTickWorker implements OnModuleInit {
     await this.pgBoss.boss.schedule(QueueName.OfferScheduleTick, OFFER_SCHEDULE_CRON, {});
     await this.pgBoss.workOnce(QueueName.OfferScheduleTick, async () => {
       const done = await this.offers.runSchedule(new Date());
+      // OD-2: the shop hears each start and end (after the change committed; a notice never throws).
+      for (const each of done.changed) {
+        await this.notifications.notify({
+          tenantId: each.tenantId,
+          kind:
+            each.action === 'start' ? NotificationKind.OfferStarted : NotificationKind.OfferEnded,
+          text: each.action === 'start' ? offerStartedText(each.name) : offerEndedText(each.name),
+          link: NOTIFICATION_LINKS.offer(each.offerId),
+        });
+      }
       if (done.started + done.ended + done.failed > 0) {
         this.logger.log(
           `offers on schedule: ${String(done.started)} started, ${String(done.ended)} ended` +

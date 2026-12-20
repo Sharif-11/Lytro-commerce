@@ -49,7 +49,7 @@ describe('the product form (QD-01, QD-07, QD-16)', () => {
       quantityRule: { minQuantity: 4, kind: QuantityRuleKind.Taka, amount: 500 },
     });
     const emptied = { ...form, quantityRule: { min: '', kind: null, amount: '' } };
-    const parts = catalogue.changedParts(form, emptied, new Map());
+    const parts = catalogue.changedParts(form, emptied, new Map(), false);
     expect(parts.find((part) => part.part === 'fields')?.body).toMatchObject({
       quantityRule: null,
     });
