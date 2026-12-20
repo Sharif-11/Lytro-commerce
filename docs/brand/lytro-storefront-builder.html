@@ -2668,6 +2668,226 @@ Object.assign(EDITOR, {
 });
 // ---------- end of Add-on quantity (sketch) ----------
 
+// ---------- One row of photos: the design picker (sketch 2026-12-20; docs/ONE-ROW-DESIGNS.md) ----------
+// The owner: "there is two lines of image one of them is for selecting design one for scrolling image but its confusing
+// o select a design from product detail or landing page". The product page as built (oe-pp, one page for /p/ and /l/)
+// has the gallery's thumbnail strip under the big photo AND, lower, the design cards: two rows of nearly the same
+// photos. A (recommended): ONE row. The thumbnails under the big photo ARE the design picker: one per design (its cover),
+// a tap picks that design (ringed, ticked, its name under it) and shows it big; that design's other photos are swiped in
+// the big photo (1 / 3 and dots); the design-card row is gone. A product with no designs keeps plain photo thumbnails.
+// B (to compare): no thumbnail strip; the design cards, bigger, right under the big photo, with "ডিজাইন" over them.
+// Then the owner: "we should inform customer to select a design if they do not select one before pressing button like
+// a validation input error": Order or Add to cart with no design picked brings the page to the row, rings it red and
+// says "একটি ডিজাইন সিলেক্ট করুন" under it, in the form's own error red; the same for a size or colour not picked
+// ("সাইজ সিলেক্ট করুন", "রং সিলেক্ট করুন") and a must-pick add-on ("একটি সিলেক্ট করুন"); several at once all show red,
+// the page goes to the first. Each clears the moment it is picked.
+Object.assign(P, {
+  odplay: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  odalert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/>',
+});
+document.head.insertAdjacentHTML('beforeend', `<style>
+.od-gal .dots{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center}
+.od-gal .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.65)}
+.od-gal .dots i.on{background:#fff;width:18px;border-radius:9px}
+.od-pick{padding:12px 16px 0;display:flex;flex-direction:column;gap:8px}
+.od-pick .lb{font-size:14px;color:var(--muted)}
+.od-pick .lb b{color:var(--text)}
+.od-row{display:flex;gap:10px;overflow:hidden;padding:4px;margin:-4px;border-radius:12px}
+.od-cell{flex:none;width:68px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.od-th{position:relative;display:block;width:68px;height:85px;border-radius:10px;border:2px solid var(--line);overflow:hidden;background:var(--img-bg)}
+.od-th img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.od-th.on{border-color:var(--main);box-shadow:0 0 0 1px var(--main)}
+.od-th.view{border-color:#9ca3af}
+.od-arw{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;color:#18181b;z-index:2}
+.od-arw.l{left:10px}.od-arw.r{right:10px}
+.od-arw .ico{width:20px;height:20px}
+.od-th .tk{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--main);color:var(--on-main,#fff);display:flex;align-items:center;justify-content:center}
+.od-th .tk .ico{width:13px;height:13px}
+.od-th.vid::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28)}
+.od-th.vid .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.od-th.vid .pl .ico{width:26px;height:26px}
+.od-cell .nm{font-size:12px;font-weight:600;color:#3f3f46;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.od-cell.on .nm{color:var(--text);font-weight:700}
+.od-bad{outline:2px solid #c8323b;outline-offset:3px}
+.od-err{display:flex;align-items:center;gap:6px;font-size:13.5px;color:#c8323b;font-weight:600;line-height:1.35}
+.od-err .ico{width:16px;height:16px;flex:none}
+.pp-sizes.od-bad span{border-color:#c8323b}
+.od-lbd{display:none}
+.od-b{padding:12px 16px 0;display:flex;flex-direction:column;gap:8px}
+.od-b .lb{font-size:14px;color:var(--muted)}
+.od-b .lb b{color:var(--text)}
+.od-b .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px;margin:-4px;border-radius:12px}
+.od-b .cards .od-cell{width:auto}
+.od-b .cards .od-th{width:100%;height:auto;aspect-ratio:4/5}
+.od-b .cards .od-cell .nm{max-width:100%}
+@container (min-width:900px){
+  .od-pick{grid-column:1;grid-row:1;padding:0}
+  .od-pick .lb,.od-pick > .od-err{display:none}
+  .od-row{flex-direction:column;overflow:visible}
+  .od-cell{width:72px}
+  .od-th{width:72px;height:90px}
+  .od-cell .nm{max-width:72px}
+  .od-lbd{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+  .od-lbd b{color:var(--text)}
+  .pp-top > div.od-bcol{display:block}
+  .od-b{padding:14px 0 0}
+  .od-b .cards{grid-template-columns:repeat(4,minmax(0,120px))}
+}
+</style>`);
+// The kurti's four designs, each with its own photos (one shoot, each design its own colour): নীল has three.
+const OD_DESIGNS = [
+  { h: 0, n: ['গোলাপি', 'Pink'], ph: ['fashion-5-tall', 'fashion-5'] },
+  { h: 150, n: ['সবুজ', 'Green'], ph: ['fashion-5-tall'] },
+  { h: 215, n: ['নীল', 'Blue'], ph: ['fashion-5-tall', 'fashion-5', 'fashion-5-wide'] },
+  { h: 285, n: ['বেগুনি', 'Purple'], ph: ['fashion-5-tall'] },
+];
+const odErr = (text) => `<span class="od-err">${ic('odalert')}${text}</span>`;
+const OD_ERR_DESIGN = () => L('একটি ডিজাইন সিলেক্ট করুন', 'Select a design');
+const OD_ERR_SIZE = () => L('সাইজ সিলেক্ট করুন', 'Select a size');
+// One design's cell: its cover, ringed and ticked when picked, its name under it.
+const odCell = (d, on, view) => `<span class="od-cell ${on ? 'on' : ''}"><span class="od-th ${on ? 'on' : view ? 'view' : ''}">${ppImg(d.ph[0], d.h)}${on ? `<span class="tk">${ic('check')}</span>` : ''}</span><span class="nm">${T(d.n)}</span></span>`;
+const odVideo = () => `<span class="od-cell"><span class="od-th vid">${ppImg('fashion-5-wide', 0)}<span class="pl">${ic('odplay')}</span></span><span class="nm">${L('ভিডিও', 'Video')}</span></span>`;
+// The owner, 2026-12-20: "if there are multiple image there are left and right scroll button to see every image without
+// selecting. this is rotating". One sequence of every image: each design's photos in row order, then the video; ‹ ›
+// (and a swipe) step through it, the last wraps to the first; browsing never picks a design.
+const OD_SEQ = [
+  ...OD_DESIGNS.flatMap((d, di) => d.ph.map((ph, at) => ({ di, at, ph, h: d.h }))),
+  { di: -1, at: 0, ph: 'fashion-5-wide', h: 0, video: true },
+];
+const odArrows = () => `<span class="od-arw l">${ic('back')}</span><span class="od-arw r">${ic('chev')}</span>`;
+// The big photo: o.show {di, at} while browsing, else the picked design's photo o.at, else the first image.
+function odShown(o) {
+  return o.show || (o.picked >= 0 ? { di: o.picked, at: o.at || 0 } : { di: 0, at: 0 });
+}
+function odGal(o) {
+  const p = PP.studio;
+  const pctOff = Math.floor(((p.was - p.price) * 100) / p.was);
+  const show = odShown(o);
+  const idx = OD_SEQ.findIndex((x) => x.di === show.di && x.at === show.at);
+  const cur = OD_SEQ[idx];
+  return `<div class="pp-gal od-gal"><div class="main">${ppImg(cur.ph, cur.h)}</div><span class="badge">−${pctOff}%</span><span class="fav">${ic('heart')}</span>${odArrows()}<span class="count">${idx + 1} / ${OD_SEQ.length}</span></div>`;
+}
+// A: the one row under the big photo, the design picker itself.
+function odRow(o) {
+  // The owner, 2026-12-20: no title over the row; the pick shows by its ring and tick alone.
+  const shownDi = o.show ? o.show.di : -2;
+  return `<div class="od-pick"><div class="od-row ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked, i === shownDi && i !== o.picked)).join('')}${odVideo()}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
+}
+// B: no strip; the design cards, bigger, under the big photo, with "ডিজাইন" over them.
+function odCards(o) {
+  const d = o.picked >= 0 ? OD_DESIGNS[o.picked] : null;
+  return `<div class="od-b"><span class="lb">${L('ডিজাইন', 'Design')}${d ? `: <b>${T(d.n)}</b>` : ''}</span><div class="cards ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked)).join('')}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
+}
+// The product page as built (oe-pp) with the photos redone: o.mode 'a' or 'b'; o.picked the design (-1 none); o.at the
+// photo of it shown; o.error the design not picked when Order was tapped; o.noSize no size picked (o.error shows it too).
+function odPage(o) {
+  const p = PP.studio;
+  let html = oePpPage({});
+  const gal = /<div><div class="pp-gal">[\s\S]*?<div class="pp-thumbs">[\s\S]*?<\/div><\/div>/;
+  if (!gal.test(html)) throw new Error('One-row sketch: the gallery not found');
+  const top = o.mode === 'b'
+    ? `<div class="od-bcol">${odGal(o)}${odCards(o)}</div>`
+    : `<div>${odGal(o)}${odRow(o)}</div>`;
+  html = html.replace(gal, () => top);
+  const cards = /<div class="pp-opt"><div class="pp-designs">[\s\S]*?<\/div><\/div>/;
+  if (!cards.test(html)) throw new Error('One-row sketch: the design cards not found');
+  const d = o.picked >= 0 ? OD_DESIGNS[o.picked] : null;
+  // A on a computer: the strip stands at the photo's left, so its name and its error say it in the buying column.
+  const lbd = o.mode === 'b' || !o.error ? '' : `<div class="od-lbd">${odErr(OD_ERR_DESIGN())}</div>`;
+  html = html.replace(cards, () => lbd);
+  if (o.noSize) {
+    const lb = `<span>${pw('size')}: <b>M</b></span>`;
+    if (!html.includes(lb)) throw new Error('One-row sketch: the size label not found');
+    html = html.replace(lb, `<span>${pw('size')}</span>`);
+    html = html.replace('<div class="pp-sizes">', `<div class="pp-sizes ${o.error ? 'od-bad' : ''}">`);
+    html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?)<span class="on ([^"]*)">M<\/span>/, (m, a, b) => `${a}<span class="${b}">M</span>`);
+    if (o.error) html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?<\/div>)/, (m) => `${m}${odErr(OD_ERR_SIZE())}`);
+  }
+  // The summary's photo is the picked design's.
+  if (d) {
+    const th = `<img class="th" src="${img(p.photos[0])}" alt="" style="">`;
+    if (html.includes(th)) html = html.split(th).join(`<img class="th" src="${img(OD_DESIGNS[o.picked].ph[0])}" alt="" style="filter:hue-rotate(${d.h}deg)">`);
+  }
+  return html;
+}
+// A phone's screen: the page moved up by y (where the shopper is), the sticky bar as built (#503) over it.
+function odPhone(html, y, o = {}) {
+  const vars = (html.match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  if (vars === undefined) throw new Error('One-row sketch: the page has no theme');
+  return `<div class="shop of-vp" style="${vars}"><div class="of-pg" style="--y:-${y || 0}px">${html}</div>${ofBar({ noCart: o.noCart })}</div>`;
+}
+// A product without designs as built, with the rotating arrows on its big photo.
+function odPlain() {
+  const html = oePpPage({ theme: 'royal' });
+  const at = html.indexOf('<span class="count">');
+  if (at < 0) throw new Error('One-row sketch: the plain gallery count not found');
+  return html.slice(0, at) + odArrows() + html.slice(at);
+}
+const odShow = (o, y) => (dev) => (dev === 'desktop' ? odPage(o) : odPhone(odPage(o), y));
+Object.assign(EDITOR, {
+  'od-before': {
+    label: ['আজ: ছবির দুটো সারি', 'Today: two rows of photos'],
+    note: ['যেমন বানানো আছে: বড় ছবির নিচে ছবির সারি (ছবি দেখার জন্য), আর একটু নিচে প্রায় একই ছবির আরেক সারি (ডিজাইন সিলেক্টের জন্য)। কোনটায় চাপ দিলে ডিজাইন সিলেক্ট হয়, বোঝা যায় না।', 'As built: a row of photos under the big photo (to look through) and, lower, a second row of nearly the same photos (to pick a design). Which one picks a design is not clear.'],
+    render: (dev) => (dev === 'desktop' ? oePpPage({}) : odPhone(oePpPage({}), 380)),
+  },
+  'od-a': {
+    label: ['A: এক সারি, কিছু সিলেক্ট করা হয়নি', 'A: one row, nothing picked'],
+    note: ['বড় ছবির নিচে একটাই সারি: প্রতিটা ডিজাইনের একটা ছবি, নিচে নাম; শেষে ভিডিও (চাপ দিলে চলে, ডিজাইন সিলেক্ট হয় না)। নিচের আলাদা ডিজাইন সারি আর নেই।', 'One row under the big photo: one photo per design, its name under it; the video last (it plays, never picks). The separate design row below is gone.'],
+    render: odShow({ mode: 'a', picked: -1 }, 200),
+  },
+  'od-a-picked': {
+    label: ['A: ডিজাইন সিলেক্ট করা', 'A: a design picked'],
+    note: ['নীল-এ চাপ: ঘর রঙিন, টিক; সারির ওপরে কোনো শিরোনাম নেই। বড় ছবিতে নীল-এর 3টা ছবি, ‹ › বা সোয়াইপে সব ছবি ঘুরে আসে (5 / 8)। সামারির ছবিও নীল।', 'Blue tapped: ringed and ticked; no title over the row. The big photo holds Blue’s 3 photos, ‹ › or a swipe go round every image (5 / 8). The summary’s photo is Blue too.'],
+    render: odShow({ mode: 'a', picked: 2, at: 1 }, 200),
+  },
+  'od-a-browse': {
+    label: ['A: ‹ › দিয়ে ছবি দেখা, সিলেক্ট বদলায় না', 'A: browsing with ‹ ›, the pick stays'],
+    note: ['‹ › বা সোয়াইপে পণ্যের সব ছবি একে একে আসে (শেষের পরে আবার প্রথমটা)। বেগুনির ছবি দেখাচ্ছে, তাই বেগুনির ঘরে হালকা দাগ; সিলেক্ট নীল-ই থাকে (টিক)। ঘরে চাপ দিলেই সেই ডিজাইন সিলেক্ট হয়।', '‹ › or a swipe bring every image in turn (after the last, the first again). Purple’s photo is on show, so its cell has a light outline; the pick stays Blue (ticked). Tapping a cell picks that design.'],
+    render: odShow({ mode: 'a', picked: 2, show: { di: 3, at: 0 } }, 200),
+  },
+  'od-a-error': {
+    label: ['A: ডিজাইন ছাড়া অর্ডার চাপলে', 'A: Order with no design'],
+    note: ['ডিজাইন না নিয়ে "অর্ডার করুন" বা "কার্টে রাখুন" চাপলে পেজ সারিতে আসে, সারির চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন (ফর্মের ভুলের মতোই)। একটা ডিজাইনে চাপ দিলেই লাল চলে যায়।', 'Order or Add to cart with no design brings the page to the row, red ring round it, red line under it: Select a design (like the form’s errors). Tapping a design clears it.'],
+    render: odShow({ mode: 'a', picked: -1, error: true }, 470),
+  },
+  'od-a-error-all': {
+    label: ['A: ডিজাইন আর সাইজ দুটোই বাকি', 'A: design and size both missing'],
+    note: ['দুটো বাকি থাকলে দুটোই লাল: ডিজাইনের নিচে "একটি ডিজাইন সিলেক্ট করুন", সাইজের নিচে "সাইজ সিলেক্ট করুন"; পেজ যায় প্রথমটায় (ডিজাইন)।', 'Both missing, both red: "Select a design" under the designs, "Select a size" under the sizes; the page goes to the first (the design).'],
+    render: odShow({ mode: 'a', picked: -1, error: true, noSize: true }, 470),
+  },
+  'od-a-plain': {
+    label: ['A: ডিজাইন নেই এমন প্রোডাক্ট', 'A: a product without designs'],
+    note: ['ডিজাইন না থাকলে বড় ছবির নিচের সারি শুধু ছবি দেখার জন্য, যেমন আছে: চাপ দিলে সেই ছবি বড় হয়, কোনো টিক বা নাম নেই।', 'With no designs the row under the big photo is for looking only, as built: a tap shows that photo big, no tick, no names.'],
+    render: (dev) => (dev === 'desktop' ? odPlain() : odPhone(odPlain(), 0)),
+  },
+  'od-a-desk': {
+    label: ['A: কম্পিউটারে', 'A: on a computer'],
+    note: ['কম্পিউটারে সারিটা বড় ছবির বাঁ পাশে, ওপর থেকে নিচে; নীল সিলেক্ট করা, টিকসহ; কোনো শিরোনাম নেই।', 'On a computer the row stands at the big photo’s left, top to bottom; Blue picked and ticked; no title.'],
+    render: () => odPage({ mode: 'a', picked: 2, at: 0 }),
+  },
+  'od-a-desk-error': {
+    label: ['A: কম্পিউটারে, ডিজাইন বাকি', 'A: on a computer, design missing'],
+    note: ['কম্পিউটারে ডিজাইন ছাড়া অর্ডার চাপলে বাঁয়ের সারি লাল, ডানে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন।', 'On a computer, Order with no design rings the left row red, the red line on the right: Select a design.'],
+    render: () => odPage({ mode: 'a', picked: -1, error: true }),
+  },
+  'od-b': {
+    label: ['B: ছবির সারি নেই, ডিজাইন বড় করে', 'B: no strip, the designs bigger'],
+    note: ['তুলনার জন্য: বড় ছবির নিচে ছোট ছবির সারি নেই; ঠিক নিচে "ডিজাইন" লেখা আর বড় ডিজাইন কার্ড, নাম সহ। সবুজ সিলেক্ট করা।', 'To compare: no small strip under the big photo; right under it "Design" and bigger design cards with names. Green picked.'],
+    render: odShow({ mode: 'b', picked: 1 }, 200),
+  },
+  'od-b-error': {
+    label: ['B: ডিজাইন ছাড়া অর্ডার চাপলে', 'B: Order with no design'],
+    note: ['B-তেও একই: কার্ডগুলোর চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন।', 'The same in B: a red ring round the cards, the red line under them: Select a design.'],
+    render: odShow({ mode: 'b', picked: -1, error: true }, 470),
+  },
+  'od-b-desk-error': {
+    label: ['B: কম্পিউটারে, ডিজাইন বাকি', 'B: on a computer, design missing'],
+    note: ['কম্পিউটারে B: বড় ছবির নিচে ডিজাইন কার্ড; ডিজাইন ছাড়া অর্ডার চাপলে কার্ডগুলো লাল, নিচে লাল লেখা।', 'B on a computer: the design cards under the big photo; Order with no design rings them red, the red line under them.'],
+    render: () => odPage({ mode: 'b', picked: -1, error: true }),
+  },
+});
+// ---------- end of One row of photos (sketch) ----------
+
 // ---------- Onboarding ease: shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built) ----------
 // ONBOARDING-FLOW-DESIGN §7.6. Right after set-up, a new shop that shows sample products opens on its own shop, full
 // screen inside the dashboard, a bar fixed at the bottom: (1) the shop with the samples, (2) the logo, uploaded in place,

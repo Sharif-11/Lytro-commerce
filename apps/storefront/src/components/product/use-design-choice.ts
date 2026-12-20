@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicProduct } from '@/lib/api/storefront-api';
-import { designOptionOf, type PhotoCard, photoCardsOf } from '@/lib/product/designs';
+import {
+  designNameOf,
+  designOptionOf,
+  designSoldOut,
+  type PhotoCard,
+  photoCardsOf,
+} from '@/lib/product/designs';
+import type { DesignCell } from './gallery';
 import { type Selection, VariantChoice } from '@/lib/product/variant-choice';
 
 // The prototype's `pshake`: .45 s, twice.
@@ -37,7 +44,25 @@ export function useDesignChoice(product: PublicProduct, selection: Selection) {
   const [photoAt, setPhotoAt] = useState(() => coverAt(product, cards, designId));
   const [tapped, setTapped] = useState<number | null>(null);
   const [nudging, setNudging] = useState(false);
+  // ONE-ROW-DESIGNS: Order or Add to cart was tapped with no design; the row stays red until one is picked.
+  const [asked, setAsked] = useState(false);
   const cardsRef = useRef<HTMLDivElement>(null);
+  // The row under the photo: one cell per design, its cover, in the photos' order; a switched-off design isn't there.
+  const cells = useMemo<DesignCell[]>(() => {
+    const seen = new Set<string>();
+    return cards.flatMap((card) => {
+      if (seen.has(card.designId) || designSoldOut(product, card.designId)) return [];
+      seen.add(card.designId);
+      return [
+        {
+          designId: card.designId,
+          at: card.at,
+          thumbnail: card.image.urls.thumbnail,
+          name: designNameOf(product, card.designId),
+        },
+      ];
+    });
+  }, [cards, product]);
 
   useEffect(() => {
     if (!nudging) return;
@@ -50,6 +75,7 @@ export function useDesignChoice(product: PublicProduct, selection: Selection) {
   }, [nudging]);
 
   const nudge = useCallback(() => {
+    setAsked(true);
     const cardsBox = cardsRef.current;
     if (cardsBox) {
       const scroller = cardsBox.closest('.scroll');
@@ -95,6 +121,10 @@ export function useDesignChoice(product: PublicProduct, selection: Selection) {
     designId,
     /** A design is still to be chosen: there are cards and none is chosen. */
     needed: cards.length > 0 && designId === undefined,
+    /** The one row's cells (ONE-ROW-DESIGNS). */
+    cells,
+    /** Order or Add to cart was tapped before a design was chosen, and none is chosen yet: the row shows the error. */
+    missing: asked && cards.length > 0 && designId === undefined,
     photoAt,
     setPhotoAt,
     tapped,

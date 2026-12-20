@@ -177,6 +177,15 @@ export function OnePageView(props: OnePageViewProps) {
     withDesign(product, choice.opening(props.linkedVariantId), props.linkedDesignId),
   );
   const designs = useDesignChoice(product, selection);
+  // ONE-ROW-DESIGNS: the rows a shopper must still pick (a size, a colour), each by its attribute; the design is apart.
+  const unpickedOptions = product.options
+    .filter(
+      (option) =>
+        !option.designs &&
+        selection[option.attributeId] === undefined &&
+        option.values.some((value) => choice.offered(value.id)),
+    )
+    .map((option) => option.attributeId);
   const rule = quantityRule(product.stockUnit, product.sharedStock);
   const [quantity, setQuantity] = useState(() => rule.first);
   const [extras, setExtras] = useState<ExtraLine[]>([]);
@@ -184,6 +193,9 @@ export function OnePageView(props: OnePageViewProps) {
   const [sheet, setSheet] = useState<'size' | 'share' | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [toast, setToast] = useState(false);
+  // ONE-ROW-DESIGNS (the owner, 2026-12-20): Order or Add to cart tapped with a size or colour left out; those rows show
+  // their errors until each is picked.
+  const [choicesAsked, setChoicesAsked] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   // STOREFRONT-ORDER-FLOW-FIXES §3 (the owner, 2026-12-16): placed on a computer, the placed page replaces this one,
   // brought to the tracking ID; placed on a phone, this page stays with the order in a sheet over it (`of-sheet`) and,
@@ -417,19 +429,31 @@ export function OnePageView(props: OnePageViewProps) {
     trackInitiateCheckout(shown, itemTotal);
   };
 
-  /** Before a design is chosen, the photos to choose from (PD-4); otherwise whether what is picked can be had. */
-  const readyToBuy = (): boolean => {
-    if (designs.needed) {
-      designs.nudge();
-      return false;
-    }
-    const ready = main !== null && extrasReady && picks.ready();
-    // `ao-pp-required-nudge`: a group that must be picked, left empty, brings the page to it (its error shows under it).
-    if (!ready)
+  /**
+   * ONE-ROW-DESIGNS (the owner, 2026-12-20: "inform customer to select a design ... like a validation input error"): every
+   * choice still to make -- the design, a size or colour -- shows its error at once, and the page goes to the first.
+   */
+  const choicesReady = (): boolean => {
+    // A must-pick add-on is a choice too (`ao-pp-required-nudge`): its error shows with the others.
+    const addOnsReady = picks.ready();
+    const picked = !designs.needed && unpickedOptions.length === 0;
+    if (picked && addOnsReady) return true;
+    if (!picked) setChoicesAsked(true);
+    // The first left out, top to bottom: the design row under the photo, then the buying column's add-ons and options.
+    if (designs.needed) designs.nudge();
+    else
       requestAnimationFrame(() => {
-        document.querySelector('.ao-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .querySelector('.buy .ao-err, .buy .opt.bad')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
-    return ready;
+    return false;
+  };
+
+  /** The choices first (ONE-ROW-DESIGNS); then whether what is picked can be had. */
+  const readyToBuy = (): boolean => {
+    if (!choicesReady()) return false;
+    return main !== null && extrasReady;
   };
 
   const confirm = async () => {
@@ -500,10 +524,8 @@ export function OnePageView(props: OnePageViewProps) {
    * to the top of the form; before anything is typed it brings them to the form, with nothing marked red.
    */
   const orderFromBar = () => {
-    if (designs.needed) {
-      designs.nudge();
-      return;
-    }
+    // The choices sit above the form, so theirs are the first errors (ONE-ROW-DESIGNS).
+    if (!choicesReady()) return;
     const wrong = orderFieldProblems(placing.fields);
     if (wrong.length === 0) {
       if (canConfirm) {
@@ -684,6 +706,21 @@ export function OnePageView(props: OnePageViewProps) {
           index={designs.photoAt}
           onIndex={designs.setPhotoAt}
           badge={off > 0 ? `−${String(off)}%` : null}
+          designs={
+            designs.cells.length > 0
+              ? {
+                  cells: designs.cells,
+                  pickedId: designs.designId,
+                  missing: designs.missing,
+                  rowRef: designs.cardsRef,
+                  error: words.t('pick_design'),
+                  onPick: (cell) => {
+                    const card = designs.cards.find((each) => each.at === cell.at);
+                    if (card) pick(designs.tap(card, selection));
+                  },
+                }
+              : null
+          }
         />
         <div className="buy">
           <div className="top">
@@ -710,19 +747,14 @@ export function OnePageView(props: OnePageViewProps) {
               busy={{ onRetry: answer.retry }}
             />
           ) : null}
-          <PhotoCards
-            product={product}
-            cards={designs.cards}
-            designId={designs.designId}
-            tapped={designs.tapped}
-            nudge={designs.nudging}
-            words={words}
-            cardsRef={designs.cardsRef}
-            onTap={(card) => {
-              pick(designs.tap(card, selection));
-            }}
-          />
-          {/* The owner, 2026-12-15 (`ao-pp`): the add-ons right under the design photos, before the size. */}
+          {/* ONE-ROW-DESIGNS: on a computer the row stands at the photo's left, so its error is said here. */}
+          {designs.missing ? (
+            <div className="pp-cerr wide" role="alert">
+              <Icon name="alert" />
+              {words.t('pick_design')}
+            </div>
+          ) : null}
+          {/* The owner, 2026-12-15 (`ao-pp`), ONE-ROW-DESIGNS: the add-ons first in the buying column, before the size. */}
           {soldOut ? null : (
             <AddOnGroups product={product} picks={picks} quantity={quantity} words={words} />
           )}
@@ -735,6 +767,7 @@ export function OnePageView(props: OnePageViewProps) {
               pick(choice.pick(selection, attributeId, valueId));
             }}
             sizeChartLink={sizeChartLink}
+            missing={choicesAsked ? unpickedOptions : []}
           />
           <ComboInside product={product} picks={picks} words={words} />
           {product.deliveryZoneIds.length > 0 ? (

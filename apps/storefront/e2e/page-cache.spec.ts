@@ -140,6 +140,6 @@ test.describe("a shop's pages kept in the storefront's Redis", () => {
     await page.goto(shop.url('/p/designed'));
     const linked = await page.goto(shop.url(`/p/designed?v=${designedVariant(2, 'XL')}`));
     expect(linked?.headers()[CACHE]).toBe('hit');
-    await expect(page.locator('.pcards .pcard').nth(1)).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.pp-drow .pp-dbtn').nth(1)).toHaveAttribute('aria-checked', 'true');
   });
 });
