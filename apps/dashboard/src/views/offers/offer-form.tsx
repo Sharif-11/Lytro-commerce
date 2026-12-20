@@ -1,3 +1,5 @@
+import { FreeDeliveryFields, SaleListCard, WhenCard, WholeShopCard } from './offer-schedule';
+import { isoOf, localOf } from './offer-times';
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +9,7 @@ import {
   OfferCutKind,
   type OfferCut,
   offerCutAmount,
+  OfferState,
 } from '@lytronix/validators';
 import { useCreateOffer, useOfferPreview, useOfferStep, useUpdateOffer } from '@/api/offers';
 import { ErrorBanner } from '@/components/error-banner';
@@ -38,15 +41,19 @@ export function CutFields({
   error,
   onKind,
   onAmount,
+  free,
 }: {
   kind: OfferCutKind;
   amount: string;
   error?: string;
   onKind: (kind: OfferCutKind) => void;
   onAmount: (amount: string) => void;
+  /** OD-7: the free delivery kind's own fields, shown in place of the amount; left out, the kind isn't offered. */
+  free?: React.ReactNode;
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
   const percent = kind === OfferCutKind.Percent;
+  const isFree = kind === OfferCutKind.FreeDelivery;
   return (
     <>
       <ChipRow role="group">
@@ -59,27 +66,40 @@ export function CutFields({
           {t('of.percentChip')}
         </Chip>
         <Chip
-          on={!percent}
+          on={kind === OfferCutKind.Taka}
           onClick={() => {
             onKind(OfferCutKind.Taka);
           }}
         >
           {t('of.takaChip')}
         </Chip>
+        {free !== undefined ? (
+          <Chip
+            on={isFree}
+            onClick={() => {
+              onKind(OfferCutKind.FreeDelivery);
+            }}
+          >
+            {t('of.freeDelivery')}
+          </Chip>
+        ) : null}
       </ChipRow>
-      <Field
-        label={percent ? t('of.percentField') : t('of.takaField')}
-        value={amount}
-        inputMode="numeric"
-        prefix={percent ? undefined : '৳'}
-        suffix={percent ? <span className="font-semibold text-fg-muted">%</span> : undefined}
-        max={percent ? OFFER_PERCENT_MAX : undefined}
-        error={error}
-        help={t('of.cutHelp')}
-        onChange={(event) => {
-          onAmount(event.target.value.replace(/[^\d]/g, ''));
-        }}
-      />
+      {isFree ? free : null}
+      {isFree ? null : (
+        <Field
+          label={percent ? t('of.percentField') : t('of.takaField')}
+          value={amount}
+          inputMode="numeric"
+          prefix={percent ? undefined : '৳'}
+          suffix={percent ? <span className="font-semibold text-fg-muted">%</span> : undefined}
+          max={percent ? OFFER_PERCENT_MAX : undefined}
+          error={error}
+          help={t('of.cutHelp')}
+          onChange={(event) => {
+            onAmount(event.target.value.replace(/[^\d]/g, ''));
+          }}
+        />
+      )}
     </>
   );
 }
@@ -102,6 +122,13 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
   );
   const [picking, setPicking] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // QUANTITY-DISCOUNT-DESIGN OD-1, OD-6, OD-8, OD-9: when it runs, the অফার page switch, free delivery's least order
+  // and every product.
+  const [startsAt, setStartsAt] = useState(localOf(offer?.startsAt));
+  const [endsAt, setEndsAt] = useState(localOf(offer?.endsAt));
+  const [inSaleList, setInSaleList] = useState(offer?.inSaleList ?? true);
+  const [minOrder, setMinOrder] = useState(offer?.minOrder ? String(Number(offer.minOrder)) : '');
+  const [wholeShop, setWholeShop] = useState(offer?.wholeShop ?? offer === null);
   const cut: OfferCut =
     kind === OfferCutKind.FreeDelivery
       ? { kind: OfferCutKind.FreeDelivery }
@@ -113,15 +140,34 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
   const items = preview.data?.items ?? [];
   const low = items.filter((item) => item.belowOne);
   const held = items.filter((item) => item.heldBy !== null);
+  const free = cut.kind === OfferCutKind.FreeDelivery;
+  const every = free && wholeShop;
+  // OD-4: the end comes after the start, and not in the past.
+  const endIso = isoOf(endsAt);
+  const startIso = isoOf(startsAt);
+  const badEnd =
+    endIso !== null &&
+    (Date.parse(endIso) <= Date.now() ||
+      (startIso !== null && Date.parse(endIso) <= Date.parse(startIso)));
   const ready =
     name.trim() !== '' &&
-    (cut.kind === OfferCutKind.FreeDelivery || (offerCutAmount(cut) ?? 0) > 0) &&
-    picks.length > 0;
+    (free || (offerCutAmount(cut) ?? 0) > 0) &&
+    (every || picks.length > 0) &&
+    !badEnd;
   const busy = create.isPending || update.isPending || start.isPending;
   const failed = create.error ?? update.error ?? start.error;
 
   const save = (now: boolean) => {
-    const body = { name: name.trim(), cut, items: picks };
+    const started = offer !== null && offer.state === OfferState.Running;
+    const body = {
+      name: name.trim(),
+      cut,
+      items: every ? [] : picks,
+      ...(started ? {} : { startsAt: startIso }),
+      endsAt: endIso,
+      inSaleList,
+      ...(free ? { minOrder: minOrder === '' ? null : Number(minOrder), wholeShop } : {}),
+    };
     const done = (saved: Offer) => {
       showToast(t(now ? 'of.started_toast' : 'of.saved_toast'));
       void navigate({
@@ -168,51 +214,74 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
           <Card>
             <div className="flex flex-col gap-3">
               <h3 className="text-[17px] font-semibold">{t('of.howMuch')}</h3>
-              <CutFields kind={kind} amount={amount} onKind={setKind} onAmount={setAmount} />
+              <CutFields
+                kind={kind}
+                amount={amount}
+                onKind={setKind}
+                onAmount={setAmount}
+                free={<FreeDeliveryFields minOrder={minOrder} onMinOrder={setMinOrder} />}
+              />
             </div>
           </Card>
+          <WhenCard
+            start={startsAt}
+            end={endsAt}
+            startLocked={offer !== null && offer.state === OfferState.Running}
+            endError={badEnd ? t('of.qdBadEnd') : undefined}
+            onStart={setStartsAt}
+            onEnd={setEndsAt}
+          />
+          <SaleListCard on={inSaleList} onChange={setInSaleList} />
         </div>
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[17px] font-semibold">
-              {t('of.productsHead', { count: productCount(picks) })}
-            </h2>
-            <button
-              type="button"
-              className="flex items-center gap-1 font-semibold text-primary"
-              onClick={() => {
-                setPicking(true);
-              }}
-            >
-              <Icon name="plus" size={18} />
-              {t('of.pick')}
-            </button>
-          </div>
-          {picks.length === 0 ? (
-            <Card>
-              <EmptyState icon="tag">{t('of.noneYet')}</EmptyState>
-            </Card>
-          ) : preview.isError ? (
-            <ErrorBanner error={preview.error} />
-          ) : (
-            <Card flush>
-              <OfferRows
-                items={items}
-                showAll={showAll}
-                onShowAll={() => {
-                  setShowAll(true);
-                }}
-                onRemove={(gone) => {
-                  setPicks((now) =>
-                    gone.reduce(
-                      (left, item) =>
-                        removePick(left, { productId: item.productId, designId: item.designId }),
-                      now,
-                    ),
-                  );
-                }}
-              />
-            </Card>
+          {free ? <WholeShopCard whole={wholeShop} onWhole={setWholeShop} /> : null}
+          {every ? null : (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-[17px] font-semibold">
+                  {t('of.productsHead', { count: productCount(picks) })}
+                </h2>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 font-semibold text-primary"
+                  onClick={() => {
+                    setPicking(true);
+                  }}
+                >
+                  <Icon name="plus" size={18} />
+                  {t('of.pick')}
+                </button>
+              </div>
+              {picks.length === 0 ? (
+                <Card>
+                  <EmptyState icon="tag">{t('of.noneYet')}</EmptyState>
+                </Card>
+              ) : preview.isError ? (
+                <ErrorBanner error={preview.error} />
+              ) : (
+                <Card flush>
+                  <OfferRows
+                    items={items}
+                    showAll={showAll}
+                    onShowAll={() => {
+                      setShowAll(true);
+                    }}
+                    onRemove={(gone) => {
+                      setPicks((now) =>
+                        gone.reduce(
+                          (left, item) =>
+                            removePick(left, {
+                              productId: item.productId,
+                              designId: item.designId,
+                            }),
+                          now,
+                        ),
+                      );
+                    }}
+                  />
+                </Card>
+              )}
+            </>
           )}
         </div>
       </div>

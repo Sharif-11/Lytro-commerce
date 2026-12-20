@@ -64,3 +64,48 @@ export function banglaPartOfDay(hour24: number): string {
   if (hour24 < 19) return 'বিকাল';
   return 'রাত';
 }
+
+const BANGLA_MONTHS = [
+  'জানুয়ারি',
+  'ফেব্রুয়ারি',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টেম্বর',
+  'অক্টোবর',
+  'নভেম্বর',
+  'ডিসেম্বর',
+];
+const ENGLISH_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/**
+ * QUANTITY-DISCOUNT-DESIGN OD-1, OD-13: an offer's time in Dhaka, as every screen says it -- "31 ডিসেম্বর, রাত 11:59" or
+ * "31 Dec, 11:59 pm" (Dhaka has no daylight saving: UTC+6 all year).
+ */
+export function offerTimeText(when: string, language: 'bn' | 'en'): string {
+  const dhaka = new Date(new Date(when).getTime() + 6 * 60 * 60 * 1000);
+  const day = String(dhaka.getUTCDate());
+  const hour = dhaka.getUTCHours();
+  const minute = String(dhaka.getUTCMinutes()).padStart(2, '0');
+  const twelve = String(hour % 12 === 0 ? 12 : hour % 12);
+  if (language === 'bn') {
+    return `${day} ${BANGLA_MONTHS[dhaka.getUTCMonth()] ?? ''}, ${banglaPartOfDay(hour)} ${twelve}:${minute}`;
+  }
+  return `${day} ${ENGLISH_MONTHS[dhaka.getUTCMonth()] ?? ''}, ${twelve}:${minute} ${hour < 12 ? 'am' : 'pm'}`;
+}
