@@ -1,4 +1,4 @@
-import type { OrderQuantityRule } from '@lytronix/validators';
+import { goodsBeforeRule, type OrderQuantityRule } from '@lytronix/validators';
 import { RuleChip } from './rule-money';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { color } from '../../ui/theme';
@@ -168,7 +168,7 @@ export function ItemBlock(props: {
           ) : null}
         </View>
         <T size={15} weight={700} style={{ paddingTop: 2 }}>
-          {taka(item.itemTotal)}
+          {taka(goodsBeforeRule(item))}
         </T>
       </View>
       <ChipRow view={view} />

@@ -128,10 +128,21 @@ const WORDS = {
   qdUntil: { bn: '{{when}} পর্যন্ত', en: 'Until {{when}}' },
   qdFrom: { bn: '{{when}} থেকে', en: 'From {{when}}' },
   qdNoEnd: { bn: 'শেষের সময় নেই', en: 'No end' },
-  qdOffPage: { bn: 'শপের অফার পেজে নেই', en: "Not on the shop's Offers page" },
+  qdOffPage: {
+    bn: 'শপের অফার পেজে নেই, শুধু নিজের লিংকে',
+    en: "not on the shop's Offers page, its own link only",
+  },
+  qdOver: { bn: '{{amount}} বা বেশির অর্ডারে', en: 'orders of {{amount}} or more' },
+  /** QD-09: with a start time set, the offer is only saved. */
+  saveOffer: { bn: 'অফার সেভ করুন', en: 'Save offer' },
   qdStart: { bn: 'শুরু', en: 'Starts' },
   qdEnd: { bn: 'শেষ', en: 'Ends' },
   qdNow: { bn: 'এখনই', en: 'Now' },
+  /** OD-5: named on the running offer, what its start by itself left out. */
+  qdLeftOut: {
+    bn: 'শুরু হওয়ার সময় বাদ পড়েছে: {{names}}। এই ছাড় দেওয়া যায়নি বা প্রোডাক্টটা আর নেই।',
+    en: 'Left out at the start: {{names}}. This discount could not be given, or the product is gone.',
+  },
   qdWhenNote: {
     bn: 'সময় হলে অফার নিজে থেকে শুরু হবে আর শেষ হবে; দুবারই আপনার কাছে নোটিফিকেশন যাবে।',
     en: 'It starts and ends by itself on time; you get a notification each time.',

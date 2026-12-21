@@ -1,4 +1,5 @@
 import {
+  ruleMetText,
   ruleNudgeText,
   ruleTagText,
   ruleText,
@@ -39,20 +40,70 @@ export function RuleTag({ rule, unit, words }: { rule: QuantityRule; unit: strin
   );
 }
 
+const shortBy = (rule: OrderQuantityRule): number =>
+  Math.max(Math.ceil(rule.minQuantity - Number(rule.pieces)), 0);
+
 /**
- * QD-10: the summary's lines for each rule -- a nudge while short ("আর 2 পিস নিলে ডেলিভারি চার্জ ফ্রি"), and once met the
- * cut as its own line with the rule under it. Free delivery shows on the delivery line itself (`FreeDeliveryValue`).
+ * QD-10 (`qd-cart`, `qd-checkout`): where a cart line's product stands with its rule -- the nudge while short, what it
+ * brought once met. One note a product, under the last of its lines (`last`), since its pieces are counted together.
+ */
+export function RuleNote({
+  rules,
+  productId,
+  last,
+  words,
+}: {
+  rules: readonly OrderQuantityRule[] | undefined;
+  productId: string | undefined;
+  last: boolean;
+  words: Words;
+}) {
+  const rule = last ? rules?.find((each) => each.productId === productId) : undefined;
+  if (rule === undefined || rule.removed) return null;
+  return rule.met ? (
+    <div className="qd-sfn ok">
+      {ruleMetText(rule, rule.stockUnit, Number(rule.pieces), words.language)}
+    </div>
+  ) : (
+    <div className="qd-sfn nudge">
+      {ruleNudgeText(rule, rule.stockUnit, shortBy(rule), words.language)}
+    </div>
+  );
+}
+
+/** QD-10, QD-17 (`qd-cart`, `qd-checkout`): each product's cut as its own line of the sum, named. */
+export function RuleCuts({
+  rules,
+  words,
+}: {
+  rules: readonly OrderQuantityRule[] | undefined;
+  words: Words;
+}) {
+  return (rules ?? [])
+    .filter((rule) => !rule.removed && Number(rule.cut) > 0)
+    .map((rule) => (
+      <div className="r qd-cut" key={rule.productId}>
+        <span className="k">
+          {words.t('qd_cut')} · {rule.productName}
+        </span>
+        <span>−{money(rule.cut)}</span>
+      </div>
+    ));
+}
+
+/**
+ * QD-10 (`qd-pp`): the product page's own summary -- a nudge while short ("আর 2 পিস নিলে ডেলিভারি চার্জ ফ্রি"), and once
+ * met the cut as its own line with the rule under it. Free delivery shows on the delivery line (`FreeDeliveryValue`).
  */
 export function RuleRows({ rules, words }: { rules: readonly OrderQuantityRule[]; words: Words }) {
   return (
     <>
       {rules.map((rule) => {
         if (rule.removed) return null;
-        const short = Math.max(Math.ceil(rule.minQuantity - Number(rule.pieces)), 0);
         if (!rule.met) {
           return (
             <div className="hint qd-nudge" key={rule.productId}>
-              {ruleNudgeText(rule, rule.stockUnit, short, words.language)}
+              {ruleNudgeText(rule, rule.stockUnit, shortBy(rule), words.language)}
             </div>
           );
         }

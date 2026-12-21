@@ -33,6 +33,8 @@ export interface OfferSummary {
   inSaleList?: boolean;
   minOrder?: string | null;
   wholeShop?: boolean;
+  /** OD-5: the products left out when it started by itself, by name. */
+  leftOut?: string[];
 }
 
 /** OF-2, OF-9, OF-10: a product or one of its designs in an offer, with its prices. */

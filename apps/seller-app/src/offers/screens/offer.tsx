@@ -199,6 +199,16 @@ function OfferEditor(props: { offer: Offer | null }): React.JSX.Element {
           );
         }
         return;
+      case 'saveOffer':
+        run(() =>
+          (offer === null
+            ? hub.offers.create(createBody(draft, false))
+            : hub.offers.update(offer.id, updateBody(draft))
+          ).then(() => {
+            done('saved_toast');
+          }),
+        );
+        return;
       case 'save':
         if (offer)
           run(() =>
@@ -241,12 +251,13 @@ function OfferEditor(props: { offer: Offer | null }): React.JSX.Element {
         draft={draft}
         readOnly={readOnly}
         live={state === 'running' && manage}
+        {...(state === 'running' && offer?.leftOut ? { leftOut: offer.leftOut } : {})}
         ended={state === 'ended'}
         low={blockers.low}
         held={blockers.held}
         failure={failure}
         busy={busy}
-        foot={manage ? footOf(state) : []}
+        foot={manage ? footOf(state, Boolean(draft.startsAt)) : []}
         startBlocked={blockers.low.length > 0 || blockers.held.length > 0}
         onDraft={setDraft}
         onPick={() => {
@@ -387,6 +398,8 @@ export function OfferBody(props: {
   draft: OfferDraft;
   readOnly: boolean;
   live: boolean;
+  /** OD-5: what its start by itself left out, by name. */
+  leftOut?: string[];
   ended: boolean;
   low: readonly string[];
   held: readonly string[];
@@ -420,7 +433,11 @@ export function OfferBody(props: {
   const count = productCount(draft.picks);
   const button = (action: FootAction): React.JSX.Element => {
     const single = props.foot.length === 1;
-    const main = action === 'start' || action === 'runAgain' || (action === 'save' && single);
+    const main =
+      action === 'start' ||
+      action === 'saveOffer' ||
+      action === 'runAgain' ||
+      (action === 'save' && single);
     return (
       <Btn
         key={action}
@@ -430,7 +447,7 @@ export function OfferBody(props: {
         disabled={
           props.busy ||
           (action !== 'runAgain' && !ready) ||
-          (action === 'start' && props.startBlocked)
+          ((action === 'start' || action === 'saveOffer') && props.startBlocked)
         }
         onPress={() => {
           props.onAct(action);
@@ -623,6 +640,11 @@ export function OfferBody(props: {
         {props.held.length > 0 ? (
           <Note kind="err" icon="warn" style={{ marginTop: 8 }}>
             {ow('heldBanner', { names: props.held.join(', ') })}
+          </Note>
+        ) : null}
+        {(props.leftOut ?? []).length > 0 ? (
+          <Note kind="info" icon="warn" style={{ marginTop: 8 }}>
+            {ow('qdLeftOut', { names: (props.leftOut ?? []).join(', ') })}
           </Note>
         ) : null}
         {props.live ? (

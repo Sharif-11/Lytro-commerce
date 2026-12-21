@@ -5,8 +5,15 @@ import {
   type CourierKey,
   type ParcelFixture,
 } from './couriers';
+import type { OrderQuantityRule } from '@lytronix/validators';
 import type { Language } from './mock-api';
-import { editedOrder, madeOrder, pickerAnswer, type PickerProduct } from './new-order';
+import {
+  editedOrder,
+  madeOrder,
+  pickerAnswer,
+  type PickerProduct,
+  type RulesFixture,
+} from './new-order';
 
 // Orders against a mocked API (Slice 4.8a; ORD-01 to ORD-52): the day's orders at Megh Fashion as Part 29 draws them,
 // each in its state, and the writes the order page sends -- a call logged, a hold set or released, a cancel, a delete,
@@ -81,6 +88,9 @@ export interface OrderFixture {
   createdAt: string;
   items: OrderItemFixture[];
   deliveryCharge: number;
+  /** QD-12: the rules it was priced with, their cuts, and the delivery made free. */
+  rules?: OrderQuantityRule[];
+  deliveryWaived?: number;
   calls: OrderCallFixture[];
   holdUntil?: string | null;
   cancelReason?: string | null;
@@ -143,6 +153,8 @@ export interface OrdersFixture {
   orders: OrderFixture[];
   /** This month's sales on Home; Part 30's figure when left out. */
   monthSales?: string;
+  /** QUANTITY-DISCOUNT-DESIGN: the products' quantity rules New order's quote applies. */
+  rules?: RulesFixture;
 }
 
 /** A time today on Dhaka's clock (UTC+6), `days` before today. */
@@ -391,8 +403,16 @@ const RUMANA = (language: Language) => ({
   name: language === 'bn' ? 'রুমানা' : 'Rumana',
 });
 
+const cutsOf = (order: OrderFixture) =>
+  (order.rules ?? []).reduce((sum, rule) => sum + (rule.removed ? 0 : Number(rule.cut)), 0);
 const subtotalOf = (order: OrderFixture) =>
-  order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) - cutsOf(order);
+/** A rule's cut on its product's first line, as the fixtures have one line a product. */
+const cutOn = (order: OrderFixture, productId: string) =>
+  (order.rules ?? []).reduce(
+    (sum, rule) => sum + (rule.productId === productId && !rule.removed ? Number(rule.cut) : 0),
+    0,
+  );
 const totalOf = (order: OrderFixture) =>
   subtotalOf(order) + order.deliveryCharge - (order.discount ?? 0);
 const taxedOf = (order: OrderFixture) =>
@@ -635,7 +655,7 @@ function detail(order: OrderFixture, language: Language, customerId: string | nu
       : {
           id: 'z-in',
           name:
-            order.deliveryCharge === 70
+            order.deliveryCharge + (order.deliveryWaived ?? 0) === 70
               ? { en: 'Inside Dhaka', bn: 'ঢাকার ভেতরে' }
               : { en: 'Outside Dhaka', bn: 'ঢাকার বাইরে' },
           charge: money(order.deliveryCharge),
@@ -644,6 +664,9 @@ function detail(order: OrderFixture, language: Language, customerId: string | nu
     cancelNote: order.cancelNote ?? order.cancelReason ?? null,
     cancelledAt: order.status === 'cancelled' ? (order.calls.at(-1)?.at ?? order.createdAt) : null,
     subtotal: money(subtotalOf(order)),
+    quantityRules: order.rules ?? [],
+    deliveryWaived: money(order.deliveryWaived ?? 0),
+    deliveryFreeBy: order.deliveryWaived ? 'rule' : null,
     deliveryCharge: money(order.deliveryCharge),
     deliveryChargeByHand: false,
     discount: money(order.discount ?? 0),
@@ -689,7 +712,10 @@ function detail(order: OrderFixture, language: Language, customerId: string | nu
       quantity: item.quantity.toFixed(3),
       packAmount: null,
       itemDiscount: '0.00',
-      itemTotal: money(item.quantity * item.unitPrice),
+      itemTotal: money(
+        item.quantity * item.unitPrice - cutOn(order, item.productId ?? `p-${String(index)}`),
+      ),
+      ruleDiscount: money(cutOn(order, item.productId ?? `p-${String(index)}`)),
       short: (item.short ?? 0).toFixed(3),
       ahead: item.ahead
         ? { orders: item.ahead.orders, quantity: item.ahead.quantity.toFixed(3) }
@@ -810,7 +836,7 @@ export function ordersAnswer(
       };
     }
   | undefined {
-  const picked = pickerAnswer(method, path, url, body, language, picker);
+  const picked = pickerAnswer(method, path, url, body, language, picker, fixture.rules);
   if (picked) return picked;
   if (method === 'POST' && path === '/orders') {
     const made = madeOrder(body ?? {}, fixture.orders);

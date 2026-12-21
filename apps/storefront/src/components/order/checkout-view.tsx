@@ -1,6 +1,6 @@
 'use client';
 
-import { beforeCuts, FreeDeliveryValue, RuleRows } from '../product/quantity-rule';
+import { beforeCuts, FreeDeliveryValue, RuleCuts, RuleNote } from '../product/quantity-rule';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type MetaItem,
@@ -18,7 +18,9 @@ import {
 import {
   checkCart,
   type CheckedLine,
+  isLastOfProduct,
   isOffLine,
+  lineGoods,
   paysFirst,
   totalWith,
 } from '@/lib/cart/cart-check';
@@ -515,7 +517,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                 name={checked.line.name}
                 image={checked.line.image}
                 detail={lineDetail(checked.line, words)}
-                total={checked.total ?? 0}
+                total={lineGoods(checked) ?? 0}
               >
                 {paysFirst(checked) ? (
                   <div className="vr">{advanceNote(checked, words)}</div>
@@ -528,6 +530,12 @@ export function CheckoutView(props: CheckoutViewProps) {
                   }))}
                   count={checked.line.quantity}
                   answers={checked.line.answers}
+                  words={words}
+                />
+                <RuleNote
+                  rules={estimate?.quantityRules}
+                  productId={checked.line.productId}
+                  last={isLastOfProduct(checked, counted)}
                   words={words}
                 />
               </SummaryLine>
@@ -563,8 +571,8 @@ export function CheckoutView(props: CheckoutViewProps) {
                 <span className="k">{words.t('subtotal')}</span>
                 <span>{money(beforeCuts(subtotal, estimate?.quantityRules))}</span>
               </div>
-              {/* QD-10: each rule's cut as its own line, a nudge for one still short. */}
-              <RuleRows rules={estimate?.quantityRules ?? []} words={words} />
+              {/* QD-10: each met rule's cut as its own line; the lines above say where each stands. */}
+              <RuleCuts rules={estimate?.quantityRules} words={words} />
               <div className="r">
                 <span className="k">
                   {words.t('delivery')}

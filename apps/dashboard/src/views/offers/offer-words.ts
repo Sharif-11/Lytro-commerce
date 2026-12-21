@@ -48,6 +48,8 @@ export function useOfferWords() {
             : offer.state === OfferState.Waiting && offer.startsAt
               ? t('of.qdFrom', { when: offerTimeText(offer.startsAt, lang) })
               : null,
+      // OD-8: a free delivery offer's least order.
+      offer.minOrder ? t('of.qdOver', { amount: formatTaka(offer.minOrder) }) : null,
       // OD-6: one kept off the shop's অফার page says so.
       offer.inSaleList === false ? t('of.qdOffPage') : null,
     ]

@@ -1,10 +1,16 @@
 'use client';
 
-import { beforeCuts, RuleRows } from '../product/quantity-rule';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { beforeCuts, FreeDeliveryValue, RuleCuts, RuleNote } from '../product/quantity-rule';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { type DeliveryChoice, PaymentPolicy } from '@lytronix/validators/enums';
 import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
-import { checkCart, type CheckedCart, type CheckedLine } from '@/lib/cart/cart-check';
+import {
+  checkCart,
+  type CheckedCart,
+  type CheckedLine,
+  isLastOfProduct,
+  lineGoods,
+} from '@/lib/cart/cart-check';
 import { productPath } from '@/lib/design/card-links';
 import {
   browserCart,
@@ -250,7 +256,20 @@ function CartDrawer({
         {cart.lines
           .filter((checked) => checked.state !== 'out' && checked.state !== 'gone')
           .map((checked) => (
-            <CartLineRow key={checked.key} checked={checked} words={words} onRemove={onRemove} />
+            <CartLineRow
+              key={checked.key}
+              checked={checked}
+              words={words}
+              onRemove={onRemove}
+              note={
+                <RuleNote
+                  rules={estimate?.quantityRules}
+                  productId={checked.line.productId}
+                  last={isLastOfProduct(checked, cart.lines)}
+                  words={words}
+                />
+              }
+            />
           ))}
       </div>
       {cart.orderable ? (
@@ -269,12 +288,16 @@ function CartLineRow({
   checked,
   words,
   onRemove,
+  note,
 }: {
   checked: CheckedLine;
   words: Words;
   onRemove: (key: string) => void;
+  /** QD-10: where its product stands with its quantity rule. */
+  note: ReactNode;
 }) {
   const { line, state, key } = checked;
+  const goods = lineGoods(checked);
   const remove = (
     <button
       type="button"
@@ -348,6 +371,7 @@ function CartLineRow({
         {checked.was !== null ? (
           <div className="note">{words.t('line_was', { p: money(checked.was) })}</div>
         ) : null}
+        {note}
         <div className="row">
           <span className="qrm">
             <Stepper
@@ -361,7 +385,7 @@ function CartLineRow({
             />
             {remove}
           </span>
-          <span className="price">{checked.total === null ? '' : money(checked.total)}</span>
+          <span className="price">{goods === null ? '' : money(goods)}</span>
         </div>
       </div>
     </div>
@@ -409,8 +433,8 @@ function Summary({
           </span>
           <span className="price">{money(beforeCuts(cart.subtotal, estimate?.quantityRules))}</span>
         </div>
-        {/* QD-10: a met rule's cut, a nudge for one still short. */}
-        <RuleRows rules={estimate?.quantityRules ?? []} words={words} />
+        {/* QD-10: each met rule's cut as its own line; the lines above say where each stands. */}
+        <RuleCuts rules={estimate?.quantityRules} words={words} />
         <div className="r">
           <span className="k">
             {words.t('delivery')}
@@ -422,14 +446,18 @@ function Summary({
             ) : null}
           </span>
           <span>
-            {exact !== null
-              ? money(exact)
-              : highest !== null
-                ? money(highest)
-                : areaLink(areaSet ? 'change' : 'deliv_area', true)}
+            {estimate?.freeDelivery === true ? (
+              <FreeDeliveryValue waived={estimate.deliveryWaived ?? null} words={words} />
+            ) : exact !== null ? (
+              money(exact)
+            ) : highest !== null ? (
+              money(highest)
+            ) : (
+              areaLink(areaSet ? 'change' : 'deliv_area', true)
+            )}
           </span>
         </div>
-        {exact === null && highest !== null ? (
+        {exact === null && highest !== null && estimate?.freeDelivery !== true ? (
           <div className="r" style={{ fontSize: 13 }}>
             {areaLink(areaSet ? 'change' : 'deliv_exact', true)}
           </div>

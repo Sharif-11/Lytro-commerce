@@ -298,24 +298,39 @@ export function OfferForm({ offer }: { offer: Offer | null }): React.JSX.Element
         }}
       />
       <ActionBar atEnd>
-        <Button
-          tone="outline"
-          disabled={!ready || busy}
-          onClick={() => {
-            save(false);
-          }}
-        >
-          {offer ? t('of.save') : t('of.startLater')}
-        </Button>
-        <Button
-          busy={busy}
-          disabled={!ready || low.length > 0 || held.length > 0}
-          onClick={() => {
-            save(true);
-          }}
-        >
-          {t('of.start')}
-        </Button>
+        {startIso !== null ? (
+          // OD-2 (`qd-offer-dates`): a start is set, so it is only saved; it starts by itself at its time.
+          <Button
+            busy={busy}
+            disabled={!ready || low.length > 0 || held.length > 0}
+            onClick={() => {
+              save(false);
+            }}
+          >
+            {t('of.qdSave')}
+          </Button>
+        ) : (
+          <>
+            <Button
+              tone="outline"
+              disabled={!ready || busy}
+              onClick={() => {
+                save(false);
+              }}
+            >
+              {offer ? t('of.save') : t('of.startLater')}
+            </Button>
+            <Button
+              busy={busy}
+              disabled={!ready || low.length > 0 || held.length > 0}
+              onClick={() => {
+                save(true);
+              }}
+            >
+              {t('of.start')}
+            </Button>
+          </>
+        )}
       </ActionBar>
     </ShellPage>
   );

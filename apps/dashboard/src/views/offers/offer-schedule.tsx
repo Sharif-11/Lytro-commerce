@@ -87,16 +87,19 @@ export function FreeDeliveryFields({
 }): React.JSX.Element {
   const { t } = useTranslation('shop');
   return (
-    <Field
-      label={t('of.qdMinOrder')}
-      value={minOrder}
-      inputMode="numeric"
-      prefix="৳"
-      help={t('of.qdMinOrderHelp')}
-      onChange={(event) => {
-        onMinOrder(event.target.value.replace(/[^\d]/g, ''));
-      }}
-    />
+    <>
+      <Field
+        label={t('of.qdMinOrder')}
+        value={minOrder}
+        inputMode="numeric"
+        prefix="৳"
+        help={t('of.qdMinOrderHelp')}
+        onChange={(event) => {
+          onMinOrder(event.target.value.replace(/[^\d]/g, ''));
+        }}
+      />
+      <p className="text-[14px] text-neutral-700">{t('of.qdFreeHint')}</p>
+    </>
   );
 }
 

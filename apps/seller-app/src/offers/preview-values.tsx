@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { OfferSummary } from './model';
+import { footOf } from './rules';
 import { OfferBody } from './screens/offer';
 import { OffersBody } from './screens/offers';
 
@@ -194,7 +195,7 @@ export function QdOffersPreview(props: {
         held={[]}
         failure={null}
         busy={false}
-        foot={['save']}
+        foot={footOf(null, 'startsAt' in draft)}
         startBlocked={false}
         onDraft={nothing}
         onPick={nothing}

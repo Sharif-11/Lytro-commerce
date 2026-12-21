@@ -14,6 +14,7 @@ import {
   ParcelState,
   PaymentMethod,
   Permission,
+  goodsBeforeRule,
   QuantityRuleKind,
   ruleTagText,
   ruleUnitWords,
@@ -62,6 +63,7 @@ import { OrderSmsCard } from '@/views/sms/order-sms';
 import { takeBookedEdit } from './booked-edit';
 import { CourierCard, NotBookedCard } from './courier-card';
 import { ComponentChips, ItemChips } from './item-chips';
+import { RuleChip } from './rule-chip';
 import { TrackingCard } from './tracking-card';
 import { AccessCard, HiddenAddress } from './order-access';
 import { opening, useUnlockPrices } from './order-access-rules';
@@ -472,6 +474,7 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           the fake-order check, tracking and calls follow. */}
       <ItemsCard
         items={order.items}
+        rules={(order.quantityRules ?? []).filter((rule) => rule.met && !rule.removed)}
         onAddStock={
           canStock
             ? (item) => {
@@ -892,9 +895,12 @@ function ShortLine({
  */
 function ItemsCard({
   items,
+  rules,
   onAddStock,
 }: {
   items: OrderItem[];
+  /** QD-12: the quantity rules that worked on the order, each beside its product's items. */
+  rules: readonly OrderQuantityRule[];
   /** OB-12: whoever may add stock adds it for a line still waiting (the line's own variant). */
   onAddStock?: (item: OrderItem) => void;
 }): React.JSX.Element {
@@ -937,7 +943,9 @@ function ItemsCard({
               </span>
             )}
             <div className="mb-1.5 text-[16px] leading-[1.35]">
-              <b className="num float-right ml-2.5 font-semibold">{formatTaka(item.itemTotal)}</b>
+              <b className="num float-right ml-2.5 font-semibold">
+                {formatTaka(goodsBeforeRule(item))}
+              </b>
               <span className="font-semibold [overflow-wrap:anywhere]">{item.productName}</span>
               {item.components.length > 0 ? (
                 <>
@@ -945,6 +953,14 @@ function ItemsCard({
                   <StatusTag tone="neutral">{t('combo')}</StatusTag>
                 </>
               ) : null}
+              {rules
+                .filter((rule) => rule.productId === item.productId)
+                .map((rule) => (
+                  <span key={rule.productId}>
+                    {' '}
+                    <RuleChip rule={rule} />
+                  </span>
+                ))}
             </div>
             <ItemChips item={item} />
             {Number(item.short) > 0 ? <ShortLine item={item} onAddStock={onAddStock} /> : null}

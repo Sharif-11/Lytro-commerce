@@ -9,6 +9,8 @@ import {
   StockState,
 } from '@lytronix/validators/enums';
 import {
+  type OrderQuantityRule,
+  QuantityRuleKind,
   sampleOfVariant,
   sampleProductId,
   sampleSetOf,
@@ -194,6 +196,56 @@ function advanceOf(
   return money(lines + (firstDelivery ? (charge ?? 0) : 0));
 }
 
+/**
+ * QUANTITY-DISCOUNT-DESIGN: each product's rule over all its lines, as the server's pricing applies it -- the ৳ cut once,
+ * the % rounded down on each line, free delivery for the whole order. Each line's cut is taken off its own total.
+ */
+function ruled(counted: { row: ProductFixture; quantity: number; total: number }[]): {
+  cuts: number[];
+  rules: OrderQuantityRule[];
+  free: boolean;
+} {
+  const cuts = counted.map(() => 0);
+  const rules: OrderQuantityRule[] = [];
+  for (const row of new Set(counted.map((line) => line.row))) {
+    const rule = row.product.quantityRule;
+    if (!rule) continue;
+    const own = counted.flatMap((line, index) => (line.row === row ? [index] : []));
+    const pieces = own.reduce((sum, index) => sum + (counted[index]?.quantity ?? 0), 0);
+    const goods = own.reduce((sum, index) => sum + (counted[index]?.total ?? 0), 0);
+    const met = pieces >= rule.minQuantity;
+    let left = met && rule.kind === QuantityRuleKind.Taka ? Math.min(rule.amount ?? 0, goods) : 0;
+    let cut = 0;
+    for (const index of own) {
+      const total = counted[index]?.total ?? 0;
+      const share =
+        met && rule.kind === QuantityRuleKind.Percent
+          ? Math.floor((total * (rule.amount ?? 0)) / 100)
+          : Math.min(left, total);
+      left -= rule.kind === QuantityRuleKind.Taka ? share : 0;
+      cuts[index] = share;
+      cut += share;
+    }
+    rules.push({
+      productId: row.product.id,
+      productName: row.product.name,
+      minQuantity: rule.minQuantity,
+      kind: rule.kind,
+      amount: rule.amount ?? null,
+      stockUnit: row.product.stockUnit,
+      pieces: pieces.toFixed(3),
+      cut: money(cut),
+      met,
+      removed: false,
+    });
+  }
+  return {
+    cuts,
+    rules,
+    free: rules.some((rule) => rule.met && rule.kind === QuantityRuleKind.FreeDelivery),
+  };
+}
+
 function estimate(
   fixture: ShopFixture,
   body: {
@@ -202,8 +254,13 @@ function estimate(
     deliveryChoice?: 'inside' | 'outside';
   },
 ): DeliveryEstimate {
-  const counted: { tax: ProductFixture['tax']; total: number; row: ProductFixture }[] = [];
-  const lines = body.items.map((item): EstimateLine => {
+  const counted: {
+    tax: ProductFixture['tax'];
+    total: number;
+    row: ProductFixture;
+    quantity: number;
+  }[] = [];
+  const priced = body.items.map((item): EstimateLine => {
     const found = findVariant(fixture, item.variantId);
     if (!found) {
       return {
@@ -222,7 +279,7 @@ function estimate(
     // INV-25 (OB-7): stock never makes a line unavailable; the order waits for it.
     const available = variant.available;
     const total = unitOf(row, variant.price, item.modifiers) * item.quantity;
-    if (available) counted.push({ tax: row.tax, total, row });
+    if (available) counted.push({ tax: row.tax, total, row, quantity: item.quantity });
     return {
       variantId: item.variantId,
       onSale: true,
@@ -235,7 +292,16 @@ function estimate(
       choicesFit: chosen(row, item.modifiers).fits,
     };
   });
-  const subtotal = money(counted.reduce((sum, line) => sum + line.total, 0));
+  const { cuts, rules, free } = ruled(counted);
+  let at = 0;
+  const lines = priced.map((line): EstimateLine => {
+    if (line.itemTotal === null) return line;
+    const cut = cuts[at++] ?? 0;
+    return { ...line, itemTotal: money(Number(line.itemTotal) - cut), ruleDiscount: money(cut) };
+  });
+  const subtotal = money(
+    counted.reduce((sum, line) => sum + line.total, 0) - cuts.reduce((sum, cut) => sum + cut, 0),
+  );
   if (counted.length === 0) {
     return {
       lines,
@@ -264,7 +330,10 @@ function estimate(
       lines,
       subtotal,
       zone,
-      deliveryCharge: zone.charge,
+      deliveryCharge: free ? '0.00' : zone.charge,
+      quantityRules: rules,
+      freeDelivery: free,
+      deliveryWaived: free ? zone.charge : '0.00',
       range: null,
       deliverable: !zone.noDelivery && away.length === 0,
       notDeliveredHere: away,
@@ -283,7 +352,13 @@ function estimate(
     subtotal,
     zone: null,
     deliveryCharge: null,
-    range: from !== undefined && to !== undefined ? { from: money(from), to: money(to) } : null,
+    range:
+      from !== undefined && to !== undefined
+        ? { from: money(free ? 0 : from), to: money(free ? 0 : to) }
+        : null,
+    quantityRules: rules,
+    freeDelivery: free,
+    deliveryWaived: '0.00',
     deliverable: charges.length > 0,
     notDeliveredHere: [],
     taxes,
@@ -303,11 +378,20 @@ interface OrderBody {
 
 /** The order as tracking reads it, from what was sent. */
 function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
-  const items = body.items.flatMap((item) => {
+  const { cuts, rules, free } = ruled(
+    body.items.flatMap((item) => {
+      const found = findVariant(fixture, item.variantId);
+      if (!found) return [];
+      const unit = unitOf(found.row, found.variant.price, item.modifiers);
+      return [{ row: found.row, quantity: item.quantity, total: unit * item.quantity }];
+    }),
+  );
+  const items = body.items.flatMap((item, index) => {
     const found = findVariant(fixture, item.variantId);
     if (!found) return [];
     const { row, variant } = found;
     const unit = unitOf(row, variant.price, item.modifiers);
+    const cut = cuts[index] ?? 0;
     return [
       {
         variantId: item.variantId,
@@ -324,7 +408,8 @@ function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
         quantity: item.quantity.toFixed(3),
         stockUnit: row.product.stockUnit,
         unitPrice: money(unit),
-        itemTotal: money(unit * item.quantity),
+        itemTotal: money(unit * item.quantity - cut),
+        ruleDiscount: money(cut),
         modifiers: chosen(row, item.modifiers).options.map((option) => ({
           groupName: option.group,
           optionName: option.name,
@@ -345,7 +430,8 @@ function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
   });
   const subtotal = items.reduce((sum, item) => sum + Number(item.itemTotal), 0);
   const zone = zoneOf(fixture, body);
-  const delivery = Number(zone?.charge ?? 0);
+  const charge = Number(zone?.charge ?? 0);
+  const delivery = free ? 0 : charge;
   const grandTotal = money(subtotal + delivery);
   const taxed = body.items.flatMap((item, index) => {
     const found = findVariant(fixture, item.variantId);
@@ -359,6 +445,8 @@ function trackedFrom(fixture: ShopFixture, body: OrderBody): TrackedOrder {
     items,
     subtotal: money(subtotal),
     deliveryCharge: money(delivery),
+    quantityRules: rules,
+    deliveryWaived: money(charge - delivery),
     discount: '0.00',
     grandTotal,
     codAmount: grandTotal,

@@ -6,11 +6,13 @@ import { formatTaka } from '@lytronix/ui';
 import {
   AddressFieldState,
   DeliveryChoice,
+  DeliveryFreeBy,
   FulfilmentType,
   PaymentMethod,
   Permission,
   QuantityRuleKind,
   ruleTagText,
+  ruleUnitWords,
   SmsEvent,
   type AddressRead,
   type IncompleteOrderView,
@@ -42,8 +44,10 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { StatusTag } from '@/components/ui/status-tag';
 import { Switch } from '@/components/ui/switch';
 import { Taka } from '@/components/ui/taka';
+import { Toast } from '@/components/ui/toast';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useErrorText } from '@/hooks/use-error-text';
+import { useToast } from '@/hooks/use-toast';
 import { allows } from '@/shell/hubs';
 import { courierName } from '@/lib/couriers';
 import { bangladeshiPhone } from '@/lib/phone';
@@ -55,6 +59,7 @@ import { AreaPickSheet } from '../delivery/area-pick-sheet';
 import { NewOrderFraud } from '../fraud/fraud-card';
 import { Segments } from '../product/value-sheet';
 import { noteBookedEdit } from './booked-edit';
+import { RuleChip, RuleSwitch } from './rule-chip';
 import { AddItemSheets, DetailsSheet, PriceSheet, Thumb } from './item-sheets';
 import {
   amountOf,
@@ -213,6 +218,7 @@ function OrderEditor({
   const { t, i18n } = useTranslation('orders');
   const words = useOrderWords();
   const errorText = useErrorText();
+  const toast = useToast();
   const navigate = useNavigate();
   const { slug, viewer, showToast } = useShell();
   const bn = i18n.language === 'bn';
@@ -355,6 +361,26 @@ function OrderEditor({
     set({
       lines: draft.lines.map((each) => (each.key === line.key ? { ...each, ...patch } : each)),
     });
+  };
+
+  /** QD-11: the rule that works on a line's product, under the last of its lines: its pieces are counted together. */
+  const ruleUnder = (line: DraftLine): OrderQuantityRule | null => {
+    if (line.productId === null) return null;
+    const last = draft.lines.filter((each) => each.productId === line.productId).at(-1);
+    if (last?.key !== line.key) return null;
+    return (
+      priced?.quantityRules?.find((rule) => rule.met && rule.productId === line.productId) ?? null
+    );
+  };
+  const removeRule = (productId: string, name: string, removed: boolean): void => {
+    setDraft((now) => ({
+      ...now,
+      removedRules: [
+        ...now.removedRules.filter((id) => id !== productId),
+        ...(removed ? [productId] : []),
+      ],
+    }));
+    if (removed) toast.show(t('qdRemovedToast', { name }));
   };
 
   async function submit(): Promise<void> {
@@ -605,6 +631,11 @@ function OrderEditor({
                   line={line}
                   fixed={booked}
                   short={line.key === shortLine?.key}
+                  rule={ruleUnder(line)}
+                  onRule={(removed) => {
+                    if (line.productId !== null)
+                      removeRule(line.productId, line.productName, removed);
+                  }}
                   onQuantity={(quantity) => {
                     if (quantity === 0) {
                       set({ lines: draft.lines.filter((each) => each.key !== line.key) });
@@ -716,14 +747,6 @@ function OrderEditor({
           <Totals
             draft={draft}
             quote={priced}
-            onRule={(productId, removed) => {
-              setDraft((now) => ({
-                ...now,
-                removedRules: removed
-                  ? [...now.removedRules.filter((id) => id !== productId), productId]
-                  : now.removedRules.filter((id) => id !== productId),
-              }));
-            }}
             counter={counter}
             noDelivery={noDelivery}
             foot={
@@ -802,6 +825,7 @@ function OrderEditor({
           }}
         />
       ) : null}
+      <Toast message={toast.message} />
     </ShellPage>
   );
 }
@@ -811,6 +835,8 @@ function LineRow({
   line,
   fixed = false,
   short,
+  rule,
+  onRule,
   onQuantity,
   onPrice,
   onDetails,
@@ -819,6 +845,9 @@ function LineRow({
   /** A booked order's (Part 36's `c36-edit`): its quantity shown, nothing to change. */
   fixed?: boolean;
   short: boolean;
+  /** QD-11: its product's rule that works on this order, or the one removed on it. */
+  rule: OrderQuantityRule | null;
+  onRule: (removed: boolean) => void;
   onQuantity: (quantity: number) => void;
   onPrice: () => void;
   onDetails: (asked: PickerAsked[]) => void;
@@ -866,6 +895,11 @@ function LineRow({
             {each.name}: {each.value}
           </span>
         ))}
+        {rule === null ? null : fixed ? (
+          <span className="mt-1.5">{rule.removed ? null : <RuleChip rule={rule} />}</span>
+        ) : (
+          <RuleSwitch rule={rule} onRemoved={onRule} />
+        )}
         {fixed ? (
           <span className="num text-[14px] text-fg-muted">× {line.quantity}</span>
         ) : (
@@ -975,7 +1009,6 @@ function Totals({
   counter,
   noDelivery,
   foot,
-  onRule,
 }: {
   draft: OrderDraft;
   quote: OrderQuote | undefined;
@@ -983,28 +1016,14 @@ function Totals({
   noDelivery: boolean;
   /** What closes the card: the SMS the order sends (Part 37). */
   foot?: ReactNode;
-  /** QD-11, QD-15: সরান (true) or ফিরিয়ে দিন (false) on a product's rule. */
-  onRule: (productId: string, removed: boolean) => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('orders');
   const bn = i18n.language === 'bn';
-  // QUANTITY-DISCOUNT-DESIGN QD-14: each product's rule applied by itself, removable on this order.
-  const rules = (quote?.quantityRules ?? []).filter((rule) => rule.met);
-  const cuts = rules
-    .filter((rule) => !rule.removed)
-    .reduce((sum, rule) => sum + Number(rule.cut), 0);
+  // QUANTITY-DISCOUNT-DESIGN QD-11 (`qd-order-new`): each rule's cut and the free delivery, as lines of their own.
+  const rules = (quote?.quantityRules ?? []).filter((rule) => rule.met && !rule.removed);
+  const cuts = rules.reduce((sum, rule) => sum + Number(rule.cut), 0);
   const waived = Number(quote?.deliveryWaived ?? 0);
-  const toggle = (rule: OrderQuantityRule) => (
-    <button
-      type="button"
-      className="ml-2 text-[13px] font-semibold text-primary"
-      onClick={() => {
-        onRule(rule.productId, !rule.removed);
-      }}
-    >
-      {rule.removed ? t('qdPutBack') : t('qdRemove')}
-    </button>
-  );
+  const freeRule = rules.find((rule) => rule.kind === QuantityRuleKind.FreeDelivery);
   const total = Number(quote?.grandTotal ?? 0);
   const paid = draft.paid ? (amountOf(draft.amount) ?? 0) : 0;
   const zone =
@@ -1022,33 +1041,19 @@ function Totals({
         label={t('subtotal')}
         value={formatTaka(quote ? String(Number(quote.subtotal) + cuts) : 0)}
       />
-      {rules.map((rule) =>
-        rule.kind === QuantityRuleKind.FreeDelivery ? (
-          <p key={rule.productId} className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">
-            {rule.removed
-              ? t('qdRemoved')
-              : `${rule.productName} ${ruleTagText(rule, rule.stockUnit, bn ? 'bn' : 'en')}`}
-            {toggle(rule)}
-          </p>
-        ) : (
-          <Kv
-            key={rule.productId}
-            label={
-              <span>
-                {t('qdCut', { name: rule.productName })}
-                {toggle(rule)}
-              </span>
-            }
-            value={
-              rule.removed ? (
-                <span className="text-fg-muted">{t('qdRemoved')}</span>
-              ) : (
-                <span className="font-semibold text-success">−{formatTaka(rule.cut)}</span>
-              )
-            }
-          />
-        ),
-      )}
+      {rules
+        .filter((rule) => Number(rule.cut) > 0)
+        .map((rule) => (
+          <div key={rule.productId}>
+            <Kv
+              label={t('qdCut', { name: rule.productName })}
+              value={<span className="font-semibold text-success">−{formatTaka(rule.cut)}</span>}
+            />
+            <p className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">
+              {ruleTagText(rule, rule.stockUnit, bn ? 'bn' : 'en')}
+            </p>
+          </div>
+        ))}
       {counter ? null : (
         <Kv
           label={t('deliveryZone', { zone })}
@@ -1068,6 +1073,19 @@ function Totals({
           }
         />
       )}
+      {!counter && waived > 0 ? (
+        <p className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">
+          {quote?.deliveryFreeBy === DeliveryFreeBy.Offer || !freeRule
+            ? t('qdOfferBy')
+            : t('qdFreeBy', {
+                name: freeRule.productName,
+                n: freeRule.minQuantity,
+                unit: bn
+                  ? ruleUnitWords(freeRule.stockUnit).bn.plain
+                  : ruleUnitWords(freeRule.stockUnit).en.many,
+              })}
+        </p>
+      ) : null}
       <Kv label={t('discount')} value={formatTaka(quote?.discount ?? 0)} />
       <Kv label={t('total')} value={formatTaka(total)} total />
       {quote?.taxes.map((tax) => (

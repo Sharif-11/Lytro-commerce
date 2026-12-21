@@ -164,7 +164,26 @@ function summaryOf(offer: Offer): OfferSummary {
     startedAt: offer.startedAt,
     endedAt: offer.endedAt,
     createdAt: offer.createdAt,
+    startsAt: offer.startsAt ?? null,
+    endsAt: offer.endsAt ?? null,
+    inSaleList: offer.inSaleList ?? true,
+    minOrder: offer.minOrder ?? null,
+    wholeShop: offer.wholeShop ?? false,
+    leftOut: offer.leftOut ?? [],
   };
+}
+
+/** QUANTITY-DISCOUNT-DESIGN OD-1, OD-6, OD-8, OD-9: what a write says of when it runs and where it shows. */
+function timedOf(body: Record<string, unknown> | null): Partial<OfferSummary> {
+  const said: Partial<OfferSummary> = {};
+  if (body?.['startsAt'] !== undefined) said.startsAt = body['startsAt'] as string | null;
+  if (body?.['endsAt'] !== undefined) said.endsAt = body['endsAt'] as string | null;
+  if (typeof body?.['inSaleList'] === 'boolean') said.inSaleList = body['inSaleList'];
+  if (body?.['minOrder'] !== undefined) {
+    said.minOrder = typeof body['minOrder'] === 'number' ? body['minOrder'].toFixed(2) : null;
+  }
+  if (typeof body?.['wholeShop'] === 'boolean') said.wholeShop = body['wholeShop'];
+  return said;
 }
 
 /** OF-25: the picker's page -- every drawn product, the Linen panjabi held by the Flash sale (unless it is the one asked). */
@@ -269,6 +288,7 @@ export function offersWrite(
         startedAt: start ? '2026-11-19T06:00:00.000Z' : null,
         endedAt: null,
         createdAt: '2026-11-19T06:00:00.000Z',
+        ...timedOf(body),
       },
       picksOf(body?.['items']),
     );
@@ -288,6 +308,7 @@ export function offersWrite(
         ...summaryOf(offer),
         name: typeof body?.['name'] === 'string' ? body['name'] : offer.name,
         cut: (body?.['cut'] as OfferCut | undefined) ?? offer.cut,
+        ...timedOf(body),
       },
       body?.['items'] ? picksOf(body['items']) : picks(offer),
     );

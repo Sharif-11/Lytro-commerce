@@ -800,10 +800,13 @@
   "incZone_outside": "Outside",
   "qdCut": "Buy-more discount · {{name}}",
   "qdFree": "Free",
-  "qdFreeWhy": "{{name}} {{rule}} · you pay the courier {{amount}}",
-  "qdOfferWhy": "Free delivery offer · you pay the courier {{amount}}",
+  "qdFreeWhy": "{{name}}, {{rule}}. The courier’s {{amount}} is yours.",
+  "qdFreeBy": "{{name}}, {{n}} {{unit}} bought",
+  "qdOfferBy": "Free delivery offer",
+  "qdOfferWhy": "Free delivery offer. The courier’s {{amount}} is yours.",
   "qdReturned": "After the return {{left}} are left; the rule was {{min}} or more. The discount stays as it was.",
   "qdRemove": "Remove",
-  "qdRemoved": "Discount removed",
+  "qdRemoved": "Removed on this order",
+  "qdRemovedToast": "Discount removed from this order: {{name}}",
   "qdPutBack": "Put it back"
 }

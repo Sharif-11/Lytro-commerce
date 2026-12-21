@@ -385,4 +385,5 @@ export interface OrderQuote {
   /** QD-11, QD-14: each rule as it applies, and delivery made free (absent from an older server). */
   quantityRules?: OrderQuantityRule[];
   deliveryWaived?: string;
+  deliveryFreeBy?: DeliveryFreeBy | null;
 }

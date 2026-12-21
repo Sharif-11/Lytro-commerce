@@ -468,6 +468,8 @@ export interface ShopperItem {
   stockUnit: StockUnit;
   unitPrice: string;
   itemTotal: string;
+  /** QD-17: its share of its product's rule cut, already off `itemTotal`; absent from an older server. */
+  ruleDiscount?: string;
   modifiers: { groupName: string; optionName: string; priceChange: string }[];
 }
 interface ShopperTotals {

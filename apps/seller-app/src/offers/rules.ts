@@ -85,6 +85,7 @@ export function offerLine(
     | 'endsAt'
     | 'inSaleList'
     | 'wholeShop'
+    | 'minOrder'
   >,
 ): string {
   const language = currentLanguage();
@@ -102,6 +103,8 @@ export function offerLine(
           : offer.state === 'waiting' && offer.startsAt
             ? ow('qdFrom', { when: offerTimeText(offer.startsAt, language) })
             : null,
+    // OD-8: a free delivery offer's least order.
+    offer.minOrder ? ow('qdOver', { amount: taka(offer.minOrder) }) : null,
     // OD-6: one kept off the shop's অফার page says so.
     offer.inSaleList === false ? ow('qdOffPage') : null,
   ]
@@ -304,10 +307,14 @@ export function blockersOf(items: readonly OfferItem[]): { low: string[]; held: 
   };
 }
 
-/** D-27's foot, by the offer's state; a new offer (null) starts now or later. */
-export type FootAction = 'startLater' | 'start' | 'save' | 'runAgain';
+/**
+ * D-27's foot, by the offer's state; a new offer (null) starts now or later. With a start time set (QD-09) it is only
+ * saved: it starts by itself.
+ */
+export type FootAction = 'startLater' | 'start' | 'save' | 'saveOffer' | 'runAgain';
 
-export function footOf(state: OfferState | null): FootAction[] {
+export function footOf(state: OfferState | null, scheduled = false): FootAction[] {
+  if (scheduled && (state === null || state === 'waiting')) return ['saveOffer'];
   switch (state) {
     case null:
       return ['startLater', 'start'];

@@ -99,12 +99,20 @@ export function useCreateOffer() {
   });
 }
 
-/** PATCH /offers/:id: its name, cut or products; live at once while it runs (OF-15). */
+/** PATCH /offers/:id: its name, cut, products, times (OD-12) or list switch; live at once while it runs (OF-15). */
 export function useUpdateOffer(id: string) {
   const written = useWritten();
   return useMutation({
-    mutationFn: (body: { name?: string; cut?: OfferCut; items?: OfferPick[] }) =>
-      tenantSession.client.patch<Offer>(`/offers/${id}`, body),
+    mutationFn: (body: {
+      name?: string;
+      cut?: OfferCut;
+      items?: OfferPick[];
+      startsAt?: string | null;
+      endsAt?: string | null;
+      inSaleList?: boolean;
+      minOrder?: number | null;
+      wholeShop?: boolean;
+    }) => tenantSession.client.patch<Offer>(`/offers/${id}`, body),
     onSuccess: written,
   });
 }
