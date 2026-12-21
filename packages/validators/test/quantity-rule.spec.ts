@@ -8,6 +8,7 @@ import {
   quantityRuleFromColumns,
   quantityRuleSchema,
   ruleNudgeText,
+  ruleMetText,
   ruleTagText,
   ruleText,
   type QuantityRule,
@@ -67,6 +68,9 @@ describe('the quantity rule', () => {
     ).toBe('2 কেজি বা বেশি নিলে ৳100 ছাড়');
     expect(ruleTagText(free, StockUnit.Piece, 'bn')).toBe('3 পিস নিলে ডেলিভারি ফ্রি');
     expect(ruleTagText(taka, StockUnit.Piece, 'bn')).toBe('4 পিস নিলে ৳500 ছাড়');
+    expect(ruleTagText(taka, StockUnit.Piece, 'en')).toBe('Buy 4 pcs: ৳500 off');
+    expect(ruleMetText(taka, StockUnit.Piece, 4, 'bn')).toBe('4 পিস নিয়েছেন: ৳500 ছাড় পেয়েছেন');
+    expect(ruleMetText(free, StockUnit.Piece, 3, 'en')).toBe('3 pcs in the cart: free delivery');
     expect(ruleNudgeText(free, StockUnit.Piece, 2, 'bn')).toBe('আর 2 পিস নিলে ডেলিভারি চার্জ ফ্রি');
     expect(ruleText(free, 'unknown', 'en')).toBe('Buy 3 pcs or more: free delivery');
   });

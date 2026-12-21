@@ -95,7 +95,7 @@ test('New order applies the rules by itself; one can be removed on this order an
   await main(page)
     .getByRole('button', { name: /^Remove: / })
     .click();
-  await main(page).getByRole('button', { name: 'Create order' }).click();
+  await main(page).getByRole('button', { name: 'Create order' }).first().click();
   await expect.poll(() => log.sent('POST', '/orders')).toMatchObject({ removedRules: ['p-tee'] });
 });
 
@@ -107,17 +107,17 @@ test('an offer with a start is only saved, its end after its start; a free deliv
   await main(page).getByRole('button', { name: 'Free delivery' }).click();
   await expect(main(page).getByRole('radio', { name: /^Every product/ })).toBeChecked();
   await main(page).getByLabel('Orders of at least (optional)').fill('2000');
-  await expect(main(page).getByRole('button', { name: 'Start offer' })).toBeEnabled();
+  await expect(main(page).getByRole('button', { name: 'Start offer' }).first()).toBeEnabled();
   await main(page).getByLabel('Starts').fill('2031-12-15T10:00');
   await expect(main(page).getByRole('button', { name: 'Start offer' })).toHaveCount(0);
   await main(page).getByLabel('Ends').fill('2031-12-10T23:59');
   await expect(main(page).getByText('Pick an end after the start.')).toBeVisible();
-  await expect(main(page).getByRole('button', { name: 'Save offer' })).toBeDisabled();
+  await expect(main(page).getByRole('button', { name: 'Save offer' }).first()).toBeDisabled();
   await main(page).getByLabel('Ends').fill('2031-12-31T23:59');
   await main(page)
     .getByRole('switch', { name: /Offers/ })
     .click();
-  await main(page).getByRole('button', { name: 'Save offer' }).click();
+  await main(page).getByRole('button', { name: 'Save offer' }).first().click();
   await expect
     .poll(() => log.sent('POST', '/offers'))
     .toEqual({

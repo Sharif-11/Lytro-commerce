@@ -26,7 +26,7 @@ export const TEE_RULE: QuantityRule = {
 };
 
 /** New order's products with a rule (`qd-order-new`). */
-export const PICKER_RULES: RulesFixture = { 'p-burka': BURKA_RULE, 'p-tee': TEE_RULE };
+export const PICKER_RULES: RulesFixture = { 'p-qd-burka': BURKA_RULE, 'p-tee': TEE_RULE };
 
 const kept = (
   productId: string,
@@ -60,7 +60,7 @@ export function ruledOrders(returned = false): OrdersFixture {
       sku: 'IB-ST-54',
       quantity: 4,
       unitPrice: 2450,
-      productId: 'p-burka',
+      productId: 'p-qd-burka',
       ...(returned ? { returned: 2 } : {}),
     },
     { name: ['বোরকা কম্বো', 'Burka combo'], quantity: 1, unitPrice: 1500, productId: 'p-combo' },
@@ -76,7 +76,7 @@ export function ruledOrders(returned = false): OrdersFixture {
   order.deliveryCharge = 0;
   order.deliveryWaived = 70;
   order.rules = [
-    kept('p-burka', 'ইরানি বোরকা', BURKA_RULE, 4, 500),
+    kept('p-qd-burka', 'ইরানি বোরকা', BURKA_RULE, 4, 500),
     kept('p-tee', 'কটন টি-শার্ট', TEE_RULE, 3, 0),
   ];
   if (returned) order.status = 'delivered';

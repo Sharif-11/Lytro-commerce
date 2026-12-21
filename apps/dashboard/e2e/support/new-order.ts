@@ -59,12 +59,12 @@ const sized = (size: string, colour?: Words): Words =>
 export const PICKER: PickerProduct[] = [
   // QUANTITY-DISCOUNT-DESIGN's `qd-order-new`: the burka its second rule is on, found by name.
   {
-    id: 'p-burka',
+    id: 'p-qd-burka',
     name: ['ইরানি বোরকা', 'Irani burka'],
     kind: 'ordinary',
     searchedOnly: true,
     variants: [
-      { id: 'v-burka-54', label: ['54 · স্ট্রাইপ', '54 · Stripe'], price: 2450, available: 9 },
+      { id: 'v-qd-burka-54', label: ['54 · স্ট্রাইপ', '54 · Stripe'], price: 2450, available: 9 },
     ],
   },
   {

@@ -200,7 +200,7 @@ export function ruleTagText(rule: QuantityRule, unit: string, lang: 'bn' | 'en')
   const words = ruleUnitWords(unit);
   const x = String(rule.minQuantity);
   if (lang === 'en') {
-    const lead = `${x}+ ${words.en.many}:`;
+    const lead = `Buy ${x} ${words.en.many}:`;
     if (rule.kind === QuantityRuleKind.FreeDelivery) return `${lead} free delivery`;
     if (rule.kind === QuantityRuleKind.Taka) return `${lead} ${takaText(rule.amount ?? 0)} off`;
     return `${lead} ${String(rule.amount ?? 0)}% off`;
@@ -275,8 +275,9 @@ export interface RuleDraft {
 export const NO_RULE: RuleDraft = { min: '', kind: null, amount: '' };
 
 /** A saved rule as the form shows it. */
-export function draftOf(rule: QuantityRule | null): RuleDraft {
-  if (rule === null) return NO_RULE;
+export function draftOf(rule: QuantityRule | null | undefined): RuleDraft {
+  // Absent from a server older than the rule: a product without one.
+  if (rule === null || rule === undefined) return NO_RULE;
   return {
     min: String(rule.minQuantity),
     kind: rule.kind,

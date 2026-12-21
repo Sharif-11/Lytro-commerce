@@ -181,7 +181,7 @@ export interface ProductDetail {
   effectivePaymentPolicy: PaymentPolicy;
   effectiveAdvanceAmount: string | null;
   /** QUANTITY-DISCOUNT-DESIGN QD-1: its one rule, or null. */
-  quantityRule: QuantityRule | null;
+  quantityRule?: QuantityRule | null;
   /** FED-02: new, refurbished or used. */
   condition: ItemCondition;
   sizeChart: SizeChartView | null;

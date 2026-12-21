@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { QuantityRuleKind, type QuantityRule } from '@lytronix/validators';
 import { OrderStatus, PaymentSessionState, StockUnit } from '@lytronix/validators/enums';
 import { expect, type Page, test } from '@playwright/test';
 import type { CartLine } from '../src/lib/cart/cart-store';
@@ -18,6 +19,7 @@ import {
   panjabi,
   rumana,
   RUMANA_PASSWORD,
+  type ProductFixture,
   type ShopFixture,
   threePiece,
   trackedOrder,
@@ -285,7 +287,121 @@ const owedShop =
     },
   });
 
+// QUANTITY-DISCOUNT-DESIGN (the sketch's `qd-cart`, `qd-checkout`): the kurti with ৳500 off at 4 or more and the polo
+// shirt with free delivery at 3 or more.
+const RULED: { id: string; slug: string; bn: string; en: string; price: number; size: string }[] = [
+  {
+    id: 'qd-kurti',
+    slug: 'kurti',
+    bn: 'চিকনকারি কুর্তি',
+    en: 'Chikankari kurti',
+    price: 1250,
+    size: 'M',
+  },
+  { id: 'qd-polo', slug: 'polo', bn: 'পোলো শার্ট', en: 'Polo shirt', price: 650, size: 'L' },
+];
+
+function ruledShop(language: Language): Partial<ShopFixture> {
+  const rules = [
+    { minQuantity: 4, kind: QuantityRuleKind.Taka, amount: 500 },
+    { minQuantity: 3, kind: QuantityRuleKind.FreeDelivery, amount: null },
+  ];
+  return {
+    products: [
+      panjabi(language),
+      ...RULED.map((each, index) =>
+        makeProduct({
+          id: each.id,
+          slug: each.slug,
+          name: pick(language, each.bn, each.en),
+          price: each.price,
+          categoryId: 'panjabi',
+          sizes: [each.size],
+          colours: [
+            index === 0
+              ? [pick(language, 'সাদা', 'White'), '#fff']
+              : [pick(language, 'লাল', 'Red'), '#b3261e'],
+          ],
+          extra: { quantityRule: rules[index] ?? null },
+        }),
+      ),
+    ],
+  };
+}
+
+const ruledCart =
+  (polos: number) =>
+  (language: Language): CartLine[] =>
+    RULED.map((each, index) => {
+      const colour = index === 0 ? pick(language, 'সাদা', 'White') : pick(language, 'লাল', 'Red');
+      return {
+        variantId: idOf(`${each.id}-${each.size} ${colour}`),
+        productId: each.id,
+        productSlug: each.slug,
+        name: pick(language, each.bn, each.en),
+        choice: `${each.size} · ${colour}`,
+        choiceParts: [
+          { name: pick(language, 'সাইজ', 'Size'), value: each.size },
+          { name: pick(language, 'রঙ', 'Color'), value: colour },
+        ],
+        price: each.price.toFixed(2),
+        image: null,
+        quantity: index === 0 ? 4 : polos,
+        stockUnit: StockUnit.Piece,
+      };
+    });
+
 const PAIRS: Pair[] = [
+  {
+    name: 'qd-cart',
+    screen: 'qd-cart',
+    path: '/p/cotton-panjabi',
+    shop: ruledShop,
+    cart: ruledCart(2),
+    delivery: 'inside',
+    then: async (page) => {
+      await page.locator('.hdr button.ib').last().click();
+      await expect(page.getByRole('dialog').locator('.qd-sfn')).toHaveCount(2);
+    },
+  },
+  {
+    name: 'qd-checkout',
+    screen: 'qd-checkout',
+    path: '/checkout',
+    shop: ruledShop,
+    cart: ruledCart(3),
+    delivery: 'inside',
+    then: async (page, language) => {
+      await fillCheckout(page, language);
+      await expect(page.locator('.side .qd-sfn')).toHaveCount(2);
+    },
+  },
+  {
+    name: 'qd-category',
+    screen: 'qd-category',
+    path: '/c/panjabi',
+    shop: (language) => {
+      const tagged = (row: ProductFixture, rule: QuantityRule) => ({
+        ...row,
+        product: { ...row.product, quantityRule: rule },
+        card: { ...row.card, quantityRule: rule },
+      });
+      return {
+        products: [
+          tagged(panjabi(language), {
+            minQuantity: 3,
+            kind: QuantityRuleKind.FreeDelivery,
+            amount: null,
+          }),
+          tagged(threePiece(language), {
+            minQuantity: 4,
+            kind: QuantityRuleKind.Taka,
+            amount: 500,
+          }),
+        ],
+      };
+    },
+  },
   // Checkout (§7a, §7b).
   {
     name: 'checkout',

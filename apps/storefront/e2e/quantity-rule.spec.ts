@@ -102,7 +102,7 @@ test('checkout takes both rules, each as its own line (qd-checkout)', async ({ p
   await expect(side.locator('.qd-sfn.ok')).toHaveCount(2);
   await expect(side.locator('.qd-cut')).toContainText('−৳500');
   await expect(side.locator('.qd-free s')).toHaveText('৳70');
-  await expect(side.locator('.total')).toContainText('৳10,650');
+  await expect(side.locator('.sum .total')).toContainText('৳10,650');
 });
 
 test('every card of a product with a rule carries its tag, in Bangla too (qd-category, qd-home-tag)', async ({
