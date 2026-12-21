@@ -81,7 +81,9 @@ export function addOnsPriceOf(line: CartLine): number {
 }
 
 /** SFT-20: a line as the delivery estimate asks it. */
-export function estimateItemOf(line: CartLine): EstimateItem {
+export function estimateItemOf(
+  line: Pick<CartLine, 'variantId' | 'quantity' | 'modifiers'>,
+): EstimateItem {
   return {
     variantId: line.variantId,
     quantity: line.quantity,
