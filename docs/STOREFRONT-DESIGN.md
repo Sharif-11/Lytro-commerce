@@ -163,7 +163,7 @@ The product, exactly as on the product page, then the order form in the same scr
 district, thana, the courier's area when the shop's default courier books by areas (CUS-13), address,
 comments (LND-07), and the summary with item total, delivery as a range until the thana is chosen, the
 grand total and the payment line, then "Confirm order" with "Tapping twice never creates two orders"
-(LND-09). Since Slice 4.8e the form takes the order (§7a, §7b). A `?v=` link opens with that variant selected (LND-06). A gone product is a branded 404 (LND-03). On
+(LND-09). Since Slice 4.8e the form takes the order (§7a, §7b). A `?v=` link opens on that variant's design's photo, choosing nothing (LND-06, amended 2026-12-21). A gone product is a branded 404 (LND-03). On
 phones a pinned bar carries the product's price and "Order now", which scrolls to the form, so a shopper
 arriving from an ad never has to hunt for it; on desktop the form sits beside the product and the bar is
 not shown. The landing footer keeps the shop's contact, one small "Browse the whole shop" link to the
@@ -392,8 +392,8 @@ Nothing new is drawn. A page every shopper sees alike -- the home, a category, a
 and a search, for a shopper who isn't signed in and reads Bangla -- is the same page for all of them, so what was one
 shopper's moves to after the first paint:
 
-- **A `?v=` link** (LND-06, PD-24): the page opens on the product's own first choice, then the browser chooses the
-  link's design and size and moves the gallery to its cover, as on a page rendered for that shopper.
+- **A `?v=` link** (LND-06, PD-24, amended 2026-12-21): the page opens on the first photo with nothing chosen, then the
+  browser moves the gallery to the cover of the link's design, as on a page rendered for that shopper; it chooses nothing.
 - **The remembered area** (SFT-20): the page opens on the shop's highest charge, as for a shopper with no area yet
   (PD-25), then shows the area's exact charge once it is asked.
 - **The busy page** (7h) answers 503, so the edge never keeps it and keeps handing out the last good page instead.
