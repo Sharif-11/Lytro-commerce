@@ -1,5 +1,6 @@
 import { OrderStatus } from '@lytronix/validators/enums';
 import { expect, type Page, test } from '@playwright/test';
+import { makeChoices } from './support/choices';
 import { CODE, idOf, rumana, RUMANA_PASSWORD, THANA, trackedOrder } from './support/fixtures';
 import {
   alertOn,
@@ -584,6 +585,7 @@ test.describe('what a sign-in changes elsewhere', () => {
   test("the landing page's confirmation offers none (CUS-07)", async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await page.getByRole('button', { name: 'Confirm order' }).click();
     await expect(page.getByRole('link', { name: 'Track the order' })).toBeVisible();

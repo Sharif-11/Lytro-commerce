@@ -118,17 +118,14 @@ test.describe("a shop's pages kept at the edge", () => {
         response.url().includes('/api/estimate?') && response.url().includes('d=inside'),
     );
     const answer = await page.goto(shop.url(`/p/designed?v=${designedVariant(2, 'XL')}`));
-    // The page as every shopper gets it opens on no design and outside...
+    // The page as every shopper gets it opens on the first photo and outside...
     expect(answer?.headers()[EDGE]).toMatch(/^max-age=300,/);
-    // ...and this shopper's link chooses the design and size, the gallery on its cover.
+    // ...and this shopper's link opens the gallery on its design's cover, choosing nothing (the owner, 2026-12-21).
     const cards = page.locator('.pp-drow .pp-dbtn');
-    await expect(cards.nth(1)).toHaveAttribute('aria-checked', 'true');
-    await expect(
-      page
-        .locator('.buy .vals[aria-label="সাইজ"]')
-        .getByRole('button', { name: 'XL', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.gallery .main img')).toHaveAttribute('src', designPhoto(1));
+    await expect(cards.nth(1)).toHaveClass(/\bview\b/);
+    await expect(cards.and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
+    await expect(page.locator('.buy .vals [aria-pressed="true"]')).toHaveCount(0);
 
     const charge = await asked;
     expect(charge.request().method()).toBe('GET');
