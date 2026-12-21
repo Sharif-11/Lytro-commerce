@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   NO_RULE,
@@ -86,6 +86,7 @@ export function QuantityRuleSheet(props: {
       ? cw('qdHelpTaka', values)
       : cw('qdHelpPct', values);
   })();
+  const once = lang === 'en' ? 'once' : 'একবার';
   const set = (patch: Partial<RuleDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
   };
@@ -175,7 +176,7 @@ export function QuantityRuleSheet(props: {
               <T size={15} weight={600}>
                 {each.title}
               </T>
-              <T size={13} color={color.onSurfaceVariant} line={1.4}>
+              <T size={13} color={color.onSurfaceVariant} line={1.33}>
                 {each.sub}
               </T>
             </Pressable>
@@ -194,7 +195,17 @@ export function QuantityRuleSheet(props: {
             ))
           ) : (
             <T size={13.5} color={color.onSurfaceVariant} line={1.5}>
-              {help}
+              {/* QD-5: "একবার" stands out, as the sketch draws it: the cut is once, not for each piece. */}
+              {help.split(once).map((part, index) => (
+                <Fragment key={part}>
+                  {index > 0 ? (
+                    <T size={13.5} weight={700} color={color.onSurfaceVariant} line={1.5}>
+                      {once}
+                    </T>
+                  ) : null}
+                  {part}
+                </Fragment>
+              ))}
             </T>
           )}
         </View>
@@ -205,7 +216,7 @@ export function QuantityRuleSheet(props: {
           onPress={() => {
             props.onDone(NO_RULE);
           }}
-          style={{ paddingHorizontal: 20, paddingBottom: 10 }}
+          style={{ paddingHorizontal: 20, paddingBottom: 9 }}
         >
           <T size={15} weight={600} color={color.error}>
             {cw('qdRemove')}
@@ -226,7 +237,13 @@ export function QuantityRuleSheet(props: {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16 },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    marginTop: -1,
+  },
   box: {
     height: 52,
     borderRadius: 12,

@@ -1045,6 +1045,10 @@ async function publicApi(
       state: found.state,
       cut: found.cut,
       products: found.products,
+      // QUANTITY-DISCOUNT-DESIGN OD-1, OD-8, OD-9.
+      endsAt: found.endsAt ?? null,
+      minOrder: found.minOrder ?? null,
+      wholeShop: found.wholeShop ?? false,
     });
     return;
   }

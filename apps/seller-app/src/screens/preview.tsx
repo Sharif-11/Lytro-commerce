@@ -337,7 +337,11 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'QD-09':
     case 'QD-10':
     case 'QD-11':
-      return <QdOffersPreview id={props.id} />;
+      return (
+        <HubContext.Provider value={PREVIEW_HUB}>
+          <QdOffersPreview id={props.id} />
+        </HubContext.Provider>
+      );
     case 'QD-12':
     case 'QD-13':
     case 'QD-14':

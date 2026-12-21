@@ -22,7 +22,7 @@ export function RuleChip(props: { rule: OrderQuantityRule }): React.JSX.Element 
   const free = props.rule.kind === QuantityRuleKind.FreeDelivery;
   return (
     <View style={styles.chip}>
-      <Icon name={free ? 'truck' : 'spark'} size={14} color="#14521a" />
+      <Icon name={free ? 'truck' : 'tag'} size={14} color="#14521a" />
       <T size={12.5} weight={700} color="#14521a" line={1.35}>
         {ruleTagText(props.rule, props.rule.stockUnit, currentLanguage())}
       </T>

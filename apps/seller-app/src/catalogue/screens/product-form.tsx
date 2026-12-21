@@ -1699,7 +1699,10 @@ export function FormBody(props: {
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+        // The preview build may open further down than the page's own end, as the sketch draws it.
+        contentContainerStyle={{
+          paddingBottom: 100 + insets.bottom + (props.initialScroll ?? 0),
+        }}
         contentOffset={props.initialScroll ? { x: 0, y: props.initialScroll } : undefined}
       >
         {view.sourceLine ? (

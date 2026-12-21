@@ -64,6 +64,9 @@ const GLYPH = {
   cal: 'event',
   share: 'share',
   refresh: 'refresh',
+  // QUANTITY-DISCOUNT-DESIGN: a rule's tag on its chip, and a removed rule put back.
+  tag: 'local-offer',
+  undo: 'undo',
   copy: 'content-copy',
   warn: 'warning',
   cloudoff: 'cloud-off',

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { LineAttribute, Order, OrderComponent, OrderItem } from './model';
 import { choicesOf } from './rules';
-import { Review } from './screens/new-order';
+import { Review, ReviewFrame } from './screens/new-order';
 import { CourierLine, OrderBody } from './screens/order';
 import { PictureView } from './screens/order-steps';
 import { Btn, IconButton } from './ui/kit';
@@ -399,58 +399,60 @@ function qdOrder(returned: boolean): Order {
 }
 function QdReview(props: { removed: boolean }): React.JSX.Element {
   return (
-    <Review
-      customer={{
-        name: 'সাদিয়া ইসলাম',
-        phone: '01811234567',
-        zillaId: null,
-        locationId: null,
-        address: 'ধানমন্ডি',
-        notes: '',
-      }}
-      place="ঢাকা"
-      lines={[
-        {
-          variantId: 'polo',
-          quantity: 3,
-          productName: 'পোলো শার্ট',
-          label: 'L · লাল',
-          price: '650.00',
-          image: null,
-        },
-        {
-          variantId: 'kurti',
-          quantity: 4,
-          productName: 'চিকনকারি কুর্তি',
-          label: 'M · সাদা',
-          price: '1250.00',
-          image: null,
-        },
-      ]}
-      quote={{
-        subtotal: '6450',
-        deliveryCharge: props.removed ? '70' : '0',
-        discount: '0',
-        grandTotal: props.removed ? '6520' : '6450',
-        deliveryZone: null,
-        quantityRules: qdRules(props.removed),
-        deliveryWaived: props.removed ? '0' : '70',
-      }}
-      advance={false}
-      method="cash"
-      amount=""
-      trx=""
-      confirmed={false}
-      error={null}
-      onChangeCustomer={nothing}
-      onAdvance={nothing}
-      onMethod={nothing}
-      onAmount={nothing}
-      onTrx={nothing}
-      onConfirmed={nothing}
-      onRemove={nothing}
-      onRule={nothing}
-    />
+    <ReviewFrame>
+      <Review
+        customer={{
+          name: 'সাদিয়া ইসলাম',
+          phone: '01811234567',
+          zillaId: null,
+          locationId: null,
+          address: 'ধানমন্ডি',
+          notes: '',
+        }}
+        place="ঢাকা"
+        lines={[
+          {
+            variantId: 'polo',
+            quantity: 3,
+            productName: 'পোলো শার্ট',
+            label: 'L · লাল',
+            price: '650.00',
+            image: null,
+          },
+          {
+            variantId: 'kurti',
+            quantity: 4,
+            productName: 'চিকনকারি কুর্তি',
+            label: 'M · সাদা',
+            price: '1250.00',
+            image: null,
+          },
+        ]}
+        quote={{
+          subtotal: '6450',
+          deliveryCharge: props.removed ? '70' : '0',
+          discount: '0',
+          grandTotal: props.removed ? '6520' : '6450',
+          deliveryZone: null,
+          quantityRules: qdRules(props.removed),
+          deliveryWaived: props.removed ? '0' : '70',
+        }}
+        advance={false}
+        method="cash"
+        amount=""
+        trx=""
+        confirmed={false}
+        error={null}
+        onChangeCustomer={nothing}
+        onAdvance={nothing}
+        onMethod={nothing}
+        onAmount={nothing}
+        onTrx={nothing}
+        onConfirmed={nothing}
+        onRemove={nothing}
+        onRule={nothing}
+      />
+    </ReviewFrame>
   );
 }
 
@@ -533,9 +535,9 @@ export function OcPreview(props: { id: OcPreviewId }): React.JSX.Element {
         />
       );
     case 'QD-12':
-      return <Page order={qdOrder(false)} step="confirm" scrollY={0} />;
+      return <Page order={qdOrder(false)} step="confirm" scrollY={ITEMS + CHECK} />;
     case 'QD-13':
-      return <Page order={qdOrder(true)} step="return" scrollY={0} />;
+      return <Page order={qdOrder(true)} step="return" scrollY={ITEMS + CHECK} />;
     case 'QD-14':
       return <QdReview removed={false} />;
     case 'QD-15':

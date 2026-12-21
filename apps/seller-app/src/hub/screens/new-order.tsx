@@ -297,18 +297,12 @@ export function NewOrderScreen(props: {
     <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
       <Bar light />
       <View style={styles.sheet}>
-        <View style={styles.handle} />
-        <View style={styles.head}>
-          <T size={20} weight={700} style={{ flex: 1 }}>
-            {hw('newOrder')}
-          </T>
-          <IconButton icon="close" label={hw('cancel')} onPress={close} />
-        </View>
-        <Steps
+        <WizardHead
           step={step}
           onStep={(n) => {
             if (n < step) setStep(n);
           }}
+          onClose={close}
         />
         {!may ? (
           <Note kind="info" icon="lock" style={{ marginTop: 16 }}>
@@ -691,6 +685,39 @@ function outcomeBanner(outcome: Outcome | null): {
   }
 }
 
+/** C-25's head: the sheet's handle, the title with close, and the three steps. */
+function WizardHead(props: {
+  step: number;
+  onStep: (step: number) => void;
+  onClose: () => void;
+}): React.JSX.Element {
+  return (
+    <>
+      <View style={styles.handle} />
+      <View style={styles.head}>
+        <T size={20} weight={700} style={{ flex: 1 }}>
+          {hw('newOrder')}
+        </T>
+        <IconButton icon="close" label={hw('cancel')} onPress={props.onClose} />
+      </View>
+      <Steps step={props.step} onStep={props.onStep} />
+    </>
+  );
+}
+
+/** The review step as the phone shows it, for the preview build: the head and the sheet around what it is given. */
+export function ReviewFrame(props: { children: React.ReactNode }): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.sheet}>
+        <WizardHead step={3} onStep={() => undefined} onClose={() => undefined} />
+        {props.children}
+      </View>
+    </View>
+  );
+}
+
 /** C-25's three steps: done ones teal with a tick, the current one amber. */
 function Steps(props: { step: number; onStep: (step: number) => void }): React.JSX.Element {
   const names: HubWordKey[] = ['stepCustomer', 'stepProduct', 'stepReview'];
@@ -1004,9 +1031,15 @@ export function Review(props: {
         <View key={line.variantId} style={[styles.tonal, styles.lineCard]}>
           <Thumb uri={line.image} size={52} radius={12} />
           <View style={{ flex: 1 }}>
-            <T size={15} weight={700}>
-              {line.productName}
-            </T>
+            {/* QD-14: the price beside the name, so the rule's chip has the line under them to itself. */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <T size={15} weight={700} style={{ flex: 1 }}>
+                {line.productName}
+              </T>
+              <T size={14} weight={600}>
+                {taka(count(line.price) * line.quantity)}
+              </T>
+            </View>
             <T size={13} color={color.onSurfaceVariant}>
               {[line.label, line.choiceText, `× ${String(line.quantity)}`]
                 .filter(Boolean)
@@ -1031,9 +1064,6 @@ export function Review(props: {
               ) : null;
             })()}
           </View>
-          <T size={14} weight={600}>
-            {taka(count(line.price) * line.quantity)}
-          </T>
           <IconButton
             icon="close"
             label={hw('clear')}
@@ -1212,7 +1242,7 @@ function RuleToggle(props: {
           props.onToggle(!props.rule.removed);
         }}
       >
-        {props.rule.removed ? <Icon name="refresh" size={14} color={color.primary} /> : null}
+        {props.rule.removed ? <Icon name="undo" size={14} color={color.primary} /> : null}
         <T size={13} weight={600} color={color.primary}>
           {props.rule.removed ? hw('qdPutBack') : hw('qdRemove')}
         </T>
@@ -1361,6 +1391,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
-  lineCard: { marginTop: 10, flexDirection: 'row', gap: 12, alignItems: 'center' },
+  lineCard: { marginTop: 10, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   sumLine: { height: 1, backgroundColor: color.outlineVariant, marginVertical: 6 },
 });

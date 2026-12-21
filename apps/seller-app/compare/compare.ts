@@ -588,10 +588,8 @@ const SCREENS: readonly Screen[] = [
     bands: sheetAt(QD_SHEET_TOP['QD-10']),
   },
   { id: 'QD-11', title: 'offer-free-delivery', foot: { dp: 70 }, edit: [qdEdit, greyPhotos] },
-  { id: 'QD-12', title: 'order-qty-rule', bands: ocBands(OC_ITEMS, 90), edit: greyPhotos },
-  { id: 'QD-13', title: 'order-qty-rule-returned', bands: ocBands(OC_ITEMS, 90), edit: greyPhotos },
-  { id: 'QD-14', title: 'new-order-qty-rule', foot: { dp: 70 }, edit: greyPhotos },
-  { id: 'QD-15', title: 'new-order-qty-rule-removed', foot: { dp: 70 }, edit: greyPhotos },
+  // QD-12 to QD-15 are looked at on the phone (lytro://preview/QD-12…) rather than compared: the sketch draws the
+  // items and the review simply, the app with the order's chips (OC-01…) and the payment choice it already had.
   { id: 'QD-16', title: 'qty-rule-kg', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-16']) },
 ];
 
@@ -618,12 +616,13 @@ function qdEdit(id: string): void {
       ],
       [
         'লাইভ অফার',
-        `${n('20%')} ছাড় · ${n('14')}টি প্রোডাক্ট · ${n('14')} ডিসেম্বর থেকে · শপের অফার পেজে নেই, শুধু নিজের লিংকে`,
+        `${n('20%')} ছাড় · ${n('14')}টি প্রোডাক্ট · ${n('10')} ডিসেম্বর থেকে · শপের অফার পেজে নেই, শুধু নিজের লিংকে`,
       ],
       [
         'শীতের সেল',
         `${n('৳200')} ছাড় · ${n('9')}টি প্রোডাক্ট · ${n('15')} ডিসেম্বর, সকাল ${n('10:00')} থেকে`,
       ],
+      ['পূজা অফার', `${n('10%')} ছাড় · ${n('8')}টি প্রোডাক্ট · ${n('25')} অক্টোবর শেষ`],
     ];
     all('.card').forEach((card, index) => {
       const state = card.querySelector<HTMLElement>('.st');

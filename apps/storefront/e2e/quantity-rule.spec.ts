@@ -116,3 +116,36 @@ test('every card of a product with a rule carries its tag, in Bangla too (qd-cat
     page.locator('.card .qd-ct', { hasText: '4 পিস নিলে ৳500 ছাড়' }).first(),
   ).toBeVisible();
 });
+
+test("an offer's page says when it ends, and a free delivery offer from what order (qd-o-dates, qd-o-free)", async ({
+  page,
+}) => {
+  const running = { state: 'running' as const, products: 2, productIds: ['panjabi', 'lawn'] };
+  const shop = await openShop(
+    page,
+    (language) => ({
+      ...ruledShop(language),
+      offers: [
+        {
+          ...running,
+          name: 'শীতের সেল',
+          slug: 'winter',
+          cut: { kind: 'percent', amount: 15 },
+          endsAt: '2026-12-31T17:59:00.000Z',
+        },
+        {
+          ...running,
+          name: 'ফ্রি ডেলিভারি',
+          slug: 'free',
+          cut: { kind: 'free_delivery', amount: null },
+          minOrder: '2000.00',
+        },
+      ],
+    }),
+    'bn',
+  );
+  await page.goto(shop.url('/offers/winter'));
+  await expect(page.getByText('31 ডিসেম্বর, রাত 11:59 পর্যন্ত')).toBeVisible();
+  await page.goto(shop.url('/offers/free'));
+  await expect(page.getByText('৳2,000 বা বেশির অর্ডারে', { exact: false })).toBeVisible();
+});
