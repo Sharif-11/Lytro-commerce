@@ -91,6 +91,7 @@ import {
   taxesOf,
   type OrderPrice,
   type PricingLine,
+  type UnnamedAddOns,
 } from './order-pricing';
 import { PaymentRecorder, paymentEntryOf } from './payment-recorder';
 
@@ -157,6 +158,8 @@ export interface NewOrderSpec {
   audited: Record<string, unknown>;
   /** ORD-02: refused what a shopper may not order, rather than warned. */
   shopper: boolean;
+  /** MNU-02: what an add-on group an item does not name takes; left out, its defaults. */
+  unnamedAddOns?: UnnamedAddOns;
   /** PAY-01 (Phase 5 Slice 5.2): whether a shopper can pay an advance online; null for staff. */
   onlinePayment: OnlinePayment | null;
   /**
@@ -440,7 +443,7 @@ export class OrderService {
     );
     const destination = await this.destinationWithin(tx, tenantId, spec.type, spec.place);
     const entries = spec.items.map((item) => ({ item, kept: null }));
-    const planned = this.plan(entries, variants);
+    const planned = this.plan(entries, variants, spec.unnamedAddOns);
     // CMB-03: each combo item's components, checked before anything is written.
     const components = await this.combos.plan(tx, tenantId, entries, variants);
     if (spec.shopper) this.refuseForShopper(destination, planned, variants);
@@ -1531,7 +1534,11 @@ export class OrderService {
    * ORD-46, ATR-08, ATR-09, UOM-04: each item as it will be stored: an item already on the order keeps its snapshot; a
    * new one is read from its variant now. Every problem is refused at once, naming its field.
    */
-  private plan(entries: ItemEntry[], variants: Map<string, OrderableVariant>): PlannedLine[] {
+  private plan(
+    entries: ItemEntry[],
+    variants: Map<string, OrderableVariant>,
+    unnamed: UnnamedAddOns = 'defaults',
+  ): PlannedLine[] {
     const problems: InvalidField[] = [];
     const planned: PlannedLine[] = [];
     entries.forEach(({ item, kept }, index) => {
@@ -1579,11 +1586,18 @@ export class OrderService {
         });
       }
       // MNU-01, MNU-02 (Slice 4.6b, agreed 2026-10-30): the choices -- those named, each group not named taking its
-      // defaults -- checked against each group's least and most and priced in at the options' prices now. A line kept
+      // defaults, or nothing for a shopper on the Lytro storefront -- checked against each group's least and most and
+      // priced in at the options' prices now. A line kept
       // and given no choices keeps its own and its price; a price staff set by hand is final, the choices still kept.
       const choosing = item.modifiers !== undefined || !kept;
       const modifiers: LineModifierSnapshot[] = choosing
-        ? chooseModifiers(variant?.modifierGroups ?? [], item.modifiers ?? [], at, problems)
+        ? chooseModifiers(
+            variant?.modifierGroups ?? [],
+            item.modifiers ?? [],
+            at,
+            problems,
+            unnamed,
+          )
         : kept.modifiers;
       const base = kept ? kept.listPrice : (variant?.price ?? '0.00');
       const workedPrice = choosing ? priceWithModifiers(base, modifiers) : kept.unitPrice;

@@ -41,6 +41,7 @@ import { FairUseSwitch } from '../../fair-use/services/fair-use-switch';
 import { AdTrackingService } from './ad-tracking.service';
 import type { MetaPurchasePayload } from './meta-purchase-sender';
 import { OrderLimits } from './order-limits';
+import { unnamedAddOnsFor } from './unnamed-add-ons';
 
 /** ORD-02: an order placed, or the reply its idempotency key already holds. */
 export type OrderPlaced =
@@ -116,6 +117,7 @@ export class PublicOrderService {
         actor: { id: key.id, ip, type: ActorType.ApiKey },
         audited: { keyName: key.name, source },
         shopper: true,
+        unnamedAddOns: unnamedAddOnsFor(key),
         onlinePayment:
           offered.length === 0 ? 'unavailable' : input.payment === undefined ? 'not_sent' : 'ready',
         access,
