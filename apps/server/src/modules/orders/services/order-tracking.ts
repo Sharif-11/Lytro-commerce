@@ -44,6 +44,7 @@ function itemsOf(lines: OrderLineRecord[]): ShopperItemView[] {
       stockUnit: line.stockUnit,
       unitPrice: line.unitPrice,
       itemTotal: line.itemTotal,
+      ruleDiscount: line.ruleDiscount,
       modifiers: line.modifiers.map((row) => ({
         groupName: row.groupName,
         optionName: row.optionName,

@@ -309,6 +309,8 @@ describeIfDatabase('requesting and listing an export (LIF-16)', () => {
       source: 'dashboard',
       subtotal: '600.00',
       deliveryCharge: '70.00',
+      // QD-18: the export says what a quantity rule or an offer took off, here nothing.
+      deliveryWaived: '0.00',
       grandTotal: '670.00',
     };
     const karimOrder = {
@@ -341,7 +343,12 @@ describeIfDatabase('requesting and listing an export (LIF-16)', () => {
       expect.objectContaining({ productName: 'Lamp', quantity: '2.000', itemTotal: '600.00' }),
     ]);
     expect(byNumber(csvRows(files.get('order-items.csv')))).toEqual([
-      expect.objectContaining({ orderNumber: first, productName: 'Lamp', quantity: '2.000' }),
+      expect.objectContaining({
+        orderNumber: first,
+        productName: 'Lamp',
+        quantity: '2.000',
+        ruleDiscount: '0.00',
+      }),
       expect.objectContaining({ orderNumber: second, productName: 'Lamp', quantity: '2.000' }),
       expect.objectContaining({ orderNumber: third, productName: 'Lamp', quantity: '1.000' }),
     ]);

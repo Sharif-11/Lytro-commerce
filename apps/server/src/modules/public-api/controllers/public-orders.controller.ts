@@ -64,6 +64,8 @@ const itemSchema = z.object({
   stockUnit: z.enum(StockUnit),
   unitPrice: z.string(),
   itemTotal: z.string(),
+  // QD-17: its share of its product's rule cut, already off `itemTotal`.
+  ruleDiscount: z.string(),
   modifiers: z.array(
     z.object({ groupName: z.string(), optionName: z.string(), priceChange: z.string() }),
   ),

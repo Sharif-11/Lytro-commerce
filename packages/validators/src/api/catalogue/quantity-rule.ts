@@ -232,6 +232,34 @@ export function ruleNudgeText(
   return `${lead} ${String(rule.amount ?? 0)}% ছাড়`;
 }
 
+/** An item's goods before its product's rule cut: what its line shows, with the cut on a line of its own (QD-12). */
+export function goodsBeforeRule(item: { itemTotal: string; ruleDiscount?: string | null }): number {
+  return Number(item.itemTotal) + Number(item.ruleDiscount ?? 0);
+}
+
+/** QD-10: a cart or checkout line's note once met -- "4 পিস নিয়েছেন: ৳500 ছাড় পেয়েছেন". */
+export function ruleMetText(
+  rule: QuantityRule,
+  unit: string,
+  pieces: number,
+  lang: 'bn' | 'en',
+): string {
+  const words = ruleUnitWords(unit);
+  const n = String(pieces);
+  if (lang === 'en') {
+    const lead = `${n} ${words.en.many} in the cart:`;
+    if (rule.kind === QuantityRuleKind.FreeDelivery) return `${lead} free delivery`;
+    if (rule.kind === QuantityRuleKind.Taka) return `${lead} ${takaText(rule.amount ?? 0)} off`;
+    return `${lead} ${String(rule.amount ?? 0)}% off`;
+  }
+  const lead = `${n} ${words.bn.plain} নিয়েছেন:`;
+  if (rule.kind === QuantityRuleKind.FreeDelivery) return `${lead} ডেলিভারি চার্জ ফ্রি`;
+  if (rule.kind === QuantityRuleKind.Taka) {
+    return `${lead} ${takaText(rule.amount ?? 0)} ছাড় পেয়েছেন`;
+  }
+  return `${lead} ${String(rule.amount ?? 0)}% ছাড় পেয়েছেন`;
+}
+
 // The product form's line as typed, shared by the web dashboard and the seller app (one definition).
 
 /**

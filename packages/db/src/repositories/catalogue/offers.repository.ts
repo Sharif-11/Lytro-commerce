@@ -184,7 +184,21 @@ export class OffersRepository {
     tenantId: string,
     id: string,
     patch: Partial<
-      Pick<SelectOffer, 'name' | 'cutKind' | 'cutAmount' | 'state' | 'startedAt' | 'endedAt'>
+      Pick<
+        SelectOffer,
+        | 'name'
+        | 'cutKind'
+        | 'cutAmount'
+        | 'state'
+        | 'startedAt'
+        | 'endedAt'
+        | 'startsAt'
+        | 'endsAt'
+        | 'inSaleList'
+        | 'minOrder'
+        | 'wholeShop'
+        | 'leftOut'
+      >
     >,
   ): Promise<SelectOffer | null> {
     await this.transactions.setTenantContext(tx, tenantId);
@@ -433,6 +447,21 @@ export class OffersRepository {
       active: row.active,
       stockState: row.stock_state,
     }));
+  }
+
+  /** OD-5: these products' names, the deleted ones' too, for the list of what an offer left out. */
+  async names(
+    tx: Transaction,
+    tenantId: string,
+    productIds: readonly string[],
+  ): Promise<{ productId: string; name: string }[]> {
+    if (productIds.length === 0) return [];
+    await this.transactions.setTenantContext(tx, tenantId);
+    const result = await tx.execute<{ id: string; name: string }>(sql`
+      SELECT p.id, p.name FROM tenant.products p
+      WHERE p.tenant_id = ${tenantId} AND p.id = ANY(${uuids(productIds)})
+      ORDER BY p.name`);
+    return result.rows.map((row) => ({ productId: row.id, name: row.name }));
   }
 
   /** The designs of these products (each an option of its own product), with each one's number and cover. */

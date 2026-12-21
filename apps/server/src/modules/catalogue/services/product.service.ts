@@ -1096,6 +1096,10 @@ export class ProductService {
       await this.record(tx, shop.id, who, AuditAction.ProductUpdated, productId, {
         fields: Object.keys(input),
         ...(priceChanged ? { oldPrice: current.basePrice, newPrice: updated.basePrice } : {}),
+        // QD-39: the product's rule set, changed or removed, as it was and as it is.
+        ...(input.quantityRule !== undefined
+          ? { oldRule: quantityRuleFromColumns(current), newRule: quantityRuleFromColumns(updated) }
+          : {}),
       });
       await this.products.bumpVersion(tx, shop.id);
       // D9-32: shown or hidden, or moved between categories, changes the lists; any other field, its own pages.

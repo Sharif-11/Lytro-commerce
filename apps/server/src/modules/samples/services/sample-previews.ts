@@ -186,6 +186,7 @@ export class SamplePreviews {
           stockUnit: StockUnit.Piece,
           unitPrice: variant.price.toFixed(2),
           itemTotal: priced.itemTotal,
+          ruleDiscount: '0.00',
           modifiers: [],
         },
       ];

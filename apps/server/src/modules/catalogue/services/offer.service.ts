@@ -75,6 +75,8 @@ export interface OfferSummaryView {
   minOrder: string | null;
   /** OD-9: a free delivery offer on every product. */
   wholeShop: boolean;
+  /** OD-5: the products a start by itself left out, by name; empty for none. */
+  leftOut: string[];
 }
 
 export interface OffersView {
@@ -107,6 +109,22 @@ export interface OfferItemView {
 
 export interface OfferView extends OfferSummaryView {
   items: OfferItemView[];
+}
+
+/** OD-2: what one pass of the schedule did, with each offer its shop hears about. */
+export interface OfferScheduleRun {
+  started: number;
+  ended: number;
+  failed: number;
+  changed: {
+    tenantId: string;
+    offerId: string;
+    name: string;
+    /** `refused`: its start time came and it could not start, so it waits for the seller. */
+    action: 'start' | 'end' | 'refused';
+    /** OD-5: the products left out at its start. */
+    leftOut: string[];
+  }[];
 }
 
 /** OF-2: a new offer's or a change's prices before anything is saved. */
@@ -179,6 +197,7 @@ function summaryOf(
     inSaleList: row.inSaleList,
     minOrder: row.minOrder,
     wholeShop: row.wholeShop,
+    leftOut: row.leftOut,
   };
 }
 
@@ -195,6 +214,23 @@ function refuseEndPast(endsAt: Date | null | undefined, now: Date): void {
       { field: 'endsAt', problem: FieldProblemCode.TooSmall, messageKey: 'OfferEndInPast' },
     ]);
   }
+}
+
+/**
+ * OF-18: the products with a size the cut takes below ৳1. A size a running offer already set is worked out from what it
+ * sold at when the offer took it (`set`).
+ */
+function belowOneIn(
+  sizes: readonly OfferSizeRow[],
+  cut: OfferCut,
+  set: readonly SelectOfferPrice[] = [],
+): Set<string> {
+  const startOf = new Map(set.map((row) => [row.variantId, row.priceAtStart]));
+  return new Set(
+    sizes
+      .filter((size) => cutPrice(startOf.get(size.variantId) ?? priceNow(size), cut) === null)
+      .map((size) => size.productId),
+  );
 }
 
 /** OF-16: whether a holder's product or design is the same as, or inside, the item's (or the other way round). */
@@ -385,6 +421,8 @@ export class OfferService {
           ? { minOrder: input.minOrder === null ? null : input.minOrder.toFixed(2) }
           : {}),
         ...(input.wholeShop !== undefined && free ? { wholeShop: input.wholeShop } : {}),
+        // OD-5: the seller has chosen the products again, so nothing is left out any more.
+        ...(input.items ? { leftOut: [] } : {}),
       });
       if (!changed) throw new ApiError('not_found', 'OfferNotFound', {});
       if (input.items) await this.store.replaceItems(tx, tenantId, offer.id, items);
@@ -416,15 +454,26 @@ export class OfferService {
     });
   }
 
-  /** OF-14: a waiting offer starts -- its prices in the shop at once. */
-  async start(tenantId: string, id: string, actor: CatalogueActor): Promise<OfferView> {
+  /**
+   * OF-14: a waiting offer starts -- its prices in the shop at once. By itself at its time (`onSchedule`), a product
+   * deleted since, or one the cut now takes below ৳1, is left out and named (OD-5); by hand such a cut is refused.
+   */
+  async start(
+    tenantId: string,
+    id: string,
+    actor: CatalogueActor,
+    onSchedule = false,
+  ): Promise<OfferView> {
     const who = await this.activity.resolve(tenantId, actor);
     return this.writes.run(tenantId, async (tx) => {
       const offer = await this.lockLive(tx, tenantId, id);
       if (offer.state !== OfferState.Waiting) {
         throw new ApiError('conflict', 'OfferAlreadyStarted', {});
       }
-      const items = await this.store.items(tx, tenantId, offer.id);
+      const chosen = await this.store.items(tx, tenantId, offer.id);
+      const { items, leftOut } = onSchedule
+        ? await this.startable(tx, tenantId, chosen, cutOf(offer))
+        : { items: chosen, leftOut: [] };
       if (items.length === 0 && !offer.wholeShop) {
         throw new ApiError('conflict', 'OfferHasNoProducts', {});
       }
@@ -442,8 +491,10 @@ export class OfferService {
       const started = await this.store.update(tx, tenantId, offer.id, {
         state: OfferState.Running,
         startedAt: new Date(),
+        leftOut,
       });
       if (!started) throw new ApiError('not_found', 'OfferNotFound', {});
+      if (leftOut.length > 0) await this.store.replaceItems(tx, tenantId, offer.id, items);
       if (!free) await this.prices.apply(tx, tenantId, started, sizes);
       // OD-2: started, only its end is left to the schedule.
       await this.store.setSchedule(tx, tenantId, started.id, {
@@ -601,43 +652,65 @@ export class OfferService {
    * one that can't start (OD-5: a product's price now below the cut) is left waiting and its row cleared, so it isn't
    * tried every minute. One shop's trouble never stops the others'.
    */
-  async runSchedule(now: Date): Promise<{
-    started: number;
-    ended: number;
-    failed: number;
-    /** Each offer started or ended, for its shop's notification (OD-2). */
-    changed: { tenantId: string; offerId: string; name: string; action: 'start' | 'end' }[];
-  }> {
+  async runSchedule(now: Date): Promise<OfferScheduleRun> {
     const due = await this.transactions.run((tx) => this.store.due(tx, now, 100));
-    const done = {
-      started: 0,
-      ended: 0,
-      failed: 0,
-      changed: [] as { tenantId: string; offerId: string; name: string; action: 'start' | 'end' }[],
-    };
+    const done: OfferScheduleRun = { started: 0, ended: 0, failed: 0, changed: [] };
     const system: CatalogueActor = { userId: null, ip: null };
     for (const each of due) {
       try {
         if (each.action === 'start') {
-          const view = await this.start(each.tenantId, each.offerId, system);
+          const view = await this.start(each.tenantId, each.offerId, system, true);
           done.started += 1;
-          done.changed.push({ ...each, name: view.name });
+          done.changed.push({ ...each, name: view.name, leftOut: view.leftOut });
         } else {
           const view = await this.end(each.tenantId, each.offerId, system);
           done.ended += 1;
-          done.changed.push({ ...each, name: view.name });
+          done.changed.push({ ...each, name: view.name, leftOut: [] });
         }
       } catch (error) {
         done.failed += 1;
         this.logger.warn(
           `offer ${each.offerId} not ${each.action}ed on schedule: ${String(error)}`,
         );
-        await this.writes.run(each.tenantId, (tx) =>
-          this.store.setSchedule(tx, each.tenantId, each.offerId, { startsAt: null, endsAt: null }),
-        );
+        // Anything but a refusal (the database out of reach) is tried again at the next minute.
+        if (!(error instanceof ApiError)) continue;
+        const name = await this.writes.run(each.tenantId, async (tx) => {
+          await this.store.setSchedule(tx, each.tenantId, each.offerId, {
+            startsAt: null,
+            endsAt: null,
+          });
+          // It waits for the seller's own Start, so it no longer says a time that has passed.
+          const offer = await this.store.find(tx, each.tenantId, each.offerId);
+          if (each.action === 'end' || offer?.state !== OfferState.Waiting) return null;
+          await this.store.update(tx, each.tenantId, each.offerId, { startsAt: null });
+          return offer.name;
+        });
+        if (name !== null) done.changed.push({ ...each, name, action: 'refused', leftOut: [] });
       }
     }
     return done;
+  }
+
+  /** OD-5: what an offer can start with -- its products still in the shop and above ৳1 -- and the names of the rest. */
+  private async startable(
+    tx: Transaction,
+    tenantId: string,
+    items: readonly OfferItemRow[],
+    cut: OfferCut,
+  ): Promise<{ items: OfferItemRow[]; leftOut: string[] }> {
+    const ids = [...new Set(items.map((item) => item.productId))];
+    const live = new Set(
+      (await this.store.products(tx, tenantId, ids)).map((row) => row.productId),
+    );
+    const low = setsPrices(cut)
+      ? belowOneIn(sizesOf(items, await this.store.sizes(tx, tenantId, ids)), cut)
+      : new Set<string>();
+    const starts = (productId: string) => live.has(productId) && !low.has(productId);
+    const out = ids.filter((productId) => !starts(productId));
+    return {
+      items: items.filter((item) => starts(item.productId)),
+      leftOut: (await this.store.names(tx, tenantId, out)).map((row) => row.name),
+    };
   }
 
   private async listWithin(tx: Transaction, tenantId: string): Promise<OffersView> {
@@ -719,10 +792,7 @@ export class OfferService {
     }
   }
 
-  /**
-   * OF-18: refuses a cut that takes any size below ৳1, naming the products. A size a running offer already set is
-   * worked out from what it sold at when the offer took it (`set`).
-   */
+  /** OF-18: refuses a cut that takes any size below ৳1, naming the products. */
   private async refuseBelowOne(
     tx: Transaction,
     tenantId: string,
@@ -730,14 +800,7 @@ export class OfferService {
     cut: OfferCut,
     set: readonly SelectOfferPrice[] = [],
   ): Promise<void> {
-    const startOf = new Map(set.map((row) => [row.variantId, row.priceAtStart]));
-    const low = [
-      ...new Set(
-        sizes
-          .filter((size) => cutPrice(startOf.get(size.variantId) ?? priceNow(size), cut) === null)
-          .map((size) => size.productId),
-      ),
-    ];
+    const low = [...belowOneIn(sizes, cut, set)];
     if (low.length === 0) return;
     const names = (await this.store.products(tx, tenantId, low)).map((row) => row.name);
     throw new FieldsError([
@@ -870,7 +933,11 @@ export class OfferService {
       { type: 'offer', id: offer.id },
       {
         name: offer.name,
-        cut: `${String(offer.cutAmount)} ${offer.cutKind}`,
+        cut:
+          offer.cutAmount === null ? offer.cutKind : `${String(offer.cutAmount)} ${offer.cutKind}`,
+        ...(offer.state === OfferState.Running && offer.leftOut.length > 0
+          ? { leftOut: offer.leftOut.join(', ') }
+          : {}),
       },
     );
   }

@@ -521,6 +521,8 @@ export interface ShopperItemView {
   stockUnit: StockUnit;
   unitPrice: string;
   itemTotal: string;
+  /** QD-17: its share of its product's rule cut, already off `itemTotal`. */
+  ruleDiscount: string;
   /** MNU-02 (Slice 4.6b): the options chosen ("Spice level: Hot +0"), already in the unit price. */
   modifiers: { groupName: string; optionName: string; priceChange: string }[];
 }

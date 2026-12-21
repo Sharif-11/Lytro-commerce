@@ -110,6 +110,12 @@ const PAID: readonly OrderPaymentStatus[] = [
   OrderPaymentStatus.Refunded,
 ];
 
+/** QD-39: the rules staff removed on the order, by product, for its activity entry; nothing when none is removed. */
+function removedRulesOf(rules: readonly OrderQuantityRule[]): { removedRules?: string } {
+  const removed = rules.filter((rule) => rule.removed).map((rule) => rule.productName);
+  return removed.length === 0 ? {} : { removedRules: removed.join(', ') };
+}
+
 function money(value: number): string {
   return value.toFixed(2);
 }
@@ -597,6 +603,7 @@ export class OrderService {
         orderNumber: order.orderNumber,
         items: lines.length,
         grandTotal: order.grandTotal,
+        ...removedRulesOf(order.quantityRules),
         ...spec.audited,
       },
     );
@@ -1058,7 +1065,11 @@ export class OrderService {
         who,
         AuditAction.OrderUpdated,
         { type: 'order', id: order.id },
-        { orderNumber: order.orderNumber, fields: Object.keys(input) },
+        {
+          orderNumber: order.orderNumber,
+          fields: Object.keys(input),
+          ...removedRulesOf(updated.quantityRules),
+        },
       );
       const view = await this.viewWithin(
         tx,

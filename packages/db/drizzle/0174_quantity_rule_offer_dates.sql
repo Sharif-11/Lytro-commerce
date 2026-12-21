@@ -29,6 +29,7 @@ ALTER TABLE "tenant"."offers" ADD COLUMN "starts_at" timestamp with time zone;--
 ALTER TABLE "tenant"."offers" ADD COLUMN "ends_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "tenant"."offers" ADD COLUMN "in_sale_list" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 ALTER TABLE "tenant"."offers" ADD COLUMN "whole_shop" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "tenant"."offers" ADD COLUMN "left_out" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "tenant"."offers" ADD CONSTRAINT "offers_schedule_check" CHECK ((min_order IS NULL OR min_order >= 0) AND (starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at) AND (NOT whole_shop OR cut_kind = 'free_delivery')) NOT VALID;--> statement-breakpoint
 -- OD-2: the offers that start or end by themselves, read across shops by the every-minute job (offers are under each
 -- shop's row-level security). A new table the release before this one never names.

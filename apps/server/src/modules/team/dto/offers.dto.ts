@@ -36,6 +36,8 @@ const offerSummarySchema = z.object({
   inSaleList: z.boolean(),
   minOrder: z.string().nullable(),
   wholeShop: z.boolean(),
+  // OD-5: the products left out when it started by itself.
+  leftOut: z.array(z.string()),
 });
 
 const offerItemViewSchema = z.object({

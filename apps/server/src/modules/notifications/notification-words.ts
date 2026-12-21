@@ -388,11 +388,33 @@ export function courierRetiringText(input: {
 }
 
 /** CRR-24: a retired courier is back. */
-/** OD-2: an offer started by itself at its time. */
-export function offerStartedText(name: string): NotificationText {
+/** OD-2, OD-5: an offer started by itself at its time, and the products left out, if any. */
+export function offerStartedText(name: string, leftOut: readonly string[] = []): NotificationText {
+  const out = leftOut.join(', ');
   return {
-    bn: { title: `${name} শুরু হয়েছে`, body: 'সময় হওয়ায় অফারটি নিজে থেকে শুরু হয়েছে।' },
-    en: { title: `${name} has started`, body: 'The offer started by itself at its time.' },
+    bn: {
+      title: `${name} শুরু হয়েছে`,
+      body:
+        'সময় হওয়ায় অফারটি নিজে থেকে শুরু হয়েছে।' + (out === '' ? '' : ` বাদ পড়েছে: ${out}।`),
+    },
+    en: {
+      title: `${name} has started`,
+      body: 'The offer started by itself at its time.' + (out === '' ? '' : ` Left out: ${out}.`),
+    },
+  };
+}
+
+/** OD-5: an offer's time came and none of its products can take the cut, so it waits for the seller. */
+export function offerNotStartedText(name: string): NotificationText {
+  return {
+    bn: {
+      title: `${name} শুরু হয়নি`,
+      body: 'অফারের কোনো প্রোডাক্টে এই ছাড় দেওয়া যায়নি। অফারটি খুলে প্রোডাক্ট বা ছাড় ঠিক করুন।',
+    },
+    en: {
+      title: `${name} did not start`,
+      body: 'None of its products can take this discount. Open the offer and change its products or the discount.',
+    },
   };
 }
 

@@ -25,6 +25,7 @@ export type OfferStore = Pick<
   | 'deletePrices'
   | 'setSizePrices'
   | 'products'
+  | 'names'
   | 'designs'
   | 'pickable'
   | 'designPrices'

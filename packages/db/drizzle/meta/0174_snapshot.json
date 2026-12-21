@@ -18519,6 +18519,13 @@
           "notNull": true,
           "default": false
         },
+        "left_out": {
+          "name": "left_out",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "started_at": {
           "name": "started_at",
           "type": "timestamp with time zone",

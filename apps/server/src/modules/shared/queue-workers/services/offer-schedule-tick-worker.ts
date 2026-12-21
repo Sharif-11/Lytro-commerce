@@ -4,6 +4,7 @@ import { Notifications } from '../../../notifications/services/notifications';
 import {
   NOTIFICATION_LINKS,
   offerEndedText,
+  offerNotStartedText,
   offerStartedText,
 } from '../../../notifications/notification-words';
 import { OfferService } from '../../../catalogue/services/offer.service';
@@ -32,9 +33,13 @@ export class OfferScheduleTickWorker implements OnModuleInit {
       for (const each of done.changed) {
         await this.notifications.notify({
           tenantId: each.tenantId,
-          kind:
-            each.action === 'start' ? NotificationKind.OfferStarted : NotificationKind.OfferEnded,
-          text: each.action === 'start' ? offerStartedText(each.name) : offerEndedText(each.name),
+          kind: each.action === 'end' ? NotificationKind.OfferEnded : NotificationKind.OfferStarted,
+          text:
+            each.action === 'end'
+              ? offerEndedText(each.name)
+              : each.action === 'refused'
+                ? offerNotStartedText(each.name)
+                : offerStartedText(each.name, each.leftOut),
           link: NOTIFICATION_LINKS.offer(each.offerId),
         });
       }

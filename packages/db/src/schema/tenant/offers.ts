@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   numeric,
   primaryKey,
   text,
@@ -39,6 +40,8 @@ export const offers = tenant.table(
     inSaleList: boolean('in_sale_list').notNull().default(true),
     // OD-9: a free delivery offer on every product, those added later too.
     wholeShop: boolean('whole_shop').notNull().default(false),
+    // OD-5: the names of the products a start by itself left out (deleted, or below ৳1 with the cut), for its page.
+    leftOut: jsonb('left_out').$type<string[]>().notNull().default([]),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
