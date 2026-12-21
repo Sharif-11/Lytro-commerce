@@ -16,6 +16,7 @@ import { StockUnit } from '@lytronix/validators/enums';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import type { PublicStorefrontDesign } from '../src/lib/api/storefront-api';
 import type { CartLine } from '../src/lib/cart/cart-store';
+import { makeChoices } from './support/choices';
 import { idOf, type Language, meghShop, type ShopFixture } from './support/fixtures';
 import { GOOD_SAMPLE_LINK, MOCK_PORT, PAGE_CACHE_PORT } from './support/mock-server';
 import { fillOrderForm, openShop, type OpenShop, panjabiLine, seedCart } from './support/shop';
@@ -318,6 +319,7 @@ test.describe("the seller's preview with the sample products", () => {
     const shop = await openShop(page, newShop('clothing'));
     await openPreview(page, shop);
     await page.goto(shop.url(`/p/${HOODIE}`));
+    await makeChoices(page);
     await fillOrderForm(page);
     await page.getByRole('button', { name: 'Confirm order' }).click();
     await expect(
@@ -369,6 +371,7 @@ test.describe("the seller's preview with the sample products", () => {
     });
     await openPreview(page, shop);
     await page.goto(shop.url(`/p/${HOODIE}`));
+    await makeChoices(page);
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
     await page.goto(shop.url('/checkout'));
     await fillOrderForm(page);

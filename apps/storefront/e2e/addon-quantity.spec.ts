@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { makeChoices } from './support/choices';
 import { designed, GIFT_WRAP, panjabi } from './support/fixtures';
 import { deliveryRow, openShop } from './support/shop';
 
@@ -18,6 +19,7 @@ test('a ticked add-on follows the quantity, with its count and money (aq-pp-all)
     products: [panjabi(language, { extra: { modifierGroups: [GIFT_WRAP] } })],
   }));
   await page.goto(shop.url('/p/cotton-panjabi'));
+  await makeChoices(page);
   const wrap = page.getByRole('radio', { name: /Gift wrap/ });
   await wrap.click();
   await expect(wrap).toContainText('+৳50');
@@ -33,6 +35,7 @@ test('the same product twice, with the add-on and without, is two lines in the c
     products: [panjabi(language, { extra: { modifierGroups: [GIFT_WRAP] } })],
   }));
   await page.goto(shop.url('/p/cotton-panjabi'));
+  await makeChoices(page);
   const wrap = page.getByRole('radio', { name: /Gift wrap/ });
   await wrap.click();
   await plus(page).click();

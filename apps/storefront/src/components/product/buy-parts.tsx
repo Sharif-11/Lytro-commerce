@@ -118,6 +118,7 @@ export function PhotoCards({
   designId,
   tapped,
   nudge,
+  missing = false,
   words,
   onTap,
   cardsRef,
@@ -125,16 +126,18 @@ export function PhotoCards({
   product: PublicProduct;
   cards: PhotoCard[];
   designId: string | undefined;
-  /** The photo tapped, of the chosen design; null when the design came from a link. */
+  /** The photo tapped, of the chosen design; null before a tap. */
   tapped: number | null;
   nudge: boolean;
+  /** Order or Add to cart was tapped with no design chosen: ringed red with its error, until one is. */
+  missing?: boolean;
   words: Words;
   onTap: (card: PhotoCard) => void;
   cardsRef?: Ref<HTMLDivElement>;
 }) {
   const offered = cards.filter((card) => !designSoldOut(product, card.designId));
   if (offered.length === 0) return null;
-  // The photo ringed and ticked: the one tapped, else (a shared link's design) its cover.
+  // The photo ringed and ticked: the one tapped, else (the one design offered) its cover.
   const shown =
     offered.find((card) => card.designId === designId && card.at === tapped) ??
     offered.find((card) => card.designId === designId);
@@ -143,7 +146,7 @@ export function PhotoCards({
   );
   const named = [...names.values()].some((name) => name !== '');
   return (
-    <div className="opt" ref={cardsRef}>
+    <div className={missing ? 'opt bad' : 'opt'} ref={cardsRef}>
       <div
         className={`pcards${offered.length > 5 ? ' many' : ''}${nudge ? ' nudge' : ''}`}
         role="radiogroup"
@@ -180,6 +183,12 @@ export function PhotoCards({
           );
         })}
       </div>
+      {missing ? (
+        <div className="pp-cerr" role="alert">
+          <Icon name="alert" />
+          {words.t('pick_design')}
+        </div>
+      ) : null}
     </div>
   );
 }

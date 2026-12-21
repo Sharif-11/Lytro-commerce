@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { makeChoices } from './support/choices';
 import { idOf } from './support/fixtures';
 import { openShop } from './support/shop';
 
@@ -82,6 +83,7 @@ test.describe("the shop's Meta Pixel on every page (MO-1)", () => {
     await stubPixelScript(page);
     const shop = await openShop(page, withPixel);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await expect.poll(() => tracked(page)).toContain('ViewContent');
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
     await expect.poll(() => tracked(page)).toContain('AddToCart');
@@ -120,6 +122,7 @@ test.describe("the shop's Meta Pixel on every page (MO-1)", () => {
     });
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
     await page.waitForLoadState('networkidle');
     expect(requested).toBe(0);

@@ -20,6 +20,7 @@ import { OrderPricing, type DeliveryEstimate } from '../../orders/services/order
 import { taxLineSchema } from '../../team/dto/orders.dto';
 import { SamplePreviews } from '../../samples/services/sample-previews';
 import type { PublicApiRequest } from '../guards/public-key.guard';
+import { unnamedAddOnsFor } from '../services/unnamed-add-ons';
 import { PublicApi } from './public-shop.controller';
 
 const bilingual = z.object({ en: z.string(), bn: z.string() });
@@ -114,6 +115,7 @@ export class PublicDeliveryController {
       shop.row.id,
       body,
       set === null ? undefined : this.samples.orderable(set, body.items, language),
+      unnamedAddOnsFor(request.apiKey),
     );
   }
 }

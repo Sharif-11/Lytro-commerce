@@ -1,14 +1,16 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { CartLine } from '../src/lib/cart/cart-store';
+import { makeChoices } from './support/choices';
 import {
   designed,
   designedVariant,
+  designId,
   designPhoto,
   eidCombo,
   hijab,
   panjabi,
 } from './support/fixtures';
-import { fillOrderForm, hijabLine, openShop, panjabiLine, seedCart } from './support/shop';
+import { alertOn, fillOrderForm, hijabLine, openShop, panjabiLine, seedCart } from './support/shop';
 
 // PHOTO-DESIGNS-PLAN §2 on the storefront (STOREFRONT-DESIGN §7f): a product's photos are its designs, chosen by tapping a
 // photo, never by a name; the order, the cart and every page after keep that design's photo; the quantity says its unit;
@@ -123,9 +125,6 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
   }) => {
     const shop = await openShop(page, withDesigns());
     await page.goto(shop.url('/p/irani-burka'));
-    // The size the page opens on, taken off: the shopper picks nothing at all.
-    const sized = page.locator('.buy .vals[aria-label="Size"] button[aria-pressed="true"]');
-    if ((await sized.count()) > 0) test.skip(true, 'the page opens with a size chosen');
     await button(page, 'Add to cart').click();
     await expect(row(page)).toHaveClass(/\bbad\b/);
     await expect(page.locator('.buy .opt.bad')).toContainText('Select Size');
@@ -208,21 +207,38 @@ test.describe('choosing a design by its photo (PD-4, PD-5, PD-17)', () => {
     const shop = await openShop(page, withDesigns({ designs: [1, 1] }));
     await page.goto(shop.url('/p/irani-burka'));
     await expect(page.locator('.pp-drow')).toHaveCount(0);
+    // Only the size is left to choose: no word about a design.
     await button(page, 'Add to cart').click();
+    await expect(alertOn(page)).toHaveText('Select Size');
+    await size(page, 'S').click();
+    await button(page, 'Add to cart').click();
+    await expect(page.locator('.hdr .badge')).toHaveText('1');
     const [line] = await cartLines(page);
     expect(line?.variantId).toBe(designedVariant(1, 'S'));
     expect(line?.image).toBe(designPhoto(0));
   });
 
-  test("a shared link opens on its variant's design and size, the gallery on its cover (PD-24)", async ({
-    page,
-  }) => {
-    const shop = await openShop(page, withDesigns());
-    await page.goto(shop.url(`/p/irani-burka?v=${designedVariant(2, 'XL')}`));
-    await expect(cards(page).nth(1)).toHaveAttribute('aria-checked', 'true');
-    await expect(size(page, 'XL')).toHaveAttribute('aria-pressed', 'true');
-    await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(1));
-  });
+  // PD-24 and DC-3, amended by the owner 2026-12-21: a link shows the design it names and chooses nothing.
+  for (const [what, query] of [
+    ["a variant's", `v=${designedVariant(2, 'XL')}`],
+    ["a design card's", `d=${designId(2)}`],
+  ] as const) {
+    test(`${what} link opens the gallery on that design's photo, its cell outlined, nothing ticked`, async ({
+      page,
+    }) => {
+      const shop = await openShop(page, withDesigns());
+      await page.goto(shop.url(`/p/irani-burka?${query}`));
+      await expect(mainPhoto(page)).toHaveAttribute('src', designPhoto(1));
+      await expect(cards(page).nth(1)).toHaveClass(/\bview\b/);
+      await expect(cards(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
+      await expect(page.locator('.buy .vals [aria-pressed="true"]')).toHaveCount(0);
+      await expect(page.locator('.side .cl')).toHaveCount(0);
+      // Ordering says what is left out, the shown design included.
+      await button(page, 'Add to cart').click();
+      await expect(row(page)).toHaveClass(/\bbad\b/);
+      expect(await cartLines(page)).toEqual([]);
+    });
+  }
 
   test("a combo's choice offers a design by its photo, never its name (ATR-20)", async ({
     page,
@@ -319,6 +335,7 @@ test.describe('the landing page (PD-4, PD-6, PD-25)', () => {
     await page.getByRole('button', { name: 'Confirm order' }).click();
     await expect(row(page)).toHaveClass(/\bbad\b/);
     await cards(page).nth(2).click();
+    await size(page, 'S').click();
     const summary = page.locator('.side .cl');
     await expect(summary.locator('img')).toHaveAttribute('src', designPhoto(3));
     // The option named in bold as the seller typed it, never the design's name (PD-6; the owner, 2026-11-27).
@@ -411,6 +428,7 @@ test.describe('the quantity says its unit (PD-19, UOM-05)', () => {
     await expect(stepper).toContainText('1 piece');
     await stepper.getByRole('button', { name: '+' }).click();
     await expect(stepper).toContainText('2 pieces');
+    await makeChoices(page);
     await button(page, 'Add to cart').click();
     await page.goto(shop.url('/cart'));
     await expect(page.getByRole('dialog').locator('.cl .qty')).toContainText('2 pieces');

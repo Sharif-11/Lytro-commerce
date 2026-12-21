@@ -100,16 +100,16 @@ export function galleryShapeOf(product: Pick<PublicProduct, 'images'>): number {
 }
 
 /**
- * STOREFRONT-BUILDER-PLAN DC-3: the picks with a design card's design chosen -- the shopper's tap on the card is the
- * deliberate choice (PD-4) -- when the product has photo cards and that design among them; else the picks as they are.
+ * STOREFRONT-BUILDER-PLAN DC-3, PD-24, amended by the owner 2026-12-21: the design a link names -- a design card's (`?d=`),
+ * else its variant's (`?v=`) -- whose photo the page opens on. It chooses nothing: only the shopper's own tap does. Null
+ * for a link naming none, a product without photo cards, or a design that isn't offered.
  */
-export function withDesign<T extends Readonly<Record<string, string>>>(
-  product: Pick<PublicProduct, 'options' | 'images'>,
-  picks: T,
-  designId: string | null | undefined,
-): T {
-  if (!designId) return picks;
-  const option = designOptionOf(product);
-  if (!option || !photoCardsOf(product).some((card) => card.designId === designId)) return picks;
-  return { ...picks, [option.attributeId]: designId };
+export function linkedDesignOf(
+  product: Pick<PublicProduct, 'options' | 'images' | 'variants'>,
+  link: { variantId: string | null; designId: string | null },
+): string | null {
+  const linked = product.variants.find((variant) => variant.id === link.variantId);
+  const designId = link.designId ?? (linked ? designOfVariant(product, linked) : null);
+  if (designId === null || designSoldOut(product, designId)) return null;
+  return photoCardsOf(product).some((card) => card.designId === designId) ? designId : null;
 }

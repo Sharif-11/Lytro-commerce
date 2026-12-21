@@ -18,14 +18,10 @@ export type ComboPicks = Readonly<Record<number, readonly string[]>>;
 /** What was typed for each thing asked, by its attribute. */
 export type Answers = Readonly<Record<string, string>>;
 
-/** The add-ons a page opens with: each group's defaults, as an order naming nothing would take. */
+/** The add-ons a page opens with: none, a default the seller marked included (the owner, 2026-12-21) -- a shopper pays
+    only for what they tick. Each group is named, so its order leaves it empty rather than taking its defaults. */
 export function openingAddOns(groups: readonly ModifierGroup[]): AddOnPicks {
-  return Object.fromEntries(
-    groups.map((group) => [
-      group.id,
-      group.options.filter((option) => option.isDefault).map((option) => option.id),
-    ]),
-  );
+  return Object.fromEntries(groups.map((group) => [group.id, []]));
 }
 
 /** One tap on an option. A group of one swaps, or clears when it may be empty; any other stops at its most. */
@@ -76,17 +72,32 @@ function unitsOf(quantity: string): number {
   return Math.max(1, Math.round(Number(quantity)));
 }
 
-/** The picks a combo opens with: for each unit of a choice part, the first variant that can be had. */
+/** A combo's unit nothing is picked for yet. */
+const UNPICKED = '';
+
+/** The picks a combo opens with: every unit of a choice part still to pick (the owner, 2026-12-21); a part showing one
+    variant alone leaves nothing to choose, so it counts as chosen. */
 export function openingComboPicks(combo: PublicCombo | null): ComboPicks {
   if (combo === null) return {};
   return Object.fromEntries(
     combo.parts
       .filter((part) => part.choice)
       .map((part) => {
-        const first = part.variants.find((variant) => variant.available);
-        return [part.position, Array<string>(unitsOf(part.quantity)).fill(first?.variantId ?? '')];
+        const [only, ...others] = part.variants;
+        const opening = only?.available && others.length === 0 ? only.variantId : UNPICKED;
+        return [part.position, Array<string>(unitsOf(part.quantity)).fill(opening)];
       }),
   );
+}
+
+/** Whether a unit of a part is still to pick. */
+export function comboUnitUnpicked(picked: string): boolean {
+  return picked === UNPICKED;
+}
+
+/** Whether any unit of a combo is still to pick. */
+export function comboUnpicked(picks: ComboPicks): boolean {
+  return Object.values(picks).some((units) => units.some(comboUnitUnpicked));
 }
 
 /** CMB-08: whether every part can be had, a choice part by at least one of its variants. */
@@ -122,16 +133,19 @@ function partVariantName(
   return `${variant.productName} ${variant.label}`.trim() || part.productName;
 }
 
-/** The parts as a line says them (`Panjabi L, Check lungi`): each choice as picked, each fixed part as it comes. */
+/** The parts as a line says them (`Panjabi L, Check lungi`): each choice as picked, each fixed part as it comes; a unit
+    still to pick isn't named. */
 export function comboPartsText(combo: PublicCombo | null, picks: ComboPicks): string {
   if (combo === null) return '';
   return combo.parts
     .flatMap((part) => {
       if (part.choice) {
-        return (picks[part.position] ?? []).map((id) => {
-          const variant = part.variants.find((each) => each.variantId === id);
-          return variant ? partVariantName(part, variant) : part.productName;
-        });
+        return (picks[part.position] ?? [])
+          .filter((id) => !comboUnitUnpicked(id))
+          .map((id) => {
+            const variant = part.variants.find((each) => each.variantId === id);
+            return variant ? partVariantName(part, variant) : part.productName;
+          });
       }
       const [only] = part.variants;
       const name = only ? partVariantName(part, only) : part.productName;

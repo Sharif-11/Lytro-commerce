@@ -6,8 +6,8 @@ import {
   designSoldOut,
   galleryShapeOf,
   lineImageOf,
+  linkedDesignOf,
   photoCardsOf,
-  withDesign,
 } from '../src/lib/product/designs';
 import { cardHref, cardKey, spreadsDesigns } from '../src/lib/design/card-links';
 import { productQueryString } from '../src/lib/api/storefront-api';
@@ -154,20 +154,34 @@ describe("the gallery's shape (PD-28)", () => {
 describe('what the page opens with (PD-4, PD-12, PD-24)', () => {
   const choice = new VariantChoice(options, variants);
 
-  it('chooses no design until a photo is tapped, keeping the size as before', () => {
-    expect(choice.opening(null)).toEqual({ size: '52' });
+  it('chooses no design and no size until the shopper does (the owner, 2026-12-21)', () => {
+    expect(choice.opening()).toEqual({});
+    expect(choice.unpicked({})).toEqual(['design', 'size']);
   });
 
-  it("opens a shared link on its variant's design and size", () => {
-    expect(choice.opening('d2-54')).toEqual({ design: 'd2', size: '54' });
+  it("shows a shared link's design, its variant's or its own, and chooses nothing by it", () => {
+    expect(linkedDesignOf(burka, { variantId: 'd2-54', designId: null })).toBe('d2');
+    expect(linkedDesignOf(burka, { variantId: null, designId: 'd2' })).toBe('d2');
+    // The design named wins over the variant's.
+    expect(linkedDesignOf(burka, { variantId: 'd2-54', designId: 'd1' })).toBe('d1');
   });
 
-  it('chooses the one design of a product with one', () => {
+  it('shows no design for a link naming none, one sold out or gone, or a product without designs', () => {
+    expect(linkedDesignOf(burka, { variantId: null, designId: null })).toBeNull();
+    expect(linkedDesignOf(burka, { variantId: 'no-such-variant', designId: null })).toBeNull();
+    expect(linkedDesignOf(burka, { variantId: null, designId: 'd3' })).toBeNull();
+    expect(linkedDesignOf(burka, { variantId: null, designId: 'gone' })).toBeNull();
+    const plain = { images, options: [sizes], variants: [variant('52', ['52'])] };
+    expect(linkedDesignOf(plain, { variantId: '52', designId: null })).toBeNull();
+  });
+
+  it('chooses the one design of a product with one, its sizes still to pick', () => {
     const one = new VariantChoice(
       [option('design', true, 'd1'), sizes],
-      [variant('d1-52', ['d1', '52'])],
+      [variant('d1-52', ['d1', '52']), variant('d1-54', ['d1', '54'])],
     );
-    expect(one.opening(null)).toEqual({ design: 'd1', size: '52' });
+    expect(one.opening()).toEqual({ design: 'd1' });
+    expect(one.unpicked(one.opening())).toEqual(['size']);
   });
 
   it('leaves a size buyable while no design is chosen, and strikes one no design has', () => {
@@ -197,13 +211,5 @@ describe('design cards in the lists (STOREFRONT-BUILDER-PLAN DC-1 to DC-3)', () 
     expect(spreadsDesigns({})).toBe(false);
     expect(productQueryString({ sort: 'newest', designs: true })).toBe('sort=newest&designs=true');
     expect(productQueryString({ sort: 'newest', designs: false })).toBe('sort=newest');
-  });
-
-  it('opens the product with the linked design chosen, and leaves an unknown one unchosen (DC-3, PD-4)', () => {
-    const choice = new VariantChoice(options, variants);
-    const opened = withDesign(burka, choice.opening(null), 'd2');
-    expect(opened['design']).toBe('d2');
-    expect(withDesign(burka, choice.opening(null), 'gone')).toEqual(choice.opening(null));
-    expect(withDesign({ images: [], options: [sizes] }, {}, 'd2')).toEqual({});
   });
 });

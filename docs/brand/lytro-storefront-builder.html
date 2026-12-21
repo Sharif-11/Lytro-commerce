@@ -1720,7 +1720,9 @@ const PP = {
 
 /* o.theme: the shop's theme (and its sample product). o.another: a second size and design added, the thana chosen.
    o.adv: the product needs an advance. o.out: sold out. o.off: opened from /l/ with the storefront off (SFT-16) -- the
-   header keeps the shop's name only, and there is no cart or way into the shop. o.payg: no WhatsApp (PF-15). */
+   header keeps the shop's name only, and there is no cart or way into the shop. o.payg: no WhatsApp (PF-15).
+   o.none: as the page opens since 2026-12-21, nothing picked -- no design, no size, and a summary that names neither.
+   o.noLine: something is still to pick, so the summary shows the price alone. */
 function ppPage(o) {
   o = o || {}; const theme = o.theme || 'studio'; const shop = SHOPS[theme]; const p = PP[theme]; const adv = o.adv || 0;
   const pctOff = p.was ? Math.floor(((p.was - p.price) * 100) / p.was) : 0;
@@ -1730,14 +1732,14 @@ function ppPage(o) {
   const hdr = SECTIONS.header(theme, shop).replace(`<span class="menu">${ic('menu')}</span>`, `<span class="menu">${ic('back')}</span>`).replace('<header class="hd ', `<header class="hd ${o.off ? 'pp-off ' : ''}`).replace('<a class="on">', '<a class="">').replace(`<a class="">${T(p.cat)}</a>`, `<a class="on">${T(p.cat)}</a>`);
   const gal = `<div><div class="pp-gal"><div class="main">${ppImg(p.photos[0])}</div>${p.was ? `<span class="badge">−${pctOff}%</span>` : ''}<span class="fav">${ic('heart')}</span><span class="count">1 / ${p.photos.length}</span></div>
     <div class="pp-thumbs">${p.photos.map((ph, i) => ppImg(ph, 0, i === 0 ? 'on' : '')).join('')}</div></div>`;
-  const designs = p.designs ? `<div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 0 ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>` : '';
-  const sizes = (on) => p.sizes ? `<div class="pp-opt"><div class="pp-lb"><span>${pw('size')}: <b>${on}</b></span><a>${ic('ruler')} ${pw('size_chart')}</a></div><div class="pp-sizes">${p.sizes.map((x) => `<span class="${x === on ? 'on' : ''} ${p.off && p.off.includes(x) ? 'off' : ''}">${x}</span>`).join('')}</div></div>` : '';
+  const designs = p.designs ? `<div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 0 && !o.none ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>` : '';
+  const sizes = (on) => p.sizes ? `<div class="pp-opt"><div class="pp-lb"><span>${pw('size')}: <b>${on || '—'}</b></span><a>${ic('ruler')} ${pw('size_chart')}</a></div><div class="pp-sizes">${p.sizes.map((x) => `<span class="${x === on ? 'on' : ''} ${p.off && p.off.includes(x) ? 'off' : ''}">${x}</span>`).join('')}</div></div>` : '';
   const qty = `<div class="pp-opt"><div class="pp-lb"><span>${pw('qty')}</span></div><span class="pp-qty"><i>−</i><b>1 ${pw('piece')}</b><i>+</i></span></div>`;
   const second = o.another ? `<div class="pp-line2"><div class="hd2"><span>${pw('second')}</span><a>${pw('remove')}</a></div><div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 2 ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>${sizes('L')}${qty}</div>` : '';
   const buy = `<div class="pp-buy"><span class="pp-cat">${T(p.cat)}</span><h1 class="pp-name">${T(p.n)}</h1>
       <div class="pp-price"><b>${money(p.price)}</b>${p.was ? `<s>${money(p.was)}</s><span class="pp-save">${pw('save', { n: (p.was - p.price).toLocaleString('en-US') })}</span>` : ''}</div>
       <div class="pp-chips"><span class="pp-chip ok">${ic('check')}${pay}</span><span class="pp-chip">${ic('truck')}${pw('deliv')}</span></div>
-      ${o.out ? '' : `${designs}${sizes('M')}${qty}${second}${p.sizes || p.designs ? `<span class="pp-more">${ic('plus')}${pw('another')}</span>` : ''}`}</div>`;
+      ${o.out ? '' : `${designs}${sizes(o.none ? '' : 'M')}${qty}${second}${p.sizes || p.designs ? `<span class="pp-more">${ic('plus')}${pw('another')}</span>` : ''}`}</div>`;
   const field = (label, val, cls = '', extra = '') => `<label class="pp-f">${label}<span class="pp-in ${cls} ${val && !String(val).startsWith('<') ? 'set' : ''}">${extra}${val}</span></label>`;
   const lineRow = ([size, d]) => `<div class="r pp-l"><span>${p.designs ? ppImg(p.photos[0], PP_DESIGNS[d][0], 'th') : ''}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr">${p.sizes ? `<b>${L('সাইজ', 'Size')}:</b> ${size} × 1 ${L('পিস', 'pc')}` : `× 1 ${L('পিস', 'pc')}`}</span></span></span><span>${money(p.price)}</span></div>`;
   const alt = o.off && o.payg ? '' : `<div class="pp-alt ${o.off || o.payg ? 'one' : ''}">${o.off ? '' : `<span>${pw('add')}</span>`}${o.payg ? '' : `<span class="wa">${ic('wa')}WhatsApp</span>`}</div>`;
@@ -1745,7 +1747,7 @@ function ppPage(o) {
       ${field(pw('name'), o.another ? L('রুমানা আক্তার', 'Rumana Akter') : pw('name_ph'))}${o.moPhone ? field(pw('phone'), '01711234567') + `<p class="mo-note">${L('অর্ডার শেষ না হলে শপ আপনাকে ফোন করতে পারে।', 'If the order is not finished, the shop may call you.')}</p>` : field(pw('phone'), o.another ? '01711234567' : '01XXXXXXXXX')}
       <div class="pp-two2">${field(pw('district'), (o.another ? L('ঢাকা', 'Dhaka') : '—') + ic('down'))}${field(pw('thana'), (o.another ? L('মিরপুর', 'Mirpur') : '—') + ic('down'))}</div>
       ${field(pw('address'), o.another ? L('বাসা 5, রোড 10, মিরপুর 11', 'House 5, Road 10, Mirpur 11') : pw('address_ph'), 'ta')}<a class="pp-note">${pw('note')}</a></div>
-    <div class="pp-side"><div class="pp-sum">${lines.map(lineRow).join('')}<div class="r"><span>${pw('delivery')}${o.another ? ` · ${L('ঢাকা শহর', 'Dhaka city')}` : ''}</span><span>${money(deliv)}</span></div>${o.another ? '' : `<div class="hint">${pw('exact')}</div>`}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div>
+    <div class="pp-side"><div class="pp-sum">${(o.none && (p.sizes || p.designs)) || o.noLine ? `<div class="r"><span>${pw('item_total')}</span><span>${money(items)}</span></div>` : lines.map(lineRow).join('')}<div class="r"><span>${pw('delivery')}${o.another ? ` · ${L('ঢাকা শহর', 'Dhaka city')}` : ''}</span><span>${money(deliv)}</span></div>${o.another ? '' : `<div class="hint">${pw('exact')}</div>`}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div>
       <a class="pp-cta">${pw('confirm')}<small>${adv ? pw('pay_adv', { a: adv, n: money(total - adv) }) : pw('pay_arrive', { n: money(total) })}</small></a>
       <div class="pp-track">${ic('check')}${pw('track')}</div>${alt}</div></div>`;
   const trust = `<div class="pp-trust"><span>${ic('cash')}${adv ? pw('t1a') : pw('t1')}<small>${adv ? pw('t1as') : pw('t1s')}</small></span><span>${ic('truck')}${pw('t2')}<small>${pw('t2s')}</small></span><span>${ic('check')}${pw('t3')}<small>${pw('t3s')}</small></span></div>`;
@@ -2585,7 +2587,8 @@ function ofPlaced(o = {}) {
 }
 // A phone's screen: the product page as built (oe-pp) moved up by o.y (where the shopper is), and over it what o draws.
 function ofPhone(o) {
-  const page = oePpPage({ off: o.off });
+  // o.none: the page as it opens (the owner, 2026-12-21), nothing picked; else the shopper has picked, then ordered.
+  const page = oePpPage({ off: o.off, none: o.none });
   const vars = (page.match(/^<div class="shop" style="([^"]*)"/) || [])[1];
   if (vars === undefined) throw new Error('Order flow sketch: the page has no theme');
   const sheet = o.sheet ? `<div class="scrim"></div><div class="of-sheet"><div class="grab"></div><span class="x" aria-label="${L('বন্ধ করুন', 'Close')}">${ic('x')}</span>${ofPlaced()}</div>` : '';
@@ -2604,9 +2607,9 @@ function ofDesk() {
   return `<div class="shop" style="${vars}">${SECTIONS.announce('studio', shop)}${SECTIONS.header('studio', shop)}<div class="of-desk">${ofPlaced({ glow: true })}</div></div>`;
 }
 Object.assign(EDITOR, {
-  'of-bar': { label: ['স্টিকি বার: কার্ট আর অর্ডার, এক লাইনে', 'Sticky bar: cart and order, one row'], note: ['ফোনের নিচের বারে টাকা আর পেমেন্টের লেখা নেই; বাঁয়ে "কার্টে রাখুন" (কার্টের আইকনসহ), ডানে "অর্ডার করুন"। সব ঘর ঠিক থাকলে অর্ডার করুন সোজা অর্ডার দেয়; কোনো ঘর বাকি থাকলে সেই ঘরে নিয়ে যায়।', 'No amount or payment line on the phone’s bar: "Add to cart" (with the cart icon) on the left, "Order now" on the right. With every box filled, Order now places the order; with one missing it goes to that box.'], render: () => ofPhone({ y: 0 }) },
+  'of-bar': { label: ['স্টিকি বার: কার্ট আর অর্ডার, এক লাইনে', 'Sticky bar: cart and order, one row'], note: ['ফোনের নিচের বারে টাকা আর পেমেন্টের লেখা নেই; বাঁয়ে "কার্টে রাখুন" (কার্টের আইকনসহ), ডানে "অর্ডার করুন"। সব ঘর ঠিক থাকলে অর্ডার করুন সোজা অর্ডার দেয়; কোনো ঘর বাকি থাকলে সেই ঘরে নিয়ে যায়। পেজ খোলার সময় কিছুই সিলেক্ট করা থাকে না (২০২৬-১২-২১); ডিজাইন বা সাইজ বাকি থাকলে আগে সেখানে যায়।', 'No amount or payment line on the phone’s bar: "Add to cart" (with the cart icon) on the left, "Order now" on the right. With every box filled, Order now places the order; with one missing it goes to that box. The page opens with nothing picked (2026-12-21); with a design or size left out, Order now goes there first.'], render: () => ofPhone({ y: 0, none: true }) },
   'of-bar-form': { label: ['স্টিকি বার: ফর্মের কাছে', 'Sticky bar: by the form'], note: ['ফর্মের কাছে এলেও বার একই থাকে; মোট টাকা ফর্মের বাটনে ("পণ্য হাতে পেয়ে ... দেবেন"), বারে নয়।', 'By the form the bar stays the same; the total is on the form’s button, not on the bar.'], render: () => ofPhone({ y: 1320 }) },
-  'of-bar-landing': { label: ['স্টিকি বার: স্টোরফ্রন্ট বন্ধ', 'Sticky bar: storefront off'], note: ['শুধু /l/ লিংক (স্টোরফ্রন্ট বন্ধ): কার্ট নেই, তাই শুধু "অর্ডার করুন", পুরো চওড়া।', 'A /l/ link alone (storefront off): no cart, so "Order now" alone, full width.'], render: () => ofPhone({ y: 0, off: true }) },
+  'of-bar-landing': { label: ['স্টিকি বার: স্টোরফ্রন্ট বন্ধ', 'Sticky bar: storefront off'], note: ['শুধু /l/ লিংক (স্টোরফ্রন্ট বন্ধ): কার্ট নেই, তাই শুধু "অর্ডার করুন", পুরো চওড়া।', 'A /l/ link alone (storefront off): no cart, so "Order now" alone, full width.'], render: () => ofPhone({ y: 0, off: true, none: true }) },
   'of-bar-widths': { label: ['স্টিকি বার: ফোনের চওড়া', 'Sticky bar: phone widths'], note: ['320, 360, 390 আর 412 px চওড়ায় দুটো বাটন এক লাইনে, পুরো লেখাসহ। (কম্পিউটার ফ্রেমে দেখুন।)', 'At 320, 360, 390 and 412 px the two buttons sit in one row with their whole words. (View in the computer frame.)'], render: () => ofWidths() },
   'of-sheet': { label: ['অর্ডারের পর: ফোনে নিচের শিট', 'After ordering: the phone’s sheet'], note: ['অর্ডার হলে পেজ বদলায় না; নিচ থেকে শিট ওঠে, প্রথমেই ট্র্যাকিং আইডি (কপি বাটনসহ) আর "অর্ডার ট্র্যাক করুন"। নিচে স্ক্রল করলে আইটেম আর এরপর কী। পেছনের ফর্ম খালি হয়ে যায়।', 'The page stays; a sheet rises with the tracking ID first (with Copy) and "Track the order"; the items and what happens next scroll inside it. The form behind is cleared.'], render: () => ofPhone({ y: 1320, sheet: true }) },
   'of-sheet-closed': { label: ['অর্ডারের পর: শিট বন্ধ করলে', 'After ordering: the sheet closed'], note: ['✕ বা ফোনের ব্যাক বাটনে শিট বন্ধ হয়; বারের ওপরে ছোট সবুজ লাইন থাকে: অর্ডার হয়েছে · ট্র্যাকিং আইডি · ট্র্যাক করুন। লাইনে চাপলে শিট আবার খোলে। ফর্ম খালি, আরেকটা অর্ডার দেওয়া যায়।', 'Close (✕) or the phone’s Back closes it; a slim green line stays above the bar: placed · the tracking ID · Track. Tapping it opens the sheet again. The form is empty for another order.'], render: () => ofPhone({ y: 1320, strip: true }) },
@@ -2744,6 +2747,9 @@ const OD_DESIGNS = [
 const odErr = (text) => `<span class="od-err">${ic('odalert')}${text}</span>`;
 const OD_ERR_DESIGN = () => L('একটি ডিজাইন সিলেক্ট করুন', 'Select a design');
 const OD_ERR_SIZE = () => L('সাইজ সিলেক্ট করুন', 'Select a size');
+// The owner, 2026-12-21: "initially all variants and design and add on is unselected, customer needs to choose each one
+// explicitly so that he knows what he orders". The page opens with nothing picked; o.noSize on every screen before a size
+// is tapped, and the summary has no line until everything is.
 // One design's cell: its cover, ringed and ticked when picked, its name under it.
 const odCell = (d, on, view) => `<span class="od-cell ${on ? 'on' : ''}"><span class="od-th ${on ? 'on' : view ? 'view' : ''}">${ppImg(d.ph[0], d.h)}${on ? `<span class="tk">${ic('check')}</span>` : ''}</span><span class="nm">${T(d.n)}</span></span>`;
 const odVideo = () => `<span class="od-cell"><span class="od-th vid">${ppImg('fashion-5-wide', 0)}<span class="pl">${ic('odplay')}</span></span><span class="nm">${L('ভিডিও', 'Video')}</span></span>`;
@@ -2769,8 +2775,9 @@ function odGal(o) {
 }
 // A: the one row under the big photo, the design picker itself.
 function odRow(o) {
-  // The owner, 2026-12-20: no title over the row; the pick shows by its ring and tick alone.
-  const shownDi = o.show ? o.show.di : -2;
+  // The owner, 2026-12-20: no title over the row; the pick shows by its ring and tick alone. The light outline is the
+  // photo on show: the first when the page opens, a link's design when it came by one.
+  const shownDi = odShown(o).di;
   return `<div class="od-pick"><div class="od-row ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked, i === shownDi && i !== o.picked)).join('')}${odVideo()}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
 }
 // B: no strip; the design cards, bigger, under the big photo, with "ডিজাইন" over them.
@@ -2779,10 +2786,11 @@ function odCards(o) {
   return `<div class="od-b"><span class="lb">${L('ডিজাইন', 'Design')}${d ? `: <b>${T(d.n)}</b>` : ''}</span><div class="cards ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked)).join('')}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
 }
 // The product page as built (oe-pp) with the photos redone: o.mode 'a' or 'b'; o.picked the design (-1 none); o.at the
-// photo of it shown; o.error the design not picked when Order was tapped; o.noSize no size picked (o.error shows it too).
+// photo of it shown; o.error what is not picked when Order was tapped; o.noSize no size picked (o.error shows it too);
+// o.addOn a must-pick add-on, not picked either.
 function odPage(o) {
   const p = PP.studio;
-  let html = oePpPage({});
+  let html = oePpPage({ none: o.noSize, noLine: o.picked < 0 || o.noSize });
   const gal = /<div><div class="pp-gal">[\s\S]*?<div class="pp-thumbs">[\s\S]*?<\/div><\/div>/;
   if (!gal.test(html)) throw new Error('One-row sketch: the gallery not found');
   const top = o.mode === 'b'
@@ -2794,14 +2802,11 @@ function odPage(o) {
   const d = o.picked >= 0 ? OD_DESIGNS[o.picked] : null;
   // A on a computer: the strip stands at the photo's left, so its name and its error say it in the buying column.
   const lbd = o.mode === 'b' || !o.error ? '' : `<div class="od-lbd">${odErr(OD_ERR_DESIGN())}</div>`;
-  html = html.replace(cards, () => lbd);
-  if (o.noSize) {
-    const lb = `<span>${pw('size')}: <b>M</b></span>`;
-    if (!html.includes(lb)) throw new Error('One-row sketch: the size label not found');
-    html = html.replace(lb, `<span>${pw('size')}</span>`);
-    html = html.replace('<div class="pp-sizes">', `<div class="pp-sizes ${o.error ? 'od-bad' : ''}">`);
-    html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?)<span class="on ([^"]*)">M<\/span>/, (m, a, b) => `${a}<span class="${b}">M</span>`);
-    if (o.error) html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?<\/div>)/, (m) => `${m}${odErr(OD_ERR_SIZE())}`);
+  const addOn = o.addOn ? `<div class="pp-opt">${aoGroup([[L('সাধারণ প্যাকেট', 'Plain pack'), 0], [L('গিফট বক্স', 'Gift box'), 80]], o.error)}</div>` : '';
+  html = html.replace(cards, () => lbd + addOn);
+  if (o.noSize && o.error) {
+    html = html.replace('<div class="pp-sizes">', '<div class="pp-sizes od-bad">');
+    html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?<\/div>)/, (m) => `${m}${odErr(OD_ERR_SIZE())}`);
   }
   // The summary's photo is the picked design's.
   if (d) {
@@ -2832,13 +2837,18 @@ Object.assign(EDITOR, {
   },
   'od-a': {
     label: ['A: এক সারি, কিছু সিলেক্ট করা হয়নি', 'A: one row, nothing picked'],
-    note: ['বড় ছবির নিচে একটাই সারি: প্রতিটা ডিজাইনের একটা ছবি, নিচে নাম; শেষে ভিডিও (চাপ দিলে চলে, ডিজাইন সিলেক্ট হয় না)। নিচের আলাদা ডিজাইন সারি আর নেই।', 'One row under the big photo: one photo per design, its name under it; the video last (it plays, never picks). The separate design row below is gone.'],
-    render: odShow({ mode: 'a', picked: -1 }, 200),
+    note: ['পেজ খোলার সময় কিছুই সিলেক্ট করা নেই: ডিজাইন না, সাইজ না, অ্যাড-অনও না (মালিক, ২০২৬-১২-২১)। বড় ছবির নিচে একটাই সারি: প্রতিটা ডিজাইনের একটা ছবি, নিচে নাম; যে ছবি দেখাচ্ছে তার ঘরে হালকা দাগ, টিক নেই; শেষে ভিডিও (চাপ দিলে চলে, ডিজাইন সিলেক্ট হয় না)। সামারিতে শুধু দাম আর ডেলিভারি।', 'The page opens with nothing picked: no design, no size, no add-on (the owner, 2026-12-21). One row under the big photo: one photo per design, its name under it; the photo on show has a light outline, no tick; the video last (it plays, never picks). The summary shows the price and delivery alone.'],
+    render: odShow({ mode: 'a', picked: -1, noSize: true }, 200),
+  },
+  'od-a-link': {
+    label: ['A: ডিজাইনের লিংক থেকে এলে', 'A: opened by a design’s link'],
+    note: ['কোনো ডিজাইনের লিংক (ডিজাইন কার্ড বা অ্যাড) খুললে সেই ডিজাইনের ছবি আগে দেখায়, ঘরে হালকা দাগ; কিছুই টিক দেওয়া নেই, কাস্টমার নিজে সিলেক্ট করে।', 'A link to a design (a design card, an ad) shows that design’s photo first, its cell lightly outlined; nothing is ticked, the shopper picks it.'],
+    render: odShow({ mode: 'a', picked: -1, noSize: true, show: { di: 2, at: 0 } }, 200),
   },
   'od-a-picked': {
     label: ['A: ডিজাইন সিলেক্ট করা', 'A: a design picked'],
-    note: ['নীল-এ চাপ: ঘর রঙিন, টিক; সারির ওপরে কোনো শিরোনাম নেই। বড় ছবিতে নীল-এর 3টা ছবি, ‹ › বা সোয়াইপে সব ছবি ঘুরে আসে (5 / 8)। সামারির ছবিও নীল।', 'Blue tapped: ringed and ticked; no title over the row. The big photo holds Blue’s 3 photos, ‹ › or a swipe go round every image (5 / 8). The summary’s photo is Blue too.'],
-    render: odShow({ mode: 'a', picked: 2, at: 1 }, 200),
+    note: ['নীল-এ চাপ: ঘর রঙিন, টিক; সারির ওপরে কোনো শিরোনাম নেই। বড় ছবিতে নীল-এর 3টা ছবি, ‹ › বা সোয়াইপে সব ছবি ঘুরে আসে (5 / 8)। সাইজ এখনো বাকি; সাইজও নিলে সামারিতে নীল ছবিসহ আইটেম আসে।', 'Blue tapped: ringed and ticked; no title over the row. The big photo holds Blue’s 3 photos, ‹ › or a swipe go round every image (5 / 8). The size is still to pick; once it is, the summary shows the item with Blue’s photo.'],
+    render: odShow({ mode: 'a', picked: 2, at: 1, noSize: true }, 200),
   },
   'od-a-browse': {
     label: ['A: ‹ › দিয়ে ছবি দেখা, সিলেক্ট বদলায় না', 'A: browsing with ‹ ›, the pick stays'],
@@ -2847,28 +2857,33 @@ Object.assign(EDITOR, {
   },
   'od-a-error': {
     label: ['A: ডিজাইন ছাড়া অর্ডার চাপলে', 'A: Order with no design'],
-    note: ['ডিজাইন না নিয়ে "অর্ডার করুন" বা "কার্টে রাখুন" চাপলে পেজ সারিতে আসে, সারির চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন (ফর্মের ভুলের মতোই)। একটা ডিজাইনে চাপ দিলেই লাল চলে যায়।', 'Order or Add to cart with no design brings the page to the row, red ring round it, red line under it: Select a design (like the form’s errors). Tapping a design clears it.'],
+    note: ['কাস্টমার সাইজ M নিয়েছে, ডিজাইন বাকি। ডিজাইন না নিয়ে "অর্ডার করুন" বা "কার্টে রাখুন" চাপলে পেজ সারিতে আসে, সারির চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন (ফর্মের ভুলের মতোই)। একটা ডিজাইনে চাপ দিলেই লাল চলে যায়।', 'The shopper picked size M, the design is left. Order or Add to cart with no design brings the page to the row, red ring round it, red line under it: Select a design (like the form’s errors). Tapping a design clears it.'],
     render: odShow({ mode: 'a', picked: -1, error: true }, 470),
   },
   'od-a-error-all': {
-    label: ['A: ডিজাইন আর সাইজ দুটোই বাকি', 'A: design and size both missing'],
-    note: ['দুটো বাকি থাকলে দুটোই লাল: ডিজাইনের নিচে "একটি ডিজাইন সিলেক্ট করুন", সাইজের নিচে "সাইজ সিলেক্ট করুন"; পেজ যায় প্রথমটায় (ডিজাইন)।', 'Both missing, both red: "Select a design" under the designs, "Select a size" under the sizes; the page goes to the first (the design).'],
-    render: odShow({ mode: 'a', picked: -1, error: true, noSize: true }, 470),
+    label: ['A: কিছুই না নিয়ে অর্ডার চাপলে', 'A: Order with nothing picked'],
+    note: ['যা যা বাকি সব একসাথে লাল: ডিজাইনের নিচে "একটি ডিজাইন সিলেক্ট করুন", নিতেই হয় এমন অ্যাড-অনের নিচে "একটি সিলেক্ট করুন", সাইজের নিচে "সাইজ সিলেক্ট করুন"; পেজ যায় প্রথমটায় (ডিজাইন)। যেটা নেওয়া হয় সেটার লাল চলে যায়।', 'Everything left out is red at once: "Select a design" under the designs, "Pick one" under a must-pick add-on, "Select a size" under the sizes; the page goes to the first (the design). Each clears as it is picked.'],
+    render: odShow({ mode: 'a', picked: -1, error: true, noSize: true, addOn: true }, 470),
   },
   'od-a-plain': {
     label: ['A: ডিজাইন নেই এমন প্রোডাক্ট', 'A: a product without designs'],
     note: ['ডিজাইন না থাকলে বড় ছবির নিচের সারি শুধু ছবি দেখার জন্য, যেমন আছে: চাপ দিলে সেই ছবি বড় হয়, কোনো টিক বা নাম নেই।', 'With no designs the row under the big photo is for looking only, as built: a tap shows that photo big, no tick, no names.'],
     render: (dev) => (dev === 'desktop' ? odPlain() : odPhone(odPlain(), 0)),
   },
+  'od-a-desk-open': {
+    label: ['A: কম্পিউটারে, পেজ খোলার সময়', 'A: on a computer, as the page opens'],
+    note: ['কম্পিউটারেও পেজ খোলে কিছু সিলেক্ট না করে: ডিজাইন, সাইজ দুটোই বাকি; সামারিতে শুধু দাম আর ডেলিভারি।', 'On a computer too the page opens with nothing picked: the design and the size are both to pick; the summary shows the price and delivery alone.'],
+    render: () => odPage({ mode: 'a', picked: -1, noSize: true }),
+  },
   'od-a-desk': {
     label: ['A: কম্পিউটারে', 'A: on a computer'],
-    note: ['কম্পিউটারে সারিটা বড় ছবির বাঁ পাশে, ওপর থেকে নিচে; নীল সিলেক্ট করা, টিকসহ; কোনো শিরোনাম নেই।', 'On a computer the row stands at the big photo’s left, top to bottom; Blue picked and ticked; no title.'],
+    note: ['কম্পিউটারে সারিটা বড় ছবির বাঁ পাশে, ওপর থেকে নিচে; নীল আর সাইজ M সিলেক্ট করা, নীলে টিকসহ; কোনো শিরোনাম নেই।', 'On a computer the row stands at the big photo’s left, top to bottom; Blue and size M picked, Blue ticked; no title.'],
     render: () => odPage({ mode: 'a', picked: 2, at: 0 }),
   },
   'od-a-desk-error': {
     label: ['A: কম্পিউটারে, ডিজাইন বাকি', 'A: on a computer, design missing'],
-    note: ['কম্পিউটারে ডিজাইন ছাড়া অর্ডার চাপলে বাঁয়ের সারি লাল, ডানে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন।', 'On a computer, Order with no design rings the left row red, the red line on the right: Select a design.'],
-    render: () => odPage({ mode: 'a', picked: -1, error: true }),
+    note: ['কম্পিউটারে কিছু না নিয়ে অর্ডার চাপলে বাঁয়ের সারি লাল, ডানে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন; সাইজও লাল।', 'On a computer, Order with nothing picked rings the left row red, the red line on the right: Select a design; the sizes are red too.'],
+    render: () => odPage({ mode: 'a', picked: -1, error: true, noSize: true }),
   },
   'od-b': {
     label: ['B: ছবির সারি নেই, ডিজাইন বড় করে', 'B: no strip, the designs bigger'],
