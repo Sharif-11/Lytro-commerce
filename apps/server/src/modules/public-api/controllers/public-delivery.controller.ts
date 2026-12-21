@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { Body, Controller, Get, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
@@ -9,7 +10,6 @@ import {
   deliveryEstimateSchema,
   type DeliveryEstimateInput,
   DeliveryFreeBy,
-  orderQuantityRuleSchema,
 } from '@lytronix/validators';
 import { TakesOrders } from '../../../common/decorators/public-api';
 import { headerValue } from '../../../common/http';

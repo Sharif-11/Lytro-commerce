@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 import {
@@ -42,7 +43,6 @@ import {
   coercedDateField,
   PRODUCT_NAME_MAX_LENGTH,
   DeliveryFreeBy,
-  orderQuantityRuleSchema,
 } from '@lytronix/validators';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 

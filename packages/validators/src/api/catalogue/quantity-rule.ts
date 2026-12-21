@@ -55,13 +55,6 @@ export interface QuantityRule {
   amount: number | null;
 }
 
-/** QD-35: the rule as every read returns it (dashboard, app, storefront, the public API). */
-export const quantityRuleReadSchema = z.object({
-  minQuantity: z.int(),
-  kind: z.enum(QuantityRuleKind),
-  amount: z.int().nullable(),
-});
-
 /** The read shape of an input rule. */
 export function quantityRuleOf(input: QuantityRuleInput): QuantityRule {
   return {
@@ -131,20 +124,6 @@ export interface OrderQuantityRule {
   /** QD-11: removed by the seller on this order. */
   removed: boolean;
 }
-
-/** QD-12, QD-35: an order's (or an estimate's) copy of a rule, as the routes return it. */
-export const orderQuantityRuleSchema = z.object({
-  productId: z.string(),
-  productName: z.string(),
-  minQuantity: z.int(),
-  kind: z.enum(QuantityRuleKind),
-  amount: z.int().nullable(),
-  stockUnit: z.string(),
-  pieces: z.string(),
-  cut: z.string(),
-  met: z.boolean(),
-  removed: z.boolean(),
-});
 
 /**
  * QD-26 (the owner, 2026-12-15: "x unit nile, not x nile"): the product's stock unit in the rule's words -- Bangla's

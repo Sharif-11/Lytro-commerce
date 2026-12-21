@@ -1,3 +1,4 @@
+import { quantityRuleReadSchema } from '../../../common/quantity-rule-dto';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import {
@@ -8,7 +9,6 @@ import {
   StockUnit,
   publicCatalogueVersionedSchema,
   publicProductListSchema,
-  quantityRuleReadSchema,
 } from '@lytronix/validators';
 import { imageViewSchema, videoViewSchema } from '../../../common/dto/media-views.dto';
 

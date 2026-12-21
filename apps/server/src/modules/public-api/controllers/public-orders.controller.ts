@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { Body, Controller, Get, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
@@ -13,7 +14,6 @@ import {
   type PublicOrderInput,
   type TenantState,
   coercedDateField,
-  orderQuantityRuleSchema,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
