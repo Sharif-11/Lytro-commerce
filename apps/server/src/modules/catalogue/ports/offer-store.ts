@@ -25,9 +25,13 @@ export type OfferStore = Pick<
   | 'deletePrices'
   | 'setSizePrices'
   | 'products'
+  | 'names'
   | 'designs'
   | 'pickable'
   | 'designPrices'
   | 'publicOffer'
   | 'byIds'
+  | 'freeDeliveryCovering'
+  | 'due'
+  | 'setSchedule'
 >;

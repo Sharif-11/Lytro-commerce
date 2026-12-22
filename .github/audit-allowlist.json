@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "advisory": "GHSA-rwwr-mcmf-whxp",
+    "reason": "plist 3.1.1 comes only through Expo build tools (config-plugins > xcode > simple-plist), which edit iOS project files at build time and read only our own files; it is in no app, server or storefront code, and Lytro builds Android only. The fix is plist 5, ES modules only, which simple-plist cannot require, so forcing it could break the Android build. Recheck when Expo moves off simple-plist or to plist 5.",
+    "until": "2027-02-15"
+  }
+]

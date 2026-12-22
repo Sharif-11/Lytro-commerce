@@ -1,3 +1,4 @@
+import { offerTimeText } from '@/lib/i18n/dates';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { withBusyMetadata, withBusyPage } from '@/components/busy-page';
@@ -28,9 +29,21 @@ interface Props {
 /** The offer's line: "20% off 14 products", or its products once it has ended. */
 function lineOf(offer: PublicOffer, words: Words): string {
   if (offer.state === 'ended') return words.t('sb_n_products', { n: offer.products });
+  // QUANTITY-DISCOUNT-DESIGN OD-11 (`qd-o-free`): a free delivery offer says from what order total delivery is free.
+  if (offer.cut.kind === 'free_delivery') {
+    return offer.minOrder
+      ? words.t('qd_offer_min', { amount: money(offer.minOrder) })
+      : words.t('qd_offer_any');
+  }
   return offer.cut.kind === 'percent'
-    ? words.t('of_line_percent', { cut: offer.cut.amount, n: offer.products })
-    : words.t('of_line_taka', { cut: money(offer.cut.amount), n: offer.products });
+    ? words.t('of_line_percent', { cut: offer.cut.amount ?? 0, n: offer.products })
+    : words.t('of_line_taka', { cut: money(offer.cut.amount ?? 0), n: offer.products });
+}
+
+/** OD-1, OD-13 (`qd-o-dates`): a running offer with an end says until when. */
+function untilOf(offer: PublicOffer, words: Words): string | null {
+  if (offer.state !== 'running' || !offer.endsAt) return null;
+  return words.t('qd_offer_until', { when: offerTimeText(offer.endsAt, words.language) });
 }
 
 export const generateMetadata = withBusyMetadata(async ({ params }: Props): Promise<Metadata> => {
@@ -76,7 +89,15 @@ export default withBusyPage(async function OfferPage({ params, searchParams }: P
           <div className="of-head">
             <span className="of-pill">{words.t('of_pill')}</span>
             <h1 className="pt">{offer.name}</h1>
-            <div className="sub">{lineOf(offer, words)}</div>
+            <div className="sub">
+              {lineOf(offer, words)}
+              {untilOf(offer, words) ? (
+                <>
+                  <br />
+                  {untilOf(offer, words)}
+                </>
+              ) : null}
+            </div>
             {ended ? (
               <div className="of-ended" role="status">
                 <b>{words.t('of_ended')}</b>

@@ -13,13 +13,14 @@ import {
   ProductsPreview,
   SharedPreview,
 } from '../catalogue/preview-values';
+import { QdFormPreview } from '../catalogue/preview-qd';
 import { PeoplePreview } from '../customers/preview-values';
 import { HubContext } from '../hub/hub-context';
 import { B2Preview } from '../hub/preview-b2';
 import { PREVIEW_HUB } from '../hub/preview-hub';
 import { HomePreview, OrderPreview } from '../hub/preview-values';
 import type { PreviewScreenId } from '../lib/preview-link';
-import { OffersPreview } from '../offers/preview-values';
+import { OffersPreview, QdOffersPreview } from '../offers/preview-values';
 import { PrintPreview } from '../print/preview-values';
 import { DPreview } from '../preview-d';
 import { E2Preview } from '../preview-e2';
@@ -163,6 +164,15 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PF-12':
     case 'PF-13':
       return <FormSheetPreview id={props.id} />;
+    case 'QD-01':
+    case 'QD-02':
+    case 'QD-03':
+    case 'QD-04':
+    case 'QD-05':
+    case 'QD-06':
+    case 'QD-07':
+    case 'QD-16':
+      return <QdFormPreview id={props.id} />;
     case 'SH-15':
       return <SharedPreview />;
     case 'D-19':
@@ -323,6 +333,19 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PL-15':
     case 'PL-16':
       return <PlayPreview id={props.id} />;
+    case 'QD-08':
+    case 'QD-09':
+    case 'QD-10':
+    case 'QD-11':
+      return (
+        <HubContext.Provider value={PREVIEW_HUB}>
+          <QdOffersPreview id={props.id} />
+        </HubContext.Provider>
+      );
+    case 'QD-12':
+    case 'QD-13':
+    case 'QD-14':
+    case 'QD-15':
     case 'OC-01':
     case 'OC-02':
     case 'OC-03':

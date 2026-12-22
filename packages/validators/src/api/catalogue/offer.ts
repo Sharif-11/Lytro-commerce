@@ -24,6 +24,8 @@ export enum OfferState {
 export enum OfferCutKind {
   Percent = 'percent',
   Taka = 'taka',
+  /** QUANTITY-DISCOUNT-DESIGN OD-7: no price changes; orders with its products deliver free. */
+  FreeDelivery = 'free_delivery',
 }
 
 /** OF-2, OF-18: a percent from 1 to 90, or whole taka from 1. */
@@ -37,8 +39,49 @@ export const offerCutSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal(OfferCutKind.Taka), amount: z.int().min(1).max(OFFER_TAKA_MAX) })
     .strict(),
+  // QUANTITY-DISCOUNT-DESIGN OD-7: no price changes; orders with its products deliver free.
+  z.object({ kind: z.literal(OfferCutKind.FreeDelivery) }).strict(),
 ]);
 export type OfferCut = z.infer<typeof offerCutSchema>;
+
+/** OF-2, OD-7: a cut's amount, or null for a free delivery offer, which has none. */
+export function offerCutAmount(cut: OfferCut): number | null {
+  return cut.kind === OfferCutKind.FreeDelivery ? null : cut.amount;
+}
+
+/** OD-1: an offer's time, a moment (ISO 8601 with its offset); null for none. */
+const offerTimeField = z.iso.datetime({ offset: true }).nullable();
+
+/** OD-1, OD-6, OD-8, OD-9: an offer's times, its অফার page switch, and a free delivery offer's least order and reach. */
+const offerScheduleFields = {
+  startsAt: offerTimeField.optional(),
+  endsAt: offerTimeField.optional(),
+  inSaleList: z.boolean().optional(),
+  minOrder: z.coerce.number().min(0).max(10_000_000).nullable().optional(),
+  wholeShop: z.boolean().optional(),
+};
+
+type ScheduleShape = {
+  cut?: OfferCut;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  minOrder?: number | null;
+  wholeShop?: boolean;
+};
+
+/** OD-4, OD-8, OD-9: an end after the start; a least order and every product only for free delivery. */
+function checkSchedule(value: ScheduleShape, ctx: z.RefinementCtx): void {
+  if (value.startsAt && value.endsAt && Date.parse(value.endsAt) <= Date.parse(value.startsAt)) {
+    ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end comes after the start.' });
+  }
+  const free = value.cut === undefined || value.cut.kind === OfferCutKind.FreeDelivery;
+  if (!free && value.minOrder !== undefined && value.minOrder !== null) {
+    ctx.addIssue({ code: 'custom', path: ['minOrder'], message: 'Only free delivery has one.' });
+  }
+  if (!free && value.wholeShop === true) {
+    ctx.addIssue({ code: 'custom', path: ['wholeShop'], message: 'Only free delivery has one.' });
+  }
+}
 
 /** OF-9: what is picked -- a product whole (`designId` null), or one of its designs. */
 export const offerItemSchema = z
@@ -86,10 +129,18 @@ export const createOfferSchema = z
   .object({
     name: offerNameSchema,
     cut: offerCutSchema,
-    items: offerItemsSchema,
+    // OD-9: a free delivery offer on every product holds none.
+    items: z.union([offerItemsSchema, z.array(offerItemSchema).length(0)]),
     start: z.boolean(),
+    ...offerScheduleFields,
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    checkSchedule(value, ctx);
+    if (value.items.length === 0 && value.wholeShop !== true) {
+      ctx.addIssue({ code: 'custom', path: ['items'], message: 'Pick at least one product.' });
+    }
+  });
 export type CreateOfferInput = z.infer<typeof createOfferSchema>;
 
 // PATCH offers/:id (OF-15): its name, its cut or its products -- live at once while it runs.
@@ -97,10 +148,12 @@ export const updateOfferSchema = z
   .object({
     name: offerNameSchema.optional(),
     cut: offerCutSchema.optional(),
-    items: offerItemsSchema.optional(),
+    items: z.union([offerItemsSchema, z.array(offerItemSchema).length(0)]).optional(),
+    ...offerScheduleFields,
   })
   .strict()
-  .refine((input) => Object.keys(input).length > 0, { message: 'Nothing to change.' });
+  .refine((input) => Object.keys(input).length > 0, { message: 'Nothing to change.' })
+  .superRefine(checkSchedule);
 export type UpdateOfferInput = z.infer<typeof updateOfferSchema>;
 
 // POST offers/preview (OF-2): each product's prices before and in the offer, before anything is saved. `offerId` is the

@@ -30,6 +30,14 @@ const offerSummarySchema = z.object({
   startedAt: z.string().nullable(),
   endedAt: z.string().nullable(),
   createdAt: z.string(),
+  // QUANTITY-DISCOUNT-DESIGN OD-1, OD-6, OD-8, OD-9.
+  startsAt: z.string().nullable(),
+  endsAt: z.string().nullable(),
+  inSaleList: z.boolean(),
+  minOrder: z.string().nullable(),
+  wholeShop: z.boolean(),
+  // OD-5: the products left out when it started by itself.
+  leftOut: z.array(z.string()),
 });
 
 const offerItemViewSchema = z.object({

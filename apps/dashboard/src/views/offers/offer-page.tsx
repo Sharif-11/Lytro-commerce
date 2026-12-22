@@ -1,15 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { OfferCutKind, OfferState, Permission } from '@lytronix/validators';
+import { formatTaka } from '@lytronix/ui';
+import {
+  OfferCutKind,
+  OfferState,
+  offerTimeText,
+  Permission,
+  offerCutAmount,
+} from '@lytronix/validators';
 import { useDeleteOffer, useOffer, useOfferStep, useUpdateOffer } from '@/api/offers';
 import { ErrorBanner } from '@/components/error-banner';
 import { Icon } from '@/components/icon';
 import { ActionBar } from '@/components/ui/action-bar';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Dialog } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
 import { Kv } from '@/components/ui/kv';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
@@ -23,6 +32,8 @@ import type { Offer, OfferPick } from '@/types/offers';
 import { CutFields, OfferForm } from './offer-form';
 import { productCount, removePick } from './offer-picks';
 import { OfferRows } from './offer-rows';
+import { FreeDeliveryFields, SaleListCard } from './offer-schedule';
+import { isoOf, localOf } from './offer-times';
 import { useOfferWords } from './offer-words';
 import { PickSheet } from './pick-sheet';
 
@@ -39,12 +50,17 @@ function ChangeSheet({
   const { t } = useTranslation('shop');
   const update = useUpdateOffer(offer.id);
   const [kind, setKind] = useState<OfferCutKind>(offer.cut.kind);
-  const [amount, setAmount] = useState(String(offer.cut.amount));
+  const [amount, setAmount] = useState(String(offerCutAmount(offer.cut) ?? ''));
+  // OD-7, OD-8: a free delivery offer has no cut to change, only its least order.
+  const free = offer.cut.kind === OfferCutKind.FreeDelivery;
+  const least = offer.minOrder ? String(Number(offer.minOrder)) : '';
+  const [minOrder, setMinOrder] = useState(least);
 
   useEffect(() => {
     if (!open) return;
     setKind(offer.cut.kind);
-    setAmount(String(offer.cut.amount));
+    setAmount(String(offerCutAmount(offer.cut) ?? ''));
+    setMinOrder(least);
     update.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -59,9 +75,14 @@ function ChangeSheet({
         <Button
           wide
           busy={update.isPending}
-          disabled={!Number.isInteger(value) || value < 1}
+          disabled={!free && (!Number.isInteger(value) || value < 1)}
           onClick={() => {
-            update.mutate({ cut: { kind, amount: value } }, { onSuccess: onClose });
+            update.mutate(
+              free
+                ? { minOrder: minOrder === '' ? null : Number(minOrder) }
+                : { cut: { kind, amount: value } },
+              { onSuccess: onClose },
+            );
           }}
         >
           {t('of.save')}
@@ -70,8 +91,64 @@ function ChangeSheet({
     >
       <div className="flex flex-col gap-3">
         {update.isError ? <ErrorBanner error={update.error} /> : null}
-        <CutFields kind={kind} amount={amount} onKind={setKind} onAmount={setAmount} />
-        <p className="text-[14px] text-fg-muted">{t('of.changeHelp')}</p>
+        {free ? (
+          <FreeDeliveryFields minOrder={minOrder} onMinOrder={setMinOrder} />
+        ) : (
+          <>
+            <CutFields kind={kind} amount={amount} onKind={setKind} onAmount={setAmount} />
+            <p className="text-[14px] text-fg-muted">{t('of.changeHelp')}</p>
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** OD-12: a running offer's end, moved or taken away; its start stays as it was. */
+function EndSheet({ offer, open, onClose }: { offer: Offer; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation('shop');
+  const update = useUpdateOffer(offer.id);
+  const [end, setEnd] = useState(localOf(offer.endsAt));
+
+  useEffect(() => {
+    if (!open) return;
+    setEnd(localOf(offer.endsAt));
+    update.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const endsAt = isoOf(end);
+  const past = endsAt !== null && Date.parse(endsAt) <= Date.now();
+  return (
+    <Sheet
+      open={open}
+      title={t('of.qdEnds')}
+      onClose={onClose}
+      footer={
+        <Button
+          wide
+          busy={update.isPending}
+          disabled={past}
+          onClick={() => {
+            update.mutate({ endsAt }, { onSuccess: onClose });
+          }}
+        >
+          {t('of.save')}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {update.isError ? <ErrorBanner error={update.error} /> : null}
+        <Field
+          label={t('of.qdEnds')}
+          type="datetime-local"
+          value={end}
+          error={past ? t('of.qdBadEnd') : undefined}
+          help={t('of.qdEndHelp')}
+          onChange={(event) => {
+            setEnd(event.target.value);
+          }}
+        />
       </div>
     </Sheet>
   );
@@ -97,6 +174,7 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
   const remove = useDeleteOffer(offerId);
   const [picking, setPicking] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [asking, setAsking] = useState<'end' | 'delete' | null>(null);
   const [showAll, setShowAll] = useState(false);
   const offer = read.data;
@@ -120,6 +198,9 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
   if (offer.state === OfferState.Waiting) return <OfferForm offer={offer} />;
 
   const running = offer.state === OfferState.Running;
+  // OD-9: a free delivery offer on every product, those added later too.
+  const every = offer.wholeShop === true;
+  const lang = i18n.language === 'en' ? 'en' : 'bn';
   const [tone, label] = words.state(offer.state);
   const picks: OfferPick[] = offer.items.map((item) => ({
     productId: item.productId,
@@ -136,6 +217,11 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
       actions={<StatusTag tone={tone}>{label}</StatusTag>}
     >
       {failed ? <ErrorBanner error={failed} /> : null}
+      {running && (offer.leftOut ?? []).length > 0 ? (
+        <Banner tone="warn">
+          {t('of.qdLeftOut', { names: (offer.leftOut ?? []).join(', ') })}
+        </Banner>
+      ) : null}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-4">
           <Card>
@@ -158,8 +244,33 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
                 </span>
               }
             />
+            {offer.minOrder ? (
+              <Kv label={t('of.qdLeast')} value={formatTaka(offer.minOrder)} />
+            ) : null}
             {offer.startedAt ? (
               <Kv label={t('of.started')} value={formatShortDay(offer.startedAt, i18n.language)} />
+            ) : null}
+            {running ? (
+              <Kv
+                label={t('of.qdEnds')}
+                value={
+                  <span className="flex items-center gap-2">
+                    {offer.endsAt ? offerTimeText(offer.endsAt, lang) : t('of.qdNoEnd')}
+                    {mayManage ? (
+                      <button
+                        type="button"
+                        aria-label={t('of.qdChangeEnd')}
+                        className="font-semibold text-primary"
+                        onClick={() => {
+                          setEnding(true);
+                        }}
+                      >
+                        {t('of.change')}
+                      </button>
+                    ) : null}
+                  </span>
+                }
+              />
             ) : null}
             {offer.endedAt ? (
               <Kv label={t('of.endedLabel')} value={formatShortDay(offer.endedAt, i18n.language)} />
@@ -167,7 +278,7 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
             <Kv
               label={t('of.productsLabel')}
               value={[
-                t('of.products', { count: offer.products }),
+                every ? t('of.qdEvery') : t('of.products', { count: offer.products }),
                 offer.designs > 0 ? t('of.designsN', { count: offer.designs }) : null,
               ]
                 .filter(Boolean)
@@ -200,8 +311,16 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
               ) : null}
             </div>
           </Card>
+          {running && mayManage ? (
+            <SaleListCard
+              on={offer.inSaleList ?? true}
+              onChange={(inSaleList) => {
+                update.mutate({ inSaleList });
+              }}
+            />
+          ) : null}
         </div>
-        <div className="flex flex-col gap-3">
+        <div className={every ? 'hidden' : 'flex flex-col gap-3'}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[17px] font-semibold">
               {running
@@ -298,6 +417,13 @@ export function OfferView({ offerId }: { offerId: string }): React.JSX.Element {
             open={changing}
             onClose={() => {
               setChanging(false);
+            }}
+          />
+          <EndSheet
+            offer={offer}
+            open={ending}
+            onClose={() => {
+              setEnding(false);
             }}
           />
           <PickSheet

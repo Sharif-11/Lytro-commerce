@@ -102,7 +102,8 @@ export function deliveryShown(
   }
   if (option === null) return { charge: null, zone: null, undeliverable: false };
   return {
-    charge: option.off ? null : Number(option.zone.charge),
+    // QD-7, OD-7: free wherever it goes, so another area's own charge is free as well.
+    charge: option.off ? null : estimate?.freeDelivery === true ? 0 : Number(option.zone.charge),
     zone: option.zone,
     undeliverable: option.off,
   };

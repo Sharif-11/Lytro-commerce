@@ -3,10 +3,11 @@ import {
   offerItems,
   offerPrices,
   offers,
+  offerSchedules,
   type SelectOffer,
   type SelectOfferPrice,
 } from '../../schema';
-import { OfferState } from '@lytronix/validators';
+import { OfferState, type OfferCutKind } from '@lytronix/validators';
 import type { Transaction, TransactionRunner } from '../../transactions';
 
 /** IDs already checked to be UUIDs, as one Postgres array. */
@@ -31,6 +32,8 @@ export interface OfferHolderRow {
   offerId: string;
   offerName: string;
   offerState: OfferState;
+  /** OD-10: price offers and free delivery offers hold products apart. */
+  offerKind: OfferCutKind;
   productId: string;
   designOptionId: string | null;
 }
@@ -181,7 +184,21 @@ export class OffersRepository {
     tenantId: string,
     id: string,
     patch: Partial<
-      Pick<SelectOffer, 'name' | 'cutKind' | 'cutAmount' | 'state' | 'startedAt' | 'endedAt'>
+      Pick<
+        SelectOffer,
+        | 'name'
+        | 'cutKind'
+        | 'cutAmount'
+        | 'state'
+        | 'startedAt'
+        | 'endedAt'
+        | 'startsAt'
+        | 'endsAt'
+        | 'inSaleList'
+        | 'minOrder'
+        | 'wholeShop'
+        | 'leftOut'
+      >
     >,
   ): Promise<SelectOffer | null> {
     await this.transactions.setTenantContext(tx, tenantId);
@@ -244,10 +261,12 @@ export class OffersRepository {
       offer_id: string;
       offer_name: string;
       offer_state: OfferState;
+      offer_kind: OfferCutKind;
       product_id: string;
       design_option_id: string | null;
     }>(sql`
-      SELECT o.id AS offer_id, o.name AS offer_name, o.state AS offer_state, i.product_id, i.design_option_id
+      SELECT o.id AS offer_id, o.name AS offer_name, o.state AS offer_state, o.cut_kind AS offer_kind,
+        i.product_id, i.design_option_id
       FROM tenant.offer_items i
       JOIN tenant.offers o ON o.tenant_id = i.tenant_id AND o.id = i.offer_id
       WHERE i.tenant_id = ${tenantId} AND o.state IN ('waiting', 'running')
@@ -258,6 +277,7 @@ export class OffersRepository {
       offerId: row.offer_id,
       offerName: row.offer_name,
       offerState: row.offer_state,
+      offerKind: row.offer_kind,
       productId: row.product_id,
       designOptionId: row.design_option_id,
     }));
@@ -429,6 +449,21 @@ export class OffersRepository {
     }));
   }
 
+  /** OD-5: these products' names, the deleted ones' too, for the list of what an offer left out. */
+  async names(
+    tx: Transaction,
+    tenantId: string,
+    productIds: readonly string[],
+  ): Promise<{ productId: string; name: string }[]> {
+    if (productIds.length === 0) return [];
+    await this.transactions.setTenantContext(tx, tenantId);
+    const result = await tx.execute<{ id: string; name: string }>(sql`
+      SELECT p.id, p.name FROM tenant.products p
+      WHERE p.tenant_id = ${tenantId} AND p.id = ANY(${uuids(productIds)})
+      ORDER BY p.name`);
+    return result.rows.map((row) => ({ productId: row.id, name: row.name }));
+  }
+
   /** The designs of these products (each an option of its own product), with each one's number and cover. */
   async designs(
     tx: Transaction,
@@ -569,11 +604,90 @@ export class OffersRepository {
       .where(and(eq(offers.tenantId, tenantId), sql`${offers.id} = ANY(${uuids(ids)})`));
   }
 
+  /**
+   * QUANTITY-DISCOUNT-DESIGN OD-7, OD-8, OD-9: the running free delivery offer that covers any of these products (the
+   * whole shop's, or one holding one of them), the oldest first, with its least order; null when none does.
+   */
+  async freeDeliveryCovering(
+    tx: Transaction,
+    tenantId: string,
+    productIds: readonly string[],
+  ): Promise<{ offerId: string; minOrder: string | null } | null> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const result = await tx.execute<{ id: string; min_order: string | null }>(sql`
+      SELECT o.id, o.min_order
+      FROM tenant.offers o
+      WHERE o.tenant_id = ${tenantId} AND o.state = 'running' AND o.cut_kind = 'free_delivery'
+        AND (o.whole_shop OR EXISTS (
+          SELECT 1 FROM tenant.offer_items i
+          WHERE i.tenant_id = o.tenant_id AND i.offer_id = o.id
+            AND i.product_id = ANY(${uuids(productIds.length > 0 ? productIds : [])})))
+      ORDER BY o.started_at NULLS LAST, o.id
+      LIMIT 1`);
+    const row = result.rows[0];
+    return row ? { offerId: row.id, minOrder: row.min_order } : null;
+  }
+
+  /**
+   * OD-2: across every shop, the offers whose time to start (waiting, `starts_at` passed) or end (running, `ends_at`
+   * passed) has come, the earliest first; read by the scheduled job, which starts or ends each in its own shop.
+   */
+  async due(
+    tx: Transaction,
+    now: Date,
+    limit: number,
+  ): Promise<{ tenantId: string; offerId: string; action: 'start' | 'end' }[]> {
+    const at = now.toISOString();
+    const result = await tx.execute<{
+      tenant_id: string;
+      offer_id: string;
+      action: 'start' | 'end';
+    }>(sql`
+      SELECT tenant_id, offer_id, action FROM (
+        SELECT tenant_id, offer_id, 'start' AS action, starts_at AS at FROM control.offer_schedules
+        WHERE starts_at IS NOT NULL AND starts_at <= ${at}::timestamptz
+        UNION ALL
+        SELECT tenant_id, offer_id, 'end' AS action, ends_at AS at FROM control.offer_schedules
+        WHERE starts_at IS NULL AND ends_at IS NOT NULL AND ends_at <= ${at}::timestamptz
+      ) due
+      ORDER BY at
+      LIMIT ${limit}`);
+    return result.rows.map((row) => ({
+      tenantId: row.tenant_id,
+      offerId: row.offer_id,
+      action: row.action,
+    }));
+  }
+
+  /**
+   * OD-1, OD-2: keeps the offer's row in the schedule: its times still ahead (a start already done is left out), or no
+   * row when neither is.
+   */
+  async setSchedule(
+    tx: Transaction,
+    tenantId: string,
+    offerId: string,
+    times: { startsAt: Date | null; endsAt: Date | null },
+  ): Promise<void> {
+    if (times.startsAt === null && times.endsAt === null) {
+      await tx.delete(offerSchedules).where(eq(offerSchedules.offerId, offerId));
+      return;
+    }
+    await tx
+      .insert(offerSchedules)
+      .values({ offerId, tenantId, startsAt: times.startsAt, endsAt: times.endsAt })
+      .onConflictDoUpdate({
+        target: offerSchedules.offerId,
+        set: { startsAt: times.startsAt, endsAt: times.endsAt },
+      });
+  }
+
   /** LIF-19: everything of a shop's offers, for its erasure. */
   async deleteForTenant(tx: Transaction, tenantId: string): Promise<void> {
     await this.transactions.setTenantContext(tx, tenantId);
     await tx.delete(offerPrices).where(eq(offerPrices.tenantId, tenantId));
     await tx.delete(offerItems).where(eq(offerItems.tenantId, tenantId));
     await tx.delete(offers).where(eq(offers.tenantId, tenantId));
+    await tx.delete(offerSchedules).where(eq(offerSchedules.tenantId, tenantId));
   }
 }

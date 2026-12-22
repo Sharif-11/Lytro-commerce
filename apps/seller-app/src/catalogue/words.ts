@@ -581,6 +581,54 @@ const WORDS = {
     bn: 'প্রোডাক্ট যোগ করতে প্রোডাক্ট সামলানোর অনুমতি লাগবে। মালিককে বলুন।',
     en: 'Adding products needs the permission to manage products. Ask the owner.',
   },
+  // QUANTITY-DISCOUNT-DESIGN QD-01..QD-07, QD-16: the product's one rule, its row and its sheet.
+  qdRow: { bn: 'বেশি নিলে ছাড়', en: 'Buy more, pay less' },
+  qdUnset: {
+    bn: 'সেট করা নেই · যেমন 3 পিস নিলে ডেলিভারি ফ্রি',
+    en: 'Not set · e.g. 3 pcs or more: free delivery',
+  },
+  qdSub: {
+    bn: 'কেউ এই প্রোডাক্ট বেশি নিলে কী পাবেন। একটাই নিয়ম; খালি রাখলে কোনো ছাড় নেই।',
+    en: 'What a shopper gets for buying more of this product. One rule; leave it empty for none.',
+  },
+  qdTake: { bn: '{{unit}} নিলে', en: '{{unit}} or more:' },
+  qdSelect: { bn: 'সিলেক্ট করুন', en: 'Select' },
+  qdFree: { bn: 'ডেলিভারি চার্জ ফ্রি', en: 'Free delivery' },
+  qdFreeSub: { bn: 'পুরো অর্ডারের ডেলিভারি চার্জ ৳0', en: 'The whole order delivers for ৳0' },
+  qdTaka: { bn: 'টাকা ছাড়', en: 'taka off' },
+  qdTakaSub: {
+    bn: 'টাকার অঙ্ক দেবেন · এই প্রোডাক্টের মোট দাম থেকে একবার',
+    en: "You type the amount · once, off this product's total",
+  },
+  qdPct: { bn: '% ছাড়', en: '% off' },
+  qdPctSub: {
+    bn: 'কত শতাংশ দেবেন · এই প্রোডাক্টের মোট দাম থেকে',
+    en: "You type the percent · off this product's total",
+  },
+  qdHelpEmpty: {
+    bn: 'যেমন: 3 {{unit}} নিলে ডেলিভারি চার্জ ফ্রি। খালি রাখলে কোনো ছাড় নেই।',
+    en: 'For example: 3 {{unit}}, free delivery. Leave it empty for none.',
+  },
+  qdHelpFree: {
+    bn: '{{rule}}, পুরো অর্ডারের। কুরিয়ারের খরচ আপনার।',
+    en: '{{rule}}, the whole order. You pay the courier.',
+  },
+  qdHelpTaka: {
+    bn: '{{rule}}: এই প্রোডাক্টের মোট দাম থেকে একবার, প্রতি {{each}} না। যেমন {{x}} {{unit}}: {{before}} থেকে {{after}}।',
+    en: "{{rule}}: once off this product's total, not per {{each}}. {{x}} {{unit}}: {{before}} becomes {{after}}.",
+  },
+  qdHelpPct: {
+    bn: '{{rule}}: এই প্রোডাক্টের মোট দামের ওপর। যেমন {{x}} {{unit}}: {{before}} থেকে {{after}}।',
+    en: "{{rule}}: off this product's total. {{x}} {{unit}}: {{before}} becomes {{after}}.",
+  },
+  qdErrMin: { bn: 'কমপক্ষে 2 {{unit}} হতে হবে।', en: 'At least 2 {{unit}}.' },
+  qdErrMax: { bn: '999 {{unit}}-এর বেশি হতে পারে না।', en: 'No more than 999 {{unit}}.' },
+  qdErrPct: { bn: '1 থেকে 90-এর মধ্যে হতে হবে।', en: 'Between 1 and 90.' },
+  qdErrTotal: {
+    bn: '{{x}} {{unit}} দাম {{total}}, ছাড় এর চেয়ে বেশি হতে পারে না।',
+    en: '{{x}} {{unit}} cost {{total}}; the discount cannot be more.',
+  },
+  qdRemove: { bn: 'নিয়ম সরান', en: 'Remove the rule' },
 } as const;
 
 export type CatalogueWordKey = keyof typeof WORDS;

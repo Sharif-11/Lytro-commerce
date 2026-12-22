@@ -344,6 +344,9 @@ export function makeProduct(spec: ProductSpec): ProductFixture {
       image: null,
       createdAt: spec.createdAt ?? LONG_AGO,
       swatches: options[1]?.values ?? [],
+      // QD-40: a card carries its product's rule, for the tag.
+      quantityRule: product.quantityRule ?? null,
+      stockUnit: product.stockUnit,
     },
   };
 }

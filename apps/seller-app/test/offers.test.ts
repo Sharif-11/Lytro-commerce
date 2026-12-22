@@ -222,6 +222,10 @@ describe('D-27: the products and the requests', () => {
     expect(rules.footOf('waiting')).toEqual(['save', 'start']);
     expect(rules.footOf('running')).toEqual(['save']);
     expect(rules.footOf('ended')).toEqual(['runAgain']);
+    // QD-09: with a start time set, a new or waiting offer is only saved; it starts by itself.
+    expect(rules.footOf(null, true)).toEqual(['saveOffer']);
+    expect(rules.footOf('waiting', true)).toEqual(['saveOffer']);
+    expect(rules.footOf('running', true)).toEqual(['save']);
   });
 
   it("links the offer's page on the shop's host", () => {

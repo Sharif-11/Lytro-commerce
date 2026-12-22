@@ -45,6 +45,8 @@ export const ICONS = {
   lock: "<svg class=\"i\" viewBox=\"0 0 24 24\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/></svg>",
   wifi: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M2 9a16 16 0 0 1 20 0M5 13a11 11 0 0 1 14 0M8.5 16.5a6 6 0 0 1 7 0\"/><circle cx=\"12\" cy=\"20\" r=\"1\"/></svg>",
   refresh: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M20 12a8 8 0 1 1-2.3-5.7\"/><path d=\"M20 4v5h-5\"/></svg>",
+  // QUANTITY-DISCOUNT-DESIGN QD-10, QD-40: the rule's tag, on the product page and the cards.
+  tag: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg>",
   sparkle: "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/><path d=\"M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z\"/></svg>",
   pb: "<svg viewBox=\"0 0 150 24\" aria-label=\"Powered by Lytro\"><text x=\"0\" y=\"17\" font-family=\"Inter, ui-sans-serif, system-ui, sans-serif\" font-weight=\"500\" font-size=\"12\" fill=\"currentColor\" opacity=\"0.85\">Powered by</text><path d=\"M15 15V49H31L49 29\" transform=\"translate(67.6 4.04) scale(0.24)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"82\" y=\"17\" font-family=\"'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, sans-serif\" font-weight=\"800\" font-size=\"14\" letter-spacing=\"-0.4\" fill=\"currentColor\">ytro</text></svg>",
 } as const;

@@ -712,6 +712,8 @@ export enum QueueName {
   // SB-10 (the owner, 2026-11-20): every minute, the shops whose cards' "ordered" and best-seller facts are due are
   // worked out again and kept, so a product list reads them instead of going through the shop's orders.
   CardFactsTick = 'card_facts_tick',
+  // QUANTITY-DISCOUNT-DESIGN OD-2: every minute, the offers whose start or end time has come start or end by themselves.
+  OfferScheduleTick = 'offer_schedule_tick',
   // TENANT-DASHBOARD-DESIGN §7.49, OPERATOR-CONSOLE-DESIGN §10h: each night, the tutorial files replaced or removed
   // 7 days ago deleted from the public media bucket.
   TutorialFilesTick = 'tutorial_files_tick',
@@ -2132,6 +2134,9 @@ export enum NotificationKind {
   CourierConnection = 'courier_connection',
   CourierRetiring = 'courier_retiring',
   CourierBack = 'courier_back',
+  // QUANTITY-DISCOUNT-DESIGN OD-2: an offer started or ended by itself at its time.
+  OfferStarted = 'offer_started',
+  OfferEnded = 'offer_ended',
   // WAL-18 (Slice 8.7): Lytro retiring a payment method type the shop uses, and bringing it back.
   PaymentMethodRetiring = 'payment_method_retiring',
   PaymentMethodBack = 'payment_method_back',

@@ -27,3 +27,6 @@ export function dayMonthTime(when: string): string {
   const parts = partsOf(when);
   return `${parts['day'] ?? ''} ${parts['month'] ?? ''}, ${parts['hour'] ?? ''}:${parts['minute'] ?? ''}`;
 }
+
+// QUANTITY-DISCOUNT-DESIGN OD-1, OD-13: an offer's time, said one way everywhere (packages/validators).
+export { offerTimeText } from '@lytronix/validators';

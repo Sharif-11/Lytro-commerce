@@ -45,6 +45,11 @@ import {
   limitOf,
   OfferState,
   UsageMetric,
+  quantityRuleFromColumns,
+  quantityRuleOf,
+  QuantityRuleKind,
+  quantityRuleTooLarge,
+  type QuantityRule,
 } from '@lytronix/validators';
 import { ApiError, FieldsError, type InvalidField } from '../../../common/api-error';
 import { UsageWarnings } from '../../usage-warnings/services/usage-warnings';
@@ -157,6 +162,30 @@ function chartContent(chart: SizeChartRecord): SizeChartContent | null {
 }
 
 /** SB-21: refuses a regular price below the price it stands beside. */
+/** QD-25: a ৳ cut more than x pieces cost at the price could never be taken whole; refused, naming what they cost. */
+function refuseRuleAbovePrice(rule: QuantityRule | null, price: string): void {
+  if (!quantityRuleTooLarge(rule, Number(price)) || rule === null) return;
+  throw new FieldsError([
+    {
+      field: 'quantityRule.amount',
+      problem: FieldProblemCode.TooLarge,
+      messageKey: 'QuantityRuleAbovePrice',
+      params: { max: String(rule.minQuantity * Number(price)) },
+    },
+  ]);
+}
+
+/** QD-1 (§7.1): a rule as the product's three columns; null clears all three. */
+function ruleColumns(rule: QuantityRule | null): {
+  qtyRuleMin: number | null;
+  qtyRuleKind: QuantityRuleKind | null;
+  qtyRuleAmount: number | null;
+} {
+  return rule === null
+    ? { qtyRuleMin: null, qtyRuleKind: null, qtyRuleAmount: null }
+    : { qtyRuleMin: rule.minQuantity, qtyRuleKind: rule.kind, qtyRuleAmount: rule.amount };
+}
+
 function refuseRegularBelow(regular: string | null, price: string, field: string): void {
   if (regular === null || Number(regular) >= Number(price)) return;
   throw new FieldsError([
@@ -615,6 +644,10 @@ export class ProductService {
         deliveryMode: source.deliveryMode,
         paymentPolicy: source.paymentPolicy,
         advanceAmount: source.advanceAmount,
+        // QD-36: the copy takes the rule too.
+        qtyRuleMin: source.qtyRuleMin,
+        qtyRuleKind: source.qtyRuleKind,
+        qtyRuleAmount: source.qtyRuleAmount,
         primaryCategoryId: source.primaryCategoryId,
         taxClassId: source.taxClassId,
         // PRD-11, PRD-18: the copy shows the same video, one item in the library.
@@ -1063,6 +1096,10 @@ export class ProductService {
       await this.record(tx, shop.id, who, AuditAction.ProductUpdated, productId, {
         fields: Object.keys(input),
         ...(priceChanged ? { oldPrice: current.basePrice, newPrice: updated.basePrice } : {}),
+        // QD-39: the product's rule set, changed or removed, as it was and as it is.
+        ...(input.quantityRule !== undefined
+          ? { oldRule: quantityRuleFromColumns(current), newRule: quantityRuleFromColumns(updated) }
+          : {}),
       });
       await this.products.bumpVersion(tx, shop.id);
       // D9-32: shown or hidden, or moved between categories, changes the lists; any other field, its own pages.
@@ -2049,6 +2086,12 @@ export class ProductService {
         input.deliveryMode ?? (weightKg !== null ? DeliveryMode.Adjustable : DeliveryMode.Default),
       paymentPolicy: input.paymentPolicy ?? null,
       advanceAmount: money(input.advanceAmount) ?? null,
+      // QD-1: its one rule, or none.
+      ...ruleColumns(
+        input.quantityRule === undefined || input.quantityRule === null
+          ? null
+          : quantityRuleOf(input.quantityRule),
+      ),
       active: input.active ?? true,
       itemCondition: input.condition ?? ItemCondition.New,
       // Slice 2's stock ledger keeps this exact; until then a counted product holds nothing yet. A combo's comes from
@@ -2084,6 +2127,12 @@ export class ProductService {
     if (input.deliveryMode !== undefined) change.deliveryMode = input.deliveryMode;
     if (input.active !== undefined) change.active = input.active;
     if (input.condition !== undefined) change.itemCondition = input.condition;
+    if (input.quantityRule !== undefined) {
+      // QD-25: checked against the price it will stand beside, the stored one when the edit leaves the price.
+      const rule = input.quantityRule === null ? null : quantityRuleOf(input.quantityRule);
+      refuseRuleAbovePrice(rule, change.basePrice ?? current.basePrice);
+      Object.assign(change, ruleColumns(rule));
+    }
 
     if (
       input.stockTracking !== undefined ||
@@ -2754,6 +2803,7 @@ export class ProductService {
           deliveryMode: effective.deliveryMode,
           paymentPolicy: detail.effectivePaymentPolicy,
           advanceAmount: detail.effectiveAdvanceAmount,
+          quantityRule: detail.quantityRule,
           attributes: [
             ...detail.variantAttributes.flatMap((attribute) => {
               const option = attribute.options.find((row) => variant.optionIds.includes(row.id));
@@ -2936,6 +2986,7 @@ export class ProductService {
       paymentPolicy: product.paymentPolicy,
       advanceAmount: product.advanceAmount,
       ...(await this.effectivePolicy(tx, tenantId, product)),
+      quantityRule: quantityRuleFromColumns(product),
       active: product.active,
       archived: product.deletedAt !== null,
       condition: product.itemCondition,

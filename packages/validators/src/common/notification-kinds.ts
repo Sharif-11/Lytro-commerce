@@ -80,6 +80,16 @@ export const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, NotificationK
     switchable: true,
     group: 'couriers',
   },
+  [NotificationKind.OfferStarted]: {
+    audience: Permission.ProductsManage,
+    switchable: true,
+    group: 'stock',
+  },
+  [NotificationKind.OfferEnded]: {
+    audience: Permission.ProductsManage,
+    switchable: true,
+    group: 'stock',
+  },
   [NotificationKind.LowStock]: {
     audience: Permission.InventoryRead,
     switchable: true,

@@ -64,7 +64,8 @@ export function OffersView(): React.JSX.Element {
               {offer.name} <StatusTag tone={tone}>{label}</StatusTag>
             </>
           }
-          sub={words.line(offer)}
+          // `qd-offers`: when it ends and where it shows are in this line, so it wraps rather than cuts them off.
+          sub={<span className="whitespace-normal">{words.line(offer)}</span>}
         />
         <RowChevron />
       </Link>

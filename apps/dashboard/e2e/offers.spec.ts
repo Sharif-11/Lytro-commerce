@@ -59,6 +59,10 @@ test('makes an offer: a product whole and one design of another, each new price 
         designId: OFFER_PRODUCTS[0]?.designs?.[3]?.id,
       },
     ],
+    // QUANTITY-DISCOUNT-DESIGN OD-1, OD-6: no times of its own, and listed on the shop's Offers page.
+    startsAt: null,
+    endsAt: null,
+    inSaleList: true,
     start: true,
   });
 });
@@ -85,7 +89,7 @@ test('a running offer: its link, a new cut, a product taken out, and End after a
   const log = await open(page, `/offers/${EID_ID}`);
   const main = page.getByRole('main');
   await expect(main.getByText('megh.lytro.app/offers/eid-offer')).toBeVisible();
-  await main.getByRole('button', { name: 'Change' }).click();
+  await main.getByRole('button', { name: 'Change', exact: true }).click();
   const change = page.getByRole('dialog', { name: 'Change the discount' });
   await change.getByLabel('Percent off').fill('25');
   await change.getByRole('button', { name: 'Save' }).click();

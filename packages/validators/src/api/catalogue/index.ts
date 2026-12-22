@@ -7,3 +7,4 @@ export * from './extras';
 export * from './public-catalogue';
 export * from './tax-class';
 export * from './offer';
+export * from './quantity-rule';

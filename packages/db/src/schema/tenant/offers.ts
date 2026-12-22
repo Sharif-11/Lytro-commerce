@@ -1,6 +1,8 @@
 import {
+  boolean,
   index,
   integer,
+  jsonb,
   numeric,
   primaryKey,
   text,
@@ -26,8 +28,20 @@ export const offers = tenant.table(
     name: varchar('name', { length: OFFER_NAME_MAX_LENGTH }).notNull(),
     slug: text('slug').notNull(),
     cutKind: text('cut_kind').$type<OfferCutKind>().notNull(),
-    cutAmount: integer('cut_amount').notNull(),
+    // QUANTITY-DISCOUNT-DESIGN OD-7: null for a free delivery offer, which changes no price.
+    cutAmount: integer('cut_amount'),
     state: text('state').$type<OfferState>().notNull(),
+    // OD-8: a free delivery offer's optional least order (the goods after every cut, before delivery); null for any.
+    minOrder: numeric('min_order', { precision: 10, scale: 2 }),
+    // OD-1, OD-2: when it starts and ends by itself (a scheduled job); null: by hand, as before.
+    startsAt: timestamp('starts_at', { withTimezone: true }),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    // OD-6: whether its products are listed under the shop's অফার link; off, only its own link shows them.
+    inSaleList: boolean('in_sale_list').notNull().default(true),
+    // OD-9: a free delivery offer on every product, those added later too.
+    wholeShop: boolean('whole_shop').notNull().default(false),
+    // OD-5: the names of the products a start by itself left out (deleted, or below ৳1 with the cut), for its page.
+    leftOut: jsonb('left_out').$type<string[]>().notNull().default([]),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

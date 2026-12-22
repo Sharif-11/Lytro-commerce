@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 import {
@@ -41,6 +42,7 @@ import {
   SerialFormat,
   coercedDateField,
   PRODUCT_NAME_MAX_LENGTH,
+  DeliveryFreeBy,
 } from '@lytronix/validators';
 import { imageViewSchema } from '../../../common/dto/media-views.dto';
 
@@ -125,6 +127,8 @@ const orderItemSchema = z.object({
   quantity: z.string(),
   packAmount: z.string().nullable(),
   itemDiscount: z.string(),
+  // QUANTITY-DISCOUNT-DESIGN QD-5, QD-6: the line's share of its product's rule cut.
+  ruleDiscount: z.string(),
   itemTotal: z.string(),
   weightKg: z.string().nullable(),
   ownDeliveryCharge: z.string().nullable(),
@@ -205,6 +209,10 @@ const orderViewSchema = z.object({
   subtotal: z.string(),
   deliveryCharge: z.string(),
   deliveryChargeByHand: z.boolean(),
+  // QD-7, QD-12: delivery made free (by a rule or an offer) and the copy of each rule.
+  deliveryWaived: z.string(),
+  deliveryFreeBy: z.enum(DeliveryFreeBy).nullable(),
+  quantityRules: z.array(orderQuantityRuleSchema),
   discount: z.string(),
   grandTotal: z.string(),
   advanceDue: z.string(),
@@ -488,6 +496,7 @@ const orderQuoteSchema = z.object({
       itemTotal: z.string(),
       deliveryCharge: z.string(),
       advance: z.string(),
+      ruleDiscount: z.string(),
     }),
   ),
   deliveryZone: zoneSchema,
@@ -499,5 +508,9 @@ const orderQuoteSchema = z.object({
   codAmount: z.string(),
   taxes: z.array(taxLineSchema),
   warnings: z.array(warningSchema),
+  // QUANTITY-DISCOUNT-DESIGN QD-11: each rule as it applies, for New order's lines and their সরান.
+  quantityRules: z.array(orderQuantityRuleSchema),
+  deliveryWaived: z.string(),
+  deliveryFreeBy: z.enum(DeliveryFreeBy).nullable(),
 });
 export class OrderQuoteDto extends createZodDto(orderQuoteSchema) {}

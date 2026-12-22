@@ -122,6 +122,8 @@ export class SamplePreviews {
         productName: sample.name[language],
         variantId: variant.id,
         sku: null,
+        // QUANTITY-DISCOUNT-DESIGN: a sample product has no rule.
+        quantityRule: null,
         active: true,
         archived: false,
         stockState: variant.stockState,
@@ -184,6 +186,7 @@ export class SamplePreviews {
           stockUnit: StockUnit.Piece,
           unitPrice: variant.price.toFixed(2),
           itemTotal: priced.itemTotal,
+          ruleDiscount: '0.00',
           modifiers: [],
         },
       ];
@@ -203,6 +206,9 @@ export class SamplePreviews {
       grandTotal: total,
       codAmount: total,
       taxes: [],
+      // A sample product has no rule.
+      quantityRules: [],
+      deliveryWaived: '0.00',
       purchaseEventId: purchaseEventIdOf(trackingId),
       payment: null,
     };

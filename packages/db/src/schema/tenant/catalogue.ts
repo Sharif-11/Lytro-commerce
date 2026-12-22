@@ -26,6 +26,7 @@ import {
   PaymentPolicy,
   PRODUCT_NAME_MAX_LENGTH,
   ProductKind,
+  type QuantityRuleKind,
   SerialFormat,
   StockState,
   StockTracking,
@@ -149,6 +150,11 @@ export const products = tenant.table(
     // PRD-08: null follows the shop's default policy.
     paymentPolicy: paymentPolicy('payment_policy'),
     advanceAmount: numeric('advance_amount', { precision: 10, scale: 2 }),
+    // QUANTITY-DISCOUNT-DESIGN QD-1, §7.1: its one optional rule -- buy `qty_rule_min` or more and get free delivery, ৳
+    // off once or % off (`qty_rule_amount`, null for free delivery). All null: no rule. The check is in 0174.
+    qtyRuleMin: integer('qty_rule_min'),
+    qtyRuleKind: text('qty_rule_kind').$type<QuantityRuleKind>(),
+    qtyRuleAmount: integer('qty_rule_amount'),
     primaryCategoryId: uuid('primary_category_id'),
     // PRD-11: its one video, a ready video of the shop's; deleting the video clears it.
     videoId: uuid('video_id'),
@@ -198,6 +204,15 @@ export const products = tenant.table(
       sql`NOT (${t.stockTracking} = 'not_tracked' AND (${t.batchTracked} OR ${t.serialTracked}))`,
     ),
     check('products_batch_serial_check', sql`NOT (${t.batchTracked} AND ${t.serialTracked})`),
+    // QD-23, QD-24, QD-25 (§7.1): no rule (all three null), or x from 2 to 999 with a kind, taka from 1, a percent 1-90.
+    check(
+      'products_qty_rule_check',
+      sql`(${t.qtyRuleMin} IS NULL AND ${t.qtyRuleKind} IS NULL AND ${t.qtyRuleAmount} IS NULL)
+        OR (${t.qtyRuleMin} BETWEEN 2 AND 999 AND (
+          (${t.qtyRuleKind} = 'free_delivery' AND ${t.qtyRuleAmount} IS NULL)
+          OR (${t.qtyRuleKind} = 'taka' AND ${t.qtyRuleAmount} >= 1)
+          OR (${t.qtyRuleKind} = 'percent' AND ${t.qtyRuleAmount} BETWEEN 1 AND 90)))`,
+    ),
     // INV-24: shared stock is counted stock, and never serial-numbered.
     // INV-14: a serial is one per unit, so a serial-numbered product is counted in whole units.
     check(

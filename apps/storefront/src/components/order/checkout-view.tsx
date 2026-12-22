@@ -1,5 +1,6 @@
 'use client';
 
+import { beforeCuts, FreeDeliveryValue, RuleCuts, RuleNote } from '../product/quantity-rule';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type MetaItem,
@@ -17,7 +18,9 @@ import {
 import {
   checkCart,
   type CheckedLine,
+  isLastOfProduct,
   isOffLine,
+  lineGoods,
   paysFirst,
   totalWith,
 } from '@/lib/cart/cart-check';
@@ -514,7 +517,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                 name={checked.line.name}
                 image={checked.line.image}
                 detail={lineDetail(checked.line, words)}
-                total={checked.total ?? 0}
+                total={lineGoods(checked) ?? 0}
               >
                 {paysFirst(checked) ? (
                   <div className="vr">{advanceNote(checked, words)}</div>
@@ -527,6 +530,12 @@ export function CheckoutView(props: CheckoutViewProps) {
                   }))}
                   count={checked.line.quantity}
                   answers={checked.line.answers}
+                  words={words}
+                />
+                <RuleNote
+                  rules={estimate?.quantityRules}
+                  productId={checked.line.productId}
+                  last={isLastOfProduct(checked, counted)}
                   words={words}
                 />
               </SummaryLine>
@@ -560,14 +569,22 @@ export function CheckoutView(props: CheckoutViewProps) {
             <div className="sum">
               <div className="r">
                 <span className="k">{words.t('subtotal')}</span>
-                <span>{money(subtotal)}</span>
+                <span>{money(beforeCuts(subtotal, estimate?.quantityRules))}</span>
               </div>
+              {/* QD-10: each met rule's cut as its own line; the lines above say where each stands. */}
+              <RuleCuts rules={estimate?.quantityRules} words={words} />
               <div className="r">
                 <span className="k">
                   {words.t('delivery')}
                   {zone && exact !== null ? ` · ${words.pick(zone.name)}` : ''}
                 </span>
-                <span>{exact !== null ? money(exact) : range ? rangeText(range, words) : '—'}</span>
+                {estimate?.freeDelivery === true ? (
+                  <FreeDeliveryValue waived={estimate.deliveryWaived ?? null} words={words} />
+                ) : (
+                  <span>
+                    {exact !== null ? money(exact) : range ? rangeText(range, words) : '—'}
+                  </span>
+                )}
               </div>
               <div className="r total">
                 <span>{words.t('grand_total')}</span>

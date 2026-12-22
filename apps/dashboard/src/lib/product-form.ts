@@ -1,3 +1,4 @@
+import { draftOf, NO_RULE, ruleBody, type RuleDraft } from './quantity-rule';
 import { ProductKind, StockTracking, StockUnit } from '@lytronix/validators';
 import type { ProductDetail } from '@/types/product';
 import { groupsBody, groupsOf, type AddOnGroup } from './add-ons';
@@ -106,6 +107,8 @@ export interface ProductForm {
   /** DLV-07: the zones it may be delivered to; none for wherever the shop delivers. */
   deliveryZoneIds: string[];
   chart: ChartForm;
+  /** QUANTITY-DISCOUNT-DESIGN §2: its one rule's line, as typed; an empty box is none. */
+  quantityRule: RuleDraft;
 }
 
 /** A new product: nothing typed, on sale once saved, one default variant, the shop's defaults until they load. */
@@ -138,6 +141,7 @@ export const NEW_PRODUCT: ProductForm = {
   unitCost: '',
   deliveryZoneIds: [],
   chart: { own: false, mode: 'table', rows: BLANK_CHART, image: null },
+  quantityRule: NO_RULE,
 };
 
 /** A price as the seller typed it, Western digits, at most two decimals ("450", "99.5"). */
@@ -184,6 +188,7 @@ export function formOf(product: ProductDetail): ProductForm {
     unitCost: '',
     deliveryZoneIds: product.deliveryZoneIds,
     chart: chartOf(product.sizeChart),
+    quantityRule: draftOf(product.quantityRule),
   };
 }
 
@@ -341,6 +346,8 @@ export function createBody(form: ProductForm, labels: ReadonlyMap<string, string
     ...(form.descriptions.length > 0 ? { attributes: descriptionsBody(form.descriptions) } : {}),
     ...(form.taxClassId === undefined ? {} : { taxClassId: form.taxClassId }),
     ...(form.addOns.length > 0 ? { modifierGroups: groupsBody(form.addOns) } : {}),
+    // QD-1: a complete line is its rule.
+    ...(ruleBody(form.quantityRule) ? { quantityRule: ruleBody(form.quantityRule) } : {}),
     ...(shared ? { sharedStock: true } : {}),
     ...(shared && opening && shelf !== '' ? { sharedOpeningStock: Number(shelf) } : {}),
     ...(sharedBatch ? { sharedOpeningBatch: sharedBatch } : {}),
@@ -356,6 +363,8 @@ interface TaxAndAddOns {
   modifierGroups?: ReturnType<typeof groupsBody>;
   /** CMB-01: a combo's parts, the whole list. */
   parts?: ReturnType<typeof partsBody>;
+  /** QD-1: its rule; null removes it. */
+  quantityRule?: ReturnType<typeof ruleBody>;
 }
 
 /**
@@ -457,6 +466,11 @@ export function changedParts(
   }
   if (JSON.stringify(partsBody(form.parts)) !== JSON.stringify(partsBody(saved.parts))) {
     fields.parts = partsBody(form.parts);
+  }
+  // QD-1: the rule, once its line is complete or emptied (null removes it).
+  const rule = ruleBody(form.quantityRule);
+  if (rule !== undefined && JSON.stringify(rule) !== JSON.stringify(ruleBody(saved.quantityRule))) {
+    fields.quantityRule = rule;
   }
   const parts: EditPart[] = [];
   if (Object.keys(fields).length > 0) parts.push({ part: 'fields', body: fields });

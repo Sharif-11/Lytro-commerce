@@ -1509,3 +1509,81 @@ describeIfDatabase('orders in the data export (LIF-16)', () => {
     }
   });
 });
+
+describeIfDatabase('the quantity rule (QUANTITY-DISCOUNT-DESIGN)', () => {
+  interface RuledOrder extends Order {
+    subtotal: string;
+    deliveryCharge: string;
+    grandTotal: string;
+    codAmount: string;
+    deliveryWaived: string;
+    deliveryFreeBy: string | null;
+    quantityRules: { productId: string; cut: string; met: boolean; removed: boolean }[];
+    items: (Order['items'][number] & { ruleDiscount: string })[];
+  }
+
+  it('QD-5, QD-12, QD-14: ৳500 off once at 4 or more, kept on the order when the rule changes later', async () => {
+    const shop = await openShop(port, texts, 'ord');
+    const saree = await product(shop, 'Saree', 850, 20, {
+      quantityRule: { minQuantity: 4, kind: 'taka', amount: 500 },
+    });
+    const quoted = await shop.post('/orders/quote', {
+      items: [{ variantId: saree.variantId, quantity: 4 }],
+    });
+    expect(quoted.status, JSON.stringify(quoted.body)).toBe(200);
+    expect(quoted.body).toMatchObject({
+      subtotal: '2900.00',
+      quantityRules: [{ productId: saree.id, met: true, cut: '500.00', removed: false }],
+    });
+    const order = (await place(shop, {
+      ...(await delivery(shop)),
+      items: [{ variantId: saree.variantId, quantity: 8 }],
+    })) as RuledOrder;
+    expect(order.subtotal).toBe('6300.00');
+    expect(order.items[0]?.ruleDiscount).toBe('500.00');
+    // QD-12: the rule removed from the product later; the order keeps the copy it was priced with.
+    expect((await shop.patch(`/products/${saree.id}`, { quantityRule: null })).status).toBe(200);
+    const edited = await shop.patch(`/orders/${order.id}`, { notes: 'Call after 5' });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    expect((edited.body as RuledOrder).subtotal).toBe('6300.00');
+  });
+
+  it('QD-7, QD-11, QD-19: free delivery at 3 or more, removed on the order, and a hand-set charge wins', async () => {
+    const shop = await openShop(port, texts, 'ord');
+    const kurti = await product(shop, 'Kurti', 1000, 20, {
+      quantityRule: { minQuantity: 3, kind: 'free_delivery' },
+    });
+    const base = {
+      ...(await delivery(shop)),
+      items: [{ variantId: kurti.variantId, quantity: 3 }],
+    };
+    const free = (await shop.post('/orders/quote', base)).body as RuledOrder;
+    expect(free).toMatchObject({
+      deliveryCharge: '0.00',
+      deliveryWaived: '70.00',
+      grandTotal: '3000.00',
+    });
+    const removed = (await shop.post('/orders/quote', { ...base, removedRules: [kurti.id] }))
+      .body as RuledOrder;
+    expect(removed).toMatchObject({ deliveryCharge: '70.00', deliveryWaived: '0.00' });
+    const byHand = (await shop.post('/orders/quote', { ...base, deliveryCharge: 50 }))
+      .body as RuledOrder;
+    expect(byHand).toMatchObject({ deliveryCharge: '50.00', deliveryWaived: '0.00' });
+    const order = (await place(shop, base)) as RuledOrder;
+    expect(order).toMatchObject({
+      deliveryCharge: '0.00',
+      deliveryWaived: '70.00',
+      deliveryFreeBy: 'rule',
+    });
+  });
+
+  it('QD-25: a ৳ cut above what x pieces cost is refused, naming what they cost', async () => {
+    const shop = await openShop(port, texts, 'ord');
+    const saree = await product(shop, 'Saree', 850, 5);
+    const refused = await shop.patch(`/products/${saree.id}`, {
+      quantityRule: { minQuantity: 4, kind: 'taka', amount: 3401 },
+    });
+    expect(refused.status).toBe(400);
+    expect(JSON.stringify(refused.body)).toContain('quantityRule');
+  });
+});

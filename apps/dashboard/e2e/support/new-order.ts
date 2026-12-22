@@ -1,3 +1,4 @@
+import { QuantityRuleKind, type OrderQuantityRule, type QuantityRule } from '@lytronix/validators';
 import { LOCATIONS } from './delivery';
 import type { Language } from './mock-api';
 import type { OrderFixture, OrderItemFixture } from './orders';
@@ -56,6 +57,16 @@ const sized = (size: string, colour?: Words): Words =>
   colour ? [`${size} · ${colour[0]}`, `${size} · ${colour[1]}`] : [size, size];
 
 export const PICKER: PickerProduct[] = [
+  // QUANTITY-DISCOUNT-DESIGN's `qd-order-new`: the burka its second rule is on, found by name.
+  {
+    id: 'p-qd-burka',
+    name: ['ইরানি বোরকা', 'Irani burka'],
+    kind: 'ordinary',
+    searchedOnly: true,
+    variants: [
+      { id: 'v-qd-burka-54', label: ['54 · স্ট্রাইপ', '54 · Stripe'], price: 2450, available: 9 },
+    ],
+  },
   {
     id: 'p-tee',
     name: ['কটন টি-শার্ট', 'Cotton T-shirt'],
@@ -248,11 +259,62 @@ function priced(item: SentItem) {
   return { found, chosen, each, total: each * item.quantity };
 }
 
+/** QUANTITY-DISCOUNT-DESIGN: the quantity rules of the shop's products, by product ID; none unless a test sets them. */
+export type RulesFixture = Partial<Record<string, QuantityRule>>;
+
+/** QD-5, QD-7, QD-11: each product's rule over its lines, with its cut once met, unless removed on this order. */
+function rulesOf(
+  lines: ReturnType<typeof priced>[],
+  items: readonly SentItem[],
+  rules: RulesFixture,
+  removed: readonly string[],
+): OrderQuantityRule[] {
+  const products = new Map(
+    lines.flatMap((line) => (line.found ? [[line.found.product.id, line.found.product]] : [])),
+  );
+  return [...products.values()].flatMap((product) => {
+    const rule = rules[product.id];
+    if (!rule) return [];
+    const own = lines
+      .map((line, index) => ({ line, quantity: items[index]?.quantity ?? 0 }))
+      .filter((each) => each.line.found?.product.id === product.id);
+    const pieces = own.reduce((sum, each) => sum + each.quantity, 0);
+    const goods = own.reduce((sum, each) => sum + each.line.total, 0);
+    const met = pieces >= rule.minQuantity;
+    const off = removed.includes(product.id);
+    const cut =
+      !met || off || rule.kind === QuantityRuleKind.FreeDelivery
+        ? 0
+        : rule.kind === QuantityRuleKind.Taka
+          ? Math.min(rule.amount ?? 0, goods)
+          : Math.floor((goods * (rule.amount ?? 0)) / 100);
+    return [
+      {
+        productId: product.id,
+        productName: say(product.name, 'bn'),
+        minQuantity: rule.minQuantity,
+        kind: rule.kind,
+        amount: rule.amount ?? null,
+        stockUnit: 'piece',
+        pieces: pieces.toFixed(3),
+        cut: money(cut),
+        met,
+        removed: off,
+      },
+    ];
+  });
+}
+
 /** POST /orders/quote: the subtotal, the zone's charge or the one by hand, the discount, the VAT inside. */
-function quoteOf(body: Record<string, unknown>) {
+function quoteOf(body: Record<string, unknown>, ruled: RulesFixture = {}) {
   const items = (body.items ?? []) as SentItem[];
   const lines = items.map(priced);
-  const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
+  const rules = rulesOf(lines, items, ruled, (body.removedRules ?? []) as string[]);
+  const cuts = rules.reduce((sum, rule) => sum + Number(rule.cut), 0);
+  const subtotal = lines.reduce((sum, line) => sum + line.total, 0) - cuts;
+  const free = rules.some(
+    (rule) => rule.met && !rule.removed && rule.kind === QuantityRuleKind.FreeDelivery,
+  );
   const delivery = body.fulfilmentType === undefined || body.fulfilmentType === 'delivery';
   const zone = delivery
     ? zoneOf(typeof body.locationId === 'number' ? body.locationId : null)
@@ -261,7 +323,11 @@ function quoteOf(body: Record<string, unknown>) {
     ? 0
     : typeof body.deliveryCharge === 'number'
       ? body.deliveryCharge
-      : (zone?.charge ?? 0);
+      : free
+        ? 0
+        : (zone?.charge ?? 0);
+  // QD-19: a charge typed by hand stands, whatever the rule says.
+  const waived = free && typeof body.deliveryCharge !== 'number' ? (zone?.charge ?? 0) : 0;
   const discount = typeof body.discount === 'number' ? body.discount : 0;
   const total = subtotal + charge - discount;
   const taxed = lines
@@ -290,6 +356,9 @@ function quoteOf(body: Record<string, unknown>) {
       taxed > 0
         ? [{ name: 'VAT', rate: '5.00', amount: money(Math.round((taxed * 5 * 100) / 105) / 100) }]
         : [],
+    quantityRules: rules,
+    deliveryWaived: money(waived),
+    deliveryFreeBy: waived > 0 ? 'rule' : null,
     warnings: zone?.off ? [{ code: 'zone_no_delivery', zone: zone.name, productName: null }] : [],
   };
 }
@@ -399,6 +468,7 @@ export function pickerAnswer(
   body: Record<string, unknown> | null,
   language: Language,
   picker: readonly PickerProduct[] = PICKER,
+  rules: RulesFixture = {},
 ): Answer | undefined {
   if (method === 'GET' && path === '/orders/picker') {
     const search = (url.searchParams.get('search') ?? '').toLowerCase();
@@ -423,7 +493,7 @@ export function pickerAnswer(
       ? { data: pickerProduct(product, language) }
       : { refused: { status: 404, code: 'not_found', message: 'Not found' } };
   }
-  if (method === 'POST' && path === '/orders/quote') return { data: quoteOf(body ?? {}) };
+  if (method === 'POST' && path === '/orders/quote') return { data: quoteOf(body ?? {}, rules) };
   return undefined;
 }
 

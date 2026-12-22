@@ -9,8 +9,9 @@ import type { ImageView } from '../catalogue/model';
 export type OfferState = 'waiting' | 'running' | 'ended';
 
 /** OF-2: a percent of each size's price today, or the same taka off each. */
-export type OfferCutKind = 'percent' | 'taka';
+export type OfferCutKind = 'percent' | 'taka' | 'free_delivery';
 
+/** QUANTITY-DISCOUNT-DESIGN OD-7: a free delivery offer's cut has no amount (0 here). */
 export interface OfferCut {
   kind: OfferCutKind;
   amount: number;
@@ -40,6 +41,14 @@ export interface OfferSummary {
   startedAt: string | null;
   endedAt: string | null;
   createdAt: string;
+  /** QUANTITY-DISCOUNT-DESIGN OD-1, OD-6, OD-8, OD-9 (absent from an older server). */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  inSaleList?: boolean;
+  minOrder?: string | null;
+  wholeShop?: boolean;
+  /** OD-5: the products left out when it started by itself, by name. */
+  leftOut?: string[];
 }
 
 /** OF-2, OF-9, OF-10: a product or one of its designs in an offer, with its prices. */

@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { Body, Controller, Get, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
@@ -8,6 +9,7 @@ import {
   StockState,
   deliveryEstimateSchema,
   type DeliveryEstimateInput,
+  DeliveryFreeBy,
 } from '@lytronix/validators';
 import { TakesOrders } from '../../../common/decorators/public-api';
 import { headerValue } from '../../../common/http';
@@ -52,6 +54,7 @@ export class DeliveryEstimateDto extends createZodDto(
         advance: z.string().nullable(),
         paymentPolicy: z.enum(PaymentPolicy).nullable(),
         choicesFit: z.boolean(),
+        ruleDiscount: z.string().nullable(),
       }),
     ),
     subtotal: z.string(),
@@ -64,6 +67,11 @@ export class DeliveryEstimateDto extends createZodDto(
     notDeliveredHere: z.array(z.string()),
     taxes: z.array(taxLineSchema),
     advance: z.string().nullable(),
+    // QUANTITY-DISCOUNT-DESIGN QD-10, QD-35: each product's rule (met or short, its cut), and delivery made free.
+    quantityRules: z.array(orderQuantityRuleSchema),
+    freeDelivery: z.boolean(),
+    deliveryWaived: z.string(),
+    deliveryFreeBy: z.enum(DeliveryFreeBy).nullable(),
   }),
 ) {}
 

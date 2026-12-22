@@ -168,6 +168,17 @@ const PF_SHEET_TOP = {
   'PF-13': 388,
 };
 
+/** Where the quantity rule's sheet and the offer's end sheet start in the sketch, in dp (measured, after the edits). */
+const QD_SHEET_TOP = {
+  'QD-02': 346,
+  'QD-03': 469,
+  'QD-04': 469,
+  'QD-05': 469,
+  'QD-06': 499,
+  'QD-10': 309,
+  'QD-16': 448,
+};
+
 /** C-92's card, as the sketch lays it out: 96dp from the phone's foot (the tab bar and the gesture bar), 80dp tall. */
 const UPDATE_CARD = { from: 624, to: 704 };
 /** C-94, C-95: the Orders header (172), the bar (58) and the tabs (46), less a seam. */
@@ -337,7 +348,8 @@ const SCREENS: readonly Screen[] = [
   { id: 'D-25', title: 'stock-write-off', edit: greyPhotos, bands: sheetAt(450) },
   { id: 'G-39', title: 'stock-checks', foot: { dp: 70 }, edit: [c2Edit, greyPhotos] },
   { id: 'D-26', title: 'offers', foot: { dp: 120, aboveDp: 76 }, edit: [c2Edit, greyPhotos] },
-  { id: 'D-27', title: 'offer-new', foot: { dp: 70 }, edit: [c2Edit, greyPhotos] },
+  // QUANTITY-DISCOUNT-DESIGN: the offer form with free delivery, its times and the অফার page switch (QD-09, QD-11) is
+  // compared in D-27's place.
   { id: 'D-28', title: 'customers', contentDp: 672, edit: [c2Edit, greyPhotos] },
   { id: 'D-29', title: 'customer', edit: [c2Edit, greyPhotos] },
   { id: 'D-30', title: 'customer-erase', edit: [c2Edit, greyPhotos], bands: dialogAt(245, 555) },
@@ -544,7 +556,101 @@ const SCREENS: readonly Screen[] = [
     bands: ocBands(OC_ITEMS, 90),
     edit: greyPhotos,
   },
+  // QUANTITY-DISCOUNT-DESIGN: the form's row and its sheet, the offers on time, and the orders with a rule.
+  { id: 'QD-01', title: 'qty-rule-row', foot: { dp: 70 }, edit: greyPhotos },
+  { id: 'QD-02', title: 'qty-rule-pick', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-02']) },
+  { id: 'QD-03', title: 'qty-rule-free', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-03']) },
+  { id: 'QD-04', title: 'qty-rule-taka', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-04']) },
+  {
+    id: 'QD-05',
+    title: 'qty-rule-percent',
+    edit: greyPhotos,
+    bands: sheetAt(QD_SHEET_TOP['QD-05']),
+  },
+  {
+    id: 'QD-06',
+    title: 'qty-rule-errors',
+    edit: greyPhotos,
+    bands: sheetAt(QD_SHEET_TOP['QD-06']),
+  },
+  { id: 'QD-07', title: 'qty-rule-set', foot: { dp: 70 }, edit: greyPhotos },
+  {
+    id: 'QD-08',
+    title: 'offers-timed',
+    foot: { dp: 120, aboveDp: 76 },
+    edit: [qdEdit, greyPhotos],
+  },
+  { id: 'QD-09', title: 'offer-dates', foot: { dp: 70 }, edit: [qdEdit, greyPhotos] },
+  {
+    id: 'QD-10',
+    title: 'offer-end-sheet',
+    edit: [qdEdit, greyPhotos],
+    bands: sheetAt(QD_SHEET_TOP['QD-10']),
+  },
+  { id: 'QD-11', title: 'offer-free-delivery', foot: { dp: 70 }, edit: [qdEdit, greyPhotos] },
+  // QD-12 to QD-15 are looked at on the phone (lytro://preview/QD-12…) rather than compared: the sketch draws the
+  // items and the review simply, the app with the order's chips (OC-01…) and the payment choice it already had.
+  { id: 'QD-16', title: 'qty-rule-kg', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-16']) },
 ];
+
+/**
+ * QUANTITY-DISCOUNT-DESIGN's offers as the server has them: a row's cut, count, time and list switch in the web's words
+ * (the server names no category), and the free delivery offer with no start keeps both of the form's buttons (start now
+ * or later), as the web's `qd-offer-free` draws. Runs in the page.
+ */
+function qdEdit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(phone.querySelectorAll<HTMLElement>(selector));
+  const n = (digits: string): string => `<span class="num">${digits}</span>`;
+  if (id === 'QD-08') {
+    const rows: [string, string][] = [
+      [
+        'ঈদ অফার',
+        `${n('15%')} ছাড় · ${n('22')}টি প্রোডাক্ট · ${n('31')} ডিসেম্বর, রাত ${n('11:59')} পর্যন্ত`,
+      ],
+      [
+        'ফ্রি ডেলিভারি',
+        `ফ্রি ডেলিভারি · সব প্রোডাক্ট · ${n('12')} ডিসেম্বর থেকে · ${n('৳2,000')} বা বেশির অর্ডারে`,
+      ],
+      [
+        'লাইভ অফার',
+        `${n('20%')} ছাড় · ${n('14')}টি প্রোডাক্ট · ${n('10')} ডিসেম্বর থেকে · শপের অফার পেজে নেই, শুধু নিজের লিংকে`,
+      ],
+      [
+        'শীতের সেল',
+        `${n('৳200')} ছাড় · ${n('9')}টি প্রোডাক্ট · ${n('15')} ডিসেম্বর, সকাল ${n('10:00')} থেকে`,
+      ],
+      ['পূজা অফার', `${n('10%')} ছাড় · ${n('8')}টি প্রোডাক্ট · ${n('25')} অক্টোবর শেষ`],
+    ];
+    all('.card').forEach((card, index) => {
+      const state = card.querySelector<HTMLElement>('.st');
+      if (state && state.textContent === 'চালু') state.textContent = 'চলছে';
+      const [name, line] = rows[index] ?? [];
+      const title = card.querySelector('b');
+      if (title && name) title.textContent = name;
+      const under = card.children[1];
+      if (under && line) under.innerHTML = line;
+    });
+    return;
+  }
+  const label = all('div, span, label, b').find(
+    (node) => node.children.length === 0 && node.textContent.trim() === 'কত শতাংশ',
+  );
+  if (label) label.textContent = 'কত শতাংশ ছাড়';
+  const products = all('.li')
+    .find((node) => node.textContent.includes('কোন প্রোডাক্টে'))
+    ?.querySelector('.s');
+  if (products) products.innerHTML = `${n('22')}টি প্রোডাক্ট`;
+  if (id !== 'QD-11') return;
+  const foot = all('div').find(
+    (node) => node.style.position === 'absolute' && node.textContent === 'অফার সেভ করুন',
+  );
+  if (foot)
+    foot.innerHTML =
+      '<span class="btn o" style="flex:1">পরে শুরু করব</span><span class="btn am" style="flex:1">অফার শুরু করুন</span>';
+}
 
 /**
  * C-11, Home: its photos as grey tiles; and the balance pill in credits, as every balance has read since the
@@ -877,7 +983,7 @@ function gEdit(id: string): void {
  * - D-22: no স্ক্যান (the app's camera has no barcode reader, as B2's C-52), so the box takes the row.
  * - D-23: ⋮ to add to the count or drop it, which the sketch has no way to do.
  * - G-39: the running count first; a past count's line in the web's words (lines and changes).
- * - D-26, D-27: the server's offers (no end dates, no free delivery, no অফার-chip switch), the web's words and foot.
+ * - D-26: the server's offers, in the web's words.
  * - D-28…D-31: the list's own figures (orders and spend; it has no area), the customer's last order day for the
  *   delivered-spend box the server has no figure for, the web's erase text, and no empty products group.
  */
@@ -955,25 +1061,6 @@ function c2Edit(id: string): void {
         const name = card.querySelector('b');
         if (index === 1 && name) name.innerHTML = `শাড়িতে ${n('৳200')} ছাড়`;
       });
-      break;
-    }
-    case 'D-27': {
-      const pill = all('div').find(
-        (node) => node.style.borderRadius === '20px' && node.children.length === 3,
-      );
-      pill?.children[2]?.remove();
-      const label = leaf('কত শতাংশ');
-      if (label) label.textContent = 'কত শতাংশ ছাড়';
-      const products = holding('.li', 'কোন প্রোডাক্টে')?.querySelector('.s');
-      if (products) products.innerHTML = `${n('14')}টি প্রোডাক্ট`;
-      holding('.li', 'কবে থেকে কবে')?.remove();
-      holding('.li', 'চিপে দেখান')?.remove();
-      const foot = all('div').find(
-        (node) => node.style.position === 'absolute' && node.textContent === 'অফার সেভ করুন',
-      );
-      if (foot)
-        foot.innerHTML =
-          '<span class="btn o" style="flex:1">পরে শুরু করব</span><span class="btn am" style="flex:1">অফার শুরু করুন</span>';
       break;
     }
     case 'D-28': {
