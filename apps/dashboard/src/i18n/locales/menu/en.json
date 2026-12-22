@@ -1078,6 +1078,8 @@
   "p37NkCourierConn": "Courier connections",
   "p37NkCourierRetire": "A courier being retired",
   "p37NkCourierBack": "A courier back",
+  "qdNkOfferStarted": "An offer started on time",
+  "qdNkOfferEnded": "An offer ended on time",
   "p37NkLowStock": "Low stock",
   "p37NkExpiring": "Batches expiring",
   "p37NkHeldExpired": "Held stock expired",

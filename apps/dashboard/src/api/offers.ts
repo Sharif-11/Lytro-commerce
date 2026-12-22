@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { OFFER_PICKABLE_PAGE_SIZE, type OfferCut } from '@lytronix/validators';
+import { OFFER_PICKABLE_PAGE_SIZE, offerCutAmount, type OfferCut } from '@lytronix/validators';
 import { tenantSession } from '@/session/tenant-session';
 import type { Offer, OfferItem, OfferPick, OfferPickPage, OfferSummary } from '@/types/offers';
 import { PRODUCTS_QUERY_KEY } from './catalogue';
@@ -72,7 +72,8 @@ export function useOfferPreview(body: {
         items: body.items,
         ...(body.offerId ? { offerId: body.offerId } : {}),
       }),
-    enabled: body.items.length > 0 && body.cut.amount > 0,
+    // OD-7: a free delivery offer changes no price, so there is nothing to preview.
+    enabled: body.items.length > 0 && (offerCutAmount(body.cut) ?? 0) > 0,
     placeholderData: keepPreviousData,
     retry: false,
   });
@@ -98,12 +99,20 @@ export function useCreateOffer() {
   });
 }
 
-/** PATCH /offers/:id: its name, cut or products; live at once while it runs (OF-15). */
+/** PATCH /offers/:id: its name, cut, products, times (OD-12) or list switch; live at once while it runs (OF-15). */
 export function useUpdateOffer(id: string) {
   const written = useWritten();
   return useMutation({
-    mutationFn: (body: { name?: string; cut?: OfferCut; items?: OfferPick[] }) =>
-      tenantSession.client.patch<Offer>(`/offers/${id}`, body),
+    mutationFn: (body: {
+      name?: string;
+      cut?: OfferCut;
+      items?: OfferPick[];
+      startsAt?: string | null;
+      endsAt?: string | null;
+      inSaleList?: boolean;
+      minOrder?: number | null;
+      wholeShop?: boolean;
+    }) => tenantSession.client.patch<Offer>(`/offers/${id}`, body),
     onSuccess: written,
   });
 }

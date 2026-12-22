@@ -37,6 +37,8 @@ import { DomainCheckTickWorker } from './services/domain-check-tick-worker';
 import { IdempotencyPurgeTickWorker } from './services/idempotency-purge-tick-worker';
 import { PublicApiModule } from '../../public-api/public-api.module';
 import { CardFactsTickWorker } from './services/card-facts-tick-worker';
+import { OfferScheduleTickWorker } from './services/offer-schedule-tick-worker';
+import { CatalogueModule } from '../../catalogue/catalogue.module';
 import { FacebookImportWorker } from './services/facebook-import-worker';
 import { MetaPurchaseWorker } from './services/meta-purchase-worker';
 import { PlatformAdsModule } from '../../platform-ads/platform-ads.module';
@@ -86,6 +88,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
 // since BillingModule doesn't re-export it, even though it imports it for its own internal use.
 @Module({
   imports: [
+    CatalogueModule,
     // PLAY-RELEASE-PLAN §1.1: the lifecycle tick runs account deletions' day-7 step.
     AccountDeletionModule,
     MetaConnectModule,
@@ -154,6 +157,7 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     MetaShopEventWorker,
     MetaConnectTickWorker,
     CardFactsTickWorker,
+    OfferScheduleTickWorker,
     DomainCheckTickWorker,
     IdempotencyPurgeTickWorker,
     SmsEventWorker,

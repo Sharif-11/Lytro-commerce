@@ -289,6 +289,8 @@ export class DataExportService {
         tableRef: order.tableRef ?? '',
         subtotal: order.subtotal,
         deliveryCharge: order.deliveryCharge,
+        // QD-18: what a rule or an offer made free, and (order-items.csv) what a rule took off each item.
+        deliveryWaived: order.deliveryWaived,
         discount: order.discount,
         grandTotal: order.grandTotal,
         advanceDue: order.advanceDue,
@@ -312,6 +314,7 @@ export class DataExportService {
           'tableRef',
           'subtotal',
           'deliveryCharge',
+          'deliveryWaived',
           'discount',
           'grandTotal',
           'advanceDue',
@@ -332,6 +335,7 @@ export class DataExportService {
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           itemDiscount: item.itemDiscount,
+          ruleDiscount: item.ruleDiscount,
           itemTotal: item.itemTotal,
         })),
       );
@@ -343,6 +347,7 @@ export class DataExportService {
           'quantity',
           'unitPrice',
           'itemDiscount',
+          'ruleDiscount',
           'itemTotal',
         ]),
         { name: 'order-items.csv' },

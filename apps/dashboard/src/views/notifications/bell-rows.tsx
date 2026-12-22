@@ -19,6 +19,8 @@ const LOOK: Readonly<Record<NotificationKind, { icon: IconName; tone: Tone }>> =
   [NotificationKind.CourierConnection]: { icon: 'truck', tone: 'danger' },
   [NotificationKind.CourierRetiring]: { icon: 'truck', tone: 'warn' },
   [NotificationKind.CourierBack]: { icon: 'truck', tone: 'success' },
+  [NotificationKind.OfferStarted]: { icon: 'tag', tone: 'success' },
+  [NotificationKind.OfferEnded]: { icon: 'tag', tone: 'info' },
   [NotificationKind.LowStock]: { icon: 'box', tone: 'danger' },
   [NotificationKind.BatchExpiring]: { icon: 'calendar', tone: 'warn' },
   [NotificationKind.HeldStockExpired]: { icon: 'box', tone: 'warn' },

@@ -1078,6 +1078,8 @@
   "p37NkCourierConn": "কুরিয়ার কানেকশনে সমস্যা",
   "p37NkCourierRetire": "কুরিয়ার রিটায়ার হচ্ছে",
   "p37NkCourierBack": "কুরিয়ার আবার চালু",
+  "qdNkOfferStarted": "অফার নিজে থেকে শুরু",
+  "qdNkOfferEnded": "অফার নিজে থেকে শেষ",
   "p37NkLowStock": "স্টক কম",
   "p37NkExpiring": "ব্যাচের মেয়াদ শেষ হচ্ছে",
   "p37NkHeldExpired": "অর্ডারে রাখা স্টকের মেয়াদ শেষ",

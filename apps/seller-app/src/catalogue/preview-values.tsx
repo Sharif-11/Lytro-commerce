@@ -246,7 +246,7 @@ const BLACK: SwatchPick = { kind: 'colour', hex: '#1D1D1D' };
 const MAROON: SwatchPick = { kind: 'colour', hex: '#7A1F2B' };
 
 /** PF-01: two photos and a video, each photo its own design, nothing grouped or named. */
-const SHORT_VIEW: FormView = {
+export const SHORT_VIEW: FormView = {
   title: cw('newProduct'),
   sourceLine: null,
   priceFirst: false,
@@ -264,6 +264,7 @@ const SHORT_VIEW: FormView = {
   rows: {
     category: cw('uncategorized'),
     policy: `${cw('policyShop')} · ${cw('policyNone')}`,
+    rule: { text: cw('qdUnset'), set: false },
     more: cw('moreSub'),
   },
   problems: {},
@@ -273,7 +274,7 @@ const SHORT_VIEW: FormView = {
 };
 
 /** PF-02: three designs (named), sizes and colours, 18 items, two priced differently, the add-ons. */
-const FULL_VIEW: FormView = {
+export const FULL_VIEW: FormView = {
   ...SHORT_VIEW,
   grouped: true,
   designCount: 3,
@@ -320,6 +321,7 @@ const FULL_VIEW: FormView = {
   rows: {
     category: 'হিজাব',
     policy: cw('policyDelivery'),
+    rule: { text: cw('qdUnset'), set: false },
     more: cw('addOnsLine', { list: ADD_ONS_LINE }),
   },
   focus: null,

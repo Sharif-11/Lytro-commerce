@@ -156,6 +156,8 @@ export interface OrderInput {
   items: LineInput[];
   /** #477 (G-26): the incomplete order this one was made from, which then leaves the list. */
   fromIncompleteId?: string;
+  /** QUANTITY-DISCOUNT-DESIGN QD-11: the products whose rule is removed on this order (QD-15's সরান). */
+  removedRules?: string[];
 }
 
 /** POST /orders/:id/book: the courier, and what RedX's area or Pathao's places and the IMEIs need (CRR-05…CRR-10). */

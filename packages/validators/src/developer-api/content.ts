@@ -143,6 +143,18 @@ const addrOffice = {
 const color = (value: string) => [
   { name: 'রং', value, dataType: 'enum_single', unitKind: null, variantDefining: true },
 ];
+/* QUANTITY-DISCOUNT-DESIGN QD-35: the saree's rule, 2 pieces or more deliver free; and an order's copy of it, short here. */
+const RULE_SAREE = { minQuantity: 2, kind: 'free_delivery', amount: null };
+const ruleShort = {
+  productId: P1,
+  productName: 'জামদানি শাড়ি',
+  ...RULE_SAREE,
+  stockUnit: 'piece',
+  pieces: '1.000',
+  cut: '0.00',
+  met: false,
+  removed: false,
+};
 const lineSaree = {
   variantId: V1,
   productName: 'জামদানি শাড়ি',
@@ -152,6 +164,7 @@ const lineSaree = {
   stockUnit: 'piece',
   unitPrice: '3200.00',
   itemTotal: '3200.00',
+  ruleDiscount: '0.00',
   modifiers: [],
 };
 const lineThreePiece = {
@@ -165,6 +178,7 @@ const lineThreePiece = {
   stockUnit: 'piece',
   unitPrice: '1450.00',
   itemTotal: '1450.00',
+  ruleDiscount: '0.00',
   modifiers: [],
   captured: [],
   components: [],
@@ -495,6 +509,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
           bestSeller: true,
           designId: null,
           hasVideo: true,
+          quantityRule: RULE_SAREE,
+          stockUnit: 'piece',
         },
         {
           id: P2,
@@ -513,6 +529,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
           bestSeller: false,
           designId: null,
           hasVideo: false,
+          quantityRule: null,
+          stockUnit: 'piece',
         },
       ],
       nextCursor: 'eyJrIjoiMjAyNi0xMC0yOFQxMTo0MDowMFoiLCJpIjoiNGUxYTdkOTMifQ',
@@ -555,6 +573,7 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       bestDiscount: 20,
       stockState: 'in',
       stockUnit: 'piece',
+      quantityRule: RULE_SAREE,
       sharedStock: false,
       condition: 'new',
       primaryCategoryId: C_SAREE,
@@ -619,8 +638,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       ],
     ],
     note: [
-      'প্রোডাক্টের লিংক ID দিয়ে বানান: /p/{id}। slug দিয়ে চাইলে উত্তরের id-র লিংকে রিডাইরেক্ট করুন।',
-      'Make a product’s link with its ID: /p/{id}. Asked by a slug, redirect to the link of the answer’s id.',
+      'প্রোডাক্টের লিংক ID দিয়ে বানান: /p/{id}। slug দিয়ে চাইলে উত্তরের id-র লিংকে রিডাইরেক্ট করুন। quantityRule হলো বেশি নিলে ছাড়: minQuantity বা বেশি নিলে kind (free_delivery, taka বা percent); না থাকলে null।',
+      'Make a product’s link with its ID: /p/{id}. Asked by a slug, redirect to the link of the answer’s id. quantityRule is the buy-more discount: kind (free_delivery, taka or percent) at minQuantity or more; null for none.',
     ],
   },
   {
@@ -688,11 +707,17 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       state: 'running',
       cut: { kind: 'percent', amount: 20 },
       products: 12,
+      endsAt: '2026-12-31T17:59:00.000Z',
+      minOrder: null,
+      wholeShop: false,
     },
     errs: [
       [404, 'not_found', 'OfferNotFound', 'অফারটি পাওয়া যায়নি।', 'That offer was not found.'],
     ],
-    note: ['cut.kind হলো percent (শতাংশ) বা taka (টাকা)।', 'cut.kind is percent or taka.'],
+    note: [
+      'cut.kind হলো percent (শতাংশ), taka (টাকা) বা free_delivery (ফ্রি ডেলিভারি, amount null)। ফ্রি ডেলিভারিতে minOrder কমপক্ষে কত টাকার অর্ডারে, wholeShop সব প্রোডাক্টে। endsAt না থাকলে null।',
+      'cut.kind is percent, taka or free_delivery (amount null). For free delivery, minOrder is the least order and wholeShop means every product. endsAt is null with no end.',
+    ],
   },
   {
     id: 'locations',
@@ -780,6 +805,7 @@ export const DOC_ROUTES: readonly DocRoute[] = [
           advance: null,
           paymentPolicy: 'none',
           choicesFit: true,
+          ruleDiscount: '0.00',
         },
       ],
       subtotal: '3200.00',
@@ -790,6 +816,10 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       notDeliveredHere: [],
       taxes: [],
       advance: null,
+      quantityRules: [ruleShort],
+      freeDelivery: false,
+      deliveryWaived: '0.00',
+      deliveryFreeBy: null,
     },
     errs: [THANA_400],
   },
@@ -904,6 +934,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       grandTotal: '3270.00',
       codAmount: '3270.00',
       taxes: [],
+      quantityRules: [ruleShort],
+      deliveryWaived: '0.00',
       purchaseEventId: 'purchase.K7F2M9QX',
       payment: null,
     },
@@ -993,6 +1025,8 @@ export const DOC_ROUTES: readonly DocRoute[] = [
       grandTotal: '1520.00',
       codAmount: '1520.00',
       taxes: [],
+      quantityRules: [],
+      deliveryWaived: '0.00',
       due: '1520.00',
       courier: {
         name: 'Steadfast',

@@ -1,5 +1,6 @@
 'use client';
 
+import { beforeCuts, FreeDeliveryValue, RuleLine, RuleRows } from './quantity-rule';
 import { discountPercent } from '@lytronix/validators/common';
 import { type DeliveryChoice, type PaymentMethod, PaymentPolicy } from '@lytronix/validators/enums';
 import { useRouter } from 'next/navigation';
@@ -376,6 +377,8 @@ export function OnePageView(props: OnePageViewProps) {
     ? (Number(product.minPrice) + picks.addOnsPrice) * quantity
     : itemTotal;
   const shownTotal = shownItems + (exact ?? highest ?? 0);
+  // QD-10: each rule as the server priced these lines, once it has answered for them.
+  const ruled = asked === null ? undefined : estimate?.quantityRules;
   // What is due on delivery is known only for one price, exactly charged.
   const total = totalWith(shownItems, exact, range);
   const knownTotal = !previewFrom && total.from === total.to ? total.from : null;
@@ -758,6 +761,9 @@ export function OnePageView(props: OnePageViewProps) {
             <h1 className="pt">{product.name}</h1>
             <PriceRow product={product} variant={variant} words={words} takaSaving />
             <PayDeliveryChips product={product} zones={props.zones} words={words} />
+            {product.quantityRule ? (
+              <RuleLine rule={product.quantityRule} unit={product.stockUnit} words={words} />
+            ) : null}
           </div>
           {answer.busy ? (
             // Slice 9.10 (`p910-busy-delivery`): a charge the server was too busy to work out says so, with Try again.
@@ -980,16 +986,22 @@ export function OnePageView(props: OnePageViewProps) {
               <div className="sum">
                 <div className="r">
                   <span className="k">{words.t('item_total')}</span>
-                  <span>{shownMoney(shownItems)}</span>
+                  <span>{shownMoney(previewing ? shownItems : beforeCuts(shownItems, ruled))}</span>
                 </div>
+                {/* QD-10: the nudge while short, the cut as its own line once met. */}
+                {previewing ? null : <RuleRows rules={ruled ?? []} words={words} />}
                 <div className="r">
                   <span className="k">
                     {words.t('delivery')}
                     {exact !== null && shown.zone ? ` · ${words.pick(shown.zone.name)}` : ''}
                   </span>
-                  <span>
-                    {exact !== null ? money(exact) : highest !== null ? money(highest) : '—'}
-                  </span>
+                  {estimate?.freeDelivery === true && !previewing ? (
+                    <FreeDeliveryValue waived={estimate.deliveryWaived ?? null} words={words} />
+                  ) : (
+                    <span>
+                      {exact !== null ? money(exact) : highest !== null ? money(highest) : '—'}
+                    </span>
+                  )}
                 </div>
                 <div className="r total">
                   <span>{words.t('grand_total')}</span>

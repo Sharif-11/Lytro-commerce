@@ -242,6 +242,9 @@ describeIfDatabase('the public product list (PRD-09, CCH-11, CCH-12)', () => {
         'designId',
         // The owner, 2026-11-25: whether the product has a video (a play mark on its card).
         'hasVideo',
+        // QUANTITY-DISCOUNT-DESIGN QD-35, QD-40: its rule and its unit, for the card's tag.
+        'quantityRule',
+        'stockUnit',
       ].sort(),
     );
     expect(products[0]).toMatchObject({

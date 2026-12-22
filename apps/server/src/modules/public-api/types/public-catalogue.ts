@@ -5,6 +5,7 @@ import type {
   PaymentPolicy,
   StockState,
   StockUnit,
+  QuantityRule,
 } from '@lytronix/validators';
 import type { ImageView, VideoView } from '../../../common/media-links';
 
@@ -53,6 +54,10 @@ export interface PublicProductCard {
   designId: string | null;
   /** The owner, 2026-11-25: the product has a video, so a storefront marks its card with a play mark. */
   hasVideo: boolean;
+  /** QUANTITY-DISCOUNT-DESIGN QD-40, §7.4: the product's rule, for the tag under the price; null for none. */
+  quantityRule: QuantityRule | null;
+  /** QD-26: the product's stock unit, for the tag's words. */
+  stockUnit: string;
 }
 
 /**
@@ -63,7 +68,14 @@ export interface PublicOffer {
   name: string;
   slug: string;
   state: 'running' | 'ended';
-  cut: { kind: 'percent' | 'taka'; amount: number };
+  /** OD-7: a free delivery offer's cut has no amount. */
+  cut: { kind: 'percent' | 'taka' | 'free_delivery'; amount: number | null };
+  /** QUANTITY-DISCOUNT-DESIGN OD-1: when it ends by itself (its page says until when); null for none. */
+  endsAt: string | null;
+  /** OD-8: a free delivery offer's least order; null for any. */
+  minOrder: string | null;
+  /** OD-9: a free delivery offer on every product. */
+  wholeShop: boolean;
   products: number;
 }
 
@@ -144,6 +156,8 @@ export interface PublicProductDetail {
   /** PRD-08: what an order for it must pay first; the order works it out again at the time (CCH-07). */
   paymentPolicy: PaymentPolicy;
   advanceAmount: string | null;
+  /** QUANTITY-DISCOUNT-DESIGN QD-10, QD-35: its one rule, shown under the price; null for none. */
+  quantityRule: QuantityRule | null;
   /** DLV-07: the zones it may be delivered to (the shop's zone list names them); empty is anywhere. */
   deliveryZoneIds: string[];
   /** CMB-06, CMB-09: a combo's "What's inside" and its saving; null for an ordinary product. */

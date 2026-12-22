@@ -185,6 +185,7 @@ import {
   UnitSheet,
 } from './form-v2-sheets';
 import { PolicyField } from './policy-field';
+import { QuantityRuleField } from './quantity-rule-field';
 import { AdjustRow } from './stock-delivery-card';
 import { OptionNameTaken, splitOf, useOptionWriter, type ColourPick } from './use-option-writer';
 
@@ -1563,6 +1564,17 @@ function ProductPage({
             readOnly={!mayManage}
             error={problems.policy}
             onSettings={updateSettings}
+          />
+          {/* QUANTITY-DISCOUNT-DESIGN §2: the rule's line, right under the payment policy (`qd-form-*`). */}
+          {/* QD-27: a combo is its own product and can have its own rule. */}
+          <QuantityRuleField
+            draft={form.quantityRule}
+            price={Number(form.price) || 0}
+            stockUnit={form.settings.stockUnit}
+            readOnly={!mayManage}
+            onChange={(quantityRule) => {
+              update({ quantityRule });
+            }}
           />
         </QuickCard>
       </div>

@@ -3,6 +3,7 @@ import type { ProductCard as Card } from '@/lib/api/storefront-api';
 import { isNew } from '@/lib/catalogue/browse';
 import { money, type Words } from '@/lib/i18n/words';
 import { Icon } from './icon';
+import { RuleTag } from './product/quantity-rule';
 
 // A card shows this many swatches, then how many more there are.
 const SWATCHES_SHOWN = 5;
@@ -42,6 +43,10 @@ export function ProductCard({ product, words, now }: { product: Card; words: Wor
             {ranged ? words.t('from', { p: money(product.minPrice) }) : money(product.minPrice)}
           </span>
         </div>
+      ) : null}
+      {/* QUANTITY-DISCOUNT-DESIGN QD-40: the rule's short tag under the price, in the product's unit. */}
+      {product.quantityRule ? (
+        <RuleTag rule={product.quantityRule} unit={product.stockUnit ?? 'piece'} words={words} />
       ) : null}
       {product.swatches.length > 0 ? (
         <div className="sw" aria-label={product.swatches.map((swatch) => swatch.value).join(', ')}>

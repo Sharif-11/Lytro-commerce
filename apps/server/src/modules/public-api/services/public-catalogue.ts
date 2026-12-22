@@ -14,6 +14,7 @@ import {
   discountPercent,
   type Language,
   type PublicProductListQuery,
+  quantityRuleFromColumns,
 } from '@lytronix/validators';
 import { ApiError, FieldsError } from '../../../common/api-error';
 import { coverOf } from '../../../common/media-links';
@@ -143,10 +144,19 @@ export class PublicCatalogue {
         slug: found.offer.slug,
         state: found.offer.state === OfferState.Running ? 'running' : 'ended',
         cut: {
-          kind: found.offer.cutKind === OfferCutKind.Taka ? 'taka' : 'percent',
+          kind:
+            found.offer.cutKind === OfferCutKind.FreeDelivery
+              ? 'free_delivery'
+              : found.offer.cutKind === OfferCutKind.Taka
+                ? 'taka'
+                : 'percent',
           amount: found.offer.cutAmount,
         },
         products: new Set(found.items.map((item) => item.productId)).size,
+        // QUANTITY-DISCOUNT-DESIGN OD-1, OD-8, OD-9, OD-11: its end, a free delivery offer's least order and reach.
+        endsAt: found.offer.endsAt?.toISOString() ?? null,
+        minOrder: found.offer.minOrder,
+        wholeShop: found.offer.wholeShop,
       };
     });
   }
@@ -395,6 +405,9 @@ export class PublicCatalogue {
           bestSeller: facts.get(row.id)?.bestSeller ?? false,
           designId: row.designId,
           hasVideo: row.videoId !== null,
+          // QD-40: the tag under the price, in the product's unit.
+          quantityRule: quantityRuleFromColumns(row),
+          stockUnit: row.stockUnit,
         })),
         nextCursor:
           picked === null && rows.length > request.limit && last
@@ -528,6 +541,7 @@ function publicDetail(detail: ProductDetail): Omit<PublicProductDetail, 'combo'>
       : null,
     paymentPolicy: detail.effectivePaymentPolicy,
     advanceAmount: detail.effectiveAdvanceAmount,
+    quantityRule: detail.quantityRule,
     deliveryZoneIds: detail.deliveryZoneIds,
     modifierGroups: detail.modifierGroups,
     asked: detail.attributes

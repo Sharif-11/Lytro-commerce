@@ -1,3 +1,4 @@
+import { QuantityRuleKind, type OrderQuantityRule } from '@lytronix/validators';
 import type { LineInput } from './hub-api';
 import type {
   AddressRead,
@@ -1097,4 +1098,14 @@ export function editedItems(lines: readonly EditLine[]): LineInput[] {
     };
     return { ...lineItem({ ...draft, quantity: line.quantity }, false), ...byHand };
   });
+}
+
+/** The rules that did something on the order: a cut, or free delivery. */
+export function workingRules(order: Order): OrderQuantityRule[] {
+  return (order.quantityRules ?? []).filter(
+    (rule) =>
+      rule.met &&
+      !rule.removed &&
+      (Number(rule.cut) > 0 || rule.kind === QuantityRuleKind.FreeDelivery),
+  );
 }

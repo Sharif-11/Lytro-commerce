@@ -1,3 +1,4 @@
+import { RuleMoney, workingRules } from '../ui/rule-money';
 import {
   useNavigation,
   useRoute,
@@ -1222,9 +1223,17 @@ export function OrderBody(props: {
         {/* OC-01 to OC-06: each item with its chips, the add-ons apart (the web's order and words). */}
         <View style={[styles.card, styles.items]}>
           {order.items.map((item, index) => (
-            <ItemBlock key={item.id} item={item} first={index === 0} onPicture={props.onPicture} />
+            <ItemBlock
+              key={item.id}
+              item={item}
+              first={index === 0}
+              onPicture={props.onPicture}
+              rule={workingRules(order).find((rule) => rule.productId === item.productId)}
+            />
           ))}
         </View>
+        {/* QD-12, QD-13: the rule's cut and the free delivery as their own lines. */}
+        <RuleMoney order={order} />
         {props.stock}
         {props.payments}
       </ScrollView>

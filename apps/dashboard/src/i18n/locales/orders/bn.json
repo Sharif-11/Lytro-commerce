@@ -797,5 +797,16 @@
   "incAgoHour_one": "{{count}} ঘণ্টা আগে",
   "incAgoHour_other": "{{count}} ঘণ্টা আগে",
   "incZone_inside": "ভেতরে",
-  "incZone_outside": "বাইরে"
+  "incZone_outside": "বাইরে",
+  "qdCut": "বেশি নিলে ছাড় · {{name}}",
+  "qdFree": "ফ্রি",
+  "qdFreeWhy": "{{name}} {{rule}}। কুরিয়ারের {{amount}} আপনার।",
+  "qdFreeBy": "{{name}} {{n}} {{unit}} নিলে",
+  "qdOfferBy": "ফ্রি ডেলিভারি অফার",
+  "qdOfferWhy": "ফ্রি ডেলিভারি অফার। কুরিয়ারের {{amount}} আপনার।",
+  "qdReturned": "রিটার্নের পরে {{left}} রইল, নিয়ম ছিল {{min}} বা বেশি। ছাড় আগের মতোই আছে।",
+  "qdRemove": "সরান",
+  "qdRemoved": "এই অর্ডারে ছাড় সরানো হয়েছে",
+  "qdRemovedToast": "এই অর্ডার থেকে ছাড় সরানো হয়েছে: {{name}}",
+  "qdPutBack": "ফিরিয়ে দিন"
 }

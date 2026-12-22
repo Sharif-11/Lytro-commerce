@@ -30,6 +30,7 @@ import type {
   StockUnit,
   TenantState,
   OfferState,
+  QuantityRule,
 } from '@lytronix/validators';
 import type { ImageView, VideoView } from '../../../common/media-links';
 
@@ -268,6 +269,8 @@ export interface ProductDetail {
   /** PRD-08: the policy that applies: its own, else the shop's default, with that policy's advance. */
   effectivePaymentPolicy: PaymentPolicy;
   effectiveAdvanceAmount: string | null;
+  /** QUANTITY-DISCOUNT-DESIGN QD-1, §7.4: its one rule, or null. */
+  quantityRule: QuantityRule | null;
   active: boolean;
   archived: boolean;
   /** FED-02: new, refurbished or used, for Meta's catalog. */
@@ -394,6 +397,8 @@ export interface OrderableVariant {
   /** PRD-08: the policy that applies to it, with that policy's advance. */
   paymentPolicy: PaymentPolicy;
   advanceAmount: string | null;
+  /** QD-3: its product's rule, which prices the order's lines of that product. */
+  quantityRule: QuantityRule | null;
   /** ATR-09: its splitting values, then the product's describing ones, as the line keeps them. */
   attributes: LineAttributeSnapshot[];
   /** ATR-08: the attributes asked when ordering it. */

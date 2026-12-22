@@ -105,6 +105,7 @@ import { Dialog, DialogButton, FootBar, OpenRow, sizeText } from '../ui';
 import { stockProductOf } from '../../stock/rules';
 import { AddStockSheet } from '../../stock/screens/sheets';
 import { unitWord, withUnit } from '../../stock/words';
+import { QuantityRuleSheet, ruleRowText } from './rule-sheet';
 import { cw } from '../words';
 import {
   DescriptionSheet,
@@ -156,6 +157,7 @@ type SheetName =
   | 'zones'
   | 'description'
   | 'policy'
+  | 'rule'
   | 'menu'
   | null;
 
@@ -975,6 +977,8 @@ function FormScreen(props: {
           : category.name
         : cw('uncategorized'),
       policy: policyText(form.paymentPolicy, form.advanceAmount, defaults.shopPaymentPolicy),
+      // QD-01, QD-07: the rule's row, quiet when unset, in words when set.
+      rule: ruleRowText(form.quantityRule, form.settings.stockUnit),
       more: addOnsList !== '' ? cw('addOnsLine', { list: addOnsList }) : cw('moreSub'),
     },
     problems,
@@ -1320,6 +1324,19 @@ function FormScreen(props: {
           setSheet(null);
         }}
       />
+      <QuantityRuleSheet
+        open={sheet === 'rule'}
+        draft={form.quantityRule}
+        price={Number(form.price) || 0}
+        stockUnit={form.settings.stockUnit}
+        onClose={() => {
+          setSheet(null);
+        }}
+        onDone={(quantityRule) => {
+          setForm((current) => ({ ...current, quantityRule }));
+          setSheet(null);
+        }}
+      />
       <Sheet
         open={sheet === 'menu'}
         onClose={() => {
@@ -1606,7 +1623,7 @@ export interface FormView {
     /** The amber card's line, once there are several items. */
     items: string | null;
   };
-  rows: Record<'category' | 'policy' | 'more', string>;
+  rows: Record<'category' | 'policy' | 'more', string> & { rule: { text: string; set: boolean } };
   problems: Partial<
     Record<'photo' | 'name' | 'price' | 'variants' | 'items' | 'stock' | 'advance', string>
   >;
@@ -1631,10 +1648,12 @@ export function FormBody(props: {
   onAddOption: (kind: 'size' | 'colour' | 'other') => void;
   onChangeOption: (attributeId: string) => void;
   onItems: () => void;
-  onRow: (row: 'category' | 'policy' | 'more') => void;
+  onRow: (row: 'category' | 'policy' | 'rule' | 'more') => void;
   onSave: () => void;
   onAddons: () => void;
   onPhotos: () => void;
+  /** The preview build opens the form scrolled down (QD-01, QD-07: the rule's row in view). */
+  initialScroll?: number;
 }): React.JSX.Element {
   const { view } = props;
   const insets = useSafeAreaInsets();
@@ -1680,7 +1699,11 @@ export function FormBody(props: {
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+        // The preview build may open further down than the page's own end, as the sketch draws it.
+        contentContainerStyle={{
+          paddingBottom: 100 + insets.bottom + (props.initialScroll ?? 0),
+        }}
+        contentOffset={props.initialScroll ? { x: 0, y: props.initialScroll } : undefined}
       >
         {view.sourceLine ? (
           <View style={styles.source}>
@@ -1874,6 +1897,16 @@ export function FormBody(props: {
           subColor={view.problems.advance ? color.error : undefined}
           onPress={() => {
             props.onRow('policy');
+          }}
+        />
+        {/* QD-01, QD-07: বেশি নিলে ছাড়, under the payment policy and above আরও সেটিংস. */}
+        <OpenRow
+          title={cw('qdRow')}
+          sub={view.rows.rule.text}
+          subColor={view.rows.rule.set ? '#14521a' : undefined}
+          subWeight={view.rows.rule.set ? 600 : undefined}
+          onPress={() => {
+            props.onRow('rule');
           }}
         />
         <OpenRow

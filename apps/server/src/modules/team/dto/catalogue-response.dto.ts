@@ -1,3 +1,4 @@
+import { quantityRuleReadSchema } from '../../../common/quantity-rule-dto';
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 import {
@@ -208,6 +209,8 @@ export const productDetailSchema = z.object({
   advanceAmount: z.string().nullable(),
   effectivePaymentPolicy: z.enum(PaymentPolicy),
   effectiveAdvanceAmount: z.string().nullable(),
+  // QUANTITY-DISCOUNT-DESIGN QD-1: its one rule, or null.
+  quantityRule: quantityRuleReadSchema.nullable(),
   active: z.boolean(),
   archived: z.boolean(),
   condition: z.enum(ItemCondition),

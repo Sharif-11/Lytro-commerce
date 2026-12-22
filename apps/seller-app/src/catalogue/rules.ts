@@ -1,4 +1,14 @@
 import {
+  draftOf,
+  NO_RULE,
+  QuantityRuleKind,
+  ruleBody,
+  ruleText,
+  type RuleDraft,
+} from '@lytronix/validators';
+import { currentLanguage } from '../i18n';
+import { cw } from './words';
+import {
   addOnsOf,
   itemStockOf,
   MAX_VARIANT_ATTRIBUTES,
@@ -490,6 +500,8 @@ export interface ProductForm extends DesignState {
   /** PF-12 (PRD-08): its own payment policy, or null for the shop's; a partial advance's amount. */
   paymentPolicy: PaymentPolicy | null;
   advanceAmount: string;
+  /** QD-01..QD-07: its one rule's line as typed (an empty box is none). */
+  quantityRule: RuleDraft;
   /** PF-08 (MNU-01): its add-ons as typed; `groups`, the modifier groups it was saved with (kept as they are). */
   addOns: ProductAddOn[];
   groups: AddOnGroupShape[];
@@ -521,6 +533,7 @@ export const NEW_PRODUCT: ProductForm = {
   settings: settingsFrom(null),
   paymentPolicy: null,
   advanceAmount: '',
+  quantityRule: NO_RULE,
   addOns: [],
   groups: [],
   weightKg: '',
@@ -557,6 +570,7 @@ export function formOf(product: ProductDetail): ProductForm {
     },
     paymentPolicy: product.paymentPolicy,
     advanceAmount: typedOf(product.advanceAmount),
+    quantityRule: draftOf(product.quantityRule ?? null),
     addOns: addOnsOf(product.modifierGroups),
     groups: product.modifierGroups,
     weightKg: typedOf(product.weightKg),
@@ -697,6 +711,8 @@ export function createBody(
     batchTracked: counted && form.settings.batchTracked,
     serialTracked: counted && form.settings.serialTracked,
     ...(form.paymentPolicy === null ? {} : policyFields(form)),
+    // QD-1: a complete line is its rule.
+    ...(ruleBody(form.quantityRule) ? { quantityRule: ruleBody(form.quantityRule) } : {}),
     ...(addOns.length > 0 ? { modifierGroups: addOns } : {}),
     ...(weight === undefined ? {} : { weightKg: weight }),
     ...(form.designs.length > 0
@@ -778,6 +794,10 @@ export function changedParts(
       form.advanceAmount.trim() !== saved.advanceAmount.trim())
   )
     Object.assign(fields, policyFields(form));
+  // QD-1: the rule, once its line is complete or emptied (null removes it).
+  const rule = ruleBody(form.quantityRule);
+  if (rule !== undefined && JSON.stringify(rule) !== JSON.stringify(ruleBody(saved.quantityRule)))
+    fields.quantityRule = rule;
   if (addOnsText(form.addOns) !== addOnsText(saved.addOns))
     fields.modifierGroups = addOnsBody(form, addOnsName);
   if (form.weightKg.trim() !== saved.weightKg.trim())
@@ -1357,3 +1377,16 @@ export function countProblem(typed: string, unit: string): 'negative' | 'whole' 
 }
 
 export type { StockTracking };
+
+/** QD-07: the row's words -- quiet when unset, the rule in words when set. */
+export function ruleRowText(draft: RuleDraft, unit: string): { text: string; set: boolean } {
+  const min = Number(draft.min);
+  if (draft.kind === null || !Number.isInteger(min) || min < 2) {
+    return { text: cw('qdUnset'), set: false };
+  }
+  const amount = draft.kind === QuantityRuleKind.FreeDelivery ? null : Number(draft.amount);
+  return {
+    text: ruleText({ minQuantity: min, kind: draft.kind, amount }, unit, currentLanguage()),
+    set: true,
+  };
+}

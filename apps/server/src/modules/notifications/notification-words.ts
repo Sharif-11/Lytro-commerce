@@ -39,6 +39,8 @@ export const NOTIFICATION_LINKS = {
   payments: '/payments',
   paymentMethods: '/settings/payment-methods',
   couriers: '/settings/couriers',
+  // QUANTITY-DISCOUNT-DESIGN OD-2: an offer that started or ended on schedule.
+  offer: (offerId: string): string => `/offers/${offerId}`,
   courier: (courierKey: string): string => `/settings/couriers/${courierKey}`,
   listener: '/settings/listener',
   billing: '/billing',
@@ -386,6 +388,50 @@ export function courierRetiringText(input: {
 }
 
 /** CRR-24: a retired courier is back. */
+/** OD-2, OD-5: an offer started by itself at its time, and the products left out, if any. */
+export function offerStartedText(name: string, leftOut: readonly string[] = []): NotificationText {
+  const out = leftOut.join(', ');
+  return {
+    bn: {
+      title: `${name} শুরু হয়েছে`,
+      body:
+        'সময় হওয়ায় অফারটি নিজে থেকে শুরু হয়েছে।' + (out === '' ? '' : ` বাদ পড়েছে: ${out}।`),
+    },
+    en: {
+      title: `${name} has started`,
+      body: 'The offer started by itself at its time.' + (out === '' ? '' : ` Left out: ${out}.`),
+    },
+  };
+}
+
+/** OD-5: an offer's time came and none of its products can take the cut, so it waits for the seller. */
+export function offerNotStartedText(name: string): NotificationText {
+  return {
+    bn: {
+      title: `${name} শুরু হয়নি`,
+      body: 'অফারের কোনো প্রোডাক্টে এই ছাড় দেওয়া যায়নি। অফারটি খুলে প্রোডাক্ট বা ছাড় ঠিক করুন।',
+    },
+    en: {
+      title: `${name} did not start`,
+      body: 'None of its products can take this discount. Open the offer and change its products or the discount.',
+    },
+  };
+}
+
+/** OD-2: an offer ended by itself at its time; the old prices are back. */
+export function offerEndedText(name: string): NotificationText {
+  return {
+    bn: {
+      title: `${name} শেষ হয়েছে`,
+      body: 'সময় হওয়ায় অফারটি নিজে থেকে শেষ হয়েছে। আগের দাম ফিরে এসেছে।',
+    },
+    en: {
+      title: `${name} has ended`,
+      body: 'The offer ended by itself at its time. The old prices are back.',
+    },
+  };
+}
+
 export function courierBackText(courierKey: CourierKey): NotificationText {
   const courier = COURIER_NAMES[courierKey];
   return {

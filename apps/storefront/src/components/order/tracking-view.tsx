@@ -1,3 +1,5 @@
+import { beforeCuts, FreeDeliveryValue, RuleCuts } from '../product/quantity-rule';
+import { goodsBeforeRule } from '@lytronix/validators';
 import { OrderStatus, PaymentSessionState } from '@lytronix/validators/enums';
 import type { TrackedItem, TrackedOrder, TrackingStepName } from '@/lib/api/storefront-api';
 import { dayMonthTime } from '@/lib/i18n/dates';
@@ -322,7 +324,7 @@ export function TrackingView({
               name={item.productName}
               image={item.thumbnail}
               detail={itemDetail(item, words)}
-              total={item.itemTotal}
+              total={goodsBeforeRule(item)}
             >
               <LineExtras
                 parts={partsOf(item)}
@@ -339,11 +341,17 @@ export function TrackingView({
           <div className="sum">
             <div className="r">
               <span className="k">{words.t('subtotal')}</span>
-              <span>{money(order.subtotal)}</span>
+              <span>{money(beforeCuts(Number(order.subtotal), order.quantityRules))}</span>
             </div>
+            {/* QD-17: each cut as its own line, and the free delivery struck. */}
+            <RuleCuts rules={order.quantityRules} words={words} />
             <div className="r">
               <span className="k">{words.t('delivery')}</span>
-              <span>{money(order.deliveryCharge)}</span>
+              {Number(order.deliveryWaived ?? 0) > 0 ? (
+                <FreeDeliveryValue waived={order.deliveryWaived ?? null} words={words} />
+              ) : (
+                <span>{money(order.deliveryCharge)}</span>
+              )}
             </div>
             {Number(order.discount) > 0 ? (
               <div className="r">

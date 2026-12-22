@@ -85,6 +85,7 @@ import { p88HelpPairs } from './compare-p88-help';
 import { P88_MONEY } from './compare-p88-money';
 import { trustFirstPairs } from './compare-trust-first';
 import { productFormPairs } from './compare-product-form';
+import { quantityRulePairs } from './compare-quantity-rule';
 import { DRAWN_BELL } from './support/phase7';
 
 // TENANT-DASHBOARD-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame
@@ -130,6 +131,8 @@ interface Pair {
   scroll?: RegExp;
   /** Text whose card both pictures are scrolled to, where the card has no heading (a payment method's). */
   scrollText?: RegExp;
+  /** Text both pictures are scrolled to itself, put in the middle: one line of a long card (the form's rule). */
+  scrollTo?: RegExp;
 }
 
 const NEW_SHOP = { drawn: 'new', state: DAY_ONE };
@@ -6115,6 +6118,7 @@ const FACEBOOK_IMPORT: Pair[] = facebookImportPairs();
 const TRUST_FIRST: Pair[] = trustFirstPairs();
 /** The product form v2 (the owner 2026-12-14; the sketch's `pfw-*`). */
 const PRODUCT_FORM: Pair[] = productFormPairs();
+const QUANTITY_RULE: Pair[] = quantityRulePairs();
 
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
@@ -6123,6 +6127,16 @@ async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
     .first()
     .evaluate((element) => {
       (element.closest('.card, .rounded-card') ?? element).scrollIntoView({ block: 'start' });
+    });
+}
+
+/** Scrolls a line of text to the middle of its scrolling page. */
+async function scrollToLine(within: Locator, text: RegExp): Promise<void> {
+  await within
+    .getByText(text)
+    .first()
+    .evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
     });
 }
 
@@ -6155,6 +6169,7 @@ test.describe('the built shell beside the prototype', () => {
     ...TRUST_FIRST,
     ...INCOMPLETE,
     ...PRODUCT_FORM,
+    ...QUANTITY_RULE,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.
@@ -6171,6 +6186,7 @@ test.describe('the built shell beside the prototype', () => {
       await drawing.waitForTimeout(400);
       if (pair.scroll) await scrollTo(drawing.locator('#frame .shell'), pair.scroll);
       if (pair.scrollText) await scrollToCard(drawing.locator('#frame .shell'), pair.scrollText);
+      if (pair.scrollTo) await scrollToLine(drawing.locator('#frame .shell'), pair.scrollTo);
       await drawing.locator('#frame .shell').screenshot({ path: `${out}-prototype.png` });
       await drawing.close();
 
@@ -6196,6 +6212,7 @@ test.describe('the built shell beside the prototype', () => {
       if (pair.then) await pair.then(app);
       if (pair.scroll) await scrollTo(app.getByRole('main'), pair.scroll);
       if (pair.scrollText) await scrollToCard(app.getByRole('main'), pair.scrollText);
+      if (pair.scrollTo) await scrollToLine(app.getByRole('main'), pair.scrollTo);
       await app.waitForTimeout(300);
       await app.screenshot({ path: `${out}-app.png` });
       await app.close();

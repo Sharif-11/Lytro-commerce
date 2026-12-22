@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import {
   CallOutcome,
+  DeliveryFreeBy,
   FulfillmentStatus,
   OrderAccess,
   OrderHistoryField,
@@ -13,8 +14,13 @@ import {
   ParcelState,
   PaymentMethod,
   Permission,
+  goodsBeforeRule,
+  QuantityRuleKind,
+  ruleTagText,
+  ruleUnitWords,
   StatusOverride,
   VerificationLevel,
+  type OrderQuantityRule,
 } from '@lytronix/validators';
 import { useCourierAdapters, useCourierConnections, useSettleParcel } from '@/api/couriers';
 import { useLocations } from '@/api/delivery';
@@ -57,6 +63,7 @@ import { OrderSmsCard } from '@/views/sms/order-sms';
 import { takeBookedEdit } from './booked-edit';
 import { CourierCard, NotBookedCard } from './courier-card';
 import { ComponentChips, ItemChips } from './item-chips';
+import { RuleChip } from './rule-chip';
 import { TrackingCard } from './tracking-card';
 import { AccessCard, HiddenAddress } from './order-access';
 import { opening, useUnlockPrices } from './order-access-rules';
@@ -467,6 +474,7 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           the fake-order check, tracking and calls follow. */}
       <ItemsCard
         items={order.items}
+        rules={(order.quantityRules ?? []).filter((rule) => rule.met && !rule.removed)}
         onAddStock={
           canStock
             ? (item) => {
@@ -887,9 +895,12 @@ function ShortLine({
  */
 function ItemsCard({
   items,
+  rules,
   onAddStock,
 }: {
   items: OrderItem[];
+  /** QD-12: the quantity rules that worked on the order, each beside its product's items. */
+  rules: readonly OrderQuantityRule[];
   /** OB-12: whoever may add stock adds it for a line still waiting (the line's own variant). */
   onAddStock?: (item: OrderItem) => void;
 }): React.JSX.Element {
@@ -932,7 +943,9 @@ function ItemsCard({
               </span>
             )}
             <div className="mb-1.5 text-[16px] leading-[1.35]">
-              <b className="num float-right ml-2.5 font-semibold">{formatTaka(item.itemTotal)}</b>
+              <b className="num float-right ml-2.5 font-semibold">
+                {formatTaka(goodsBeforeRule(item))}
+              </b>
               <span className="font-semibold [overflow-wrap:anywhere]">{item.productName}</span>
               {item.components.length > 0 ? (
                 <>
@@ -940,6 +953,14 @@ function ItemsCard({
                   <StatusTag tone="neutral">{t('combo')}</StatusTag>
                 </>
               ) : null}
+              {rules
+                .filter((rule) => rule.productId === item.productId)
+                .map((rule) => (
+                  <span key={rule.productId}>
+                    {' '}
+                    <RuleChip rule={rule} />
+                  </span>
+                ))}
             </div>
             <ItemChips item={item} />
             {Number(item.short) > 0 ? <ShortLine item={item} onAddStock={onAddStock} /> : null}
@@ -982,6 +1003,23 @@ function ItemsCard({
 /** The money (TAX-03): subtotal, delivery, the total with the tax inside it, then what is paid and due. */
 function PricingCard({ order }: { order: Order }): React.JSX.Element {
   const { t, i18n } = useTranslation('orders');
+  const lang = i18n.language === 'en' ? 'en' : 'bn';
+  // QUANTITY-DISCOUNT-DESIGN QD-12: the rules that worked on the order -- a cut, or free delivery.
+  const rules = (order.quantityRules ?? []).filter((rule) => rule.met && !rule.removed);
+  const cuts = rules.reduce((sum, rule) => sum + Number(rule.cut), 0);
+  const waived = Number(order.deliveryWaived ?? 0);
+  const freeRule = rules.find((rule) => rule.kind === QuantityRuleKind.FreeDelivery);
+  /** QD-15: under a cut, the rule -- or, after a return took the pieces below x, that the cut stays. */
+  const ruleNote = (rule: OrderQuantityRule): string => {
+    const left = order.items
+      .filter((item) => item.productId === rule.productId)
+      .reduce((sum, item) => sum + Number(item.quantity) - Number(item.returnedQuantity), 0);
+    const unit = ruleUnitWords(rule.stockUnit);
+    const words = (n: number) => `${String(n)} ${lang === 'en' ? unit.en.many : unit.bn.plain}`;
+    return left < rule.minQuantity
+      ? t('qdReturned', { left: words(left), min: words(rule.minQuantity) })
+      : ruleTagText(rule, rule.stockUnit, lang);
+  };
   const counter = atCounter(order);
   const due = Number(order.due);
   const paid = Number(order.grandTotal) - due;
@@ -995,10 +1033,45 @@ function PricingCard({ order }: { order: Order }): React.JSX.Element {
   return (
     <Card>
       <h3 className="text-[16px] font-semibold">{t('pricing')}</h3>
-      <Kv label={t('subtotal')} value={formatTaka(order.subtotal)} />
+      {/* QD-12, QD-13: the goods before the cuts, each cut as its own line, the free delivery struck. */}
+      <Kv label={t('subtotal')} value={formatTaka(String(Number(order.subtotal) + cuts))} />
+      {rules
+        .filter((rule) => Number(rule.cut) > 0)
+        .map((rule) => (
+          <div key={rule.productId}>
+            <Kv
+              label={t('qdCut', { name: rule.productName })}
+              value={<span className="font-semibold text-success">−{formatTaka(rule.cut)}</span>}
+            />
+            <p className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">{ruleNote(rule)}</p>
+          </div>
+        ))}
       {counter ? null : (
-        <Kv label={t('deliveryZone', { zone })} value={formatTaka(order.deliveryCharge)} />
+        <Kv
+          label={t('deliveryZone', { zone })}
+          value={
+            waived > 0 ? (
+              <span>
+                <s className="mr-1.5 text-fg-muted">{formatTaka(String(waived))}</s>
+                <b className="text-success">{t('qdFree')}</b>
+              </span>
+            ) : (
+              formatTaka(order.deliveryCharge)
+            )
+          }
+        />
       )}
+      {waived > 0 ? (
+        <p className="-mt-0.5 mb-1.5 text-[13px] text-neutral-700">
+          {order.deliveryFreeBy === DeliveryFreeBy.Offer || !freeRule
+            ? t('qdOfferWhy', { amount: formatTaka(String(waived)) })
+            : t('qdFreeWhy', {
+                name: freeRule.productName,
+                rule: ruleTagText(freeRule, freeRule.stockUnit, lang),
+                amount: formatTaka(String(waived)),
+              })}
+        </p>
+      ) : null}
       {Number(order.discount) > 0 ? (
         <Kv label={t('discount')} value={`−${formatTaka(order.discount)}`} />
       ) : null}

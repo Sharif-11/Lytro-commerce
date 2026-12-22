@@ -5,6 +5,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app/app.module';
+import { OfferService } from '../src/modules/catalogue/services/offer.service';
 import { MediaProcessor } from '../src/modules/media/services/media-processor';
 import { MEDIA_STORAGE } from '../src/modules/media/tokens';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
@@ -528,5 +529,185 @@ describeIfDatabase('offers (OFFERS-PLAN)', () => {
     const removed = await shop.delete(`/offers/${(copy.body as OfferView).id}`);
     expect(removed.status, JSON.stringify(removed.body)).toBe(200);
     expect((removed.body as { offers: unknown[] }).offers).toHaveLength(1);
+  });
+});
+
+describeIfDatabase('offers on time and free delivery (QUANTITY-DISCOUNT-DESIGN)', () => {
+  const HOUR = 3_600_000;
+  const at = (ms: number) => new Date(ms).toISOString();
+
+  interface TimedOffer extends OfferView {
+    startsAt: string | null;
+    endsAt: string | null;
+    leftOut: string[];
+    minOrder: string | null;
+    wholeShop: boolean;
+  }
+
+  const read = async (shop: ShopClient, id: string): Promise<TimedOffer> =>
+    (await shop.get(`/offers/${id}`)).body as TimedOffer;
+
+  const pass = async (ms: number, offerId: string) => {
+    const done = await app.get(OfferService).runSchedule(new Date(ms));
+    return done.changed.filter((each) => each.offerId === offerId);
+  };
+
+  it('OD-2, OD-5: starts at its time without what cannot take the cut, names it, and ends at its time', async () => {
+    const shop = await openShop(port, texts, 'offer-timed');
+    const saree = await simple(shop, 'Silk saree', 3500);
+    const scarf = await simple(shop, 'Silk scarf', 900);
+    const shawl = await simple(shop, 'Wool shawl', 1500);
+    const now = Date.now();
+    const timed = (await offer(shop, {
+      name: 'Winter offer',
+      cut: { kind: 'taka', amount: 500 },
+      items: [saree, scarf, shawl].map((each) => ({ productId: each.id, designId: null })),
+      startsAt: at(now + HOUR),
+      endsAt: at(now + 2 * HOUR),
+      start: false,
+    })) as TimedOffer;
+    expect(timed).toMatchObject({ state: 'waiting', startsAt: at(now + HOUR), leftOut: [] });
+    expect(await pass(now + HOUR - 1000, timed.id)).toEqual([]);
+
+    // Changed before the start: one now costs less than the cut, one is gone.
+    expect((await shop.patch(`/products/${scarf.id}`, { basePrice: 400 })).status).toBe(200);
+    expect((await shop.delete(`/products/${shawl.id}`)).status).toBe(200);
+    expect(await pass(now + HOUR, timed.id)).toMatchObject([
+      { action: 'start', name: 'Winter offer', leftOut: ['Silk scarf', 'Wool shawl'] },
+    ]);
+    const running = await read(shop, timed.id);
+    expect(running).toMatchObject({ state: 'running', leftOut: ['Silk scarf', 'Wool shawl'] });
+    expect(running.items.map((item) => [item.productId, item.offer?.low])).toEqual([
+      [saree.id, '3000.00'],
+    ]);
+    expect(await pass(now + HOUR, timed.id)).toEqual([]);
+
+    expect(await pass(now + 2 * HOUR, timed.id)).toMatchObject([{ action: 'end', leftOut: [] }]);
+    expect((await read(shop, timed.id)).state).toBe('ended');
+    expect((await sizes([saree.id])).every((row) => row.endsWith(' - -'))).toBe(true);
+  });
+
+  it('OD-5: with nothing that can start, it waits for the seller, who is told', async () => {
+    const shop = await openShop(port, texts, 'offer-none');
+    const band = await simple(shop, 'Hair band', 900);
+    const now = Date.now();
+    const timed = await offer(shop, {
+      name: 'Flash sale',
+      cut: { kind: 'taka', amount: 700 },
+      items: [{ productId: band.id, designId: null }],
+      startsAt: at(now + HOUR),
+      start: false,
+    });
+    expect((await shop.patch(`/products/${band.id}`, { basePrice: 450 })).status).toBe(200);
+    expect(await pass(now + HOUR, timed.id)).toMatchObject([
+      { action: 'refused', name: 'Flash sale' },
+    ]);
+    expect(await read(shop, timed.id)).toMatchObject({ state: 'waiting', startsAt: null });
+    expect(await pass(now + 2 * HOUR, timed.id)).toEqual([]);
+  });
+
+  it('OD-3, OD-4, OD-12: a start already past starts at once, an end in the past is refused, a new end can be set', async () => {
+    const shop = await openShop(port, texts, 'offer-when');
+    const saree = await simple(shop, 'Silk saree', 3500);
+    const now = Date.now();
+    const body = {
+      name: 'Eid offer',
+      cut: { kind: 'percent', amount: 10 },
+      items: [{ productId: saree.id, designId: null }],
+      start: false,
+    };
+    const past = await shop.post('/offers', { ...body, endsAt: at(now - HOUR) });
+    expect(past.status).toBe(400);
+    expect(Object.keys(fieldsOf(past))).toEqual(['endsAt']);
+    const upsideDown = await shop.post('/offers', {
+      ...body,
+      startsAt: at(now + 2 * HOUR),
+      endsAt: at(now + HOUR),
+    });
+    expect(upsideDown.status).toBe(400);
+    expect(Object.keys(fieldsOf(upsideDown))).toEqual(['endsAt']);
+    const started = await offer(shop, { ...body, startsAt: at(now - HOUR) });
+    expect(started.state).toBe('running');
+    const later = await shop.patch(`/offers/${started.id}`, { endsAt: at(now + HOUR) });
+    expect(later.status, JSON.stringify(later.body)).toBe(200);
+    expect((await shop.patch(`/offers/${started.id}`, { startsAt: at(now + HOUR) })).status).toBe(
+      400,
+    );
+    expect(await pass(now + HOUR, started.id)).toMatchObject([{ action: 'end' }]);
+  });
+
+  it('OD-6 to OD-10: kept off the অফার list, and a free delivery offer beside a price offer', async () => {
+    const shop = await openShop(port, texts, 'offer-free');
+    const saree = await simple(shop, 'Silk saree', 3500);
+    const scarf = await simple(shop, 'Silk scarf', 900);
+    const key = await keyFor(shop);
+    const live = await offer(shop, {
+      name: 'Live offer',
+      cut: { kind: 'percent', amount: 10 },
+      items: [{ productId: saree.id, designId: null }],
+      inSaleList: false,
+      start: true,
+    });
+    expect((await list(key, 'onSale=true')).products).toEqual([]);
+    expect((await list(key, `offer=${live.slug}`)).products.map((card) => card.id)).toEqual([
+      saree.id,
+    ]);
+    expect((await shop.patch(`/offers/${live.id}`, { inSaleList: true })).status).toBe(200);
+    // CCH-02: the public list is up to two seconds behind the shop.
+    await expect
+      .poll(async () => (await list(key, 'onSale=true')).products.map((card) => card.id), {
+        timeout: 6000,
+        interval: 500,
+      })
+      .toEqual([saree.id]);
+
+    // OD-10: a free delivery offer may hold the same product; a second free delivery offer on it is refused.
+    const free = (await offer(shop, {
+      name: 'Free delivery',
+      cut: { kind: 'free_delivery' },
+      items: [
+        { productId: saree.id, designId: null },
+        { productId: scarf.id, designId: null },
+      ],
+      minOrder: 2000,
+      start: true,
+    })) as TimedOffer;
+    expect(free).toMatchObject({ state: 'running', minOrder: '2000.00', wholeShop: false });
+    const second = await shop.post('/offers', {
+      name: 'Free again',
+      cut: { kind: 'free_delivery' },
+      items: [{ productId: scarf.id, designId: null }],
+      start: true,
+    });
+    expect(second.status).toBe(409);
+    expect(fieldsOf(second)).toEqual({ items: 'taken' });
+
+    // OD-7, OD-8: any of its products brings free delivery once the goods reach the least order, after every cut.
+    const { zillas } = (await shop.get('/locations')).body as {
+      zillas: { nameEn: string; thanas: { id: number; nameEn: string }[] }[];
+    };
+    const mirpur = zillas
+      .find((row) => row.nameEn === 'Dhaka')
+      ?.thanas.find((row) => row.nameEn === 'Mirpur');
+    const size = await admin.query<{ id: string }>(
+      'SELECT id FROM tenant.product_variants WHERE product_id = $1 AND NOT is_stock_holder',
+      [scarf.id],
+    );
+    const quote = async (quantity: number) => {
+      const quoted = await shop.post('/orders/quote', {
+        locationId: mirpur?.id,
+        deliveryAddress: 'House 12, Road 3',
+        items: [{ variantId: size.rows[0]?.id, quantity }],
+      });
+      expect(quoted.status, JSON.stringify(quoted.body)).toBe(200);
+      return quoted.body;
+    };
+    expect(await quote(2)).toMatchObject({ deliveryCharge: '70.00', deliveryFreeBy: null });
+    expect(await quote(3)).toMatchObject({
+      deliveryCharge: '0.00',
+      deliveryWaived: '70.00',
+      deliveryFreeBy: 'offer',
+      grandTotal: '2700.00',
+    });
   });
 });

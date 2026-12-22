@@ -64,10 +64,11 @@ class NoticeCapture implements OrderNotifier {
 /** LND-16: Meta, as far as the test needs it: what it was sent, and whether it is away. */
 class MetaCapture implements MetaConversions {
   readonly sent: { pixelId: string; token: string; events: MetaServerEvent[] }[] = [];
-  calls = 0;
+  /** The pixel of each call made, taken or refused: the app's own worker sends other shops' purchases meanwhile. */
+  readonly calls: string[] = [];
   away = false;
   send(pixelId: string, token: string, events: MetaServerEvent[]): Promise<void> {
-    this.calls += 1;
+    this.calls.push(pixelId);
     if (this.away) return Promise.reject(new Error('Meta is away'));
     this.sent.push({ pixelId, token, events });
     return Promise.resolve();
@@ -113,7 +114,7 @@ afterAll(async () => {
 beforeEach(() => {
   notices.sent.length = 0;
   meta.sent.length = 0;
-  meta.calls = 0;
+  meta.calls.length = 0;
   meta.away = false;
 });
 
@@ -1635,24 +1636,31 @@ describeIfDatabase("Meta's server-side Purchase (LND-16, PRF-05)", () => {
     const shop = await openShop(port, texts, 'po');
     const lamp = await product(shop, 'Lamp', 300, 10);
     const own = await ownKey(shop);
-    await shop.put('/ad-tracking', {
-      metaPixelId: '1234567890',
-      conversionsApiToken: 'EAAB-token',
-    });
     meta.away = true;
     const made = await placed(own, {
       ...(await shopper(shop)),
       items: [{ variantId: lamp.variantId, quantity: 1 }],
     });
     expect(made.status).toBe('pending');
-    const [job] = await queued(shop.tenantId);
-    if (!job) throw new Error('the purchase is queued');
+    // The token comes after the order, so its purchase is not queued: the app's own worker would send a queued one too,
+    // and the calls counted here are to be this test's alone (its pixel is no other test's).
+    const pixel = '9876543210';
+    await shop.put('/ad-tracking', {
+      metaPixelId: pixel,
+      conversionsApiToken: 'EAAB-token',
+    });
+    expect(await queued(shop.tenantId)).toEqual([]);
+    const { rows } = await admin.query<{ id: string }>(
+      'SELECT id FROM tenant.orders WHERE tenant_id = $1',
+      [shop.tenantId],
+    );
+    const job = { tenantId: shop.tenantId, orderId: rows[0]?.id ?? '' };
     const sender = app.get(MetaPurchaseSender);
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await expect(sender.send(job)).rejects.toThrow('Meta is away');
     }
     await expect(sender.send(job)).rejects.toThrow('open');
-    expect(meta.calls).toBe(5);
+    expect(meta.calls.filter((each) => each === pixel)).toHaveLength(5);
     // Each failed use is logged as one, and the refused call through the open circuit used nothing.
     const uses = await credentialUses(shop.tenantId);
     expect(uses.map((use) => use.succeeded)).toEqual([false, false, false, false, false]);

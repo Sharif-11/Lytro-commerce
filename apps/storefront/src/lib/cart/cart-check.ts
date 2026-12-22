@@ -21,6 +21,8 @@ export interface CheckedLine {
   was: string | null;
   /** The line's total, from the server's pricing once checked; null for a line out of the total. */
   total: number | null;
+  /** QD-10: its share of its product's rule cut, already off `total`; the line shows its goods before it. */
+  ruleCut?: number;
   /** PRD-08: the advance the line's product asks, when it asks one. */
   advance: number | null;
   /** PRD-08 (Slice 4.8e): how it is paid for, once the check knows. */
@@ -106,6 +108,7 @@ export function checkCart(
         now.itemTotal === null
           ? (Number(now.price) + addOnsPriceOf(line)) * line.quantity
           : Number(now.itemTotal),
+      ruleCut: Number(now.ruleDiscount ?? 0),
       advance: advance > 0 ? advance : null,
       paymentPolicy: now.paymentPolicy,
     };
@@ -120,6 +123,19 @@ export function checkCart(
     subtotal: counted.reduce((sum, line) => sum + (line.total ?? 0), 0),
     orderable: counted.length > 0,
   };
+}
+
+/** A line's goods before its rule's cut, as the cart and checkout list it; the cut is its own line of the sum. */
+export function lineGoods(line: CheckedLine): number | null {
+  return line.total === null ? null : line.total + (line.ruleCut ?? 0);
+}
+
+/** Whether a line is the last of its product among these, where the product's one rule note goes (QD-10). */
+export function isLastOfProduct(line: CheckedLine, lines: readonly CheckedLine[]): boolean {
+  const productId = line.line.productId;
+  if (productId === undefined) return false;
+  const counted = lines.filter((each) => each.total !== null && each.line.productId === productId);
+  return counted[counted.length - 1]?.key === line.key;
 }
 
 /** What a delivery charge makes of a sum: the exact charge once there is one, else the shop's range, else the sum. */

@@ -38,6 +38,7 @@ import {
 } from '../media/media';
 import { FieldProblemCode } from '../../validation/field-problem';
 import { newBatchField } from '../inventory/stock';
+import { quantityRuleOf, quantityRuleSchema, quantityRuleTooLarge } from './quantity-rule';
 import { productDeliveryZonesSchema, sizeChartSchema } from './extras';
 import {
   catalogueIdSchema,
@@ -121,6 +122,9 @@ const productFields = {
   modifierGroups: modifierGroupsField.optional(),
   categoryIds: z.array(catalogueIdSchema).max(CATEGORIES_PER_PRODUCT_MAX).optional(),
   primaryCategoryId: catalogueIdSchema.nullable().optional(),
+  // QUANTITY-DISCOUNT-DESIGN QD-1: its one optional rule (buy x or more: free delivery, ৳ off once, or % off); null
+  // removes it.
+  quantityRule: quantityRuleSchema.nullable().optional(),
 };
 
 // ATR-04, ATL-02: an attribute that splits the product into variants, and the options used.
@@ -348,6 +352,24 @@ function checkOpeningCost(
 
 /** The product's own field rules that need no stored data (INV-12/14, PRD-08, PRD-15). */
 function checkFields(value: Partial<z.infer<z.ZodObject<typeof productFields>>>, ctx: Ctx): void {
+  // QD-25: a ৳ cut more than x pieces cost at the price could never be taken whole. With only one of the two in an
+  // edit, the server checks it against the stored other.
+  if (
+    value.quantityRule !== undefined &&
+    value.quantityRule !== null &&
+    value.basePrice !== undefined &&
+    quantityRuleTooLarge(quantityRuleOf(value.quantityRule), value.basePrice)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['quantityRule', 'amount'],
+      message: 'The cut is more than the pieces it needs cost.',
+      params: {
+        problem: FieldProblemCode.TooLarge,
+        max: value.quantityRule.minQuantity * value.basePrice,
+      },
+    });
+  }
   // SB-21: a regular price is what the product is on sale from, so never below the price (equal is simply not on sale).
   // With only one of the two in an edit, the server checks it against the stored other.
   if (

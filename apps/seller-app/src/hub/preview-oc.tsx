@@ -1,10 +1,11 @@
+import { DeliveryFreeBy, QuantityRuleKind } from '@lytronix/validators';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../ui/theme';
 import type { LineAttribute, Order, OrderComponent, OrderItem } from './model';
 import { choicesOf } from './rules';
-import { Review } from './screens/new-order';
+import { Review, ReviewFrame } from './screens/new-order';
 import { CourierLine, OrderBody } from './screens/order';
 import { PictureView } from './screens/order-steps';
 import { Btn, IconButton } from './ui/kit';
@@ -24,6 +25,11 @@ export const OC_PREVIEWS = [
   'AQ-01',
   // New order's review: the same panjabi twice, the add-on counted with the line (no sketch screen; proof only).
   'AQ-02',
+  // QUANTITY-DISCOUNT-DESIGN: an order's rules (QD-12), after a return (QD-13), New order applying them (QD-14, QD-15).
+  'QD-12',
+  'QD-13',
+  'QD-14',
+  'QD-15',
 ] as const;
 export type OcPreviewId = (typeof OC_PREVIEWS)[number];
 
@@ -328,6 +334,128 @@ function Page(props: {
   );
 }
 
+// QD-12..QD-15: 4 kurtis (4 পিস নিলে ৳500 ছাড়) and 3 polo shirts (3 পিস নিলে ডেলিভারি ফ্রি), ৳6,950 of goods.
+const QD_KURTI = {
+  ...item({
+    id: 'qd-kurti',
+    name: 'চিকনকারি কুর্তি',
+    unit: '1250',
+    quantity: '4',
+    total: '4500',
+    attributes: [option('সাইজ', 'M'), option('রং', 'সাদা')],
+  }),
+  productId: 'kurti',
+  ruleDiscount: '500',
+};
+const QD_POLO = {
+  ...item({
+    id: 'qd-polo',
+    name: 'পোলো শার্ট',
+    unit: '650',
+    quantity: '3',
+    total: '1950',
+    attributes: [option('সাইজ', 'L'), option('রং', 'লাল')],
+  }),
+  productId: 'polo',
+};
+const qdRules = (removedPolo = false): NonNullable<Order['quantityRules']> => [
+  {
+    productId: 'polo',
+    productName: 'পোলো শার্ট',
+    minQuantity: 3,
+    kind: QuantityRuleKind.FreeDelivery,
+    amount: null,
+    stockUnit: 'piece',
+    pieces: '3.000',
+    cut: '0.00',
+    met: true,
+    removed: removedPolo,
+  },
+  {
+    productId: 'kurti',
+    productName: 'চিকনকারি কুর্তি',
+    minQuantity: 4,
+    kind: QuantityRuleKind.Taka,
+    amount: 500,
+    stockUnit: 'piece',
+    pieces: '4.000',
+    cut: '500.00',
+    met: true,
+    removed: false,
+  },
+];
+function qdOrder(returned: boolean): Order {
+  const base = order(
+    returned ? 'delivered' : 'pending',
+    [returned ? { ...QD_KURTI, returnedQuantity: '2' } : QD_KURTI, QD_POLO],
+    { items: 6450, delivery: 0 },
+  );
+  return {
+    ...base,
+    quantityRules: qdRules(),
+    deliveryWaived: '70',
+    deliveryFreeBy: DeliveryFreeBy.Rule,
+  };
+}
+function QdReview(props: { removed: boolean }): React.JSX.Element {
+  return (
+    <ReviewFrame>
+      <Review
+        customer={{
+          name: 'সাদিয়া ইসলাম',
+          phone: '01811234567',
+          zillaId: null,
+          locationId: null,
+          address: 'ধানমন্ডি',
+          notes: '',
+        }}
+        place="ঢাকা"
+        lines={[
+          {
+            variantId: 'polo',
+            quantity: 3,
+            productName: 'পোলো শার্ট',
+            label: 'L · লাল',
+            price: '650.00',
+            image: null,
+          },
+          {
+            variantId: 'kurti',
+            quantity: 4,
+            productName: 'চিকনকারি কুর্তি',
+            label: 'M · সাদা',
+            price: '1250.00',
+            image: null,
+          },
+        ]}
+        quote={{
+          subtotal: '6450',
+          deliveryCharge: props.removed ? '70' : '0',
+          discount: '0',
+          grandTotal: props.removed ? '6520' : '6450',
+          deliveryZone: null,
+          quantityRules: qdRules(props.removed),
+          deliveryWaived: props.removed ? '0' : '70',
+        }}
+        advance={false}
+        method="cash"
+        amount=""
+        trx=""
+        confirmed={false}
+        error={null}
+        onChangeCustomer={nothing}
+        onAdvance={nothing}
+        onMethod={nothing}
+        onAmount={nothing}
+        onTrx={nothing}
+        onConfirmed={nothing}
+        onRemove={nothing}
+        onRule={nothing}
+      />
+    </ReviewFrame>
+  );
+}
+
 /** OC-08: C-67 over the tee's order, its chips and add-ons under the picture. */
 function Picture(): React.JSX.Element {
   const [at, setAt] = useState<string | null>(TEE.id);
@@ -403,8 +531,17 @@ export function OcPreview(props: { id: OcPreviewId }): React.JSX.Element {
           onTrx={nothing}
           onConfirmed={nothing}
           onRemove={nothing}
+          onRule={nothing}
         />
       );
+    case 'QD-12':
+      return <Page order={qdOrder(false)} step="confirm" scrollY={ITEMS + CHECK} />;
+    case 'QD-13':
+      return <Page order={qdOrder(true)} step="return" scrollY={ITEMS + CHECK} />;
+    case 'QD-14':
+      return <QdReview removed={false} />;
+    case 'QD-15':
+      return <QdReview removed />;
     case 'AQ-01':
       return (
         <Page

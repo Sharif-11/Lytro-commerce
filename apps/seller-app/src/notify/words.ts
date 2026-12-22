@@ -82,6 +82,8 @@ const WORDS = {
   'nk.courier_connection': { bn: 'কুরিয়ার কানেকশনে সমস্যা', en: 'Courier connections' },
   'nk.courier_retiring': { bn: 'কুরিয়ার রিটায়ার হচ্ছে', en: 'A courier being retired' },
   'nk.courier_back': { bn: 'কুরিয়ার আবার চালু', en: 'A courier back' },
+  'nk.offer_started': { bn: 'অফার নিজে থেকে শুরু', en: 'An offer started on time' },
+  'nk.offer_ended': { bn: 'অফার নিজে থেকে শেষ', en: 'An offer ended on time' },
   'nk.low_stock': { bn: 'স্টক কম', en: 'Low stock' },
   'nk.batch_expiring': { bn: 'ব্যাচের মেয়াদ শেষ হচ্ছে', en: 'Batches expiring' },
   'nk.held_stock_expired': { bn: 'অর্ডারে রাখা স্টকের মেয়াদ শেষ', en: 'Held stock expired' },

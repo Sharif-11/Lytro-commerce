@@ -2139,6 +2139,22 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: (p) => `The regular price is at least the price (${String(p.min)}).`,
     bn: (p) => `আগের দাম অন্তত প্রাইসের সমান হতে হবে (${String(p.min)})।`,
   },
+  OfferEndInPast: {
+    en: 'Set an end after the start, and not in the past.',
+    bn: 'শেষের সময় শুরুর পরে দিন।',
+  },
+  OfferKindFixed: {
+    en: 'A price offer and a free delivery offer are made apart; make a new offer for the other kind.',
+    bn: 'দামের অফার আর ফ্রি ডেলিভারি অফার আলাদা। অন্যটার জন্য নতুন অফার বানান।',
+  },
+  OfferStartFixed: {
+    en: 'The offer has started, so its start can no longer change.',
+    bn: 'অফার শুরু হয়ে গেছে, তাই শুরুর সময় আর বদলানো যায় না।',
+  },
+  QuantityRuleAbovePrice: {
+    en: (p) => `The cut can't be more than the pieces it needs cost (${String(p.max)}).`,
+    bn: (p) => `ছাড় এর চেয়ে বেশি হতে পারে না (${String(p.max)})।`,
+  },
   OrderNotFound: {
     en: 'That order was not found.',
     bn: 'অর্ডারটি পাওয়া যায়নি।',

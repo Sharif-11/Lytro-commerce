@@ -1,3 +1,4 @@
+import { orderQuantityRuleSchema } from '../../../common/quantity-rule-dto';
 import { Body, Controller, Get, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
@@ -63,6 +64,8 @@ const itemSchema = z.object({
   stockUnit: z.enum(StockUnit),
   unitPrice: z.string(),
   itemTotal: z.string(),
+  // QD-17: its share of its product's rule cut, already off `itemTotal`.
+  ruleDiscount: z.string(),
   modifiers: z.array(
     z.object({ groupName: z.string(), optionName: z.string(), priceChange: z.string() }),
   ),
@@ -74,6 +77,9 @@ const totals = {
   grandTotal: z.string(),
   codAmount: z.string(),
   taxes: z.array(taxLineSchema),
+  // QUANTITY-DISCOUNT-DESIGN QD-17: each cut and the free delivery, as checkout showed them.
+  quantityRules: z.array(orderQuantityRuleSchema),
+  deliveryWaived: z.string(),
 };
 export class PublicOrderBodyDto extends createZodDto(publicOrderSchema) {}
 export class PlacedOrderDto extends createZodDto(

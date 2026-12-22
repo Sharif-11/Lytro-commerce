@@ -44,6 +44,7 @@ function itemsOf(lines: OrderLineRecord[]): ShopperItemView[] {
       stockUnit: line.stockUnit,
       unitPrice: line.unitPrice,
       itemTotal: line.itemTotal,
+      ruleDiscount: line.ruleDiscount,
       modifiers: line.modifiers.map((row) => ({
         groupName: row.groupName,
         optionName: row.optionName,
@@ -85,6 +86,9 @@ function totalsOf(order: OrderRecord, lines: readonly OrderLineRecord[]): Shoppe
     grandTotal: order.grandTotal,
     codAmount: order.codAmount,
     taxes: taxesOf(lines),
+    // QD-17: the shopper sees each cut and the free delivery, as checkout showed them.
+    quantityRules: order.quantityRules.filter((rule) => rule.met && !rule.removed),
+    deliveryWaived: order.deliveryWaived,
   };
 }
 
