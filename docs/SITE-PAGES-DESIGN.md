@@ -108,6 +108,79 @@ the bucket, so nothing in that file can send a shop elsewhere.
 
 ---
 
+## 6b. The seller app (`lytro.app/app`)
+
+Sketched 2026-12-22. The owner: "we need a app download button in lytro.app. the apk now". The seller app's APK is on
+`download.lytro.app/seller/`, but nothing on lytro.app leads to it. Drawn in `brand/lytro-site-pages.html` (`#app`, and
+`#app-soon` when the file can't be read); the entry points in `brand/lytro-landing-v2-pp99.html` (the nav, the phone menu, the
+hero, the footer). The page is §6's layout and parts, cut to what a seller needs: no setup guide, no SHA-256 and no updates
+section, because the app updates itself (its Update screen opens the newest file from the same `latest.json`; the Play build
+updates from Play).
+
+**What the page shows, top to bottom:**
+
+- **Crumb and title:** lytro.app / লিট্রো অ্যাপ, then "লিট্রো অ্যাপ ডাউনলোড করুন" (EN: Lytro app, Download the Lytro app).
+- **Lead:** three things the app really does (`brand/lytro-seller-app-v2.html`): the order tone when a new order comes in,
+  courier booking and label printing. "নতুন অর্ডার এলেই টোন বাজিয়ে জানায়। অর্ডার কনফার্ম, কুরিয়ার বুক আর লেবেল প্রিন্ট, সবই
+  ফোন থেকে।"
+- **APK ডাউনলোড করুন:** the marigold button, the page's one call to action. The page builds its address: the seller folder on
+  the downloads bucket plus `file` from `latest.json` (`https://download.lytro.app/seller/lytro-1.0.3.apk` today). The same rule
+  as §6, so nothing in that file can send a seller elsewhere. The folder's address is a site setting beside
+  `LISTENER_DOWNLOAD_URL`; the app's own builds use `https://download.lytro.app/seller` (`apps/seller-app/app.config.ts`).
+- **The line under it:** "ভার্সন 1.0.3 · 53 MB". `version` from `latest.json`; `bytes` in whole MB the listener page's way
+  (`sizeInMegabytes`: 1,048,576 bytes to a MB, rounded, never below 1), so 55,210,278 bytes is 53 MB. Version and size only,
+  no Android minimum (the app needs Android 7, `minSdkVersion` 24).
+- **The QR, on a computer (900 px and wider):** §6's QR and words, "কম্পিউটারে আছেন? ফোনের ক্যামেরা দিয়ে স্ক্যান করুন।" It
+  opens `lytro.app/app` on the phone, not the file, so the steps come with it. The server draws it from the site's own address.
+- **The warning:** "শুধু lytro.app থেকে ডাউনলোড করুন। অন্য কেউ ফাইল পাঠালে ইনস্টল করবেন না।", as §6.
+- **ইনস্টল করুন:** three steps, one sentence each. Each names the button in Bangla and in English, since the phone may show
+  either:
+  1. Chrome warns the file may be harmful: “তবুও ডাউনলোড করুন” or “Download anyway”.
+  2. Open the file; if Android asks, allow installs from Chrome (“Allow from this source”).
+  3. Play Protect asks: “ইনস্টল করুন” or “Install”.
+- **iPhone-এ:** a card. There's no Lytro app for iPhone: open app.lytro.app in Safari and tap Share → Add to Home Screen (the
+  dashboard's own words for it), and it opens from the Home Screen like an app.
+- **Help:** "কোনো ধাপে আটকে গেছেন? আমাদের মেসেজ করুন।" and WhatsApp করুন, the help line's number when one is set, as §6.
+- **Search:** its own title, description and sitemap entry, like `/listener` (`lib/seo/site-pages.ts`); the owner approves
+  the wording at the build.
+
+**Entry points.** All three open `lytro.app/app`. None downloads the file: the page explains the install and warns about copies.
+
+- **The nav:** "অ্যাপ" (EN App) between প্রশ্নোত্তর and যোগাযোগ in the desktop bar, and between আমাদের সম্পর্কে and যোগাযোগ in
+  the phone menu. Marked as the current page on `/app`. With six links, the bar's links go from 11 to 10 px a side between 900
+  and 1099 px, so the English bar still fits at 900.
+- **The hero:** a quiet button, "Android অ্যাপ" (EN Android app) with the Android robot, white outline on the dark hero. It
+  sits after the claim box and the ticks, beside "একটা দোকান দেখতে কেমন, দেখুন" (alone when the shop demo is off). The
+  marigold claim button stays the hero's one call to action.
+- **The footer:** "Android অ্যাপ" (EN Android app), last in the Product column, on every site page.
+
+**Every case:**
+
+- **An Android phone:** the button downloads the APK in the browser, and the three steps cover Chrome's warning, the install
+  permission and Play Protect.
+- **An Android phone inside Facebook or Messenger** (a seller who tapped a link in a post or an ad): the in-app browser may not
+  hand the file to Android the way Chrome does. My reading: this change doesn't detect it. If sellers get stuck there, a line
+  "⋮ → Open in Chrome" can follow, the way the dashboard's install box sends iPhone users to Safari. The owner decides.
+- **An iPhone:** the same page. The page doesn't read the device (a cached page must not serve one phone's version to another),
+  so the button still shows, and the iPhone card under the steps says what to do instead.
+- **A computer:** the QR sits beside the button from 900 px. The button still downloads the file, for a seller who moves it
+  to the phone by cable.
+- **The file can't be read** (`latest.json` missing, unreachable, or not a release by the shared check, `listenerReleaseOf`):
+  the top says "অ্যাপটি এখনও ডাউনলোডের জন্য তৈরি হয়নি। তৈরি হলে এখানেই পাওয়া যাবে।" with আমাদের সাথে কথা বলুন (to
+  `/contact`); no button, no version line, no QR. The warning, the steps, the iPhone card and Help stay. §6's words. The entry
+  points don't change: they always lead here.
+- **A newer version is published:** the owner uploads the APK, then `latest.json`, to `seller/` (the release script's order).
+  The page reads `latest.json` again every 5 minutes, so the new version and size show within minutes, with no redeploy. It
+  always links the file `latest.json` names, never an older one left on the bucket. Installed apps ask for the update
+  themselves, against the minimum version the owner sets, and fetch the same file.
+- **Language:** Bangla first, English with the toggle, as every site page. The version line keeps Latin figures, as §6.
+
+**Not in this change.** The owner's earlier decision (2026-12-22): the dashboard's onboarding keeps suggesting the browser app
+(the install box after sign-up), not the APK. This change is lytro.app only; the dashboard, the seller app and the listener page
+stay as they are. A Google Play button waits until the Play listing is live.
+
+---
+
 ## 7. Developers (`lytro.app/developers`)
 
 Sketched 2026-11-21. The owner, after the dashboard's Developer API docs (TENANT-DASHBOARD-DESIGN §7.48): "yes you can

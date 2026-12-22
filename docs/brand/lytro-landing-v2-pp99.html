@@ -137,6 +137,11 @@
   .demo{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;font-weight:600;color:#fff}
   .demo i{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none} .demo svg{width:16px;height:16px}
   .demo:hover i{background:rgba(255,255,255,.2)}
+  /* The owner, 2026-12-22 ("a app download button in lytro.app"): the seller app's quiet button after the claim box and
+     the ticks, beside the shop demo (alone when the demo is off). It opens lytro.app/app, which explains the install;
+     it never downloads the file itself. The marigold claim button stays the one call to action. */
+  .hero-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:12px} .hero-more .demo{margin-top:0}
+  .app-dl{gap:8px} .app-dl svg{width:20px;height:20px;color:var(--teal-300)}
   /* the one phone screen: today's figures, a bKash payment matched, today's orders */
   .shot{position:relative;display:grid;justify-items:center;isolation:isolate}
   .shot::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-14px;width:min(260px,80%);height:36px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.5);filter:blur(16px)}
@@ -342,7 +347,7 @@
     .hero .copy{max-width:640px;margin-inline:auto;text-align:center}
     .hero .lead{margin-inline:auto}
     .claim{grid-template-columns:minmax(0,1fr) auto;max-width:600px;margin-inline:auto} .claim .btn{width:auto;padding-inline:26px}
-    .micro{justify-content:center}
+    .micro{justify-content:center} .hero-more{justify-content:center}
     .phone{width:310px}
     .curve{height:44px}
     .sec-head{margin-bottom:32px} .sec-head p{font-size:1.0625rem}
@@ -369,7 +374,8 @@
     :root{--sec:96px;--nav-h:64px}
     .navbar{padding:0 8px 0 22px;gap:4px}
     .nav-links{display:flex;align-items:center;gap:2px;margin-left:18px}
-    .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
+    /* 10 px a side, was 11: with the sixth link (App, 2026-12-22) the English bar still fits at 900 px */
+    .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
     .nav-links a::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--mari-500);transform:translateX(-50%) scale(0);transition:transform .15s}
     .nav-links a:hover{opacity:1} .nav-links a:hover::after{transform:translateX(-50%) scale(1)}
     .nav.scrolled .nav-links a{color:var(--n700)} .nav.scrolled .nav-links a:hover{color:var(--ink)}
@@ -380,7 +386,7 @@
     .hero .wrap{grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
     .hero .copy{max-width:none;margin:0;text-align:left}
     .hero .lead{margin-inline:0;font-size:1.1875rem;margin-top:20px}
-    .claim{margin-inline:0} .micro{justify-content:flex-start}
+    .claim{margin-inline:0} .micro{justify-content:flex-start} .hero-more{justify-content:flex-start}
     .shot{perspective:1400px;padding:28px 0}
     .shot::before{content:"";position:absolute;z-index:-1;inset:0 4%;border-radius:36px;background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 60%);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
     .phone{width:320px;transform:rotateY(-7deg) rotateX(2deg);transition:transform .4s ease-out} .shot:hover .phone{transform:rotateY(-2deg) rotateX(1deg)}
@@ -433,6 +439,7 @@
   <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4 18.5a8 8 0 0 1 16 0zM8.2 15a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM13.6 15a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0z"/><path d="M7.6 12.1L5.9 9.3M16.4 12.1l1.7-2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -444,6 +451,7 @@
       <a href="#why" data-en="Why Lytro">কেন Lytro</a>
       <a href="#pricing" data-en="Pricing">প্রাইসিং</a>
       <a href="#faq" data-en="FAQ">প্রশ্নোত্তর</a>
+      <a href="lytro-site-pages.html#app" data-en="App">অ্যাপ</a>
       <a href="#contact" data-en="Contact">যোগাযোগ</a>
     </nav>
     <span class="spacer"></span>
@@ -465,6 +473,7 @@
     <a href="#pricing"><span data-en="Pricing">প্রাইসিং</span><svg><use href="#arrow"/></svg></a>
     <a href="#faq"><span data-en="FAQ">প্রশ্নোত্তর</span><svg><use href="#arrow"/></svg></a>
     <a href="#about"><span data-en="About">আমাদের সম্পর্কে</span><svg><use href="#arrow"/></svg></a>
+    <a href="lytro-site-pages.html#app"><span data-en="App">অ্যাপ</span><svg><use href="#arrow"/></svg></a>
     <a href="#contact"><span data-en="Contact">যোগাযোগ</span><svg><use href="#arrow"/></svg></a>
   </nav>
   <div class="acts">
@@ -497,7 +506,10 @@
           <span><svg><use href="#check"/></svg><i data-en="No card needed">কার্ড লাগবে না</i></span>
           <span><svg><use href="#check"/></svg><i data-en="No monthly fee">মাসিক ফি নেই</i></span>
         </div>
-        <a href="#showcase" class="demo"><i><svg><use href="#play"/></svg></i><span data-en="See what a shop looks like">একটা দোকান দেখতে কেমন, দেখুন</span></a>
+        <div class="hero-more">
+          <a href="#showcase" class="demo"><i><svg><use href="#play"/></svg></i><span data-en="See what a shop looks like">একটা দোকান দেখতে কেমন, দেখুন</span></a>
+          <a href="lytro-site-pages.html#app" class="btn btn-ghost btn-sm app-dl"><svg><use href="#android"/></svg><span data-en="Android app">Android অ্যাপ</span></a>
+        </div>
       </div>
       <div class="shot" aria-hidden="true">
         <div class="phone">
@@ -902,7 +914,7 @@
         <span class="bn-lock"><svg><use href="#mark"/></svg>লিট্রো</span>
       </div>
       <div class="cols">
-        <div><h4 data-en="Product">প্রোডাক্ট</h4><ul><li><a href="#features" data-en="Features">ফিচার</a></li><li><a href="#why" data-en="Why Lytro">কেন Lytro</a></li><li><a href="#pricing" data-en="Pricing">প্রাইসিং</a></li><li><a href="#showcase" data-en="Storefront">স্টোরফ্রন্ট</a></li></ul></div>
+        <div><h4 data-en="Product">প্রোডাক্ট</h4><ul><li><a href="#features" data-en="Features">ফিচার</a></li><li><a href="#why" data-en="Why Lytro">কেন Lytro</a></li><li><a href="#pricing" data-en="Pricing">প্রাইসিং</a></li><li><a href="#showcase" data-en="Storefront">স্টোরফ্রন্ট</a></li><li><a href="lytro-site-pages.html#app" data-en="Android app">Android অ্যাপ</a></li></ul></div>
         <div><h4 data-en="Help">সাহায্য</h4><ul><li><a href="#faq" data-en="FAQ">প্রশ্নোত্তর</a></li><li><a href="#" data-en="Setup help">সেটআপে সাহায্য</a></li><li><a href="#" data-en="WhatsApp support">WhatsApp সাপোর্ট</a></li><li><a href="#" data-en="Notices">নোটিশ</a></li></ul></div>
         <div><h4 data-en="Company">কোম্পানি</h4><ul><li><a href="#about" data-en="About us">আমাদের সম্পর্কে</a></li><li><a href="#contact" data-en="Contact">যোগাযোগ</a></li><li><a href="#" data-en="Terms">টার্মস</a></li><li><a href="#" data-en="Privacy">প্রাইভেসি</a></li></ul></div>
       </div>
