@@ -3237,8 +3237,9 @@ const gWalletHead = (total, sub = '') => `${hdr(212, `<div style="position:absol
 const gHistory = (extra = '') => `${sec('হিসাব')}${extra}
   ${G.row('SMS · নতুন অর্ডার', '<span class="num">1</span> পার্ট · <span class="num">21</span> ডিসে. <span class="num">12:01</span>', '−55', '#ba1a1a')}
   ${G.row('AI · মেসেজ থেকে ঠিকানা পড়া', '<span class="num">21</span> ডিসে. <span class="num">11:40</span>', '−50', '#ba1a1a')}
-  ${G.row('অর্ডার ফি · #<span class="num">261220-0004</span>', '<span class="num">20</span> ডিসে. <span class="num">18:40</span>', '−2,775', '#ba1a1a')}
-  ${G.row('প্রোডাক্ট ফি · চিকনকারি কুর্তি', '<span class="num">10</span> ডিসে. <span class="num">12:05</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261130-0117</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:40</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261130-0109</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:39</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261128-0042</span>', 'নভেম্বরের · <span class="num">10</span> ডিসে. <span class="num">12:05</span>', '−1,000', '#ba1a1a')}
   ${G.row('বেসিক · ডিসেম্বর', '<span class="num">৳149</span> পেমেন্ট · <span class="num">3</span> ডিসে. <span class="num">10:12</span>', '+5,000', '#14521a')}
   ${G.row('ক্রেডিট টপ-আপ · bKash', '<span class="num">৳50</span> · <span class="num">25</span> নভে. <span class="num">16:10</span>', '+5,000', '#14521a')}`;
 // G-01 the wallet: the total and its history
@@ -3278,7 +3279,7 @@ const gPlanCard = (name, price, lines, opts = {}) => `<div class="card" style="m
   ${opts.credit ? `<div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#e6f4f1;color:#043b36;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center">${ic('add', 'xs')}${opts.credit}</div>` : ''}
   <div style="font-size:12.5px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">${lines}</div>${opts.act ? `<div style="margin-top:10px">${opts.act}</div>` : ''}</div>`;
 const gPlans = (head, cur) => `${pageBar('প্ল্যান')}${head}${segs(['1 মাস', '3 মাস', '6 মাস'], 0)}${DEP_BASIC}
-  ${gPlanCard('বেসিক', '৳149', 'শিপ করা অর্ডারে <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span> ক্রেডিট) · <span class="num">10</span> প্রোডাক্ট, এরপর প্রতি প্রোডাক্ট <span class="num">250</span> ক্রেডিট · <span class="num">50</span> MB', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
+  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">100</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট, এরপর প্রতি প্রোডাক্ট <span class="num">250</span> ক্রেডিট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
   ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2 GB</span>', { act: '<span class="btn o sm" style="width:100%">Starter নিন</span>' })}
   ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,000</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · নিজের ডোমেইন', { act: '<span class="btn o sm" style="width:100%">Growth নিন</span>' })}
   ${gPlanCard('Pro', '৳999', 'বড় শপের জন্য · <span class="num">6</span> স্টাফ · নিজের ডোমেইন', {})}</div>`;
@@ -3305,7 +3306,7 @@ function G08() {
   return sheetOn(`${gPlans(`<div class="card" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">বেসিক · মাসিক</div></div>`, 'b')}${gbar()}`,
    `${shT('Starter-এ যান')}<div style="padding:0 20px 8px">${kv('Starter · ১ মাস', '<span class="num">৳349</span>')}${kv('বেসিকের বাকি <span class="num">12</span> দিনের ফি', '−<span class="num">৳20</span>')}${kv('দিতে হবে', '<span class="num">৳329</span>')}</div>
    ${opt(true, `ক্রেডিট দিয়ে · ${G.cr('32,900')}`, 'প্ল্যানে দেওয়া যাবে <span class="num">10,000</span> ক্রেডিট পর্যন্ত')}${opt(false, `<span style="display:flex;align-items:center;gap:6px">${pmChip('bKash')}${pmChip('Nagad')}</span>`, '')}
-   <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না। এখনই চালু হবে। Starter-এ অর্ডার আর প্রোডাক্টের ফি নেই। আপনার ক্রেডিট থেকে যাবে।</div>
+   <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের সাথে পাওয়া ক্রেডিট দিয়ে প্ল্যানের দাম দেওয়া যায় না। এখনই চালু হবে। আপনার ক্রেডিট থেকে যাবে।</div>
    <div style="padding:0 16px">${amberBtn('Starter-এ যান')}</div>`);
 }
 
@@ -3338,9 +3339,8 @@ function G11() {
 function G12() {
   const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
   return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
-  ${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
-  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার ফি (শিপ বা বুক হলে)', '', '1.5%, কমপক্ষে 2,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}
-  <div style="padding:8px 20px 14px;font-size:12.5px;line-height:1.5" class="muted">শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট: <span class="num">৳1,850</span>-এর <span class="num">1.5%</span> = <span class="num">2,775</span> ক্রেডিট।</div>`);
+  ${meter('অর্ডার', '<span class="num">86</span>', '<span class="num">100</span>', 86, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
+  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার আনলক', 'মাসে <span class="num">100</span>টার পরে', '1,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}<div style="height:14px"></div>`);
 }
 // G-13 add-ons, payable from top-up credits or bKash/Nagad
 function G13() {
@@ -3348,16 +3348,6 @@ function G13() {
   return menuPage('অ্যাড-অন', `<div style="padding:0 20px 8px;font-size:13.5px" class="muted">প্ল্যান না বদলে একটা লিমিট বাড়ান। টপ-আপ করা ক্রেডিট, বিকাশ বা নগদে দেওয়া যায়।</div>${pmMarks('টাকায় দিলে', ['bKash', 'Nagad'])}${DEP_BASIC}
   ${a('আরও <span class="num">500</span> প্রোডাক্ট', '<span class="num">৳99</span>/মাস · <span class="num">9,900</span> ক্রেডিট', 'কিনুন')}${a('আরও <span class="num">1</span> স্টাফ', '<span class="num">৳79</span>/মাস · <span class="num">7,900</span> ক্রেডিট', 'কিনুন')}${a('<span class="num">5 GB</span> স্টোরেজ', '<span class="num">৳49</span>/মাস · <span class="num">4,900</span> ক্রেডিট', 'কিনুন')}
   ${nt('অ্যাড-অন চালু হয়ে গেছে। লিট্রো সাপোর্ট পেমেন্টটা মিলিয়ে দেখছে; মিলে গেলে আপনাকে আর কিছু করতে হবে না। টাকা না পাওয়া গেলে বন্ধ হয়ে যাবে।', 'info', 'clock')}`);
-}
-// G-14 booking a courier shows the Lytro fee in credits
-function G14() {
-  return sheetOn(C14(), `${shT('কুরিয়ারে বুক করুন')}<div style="padding:0 20px 8px">${kv('অর্ডারের মোট', '<span class="num">৳1,850</span>')}${kv('লিট্রো ফি · <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span>)', G.cr('2,775'))}${kv('বুক করার পর ক্রেডিট', G.cr('9,020'))}</div>${DEP_BASIC}
-   <div style="padding:0 16px">${amberBtn('বুক করুন')}</div>`);
-}
-// G-15 not enough credits to book
-function G15() {
-  return sheetOn(C14(), `${shT('কুরিয়ারে বুক করুন')}<div style="padding:0 20px 8px">${kv('অর্ডারের মোট', '<span class="num">৳1,850</span>')}${kv('লিট্রো ফি · <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span>)', G.cr('2,775'))}${kv('আপনার ক্রেডিট', G.cr('1,200'))}</div>
-   ${nt('বুক করতে আরও <span class="num">1,575</span> ক্রেডিট লাগবে।', 'err', 'warn')}${DEP_BASIC}<div style="padding:0 16px">${amberBtn('ক্রেডিট টপ-আপ')}</div>`);
 }
 
 // ---- the end of the trial and of a plan (no pay-as-you-go: grace, then read-only) ----
@@ -3821,7 +3811,7 @@ function PL01() {
 function PL02() {
   return menuPage('প্ল্যান', `<div class="card" style="margin:0 16px 12px;padding:14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="font-size:20px;font-weight:700">বেসিক · মাসিক</span>${G.pill('চালু', '#d3f2ee', '#043b36')}</div>
    <div style="margin-top:6px">${kv('মেয়াদ', '<span class="num">3</span> জানুয়ারি পর্যন্ত · <span class="num">19</span> দিন বাকি')}${kv('আপনার ক্রেডিট', `<span style="display:inline-flex;gap:4px;align-items:center">${coins(16)}<span class="num">1,240</span></span>`)}${kv('প্রতি মাসে পাবেন', G.cr('5,000'))}</div></div>
-  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}`);
+  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', '<span class="num">100</span>', 86, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}`);
 }
 // PL-03 the wallet (G-01) without ক্রেডিট টপ-আপ and প্ল্যান দেখুন: the total, a payment still being checked, the history
 function PL03() {
@@ -3846,10 +3836,6 @@ function PL07() {
 // PL-08 read-only (G-21): the state only; the banner loses রিনিউ করুন and the page's button becomes লিট্রো সাপোর্টে যোগাযোগ করুন
 function PL08() {
   return menuPage('প্ল্যান', `${bnr('#ffdad6', '#410002', 'lock', 'শপ এখন শুধু দেখা যাবে। স্টোরফ্রন্ট অফলাইন।', '')}<div class="card" style="margin:12px 16px;padding:14px"><div class="muted" style="font-size:12.5px">শপ</div><div style="font-size:17px;font-weight:700">রিড-অনলি ${G.pill('স্টোরফ্রন্ট অফলাইন', '#ffdad6', '#410002')}</div><div style="font-size:13.5px;margin-top:6px;line-height:1.5">বেসিকের মেয়াদ <span class="num">6</span> জানুয়ারি শেষ হয়েছে। শপ রিড-অনলি, স্টোরফ্রন্ট বন্ধ। সব ডেটা আছে।</div></div><div style="padding:0 16px">${plHelp()}</div>`);
-}
-// PL-09 booking a courier with too few credits (G-15): the shortfall, বুক করুন greyed, লিট্রো সাপোর্টে যোগাযোগ করুন instead of ক্রেডিট টপ-আপ
-function PL09() {
-  return plNoDep(G15().replace('<span class="num">1,200</span>', '<span class="num">1,240</span>').replace('<span class="num">1,575</span>', '<span class="num">1,535</span>').replace('<span class="btn am" style="width:100%;">ক্রেডিট টপ-আপ</span>', `<span class="btn" style="width:100%;background:#e3ebe9;color:#6a7875">বুক করুন</span><div style="height:8px"></div>${plHelp()}`));
 }
 // PL-10 add-ons (G-13): only the ones already on, with their end dates; no কিনুন, no wallets (no add-on: no menu row)
 function PL10() {
@@ -4549,8 +4535,6 @@ const SCREENS = [
   ['G-11', 'h', 'paid-credit-added', G11, 'G · পেমেন্ট পাওয়া গেছে, ক্রেডিট যোগ (বেসিক PR)'],
   ['G-12', 'h', 'usage-credits', G12, 'G · ইউজেজ: সব ফি ক্রেডিটে (বেসিক PR)'],
   ['G-13', 'h', 'add-ons-credits', G13, 'G · অ্যাড-অন: ক্রেডিট বা বিকাশে, ট্রাস্ট-ফার্স্ট (বেসিক PR)'],
-  ['G-14', 'h', 'booking-fee', G14, 'G · কুরিয়ার বুক: লিট্রো ফি ক্রেডিটে (বেসিক PR)'],
-  ['G-15', 'h', 'booking-fee-low', G15, 'G · ক্রেডিট কম: টপ-আপ (বেসিক PR)'],
   ['G-16', 'h', 'home-trial-day-25-basic', G16, 'G · হোম: ট্রায়াল 5 দিন বাকি, বেসিক ৳149 (বেসিক PR)'],
   ['G-17', 'h', 'home-trial-day-29-basic', G17, 'G · হোম: ট্রায়াল কাল শেষ (বেসিক PR)'],
   ['G-18', 'h', 'home-trial-grace', G18, 'G · হোম: ট্রায়াল শেষ, 3 দিনের গ্রেস (বেসিক PR)'],
@@ -4626,7 +4610,6 @@ const SCREENS = [
   ['PL-06', 'h', 'play-home-trial-ending', PL06, 'PL · Play: হোম, ট্রায়াল শেষ হচ্ছে (G-16), শুধু তারিখ আর কী হবে'],
   ['PL-07', 'h', 'play-home-plan-ended', PL07, 'PL · Play: হোম, বেসিকের মেয়াদ শেষ (G-20), রিনিউ নেই, সাপোর্টে যোগাযোগ'],
   ['PL-08', 'h', 'play-read-only', PL08, 'PL · Play: রিড-অনলি (G-21), শুধু অবস্থা আর সাপোর্টে যোগাযোগ'],
-  ['PL-09', 'h', 'play-booking-short', PL09, 'PL · Play: কুরিয়ার বুক, ক্রেডিট কম (G-15), টপ-আপ নেই, সাপোর্টে যোগাযোগ'],
   ['PL-10', 'h', 'play-add-ons', PL10, 'PL · Play: অ্যাড-অন, শুধু চালুগুলো, কিনুন নেই'],
   ['PL-11', 'h', 'play-sms-short', PL11, 'PL · Play: SMS, ক্রেডিট কম, টপ-আপ নেই, সাপোর্টে যোগাযোগ'],
   ['PL-12', 'h', 'play-listener-full', PL12, 'PL · Play: লিসেনার ফোন ভর্তি, আপগ্রেড নেই; লিসেনার অ্যাপের কার্ড Play-তে নেই'],

@@ -32,7 +32,9 @@ every month. The Play build may spend credits but never sells.
 2026-12-22: the renewal fee is "A": every shop over its plan's limits at renewal pays it each renewal, whether it moved
 down or paid per item on its own plan; a per-item charge covers only the period it is made in. Every product and
 storage credits sheet says so: "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" The Basic plan screens say the current Basic:
-10 products, 50 MB, then 250 credits a product.
+10 products, 50 MB, then 250 credits a product. Then: "treat every plans same way, a number of orders and products
+included": Basic charges no fee per order or per product; it includes 100 orders a month, 10 products and 50 MB, and
+past them the same rules as every plan.
 
 **The seller's words follow one rule:** what is full, the final cost, the buttons. Rounding, how storage is measured,
 what counts, "per upload" and how a payment is split are rules for the build (below), never words on a screen: storage
@@ -318,9 +320,18 @@ dashboard and the download APK keep every button.
 sheet: `oq-p-quick`, `oq-p-both`, `oq-p-form`, `oq-p-edit`, `oq-p-low`, `oq-s-upload`, `oq-s-low`; `OQ-P1`, `OQ-P2`,
 `OQ-P4`, `OQ-S1`, `OQ-S2`, `OQ-PL3`.
 
-**The Basic plan screens (the owner, 2026-12-22):** the web's Basic card (`pp99-*` plan pages) and its credits page's
-rates (`pp99-credit`), the app's Basic card (`G-05`, and behind `G-06`, `G-08`, `OQ-T1`), its usage (`G-12`) and the Play
-plan (`PL-02`) say the current Basic: 10 products, 50 MB, then 250 credits a product and 50 a MB.
+**The Basic plan screens (the owner, 2026-12-22; decisions 15, 16):** Basic is ৳149 a month with its 5,000 credits and
+includes 100 orders a month, 10 products, 1 seat and 50 MB; no fee per shipped order and none per new product.
+- The web's Basic card (`pp99-*` plan pages) and the website's pricing card (`docs/brand/lytro-landing-v2-pp99.html`):
+  the limits, no fee line; the Basic sheet's note and the upgrade sheet's note lose their fee words.
+- The credits page's rates (`pp99-credit`) and the app's usage (`G-12`): no order fee and no percentage note; an order
+  unlock past the month's 100 (1,000), an extra product (250), an extra MB (50).
+- The app's Basic card (`G-05`, and behind `G-06`, `G-08`, `OQ-T1`); usage meters on `G-12` and `PL-02` read orders
+  "86 / 100", not unlimited.
+- The credits history (web `pp99-credit*`, app `G-01`..`G-03`, `PL-03`, `PL-04`): the order-fee and product-fee rows
+  become three unlocks of November's locked orders for the same credits (1,000 each), so 11,795 stays.
+- Gone, as their fee is gone: booking a courier with Lytro's fee (web `pp99-fee-book`, `pp99-fee-low`; app `G-14`,
+  `G-15` and the Play copy `PL-09`).
 
 **Words (all new screens):** "অর্ডারটি লক করা"; "এই মাসের 100টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক
 করা হয়েছে।"; "ট্রায়ালের 5টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।"; "1,000 ক্রেডিট দিয়ে অর্ডার আনলক
@@ -370,6 +381,24 @@ The questions as this doc numbered them, with the answers.
     storage credits sheet says "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" (RF-1).
 15. **The Basic plan screens (2026-12-22):** the current Basic everywhere: 10 products, 50 MB, extra products 250 credits
     each.
+16. **Basic like every plan (2026-12-22):** "treat every plans same way, a number of orders and products included".
+    Basic drops both per-use fees (1.5% of a shipped order, at least 2,000 credits; 1,000 credits a new product). It is
+    ৳149 a month with its 5,000 credits and includes 100 orders a month, 10 products and 50 MB; past them, the same
+    rules as every plan: an order unlock 1,000, an extra product 250, an extra MB 50, the renewal fee (decision 14).
+
+## 8. Build and deploy notes
+
+- **Basic's fees in the live code (decision 16):** the website's pricing card still lists them
+  (`apps/website/src/components/landing/pricing.tsx`, `usageFees`, lines ~50-51); the app's Basic line
+  (`apps/seller-app/src/billing/rules.ts`, G-05's line, ~450); the dashboard's fee lines
+  (`apps/dashboard/src/views/plan/payg-fees.ts`); the server charges them where a shop has `usageFees`
+  (`apps/server/src/modules/catalogue/services/product.service.ts`, and the order fee). The build takes Basic's
+  fees out of every screen.
+- **Production:** the Basic plan's `usage_fees` feature must be switched off at release. It is a production setting
+  and the owner's word.
+- **The app's screen comparison** (`apps/seller-app/compare`): `G-05`, `G-06`, `G-01` (its fee rows) and `PL-02` change
+  in the sketch and `PL-09` leaves it; the build redraws the references (`node compare/compare.ts sketch`) and drops
+  PL-09's entry with the app's booking-fee screen.
 
 Still open: staff seats on a smaller plan (OQ-D12, my reading to confirm), and whether the Play screens that leave no
 way forward (`OQ-PL2`, `OQ-PL4`, `OQ-PL6`, `OQ-PL7`, `OQ-S3`) show the live-chat button as the PL screens do (with the
