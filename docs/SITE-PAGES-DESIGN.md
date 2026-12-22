@@ -137,10 +137,12 @@ keeps its colour and comes first. Under it, centred, "কীভাবে ইন�
 - **In the hero, centred:** after the claim box and the ticks.
   - On a phone: full width like the marigold button, the how-to line centred under it, then "একটা দোকান দেখতে কেমন,
     দেখুন" centred below.
-  - From 640 px: right under the marigold button, at its width. The claim box, the ticks and this row share one grid (the
-    claim box as a subgrid), so the button takes the marigold's column; the demo link sits beside it, under the shop-name
-    box. Neither the button nor the demo link sizes the columns, so the claim box keeps its widths at every size; the
-    button's words are sized to fit that column in both languages (EN "Download for Android" for that reason).
+  - Once the claim row sits side by side (from 640 px in the sketch; on the site, while the claim form is 570 px wide or
+    more, the claim box's own rule): right under the marigold button, at its width. The claim box, the ticks and this
+    row share one grid (the claim form's, the claim row and this row as subgrids), so the button takes the marigold's
+    column; the demo link sits beside it, under the shop-name box. Neither the button nor the demo link sizes the
+    columns, so the claim box keeps its widths at every size; the button's words are sized to fit that column in both
+    languages (EN "Download for Android" for that reason).
   - The marigold claim button stays the hero's main action, first and in its own colour. With the shop demo off, the
     button stands alone.
 - **In the phone menu:** it replaces the menu's "অ্যাপ" row. The same bold white button at the menu buttons' height, full
@@ -171,7 +173,7 @@ keeps its colour and comes first. Under it, centred, "কীভাবে ইন�
 - **The line under it:** "ভার্সন 1.0.3 · 53 MB". `version` from `latest.json`; `bytes` in whole MB the listener page's way
   (`sizeInMegabytes`: 1,048,576 bytes to a MB, rounded, never below 1), so 55,210,278 bytes is 53 MB. Version and size only,
   no Android minimum (the app needs Android 7, `minSdkVersion` 24).
-- **The QR, on a computer (900 px and wider):** §6's QR and words, "কম্পিউটারে আছেন? ফোনের ক্যামেরা দিয়ে স্ক্যান করুন।" It
+- **The QR, on a computer (as on §6's page, from 1024 px on the site):** §6's QR and words, "কম্পিউটারে আছেন? ফোনের ক্যামেরা দিয়ে স্ক্যান করুন।" It
   opens `lytro.app/app` on the phone, not the file, so the steps come with it. The server draws it from the site's own address.
 - **The warning:** "শুধু lytro.app থেকে ডাউনলোড করুন। অন্য কেউ ফাইল পাঠালে ইনস্টল করবেন না।", as §6.
 - **ইনস্টল করুন** (`#install`, where "কীভাবে ইনস্টল করবেন?" lands): three steps, one sentence each. Each names the button in

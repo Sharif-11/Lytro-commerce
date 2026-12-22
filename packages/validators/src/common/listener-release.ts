@@ -1,10 +1,19 @@
 // The listener app's current release, as `latest.json` beside the file on the downloads host says (SITE-PAGES-DESIGN
 // §6). The release command writes it (apps/listener-android, `listenerRelease`), and the owner uploads the two together.
 // The website's /listener page and the server's GET /listener/app (TENANT-DASHBOARD-DESIGN §7.44) both read it through
-// this one check, so they never disagree about what a release is -- in `common`, which needs no zod.
+// this one check, so they never disagree about what a release is -- in `common`, which needs no zod. The seller app's
+// release script (apps/seller-app/scripts/build-release.sh) writes the same `latest.json` in its own folder, and the
+// website's /app page and its Android download buttons read it through the same check (SITE-PAGES-DESIGN §6b).
 
 /** Where the file and `latest.json` live when no setting says otherwise (`LISTENER_DOWNLOAD_URL`). */
 export const LISTENER_DOWNLOAD_DEFAULT_URL = 'https://download.lytro.app';
+
+/**
+ * Where the seller app's file and its `latest.json` live when no setting says otherwise (`SELLER_APP_DOWNLOAD_URL`): the
+ * same bucket's `seller/` folder, never its root, which is the listener's. The app's own builds use the same address
+ * (apps/seller-app/app.config.ts).
+ */
+export const SELLER_APP_DOWNLOAD_DEFAULT_URL = `${LISTENER_DOWNLOAD_DEFAULT_URL}/seller`;
 
 export interface ListenerRelease {
   version: string;

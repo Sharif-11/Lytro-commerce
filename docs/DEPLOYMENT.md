@@ -263,7 +263,9 @@ uses its links).
    `latest.json`, in Cloudflare's panel, so the page never offers a file that isn't there yet. Keep the old APKs: a shop may be
    part-way through a download. A new version's page shows within five minutes.
 4. The seller app's files share the bucket, in its folder `seller/`, never at the root, where `latest.json` is the
-   listener's (deploy/README.md, "The seller app's release").
+   listener's (deploy/README.md, "The seller app's release"). `lytro.app/app` and the landing page's Android download
+   buttons read `seller/latest.json` the same way (`SELLER_APP_DOWNLOAD_URL` to change it; SITE-PAGES-DESIGN §6b). Never
+   delete an old APK there either: a page kept at the edge can link the previous file for a few minutes after a release.
 
 **The server's fonts** (Phase 3 Slice 11.1b): the server draws each shop's app-icon monogram from the fonts in
 `apps/server/assets/fonts` (TEN-17), found three folders above `dist/modules/shop-app`. The server's image carries
@@ -489,7 +491,7 @@ only adds concrete artifacts to it, nothing new in process:
 For the owner's Facebook campaign: the marketing site's pages are kept at Cloudflare's edge, as shop pages are (§9f),
 so an ad's visitors don't each make the website draw the page.
 
-- **What's kept:** `/`, `/about`, `/listener`, `/terms` and `/privacy` on `lytro.app` and `www.lytro.app`, for
+- **What's kept:** `/`, `/about`, `/listener`, `/app`, `/terms` and `/privacy` on `lytro.app` and `www.lytro.app`, for
   visitors who read Bangla: 5 minutes, then handed out stale for 10 more while a fresh copy is fetched, and for a day
   while the website is down (the shop pages' lifetime, `EDGE_LIFETIMES.page`). Each carries `Cache-Tag: site`.
 - **What isn't:** English readers (the `lytro-lang=en` cookie gets `Cloudflare-CDN-Cache-Control: no-store`),

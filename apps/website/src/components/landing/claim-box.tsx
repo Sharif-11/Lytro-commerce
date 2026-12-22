@@ -1,6 +1,6 @@
 'use client';
 
-import { type SubmitEvent, useId, useState } from 'react';
+import { type ReactNode, type SubmitEvent, useId, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { ClaimSlug } from '@/lib/claim-slug';
 import type { Language } from '@/lib/i18n/language';
@@ -21,15 +21,18 @@ const claim = new ClaimSlug();
 /** The hero's claim-your-shop box, the sketch's white capsule with the shop's address suffix and the marigold button
     (LANDING-PAGE-DESIGN.md §2, §4). It normalises what the seller types into a valid shop link and hands it to the
     sign-up flow; the create-shop step checks availability. The note under it stays in the page, empty, so a screen
-    reader hears the address or the rule when they appear. */
+    reader hears the address or the rule when they appear. `children` (the hero's ticks and its Android download row)
+    sit in the form's grid under it, so the download button can line up under the marigold one (SITE-PAGES-DESIGN §6b). */
 export function ClaimBox({
   language,
   signInUrl,
   platformDomain,
+  children,
 }: {
   language: Language;
   signInUrl: string;
   platformDomain: string;
+  children?: ReactNode;
 }) {
   const [value, setValue] = useState('');
   const [touched, setTouched] = useState(false);
@@ -89,6 +92,7 @@ export function ClaimBox({
           text.invalid[language]
         ) : null}
       </p>
+      {children}
     </form>
   );
 }

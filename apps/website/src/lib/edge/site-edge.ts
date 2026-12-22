@@ -3,7 +3,7 @@ import { languageCookie } from '../i18n/language';
 
 // PHASE-9-PLAN 9.10 (2026-11-20, for the owner's Facebook campaign): lytro.app's pages kept at Cloudflare's edge, as
 // shop pages are (D9-32, docs/DEPLOYMENT.md §9g). Only what every visitor sees alike is kept: the landing, about,
-// listener, terms and privacy pages, read in Bangla. Browsers never keep them (Next's own `Cache-Control` stays), and
+// listener, seller app, terms and privacy pages, read in Bangla. Browsers never keep them (Next's own `Cache-Control` stays), and
 // nothing here reads the page's query, so an ad's `?fbclid=` or `?utm_*=` link is the same kept page (Cloudflare's
 // cache rule ignores the query; test/edge-guards.test.ts keeps every page from reading it).
 
@@ -17,6 +17,8 @@ export const KEPT_PATHS: ReadonlySet<string> = new Set([
   '/',
   '/about',
   '/listener',
+  // SITE-PAGES-DESIGN §6b: the same page for every device; the browser picks the Facebook note.
+  '/app',
   '/terms',
   '/privacy',
 ]);
