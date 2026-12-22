@@ -3278,7 +3278,7 @@ const gPlanCard = (name, price, lines, opts = {}) => `<div class="card" style="m
   ${opts.credit ? `<div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#e6f4f1;color:#043b36;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center">${ic('add', 'xs')}${opts.credit}</div>` : ''}
   <div style="font-size:12.5px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">${lines}</div>${opts.act ? `<div style="margin-top:10px">${opts.act}</div>` : ''}</div>`;
 const gPlans = (head, cur) => `${pageBar('প্ল্যান')}${head}${segs(['1 মাস', '3 মাস', '6 মাস'], 0)}${DEP_BASIC}
-  ${gPlanCard('বেসিক', '৳149', 'শিপ করা অর্ডারে <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span> ক্রেডিট) · নতুন প্রোডাক্টে <span class="num">1,000</span> ক্রেডিট', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
+  ${gPlanCard('বেসিক', '৳149', 'শিপ করা অর্ডারে <span class="num">1.5%</span> (কমপক্ষে <span class="num">2,000</span> ক্রেডিট) · <span class="num">10</span> প্রোডাক্ট, এরপর প্রতি প্রোডাক্ট <span class="num">250</span> ক্রেডিট · <span class="num">50</span> MB', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
   ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2 GB</span>', { act: '<span class="btn o sm" style="width:100%">Starter নিন</span>' })}
   ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,000</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · নিজের ডোমেইন', { act: '<span class="btn o sm" style="width:100%">Growth নিন</span>' })}
   ${gPlanCard('Pro', '৳999', 'বড় শপের জন্য · <span class="num">6</span> স্টাফ · নিজের ডোমেইন', {})}</div>`;
@@ -3338,8 +3338,8 @@ function G11() {
 function G12() {
   const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
   return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
-  ${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">21</span>', '<span class="num">25</span>', 84, '#f2a516')}${meter('স্টোরেজ', '<span class="num">180 MB</span>', '<span class="num">250 MB</span>', 72, '#f2a516')}
-  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার ফি (শিপ বা বুক হলে)', '', '1.5%, কমপক্ষে 2,000')}${f('নতুন প্রোডাক্ট', '', '1,000')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}
+  ${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
+  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার ফি (শিপ বা বুক হলে)', '', '1.5%, কমপক্ষে 2,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}
   <div style="padding:8px 20px 14px;font-size:12.5px;line-height:1.5" class="muted">শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট: <span class="num">৳1,850</span>-এর <span class="num">1.5%</span> = <span class="num">2,775</span> ক্রেডিট।</div>`);
 }
 // G-13 add-ons, payable from top-up credits or bKash/Nagad
@@ -3821,7 +3821,7 @@ function PL01() {
 function PL02() {
   return menuPage('প্ল্যান', `<div class="card" style="margin:0 16px 12px;padding:14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="font-size:20px;font-weight:700">বেসিক · মাসিক</span>${G.pill('চালু', '#d3f2ee', '#043b36')}</div>
    <div style="margin-top:6px">${kv('মেয়াদ', '<span class="num">3</span> জানুয়ারি পর্যন্ত · <span class="num">19</span> দিন বাকি')}${kv('আপনার ক্রেডিট', `<span style="display:inline-flex;gap:4px;align-items:center">${coins(16)}<span class="num">1,240</span></span>`)}${kv('প্রতি মাসে পাবেন', G.cr('5,000'))}</div></div>
-  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">21</span>', '<span class="num">25</span>', 84, '#f2a516')}${meter('স্টোরেজ', '<span class="num">180 MB</span>', '<span class="num">250 MB</span>', 72, '#f2a516')}`);
+  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', 'আনলিমিটেড', 20)}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}`);
 }
 // PL-03 the wallet (G-01) without ক্রেডিট টপ-আপ and প্ল্যান দেখুন: the total, a payment still being checked, the history
 function PL03() {
@@ -4103,10 +4103,12 @@ function oqProduct(kind) {
   const use = product ? oqAddBtn(total) : `<span class="btn am" style="width:100%;${oqWrap}">${ic('lockOpen', 's', 'flex:none')}<span><span class="num">150</span> ক্রেডিট দিয়ে সেভ করুন</span></span>`;
   const rows = `${product ? kv('প্রোডাক্ট', G.cr('250')) : ''}${kv('ছবি · <span class="num">3</span> MB', G.cr('150'))}${kv('<b>মোট</b>', `<b>${G.cr(total)}</b>`)}${kv('আপনার আছে', short ? G.cr('100') : G.cr('4,350'))}`;
   const addon = (t) => `<div style="padding:10px 20px 0;font-size:13.5px;color:var(--on-surface-var)">${t}</div>`;
-  return sheetOn(oqProductBase(kind), `${shT(product ? full : 'স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${rows}</div>
+  return sheetOn(oqProductBase(kind), `${shT(product ? full : 'স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${rows}</div>${OQ_REP}
    ${short ? nt('যোগ করতে আরও <span class="num">300</span> ক্রেডিট লাগবে।', 'err', 'info') : ''}<div style="padding:0 16px">${oqWays(use, short).replace('margin-top:12px', 'margin-top:4px')}</div>
    ${product ? addon('অনেক প্রোডাক্ট? <b style="color:#006b63">+<span class="num">500</span> প্রোডাক্ট অ্যাড-অন · <span class="num">৳149</span></b>') : ''}${addon('বেশি ছবি? <b style="color:#006b63">এক্সট্রা স্টোরেজ · +<span class="num">1,024</span> MB · <span class="num">৳29</span></b>')}`, 18);
 }
+// The owner, 2026-12-22 (the renewal fee is A): every product and storage credits sheet says the extra repeats.
+const OQ_REP = '<div style="padding:4px 20px 12px;font-size:13.5px;color:var(--on-surface-var)">যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।</div>';
 const oqProductBase = (kind) => (kind === 'edit' ? PF01().replace('নতুন প্রোডাক্ট', 'প্রোডাক্ট এডিট') : PF01());
 function OQP1() { return oqProduct('both'); }
 function OQP2() { return oqProduct('low'); }
@@ -4128,7 +4130,7 @@ function oqStore(kind) {
   const ways = play
     ? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${use}</div><div style="padding:12px 4px 0;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div>`
     : `${oqWays(use, false).replace('margin-top:12px', 'margin-top:4px')}<div style="padding:12px 4px 0;font-size:13.5px;color:var(--on-surface-var)">বেশি ছবি? <b style="color:#006b63">এক্সট্রা স্টোরেজ · +<span class="num">1,024</span> MB · <span class="num">৳29</span></b></div>`;
-  return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${kv(many ? 'ছবি · <span class="num">4</span> MB' : 'ছবি · <span class="num">2</span> MB', G.cr(n))}${kv('আপনার আছে', G.cr('4,350'))}</div><div style="padding:0 16px">${ways}</div>${play ? '' : sw}`);
+  return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)', sub)}<div style="padding:0 20px 4px">${kv(many ? 'ছবি · <span class="num">4</span> MB' : 'ছবি · <span class="num">2</span> MB', G.cr(n))}${kv('আপনার আছে', G.cr('4,350'))}</div>${OQ_REP}<div style="padding:0 16px">${ways}</div>${play ? '' : sw}`);
 }
 function OQS1() { return oqStore('one'); }
 function OQS2() { return oqStore('play'); }
@@ -4159,8 +4161,8 @@ function OQD1() { return oqDown('full'); }
 function OQD2() { return oqDown('ok'); }
 function OQD3() { return oqDown('pay'); }
 // OQ-R1..R2, OQ-T1: a renewal past the plan's limits (the owner: the extra is charged at the switch AND at every renewal,
-// "storage costs us Cloudflare bills every month"), drawn as reading A of the doc's open question: a Basic shop with 15
-// products and 80 MB renewing from Home's "৳149-এ রিনিউ" (G-19). Credits cover the extra: taken, the plan paid alone
+// "storage costs us Cloudflare bills every month"), paid by every shop past its limits at renewal (the owner, 2026-12-22:
+// A): a Basic shop with 15 products and 80 MB renewing from Home's "৳149-এ রিনিউ" (G-19). Credits cover the extra: taken, the plan paid alone
 // (OQ-R1). They don't: ONE payment, plan + the extra, split by Lytro into the plan and credits; the shop's credits stay
 // (OQ-R2, ৳177). The first plan after a trial takes the same rule (OQ-T1, over G-06's plan page). The sheet is G-06's.
 function oqRenew(o) {
@@ -4174,13 +4176,12 @@ function oqRenew(o) {
   const home = G19();
   if (home.split(renew).length !== 2) throw new Error('OQ-R: the renew line not found');
   const base = o.take ? G05() : short ? home.replace(renew, '<span class="num">৳177</span>-এ রিনিউ') : home;
-  const open = o.open ? G.dep('খোলা প্রশ্ন, এখানে A আঁকা: রিনিউর সময় প্ল্যানের লিমিটের বাইরে থাকা যেকোনো শপ এটা দেয়, প্রোডাক্টগুলো 250 ক্রেডিট দিয়ে যোগ করা হলেও। B হলে শুধু ছোট প্ল্যানে যাওয়া শপ।') : '';
-  return sheetOn(base, `${open}${shT(`${o.take ? 'বেসিক নিন' : 'বেসিক রিনিউ'} · <span class="num">৳${pay}</span>`)}<div style="padding:0 20px 8px">${rows}</div>${note}
+  return sheetOn(base, `${shT(`${o.take ? 'বেসিক নিন' : 'বেসিক রিনিউ'} · <span class="num">৳${pay}</span>`)}<div style="padding:0 20px 8px">${rows}</div>${note}
    ${optM(true, 'bKash', 'bKash', 'bKash অ্যাপে পে করবেন, ফিরে এলে নিজে থেকে যোগ হবে')}${optM(false, 'Nagad', 'Nagad', 'নগদে পাঠিয়ে TrxID দিন')}
    <div style="padding:2px 20px 12px;font-size:12.5px;line-height:1.5" class="muted">বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না।</div>
    <div style="padding:0 16px">${amberBtn(`<span class="num">৳${pay}</span> পেমেন্ট করুন`)}</div>`);
 }
-function OQR1() { return oqRenew({ have: 4350, open: true }); }
+function OQR1() { return oqRenew({ have: 4350 }); }
 function OQR2() { return oqRenew({ have: 1240 }); }
 function OQT1() { return oqRenew({ have: 0, take: true }); }
 // OQ-PL1..PL7, OQ-S3: the Play build (the owner, 2026-12-21): credits the seller already has may be SPENT (unlock, add,
@@ -4205,7 +4206,7 @@ function oqPlayProduct(short) {
   const act = short
     ? nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('400')}, আছে ${G.cr('100')}। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।`, 'err', 'info')
     : `<div style="padding:0 16px"><div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${oqAddBtn('400')}</div></div>`;
-  return sheetOn(PF01(), `${shT('আপনার প্ল্যানের <span class="num">10</span>টা প্রোডাক্ট ফুল।')}<div style="padding:0 20px 4px">${rows}</div>
+  return sheetOn(PF01(), `${shT('আপনার প্ল্যানের <span class="num">10</span>টা প্রোডাক্ট ফুল।')}<div style="padding:0 20px 4px">${rows}</div>${short ? '' : OQ_REP}
    ${act}`, 18);
 }
 function oqPlayPlan(short) {
@@ -4659,7 +4660,7 @@ const SCREENS = [
   ['OQ-D1', 'h', 'downgrade-extra', OQD1, 'OQ · ছোট প্ল্যানে যাওয়া: বাড়তি 5টা প্রোডাক্ট, 30 MB; প্রতি মাসে 2,750 ক্রেডিট, ক্রেডিট থেকে'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · বেসিকে ঠিক আছে: বাড়তি নেই, মেয়াদ শেষে বেসিকে যান'],
   ['OQ-D3', 'h', 'downgrade-extra-short', OQD3, 'OQ · ছোট প্ল্যান, ক্রেডিট কম: বেসিকের পেমেন্ট ৳177, ক্রেডিট যেমন আছে'],
-  ['OQ-R1', 'h', 'renew-extra', OQR1, 'OQ · রিনিউ, লিমিটের বাইরে (খোলা প্রশ্ন, A আঁকা): 2,750 ক্রেডিট থেকে, পেমেন্ট ৳149'],
+  ['OQ-R1', 'h', 'renew-extra', OQR1, 'OQ · রিনিউ, লিমিটের বাইরে: 2,750 ক্রেডিট থেকে, পেমেন্ট ৳149'],
   ['OQ-R2', 'h', 'renew-extra-short', OQR2, 'OQ · রিনিউ, ক্রেডিট কম: একটাই পেমেন্ট ৳177, ক্রেডিট যেমন আছে'],
   ['OQ-T1', 'h', 'first-plan-extra', OQT1, 'OQ · ট্রায়ালের পর প্রথম প্ল্যান: 15টা প্রোডাক্ট, 80 MB নিয়ে বেসিক, পেমেন্ট ৳177'],
   ['OQ-PL1', 'h', 'play-over-quota-order', OQPL1, 'OQ · Play: লক করা অর্ডার, শুধু ক্রেডিট দিয়ে আনলক'],
