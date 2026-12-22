@@ -171,6 +171,8 @@ shows only the total.
 
 ## 3f. The Play build (answer 10)
 
+> **Later, not in this build (decision 21):** there is no Play Store app for now; this section waits for it.
+
 The Play build of the app (status-only billing; the app is free to download) may **spend** credits the seller already
 has, and shows **no** top-up, add-on, upgrade, "প্ল্যান নিন" or other buy button and no link to buying. Where credits are
 short it says so in plain words: "আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।", with one button, the Play
@@ -427,8 +429,16 @@ The questions as this doc numbered them, with the answers.
     The link opens the web dashboard's page (sign-in first if needed). The web dashboard and the download APK keep
     their buttons and send no such SMS. The figures are those of the moment the shortfall happened.
 
+21. **No Play Store app for now (2026-12-22):** "i don't need google play to accept payments, i don't need google play
+    store app now also only apk app and web browser app please, but we can consider play store app later and it is easy
+    since most of the screen share same ui/ux of apk app". Sellers use the web dashboard (the browser app) and the
+    download APK, both with every button. Google Play Billing is not used. The Play build's screens and rules here
+    (section 3f, decision 20, `OQ-S2`, `OQ-S3`, `OQ-PL1` to `OQ-PL9`) are kept, drawn, for when the Play Store app comes
+    back, and are **not part of this build**: no Play-only screens, no support-button dead ends and no shortfall SMS now.
+
 ## 8. Build and deploy notes
 
+- **Not in this build (decision 21):** the Play build's screens, its support-button dead ends and the shortfall SMS (decision 20) wait for the Play Store app.
 - **Basic's fees in the live code (decision 16):** the website's pricing card still lists them
   (`apps/website/src/components/landing/pricing.tsx`, `usageFees`, lines ~50-51); the app's Basic line
   (`apps/seller-app/src/billing/rules.ts`, G-05's line, ~450); the dashboard's fee lines
