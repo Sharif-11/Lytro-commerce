@@ -1,11 +1,12 @@
-import { OrderAccess, OrderSource, TenantState } from '@lytronix/validators';
+import {
+  OrderAccess,
+  RECEIVED_ORDER_SOURCES,
+  TenantState,
+  type OrderSource,
+} from '@lytronix/validators';
 
 /** PF-20: where an order that locks comes from -- Lytro's storefront, its landing pages, and the shop's public key. */
-const LOCKING_SOURCES: ReadonlySet<OrderSource> = new Set([
-  OrderSource.Storefront,
-  OrderSource.LandingPage,
-  OrderSource.Api,
-]);
+const LOCKING_SOURCES: ReadonlySet<OrderSource> = new Set(RECEIVED_ORDER_SOURCES);
 
 /**
  * PYG-22, PYG-24 (PF-1, PF-20, PF-33): how a new order starts. With fair use on, a pay-as-you-go shop's order from Lytro

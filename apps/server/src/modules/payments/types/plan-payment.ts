@@ -9,6 +9,7 @@ import type {
   PlanPaymentKind,
   PlanPaymentPageFrom,
   PlanPaymentStatus,
+  PlanOverLimit,
 } from '@lytronix/validators';
 
 export interface PlanPaymentRecord {
@@ -21,6 +22,8 @@ export interface PlanPaymentRecord {
   creditAmount: string;
   /** PREPAID-PLAN PP-5/PP-8: the prepaid credits (taka) given when its money is checked -- never at a trusted TrxID. */
   prepaidCredit: string;
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-D2, RF-1: the fee for what the shop holds past the plan, as quoted; null when none. */
+  overLimit: PlanOverLimit | null;
   quotedAt: Date;
   status: PlanPaymentStatus;
   senderNumber: string | null;

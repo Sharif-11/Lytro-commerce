@@ -3375,6 +3375,56 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'A newer video of this part went live meanwhile. Open the page again to see it.',
     bn: 'এর মধ্যে এই পর্বের নতুন একটা ভিডিও লাইভ হয়েছে। দেখতে পেজটা আবার খুলুন।',
   },
+  // OVER-QUOTA-ORDERS-DESIGN OQ-P1, OQ-S4, decision 22: a limit's sheet (its figures in the error's details), and its
+  // other answers. Final figures only, never a formula (the owner, 2026-12-16).
+  OverLimitPayment: {
+    en: (p) => `Your plan's ${String(p.products)} products are full.`,
+    bn: (p) => `আপনার প্ল্যানের ${String(p.products)}টা প্রোডাক্ট ফুল।`,
+  },
+  StorageOverPayment: {
+    en: (p) => `Storage full (${String(p.mb)} MB).`,
+    bn: (p) => `স্টোরেজ ফুল (${String(p.mb)} MB)।`,
+  },
+  SeatOverPayment: {
+    en: "Your plan's seats are all full.",
+    bn: 'আপনার প্ল্যানের সব সিট ফুল।',
+  },
+  OverLimitAmountChanged: {
+    en: 'The credits changed meanwhile. Check them again.',
+    bn: 'এর মধ্যে ক্রেডিট বদলেছে। আবার দেখে নিন।',
+  },
+  OrderUnlockOwnerOnly: {
+    en: 'The shop owner can unlock or upgrade. Ask the owner.',
+    bn: 'আনলক বা আপগ্রেড শপের মালিক করতে পারবেন। মালিককে বলুন।',
+  },
+  ProductOverLimitOwnerOnly: {
+    en: 'Ask the shop owner to add new products. What you typed stays in this form.',
+    bn: 'নতুন প্রোডাক্ট যোগ করতে শপের মালিককে বলুন। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।',
+  },
+  SeatOverLimitOwnerOnly: {
+    en: 'Ask the shop owner to add new staff.',
+    bn: 'নতুন স্টাফ যোগ করতে শপের মালিককে বলুন।',
+  },
+  StorageOverLimitOwnerOnly: {
+    en: 'Storage is full. Ask the shop owner.',
+    bn: 'স্টোরেজ ফুল। শপের মালিককে বলুন।',
+  },
+  TrialOrderLocked: {
+    en: "The trial's orders are used up. Choose a plan to unlock them.",
+    bn: 'ট্রায়ালের অর্ডার শেষ। আনলক করতে প্ল্যান নিন।',
+  },
+  OrderUnlocked: {
+    en: 'Order unlocked',
+    bn: 'অর্ডার আনলক হয়েছে',
+  },
+  OrdersUnlocked: {
+    en: 'Orders unlocked',
+    bn: 'অর্ডার আনলক হয়েছে',
+  },
+  OverQuotaSettingsSaved: {
+    en: 'Saved',
+    bn: 'সেভ হয়েছে',
+  },
 };
 
 export function translate(key: MessageKey, lang: Language, params: MessageParams = {}): string {

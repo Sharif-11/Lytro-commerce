@@ -20,6 +20,7 @@ import {
   fulfilmentProblems,
   MEASURED_STOCK_UNITS,
   OrderAccess,
+  type OrderLockReason,
   OrderHistoryField,
   OrderPaymentStatus,
   OrderSource,
@@ -60,6 +61,7 @@ import { ReservationService } from '../../inventory/services/reservation.service
 import { IncompleteOrders } from './incomplete-orders';
 import { OrderCombos } from './order-combos';
 import { OrderAccessSteps } from './order-access-steps';
+import { QuotaLocks, type QuotaShop } from './quota-locks';
 import { OrderMask } from './order-mask';
 import { milli } from '../../inventory/services/stock-state';
 import { FraudCheckQueue } from '../../fraud-checks/services/fraud-check-queue';
@@ -187,6 +189,8 @@ export interface NewOrderSpec {
    * otherwise. A locked order makes no customer until its phone is shown (PF-27, CUS-01 amended).
    */
   access?: OrderAccess;
+  /** OVER-QUOTA-ORDERS-DESIGN §5: why a locked order is locked -- pay-as-you-go or past the plan's quota. */
+  lockReason?: OrderLockReason | null;
   /** MORE-ORDERS-PLAN MO-4: the incomplete order this one was made from (অর্ডার বানান), marked with it. */
   fromIncompleteId?: string | null;
 }
@@ -364,12 +368,44 @@ export class OrderService {
     @Inject(SmsEventQueue) private readonly smsEvents: SmsEventQueue,
     @Inject(FraudCheckQueue) private readonly fraudChecks: FraudCheckQueue,
     @Inject(OrderAccessSteps) private readonly access: OrderAccessSteps,
+    @Inject(QuotaLocks) private readonly quota: QuotaLocks,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
     @Inject(IncompleteOrders) private readonly incomplete: IncompleteOrders,
     // The live orders (the owner, 2026-12-13): an order made by hand or changed, told to the shop's open screens once its
     // transaction has committed, so Home's stack and the lists read it at once. A refused change tells nothing.
     @Inject(ShopLive) private readonly live: Pick<ShopLive, 'orderChanged'>,
   ) {}
+
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-3, OQ-4, OQ-15: an order locked past the plan's quota, opened with credits -- name, phone,
+   * address, note and every action at once. Short of credits it is refused and the order stays locked; a trial's can't
+   * be bought (OQ-5); a second tap charges nothing.
+   */
+  async unlockQuota(shop: QuotaShop, orderId: string, actor: CatalogueActor): Promise<OrderView> {
+    const tenantId = shop.id;
+    const who = await this.activity.resolve(tenantId, actor);
+    const done = await this.store.run(tenantId, async (tx) => {
+      const order = await this.find(tx, tenantId, orderId, true);
+      const opened = await this.quota.unlockWithin(tx, shop, order, who, 'credits', new Date());
+      return this.viewWithin(tx, tenantId, opened, []);
+    });
+    await this.live.orderChanged(tenantId, orderId);
+    return done;
+  }
+
+  /** OQ-12: every order locked past the quota, opened together for the credits the seller saw. */
+  async unlockAllQuota(
+    shop: QuotaShop,
+    credits: number,
+    actor: CatalogueActor,
+  ): Promise<{ unlocked: number; charged: string }> {
+    const who = await this.activity.resolve(shop.id, actor);
+    const done = await this.store.run(shop.id, (tx) =>
+      this.quota.unlockAllWithin(tx, shop, who, credits, new Date()),
+    );
+    for (const id of done.unlocked) await this.live.orderChanged(shop.id, id);
+    return { unlocked: done.unlocked.length, charged: done.charged };
+  }
 
   /**
    * PYG-22 (PAYG-FAIR-USE-PLAN PF-2, PF-31): a locked pay-as-you-go order's phone shown, ৳7 from the balance -- its name,
@@ -517,6 +553,7 @@ export class OrderService {
       createdAt: now,
       updatedAt: now,
       access,
+      lockReason: access === OrderAccess.Open ? null : (spec.lockReason ?? null),
     });
     const lines = await this.store.insertLines(tx, tenantId, made.id, this.rowsOf(planned, price));
     await this.combos.write(tx, tenantId, lines, components);
@@ -811,6 +848,7 @@ export class OrderService {
             holdUntil: row.holdUntil,
             createdAt: row.createdAt,
             access: row.access,
+            lockReason: row.lockReason,
             area: row.locationId !== null ? (areas.get(row.locationId) ?? null) : null,
             zone:
               row.fulfilmentType === FulfilmentType.Delivery && row.locationId === null
@@ -2016,6 +2054,7 @@ export class OrderService {
       trackingId: order.trackingId,
       source: order.source,
       access: order.access,
+      lockReason: order.lockReason,
       district: area?.zilla ?? null,
       status: statusOf(order),
       paymentStatus: order.paymentStatus,

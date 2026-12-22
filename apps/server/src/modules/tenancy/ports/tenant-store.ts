@@ -85,6 +85,15 @@ export interface TenantStore {
     tenantId: string,
     values: { autoBuyRequests: boolean },
   ): Promise<void>;
+  /** OQ-8, OQ-S4: the shop's switches past its limits. */
+  setOverLimit(
+    tx: Transaction,
+    tenantId: string,
+    values: {
+      autoUnlockOverQuota?: boolean;
+      autoPayStorage?: boolean;
+    },
+  ): Promise<void>;
   /** DWN-11: protects the tenant's pre-downgrade retention until `until`. */
   setRetentionFloor(
     tx: Transaction,

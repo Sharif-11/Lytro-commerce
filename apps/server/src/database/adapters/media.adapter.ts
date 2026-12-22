@@ -90,12 +90,22 @@ export class DrizzleMediaStore implements MediaStore {
     snapshot: PlanLimits | null;
     overrides: { limitKey: string; value: unknown }[];
     addons: AddonUnits[];
+    autoPayStorage: boolean;
   }> {
     // In turn: the transaction's one connection runs one query at a time.
     const info = await this.tenants.findBillingInfo(tx, tenantId);
     const overrides = await this.overrides.listForTenant(tx, tenantId);
     const addons = await this.addonPurchases.activeUnits(tx, tenantId);
-    return { snapshot: info?.planSnapshot ?? null, overrides, addons };
+    return {
+      snapshot: info?.planSnapshot ?? null,
+      overrides,
+      addons,
+      autoPayStorage: info?.autoPayStorage ?? false,
+    };
+  }
+
+  biggest(tx: Transaction, tenantId: string, limit: number): Promise<MediaRecord[]> {
+    return this.media.biggest(tx, tenantId, limit);
   }
 
   listReady(

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { catalogueIdSchema, type Permission } from '@lytronix/validators';
+import { catalogueIdSchema, Permission } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { ClientIp } from '../../../common/client-ip';
 import type { MessageKey } from '../../../common/i18n/message-key';
@@ -38,18 +38,22 @@ export class CatalogueRequest {
     return tenant.id;
   }
 
-  /** The shop, with its own limits: its snapshot with its overrides (PLN-11), as its summary carries them. */
-  shopOf(request: DashboardRequest): Promise<CatalogueShop> {
+  /**
+   * The shop, with its own limits: its snapshot with its overrides (PLN-11), as its summary carries them; and whether the
+   * person may spend its credits past a limit (OVER-QUOTA-ORDERS-DESIGN OQ-P6).
+   */
+  async shopOf(request: DashboardRequest): Promise<CatalogueShop> {
     const tenant = request.tenant;
     if (!tenant) throw new ApiError('forbidden', 'CreateShopToContinue', { next: 'create-shop' });
-    return Promise.resolve({
+    return {
       id: tenant.id,
       state: tenant.state,
       planLimits: tenant.planLimits,
       businessType: tenant.businessType,
       // PREPAID-PLAN PP-15: its plan charges the product fee from credits (Basic).
       usageFees: tenant.usageFees,
-    });
+      canPay: await this.holds(request, Permission.BalanceManage),
+    };
   }
 
   /** The acting staff member, or null for the owner's own session (AUD-02), and the client address. */

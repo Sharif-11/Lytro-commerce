@@ -2,11 +2,14 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
+import type { Transaction } from '@lytronix/db';
 import {
+  creditsOf,
   MediaKind,
   MediaObjectRole,
   MediaStatus,
   QueueName,
+  storageOverMb,
   UsageMetric,
 } from '@lytronix/validators';
 import { MediaRefused } from '../../../common/errors/media-refused';
@@ -21,7 +24,8 @@ import type { MediaRecord } from '../types/media';
 import { ImageProcessor } from './image-processor';
 import { UsageWarnings } from '../../usage-warnings/services/usage-warnings';
 import { MB, MediaLimits } from './media-limits';
-import type { MediaDeletePayload } from './media.service';
+import { PAID_WITH_PRODUCT, type MediaDeletePayload } from './media.service';
+import { OverLimitCharges } from '../../balance/services/over-limit-charges';
 import { VideoProcessor } from './video-processor';
 
 const WEBP = 'image/webp';
@@ -57,6 +61,7 @@ export class MediaProcessor {
     @Inject(ImageProcessor) private readonly images: ImageProcessor,
     @Inject(VideoProcessor) private readonly videos: VideoProcessor,
     @Inject(MediaLimits) private readonly limits: MediaLimits,
+    @Inject(OverLimitCharges) private readonly charges: OverLimitCharges,
     @Inject(UsageWarnings) private readonly warnings: UsageWarnings,
   ) {}
 
@@ -180,7 +185,8 @@ export class MediaProcessor {
       }
       const limitMb = await this.limits.storageMb(tx, tenantId);
       const stored = await this.store.storedBytes(tx, tenantId);
-      if (limitMb !== null && stored + bytes > limitMb * MB) {
+      const kept = await this.pastStorageWithin(tx, current, stored, bytes, limitMb);
+      if (kept === 'full') {
         await this.store.finish(tx, tenantId, mediaId, {
           status: MediaStatus.Failed,
           failure: 'storage_full',
@@ -205,6 +211,7 @@ export class MediaProcessor {
         height: prepared.height,
         durationMs: prepared.durationMs,
         hash: prepared.hash,
+        storageDueBytes: kept.dueBytes,
       });
       // LIM-01: the storage this file now takes, warned of with its write.
       await this.warnings.check(tx, {
@@ -215,6 +222,34 @@ export class MediaProcessor {
       });
       return 'ready';
     });
+  }
+
+  /**
+   * STO-03, OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-S2, OQ-P8: what a file past the plan's storage does once its stored size is
+   * known. A product's photo or video is kept, its bytes past the limit left for its product's save to pay; any other is
+   * kept when the seller said yes at its start and the credits still cover its whole MB past the limit (never more than
+   * they said yes to), and is refused as full otherwise -- as is every file past the limit with no yes.
+   */
+  private async pastStorageWithin(
+    tx: Transaction,
+    row: MediaRecord,
+    stored: number,
+    bytes: number,
+    limitMb: number | null,
+  ): Promise<{ dueBytes: number | null } | 'full'> {
+    const over = limitMb === null ? 0 : stored + bytes - limitMb * MB;
+    if (over <= 0) return { dueBytes: null };
+    if (PAID_WITH_PRODUCT.has(row.purpose)) return { dueBytes: Math.min(over, bytes) };
+    if (row.overLimitCredits === null) return 'full';
+    const mb = storageOverMb(stored, bytes, limitMb);
+    const charge = { kind: 'storage' as const, mb, mediaIds: [row.id] };
+    const price = creditsOf(await this.charges.priceOf(charge));
+    const cap = Math.min(price, row.overLimitCredits);
+    if (cap > 0 && !(await this.charges.coversWithin(tx, row.tenantId, (cap / 100).toFixed(2)))) {
+      return 'full';
+    }
+    if (cap > 0) await this.charges.chargeWithin(tx, row.tenantId, charge, cap);
+    return { dueBytes: null };
   }
 
   /** MED-03: a refused file is recorded as refused, and its temporary copy is cleared. */

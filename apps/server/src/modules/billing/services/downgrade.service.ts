@@ -14,6 +14,7 @@ import {
   ScheduledPlanChangeKind,
   TenantState,
   withAddons,
+  OVER_LIMIT_KEYS,
 } from '@lytronix/validators';
 import { NotificationKind } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
@@ -37,6 +38,9 @@ import { PlansService } from './plans.service';
 import { ShopLimitsService } from './shop-limits.service';
 import { AccountNotices } from '../../notifications/services/account-notices';
 import { NOTIFICATION_LINKS } from '../../notifications/notification-words';
+
+/** OQ-D1: the limits a shop may hold past, paying for them at each renewal instead of fixing them. */
+const PAID_PAST_PLAN: ReadonlySet<string> = new Set<string>(OVER_LIMIT_KEYS);
 
 /** DWN-03: one limit the shop holds more than, by its plan-limit key (`staff`, `products`, `storage_mb`). */
 export interface OverLimitItem {
@@ -471,16 +475,11 @@ export class DowngradeService {
     if (retentionShrink) {
       await this.sendRetentionShrinkNotice(tenantId, now, retentionShrink);
     }
-    // DWN-08 (KNOWN-GAPS §85): the seats the shop holds on the new plan -- its overrides and the add-ons that renew
-    // onto it with it, never the bare plan's. PLN-19: null is unlimited seats, nothing to enforce.
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D12 (decision 22): the staff, products and MB past the smaller plan stay -- each
+    // renewal's fee pays for them (RF-1) -- so no staff member is turned off and they leave DWN-12's checklist.
     const shopLimits = await this.limitsAfter(tenantId, plan, periodEnd);
-    await this.staff.enforceSeatLimit(
-      { id: tenantId, planLimits: shopLimits },
-      limitOf(shopLimits, 'staff'),
-      now,
-    );
     const over = (await this.measure(tenantId, shopLimits)).filter(
-      (item) => item.used > item.limit,
+      (item) => item.used > item.limit && !PAID_PAST_PLAN.has(item.key),
     );
     await this.tenants.runStandalone((tx) =>
       this.tenants.setDowngraded(

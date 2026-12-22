@@ -47,6 +47,10 @@ export const mediaDetailSchema = mediaViewSchema.extend({
   }),
 });
 export class MediaDetailDto extends createZodDto(mediaDetailSchema) {}
+// OQ-D9: the shop's files, the biggest first, each with where it is used.
+export class BiggestMediaDto extends createZodDto(
+  z.object({ media: z.array(mediaDetailSchema) }),
+) {}
 
 export const uploadStartedSchema = z.object({
   media: mediaViewSchema,

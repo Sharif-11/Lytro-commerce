@@ -29,6 +29,7 @@ import type {
   OrderHistoryField,
   OrderPaymentStatus,
   OrderAccess,
+  OrderLockReason,
   OrderSource,
   OrderStatus,
   PaymentMethod,
@@ -287,6 +288,8 @@ export interface OrderView {
   source: OrderSource;
   /** PYG-22 (PF-1 to PF-3): how much of a pay-as-you-go order from Lytro the shop has opened; open for every other. */
   access: OrderAccess;
+  /** OVER-QUOTA-ORDERS-DESIGN §5: why it arrived locked -- pay-as-you-go or past the plan's quota; null if it never did. */
+  lockReason: OrderLockReason | null;
   /** PYG-22 (PF-21): the district it goes to, which even a locked order shows; null for one at the counter. */
   district: { id: number; nameEn: string; nameBn: string } | null;
   /** ORD-41: worked out, never stored. */
@@ -419,6 +422,8 @@ export interface OrderListItem {
   createdAt: Date;
   /** PYG-22: how much of it the shop has opened. */
   access: OrderAccess;
+  /** OQ-13: why it arrived locked; null if it never did. */
+  lockReason: OrderLockReason | null;
   /** Slice 4.8a: where it goes, the thana and its zilla named; null for one at the counter. A locked order names its
    * zilla alone (PF-21). */
   area: OrderArea | null;

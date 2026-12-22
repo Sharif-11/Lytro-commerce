@@ -16,6 +16,7 @@ import {
   NotificationKind,
   PaymentMethod,
   PlanPaymentKind,
+  type PlanOverLimit,
   PlanPaymentStatus,
   PlatformActorType,
   PlatformAuditAction,
@@ -64,6 +65,8 @@ interface PricedEntry {
   amount: string;
   creditAmount: string;
   carries: readonly AddonCarry[];
+  /** OVER-QUOTA-ORDERS-DESIGN RF-1: a renewal's or a plan's fee for what the shop holds past it. */
+  overLimit?: PlanOverLimit | null;
   /** Where the add-ons it carries end, and whether they extend ones already running (an upgrade). */
   ends: { expiresAt: Date; extending: boolean } | null;
 }
@@ -286,6 +289,7 @@ export class ManualEntries {
         billingTermId: priced.billingTermId,
         amount: priced.amount,
         creditAmount: priced.creditAmount,
+        overLimit: priced.overLimit ?? null,
         recordedByPlatform: true,
       },
       now,
@@ -460,6 +464,7 @@ export class ManualEntries {
       amount: offer.amount,
       creditAmount: '0',
       carries: offer.carries,
+      overLimit: offer.overLimit,
       ends: { expiresAt: offer.endsAt, extending: false },
     };
   }

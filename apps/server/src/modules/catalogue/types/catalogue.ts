@@ -55,6 +55,11 @@ export interface CatalogueShop {
   businessType: string | null;
   /** PREPAID-PLAN PP-15: its plan charges the product fee from credits (Basic); a shop read without it charges none. */
   usageFees?: boolean;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-P6: whether the person acting may spend the shop's credits (the owner, or staff with the
+   * balance) -- past a limit, someone who may not is asked to tell the owner. Left out, they may.
+   */
+  canPay?: boolean;
 }
 
 /** Who made a change, for the activity log (AUD-02): the staff member, or null for the owner, and from where. */

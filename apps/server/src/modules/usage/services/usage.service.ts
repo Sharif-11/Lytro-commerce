@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AddonKind, PackAutoBuyState, UsageMetric } from '@lytronix/validators';
+import { AddonKind, PackAutoBuyState, TenantState, UsageMetric } from '@lytronix/validators';
 import { usageCycleEnd, usageCycleStart } from '../../../common/time';
 import {
   allowanceOf,
@@ -18,6 +18,7 @@ import { EssentialSmsUsageService } from '../../sms-usage/services/essential-sms
 import { StaffService } from '../../staff/services/staff.service';
 import { TenantService } from '../../tenancy/services/tenant.service';
 import { HandlingQuota } from '../../orders/services/handling-quota';
+import { QuotaLocks } from '../../orders/services/quota-locks';
 import type { TenantSummary } from '../../tenancy/types/tenant-summary';
 import { UsageSettings } from '../../usage-warnings/services/usage-settings';
 import type { PayPerUse, ShopUsage, UsageFigure, UsagePack } from '../types/usage';
@@ -70,6 +71,7 @@ export class UsageService {
     @Inject(AddonPurchaseService) private readonly addons: AddonPurchaseService,
     @Inject(TenantService) private readonly tenants: TenantService,
     @Inject(HandlingQuota) private readonly handling: HandlingQuota,
+    @Inject(QuotaLocks) private readonly quota: QuotaLocks,
     @Inject(AddressReads) private readonly reads: AddressReads,
   ) {}
 
@@ -87,6 +89,7 @@ export class UsageService {
       fastSpend,
       grace,
       handled,
+      received,
     ] = await Promise.all([
       this.products.liveCount(tenant.id),
       this.staff.seatsUsed(tenant.id),
@@ -98,6 +101,7 @@ export class UsageService {
       this.requests.fastSpendAlertedAt(tenant.id, cycleStart),
       this.settings.gracePercent(),
       this.handling.counts(tenant, now),
+      this.quota.figures(tenant, now),
     ]);
     const [offers, billing, reads] = await Promise.all([
       this.addons.offers(tenant.id),
@@ -149,14 +153,17 @@ export class UsageService {
         autoBuyFailed: requestPacks.autoBuyState === PackAutoBuyState.Failed,
       },
     ];
-    // QTA-01, QTA-04, QTA-05: orders handled -- a trial's in its whole life, a plan's this period -- and today's.
-    if (limits?.orders_total !== undefined) {
-      metrics.push(figure(UsageMetric.OrdersTotal, handled.total, 'count', false));
-    } else {
+    // OVER-QUOTA-ORDERS-DESIGN OQ-14: orders received through Lytro -- a trial's in its whole life, a plan's this period --
+    // against the quota; pay-as-you-go keeps QTA's handled orders and today's.
+    if (tenant.state === TenantState.PayAsYouGo) {
       metrics.push(figure(UsageMetric.OrdersMonthly, handled.period, 'count', true));
-    }
-    if (limits?.orders_handled_daily !== undefined) {
-      metrics.push(figure(UsageMetric.OrdersDaily, handled.today, 'count', false));
+      if (limits?.orders_handled_daily !== undefined) {
+        metrics.push(figure(UsageMetric.OrdersDaily, handled.today, 'count', false));
+      }
+    } else if (received.trial) {
+      metrics.push(figure(UsageMetric.OrdersTotal, received.received, 'count', false));
+    } else {
+      metrics.push(figure(UsageMetric.OrdersMonthly, received.received, 'count', true));
     }
     // TRL-03, AUTH-21: a trial's free SMS is a total, a paid plan's a monthly allowance -- whichever the limits set.
     const total = limits?.essential_sms_total !== undefined;

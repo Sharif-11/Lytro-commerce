@@ -1,4 +1,4 @@
-import { Permission, FieldProblemCode } from '@lytronix/validators';
+import { Permission, FieldProblemCode, type OverLimitAccept } from '@lytronix/validators';
 import {
   Body,
   Controller,
@@ -25,11 +25,17 @@ import { DashboardGuard, type DashboardRequest } from '../../identity/guards/das
 import { SessionGuard } from '../../identity/guards/session.guard';
 import { PermissionGuard } from '../guards/permission.guard';
 import { PhoneNumberFormat } from '../../identity/services/phone-number-format';
-import { StaffService, type StaffTenant } from '../../staff/services/staff.service';
+import {
+  StaffService,
+  type SeatPastPlan,
+  type StaffTenant,
+} from '../../staff/services/staff.service';
 import type { StaffList, StaffMember } from '../../staff/types/staff';
 import { CreateStaffDto, ResetStaffPasswordDto, UpdateStaffDto } from '../dto/staff.dto';
 import { StaffListDto, StaffMemberDto } from '../dto/staff-response.dto';
 import { SetupRefused } from '../../../common/decorators/setup-refused';
+import { CatalogueRequest } from '../services/catalogue-request';
+import { SeatOverLimit } from '../services/seat-over-limit';
 
 // STF-01 to STF-05 over HTTP. Each route declares the permission it needs (STF-11).
 @ApiTags('Staff')
@@ -43,6 +49,8 @@ export class StaffController {
     @Inject(StaffService) private readonly staff: StaffService,
     @Inject(PhoneNumberFormat) private readonly phones: PhoneNumberFormat,
     @Inject(ClientIp) private readonly clientIp: ClientIp,
+    @Inject(SeatOverLimit) private readonly seats: SeatOverLimit,
+    @Inject(CatalogueRequest) private readonly catalogue: CatalogueRequest,
   ) {}
 
   @Get()
@@ -78,6 +86,7 @@ export class StaffController {
       },
       this.actorOf(request),
       this.clientIp.resolve(request),
+      await this.seatsPast(request, body.overLimit),
     );
   }
 
@@ -101,6 +110,7 @@ export class StaffController {
       new Date(),
       this.actorOf(request),
       this.clientIp.resolve(request),
+      await this.seatsPast(request, body.overLimit),
     );
   }
 
@@ -140,5 +150,17 @@ export class StaffController {
   /** The acting staff member, or null for the owner's own session (AUD-02). */
   private actorOf(request: DashboardRequest): string | null {
     return request.session?.userId ?? null;
+  }
+
+  /** Decision 22: a seat past the plan's, paid for by whoever may spend the shop's credits, with their yes. */
+  private async seatsPast(
+    request: DashboardRequest,
+    accept: OverLimitAccept | undefined,
+  ): Promise<SeatPastPlan> {
+    return this.seats.handler(
+      this.shopOf(request).id,
+      await this.catalogue.holds(request, Permission.BalanceManage),
+      accept,
+    );
   }
 }

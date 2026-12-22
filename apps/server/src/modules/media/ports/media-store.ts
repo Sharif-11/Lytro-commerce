@@ -32,7 +32,11 @@ export interface MediaStore {
     snapshot: PlanLimits | null;
     overrides: { limitKey: string; value: unknown }[];
     addons: { limitKey: string; units: number }[];
+    /** OQ-S4: the shop pays for uploads past its storage without being asked. */
+    autoPayStorage: boolean;
   }>;
+  /** OQ-D9: the ready media, the most stored bytes first. */
+  biggest(tx: Transaction, tenantId: string, limit: number): Promise<MediaRecord[]>;
   listReady(
     tx: Transaction,
     tenantId: string,

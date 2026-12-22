@@ -9,6 +9,7 @@ import {
   createPlatformOptionSetSchema,
   comboQuoteSchema,
   createProductSchema,
+  duplicateProductSchema,
   createShopOptionSchema,
   moveCategorySchema,
   productDeliveryZonesSchema,
@@ -42,6 +43,8 @@ export class MoveCategoryDto extends createZodDto(moveCategorySchema) {}
 export class CategoryAttributesDto extends createZodDto(categoryAttributesSchema) {}
 export class ComboQuoteDto extends createZodDto(comboQuoteSchema) {}
 export class CreateProductDto extends createZodDto(createProductSchema) {}
+// OQ-P3: a copy past the plan's products, with the seller's yes on the sheet.
+export class DuplicateProductDto extends createZodDto(duplicateProductSchema) {}
 export class UpdateProductDto extends createZodDto(updateProductSchema) {}
 export class SaveVariantsDto extends createZodDto(saveVariantsSchema) {}
 export class SaveProductAttributesDto extends createZodDto(saveProductAttributesSchema) {}

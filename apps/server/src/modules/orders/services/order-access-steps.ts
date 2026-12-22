@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
-import { AuditAction, OrderAccess, StatusOverride } from '@lytronix/validators';
+import {
+  AuditAction,
+  OrderAccess,
+  OrderLockReason,
+  StatusOverride,
+  TenantState,
+} from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { PayAsYouGoBillingService } from '../../balance/services/payg-billing.service';
 import { CatalogueActivity, type ResolvedActor } from '../../catalogue/services/catalogue-activity';
@@ -9,6 +15,7 @@ import type { OrderStore } from '../ports/order-store';
 import { ORDER_STORE } from '../tokens';
 import type { OrderRecord } from '../types/orders';
 import { HandlingQuota, type HandlingShop } from './handling-quota';
+import { QuotaLocks } from './quota-locks';
 
 /**
  * PYG-22 to PYG-24, PYG-27 (PAYG-FAIR-USE-PLAN PF-1 to PF-6, PF-22 to PF-24, PF-27, PF-31, PF-33, PFQ-3): the steps that
@@ -30,7 +37,8 @@ export class OrderAccessSteps {
     @Inject(PayAsYouGoBillingService) private readonly payg: PayAsYouGoBillingService,
     @Inject(CustomerService) private readonly customers: CustomerService,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
-    @Inject(HandlingQuota) private readonly quota: HandlingQuota,
+    @Inject(HandlingQuota) private readonly handling: HandlingQuota,
+    @Inject(QuotaLocks) private readonly quota: QuotaLocks,
   ) {}
 
   /**
@@ -47,11 +55,14 @@ export class OrderAccessSteps {
     shop?: HandlingShop,
   ): Promise<OrderRecord> {
     if (order.access !== OrderAccess.Locked) return order;
+    // OQ-3: an order locked past the quota opens in one step, through its own unlock.
+    if (order.lockReason === OrderLockReason.Quota)
+      throw new ApiError('conflict', 'OrderLocked', {});
     if (order.statusOverride === StatusOverride.Cancelled) {
       throw new ApiError('conflict', 'OrderIsCancelled', {});
     }
     const counts = shop !== undefined && order.handledAt === null;
-    if (counts) await this.quota.admitWithin(tx, shop, now);
+    if (counts) await this.handling.admitWithin(tx, shop, now);
     const charged = await this.payg.chargeUnlock(tx, tenantId, order.id, 'phone');
     const reached = await this.reachedWithin(tx, tenantId, order, OrderAccess.Phone, who, now);
     const updated = counts
@@ -98,6 +109,17 @@ export class OrderAccessSteps {
     now: Date,
   ): Promise<OrderRecord> {
     if (order.access !== OrderAccess.Locked && order.access !== OrderAccess.Phone) return order;
+    // OVER-QUOTA-ORDERS-DESIGN OQ-17: an order locked past the quota opens free once its advance is verified.
+    if (order.lockReason === OrderLockReason.Quota) {
+      return this.quota.unlockWithin(
+        tx,
+        { id: tenantId, state: TenantState.Active },
+        order,
+        who,
+        'free',
+        now,
+      );
+    }
     const steps: ('phone' | 'confirm')[] =
       order.access === OrderAccess.Locked ? ['phone', 'confirm'] : ['confirm'];
     if (!(await this.payg.coversUnlock(tx, tenantId, steps))) return order;

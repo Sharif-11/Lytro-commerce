@@ -33,6 +33,12 @@ export interface BalanceLedgerStore {
     tenantId: string,
     entryId: number,
   ): Promise<{ id: number; pot: CreditPot; amount: string }[]>;
+  /** RF-5: the whole entries that name this plan payment (its fee's lines and the credits it bought). */
+  ofPlanPayment(
+    tx: Transaction,
+    tenantId: string,
+    planPaymentId: string,
+  ): Promise<{ id: number; type: LedgerEntryType; amount: string }[]>;
   /** PREPAID-PLAN §5.1: whether the prepaid credits were cancelled after this entry. */
   prepaidCancelledAfter(tx: Transaction, tenantId: string, entryId: number): Promise<boolean>;
   list(

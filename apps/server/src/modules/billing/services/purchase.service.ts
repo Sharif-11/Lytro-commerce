@@ -8,6 +8,7 @@ import {
   PlanPaymentStatus,
   TenantState,
   termCreditOf,
+  type PlanOverLimit,
 } from '@lytronix/validators';
 import type { BillingInfoRow, Transaction } from '@lytronix/db';
 import { PlatformAdEvents } from '../../platform-ads/services/platform-ad-events';
@@ -30,6 +31,7 @@ import { assertAmountSeen } from './amount-seen';
 import { BillingTermsService } from './billing-terms.service';
 import { DowngradeService } from './downgrade.service';
 import { PlanStarted } from './plan-started';
+import { OverLimitFees } from './over-limit-fees';
 import { PlanInvoicingService } from './plan-invoicing.service';
 import { PlansService } from './plans.service';
 
@@ -81,7 +83,12 @@ export interface PurchaseOffer {
   /** PREPAID-PLAN PP-2/PP-7: the prepaid credits (taka) the payment gives when checked; '0.00' for a plan with none. */
   prepaidCredit: string;
   carries: AddonCarry[];
-  /** The plan's price and the add-ons it carries. */
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D2, RF-1: the fee for what the shop holds past this plan, x the term's months, and the
+   * taka of it the payment carries when credits don't cover it (OQ-D4); null when the shop fits.
+   */
+  overLimit: PlanOverLimit | null;
+  /** The plan's price, the add-ons it carries, and the fee's taka when credits don't cover it. */
   amount: string;
   /** Where the period would end were it paid now. */
   endsAt: Date;
@@ -114,6 +121,7 @@ export class PurchaseService {
     @Inject(CLOCK) private readonly clock: () => Date,
     @Inject(PlanStarted) private readonly planStarted: PlanStarted,
     @Inject(PlatformAdEvents) private readonly platformAds: PlatformAdEvents,
+    @Inject(OverLimitFees) private readonly fees: OverLimitFees,
   ) {}
 
   /**
@@ -142,6 +150,7 @@ export class PurchaseService {
           amount: offer.amount,
           creditAmount: '0',
           prepaidCredit: offer.prepaidCredit,
+          overLimit: offer.overLimit,
         },
         now,
       );
@@ -191,6 +200,14 @@ export class PurchaseService {
       months: term.months,
       termPrice: price,
     });
+    // OQ-D2, OQ-D10, RF-1: what the shop holds past this plan, counted now -- a renewal, a move down and a first plan alike.
+    const overLimit = await this.fees.quote(
+      tenantId,
+      plan,
+      term.months,
+      isRenewal ? (periodEnd ?? null) : null,
+    );
+    const feeTaka = overLimit === null ? 0n : toPaisa(overLimit.payTaka);
     return {
       kind: isRenewal ? PlanPaymentKind.Renewal : PlanPaymentKind.Purchase,
       plan,
@@ -198,7 +215,8 @@ export class PurchaseService {
       price,
       prepaidCredit,
       carries: carried,
-      amount: fromPaisa(toPaisa(price) + addonsTotal(carried)),
+      overLimit,
+      amount: fromPaisa(toPaisa(price) + addonsTotal(carried) + feeTaka),
       endsAt: addMonths(periodEnd && periodEnd > now ? periodEnd : now, term.months),
     };
   }
@@ -294,8 +312,12 @@ export class PurchaseService {
       state: TenantState.Active,
       billingTermId: term.id, // BIL-17: the term auto-renewal will reuse at the next period end.
     });
-    // PF-13, PF-33: a plan paid for opens the shop's locked orders and its storefront for good.
-    await this.planStarted.within(tx, payment.tenantId, true, now);
+    // PF-13, PF-33: a plan paid for opens the shop's locked orders and its storefront for good; OQ-7: a bigger quota (the
+    // first plan after a trial among them) opens the orders locked past the old one's, a renewal of the same never.
+    await this.planStarted.within(tx, payment.tenantId, true, now, {
+      before: { state: info.state, planLimits: info.planSnapshot },
+      after: { planLimits: plan.limits, periodStart, createdAt: info.createdAt },
+    });
     // LIF-15: a purchase/renewal at any time before deletion restores the tenant exactly as it was. An
     // operator's own suspension (LIF-24) is deliberately not cleared here -- that is an operator-only
     // action (`restore`), not something a tenant can buy its way out of. Known simplification: `frozen` is
@@ -304,6 +326,8 @@ export class PurchaseService {
     // regardless (DashboardGuard/TenantResolver check `suspendedAt` directly, not the frozen flag).
     await this.balance.unfreeze(tx, payment.tenantId);
     await this.downgrade.cancelIfScheduled(tx, payment.tenantId);
+    // RF-5, RF-6: the fee for what the shop holds past the plan, taken as the plan turns on.
+    await this.fees.chargeWithin(tx, payment);
     // PLN-14: the add-ons the renewal carried run with the period it starts.
     const addons = await this.renewals.activate(tx, payment, {
       start: periodStart,
@@ -357,7 +381,9 @@ export class PurchaseService {
       payment,
       plan,
       term,
-      fullPrice: fromPaisa(toPaisa(payment.amount) - addonsTotal(addons)),
+      fullPrice: fromPaisa(
+        toPaisa(payment.amount) - addonsTotal(addons) - toPaisa(payment.overLimit?.payTaka ?? '0'),
+      ),
       periodStart,
       periodEnd,
       shopName: on.shopName,

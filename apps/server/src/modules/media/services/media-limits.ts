@@ -41,7 +41,21 @@ export class MediaLimits {
    * unlimited (PLN-19), and so is a plan that sets none -- the same reading the product limit has.
    */
   async storageMb(tx: Transaction, tenantId: string): Promise<number | null> {
-    const { snapshot, overrides, addons } = await this.store.planLimits(tx, tenantId);
-    return limitOf(shopLimitsOf(snapshot, overrides, addons), 'storage_mb');
+    return (await this.storage(tx, tenantId)).limitMb;
+  }
+
+  /** STO-03, OQ-S4: the shop's storage limit in MB (null unlimited), and whether it pays past it without being asked. */
+  async storage(
+    tx: Transaction,
+    tenantId: string,
+  ): Promise<{ limitMb: number | null; autoPay: boolean }> {
+    const { snapshot, overrides, addons, autoPayStorage } = await this.store.planLimits(
+      tx,
+      tenantId,
+    );
+    return {
+      limitMb: limitOf(shopLimitsOf(snapshot, overrides, addons), 'storage_mb'),
+      autoPay: autoPayStorage,
+    };
   }
 }

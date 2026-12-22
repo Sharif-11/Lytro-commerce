@@ -4,6 +4,7 @@ import {
   limitOf,
   OrderLimitMode,
   PlatformSettingKey,
+  TenantState,
   UsageMetric,
   type PlanLimits,
 } from '@lytronix/validators';
@@ -63,6 +64,9 @@ export class HandlingQuota {
     shop: HandlingShop,
     now: Date,
   ): Promise<HandlingPassed | null> {
+    // OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-6: a trial's and a plan's orders count when they arrive (QuotaLocks), never when
+    // they are handled: no day's stop, no total, no month's prompt at a shipment. Pay-as-you-go keeps these (PF-8).
+    if (shop.state !== TenantState.PayAsYouGo) return null;
     await this.store.lockHandling(tx, shop.id);
     const limits: PlanLimits | null = shop.planLimits;
     const total = limitOf(limits, 'orders_total');

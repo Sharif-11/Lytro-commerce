@@ -13,6 +13,10 @@ import {
   ServerFieldProblemCode,
   UsageMetric,
   brandIconFits,
+  creditsOf,
+  RateKey,
+  rateTimes,
+  storageOverMb,
   type MediaListQuery,
   type StartUploadInput,
 } from '@lytronix/validators';
@@ -20,7 +24,14 @@ import { ApiError, FieldsError } from '../../../common/api-error';
 import { StorageUnavailable } from '../../../common/errors/media-refused';
 import type { MessageKey } from '../../../common/i18n/message-key';
 import { MediaLinks, mediaKeys, type ImageView } from '../../../common/media-links';
+import { OverLimitCharges } from '../../balance/services/over-limit-charges';
 import { CatalogueActivity } from '../../catalogue/services/catalogue-activity';
+
+/** OQ-P8: a product's photo or video kept past the storage is paid for with the product's save, never at upload. */
+export const PAID_WITH_PRODUCT: ReadonlySet<MediaPurpose> = new Set([
+  MediaPurpose.ProductImage,
+  MediaPurpose.ProductVideo,
+]);
 import { CatalogueImages, refuseUnattachable } from '../../catalogue/services/catalogue-images';
 import { CatalogueVersion } from '../../catalogue/services/catalogue-version';
 import type { CatalogueActor } from '../../catalogue/types/catalogue';
@@ -91,6 +102,7 @@ export class MediaService {
     @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(MediaLimits) private readonly limits: MediaLimits,
+    @Inject(OverLimitCharges) private readonly charges: OverLimitCharges,
     @Inject(MediaLinks) private readonly links: MediaLinks,
     @Inject(CatalogueImages) private readonly images: CatalogueImages,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
@@ -102,6 +114,7 @@ export class MediaService {
     tenantId: string,
     input: StartUploadInput,
     actor: CatalogueActor,
+    canPay = true,
   ): Promise<UploadStarted> {
     // STO-04, STO-05: the largest file of its kind.
     const maxMb = await this.limits.maxMb(input.kind);
@@ -123,8 +136,9 @@ export class MediaService {
       if (input.targetId !== undefined) {
         await this.refuseMissingTarget(tx, tenantId, input.purpose, input.targetId);
       }
-      // STO-03: refused before any file is sent when it cannot fit; checked again with the stored sizes at the end.
-      await this.refuseOverStorage(tx, tenantId, input.bytes);
+      // STO-03, OQ-S4: past the plan's storage it is kept for credits, with the seller's yes (or the shop's switch); a
+      // product's photo or video is paid for with the product's save (OQ-P8). Checked again with the stored sizes.
+      const overLimitCredits = await this.storageYesWithin(tx, tenantId, input, canPay);
       const row = await this.store.insertMedia(tx, tenantId, {
         id,
         kind: input.kind,
@@ -133,6 +147,7 @@ export class MediaService {
         uploadKey,
         contentType: input.contentType,
         declaredBytes: input.bytes,
+        overLimitCredits,
         createdBy: who.id,
       });
       const upload = await this.signed(uploadKey, input.contentType, input.bytes);
@@ -174,6 +189,35 @@ export class MediaService {
       const objects = await this.store.listObjects(tx, tenantId, [id]);
       const uses = await this.store.usesOf(tx, tenantId, id);
       return { ...this.view(tenantId, row, objects), uses };
+    });
+  }
+
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D9 ("বড় ফাইলগুলো"): the shop's files, the biggest first, each with where it is used, so
+   * the seller can delete the few that lower its storage most.
+   */
+  async biggest(tenantId: string, limit: number): Promise<MediaDetail[]> {
+    return this.store.run(async (tx) => {
+      const rows = await this.store.biggest(tx, tenantId, limit);
+      const objects = await this.store.listObjects(
+        tx,
+        tenantId,
+        rows.map((row) => row.id),
+      );
+      const out: MediaDetail[] = [];
+      // In turn: the transaction's one connection runs one query at a time.
+      for (const row of rows) {
+        const uses = await this.store.usesOf(tx, tenantId, row.id);
+        out.push({
+          ...this.view(
+            tenantId,
+            row,
+            objects.filter((object) => object.mediaId === row.id),
+          ),
+          uses,
+        });
+      }
+      return out;
     });
   }
 
@@ -452,19 +496,47 @@ export class MediaService {
     }
   }
 
-  /** STO-03, PLN-19: refused with plan_limit_reached when these bytes would not fit; existing media stays. */
-  private async refuseOverStorage(tx: Transaction, tenantId: string, bytes: number): Promise<void> {
-    const limitMb = await this.limits.storageMb(tx, tenantId);
-    if (limitMb === null) return;
-    if ((await this.store.storedBytes(tx, tenantId)) + bytes > limitMb * MB) {
-      throw new ApiError(
-        'plan_limit_reached',
-        'StorageLimitReached',
-        { metric: UsageMetric.Storage, storage_mb: limitMb },
-        undefined,
-        { mb: limitMb },
-      );
+  /**
+   * STO-03, OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-S4, OQ-S5: a file that won't fit the plan's storage is never refused for
+   * it -- its part past the limit costs whole MB at the storage rate. Without the seller's yes (and with the shop's switch
+   * off) it answers `plan_limit_reached` with the sheet's figures; the yes is checked against what it costs now and the
+   * credits it needs. The most credits it may take is kept with the file, charged once it is stored (MediaProcessor).
+   * A product's photo or video is never asked here: its product's save pays (OQ-P8). Null when nothing is due.
+   */
+  private async storageYesWithin(
+    tx: Transaction,
+    tenantId: string,
+    input: StartUploadInput,
+    canPay: boolean,
+  ): Promise<number | null> {
+    if (PAID_WITH_PRODUCT.has(input.purpose)) return null;
+    const { limitMb, autoPay } = await this.limits.storage(tx, tenantId);
+    const mb = storageOverMb(await this.store.storedBytes(tx, tenantId), input.bytes, limitMb);
+    if (mb === 0) return null;
+    const amount = rateTimes(await this.charges.rate(RateKey.StoragePerMb), mb);
+    const credits = creditsOf(amount);
+    if (credits === 0) return null;
+    if (!canPay) throw new ApiError('forbidden', 'StorageOverLimitOwnerOnly', {});
+    const held = await this.charges.heldWithin(tx, tenantId);
+    const sheet = {
+      metric: UsageMetric.Storage,
+      storage_mb: limitMb,
+      mb,
+      credits,
+      balance: creditsOf(held.amount),
+    };
+    const covered = !held.frozen && creditsOf(held.amount) >= credits;
+    // OQ-S4 (the switch): paid without asking while the credits last; short, the sheet comes back with the top-up.
+    if (input.overLimit === undefined && !(autoPay && covered)) {
+      throw new ApiError('plan_limit_reached', 'StorageOverPayment', sheet, undefined, {
+        mb: limitMb ?? 0,
+      });
     }
+    if (input.overLimit !== undefined && input.overLimit.credits < credits) {
+      throw new ApiError('conflict', 'OverLimitAmountChanged', sheet);
+    }
+    await this.charges.requireWithin(tx, tenantId, amount);
+    return input.overLimit?.credits ?? credits;
   }
 
   /** MED-11: the store being away answers 503 with when to try again, and nothing is kept. */

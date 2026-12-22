@@ -12,7 +12,13 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import { mediaListQuerySchema, Permission, type MediaListQuery } from '@lytronix/validators';
+import {
+  biggestFilesQuerySchema,
+  mediaListQuerySchema,
+  Permission,
+  type BiggestFilesQuery,
+  type MediaListQuery,
+} from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { Dashboard } from '../../../common/decorators/dashboard';
 import { RequirePermission } from '../../../common/decorators/require-permission';
@@ -30,6 +36,7 @@ import type {
   UploadStarted,
 } from '../../media/types/media';
 import {
+  BiggestMediaDto,
   MediaDetailDto,
   MediaPageDto,
   MediaViewDto,
@@ -82,6 +89,7 @@ export class MediaController {
       this.catalogue.tenantIdOf(request),
       body,
       this.catalogue.actorOf(request),
+      await this.catalogue.holds(request, Permission.BalanceManage),
     );
   }
 
@@ -121,6 +129,21 @@ export class MediaController {
   @ZodResponse({ type: StorageUsageDto })
   usage(@Req() request: DashboardRequest): Promise<StorageUsage> {
     return this.media.usage(this.catalogue.tenantIdOf(request));
+  }
+
+  @Get('biggest')
+  @RequirePermission(MEDIA_READERS)
+  @ResponseMessage('MediaListed')
+  @ApiOperation({
+    summary:
+      "The shop's files, the biggest first, each with where it is used, so deleting a few lowers storage most (OQ-D9)",
+  })
+  @ZodResponse({ type: BiggestMediaDto })
+  async biggest(
+    @Query(new ZodValidationPipe(biggestFilesQuerySchema)) query: BiggestFilesQuery,
+    @Req() request: DashboardRequest,
+  ): Promise<{ media: MediaDetail[] }> {
+    return { media: await this.media.biggest(this.catalogue.tenantIdOf(request), query.limit) };
   }
 
   @Get(':id')

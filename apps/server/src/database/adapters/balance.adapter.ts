@@ -76,6 +76,14 @@ export class DrizzleBalanceLedgerStore implements BalanceLedgerStore {
     return this.ledger.prepaidCancelledAfter(tx, tenantId, entryId);
   }
 
+  ofPlanPayment(
+    tx: Transaction,
+    tenantId: string,
+    planPaymentId: string,
+  ): Promise<{ id: number; type: LedgerEntryType; amount: string }[]> {
+    return this.ledger.ofPlanPayment(tx, tenantId, planPaymentId);
+  }
+
   list(
     tx: Transaction,
     tenantId: string,

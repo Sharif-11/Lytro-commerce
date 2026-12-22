@@ -148,6 +148,23 @@ export class DrizzleOrderStore implements OrderStore {
     return this.orders.countHandled(tx, tenantId, since);
   }
 
+  countReceived(
+    tx: Transaction,
+    tenantId: string,
+    since: Date | null,
+    openOnly = false,
+  ): Promise<number> {
+    return this.orders.countReceived(tx, tenantId, since, openOnly);
+  }
+
+  quotaLockedIds(tx: Transaction, tenantId: string, limit: number | null): Promise<string[]> {
+    return this.orders.quotaLockedIds(tx, tenantId, limit);
+  }
+
+  countQuotaLocked(tx: Transaction, tenantId: string): Promise<number> {
+    return this.orders.countQuotaLocked(tx, tenantId);
+  }
+
   async insertPayment(
     tx: Transaction,
     tenantId: string,

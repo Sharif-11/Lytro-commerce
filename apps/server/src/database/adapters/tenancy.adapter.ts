@@ -213,6 +213,17 @@ export class DrizzleTenantStore implements TenantStore {
     return this.tenants.setPackAutoBuy(tx, tenantId, values);
   }
 
+  setOverLimit(
+    tx: Transaction,
+    tenantId: string,
+    values: {
+      autoUnlockOverQuota?: boolean;
+      autoPayStorage?: boolean;
+    },
+  ): Promise<void> {
+    return this.tenants.setOverLimit(tx, tenantId, values);
+  }
+
   setRetentionFloor(
     tx: Transaction,
     tenantId: string,

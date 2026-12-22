@@ -267,7 +267,16 @@ export interface ProductStore {
     tenantId: string,
     states: readonly { variantId: string; state: StockState }[],
   ): Promise<void>;
-  countLiveProducts(tx: Transaction, tenantId: string): Promise<number>;
+  /** PRD-04, OQ-P11: the products the plan's limit counts, archived ones too. */
+  countHeldProducts(tx: Transaction, tenantId: string): Promise<number>;
+  /** OQ-P8, OQ-P9: of these media, the ones kept past the storage and not paid for, and their bytes past it. */
+  storageDue(
+    tx: Transaction,
+    tenantId: string,
+    mediaIds: readonly string[],
+  ): Promise<{ ids: string[]; bytes: number }>;
+  /** OQ-P8, OQ-P9: these media's storage past the plan is paid. */
+  markStoragePaid(tx: Transaction, tenantId: string, mediaIds: readonly string[]): Promise<void>;
   /** PRD-12, INV-08: the products not archived, the active ones, and the active ones low or out of stock. */
   countByState(tx: Transaction, tenantId: string): Promise<ProductStateCounts>;
   slugsLike(tx: Transaction, tenantId: string, base: string): Promise<string[]>;

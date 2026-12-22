@@ -72,6 +72,17 @@ export interface OrderStore {
   lockHandling(tx: Transaction, tenantId: string): Promise<void>;
   /** QTA-01, QTA-04, QTA-05: the shop's orders handled at or after `since`, or ever when it is null. */
   countHandled(tx: Transaction, tenantId: string, since: Date | null): Promise<number>;
+  /** OQ-1: the orders received through Lytro at or after `since` (ever when null); `openOnly` leaves out the locked. */
+  countReceived(
+    tx: Transaction,
+    tenantId: string,
+    since: Date | null,
+    openOnly?: boolean,
+  ): Promise<number>;
+  /** OQ-3, OQ-7: the orders locked past the quota and not cancelled, oldest first (the first `limit`, or all). */
+  quotaLockedIds(tx: Transaction, tenantId: string, limit: number | null): Promise<string[]>;
+  /** OQ-12, OQ-14: how many orders are locked past the quota and not cancelled. */
+  countQuotaLocked(tx: Transaction, tenantId: string): Promise<number>;
   /**
    * ORD-15, ORD-22: money recorded for an order, verified as it is recorded. A transaction ID on another live payment of
    * the shop is a `UniqueViolation('transactionId')`.

@@ -34,6 +34,7 @@ import {
   VARIANT_DATA_TYPES,
   STOCK_HOLDER_KEY,
   type CreateProductInput,
+  type OverLimitAccept,
   type ListProductsQuery,
   type ProductDeliveryZonesInput,
   type ProductImagesInput,
@@ -44,7 +45,6 @@ import {
   type UpdateProductInput,
   limitOf,
   OfferState,
-  UsageMetric,
   quantityRuleFromColumns,
   quantityRuleOf,
   QuantityRuleKind,
@@ -105,6 +105,7 @@ import type {
 } from '../types/catalogue';
 import { TaxClasses } from './tax-classes';
 import { ProductDesigns, refuseDesign } from './product-designs';
+import { ProductOverLimit } from './product-over-limit';
 import { CatalogueActivity, type ResolvedActor } from './catalogue-activity';
 import { CatalogueImages, refuseUnattachable } from './catalogue-images';
 import { ComboParts, comboZones, type ComboPartValues } from './combo-parts';
@@ -292,6 +293,7 @@ export class ProductService {
     @Inject(CATALOGUE_TRANSACTIONS) private readonly transactions: CatalogueTransactions,
     @Inject(CatalogueWrites) private readonly writes: CatalogueWrites,
     @Inject(PRODUCT_STORE) private readonly products: ProductStore,
+    @Inject(ProductOverLimit) private readonly overLimit: ProductOverLimit,
     @Inject(CATEGORY_STORE) private readonly categories: CategoryStore,
     @Inject(ATTRIBUTE_STORE) private readonly attributes: AttributeStore,
     @Inject(SIZE_CHART_STORE) private readonly charts: SizeChartStore,
@@ -311,9 +313,9 @@ export class ProductService {
     @Inject(OfferPrices) private readonly offerPrices: OfferPrices,
   ) {}
 
-  /** LIM-02, PRD-04: the products the shop's limit counts. */
+  /** LIM-02, PRD-04, OQ-P11: the products the shop's limit counts, archived ones too. */
   liveCount(tenantId: string): Promise<number> {
-    return this.transactions.run((tx) => this.products.countLiveProducts(tx, tenantId));
+    return this.transactions.run((tx) => this.products.countHeldProducts(tx, tenantId));
   }
 
   /**
@@ -465,7 +467,9 @@ export class ProductService {
     return this.writes.run(shop.id, async (tx) => {
       // PRD-04: product creations count against the limit one after the other.
       await this.products.lockCatalogue(tx, shop.id);
-      await this.refuseOverLimit(tx, shop);
+      // OQ-P1, OQ-P8: past the plan's products or storage, with the seller's yes on the sheet.
+      const overLimit = await this.overLimit.dueWithin(tx, shop, true, mediaOf(input));
+      await this.overLimit.requireWithin(tx, shop, overLimit, input.overLimit);
 
       const categoryIds = await this.checkCategories(
         tx,
@@ -591,6 +595,7 @@ export class ProductService {
       if (shop.state === TenantState.PayAsYouGo || shop.usageFees === true) {
         await this.payAsYouGo.chargeProductCreationFee(tx, shop.id, product.id);
       }
+      await this.overLimit.chargeWithin(tx, shop, overLimit, product.id);
       await this.record(tx, shop.id, who, AuditAction.ProductCreated, product.id, {
         name: product.name,
         price: product.basePrice,
@@ -616,11 +621,14 @@ export class ProductService {
     productId: string,
     actor: CatalogueActor,
     stock?: ProductStockHooks,
+    accept?: OverLimitAccept,
   ): Promise<ProductDetail> {
     const who = await this.activity.resolve(shop.id, actor);
     return this.writes.run(shop.id, async (tx) => {
       await this.products.lockCatalogue(tx, shop.id);
-      await this.refuseOverLimit(tx, shop);
+      // OQ-P3: a copy counts as adding one.
+      const overLimit = await this.overLimit.dueWithin(tx, shop, true, []);
+      await this.overLimit.requireWithin(tx, shop, overLimit, accept);
       const source = await this.findLive(tx, shop.id, productId);
 
       const name = copyName(source.name);
@@ -798,6 +806,7 @@ export class ProductService {
       if (shop.state === TenantState.PayAsYouGo || shop.usageFees === true) {
         await this.payAsYouGo.chargeProductCreationFee(tx, shop.id, copy.id);
       }
+      await this.overLimit.chargeWithin(tx, shop, overLimit, copy.id);
       await this.record(tx, shop.id, who, AuditAction.ProductCreated, copy.id, {
         name: copy.name,
         price: copy.basePrice,
@@ -824,6 +833,10 @@ export class ProductService {
     const who = await this.activity.resolve(shop.id, actor);
     return this.writes.run(shop.id, async (tx) => {
       await this.findLive(tx, shop.id, productId);
+      // OQ-P9: new photos past the plan's storage, paid for with this save.
+      const overLimit = await this.overLimit.dueWithin(tx, shop, false, imagesOf(input));
+      await this.overLimit.requireWithin(tx, shop, overLimit, input.overLimit);
+      await this.overLimit.chargeWithin(tx, shop, overLimit, productId);
       // ATR-19 (PD-16): the designs as this save names them, then the photos showing them.
       const saved = await this.designs.save(tx, shop.id, productId, input);
       const field = input.photos === undefined ? 'mediaIds' : 'photos';
@@ -879,6 +892,15 @@ export class ProductService {
     const who = await this.activity.resolve(shop.id, actor);
     return this.writes.run(shop.id, async (tx) => {
       await this.findLive(tx, shop.id, productId);
+      // OQ-P9: a new video past the plan's storage, paid for with this save.
+      const overLimit = await this.overLimit.dueWithin(
+        tx,
+        shop,
+        false,
+        input.mediaId === null ? [] : [input.mediaId],
+      );
+      await this.overLimit.requireWithin(tx, shop, overLimit, input.overLimit);
+      await this.overLimit.chargeWithin(tx, shop, overLimit, productId);
       try {
         await this.products.updateProduct(tx, shop.id, productId, { videoId: input.mediaId });
       } catch (error) {
@@ -1344,7 +1366,7 @@ export class ProductService {
       const product = await this.products.findProduct(tx, shop.id, productId, true);
       if (!product) throw new ApiError('not_found', 'ProductNotFound', {});
       if (product.deletedAt !== null) {
-        await this.refuseOverLimit(tx, shop);
+        // OQ-P11: an archived product never left the count, so bringing it back charges nothing.
         await this.products.updateProduct(tx, shop.id, productId, { deletedAt: null });
         // CMB-02: a combo using it may be made again.
         await stock?.refreshStockState(tx, shop.id, productId);
@@ -1671,31 +1693,6 @@ export class ProductService {
   }
 
   /** PRD-04, ATR-12, DWN-07, PLN-19, TRL-03: one more product only while the shop is under its limit. */
-  private async refuseOverLimit(tx: Transaction, shop: CatalogueShop): Promise<void> {
-    const limit = limitOf(shop.planLimits, 'products');
-    // null is unlimited (PLN-19), and so is a plan that sets no product limit at all.
-    if (limit === null) return;
-    const live = await this.products.countLiveProducts(tx, shop.id);
-    if (live >= limit) {
-      throw new ApiError(
-        'plan_limit_reached',
-        'ProductLimitReached',
-        { metric: UsageMetric.Products, products: limit },
-        undefined,
-        {
-          products: limit,
-        },
-      );
-    }
-    // LIM-01: the one this makes, warned of with its write.
-    await this.warnings.check(tx, {
-      tenantId: shop.id,
-      metric: UsageMetric.Products,
-      used: live + 1,
-      limit,
-    });
-  }
-
   private async checkCategories(
     tx: Transaction,
     tenantId: string,
@@ -3113,4 +3110,15 @@ export class ProductService {
     }
     return null;
   }
+}
+
+/** OQ-P8: the photos and video a new product is saved with, whose storage past the plan its save pays for. */
+function mediaOf(input: CreateProductInput): string[] {
+  const photos = input.photos?.map((photo) => photo.mediaId) ?? input.imageIds ?? [];
+  return input.videoId ? [...photos, input.videoId] : photos;
+}
+
+/** OQ-P9: the photos a product's photos are saved as. */
+function imagesOf(input: ProductImagesInput): string[] {
+  return input.photos?.map((photo) => photo.mediaId) ?? input.mediaIds ?? [];
 }
