@@ -1,4 +1,4 @@
-import { creditsOf, monthlyCreditOf, PlanCardLines } from '@lytronix/validators';
+import { creditsOf, monthlyCreditOf, PLAN_CARD_WORDS, PlanCardLines } from '@lytronix/validators';
 import type { Plan, PlanCatalogue, PlatformRate, TrialPlan } from '@/lib/api/plans-api';
 import { Copy } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
@@ -45,17 +45,13 @@ const text = {
     bn: 'প্রতি মাসে {credits} ক্রেডিট পাবেন',
     en: 'Includes {credits} credits every month',
   },
-  // PP-15: a plan that charges usage fees from credits says what they are.
-  usageFees: {
-    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে ১.৫% (কমপক্ষে ২,০০০ ক্রেডিট), নতুন প্রোডাক্টে ১,০০০ ক্রেডিট',
-    en: 'SMS and small fees from credits: 1.5% of a shipped order (at least 2,000 credits), 1,000 credits a new product',
+  // OVER-QUOTA-ORDERS-DESIGN decisions 16 and 19 (the owner, 2026-12-22): a card lists only what its plan includes --
+  // no fee per order or product, no extra price. A plan whose price includes credits says they pay for SMS and paid
+  // features, in place of the top-up line every other card has.
+  creditsPay: {
+    bn: 'ক্রেডিট দিয়ে SMS আর পেইড ফিচার',
+    en: 'Credits pay for SMS and paid features',
   },
-  // The same, from the rates as they stand (GET /rates), the minimum and product fee in credits (CR-1).
-  usageFeesRated: {
-    bn: 'ক্রেডিট থেকে SMS আর ছোট ফি: শিপ করা অর্ডারে {pct} (কমপক্ষে {min} ক্রেডিট){product}',
-    en: 'SMS and small fees from credits: {pct} of a shipped order (at least {min} credits){product}',
-  },
-  usageProduct: { bn: ', নতুন প্রোডাক্টে {fee} ক্রেডিট', en: ', {fee} credits a new product' },
   creditRules: {
     bn: 'প্ল্যানের ক্রেডিট ফেরতযোগ্য নয়, প্ল্যানের দাম দেওয়া যায় না, রিনিউ না করলে বাতিল হয়',
     en: "Plan credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew",
@@ -76,14 +72,15 @@ const text = {
     bn: 'দাম টাকায়। কুরিয়ার আপনার নিজের অ্যাকাউন্টে বুক হয়, তাই ডেলিভারি চার্জ কুরিয়ারকে যায়, আমাদের না। প্ল্যানের লিমিট লঞ্চের প্রস্তাব, রিলিজের আগে বদলাতে পারে।',
     en: 'Prices in Taka. Couriers are booked on your own courier account, so delivery charges go to the courier, not to us. Plan limits are the launch proposal and may change before release.',
   },
-  // RAT-15, RAT-16: the verification fees as the rates stand, or in words when the rates can't be read.
+  // RAT-15, decision 18 (the owner, 2026-12-22): the verification fee is the automated bKash checkout's alone; a payment
+  // checked by hand or matched by the Listener is free.
   fees: {
-    bn: 'সব প্ল্যানে পেমেন্ট যাচাইয়ের নিয়ম একই: হাতে যাচাই ফ্রি। লিসেনারে নিজে থেকে মিললে পেমেন্টের {listener}, ওয়ালেট চেকআউটে {gateway}।',
-    en: 'Payment verification works the same on every plan: checking by hand is free. Automatic matching by the listener costs {listener} of the payment, a wallet checkout {gateway}.',
+    bn: 'সব প্ল্যানে পেমেন্ট যাচাইয়ের নিয়ম একই: হাতে বা লিসেনারে যাচাই ফ্রি। অটোমেটিক বিকাশ চেকআউটে পেমেন্টের {gateway}।',
+    en: 'Payment verification works the same on every plan: checking by hand or by the listener is free. Automated bKash checkout costs {gateway} of the payment.',
   },
   feesSoft: {
-    bn: 'সব প্ল্যানে পেমেন্ট যাচাইয়ের নিয়ম একই: হাতে যাচাই ফ্রি। লিসেনার বা ওয়ালেট চেকআউটে নিজে থেকে মিললে পেমেন্টের ওপর ছোট একটা পার্সেন্টেজ।',
-    en: 'Payment verification works the same on every plan: checking by hand is free. Automatic matching by the listener or a wallet checkout costs a small percentage of the payment.',
+    bn: 'সব প্ল্যানে পেমেন্ট যাচাইয়ের নিয়ম একই: হাতে বা লিসেনারে যাচাই ফ্রি। অটোমেটিক বিকাশ চেকআউটে পেমেন্টের ওপর ছোট একটা পার্সেন্টেজ।',
+    en: 'Payment verification works the same on every plan: checking by hand or by the listener is free. Automated bKash checkout costs a small percentage of the payment.',
   },
 } as const;
 
@@ -154,13 +151,18 @@ export class PricingViewBuilder {
       const card = this.lines.card(plan, flags);
       const monthly = planTerms.find((p) => p.term.months === 1)?.price ?? null;
       const credits = creditsOf(monthlyCreditOf(plan.platformFee ?? null, monthly));
-      const fees = plan.features?.['usage_fees'] === true;
+      const topUp = this.copy.of(PLAN_CARD_WORDS.shared[2]);
       return {
         id: plan.id,
         name: plan.name,
         description: plan.description,
         hot: plan.suggested === true,
-        lines: [...(fees ? [{ text: this.usageFees(rates), on: true }] : []), ...card.lines],
+        lines:
+          credits > 0
+            ? card.lines.map((line) =>
+                line.text === topUp ? { ...line, text: this.copy.of(text.creditsPay) } : line,
+              )
+            : card.lines,
         more: [
           ...card.more,
           ...(credits > 0 ? [{ text: this.copy.of(text.creditRules), on: true }] : []),
@@ -175,24 +177,6 @@ export class PricingViewBuilder {
     });
 
     return { payg, trial, view: { terms, defaultTermId, plans } };
-  }
-
-  /** PP-15: what a plan that charges usage fees takes from credits, from the rates as they stand or in fixed words. */
-  usageFees(rates: readonly PlatformRate[] | null): string {
-    const pct = rateOf(rates, 'payg_order_fee_pct');
-    const min = rateOf(rates, 'payg_order_fee_min');
-    if (pct === null || min === null) return this.copy.of(text.usageFees);
-    const product = rateOf(rates, 'payg_product_fee') ?? 0;
-    return this.copy
-      .of(text.usageFeesRated)
-      .replace('{pct}', percent(pct))
-      .replace('{min}', this.copy.number(creditsOf(min)))
-      .replace(
-        '{product}',
-        product > 0
-          ? this.copy.of(text.usageProduct).replace('{fee}', this.copy.number(creditsOf(product)))
-          : '',
-      );
   }
 
   /** §11: the section's lead -- the trial's days, then a plan from the cheapest monthly price shown. */
@@ -244,13 +228,9 @@ export class PricingViewBuilder {
 
   /** RAT-15, RAT-16: the note under the cards, with the verification fees as the rates stand. */
   feesNote(rates: readonly PlatformRate[] | null): string {
-    const listener = rateOf(rates, 'listener_verification_pct');
     const gateway = rateOf(rates, 'gateway_verification_pct');
-    if (listener === null || gateway === null) return this.copy.of(text.feesSoft);
-    return this.copy
-      .of(text.fees)
-      .replace('{listener}', percent(listener))
-      .replace('{gateway}', percent(gateway));
+    if (gateway === null) return this.copy.of(text.feesSoft);
+    return this.copy.of(text.fees).replace('{gateway}', percent(gateway));
   }
 }
 

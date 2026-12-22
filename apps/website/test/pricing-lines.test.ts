@@ -135,10 +135,11 @@ describe("pay-as-you-go's fees and the verification note (PYG-01, PYG-02, RAT-15
     expect(en.feesNote(null)).toMatch(/a small percentage of the payment\.$/);
   });
 
-  it('gives the verification fees as the rates stand', () => {
+  it('gives the verification fee as the rates stand: the bKash checkout only, never the listener (decision 18)', () => {
     expect(en.feesNote(RATES)).toBe(
-      'Payment verification works the same on every plan: checking by hand is free. Automatic matching by the listener costs 0.1% of the payment, a wallet checkout 1%.',
+      'Payment verification works the same on every plan: checking by hand or by the listener is free. Automated bKash checkout costs 1% of the payment.',
     );
+    expect(builder('bn').feesNote(RATES)).not.toMatch(/0\.1%/);
   });
 });
 
@@ -411,13 +412,20 @@ describe('plan credits on the cards (PREPAID-PLAN PP-2, PP-15, §11)', () => {
     );
   });
 
-  it('lists the usage fees first on a plan that charges them, and the credit rules', () => {
+  it('OVER-QUOTA decisions 16, 19: lists only what a plan includes -- no fee line, no extra price -- and the credit rules', () => {
     const { view } = builder('en').cards(catalogue, null, RATES);
-    expect(texts(view?.plans[0]?.lines)[0]).toMatch(/1\.5% of a shipped order/);
+    const basicLines = texts(view?.plans[0]?.lines);
+    expect(basicLines.join(' ')).not.toMatch(/shipped order|new product|credits a|small fee/);
+    expect(basicLines).toContain('Credits pay for SMS and paid features');
+    expect(basicLines).not.toContain('Top up credits for SMS and paid features');
     expect(texts(view?.plans[0]?.more)).toContain(
       "Plan credits are non-refundable, can't pay for a plan, and are cancelled if you don't renew",
     );
+    expect(texts(view?.plans[1]?.lines)).toContain('Top up credits for SMS and paid features');
     expect(texts(view?.plans[1]?.lines).join(' ')).not.toMatch(/shipped order/);
+    expect(texts(builder('bn').cards(catalogue, null, RATES).view?.plans[0]?.lines)).toContain(
+      'ক্রেডিট দিয়ে SMS আর পেইড ফিচার',
+    );
   });
 
   it('§11: the lead starts from the cheapest monthly price', () => {

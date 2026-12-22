@@ -3,9 +3,10 @@ import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import type { Language } from '@/lib/i18n/language';
 
 const text = {
+  // OVER-QUOTA-ORDERS-DESIGN §8, decisions 16 and 18 (the owner, 2026-12-22): no plan charges per order.
   title: {
-    bn: 'আজই দোকান খুলুন। অর্ডার পাঠালে তবেই ফি।',
-    en: 'Open your shop today. Pay when you ship.',
+    bn: 'আজই দোকান খুলুন। অর্ডারে কোনো কমিশন নেই।',
+    en: 'Open your shop today. No commission on orders.',
   },
   lead: {
     bn: 'তিন মিনিট, একটা ফোন নম্বর, কার্ড লাগবে না।',
