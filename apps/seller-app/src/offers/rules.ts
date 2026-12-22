@@ -1,4 +1,4 @@
-import { offerTimeText } from '@lytronix/validators';
+import { banglaPartOfDay, offerTimeText } from '@lytronix/validators';
 import {
   OFFER_NAME_MAX_LENGTH,
   OFFER_PERCENT_MAX,
@@ -342,4 +342,12 @@ export function menuOf(
 /** OF-21: the offer's page in the shop, on its own domain when it has one. */
 export function offerLink(host: string, slug: string): string {
   return `https://${host}/offers/${slug}`;
+}
+
+/** QD-10: a "23:59" time as the seller reads it, on a 12-hour clock ("রাত 11:59", "11:59 pm"). */
+export function timeText(time: string, en: boolean): string {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  const clock = `${String(hour % 12 === 0 ? 12 : hour % 12)}:${String(minute).padStart(2, '0')}`;
+  if (en) return `${clock} ${hour < 12 ? 'am' : 'pm'}`;
+  return `${banglaPartOfDay(hour)} ${clock}`;
 }
