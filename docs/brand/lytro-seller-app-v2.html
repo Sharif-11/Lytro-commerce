@@ -3340,7 +3340,7 @@ function G12() {
   const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
   return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
   ${meter('অর্ডার', '<span class="num">4</span>', '<span class="num">5</span>', 80, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
-  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার আনলক', 'মাসে <span class="num">5</span>টার পরে', '1,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}<div style="height:14px"></div>`);
+  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার আনলক', 'মাসে <span class="num">5</span>টার পরে', '1,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('বাড়তি স্টাফ সিট', '', '4,900')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}<div style="height:14px"></div>`);
 }
 // G-13 add-ons, payable from top-up credits or bKash/Nagad
 function G13() {
@@ -4213,6 +4213,16 @@ function OQPL5() { return oqPlayPlan(false); }
 function OQPL6() { return oqPlayPlan(true); }
 function OQPL7() { return oqPlayOrder('trial'); }
 // OQ-S3: storage full in the Play build, credits short: plain words, no button; delete old photos.
+// OQ-ST1..ST2: a staff member past the plan's seats (the owner, 2026-12-22: "staff seats cost 4900 credit extra"), at
+// the add-staff form's Save (F-04), over the team (F-03): the seat's credits, the repeat line, the three ways; no seat
+// add-on beside it (the same price, one way). What was typed stays on the form.
+function oqSeat(short) {
+  const use = `<span class="btn am" style="width:100%;${oqWrap}">${ic('lockOpen', 's', 'flex:none')}<span><span class="num">4,900</span> ক্রেডিট দিয়ে স্টাফ যোগ করুন</span></span>`;
+  return sheetOn(F03(), `${shT('আপনার প্ল্যানের সব সিট ফুল।')}<div style="padding:0 20px 4px">${kv('স্টাফ সিট', G.cr('4,900'))}${kv('আপনার আছে', G.cr(short ? '4,350' : '6,350'))}</div>${OQ_REP}
+   ${short ? nt('যোগ করতে আরও <span class="num">550</span> ক্রেডিট লাগবে।', 'err', 'info') : ''}<div style="padding:0 16px">${oqWays(use, short).replace('margin-top:12px', 'margin-top:4px')}</div>`, 18);
+}
+function OQST1() { return oqSeat(false); }
+function OQST2() { return oqSeat(true); }
 function OQS3() {
   return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)')}<div style="padding:0 20px 4px">${kv('ছবি · <span class="num">2</span> MB', G.cr('100'))}${kv('আপনার আছে', G.cr('60'))}</div>
    ${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('100')}, আছে ${G.cr('60')}।`, 'err', 'info')}<div style="padding:0 20px;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div><div style="padding:12px 16px 0">${plHelp()}</div>`);
@@ -4658,6 +4668,8 @@ const SCREENS = [
   ['OQ-P4', 'h', 'over-limit-product-edit', OQP4, 'OQ · প্রোডাক্ট এডিট, নতুন ছবি স্টোরেজের বাইরে: শুধু স্টোরেজের লাইন, 150 ক্রেডিট'],
   ['OQ-S1', 'h', 'over-limit-storage', OQS1, 'OQ · প্রোডাক্টের বাইরে আপলোড (ক্যাটাগরির ছবি), স্টোরেজ ফুল: 2 MB, 100 ক্রেডিট, আপগ্রেড, টপ-আপ, +1,024 MB অ্যাড-অন'],
   ['OQ-S2', 'h', 'over-limit-storage-play', OQS2, 'OQ · Play বিল্ড: কেনা নেই; আছে এমন ক্রেডিট খরচ করা যায়, পুরোনো ছবি ডিলিট করুন'],
+  ['OQ-ST1', 'h', 'over-limit-seat', OQST1, 'OQ · সব সিট ফুল: 4,900 ক্রেডিট দিয়ে স্টাফ যোগ, আপগ্রেড, টপ-আপ; সিট অ্যাড-অন নয়'],
+  ['OQ-ST2', 'h', 'over-limit-seat-low', OQST2, 'OQ · সব সিট ফুল, ক্রেডিট কম: টপ-আপ আগে'],
   ['OQ-S3', 'h', 'over-limit-storage-play-low', OQS3, 'OQ · Play বিল্ড, ক্রেডিট কম: পুরোনো ছবি ডিলিট করুন; সাপোর্টের বোতাম'],
   ['OQ-D1', 'h', 'downgrade-extra', OQD1, 'OQ · ছোট প্ল্যানে যাওয়া: বাড়তি 5টা প্রোডাক্ট, 30 MB; প্রতি মাসে 2,750 ক্রেডিট, ক্রেডিট থেকে'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · বেসিকে ঠিক আছে: বাড়তি নেই, মেয়াদ শেষে বেসিকে যান'],

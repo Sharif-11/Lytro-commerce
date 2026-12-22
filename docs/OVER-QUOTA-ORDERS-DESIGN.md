@@ -3,8 +3,9 @@
 Sketch for the owner's approval: drawn 2026-12-16, redrawn 2026-12-22 with the owner's answers of 2026-12-21 and 2026-12-22
 (section 7).
 No code yet. Screens: `oq-*` in `docs/brand/lytro-dashboard.html` (group "Orders past the plan's quota") and `OQ-01`..`OQ-08`,
-`OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S3`, `OQ-D1`..`OQ-D3`, `OQ-R1`..`OQ-R2`, `OQ-T1`, `OQ-PL1`..`OQ-PL9` in
-`docs/brand/lytro-seller-app-v2.html`. Shots: `Desktop/Lytro screenshots/over-quota/{web/phone,web/desktop,app}/`.
+`OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S3`, `OQ-D1`..`OQ-D3`, `OQ-R1`..`OQ-R2`, `OQ-T1`, `OQ-ST1`..`OQ-ST2`, `OQ-PL1`..`OQ-PL9` in
+`docs/brand/lytro-seller-app-v2.html`, which here is the download APK app (decision 21: no Play Store app for now; the
+`OQ-PL*` screens wait for it). Shots: `Desktop/Lytro screenshots/over-quota/{web/phone,web/desktop,app}/`.
 
 ## 1. The owner's words
 
@@ -92,7 +93,7 @@ A trial is the exception: "প্ল্যান নিন" only. The Play build
 | Orders a month | 1,000 a locked order (OQ-4) | none, and none planned (answer 8) | unlock with credits, upgrade, top up |
 | Products | 250 a product past the plan, at creation (OQ-P2); with its photos past storage, one total (OQ-P8) | এক্সট্রা প্রোডাক্ট +500, ৳149 | add with credits, upgrade, top up, the +500 add-on (and the storage add-on when photos are past it) |
 | Storage | 50 a MB past the limit, rounded up, once per upload (OQ-S1) | এক্সট্রা স্টোরেজ +1,024 MB, ৳29 | continue with credits, upgrade, top up, the +1,024 MB add-on (`oq-storage`, `oq-s-*`) |
-| Staff seats | none | এক্সট্রা সিট +1, ৳49 | the seat add-on, upgrade, top up |
+| Staff seats | 4,900 a seat past the plan's seats, when the staff member is added, and each renewal while it stays extra (decision 22) | এক্সট্রা সিট +1, ৳49: not offered in these sheets (the same price; one way) | add with credits, upgrade, top up (`oq-st-*`, `OQ-ST1`..`OQ-ST2`) |
 | API requests | none | API রিকোয়েস্ট প্যাক +100,000, ৳20 | the pack, upgrade, top up |
 | Address reads from a message | per read, as today | মেসেজ থেকে ঠিকানা পড়া 200, ৳20 | the reads add-on, top up |
 | Brand identity | n/a, a feature | ৳149 feature | unchanged: buy the feature or upgrade |
@@ -144,7 +145,7 @@ shows only the total.
 | # | Decision | Why |
 |---|---|---|
 | OQ-D1 | **Any plan can be picked**, including one whose products or storage are below what the shop holds. Nothing blocks the move and nothing must be deleted first. For products and storage this replaces DWN-12's 30-day checklist. | Answer 12. |
-| OQ-D2 | **The fee: extra products × 250 + extra MB × 50 credits, counted at that moment.** Extra products = the products the shop holds (archived included) minus the plan's products (plus a products add-on the shop keeps renewing). Extra MB = the storage held minus the plan's storage (plus a storage add-on kept), rounded up to a whole MB. A limit that is unlimited on that plan has no fee. | Answer 12; the rates of OQ-P2 and OQ-S1. |
+| OQ-D2 | **The fee: extra products × 250 + extra MB × 50 + extra staff seats × 4,900 credits, counted at that moment.** Extra seats = the seats in use (the owner counts) minus the plan's seats (plus a seat add-on kept). Extra products = the products the shop holds (archived included) minus the plan's products (plus a products add-on the shop keeps renewing). Extra MB = the storage held minus the plan's storage (plus a storage add-on kept), rounded up to a whole MB. A limit that is unlimited on that plan has no fee. | Answer 12; the rates of OQ-P2 and OQ-S1. |
 | OQ-D3 | **On the plan page the smaller plan's button is on** ("মেয়াদ শেষে বেসিকে যান", "9 ডিসেম্বর বেসিকে যাবে।"). Under it, in one box, a line per extra with the way to lower it: "বাড়তি 5টা প্রোডাক্ট: 1,250 ক্রেডিট · প্রোডাক্ট দেখুন ›", "বাড়তি 30 MB: 1,500 ক্রেডিট · বড় ফাইলগুলো দেখুন ›", then "যতদিন বাড়তি থাকবে, প্রতি মাসে 2,750 ক্রেডিট।" and how it is paid (OQ-D4). A line that fits shows green ("প্রোডাক্ট ঠিক আছে: 10টা, বেসিকে 10টা", `oq-down-half`); nothing extra, no box (`oq-down-ok`, `OQ-D2`). | The owner's lines, final figures only. |
 | OQ-D4 | **How it is paid.** The shop's credits cover the fee: they are taken and the seller pays the plan's price alone ("আপনার ক্রেডিট থেকে কাটা হবে (আছে 4,350)। বেসিকের পেমেন্ট ৳149।"). They don't: ONE payment of the plan's price + the whole fee; Lytro splits it into the plan and credits, and the fee is taken from those credits at once; the credits the shop already has stay untouched ("আপনার ক্রেডিট কম (আছে 1,240), তাই বেসিকের পেমেন্ট হবে ৳177; আপনার ক্রেডিট যেমন আছে থাকবে।"). | Answer 12. |
 | OQ-D5 | **Rounding:** the one payment is rounded UP to a whole taka; what the rounding adds stays as credits. The owner's example: 2,750 credits = ৳27.50; ৳149 + ৳27.50 = ৳176.50 → **৳177**; the ৳28 buys 2,800 credits, 2,750 pay the fee, 50 stay. The seller sees ৳28 and ৳177 only. | Answer 12. |
@@ -154,14 +155,14 @@ shows only the total.
 | OQ-D9 | **"বড় ফাইলগুলো" (new)**: on Usage, the shop's files biggest first, each with where it's used, its MB and Delete, so a few videos lower the MB line most. The banner says what the extra costs: "বেসিকে বাড়তি 30 MB: প্রতি মাসে 1,500 ক্রেডিট। ফাইল মুছলে কমবে।" | No such list exists today. |
 | OQ-D10 | **The first plan after a trial** (a trial's products are unlimited): the same rule. A trial shop with 15 products and 80 MB picking Basic sees "বেসিক নিন · ৳177" with the two lines (`oq-trial-pay`, `OQ-T1`), or ৳149 with "আপনার ক্রেডিট থেকে কাটা হবে" when its credits cover it. | Answer 12. |
 | OQ-D11 | **The operator lowers a plan's limits** (a newer version of the same plan): not a move. Shops keep what they already hold; only items added after cost. My reading: each shop on that plan keeps an allowance = the larger of the new limit and what it held when the lower limit reached it; per-item charges and the renewal fee count only past that allowance. The allowance never grows; deleting lowers it, down to the new limit (deleting and adding again costs). | Answer 11. |
-| OQ-D12 | **Staff seats and paired Listener phones are not in the fee** (the owner named products and storage). My reading: as built today: DWN-03 lists them on the plan page, and after the switch DWN-12's 30 days ask to remove one or keep the +1 seat add-on (৳49). Not drawn: the example shop has 1 staff. | To confirm. |
+| OQ-D12 | **Staff seats are in the fee** (decision 22): a line "বাড়তি 1 জন স্টাফ: 4,900 ক্রেডিট" beside the product and MB lines when the smaller plan seats fewer than are in use. The example shop has 1 staff, which Basic's 1 seat holds, so no seat line is drawn. **Paired Listener phones** are unchanged: as built today (DWN-03 lists them; DWN-12 after the switch). | Decision 22. |
 | OQ-D13 | **The Play build:** the plan page is status only (no move between plans); the renewal's fee shows as status (section 3f). | PLAY-RELEASE-PLAN §2. |
 
 ## 3e. The renewal fee (new)
 
 | # | Decision | Why |
 |---|---|---|
-| RF-1 | **Who pays it: every shop past its plan's limits** (products, storage) at the moment of a renewal, on any plan, whether it moved down or paid per item on its own plan. A per-item charge (OQ-P2, OQ-S1) covers only the period it is made in. Example: a Basic shop adds 5 products past its 10 (1,250 credits as they are added); at every renewal after, it pays 1,250 for them, as a shop that moved down from Starter with 15 products does. | Decision 14 (the owner, 2026-12-22: "A"). |
+| RF-1 | **Who pays it: every shop past its plan's limits** (products, storage, staff seats) at the moment of a renewal, on any plan, whether it moved down or paid per item on its own plan. A per-item charge (OQ-P2, OQ-S1) covers only the period it is made in. Example: a Basic shop adds 5 products past its 10 (1,250 credits as they are added); at every renewal after, it pays 1,250 for them, as a shop that moved down from Starter with 15 products does. | Decision 14 (the owner, 2026-12-22: "A"). |
 | RF-2 | **The renewal page** (the web's Basic sheet from "৳149 দিয়ে রিনিউ করুন"; the app's sheet from Home's "৳149-এ রিনিউ") lists "বেসিক · ১ মাস ৳149", "বাড়তি 5টা প্রোডাক্ট 1,250 ক্রেডিট", "বাড়তি 30 MB 1,500 ক্রেডিট", then covered: "আপনার ক্রেডিট থেকে কাটা হবে 2,750 ক্রেডিট", "এখন দিতে হবে ৳149", "আপনার আছে 4,350 ক্রেডিট।" (`oq-renew`, `OQ-R1`); short: "বাড়তির জন্য ৳28", "এখন দিতে হবে ৳177", "আপনার ক্রেডিট কম (আছে 1,240), তাই বাড়তিটা এই পেমেন্টে যোগ হলো। আপনার ক্রেডিট যেমন আছে থাকবে।" (`oq-renew-pay`, `OQ-R2`). The payment ways and "বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না।" stay as built. | Answer 12, one payment. |
 | RF-3 | **Every place that names the renewal's amount says the real one**: the plan page's "পরের পেমেন্ট" and its renew button, Home's renew card, and the 3-day reminders (push, SMS, email) say ৳177 when credits are short, ৳149 when they cover the fee. | One amount everywhere. |
 | RF-4 | **Which credits cover it:** any credits the shop has, the plan's and the topped-up alike, as for every other credit charge. The fee is not a plan's price, so "বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না" doesn't touch it. Credits that cover only part of it: not split; the whole fee goes into the one payment and the credits stay. | Answer 12: "credits stay untouched". |
@@ -243,7 +244,14 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 | Fee: a plan with unlimited products (Pro) | No products line. |
 | Fee: a 3- or 6-month term | × months, counted once at the term's start (OQ-D7). |
 | Fee: the payment is rejected (trust-first) | The plan goes back as it was; credits the fee took come back (RF-5). |
-| Fee: staff seats past the smaller plan | Not in the fee (OQ-D12). |
+| Fee: staff seats past the smaller plan | In the fee, 4,900 a seat (OQ-D12, decision 22). |
+| Seats: a staff member added past the plan's seats | The sheet at the add-staff form's Save: "আপনার প্ল্যানের সব সিট ফুল।", "স্টাফ সিট 4,900 ক্রেডিট", "আপনার আছে …", the repeat line, "4,900 ক্রেডিট দিয়ে স্টাফ যোগ করুন" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ" (leading when short); what was typed stays (`oq-st-add`, `oq-st-low`, `OQ-ST1`, `OQ-ST2`). |
+| Seats: a staff member removed or deactivated | The seat is free for the next one at once; no refund; it stops counting from the next renewal. |
+| Seats: a deactivated staff member reactivated past the seats | Charged like adding one (the same sheet). |
+| Seats: staff without billing try to add staff | They see "নতুন স্টাফ যোগ করতে শপের মালিককে বলুন।"; the owner is asked (as OQ-P6). |
+| Seats: the owner | Always counts as one seat (the plan's seats include the owner). |
+| Seats: the older seats-full prompts (`team-full-add`, `F-06`, a seat add-on offer) | Superseded in this build by the seat sheet; the ৳49 seat add-on stays sold elsewhere (Add-ons) for a shop that wants it. |
+| Seats: the words | Final figures only, as every fee ("4,900 ক্রেডিট"), never a formula. |
 | Fee: a shop on a trial | A trial pays no fee; its first plan does (OQ-D10). |
 | The Play build | Section 3f: spend only; short means plain words, the support button, and Lytro's SMS (decision 20). |
 
@@ -269,12 +277,14 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - **Smaller plans and renewals:** `DowngradeService.preview` returns the extra products and MB and the fee instead of
   a block; a plan's activation (renewal, switch, first plan) counts the fee at that moment, × months, takes it from the
   balance when it covers it, or adds it to the payment's amount (rounded up to a taka) and credits that part before
-  taking the fee, under the balance lock; new `LedgerEntryType.PlanOverLimit` lines (products, storage). DWN-12's
-  checklist keeps only staff seats and Listener phones.
+  taking the fee, under the balance lock; new `LedgerEntryType.PlanOverLimit` lines (products, storage, seats). DWN-12's
+  checklist keeps only Listener phones. A seat past the plan is charged when the staff member is added (a new
+  `LedgerEntryType.SeatOver`, rate `over_limit_seat` 4,900 credits).
 - **Lowered limits:** a per-shop allowance (products, MB) stored when a plan version with lower limits first applies
   to the shop (OQ-D11); the checks count past the larger of it and the limit.
 - **The Play build:** the app's Play flag hides the buying buttons in these sheets and cards, as the PL screens do.
-- **Screens:** dashboard order page, list, Home, Usage, plan page, the Basic sheet; seller app order, list, sheet, Home,
+- **Screens:** dashboard order page, list, Home, Usage, plan page, team, the Basic sheet; the download APK app's order,
+  list, sheet, Home, team,
   plans, the renewal sheet; console order and shop.
 
 ## 6. Screens
@@ -297,6 +307,7 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - `oq-p-edit`: editing a product, new photos past storage: the storage line alone, 150 credits.
 - `oq-p-low`: credits short (100 of 400): top up leads; `oq-p-staff`: ask the owner; `oq-p-added`: added (toast, 250).
 - `oq-s-upload`, `oq-s-low`: storage past the plan outside a product (a category's picture): 2 MB, 100 credits.
+- `oq-st-add`, `oq-st-low`: a staff member past the plan's seats: 4,900 credits, upgrade, top up (leading when short).
 - `oq-storage`: the same rule on Usage's storage card: the +1,024 MB add-on, upgrade, top up.
 - `oq-down`: the plan page, Starter → Basic with 5 products and 30 MB extra, 2,750 a month from credits.
 - `oq-down-pay`: the same, credits short: Basic's payment ৳177.
@@ -307,7 +318,7 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - `oq-renew-pay`: credits short: one payment ৳177. `oq-renew-3m`: 3 months, credits short: ৳503.
 - `oq-trial-pay`: the first plan after a trial, with 15 products and 80 MB: "বেসিক নিন · ৳177".
 
-**Seller app (`docs/brand/lytro-seller-app-v2.html`):**
+**The download APK app (`docs/brand/lytro-seller-app-v2.html`; the `OQ-PL*` Play screens wait, decision 21):**
 - `OQ-01` orders, two locked; `OQ-08` the same on a trial.
 - `OQ-02` the locked order; `OQ-03` the unlock sheet; `OQ-07` unlocked (snackbar).
 - `OQ-04` Home's card; `OQ-05` trial; `OQ-06` not enough credits.
@@ -318,6 +329,7 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - `OQ-D1` the plans screen, Basic with 5 products and 30 MB extra from credits; `OQ-D2` it fits (unchanged); `OQ-D3`
   credits short, ৳177.
 - `OQ-R1` the renewal from Home: from credits, ৳149; `OQ-R2` credits short, ৳177.
+- `OQ-ST1`, `OQ-ST2` a staff member past the plan's seats: 4,900 credits; short, top up leads.
 - `OQ-T1` the first plan after a trial: "বেসিক নিন · ৳177".
 - `OQ-PL1`..`OQ-PL7` the Play build: unlock, unlock short, product, product short, the plan with the renewal's extra,
   the same short, a trial past its 5 orders; the short ones and the trial carry "লিট্রো সাপোর্টে যোগাযোগ করুন".
@@ -435,10 +447,21 @@ The questions as this doc numbered them, with the answers.
     download APK, both with every button. Google Play Billing is not used. The Play build's screens and rules here
     (section 3f, decision 20, `OQ-S2`, `OQ-S3`, `OQ-PL1` to `OQ-PL9`) are kept, drawn, for when the Play Store app comes
     back, and are **not part of this build**: no Play-only screens, no support-button dead ends and no shortfall SMS now.
+22. **Staff seats (2026-12-22):** "staff seats cost 4900 credit extra". My reading, drawn: a staff seat past the plan's
+    seats costs 4,900 credits, the same rule as products and storage: charged when the staff member is added, and at
+    every renewal while the seat stays extra (decision 14); a move to a smaller plan counts extra seats in its fee
+    ("বাড়তি 1 জন স্টাফ: 4,900 ক্রেডিট"). The credits charge replaces offering the ৳49 seat add-on in these sheets (the same
+    price, one way). The credits page's rates list "বাড়তি স্টাফ সিট 4,900". Plan cards stay plain (decision 19). Paired
+    Listener phones: unchanged. A seat freed by removing staff stops counting from the next renewal; staff who can't
+    pay see that the owner is asked; the fee shows final figures only.
 
 ## 8. Build and deploy notes
 
 - **Not in this build (decision 21):** the Play build's screens, its support-button dead ends and the shortfall SMS (decision 20) wait for the Play Store app.
+- **The website's words (decisions 16, 18):** the closing headline "অর্ডার পাঠালে তবেই ফি" becomes "অর্ডারে কোনো কমিশন নেই"
+  (`apps/website/src/components/landing/final-cta.tsx`, "Open your shop today. No commission on orders."); the
+  payments block's "service charge … when Lytro verifies payments automatically" becomes "সার্ভিস চার্জ শুধু অটোমেটিক বিকাশ
+  চেকআউটে" (`apps/website/src/components/landing/why-lytro.tsx`). Drawn in `lytro-landing-v2-pp99.html`.
 - **Basic's fees in the live code (decision 16):** the website's pricing card still lists them
   (`apps/website/src/components/landing/pricing.tsx`, `usageFees`, lines ~50-51); the app's Basic line
   (`apps/seller-app/src/billing/rules.ts`, G-05's line, ~450); the dashboard's fee lines
@@ -460,4 +483,4 @@ The questions as this doc numbered them, with the answers.
   in the sketch and `PL-09` leaves it; the build redraws the references (`node compare/compare.ts sketch`) and drops
   PL-09's entry with the app's booking-fee screen.
 
-Still open: staff seats on a smaller plan (OQ-D12, my reading to confirm).
+Nothing is open: decision 22 settled the staff seats.
