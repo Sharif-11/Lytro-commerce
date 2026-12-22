@@ -1,10 +1,34 @@
-# Past a plan's limits: orders masked, products and storage for credits, downgrades that fit
+# Past a plan's limits: orders masked, products and storage for credits, smaller plans for a fee
 
-Sketch for the owner's approval, 2026-12-16. No code yet. Screens: `oq-*` in `docs/brand/lytro-dashboard.html` (group
-"Orders past the plan's quota") and `OQ-01`..`OQ-08`, `OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S2`, `OQ-D1`..`OQ-D2` in `docs/brand/lytro-seller-app-v2.html`. Shots:
-`Desktop/Lytro screenshots/over-quota/{web/phone,web/desktop,app}/`.
+Sketch for the owner's approval: drawn 2026-12-16, redrawn 2026-12-22 with the owner's answers of 2026-12-21 (section 7).
+No code yet. Screens: `oq-*` in `docs/brand/lytro-dashboard.html` (group "Orders past the plan's quota") and `OQ-01`..`OQ-08`,
+`OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S3`, `OQ-D1`..`OQ-D3`, `OQ-R1`..`OQ-R2`, `OQ-T1`, `OQ-PL1`..`OQ-PL7` in
+`docs/brand/lytro-seller-app-v2.html`. Shots: `Desktop/Lytro screenshots/over-quota/{web/phone,web/desktop,app}/`.
 
-## 1. The owner's words (2026-12-16)
+## Open question (for the owner)
+
+**Does the renewal fee apply to every shop that is over its plan's limits at renewal, or only to shops that moved to a
+smaller plan?**
+
+- **A (drawn):** every shop. Whatever is past the plan's limits at the moment of a renewal pays at that renewal (250
+  credits a product, 50 a MB), however the shop got there, including a shop that stayed on its plan and paid 250 per
+  product / 50 per MB as it added them. Those per-item charges pay for the period they are made in; from the next
+  renewal the extra items are in the renewal fee like any other. Example: a Basic shop adds 5 products past its 10
+  (1,250 credits, as they are added); at every renewal after, it pays 1,250 for them, exactly as a shop that moved down
+  from Starter with 15 products does.
+- **B:** only a shop that moved to a smaller plan, or took its first plan below what it holds. A shop that paid per item
+  on its own plan never pays for those items again.
+- **Why A is drawn:** one rule for every shop; storage costs Lytro every month (the owner's reason for the renewal fee);
+  and under B a shop would pay less by staying on Basic and adding products than by moving down to Basic with the same
+  products.
+- **What it changes on screen:** the renewal screens (`oq-renew`, `oq-renew-pay`, `oq-renew-3m`, `OQ-R1`, `OQ-R2`,
+  `OQ-PL5`, `OQ-PL6`) show a Basic shop over its limits without saying how it got there; under B they show only after a
+  move down. Under A the product and storage sheets should also tell the seller the charge repeats. That is one line,
+  **not drawn** until you choose: "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।"
+
+## 1. The owner's words
+
+2026-12-16:
 
 - "for trial, seller needs to upgrade to a plan, for basic and others we need to mask the orders exceeding quota and
   suggest upgrade or deduce per order credit"
@@ -12,19 +36,22 @@ Sketch for the owner's approval, 2026-12-16. No code yet. Screens: `oq-*` in `do
 - "here i want every plan can deduce credit for products, orders exceeding quota. after exceeding quota we suggest
   upgrade or use or top up credit."
 - "yes, if there is add on then we suggest it also if applicable"
-- "here for storage there is a credit deduction rule also, for example per mb 10 credit, rounded up always"
+- "here for storage there is a credit deduction rule also, for example per mb 10 credit, rounded up always" (the rate
+  is 50 since 2026-12-21; the rounding stays)
 - "if a product added then we deduct for both product and storage"
 - "vhora => full, here storage add on unit is mb please not gb": the words say ফুল, never ভরা; storage is always in MB.
-- "during downgrade we need to consider storage and product count carefully … he can't downgrade because he needs to
-  erase products or delete photo or video to satisfy the plans limit"
 - "you don't need to say i will round up, 2.4 to 3, just say the final one 3mb" and "the seller does not bother about in
   detail technical specification"
 - The locked card: "ei masher x ta order shesh, thai customer er naam, phone number, thikana lock kore" → "এই মাসের
   100টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।" (never "ঢাকা" for hidden: it reads as Dhaka).
 
+2026-12-21: the 13 answers (section 7). A smaller plan is no longer "delete first": the shop picks it and pays the plan's
+price plus a fee for what stays extra, at the switch and at every renewal, because storage costs Lytro Cloudflare bills
+every month. The Play build may spend credits but never sells.
+
 **The seller's words follow one rule:** what is full, the final cost, the buttons. Rounding, how storage is measured,
-what counts and "per upload" are rules for the build (below), never words on a screen: storage shows the final MB
-only ("ছবি · 3 MB: 30 ক্রেডিট").
+what counts, "per upload" and how a payment is split are rules for the build (below), never words on a screen: storage
+shows the final MB only ("ছবি · 3 MB: 150 ক্রেডিট"), a fee shows its final credits or taka only ("বাড়তির জন্য ৳28").
 
 ## 2. Today (production, before this change)
 
@@ -37,19 +64,19 @@ only ("ছবি · 3 MB: 30 ক্রেডিট").
   0152_payg_fair_use; `order-access-steps.ts`, `order-mask.ts`, `fair-use-rules.ts`; the dashboard's
   `order-access.tsx`, `order-locked-line.tsx`). PAYG's switch is off on production and no shop is on PAYG.
 
-## 3. My reading, point by point (for approval)
+## 3. Orders past the month's quota (decided)
 
-| # | Reading | Why |
+| # | Decision | Why |
 |---|---|---|
 | OQ-1 | **What counts is orders received**, from the storefront, landing pages and the public API, in the shop's usage cycle (the plan month; a trial's whole life). Orders the seller types in New order are never masked and never counted: they typed the customer in. | Masking happens when an order arrives, so the count must be of arrivals, not of shipments. |
 | OQ-2 | **Paid plans (Basic, Starter, Growth, Pro): an order past the month's quota arrives locked.** Shown: items (photos, chips, prices), totals, delivery zone and charge, payment kind, the district, the order number and time. Masked: the name (first letter, `র•••`) and the phone (`017•••••567`). Hidden: the full address and the shopper's note. Locked: call, WhatsApp, fraud check, courier booking, print label, confirm, record a payment, the tracking share by WhatsApp. Cancel stays free. | The same split as PAYG's PF-21: the seller can judge the order and see it's real, but can't reach the customer for free. |
 | OQ-3 | **Two ways out on every locked order:** "{X} ক্রেডিট দিয়ে অর্ডার আনলক করুন" (open padlock) and "আপগ্রেড করুন". One unlock opens everything at once (name, phone, address, note, every action): no two steps as in PAYG. | The owner: "suggest upgrade or deduce per order credit". |
-| OQ-4 | **The price of one unlock: ৳10 = 1,000 credits**, a platform rate the operator sets in the console (`quota_unlock`). | PAYG's whole order cost (৳7 + ৳3); a Basic shop's 5,000 monthly credits unlock 5 orders. **Question 5.** |
+| OQ-4 | **The price of one unlock: ৳10 = 1,000 credits**, a platform rate the operator sets in the console (`quota_unlock`). | Answer 5. A Basic shop's 5,000 monthly credits unlock 5 orders. |
 | OQ-5 | **Trial: past its 5 orders, an order arrives locked with only "প্ল্যান নিন"**; no credit unlock. Choosing a plan unlocks them within the new plan's quota. | The owner: "for trial, seller needs to upgrade to a plan". |
-| OQ-6 | **The per-day hard stop goes for paid plans.** The month's quota with masking replaces it. A trial keeps its total. | A daily wall stops a seller on their best day; masking already protects the quota. |
+| OQ-6 | **The per-day hard stop goes for paid plans.** The month's quota with masking replaces it. A trial keeps its total. | Answer 6. |
 | OQ-7 | **Upgrading mid-month unlocks the locked orders that fit the new quota, oldest first, free.** Starter's 300 opens the 3 locked at 103/100 at once. | The plan covers them, as PF-33 did for PAYG. |
-| OQ-8 | **An optional switch on the Usage page: "কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক করুন"**, OFF by default. On: each new order past the quota is unlocked as it arrives while credits last; with too few credits it stays locked. It changes only orders arriving after it's turned on. | A busy seller doesn't tap each one. **Question 3.** |
-| OQ-9 | **A new month: locked orders from last month stay locked** (credits or upgrade); the new month's quota counts only new orders. | No order changes its rule after it arrives. **Question 4.** |
+| OQ-8 | **An optional switch on the Usage page: "কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক করুন"**, OFF by default. On: each new order past the quota is unlocked as it arrives while credits last; with too few credits it stays locked. It changes only orders arriving after it's turned on. | Answer 3. |
+| OQ-9 | **A new month: locked orders from last month stay locked** (credits or upgrade); the new month's quota counts only new orders. | Answer 4. |
 | OQ-10 | **The shopper sees nothing different.** Their order is placed, their tracking page and their SMS work as today. | The limit is between Lytro and the seller. |
 | OQ-11 | **The seller's alerts:** the new-order push, SMS and email for a locked order say it's over the quota and carry no name or phone ("নতুন অর্ডার · লক করা, এই মাসের কোটা শেষ"). | PF-7: masked everywhere until unlocked. |
 | OQ-12 | **Home shows one card** once anything is locked: "এই মাসের 100টা অর্ডার শেষ · Nটা অর্ডার লক করা", with "{N×1,000} ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" and "আপগ্রেড করুন". | The owner sees it the moment they open the app. |
@@ -57,6 +84,8 @@ only ("ছবি · 3 MB: 30 ক্রেডিট").
 | OQ-14 | **Usage shows orders received this month against the plan** ("103 / 100 · 3টা লক করা"), with the upgrade and the unlock links; no "today's orders" row on a paid plan. | LIM-02, now counting arrivals. |
 | OQ-15 | **Who may unlock:** whoever may manage billing (the owner, and staff given billing). Other staff see the lock and "আনলক বা আপগ্রেড শপের মালিক করতে পারবেন। মালিককে বলুন।" | Unlocking spends the shop's credits. |
 | OQ-16 | **Icons (the owner: "thala not key"):** a CLOSED padlock marks a locked row, the order's status chip and the masked customer; an OPEN padlock leads every unlock button. | Locked vs. the way to unlock, at a glance. |
+| OQ-17 | **A verified advance payment unlocks its order free** (trust-first): the shopper has paid, the seller must handle it. Its sender number stays masked until then. | Answer 7. |
+| OQ-18 | **No extra-orders add-on.** Past the quota: unlock with credits, upgrade, or top up. | Answer 8. |
 
 ## 3a. The rule for every limit (the owner: upgrade, use credits, top up, and the add-on if there is one)
 
@@ -66,49 +95,55 @@ Every prompt where a plan's limit is reached offers the same ways, in the same o
 3. **"ক্রেডিট টপ-আপ"**; when credits are short it leads, and the credits button stays, greyed;
 4. **the matching add-on**, when one exists for that limit, bought from credits.
 
-A trial is the exception: "প্ল্যান নিন" only.
+A trial is the exception: "প্ল্যান নিন" only. The Play build keeps only 1 (section 3f).
 
 | Limit | Per-use credits | Add-on (production) | The prompt offers |
 |---|---|---|---|
-| Orders a month | 1,000 a locked order (OQ-4) | none today | unlock with credits, upgrade, top up (an extra-orders add-on: question 8) |
-| Products | 1,000 a product, once (OQ-P1); with its photos past storage, one total (OQ-P8) | এক্সট্রা প্রোডাক্ট +500, ৳149 | add with credits, upgrade, top up, the +500 add-on (and the storage add-on when photos are past it) |
-| Storage | 10 a MB past the limit, rounded up, once per upload (OQ-S) | এক্সট্রা স্টোরেজ +1,024 MB, ৳29 | continue with credits, upgrade, top up, the +1,024 MB add-on (`oq-storage`, `oq-s-*`) |
+| Orders a month | 1,000 a locked order (OQ-4) | none, and none planned (answer 8) | unlock with credits, upgrade, top up |
+| Products | 250 a product past the plan, at creation (OQ-P2); with its photos past storage, one total (OQ-P8) | এক্সট্রা প্রোডাক্ট +500, ৳149 | add with credits, upgrade, top up, the +500 add-on (and the storage add-on when photos are past it) |
+| Storage | 50 a MB past the limit, rounded up, once per upload (OQ-S1) | এক্সট্রা স্টোরেজ +1,024 MB, ৳29 | continue with credits, upgrade, top up, the +1,024 MB add-on (`oq-storage`, `oq-s-*`) |
 | Staff seats | none | এক্সট্রা সিট +1, ৳49 | the seat add-on, upgrade, top up |
 | API requests | none | API রিকোয়েস্ট প্যাক +100,000, ৳20 | the pack, upgrade, top up |
 | Address reads from a message | per read, as today | মেসেজ থেকে ঠিকানা পড়া 200, ৳20 | the reads add-on, top up |
 | Brand identity | n/a, a feature | ৳149 feature | unchanged: buy the feature or upgrade |
 | Trial (orders 5, and the rest) | none | none | "প্ল্যান নিন" only |
+| Products and storage at a renewal or a move to a smaller plan | 250 a product + 50 a MB past the plan, each renewal (section 3e) | the same two add-ons raise the limit first | from credits, or in the plan's one payment (no prompt of its own) |
 
 ## 3b. Products past the plan's products (OQ-P)
 
-| # | Reading | Why |
+| # | Decision | Why |
 |---|---|---|
-| OQ-P1 | **Saving a product past the plan's products is not refused.** A sheet says "আপনার প্ল্যানের 10টা প্রোডাক্ট ফুল।" with the three ways: "1,000 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ", and under them "অনেক প্রোডাক্ট? +500 প্রোডাক্ট অ্যাড-অন · ৳149". What was typed stays on the form. | The owner: "every plan can deduce credit for products". |
-| OQ-P2 | **A one-time charge per product past the limit, at creation:** ৳10 = 1,000 credits, the existing rate `payg_product_fee` (a console rate). Nothing monthly. | Reuses the built product fee (`PayAsYouGoBillingService.chargeProductCreationFee`), now for any plan past its limit. **Question 1.** |
+| OQ-P1 | **Saving a product past the plan's products is not refused.** A sheet says "আপনার প্ল্যানের 10টা প্রোডাক্ট ফুল।" with the three ways: "250 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ", and under them "অনেক প্রোডাক্ট? +500 প্রোডাক্ট অ্যাড-অন · ৳149". What was typed stays on the form. | The owner: "every plan can deduce credit for products". |
+| OQ-P2 | **250 credits per product past the limit, at creation** (৳2.50), a console rate the operator sets: a new platform rate `over_limit_product` (250), apart from PAYG's `payg_product_fee` (৳10), which stays PAYG's. Nothing monthly on its own (but see the open question and section 3e). | Answer 1. |
 | OQ-P3 | **Every way of adding reaches the same sheet:** the full form, quick add, the app's form and camera add, duplicating a product, the Facebook import and a bulk add (each product past the limit is charged; a bulk add shows the total first). | One rule, wherever a product is made. |
-| OQ-P4 | **Deleting a product frees a slot** for the next one; no refund of a charge already taken. | Simple and fair; the charge was for adding. |
-| OQ-P5 | **The ৳149 / +500 add-on stays** as the cheaper way for many products, offered in the same sheet. | 500 products for ৳149 beats ৳10 each past 15. **Question 2.** |
+| OQ-P4 | **Deleting a product frees a slot** for the next one; no refund of a charge already taken. | The charge was for adding. |
+| OQ-P5 | **The ৳149 / +500 add-on stays** as the way for many products, offered in the same sheet. | Answer 2. |
 | OQ-P6 | **Staff without billing** see "নতুন প্রোডাক্ট যোগ করতে শপের মালিককে বলুন। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।" | Adding past the limit spends credits. |
-| OQ-P8 | **The product and its storage are charged together, once, at Save** (the owner: "we deduct for both product and storage"). The sheet lists the lines that apply: "প্রোডাক্ট: 1,000 ক্রেডিট", "ছবি · 3 MB: 30 ক্রেডিট", "মোট 1,030 ক্রেডিট", one button "1,030 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন", the add-ons that apply (+500 products ৳149; +1,024 MB storage ৳29), upgrade, and top up. Only one limit reached: only its line. Photo uploads inside the product form pop no sheet of their own. | One decision for one product. |
-| OQ-P9 | **Editing a product and adding photos past storage:** at Save, the storage line alone ("স্টোরেজ ফুল (50 MB)", 30 ক্রেডিট, "30 ক্রেডিট দিয়ে সেভ করুন"). | Nothing new about the product itself is charged. |
+| OQ-P7 | **Usage shows "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 250 ক্রেডিট"** with upgrade, the add-on and top up. | LIM-02. |
+| OQ-P8 | **The product and its storage are charged together, once, at Save** (the owner: "we deduct for both product and storage"). The sheet lists the lines that apply: "প্রোডাক্ট: 250 ক্রেডিট", "ছবি · 3 MB: 150 ক্রেডিট", "মোট 400 ক্রেডিট", one button "400 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন", the add-ons that apply (+500 products ৳149; +1,024 MB storage ৳29), upgrade, and top up. Only one limit reached: only its line. Photo uploads inside the product form pop no sheet of their own. | One decision for one product. |
+| OQ-P9 | **Editing a product and adding photos past storage:** at Save, the storage line alone ("স্টোরেজ ফুল (50 MB)", 150 ক্রেডিট, "150 ক্রেডিট দিয়ে সেভ করুন"). | Nothing new about the product itself is charged. |
 | OQ-P10 | **A product never saved charges nothing**: its uploads expire with the uploads bucket's 7 days. | Credits go only on Save. |
-| OQ-P7 | **Usage shows "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 1,000 ক্রেডিট"** with upgrade, the add-on and top up. | LIM-02. |
+| OQ-P11 | **Archived products keep counting** toward the products limit, as the code does today (`countLiveProducts`). Archiving frees no slot; restoring one charges nothing (it never left the count). | Answer 13. |
 
 ## 3c. Storage past the plan (OQ-S)
 
-| # | Reading | Why |
+| # | Decision | Why |
 |---|---|---|
-| OQ-S1 | **An upload past the plan's storage (Basic 50 MB) is not refused; it costs credits: 10 credits a MB, rounded UP, once at upload,** on the part past the limit only. 49.5 of 50 MB used + a 2 MB photo = 1.5 MB over → 2 MB → 20 credits; a 0.3 MB photo wholly over → 1 MB → 10 credits. A console rate `storage_per_mb` (৳0.10). | The owner: "per mb 10 credit, rounded up always". |
+| OQ-S1 | **An upload past the plan's storage (Basic 50 MB) is not refused; it costs credits: 50 credits a MB, rounded UP, once at upload,** on the part past the limit only. 49.5 of 50 MB used + a 2 MB photo = 1.5 MB over → 2 MB → 100 credits; a 0.3 MB photo wholly over → 1 MB → 50 credits. A console rate `storage_per_mb` (50 credits = ৳0.50). | Answer 9 (the rate). |
 | OQ-S2 | **The size counted is what storage already counts**: every stored object of the upload after the media worker's processing (the picture, its thumbnail, a video's poster), the same sum `media_objects.bytes` the usage page shows. | One number for the limit and the charge. |
 | OQ-S3 | **Deleting files frees space; no refund.** | The charge was for storing it then. |
-| OQ-S4 | **Outside the product form, the first upload past the limit shows a sheet**: "স্টোরেজ ফুল (50 MB)", "20 ক্রেডিট দিয়ে চালিয়ে যান" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ" (leading when short), "বেশি ছবি? এক্সট্রা স্টোরেজ · +1,024 MB · ৳29", and a switch "স্টোরেজ ফুল থাকলে প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন" (off). Inside the product form: no sheet per upload; the Save charges once (OQ-P8). | **Question 9** (the switch). |
+| OQ-S4 | **Outside the product form, the first upload past the limit shows a sheet**: "স্টোরেজ ফুল (50 MB)", "100 ক্রেডিট দিয়ে চালিয়ে যান" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ" (leading when short), "বেশি ছবি? এক্সট্রা স্টোরেজ · +1,024 MB · ৳29", and a switch "স্টোরেজ ফুল থাকলে প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন", OFF by default. Inside the product form: no sheet per upload; the Save charges once (OQ-P8). | Answer 9 (the switch). |
 | OQ-S5 | **Several files at once: one sheet with the total.** | One decision. |
 | OQ-S6 | **Videos and posters count the same.** | Bytes are bytes. |
-| OQ-S7 | **The Play build:** no top-up, add-on or upgrade (status only, PL-14: "জায়গা করতে পুরোনো ছবি ডিলিট করুন।"). Spending credits the seller already has is not buying, so "চালিয়ে যান" with credits stays (`OQ-S2`). | Google Play's payments policy covers buying, not spending. **Question 10.** |
-| OQ-S8 | **What counts toward storage (from the code):** product photos and videos (`product_image`, `product_video`, with thumbnails and posters), category pictures, swatch pictures, size-chart pictures, the shop's logo — every `media_objects` row of the shop. **Not counted:** live-chat photos (`control.chat_photos`, a private bucket, deleted sooner), payment evidence (the evidence bucket), uploads never saved (the uploads bucket, deleted after 7 days). Storefront banners use the shop's own pictures, so they count as those pictures. | MED-03's purposes and the storage sum in `media.repository.ts`. |
-| OQ-S9 | **Usage shows "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 10 ক্রেডিট"** with the +1,024 MB add-on, upgrade and top up. | LIM-02, in MB. |
+| OQ-S7 | **The Play build** spends credits the seller has ("100 ক্রেডিট দিয়ে চালিয়ে যান", `OQ-S2`) and offers no top-up, add-on or upgrade; "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" stays. Short of credits: plain words, no button (`OQ-S3`). | Answer 10; section 3f. |
+| OQ-S8 | **What counts toward storage (from the code):** product photos and videos (`product_image`, `product_video`, with thumbnails and posters), category pictures, swatch pictures, size-chart pictures, the shop's logo: every `media_objects` row of the shop. **Not counted:** live-chat photos (`control.chat_photos`, a private bucket, deleted sooner), payment evidence (the evidence bucket), uploads never saved (the uploads bucket, deleted after 7 days). Storefront banners use the shop's own pictures, so they count as those pictures. | MED-03's purposes and the storage sum in `media.repository.ts`. |
+| OQ-S9 | **Usage shows "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 50 ক্রেডিট"** with the +1,024 MB add-on, upgrade and top up. | LIM-02, in MB. |
 
-## 3d. A move to a lower plan (the owner: "he can't downgrade because he needs to erase products or delete photo or video to satisfy the plans limit")
+## 3d. A move to a smaller plan: the plan's price plus a fee (replaces "delete first")
+
+The owner, 2026-12-21: a shop may pick any plan, even one whose limits are below what it holds, and is shown the plan's
+price plus an over-limit fee. This **replaces** the earlier sketch's rule (the smaller plan's button off until the shop
+deleted products and photos to fit). The same applies to the first plan after a trial.
 
 **Today (from the code):** a downgrade is never blocked. It is scheduled for the period's end (DWN-01, DWN-02); the
 plan page lists the limits the lower plan would leave the shop over (DWN-03, `DowngradeService.preview`); after the
@@ -116,54 +151,108 @@ switch the shop gets 30 days and a checklist to fix them, then a final warning (
 every product not deleted, **archived included** (`countLiveProducts`). There is no "biggest files" list today; Usage
 shows only the total.
 
-| # | Reading | Why |
+| # | Decision | Why |
 |---|---|---|
-| OQ-D1 | **A move to a plan with lower limits is allowed only when what the shop holds fits it:** products, storage in MB and staff seats (paired Listener phones too, where the plan limits them). Orders don't block: they start again each month. The add-ons the shop has and keeps renewing count toward the lower plan's limits (as DWN-03 does). No credits can buy past it: the seller deletes. | The owner's rule. Replaces the 30-day checklist (DWN-12) for new downgrades. |
-| OQ-D2 | **The plan page shows the lower plan with its button off and what to do, in numbers:** "বেসিকে যেতে আগে এগুলো কমান:" then "40টা প্রোডাক্ট ডিলিট করুন (আছে 50, বেসিকে 10) · প্রোডাক্ট দেখুন ›", "200 MB ছবি-ভিডিও মুছুন (আছে 250 MB, বেসিকে 50 MB) · বড় ফাইলগুলো দেখুন ›", "1 জন স্টাফ সরান (আছে 2, বেসিকে 1) · টিম দেখুন ›". Each line turns green as it fits; when all fit, the button turns on: "মেয়াদ শেষে বেসিকে যান" ("9 Nov-এ বেসিকে যাবে।"). | The seller sees exactly what to delete and where. |
-| OQ-D3 | **"বড় ফাইলগুলো" is new:** on Usage, the shop's files biggest first (each with where it's used, its MB, and Delete), so a few videos free the most. | No such list exists today. |
-| OQ-D4 | **Checked again at the switch.** The move happens at the period's end; if the shop has grown past the lower plan by then, the move doesn't happen, the shop stays on its plan for the next period (renewing as it was set), and the seller is told why in the app, by push and by SMS/email. | Usage can grow after choosing. |
-| OQ-D5 | **Not a downgrade:** a renewal into a newer version of the SAME plan whose limits the operator lowered (e.g. Basic with 10 products). Existing products and storage stay; only new ones cost credits (OQ-P, OQ-S). | **Question 11.** |
-| OQ-D6 | **The first plan after a trial** (a trial's products are unlimited): my reading, the same fit rule — e.g. 15 products can't pick Basic's 10; the plan page says which plan fits ("আপনার শপের সাথে মেলে: Starter") and what to delete for Basic. The other way: let them in and charge credits for the extra products. | **Question 12.** |
-| OQ-D7 | **Archived products:** my reading, they stop counting toward the products limit (today they count), so archiving also helps a shop fit. | **Question 13.** |
-| OQ-D8 | **The Play build:** the plan page is status only (no move between plans), so this shows only on the web and the download app. | PLAY-RELEASE-PLAN §2. |
+| OQ-D1 | **Any plan can be picked**, including one whose products or storage are below what the shop holds. Nothing blocks the move and nothing must be deleted first. For products and storage this replaces DWN-12's 30-day checklist. | Answer 12. |
+| OQ-D2 | **The fee: extra products × 250 + extra MB × 50 credits, counted at that moment.** Extra products = the products the shop holds (archived included) minus the plan's products (plus a products add-on the shop keeps renewing). Extra MB = the storage held minus the plan's storage (plus a storage add-on kept), rounded up to a whole MB. A limit that is unlimited on that plan has no fee. | Answer 12; the rates of OQ-P2 and OQ-S1. |
+| OQ-D3 | **On the plan page the smaller plan's button is on** ("মেয়াদ শেষে বেসিকে যান", "9 ডিসেম্বর বেসিকে যাবে।"). Under it, in one box, a line per extra with the way to lower it: "বাড়তি 5টা প্রোডাক্ট: 1,250 ক্রেডিট · প্রোডাক্ট দেখুন ›", "বাড়তি 30 MB: 1,500 ক্রেডিট · বড় ফাইলগুলো দেখুন ›", then "যতদিন বাড়তি থাকবে, প্রতি মাসে 2,750 ক্রেডিট।" and how it is paid (OQ-D4). A line that fits shows green ("প্রোডাক্ট ঠিক আছে: 10টা, বেসিকে 10টা", `oq-down-half`); nothing extra, no box (`oq-down-ok`, `OQ-D2`). | The owner's lines, final figures only. |
+| OQ-D4 | **How it is paid.** The shop's credits cover the fee: they are taken and the seller pays the plan's price alone ("আপনার ক্রেডিট থেকে কাটা হবে (আছে 4,350)। বেসিকের পেমেন্ট ৳149।"). They don't: ONE payment of the plan's price + the whole fee; Lytro splits it into the plan and credits, and the fee is taken from those credits at once; the credits the shop already has stay untouched ("আপনার ক্রেডিট কম (আছে 1,240), তাই বেসিকের পেমেন্ট হবে ৳177; আপনার ক্রেডিট যেমন আছে থাকবে।"). | Answer 12. |
+| OQ-D5 | **Rounding:** the one payment is rounded UP to a whole taka; what the rounding adds stays as credits. The owner's example: 2,750 credits = ৳27.50; ৳149 + ৳27.50 = ৳176.50 → **৳177**; the ৳28 buys 2,800 credits, 2,750 pay the fee, 50 stay. The seller sees ৳28 and ৳177 only. | Answer 12. |
+| OQ-D6 | **Due at the switch AND at every renewal** while anything stays extra, counted again each time: deleting lowers the next renewal's fee; fitting ends it (section 3e). | The owner: storage costs Lytro every month. |
+| OQ-D7 | **3- and 6-month terms: the fee × months**, counted once at the term's start, shown as final figures only (3 months: "বাড়তি 5টা প্রোডাক্ট 3,750 ক্রেডিট", "বাড়তি 30 MB 4,500 ক্রেডিট"; short of credits ৳420 + ৳82.50 → **৳503**, `oq-renew-3m`). Not counted again inside the term. | Answer 12. |
+| OQ-D8 | **The move stays at the period's end** (DWN-01). The switch is the payment for the smaller plan, so its renewal page (section 3e) shows the fee as counted then; if the shop added or deleted since choosing, the figure follows, and nothing blocks. Choosing shows today's figure. | The old "checked again at the switch, doesn't move" goes. |
+| OQ-D9 | **"বড় ফাইলগুলো" (new)**: on Usage, the shop's files biggest first, each with where it's used, its MB and Delete, so a few videos lower the MB line most. The banner says what the extra costs: "বেসিকে বাড়তি 30 MB: প্রতি মাসে 1,500 ক্রেডিট। ফাইল মুছলে কমবে।" | No such list exists today. |
+| OQ-D10 | **The first plan after a trial** (a trial's products are unlimited): the same rule. A trial shop with 15 products and 80 MB picking Basic sees "বেসিক নিন · ৳177" with the two lines (`oq-trial-pay`, `OQ-T1`), or ৳149 with "আপনার ক্রেডিট থেকে কাটা হবে" when its credits cover it. | Answer 12. |
+| OQ-D11 | **The operator lowers a plan's limits** (a newer version of the same plan): not a move. Shops keep what they already hold; only items added after cost. My reading: each shop on that plan keeps an allowance = the larger of the new limit and what it held when the lower limit reached it; per-item charges and the renewal fee count only past that allowance. The allowance never grows; deleting lowers it, down to the new limit (deleting and adding again costs). | Answer 11. |
+| OQ-D12 | **Staff seats and paired Listener phones are not in the fee** (the owner named products and storage). My reading: as built today: DWN-03 lists them on the plan page, and after the switch DWN-12's 30 days ask to remove one or keep the +1 seat add-on (৳49). Not drawn: the example shop has 1 staff. | To confirm. |
+| OQ-D13 | **The Play build:** the plan page is status only (no move between plans); the renewal's fee shows as status (section 3f). | PLAY-RELEASE-PLAN §2. |
+
+## 3e. The renewal fee (new)
+
+| # | Decision | Why |
+|---|---|---|
+| RF-1 | **Who pays it: reading A of the open question (drawn)**: every shop past its plan's limits (products, storage) at the moment of a renewal, on any plan. | Open question. |
+| RF-2 | **The renewal page** (the web's Basic sheet from "৳149 দিয়ে রিনিউ করুন"; the app's sheet from Home's "৳149-এ রিনিউ") lists "বেসিক · ১ মাস ৳149", "বাড়তি 5টা প্রোডাক্ট 1,250 ক্রেডিট", "বাড়তি 30 MB 1,500 ক্রেডিট", then covered: "আপনার ক্রেডিট থেকে কাটা হবে 2,750 ক্রেডিট", "এখন দিতে হবে ৳149", "আপনার আছে 4,350 ক্রেডিট।" (`oq-renew`, `OQ-R1`); short: "বাড়তির জন্য ৳28", "এখন দিতে হবে ৳177", "আপনার ক্রেডিট কম (আছে 1,240), তাই বাড়তিটা এই পেমেন্টে যোগ হলো। আপনার ক্রেডিট যেমন আছে থাকবে।" (`oq-renew-pay`, `OQ-R2`). The payment ways and "বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না।" stay as built. | Answer 12, one payment. |
+| RF-3 | **Every place that names the renewal's amount says the real one**: the plan page's "পরের পেমেন্ট" and its renew button, Home's renew card, and the 3-day reminders (push, SMS, email) say ৳177 when credits are short, ৳149 when they cover the fee. | One amount everywhere. |
+| RF-4 | **Which credits cover it:** any credits the shop has, the plan's and the topped-up alike, as for every other credit charge. The fee is not a plan's price, so "বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না" doesn't touch it. Credits that cover only part of it: not split; the whole fee goes into the one payment and the credits stay. | Answer 12: "credits stay untouched". |
+| RF-5 | **When it is taken:** when the renewal turns on (trust-first: at the TrxID). A rejected payment puts the plan back as it was (TF) and gives back any credits the fee took. | The fee belongs to the renewal. |
+| RF-6 | **The ledger:** "বাড়তি প্রোডাক্ট · রিনিউ" −1,250 and "বাড়তি স্টোরেজ · রিনিউ" −1,500 with the counts; a split payment adds "রিনিউয়ের পেমেন্ট থেকে" +2,800 before them. The invoice for the one payment has two lines: the plan ৳149 and credits ৳28. | Every credit has its line. |
+| RF-7 | **The Home renewal card and the reminders don't explain the fee**; the sheet does, with final figures. | Seller words: final figures and buttons. |
+
+## 3f. The Play build (answer 10)
+
+The Play build of the app (status-only billing; the app is free to download) may **spend** credits the seller already
+has, and shows **no** top-up, add-on, upgrade, "প্ল্যান নিন" or other buy button and no link to buying. Where credits are
+short it says so in plain words, with no button: "আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।". The web
+dashboard and the download APK keep every button.
+
+| Kind | Play build | Screens |
+|---|---|---|
+| A locked order | "1,000 ক্রেডিট দিয়ে অর্ডার আনলক করুন" only, on the card and the bar | `OQ-PL1` |
+| A locked order, credits short | the plain words on the card; no bar | `OQ-PL2` |
+| Home's card | "3,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" only | not drawn (as `OQ-PL1`) |
+| A trial past its 5 orders | the card's words only, no button | `OQ-PL7` |
+| The auto-unlock switch | stays (it spends credits) | not drawn |
+| A product past the plan | "400 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন" only; no add-on lines | `OQ-PL3` |
+| A product, credits short | the plain words and "আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।" | `OQ-PL4` |
+| Storage past the plan | "100 ক্রেডিট দিয়ে চালিয়ে যান" and "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" | `OQ-S2` |
+| Storage, credits short | the plain words and "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" | `OQ-S3` |
+| The plan (status, PL-02) | usage meters past the limit, "রিনিউতে বাড়তি" with its lines and total, "রিনিউর সময় আপনার ক্রেডিট থেকে কাটা হবে।" | `OQ-PL5` |
+| The plan, credits short | "আপনার ক্রেডিট কম: রিনিউতে লাগবে 2,750 ক্রেডিট, আছে 1,240 ক্রেডিট।" | `OQ-PL6` |
+| A move to a smaller plan | not in Play (status only) | none |
+| Usage | the figures ("এরপর প্রতি প্রোডাক্ট 250 ক্রেডিট"), no "বাড়াতে" links | not drawn |
 
 ## 4. Every other case, with my reading
 
 | Case | Reading |
 |---|---|
 | Warnings before the quota | At 80% and 100% of the month's orders, in the app, push and email, as LIM-01 does today. |
-| Not enough credits | The order stays locked, never lost. The card says how many it needs and how many there are, with "ক্রেডিট টপ-আপ" and "আপগ্রেড করুন" (`oq-low`, `OQ-06`). |
+| Not enough credits to unlock | The order stays locked, never lost. The card says how many it needs and how many there are, with "ক্রেডিট টপ-আপ" and "আপগ্রেড করুন" (`oq-low`, `OQ-06`). |
 | Two staff tap unlock at once, or a double tap | One charge, under the order's row lock, as PAYG's steps do. |
 | A shopper cancels a locked order (tracking page) | Cancelled as today; nothing charged. |
 | The seller cancels a locked order | Free, no unlock needed. |
 | A locked order later cancelled or returned after unlocking | The unlock is not refunded (PF-6). The confirm says so. |
-| A verified advance payment on a locked order (trust-first) | The order unlocks free: the shopper has paid, the seller must handle it. Its sender number stays masked until then. |
+| A verified advance payment on a locked order (trust-first) | The order unlocks free (OQ-17). |
 | Public-key API orders | Count and lock like storefront orders. A secret-key read of a locked order returns the masked fields. |
 | A combo | One order, one unlock, however many items. |
 | Fraud check | Locked with the order (it needs the phone). After unlocking it runs as today. |
 | Duplicates (the same phone twice) | Each order counts and unlocks on its own; nothing says it's the same customer while locked. |
-| A shop downgrading mid-month | Takes effect at the next period, as today; this month's quota stays. |
+| A shop moving to a smaller plan mid-month | Takes effect at the next period, as today; this month's quota stays. |
 | A shop moving to a bigger plan by trust-first activation | Unlocks within the new quota at activation (OQ-7). |
 | Read-only / grace | As today: orders keep arriving; masking still applies past the quota. |
-| The ledger | One line per unlock, "অর্ডার আনলক", with the order number; "সব আনলক" writes one line per order. |
-| Rounding | Whole credits; no partial unlock. |
-| The operator console | The order shows "লক করা (কোটার বাইরে)"; the shop page shows locked orders this month and unlocks spent. |
+| The ledger (orders) | One line per unlock, "অর্ডার আনলক", with the order number; "সব আনলক" writes one line per order. |
+| Rounding (orders) | Whole credits; no partial unlock. |
+| The operator console | The order shows "লক করা (কোটার বাইরে)"; the shop page shows locked orders this month, unlocks spent, and the extra products and MB with this period's fee. |
 | CSV export, print, labels, invoices | Masked values; labels and invoices hidden until unlocked (PF-29). |
-| Products: a plan change lowers the limit below the current count | Existing products stay as they are; only new ones charge. |
+| Products: the operator lowers the plan's products below the shop's count | The shop keeps its allowance (OQ-D11); only products past it charge. |
 | Products: credits run out while adding | That product's sheet shows top up leading; the products already added stay. |
-| Products: archived products | Don't count toward the limit. Restoring an archived product while the plan is full charges like adding one. |
+| Products: archived products | Count toward the limit (OQ-P11); restoring charges nothing. |
 | Products: a combo | Counts as one product, like any other. |
 | Products: the shop's sample products (new shops) | Don't count; they are removed when the seller adds their own. |
 | Products: a duplicate | Counts as adding; past the limit it shows the sheet. |
-| Products: a bulk add or the Facebook import past the limit | One sheet with the total ("5টা প্রোডাক্ট · 5,000 ক্রেডিট"), then each product charged as it's made; a product that can't be paid for stays a draft. |
-| Storage: a plan change lowers the storage below what is stored | Nothing is deleted or charged; only new uploads past the new limit charge. |
+| Products: a bulk add or the Facebook import past the limit | One sheet with the total ("5টা প্রোডাক্ট · 1,250 ক্রেডিট"), then each product charged as it's made; a product that can't be paid for stays a draft. |
+| Storage: the operator lowers the plan's storage below what is stored | Nothing is deleted or charged; the shop keeps its allowance (OQ-D11); only new uploads past it charge. |
 | Storage: credits run out during an upload | The sheet shows top up leading; the file isn't kept until it's paid for or space is freed. |
 | Storage: the auto switch on and credits run out | The next upload past the limit shows the sheet again. |
 | Storage: the Facebook import past the limit | Counted like a product's photos, in the import's one total. |
-| Downgrade: the shop deletes enough, then adds again before the switch | Checked again at the switch (OQ-D4): it doesn't move, and says why. |
-| Downgrade: cancelling a scheduled move | As today (DWN-04). |
-| Downgrade: an upgrade while a move is scheduled | The upgrade wins and the move is cancelled, as today (UPG-13). |
-| The Play build (status only) | The card shows "আপগ্রেড করুন" → status/support (no buying in Play); the credit unlock stays (credits are already owned, nothing is bought). To confirm at build. |
+| Fee: credits cover it exactly | Taken; the balance goes to 0; the plan's price is paid as usual. |
+| Fee: credits cover part of it | Not split: the whole fee goes into the one payment; the credits stay (RF-4). |
+| Fee: credits change between choosing the smaller plan and the switch | Counted at the switch: the renewal page shows covered or one payment as it is then. |
+| Fee: the products or MB change between choosing and the switch | Counted at the switch (OQ-D8). |
+| Fee: the plan's price + fee is already a whole taka | No rounding, nothing left over. |
+| Fee: the shop deletes products or files after the renewal | No refund for the period paid; the next renewal counts less. |
+| Fee: products added past the limit during a period | 250 each when added (OQ-P2); with A, also in the next renewal's fee. |
+| Fee: the shop buys the +500 products or +1,024 MB add-on | The add-on raises the limit first; the fee counts only past plan + add-ons kept. |
+| Fee: a move to a bigger plan inside the period | As today (UPG-13, proration); no refund of the fee paid; the next renewal counts against the bigger plan, so usually nothing. |
+| Fee: a scheduled move to a smaller plan, then cancelled | As today (DWN-04); no fee. |
+| Fee: a missed renewal, grace or read-only | The fee is counted when the shop renews, the same way. |
+| Fee: the operator changes the rates (250, 50) | Charges from then on use the new rate; a renewal uses the rate at the renewal. |
+| Fee: a plan with unlimited products (Pro) | No products line. |
+| Fee: a 3- or 6-month term | × months, counted once at the term's start (OQ-D7). |
+| Fee: the payment is rejected (trust-first) | The plan goes back as it was; credits the fee took come back (RF-5). |
+| Fee: staff seats past the smaller plan | Not in the fee (OQ-D12). |
+| Fee: a shop on a trial | A trial pays no fee; its first plan does (OQ-D10). |
+| The Play build | Section 3f: spend only; short means plain words, no button. |
 
 ## 5. What changes underneath
 
@@ -171,21 +260,29 @@ shows only the total.
   today's handled count. The monthly quota and the trial total use it; the per-day refusal is removed for paid plans.
 - **Locking on arrival:** `accessForNewOrder` gains the quota rule: a received order past the period's quota (or a
   trial's total) arrives `locked`. Reuses `tenant.orders.access` (no new column). A new reason for the lock is needed so
-  the right card shows (`quota` vs PAYG): **one migration, kind add** — `tenant.orders.lock_reason` text null
+  the right card shows (`quota` vs PAYG): **one migration, kind add**: `tenant.orders.lock_reason` text null
   (`payg` | `quota`), expand-only, readers first.
 - **Unlocking:** a single step for quota locks (`open` at once), charged from credits through the balance ledger with a
   new `LedgerEntryType.QuotaUnlock` and a new rate `quota_unlock` (৳10). Plan activation unlocks within the new quota.
-- **Settings:** shop setting `auto_unlock_over_quota` (default false); platform rate `quota_unlock`; the per-day limit
-  ignored for paid plans.
+- **Settings:** shop setting `auto_unlock_over_quota` (default false); platform rates `quota_unlock` (1,000 credits),
+  `over_limit_product` (250), `storage_per_mb` (50); the per-day limit ignored for paid plans.
 - **Masking:** the existing `OrderMask` applies to `locked` orders whatever the reason.
 - **Products past the limit:** the products limit stops refusing; a product made past it is charged at creation through
-  the existing `chargeProductCreationFee` (`payg_product_fee`, ৳10), now for any plan past its limit, in the same
-  transaction as the product (a failed save takes its charge with it). Archived products leave the count.
+  the existing `chargeProductCreationFee` path at the `over_limit_product` rate, in the same transaction as the product
+  (a failed save takes its charge with it). Archived products stay in the count.
 - **Storage past the limit:** the upload check (STO-03, under the storage lock) stops refusing past the limit; the part
-  past it is charged in whole MBs at the new rate `storage_per_mb` (৳0.10), a new `LedgerEntryType.StorageOver`. Uploads
-  inside the product form are held and charged with the product's Save, in one total. Shop setting
-  `auto_pay_storage` (default false).
-- **Screens:** dashboard order page, list, Home, Usage; seller app order, list, sheet, Home; console order and shop.
+  past it is charged in whole MBs at `storage_per_mb`, a new `LedgerEntryType.StorageOver`. Uploads inside the product
+  form are held and charged with the product's Save, in one total. Shop setting `auto_pay_storage` (default false).
+- **Smaller plans and renewals:** `DowngradeService.preview` returns the extra products and MB and the fee instead of
+  a block; a plan's activation (renewal, switch, first plan) counts the fee at that moment, × months, takes it from the
+  balance when it covers it, or adds it to the payment's amount (rounded up to a taka) and credits that part before
+  taking the fee, under the balance lock; new `LedgerEntryType.PlanOverLimit` lines (products, storage). DWN-12's
+  checklist keeps only staff seats and Listener phones.
+- **Lowered limits:** a per-shop allowance (products, MB) stored when a plan version with lower limits first applies
+  to the shop (OQ-D11); the checks count past the larger of it and the limit.
+- **The Play build:** the app's Play flag hides the buying buttons in these sheets and cards, as the PL screens do.
+- **Screens:** dashboard order page, list, Home, Usage, plan page, the Basic sheet; seller app order, list, sheet, Home,
+  plans, the renewal sheet; console order and shop.
 
 ## 6. Screens
 
@@ -200,52 +297,82 @@ shows only the total.
 - `oq-trial`: a trial past its 5 orders: "প্ল্যান নিন" only.
 - `oq-home`: Home's card: unlock all with credits, or upgrade.
 - `oq-unlock-all`: unlock all three (dialog).
-- `oq-usage`: orders received 103 / 100, no day's limit, the switch off.
-- `oq-auto`: the switch on.
-- `oq-p-quick`: quick add, the product alone past the products: 1,000 credits, upgrade, top up, the ৳149 add-on.
-- `oq-p-both`, `oq-p-form`: quick add and the full form, the product AND its photos past storage: one sheet, 1,030.
-- `oq-p-edit`: editing a product, new photos past storage: the storage line alone, 30 credits.
-- `oq-p-low`: credits short: top up leads; `oq-p-staff`: ask the owner; `oq-p-added`: added (toast).
-- `oq-s-upload`, `oq-s-low`: storage past the plan outside a product (a category's picture): 2 MB counted, 20 credits.
+- `oq-usage`: orders received 103 / 100, no day's limit, the switch off; "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 250
+  ক্রেডিট" and "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 50 ক্রেডিট". `oq-auto`: the switch on.
+- `oq-p-quick`: quick add, the product alone past the products: 250 credits, upgrade, top up, the ৳149 add-on.
+- `oq-p-both`, `oq-p-form`: quick add and the full form, the product AND its photos past storage: one sheet, 400.
+- `oq-p-edit`: editing a product, new photos past storage: the storage line alone, 150 credits.
+- `oq-p-low`: credits short (100 of 400): top up leads; `oq-p-staff`: ask the owner; `oq-p-added`: added (toast, 250).
+- `oq-s-upload`, `oq-s-low`: storage past the plan outside a product (a category's picture): 2 MB, 100 credits.
 - `oq-storage`: the same rule on Usage's storage card: the +1,024 MB add-on, upgrade, top up.
-- `oq-down`, `oq-down-half`, `oq-down-ok`: the plan page, Basic blocked with what to delete and links; part done; fits.
-- `oq-files`: the biggest files first (new), delete to free MB.
-- `oq-usage` also shows "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 1,000 ক্রেডিট" and "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 10 ক্রেডিট".
+- `oq-down`: the plan page, Starter → Basic with 5 products and 30 MB extra, 2,750 a month from credits.
+- `oq-down-pay`: the same, credits short: Basic's payment ৳177.
+- `oq-down-half`: after deleting the 5 extra products: products fit (green), 30 MB extra, 1,500 a month.
+- `oq-down-ok`: it fits: nothing extra (unchanged).
+- `oq-files`: the biggest files first (new): the extra MB and what it costs a month.
+- `oq-renew`: a Basic shop's renewal past its limits (the open question's A, with a sketch note): 2,750 from credits,
+  pay ৳149.
+- `oq-renew-pay`: credits short: one payment ৳177. `oq-renew-3m`: 3 months, credits short: ৳503.
+- `oq-trial-pay`: the first plan after a trial, with 15 products and 80 MB: "বেসিক নিন · ৳177".
 
 **Seller app (`docs/brand/lytro-seller-app-v2.html`):**
 - `OQ-01` orders, two locked; `OQ-08` the same on a trial.
 - `OQ-02` the locked order; `OQ-03` the unlock sheet; `OQ-07` unlocked (snackbar).
 - `OQ-04` Home's card; `OQ-05` trial; `OQ-06` not enough credits.
-- `OQ-P1` the product and its photos past the limits: one sheet, 1,030; `OQ-P2` short; `OQ-P3` staff; `OQ-P4` editing, storage alone.
-- `OQ-D1` the plans screen, Basic blocked with what to delete; `OQ-D2` it fits, the button on.
-- `OQ-S1` storage past the plan outside a product (a category's picture); `OQ-S2` the Play build.
+- `OQ-P1` the product and its photos past the limits: one sheet, 400; `OQ-P2` short; `OQ-P3` staff; `OQ-P4` editing,
+  storage alone, 150.
+- `OQ-S1` storage past the plan outside a product (a category's picture), 100; `OQ-S2` the Play build; `OQ-S3` the Play
+  build, credits short.
+- `OQ-D1` the plans screen, Basic with 5 products and 30 MB extra from credits; `OQ-D2` it fits (unchanged); `OQ-D3`
+  credits short, ৳177.
+- `OQ-R1` the renewal from Home (the open question's A, with a sketch note): from credits, ৳149; `OQ-R2` credits short,
+  ৳177.
+- `OQ-T1` the first plan after a trial: "বেসিক নিন · ৳177".
+- `OQ-PL1`..`OQ-PL7` the Play build: unlock, unlock short, product, product short, the plan with the renewal's extra,
+  the same short, a trial past its 5 orders.
 
 **Words (all new screens):** "অর্ডারটি লক করা"; "এই মাসের 100টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক
 করা হয়েছে।"; "ট্রায়ালের 5টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।"; "1,000 ক্রেডিট দিয়ে অর্ডার আনলক
 করুন"; "3,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন"; "আপগ্রেড করুন"; "ক্রেডিট টপ-আপ"; "প্ল্যান নিন"; "অর্ডারটি আনলক
 করবেন?"; "1,000 ক্রেডিট কাটা হবে, থাকবে 3,350 ক্রেডিট। ক্রেডিট ফেরত হবে না।"; "অর্ডার আনলক হয়েছে · 1,000 ক্রেডিট কাটা
 হয়েছে"; "আনলক করলে পুরো ঠিকানা দেখা যাবে।"; "আনলক করতে মালিককে বলুন।"; "ফেক মনে হলে আনলক না করে ক্যানসেল করুন।";
-"আপনার প্ল্যানের 10টা প্রোডাক্ট ফুল।"; "প্রোডাক্ট: 1,000 ক্রেডিট"; "ছবি · 3 MB: 30 ক্রেডিট"; "মোট 1,030 ক্রেডিট"; "1,030
-ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন"; "30 ক্রেডিট দিয়ে সেভ করুন"; "স্টোরেজ ফুল (50 MB)"; "20 ক্রেডিট দিয়ে চালিয়ে যান";
+"আপনার প্ল্যানের 10টা প্রোডাক্ট ফুল।"; "প্রোডাক্ট: 250 ক্রেডিট"; "ছবি · 3 MB: 150 ক্রেডিট"; "মোট 400 ক্রেডিট"; "400
+ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন"; "150 ক্রেডিট দিয়ে সেভ করুন"; "স্টোরেজ ফুল (50 MB)"; "100 ক্রেডিট দিয়ে চালিয়ে যান";
 "অনেক প্রোডাক্ট? +500 প্রোডাক্ট অ্যাড-অন · ৳149"; "বেশি ছবি? এক্সট্রা স্টোরেজ · +1,024 MB · ৳29"; "স্টোরেজ ফুল থাকলে
-প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন"; "নতুন প্রোডাক্ট যোগ করতে মালিককে বলুন।"; "বেসিকে যেতে আগে এগুলো কমান:"; "40টা
-প্রোডাক্ট ডিলিট করুন (আছে 50, বেসিকে 10)"; "200 MB ছবি-ভিডিও মুছুন (আছে 250 MB, বেসিকে 50 MB)"; "1 জন স্টাফ সরান
-(আছে 2, বেসিকে 1)"; "মেয়াদ শেষে বেসিকে যান"; "9 Nov-এ বেসিকে যাবে।"; "বড় ফাইলগুলো"; "বেসিকে যেতে আর 120 MB মুছুন।"
+প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন"; "নতুন প্রোডাক্ট যোগ করতে মালিককে বলুন।"; "মেয়াদ শেষে বেসিকে যান"; "9 Nov-এ
+বেসিকে যাবে।"; "বাড়তি 5টা প্রোডাক্ট: 1,250 ক্রেডিট"; "বাড়তি 30 MB: 1,500 ক্রেডিট"; "যতদিন বাড়তি থাকবে, প্রতি মাসে
+2,750 ক্রেডিট।"; "আপনার ক্রেডিট থেকে কাটা হবে (আছে 4,350)। বেসিকের পেমেন্ট ৳149।"; "আপনার ক্রেডিট কম (আছে 1,240), তাই
+বেসিকের পেমেন্ট হবে ৳177; আপনার ক্রেডিট যেমন আছে থাকবে।"; "প্রোডাক্ট ঠিক আছে: 10টা, বেসিকে 10টা"; "বড় ফাইলগুলো";
+"বেসিকে বাড়তি 30 MB: প্রতি মাসে 1,500 ক্রেডিট। ফাইল মুছলে কমবে।"; "বেসিক রিনিউ · ৳149"; "বেসিক নিন · ৳177"; "আপনার
+ক্রেডিট থেকে কাটা হবে"; "বাড়তির জন্য ৳28"; "এখন দিতে হবে" (the app: "দিতে হবে"); "আপনার ক্রেডিট কম (আছে 1,240), তাই
+বাড়তিটা এই পেমেন্টে যোগ হলো। আপনার ক্রেডিট যেমন আছে থাকবে।"; "আপনার ক্রেডিট নেই, তাই বাড়তিটা এই পেমেন্টে যোগ হলো।";
+"আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।"; "আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।"; "রিনিউতে
+বাড়তি"; "রিনিউর সময় আপনার ক্রেডিট থেকে কাটা হবে।"; "আপনার ক্রেডিট কম: রিনিউতে লাগবে 2,750 ক্রেডিট, আছে 1,240 ক্রেডিট।"
 
-## 7. Questions for the owner
+## 7. The owner's answers (2026-12-21), all settled
 
-1. **Products:** ৳10 = 1,000 credits per product past the limit, once at creation? (Mine: yes.)
-2. **Products:** keep the ৳149 / +500 add-on beside it? (Mine: yes.)
-3. **Orders:** the auto-unlock switch, off by default? (Mine: yes.)
-4. **Orders:** last month's locked orders stay locked until unlocked or upgraded? (Mine: yes.)
-5. **Orders:** ৳10 = 1,000 credits per order unlock? (Mine: yes.)
-6. **Orders:** drop the per-day order limit on paid plans? (Mine: yes.)
-7. **Orders:** a verified advance payment unlocks its order free? (Mine: yes.)
-8. **Orders:** an extra-orders add-on (e.g. +100 orders for ৳99)? None exists today, so none is drawn.
-9. **Storage:** the switch "স্টোরেজ ফুল থাকলে প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন", off by default? (Mine: yes.)
-10. **Play build:** spending credits the seller already has (unlock, add, continue) stays, with no top-up, add-on or upgrade? (Mine: yes; Google's rule is about buying.)
-11. **Downgrade, the same plan made smaller** (e.g. Basic now 10 products): not a downgrade, so existing products and
-    storage stay and only new ones cost credits? (Mine: yes.)
-12. **Downgrade, the first plan after a trial:** the fit rule (15 products can't pick Basic's 10 until 5 are deleted, the
-    page names the plan that fits), or let them in and charge credits for the extra? (Mine: the fit rule.)
-13. **Archived products:** stop counting toward the products limit (they count today)? (Mine: yes.)
+The questions as this doc numbered them, with the answers.
+
+1. **Products past the limit:** 250 credits a product, once when it is added (not 1,000); an operator rate (OQ-P2).
+2. **The ৳149 / +500 products add-on:** stays, beside it (OQ-P5).
+3. **The auto-unlock switch:** yes, off by default (OQ-8).
+4. **Last month's locked orders:** stay locked until unlocked or upgraded (OQ-9).
+5. **One order unlock:** 1,000 credits, as drawn (OQ-4).
+6. **The per-day order limit on paid plans:** dropped (OQ-6).
+7. **A verified advance payment:** unlocks its order free (OQ-17).
+8. **An extra-orders add-on:** none (OQ-18).
+9. **Storage past the limit:** 50 credits a MB (not 10), rounded up, an operator rate; the switch "স্টোরেজ ফুল থাকলে
+   প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন", off by default (OQ-S1, OQ-S4).
+10. **The Play build:** may spend credits the seller has; no top-up, add-on, upgrade, buy button or link to buying;
+    short of credits, plain words and no button. The web and the download APK keep every button (section 3f).
+11. **The operator lowers a plan's limit:** shops keep what they already have; only new items cost (OQ-D11).
+12. **A move to a smaller plan, and the first plan after a trial:** replaces "delete first". Any plan can be picked; it
+    costs the plan's price + extra products × 250 + extra MB × 50 credits, counted at that moment, due at the switch and
+    at every renewal. Credits cover it: taken, the plan's price paid alone. They don't: one payment of price + the whole
+    fee, split by Lytro into the plan and credits; existing credits untouched; rounded up to a whole taka, the leftover
+    kept as credits; 3- and 6-month terms × months. Example: 2,750 credits a renewal; short of credits ৳149 + ৳27.50 →
+    ৳177 (sections 3d, 3e).
+13. **Archived products:** keep counting toward the limit, as the code does today (OQ-P11).
+
+Still open: who pays the renewal fee (the open question at the top), and staff seats on a smaller plan (OQ-D12, my
+reading to confirm).
