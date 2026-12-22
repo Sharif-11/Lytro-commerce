@@ -234,3 +234,19 @@ describe('D-27: the products and the requests', () => {
     );
   });
 });
+
+describe('an offer time as the seller reads it (QD-10)', () => {
+  it('reads a 24-hour time on a 12-hour clock, the part of the day first in Bangla', () => {
+    expect(rules.timeText('23:59', false)).toBe('রাত 11:59');
+    expect(rules.timeText('00:00', false)).toBe('রাত 12:00');
+    expect(rules.timeText('10:00', false)).toBe('সকাল 10:00');
+    expect(rules.timeText('12:00', false)).toBe('দুপুর 12:00');
+    expect(rules.timeText('17:05', false)).toBe('বিকাল 5:05');
+  });
+
+  it('reads am and pm in English', () => {
+    expect(rules.timeText('23:59', true)).toBe('11:59 pm');
+    expect(rules.timeText('00:00', true)).toBe('12:00 am');
+    expect(rules.timeText('12:00', true)).toBe('12:00 pm');
+  });
+});

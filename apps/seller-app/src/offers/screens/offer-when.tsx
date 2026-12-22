@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { offerTimeText } from '@lytronix/validators';
 import { Field } from '../../hub/ui/field';
 import { Btn, Icon, Sheet, T } from '../../hub/ui/kit';
 import { currentLanguage } from '../../i18n';
 import { color } from '../../ui/theme';
+import { timeText } from '../rules';
 import { ow } from '../words';
 
 // QUANTITY-DISCOUNT-DESIGN QD-09..QD-11: an offer's times (a row each, opening the date sheet, QD-10), the note that it
@@ -155,6 +157,25 @@ export function WhenSheet(props: {
   const today = partsOf(now.toISOString());
   const past = (d: number) =>
     Date.UTC(month.year, month.month, d) < Date.UTC(today.year, today.month, today.day);
+  // The sketch rings today (its 15 December), the picked day filled over it.
+  const isToday = (d: number) =>
+    month.year === today.year && month.month === today.month && d === today.day;
+  // The phone's own clock, opened on the time the field shows; a time it sets replaces it.
+  const openClock = () => {
+    const [hour = 0, minute = 0] = time.split(':').map(Number);
+    const at = new Date();
+    at.setHours(hour, minute, 0, 0);
+    DateTimePickerAndroid.open({
+      value: at,
+      mode: 'time',
+      is24Hour: false,
+      onChange: (event, picked) => {
+        if (event.type !== 'set' || !picked) return;
+        const pad = (n: number) => String(n).padStart(2, '0');
+        setTime(`${pad(picked.getHours())}:${pad(picked.getMinutes())}`);
+      },
+    });
+  };
   const cells = [
     ...Array.from({ length: lead }, () => 0),
     ...Array.from({ length: days }, (_, i) => i + 1),
@@ -208,12 +229,24 @@ export function WhenSheet(props: {
               onPress={() => {
                 setDay(d);
               }}
-              style={[styles.cell, styles.day, d === day ? styles.dayOn : null]}
+              style={[
+                styles.cell,
+                styles.day,
+                d === day ? styles.dayOn : isToday(d) ? styles.dayToday : null,
+              ]}
             >
               <T
                 size={14}
-                weight={d === day ? 700 : 400}
-                color={d === day ? '#fff' : past(d) ? '#a9b4b2' : color.onSurface}
+                weight={d === day || isToday(d) ? 700 : 400}
+                color={
+                  d === day
+                    ? '#fff'
+                    : isToday(d)
+                      ? color.primary
+                      : past(d)
+                        ? '#a9b4b2'
+                        : color.onSurface
+                }
               >
                 {String(d)}
               </T>
@@ -224,11 +257,9 @@ export function WhenSheet(props: {
       <View style={styles.timeRow}>
         <Field
           label={ow('qdTime')}
-          value={time}
-          onChange={(text) => {
-            setTime(text.replace(/[^\d:]/g, '').slice(0, 5));
-          }}
-          keyboard="numbers-and-punctuation"
+          value={timeText(time, en)}
+          onPress={openClock}
+          noMark
           style={{ flex: 1, margin: 0 }}
         />
         {props.value ? (
@@ -294,6 +325,7 @@ const styles = StyleSheet.create({
   },
   day: { borderRadius: 18 },
   dayOn: { backgroundColor: '#006b63' },
+  dayToday: { borderWidth: 1.5, borderColor: '#006b63' },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
