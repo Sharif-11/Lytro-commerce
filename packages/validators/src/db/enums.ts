@@ -944,6 +944,16 @@ export enum LedgerEntryType {
   OrderUnlock = 'order_unlock',
   // RTE-03 as amended for PAYG (PF-14): a day's successful API requests past the free allowance, in whole 1,000s.
   ApiRequests = 'api_requests',
+  // OVER-QUOTA-ORDERS-DESIGN OQ-4 (the owner, 2026-12-21): an order locked past the month's quota, opened with credits; the
+  // reference names the order and its number.
+  QuotaUnlock = 'quota_unlock',
+  // OQ-S1: an upload's part past the plan's storage, in whole MB, once at upload (or with its product's Save, OQ-P8).
+  StorageOver = 'storage_over',
+  // OQ-D2, RF-1: what a renewal or a move to a smaller plan charges for the products, MB and seats past the plan, one
+  // entry a kind, naming the plan payment.
+  PlanOverLimit = 'plan_over_limit',
+  // Decision 22: a staff seat past the plan's seats, when the staff member is added.
+  SeatOver = 'seat_over',
 }
 
 // PREPAID-PLAN §10.1 (the owner, 2026-12-03): the two pots behind the one credit total a seller sees. Prepaid credits come
@@ -977,6 +987,13 @@ export enum RateKey {
   PaygUnlockConfirm = 'payg_unlock_confirm',
   PaygBookingFee = 'payg_booking_fee',
   PaygApiPerThousand = 'payg_api_per_thousand',
+  // OVER-QUOTA-ORDERS-DESIGN OQ-4, OQ-P2, OQ-S1, decision 22 (the owner, 2026-12-21/22): one order unlocked past the
+  // month's quota (৳10 = 1,000 credits), a product past the plan's products (৳2.50), an MB past its storage (৳0.50),
+  // and a staff seat past its seats (৳49). Each also prices the renewal fee for what stays extra (RF-1).
+  QuotaUnlock = 'quota_unlock',
+  OverLimitProduct = 'over_limit_product',
+  StoragePerMb = 'storage_per_mb',
+  OverLimitSeat = 'over_limit_seat',
 }
 
 // RAT-01, D7-16: the rates a shop or the operator is shown. The chat-reply rate stays stored, but nothing offers chat in
@@ -1159,6 +1176,16 @@ export enum OrderAccess {
   Locked = 'locked',
   Phone = 'phone',
   Confirmed = 'confirmed',
+}
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN §5: why an order arrived locked -- pay-as-you-go fair use (two paid steps), or past the plan's
+ * orders a month or a trial's total (one unlock with credits, OQ-3). Null on an order that never locked. Stored as text +
+ * CHECK, never a pg enum, so a value added later never trips an older release.
+ */
+export enum OrderLockReason {
+  Payg = 'payg',
+  Quota = 'quota',
 }
 
 // AI-10, D7-4: the AIs Lytro can read a pasted message with. One today; the setting names which.
@@ -1713,6 +1740,16 @@ export enum OrderSource {
   Storefront = 'storefront',
   LandingPage = 'landing_page',
 }
+
+/**
+ * PF-20, OVER-QUOTA-ORDERS-DESIGN OQ-1: the orders a shop receives through Lytro -- its storefront, its landing pages and
+ * its public key. Only these count toward the month's quota and lock past it; an order staff type never does.
+ */
+export const RECEIVED_ORDER_SOURCES: readonly OrderSource[] = [
+  OrderSource.Storefront,
+  OrderSource.LandingPage,
+  OrderSource.Api,
+];
 
 // ORD-51: how a call to the customer ended.
 export enum CallOutcome {

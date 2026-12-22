@@ -10,6 +10,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
   ne,
   or,
@@ -21,6 +22,7 @@ import {
   FulfilmentType,
   ORDER_STATUS_RULES,
   OrderAccess,
+  OrderLockReason,
   OrderStatus,
   ReservationStatus,
   type CancelReason,
@@ -28,6 +30,8 @@ import {
   type FulfillmentStatus,
   type OrderPaymentStatus,
   OrderSource,
+  RECEIVED_ORDER_SOURCES,
+  StatusOverride,
   type ParcelAttention,
   type ParcelReading,
   type ParcelState,
@@ -56,6 +60,18 @@ import {
 } from '../../schema';
 import type { Transaction, TransactionRunner } from '../../transactions';
 import { escapeLike } from '../like';
+
+const RECEIVED_SOURCES = [...RECEIVED_ORDER_SOURCES];
+
+/** OQ-3: an order locked past the plan's quota and not cancelled. */
+function quotaLockedWhere(tenantId: string): SQL | undefined {
+  return and(
+    eq(orders.tenantId, tenantId),
+    eq(orders.access, OrderAccess.Locked),
+    eq(orders.lockReason, OrderLockReason.Quota),
+    or(isNull(orders.statusOverride), ne(orders.statusOverride, StatusOverride.Cancelled)),
+  );
+}
 import { isEmptyPatch } from '../patch';
 
 /** ORD-13, ORD-45, ORD-52: what the order list is narrowed by; null leaves a filter out. */
@@ -651,6 +667,9 @@ export class OrderRepository {
         and(
           eq(orders.tenantId, tenantId),
           inArray(orders.access, [OrderAccess.Locked, OrderAccess.Phone]),
+          // OVER-QUOTA-ORDERS-DESIGN OQ-9: an order locked past the plan's quota stays locked when a plan is paid for;
+          // only a bigger quota opens it (OQ-7).
+          or(isNull(orders.lockReason), ne(orders.lockReason, OrderLockReason.Quota)),
         ),
       )
       .returning({
@@ -784,6 +803,57 @@ export class OrderRepository {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`order_handling:${tenantId}`}, 0))`,
     );
+  }
+
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-1: the orders the shop received -- from its storefront, its landing pages and its public
+   * key, never the ones staff typed -- at or after `since`, or ever when it is null; cancelled ones too, as they arrived.
+   * With `openOnly`, only those not locked now (OQ-7: what a bigger quota leaves room beside).
+   */
+  async countReceived(
+    tx: Transaction,
+    tenantId: string,
+    since: Date | null,
+    openOnly = false,
+  ): Promise<number> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const [row] = await tx
+      .select({ received: count() })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.tenantId, tenantId),
+          inArray(orders.source, RECEIVED_SOURCES),
+          since === null ? undefined : gte(orders.createdAt, since),
+          openOnly ? ne(orders.access, OrderAccess.Locked) : undefined,
+        ),
+      );
+    return row?.received ?? 0;
+  }
+
+  /**
+   * OQ-3, OQ-7, OQ-12: the shop's orders still locked past the quota and not cancelled, oldest first -- every one, or the
+   * first `limit`.
+   */
+  async quotaLockedIds(tx: Transaction, tenantId: string, limit: number | null): Promise<string[]> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const query = tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(quotaLockedWhere(tenantId))
+      .orderBy(asc(orders.createdAt), asc(orders.id));
+    const rows = limit === null ? await query : await query.limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  /** OQ-12, OQ-14: how many orders are locked past the quota and not cancelled. */
+  async countQuotaLocked(tx: Transaction, tenantId: string): Promise<number> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const [row] = await tx
+      .select({ locked: count() })
+      .from(orders)
+      .where(quotaLockedWhere(tenantId));
+    return row?.locked ?? 0;
   }
 
   /** QTA-01, QTA-04, QTA-05: the shop's orders handled at or after `since`, or ever when it is null. */

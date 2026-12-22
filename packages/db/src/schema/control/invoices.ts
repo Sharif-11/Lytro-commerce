@@ -51,6 +51,10 @@ export const invoices = control.table(
     // PREPAID-PLAN PP-5/PP-8: the part of `amount` that became the seller's prepaid credits; the rest is Lytro's fee. An
     // upgrade's credit for unused time counts only the fee part (§5.1).
     prepaidCredit: numeric('prepaid_credit', { precision: 10, scale: 2 }).notNull().default('0'),
+    // RF-6: the part of `amount` that paid for what the shop holds past its plan, as credits (the invoice's second line).
+    overLimitCredit: numeric('over_limit_credit', { precision: 10, scale: 2 })
+      .notNull()
+      .default('0'),
     billingTermLabel: text('billing_term_label'),
     // BIL-12: the rest of what the invoice states, copied at issue so a later rename, plan edit or deletion
     // never changes a past invoice (TRM-15's rule for the term label, applied to every field). Null only on

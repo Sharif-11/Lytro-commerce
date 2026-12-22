@@ -48,6 +48,28 @@ export class BalanceLedgerRepository {
       );
   }
 
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN RF-5: the entries a plan payment's fee wrote -- its lines, and the credits its payment
+   * bought -- whole charges only (a split's second part is reversed with its first), for a rejection to give back.
+   */
+  async ofPlanPayment(
+    tx: Transaction,
+    tenantId: string,
+    planPaymentId: string,
+  ): Promise<{ id: number; type: SelectBalanceLedger['type']; amount: string }[]> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    return tx
+      .select({ id: balanceLedger.id, type: balanceLedger.type, amount: balanceLedger.amount })
+      .from(balanceLedger)
+      .where(
+        and(
+          eq(balanceLedger.tenantId, tenantId),
+          sql`${balanceLedger.reference}->>'planPaymentId' = ${planPaymentId}`,
+          sql`${balanceLedger.reference}->>'splitOf' IS NULL`,
+        ),
+      );
+  }
+
   /** PREPAID-PLAN §5.1: whether the shop's prepaid credits were cancelled after this entry, so its prepaid part is gone. */
   async prepaidCancelledAfter(
     tx: Transaction,

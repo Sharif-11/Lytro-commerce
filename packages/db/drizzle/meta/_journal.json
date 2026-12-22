@@ -1219,6 +1219,13 @@
       "when": 1797413146064,
       "tag": "0174_quantity_rule_offer_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1797946069352,
+      "tag": "0175_over_quota",
+      "breakpoints": true
     }
   ]
 }

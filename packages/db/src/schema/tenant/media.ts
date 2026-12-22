@@ -55,6 +55,12 @@ export const media = tenant.table(
     // MED-08: the fingerprint in its public name.
     hash: varchar('hash', { length: 64 }),
     failure: text('failure'),
+    // OQ-S4: the most credits the seller said yes to for this file's part past the plan's storage (the sheet, or the
+    // shop's switch); null when they were not asked. Charged once it is stored, never more than this.
+    overLimitCredits: integer('over_limit_credits'),
+    // OQ-P8, OQ-P9: a product photo or video kept past the plan's storage, its bytes past the limit still to pay with
+    // the product's Save; null once paid, or when it fitted.
+    storageDueBytes: bigint('storage_due_bytes', { mode: 'number' }),
     createdBy: uuid('created_by'),
     createdAt: createdAt(),
     readyAt: timestamp('ready_at', { withTimezone: true }),
