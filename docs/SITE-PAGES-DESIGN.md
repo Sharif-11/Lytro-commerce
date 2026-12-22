@@ -112,16 +112,17 @@ the bucket, so nothing in that file can send a shop elsewhere.
 
 Sketched 2026-12-22. The owner: "we need a app download button in lytro.app. the apk now", then, on the first sketch, "in
 home make it a button, by clicking it apk downloads directly" and "and in menu open make it a button also for direct
-download". The seller app's APK is on `download.lytro.app/seller/`, but nothing on lytro.app led to it. Drawn in
+download", then "here for app download button use a bold centered button". The seller app's APK is on `download.lytro.app/seller/`, but nothing on lytro.app led to it. Drawn in
 `brand/lytro-site-pages.html` (`#app`; `#app-soon` when the file can't be read; `#app-fb` inside Facebook's browser;
 `#app-install` where "How to install?" lands) and `brand/lytro-landing-v2-pp99.html` (the hero, the phone menu, the desktop
 bar, the footer; on an Android phone, a tap shows Chrome's own warning and download message, sketch only). The page is §6's
 layout and parts, cut to what a seller needs: no setup guide, no SHA-256 and no updates section, because the app updates
 itself (its Update screen opens the newest file from the same `latest.json`; the Play build updates from Play).
 
-**The download button** ("Android অ্যাপ ডাউনলোড", EN Download the Android app). One component, drawn in two places: the
-hero and the phone menu. A solid teal tint (teal-100, teal-900 words) with the Android robot and a download arrow, so it is
-clearly a button but ranks below the marigold. Under it, "কীভাবে ইনস্টল করবেন?" (EN How to install?) opens
+**The download button** ("Android অ্যাপ ডাউনলোড", EN Download for Android). One component, drawn in two places: the
+hero and the phone menu. Bold: a solid white fill with bold dark teal words (teal-900), the Android robot in green and a
+download arrow, the marigold button's height. It stands out on the dark teal and is still second to the marigold, which
+keeps its colour and comes first. Under it, centred, "কীভাবে ইনস্টল করবেন?" (EN How to install?) opens
 `lytro.app/app#install`.
 
 - **Where it goes, by device:**
@@ -133,10 +134,18 @@ clearly a button but ranks below the marigold. Under it, "কীভাবে ই
   device. The server renders `href="/app"` with the file's address beside it (a data attribute); one small client script,
   shared by both buttons, swaps in the file's address when the device reads as Android and not an in-app browser. With no
   script, or no readable `latest.json` (no file address), the button opens `/app`.
-- **In the hero:** after the claim box and the ticks, then "একটা দোকান দেখতে কেমন, দেখুন" beside it (below it on a phone);
-  the button stands alone when the shop demo is off. The marigold claim button stays the hero's one call to action.
-- **In the phone menu:** it replaces the menu's "অ্যাপ" row. Full width under the sign-up and log-in buttons and the trial
-  line, with its own divider, so the trial line stays with sign-up; then the logos.
+- **In the hero, centred:** after the claim box and the ticks.
+  - On a phone: full width like the marigold button, the how-to line centred under it, then "একটা দোকান দেখতে কেমন,
+    দেখুন" centred below.
+  - From 640 px: right under the marigold button, at its width. The claim box, the ticks and this row share one grid (the
+    claim box as a subgrid), so the button takes the marigold's column; the demo link sits beside it, under the shop-name
+    box. Neither the button nor the demo link sizes the columns, so the claim box keeps its widths at every size; the
+    button's words are sized to fit that column in both languages (EN "Download for Android" for that reason).
+  - The marigold claim button stays the hero's main action, first and in its own colour. With the shop demo off, the
+    button stands alone.
+- **In the phone menu:** it replaces the menu's "অ্যাপ" row. The same bold white button at the menu buttons' height, full
+  width under the sign-up and log-in buttons and the trial line, with its own divider, so the trial line stays with
+  sign-up; the how-to line centred under it; then the logos.
 
 **The other entry points open the page.**
 
