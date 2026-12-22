@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sampleProductId } from '@lytronix/validators';
+import { makeChoices } from './support/choices';
 import { GOOD_SAMPLE_LINK } from './support/mock-server';
 import { deliveryRow, openShop } from './support/shop';
 
@@ -23,6 +24,7 @@ test.describe('the draft', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByLabel('Name', { exact: true }).fill('Rumana Akter');
     await page.getByLabel('Mobile number').fill('0171122');
     // Typing rests 2.5 s before a draft goes; with no valid phone none goes at all.
@@ -64,6 +66,7 @@ test.describe('the draft', () => {
   test('the checkout tells its own, with every line of the cart', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await page
       .getByRole('button', { name: /Add to cart/ })
       .first()

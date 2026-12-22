@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { makeChoices } from './support/choices';
 import {
   EMBROIDER,
   GIFT_WRAP,
@@ -58,6 +59,7 @@ test.describe('the order', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     // The one product page (SB-31): the note for the shop opens from a link.
     await page.getByRole('button', { name: '+ A note for the shop' }).click();
@@ -102,6 +104,7 @@ test.describe('the order', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     const field = page.getByLabel('Mobile number');
     await expect(field).toHaveAttribute('placeholder', '01XXXXXXXXX');
     await expect(page.locator('form').getByText('+88', { exact: true })).toHaveCount(0);
@@ -114,11 +117,16 @@ test.describe('the order', () => {
     expect(orders[0]?.body).toMatchObject({ phone: '01712345678' });
   });
 
-  test('takes the variant a link names, and the quantity picked (LND-06, LND-08)', async ({
+  test("a variant's link picks nothing for the shopper; what they pick and how many is ordered (LND-06, LND-08)", async ({
     page,
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url(`/l/cotton-panjabi?v=${idOf('panjabi-XL Navy')}`));
+    // The owner, 2026-12-21: the link names XL Navy, but the shopper chooses it, so that they know what they order.
+    await expect(page.locator('.buy .vals')).toHaveCount(2);
+    await expect(page.locator('.buy .vals [aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('.side .cl')).toHaveCount(0);
+    await makeChoices(page, { values: ['XL', 'Navy'] });
     // Each option named in bold, then its value (the owner, 2026-11-27).
     await expect(page.locator('.side .cl .vr')).toHaveText('Size: XL · Colour: Navy × 1 piece');
     await expect(page.locator('.side .cl .vr b')).toHaveText(['Size:', 'Colour:']);
@@ -139,6 +147,7 @@ test.describe('the order', () => {
       products: [panjabi(language, { extra: { modifierGroups: [GIFT_WRAP], asked: [EMBROIDER] } })],
     }));
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByRole('radio', { name: /Gift wrap/ }).click();
     await page.getByLabel('Name to embroider (optional)').fill('Rafi');
     await expect(page.locator('.side .cl')).toContainText('+ Gift wrap ৳50');
@@ -178,6 +187,7 @@ test.describe('the order', () => {
       products: [panjabi(language, { extra: { modifierGroups: [PACKING] } })],
     }));
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -188,6 +198,7 @@ test.describe('the order', () => {
   test('tapping twice makes one order (LND-09)', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).evaluate((button: HTMLButtonElement) => {
@@ -203,6 +214,7 @@ test.describe('the order', () => {
   }) => {
     const shop = await openShop(page, () => ({ storefrontEnabled: false }));
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -216,6 +228,7 @@ test.describe('what the form refuses', () => {
   test('names what to fix and sends nothing (LND-07)', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByLabel('Mobile number').fill('0171');
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -250,13 +263,17 @@ test.describe('what the form refuses', () => {
     const shop = await openShop(page);
     await page.goto(shop.url('/l/cotton-panjabi'));
     const total = page.locator('.side .sum .r.total .price');
+    // Before anything is picked: the page's own price and each zone's charge, changing at once.
+    await expect(page.locator('.side .cl')).toHaveCount(0);
     await expect(page.locator('.dw-zone').nth(1)).toHaveClass(/\bon\b/);
     await expect(total).toHaveText('৳1,380');
     await expect(confirm(page)).toContainText('Pay ৳1,380 when it arrives');
     await page.locator('.dw-zone').first().click();
     await expect(total).toHaveText('৳1,320');
     await expect(confirm(page)).toContainText('Pay ৳1,320 when it arrives');
+    await makeChoices(page);
     await fillOrderForm(page, { where: 'outside', address: 'Agrabad, Chattogram' });
+    await expect(total).toHaveText('৳1,380');
     await confirm(page).click();
     await expect(page.getByText('Thank you! Your order is placed')).toBeVisible();
     expect((await shop.sent()).orders[0]?.body).toMatchObject({
@@ -332,6 +349,7 @@ test.describe('what the form refuses', () => {
       ],
     }));
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -348,6 +366,7 @@ test.describe('what the form refuses', () => {
       nextOrders: [{ refuse: { status: 429, code: 'rate_limited' } }],
     }));
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -376,7 +395,7 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     },
   });
 
-  test('fires ViewContent on opening, InitiateCheckout once at the first field', async ({
+  test('fires ViewContent on opening, InitiateCheckout once the form is begun with what is picked', async ({
     page,
   }) => {
     await stubPixelScript(page);
@@ -394,7 +413,10 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
       },
     });
 
+    // The form begun with nothing picked names no item yet, so it is told with the pick (the owner, 2026-12-21).
     await page.getByLabel('Name', { exact: true }).focus();
+    expect(await eventNamed(page, 'InitiateCheckout')).toBeUndefined();
+    await makeChoices(page);
     await expect.poll(() => eventNamed(page, 'InitiateCheckout')).toBeTruthy();
     expect(await eventNamed(page, 'InitiateCheckout')).toMatchObject({
       data: {
@@ -413,6 +435,7 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     await stubPixelScript(page);
     const shop = await openShop(page, withPixel);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();
@@ -441,13 +464,19 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     });
     const shop = await openShop(page, withPixel);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByLabel('Name', { exact: true }).focus();
     await expect.poll(() => eventNamed(page, 'InitiateCheckout'), { timeout: 8000 }).toBeTruthy();
     const names = (await pixelCalls(page)).map((call) => call.name);
-    // MO-1: the frame's Pixel tells its PageView first; the product's ViewContent and the form's InitiateCheckout were
-    // both held, in whichever order the page's parts came alive, and told after it.
+    // MO-1: the frame's Pixel tells its PageView first; the product's ViewContent, the picks' CustomizeProduct and the
+    // form's InitiateCheckout were all held, in whichever order the page's parts came alive, and told after it.
     expect(names[0]).toBe('PageView');
-    expect([...names].sort()).toEqual(['InitiateCheckout', 'PageView', 'ViewContent']);
+    expect([...names].sort()).toEqual([
+      'CustomizeProduct',
+      'InitiateCheckout',
+      'PageView',
+      'ViewContent',
+    ]);
   });
 
   test('with none connected, no Pixel code loads', async ({ page }) => {
@@ -466,6 +495,7 @@ test.describe('the Meta Pixel (LND-15, LND-16, LND-18)', () => {
     await page.route('https://connect.facebook.net/**', (route) => route.abort());
     const shop = await openShop(page, withPixel);
     await page.goto(shop.url('/l/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await expect(confirm(page)).toBeEnabled();
     await confirm(page).click();

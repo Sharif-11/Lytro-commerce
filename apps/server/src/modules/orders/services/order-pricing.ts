@@ -140,15 +140,23 @@ export function taxesOf(
 }
 
 /**
+ * MNU-02: what a group the line does not name takes. Its defaults for staff and for a key the shop made; nothing for a
+ * shopper on the Lytro storefront, who ticks every add-on themselves (the owner, 2026-12-21: "so that he knows what he
+ * orders") -- a group they were never shown, added after their page opened or their cart was filled, costs them nothing.
+ */
+export type UnnamedAddOns = 'defaults' | 'none';
+
+/**
  * MNU-02, MNU-03 (Slice 4.6b): the options chosen for a line -- each group named takes the options given, each group
- * not named its defaults -- each group held to its least and most; a group or option not of the product is refused,
- * naming it. The snapshot keeps each option's group, name and price change as they stand now.
+ * not named its defaults, or nothing (`UnnamedAddOns`) -- each group held to its least and most; a group or option not
+ * of the product is refused, naming it. The snapshot keeps each option's group, name and price change as they stand now.
  */
 export function chooseModifiers(
   groups: readonly ModifierGroupView[],
   chosen: readonly { groupId: string; optionIds: string[] }[],
   at: (field: string) => string,
   problems: InvalidField[],
+  unnamed: UnnamedAddOns = 'defaults',
 ): LineModifierSnapshot[] {
   const byId = new Map(groups.map((group) => [group.id, group]));
   const picked = new Map<string, string[]>();
@@ -184,7 +192,9 @@ export function chooseModifiers(
   return groups.flatMap((group) => {
     const ids =
       picked.get(group.id) ??
-      group.options.filter((option) => option.isDefault).map((option) => option.id);
+      (unnamed === 'none'
+        ? []
+        : group.options.filter((option) => option.isDefault).map((option) => option.id));
     if (ids.length < group.minSelect || ids.length > group.maxSelect) {
       problems.push({
         field: at('modifiers'),
@@ -470,6 +480,7 @@ export class OrderPricing {
     tenantId: string,
     input: DeliveryEstimateInput,
     samples: ReadonlyMap<string, OrderableVariant> = NO_SAMPLES,
+    unnamed: UnnamedAddOns = 'defaults',
   ): Promise<DeliveryEstimate> {
     const place = await this.placeOf(input);
     return this.orders.run(tenantId, async (tx) => {
@@ -503,6 +514,7 @@ export class OrderPricing {
           item.modifiers ?? [],
           (field) => field,
           problems,
+          unnamed,
         );
         const worked = priceWithModifiers(variant.price, modifiers);
         const belowZero = toPaisa(worked) < 0n;

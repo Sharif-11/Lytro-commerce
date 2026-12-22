@@ -3,6 +3,7 @@ import { QuantityRuleKind } from '@lytronix/validators';
 import { StockUnit } from '@lytronix/validators/enums';
 import type { CartLine } from '../src/lib/cart/cart-store';
 import { idOf, type Language, panjabi, type ShopFixture, threePiece } from './support/fixtures';
+import { makeChoices } from './support/choices';
 import { openShop, seedCart, seedDelivery } from './support/shop';
 
 // QUANTITY-DISCOUNT-DESIGN (the owner, 2026-12-10 and 15): a product's one rule as the shopper meets it -- under the
@@ -56,6 +57,8 @@ test('the product page says the rule, nudges while short, and strikes the delive
   await seedDelivery(page, shop, 'inside');
   await page.goto(shop.url('/p/cotton-panjabi'));
   await expect(page.locator('.qd-pr')).toHaveText('Buy 3 pcs or more: free delivery');
+  // Nothing is picked when the page opens (the owner, 2026-12-21); the summary counts once the shopper has chosen.
+  await makeChoices(page, { values: ['M', 'White'] });
   const sum = page.locator('.side .sum').first();
   await expect(sum).toContainText('2 more pcs for free delivery');
   await plus(page).click();

@@ -642,12 +642,19 @@ button.vb.pic img {
 }
 /* A choice left out when Order or Add to cart was tapped: ringed and said in the form's own error red. */
 .pp .thumbs.pp-drow.bad,
-.opt.bad .vals {
+.opt.bad .vals,
+.opt.bad .pcards,
+.cunit.bad .vals {
   outline: 2px solid var(--danger);
   outline-offset: 3px;
 }
-.opt.bad .vals {
+.opt.bad .vals,
+.opt.bad .pcards,
+.cunit.bad .vals {
   border-radius: 10px;
+}
+.cunit {
+  margin-top: 6px;
 }
 .pp-cerr {
   display: flex;

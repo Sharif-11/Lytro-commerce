@@ -8,30 +8,52 @@ export function nothingToOrder(product: Pick<PublicProduct, 'variants'>): boolea
 /** The value picked for each variant-defining attribute, by attribute id. */
 export type Selection = Readonly<Record<string, string>>;
 
-// SFT-04, ATR-07, LND-06: which variant a shopper's picks name, which values lead nowhere they can buy, and what a link
-// with `?v=` opens with. A product's variants each name one value of every option attribute (or none, for a product
-// without options, which has exactly one variant).
+// SFT-04, ATR-07: which variant a shopper's picks name, which values lead nowhere they can buy, and what is still to
+// pick. A product's variants each name one value of every option attribute (or none, for a product without options, which
+// has exactly one variant). The owner, 2026-12-21: "initially all variants and design and add on is unselected, customer
+// needs to choose each one explicitly so that he knows what he orders" -- so nothing here ever picks for the shopper.
 export class VariantChoice {
-  private readonly attributeOfValue = new Map<string, string>();
-
   constructor(
     private readonly options: readonly ProductOption[],
     private readonly variants: readonly ProductVariant[],
-  ) {
-    for (const option of options) {
-      for (const value of option.values) this.attributeOfValue.set(value.id, option.attributeId);
+  ) {}
+
+  /**
+   * What a page opens with, and each further size or design added to the order: nothing picked, a link's variant or
+   * design included (it only shows its photo, `linkedDesignOf`). An option offering a single value -- one size, or one
+   * design -- leaves nothing to choose, so that value counts as chosen and shows so.
+   */
+  opening(): Selection {
+    const selection: Record<string, string> = {};
+    for (const option of this.options) {
+      const [only, ...others] = option.values.filter((value) => this.offered(value.id));
+      if (only && others.length === 0) selection[option.attributeId] = only.id;
     }
+    return selection;
   }
 
-  /** The picks a page opens with: the linked variant's while it can be bought, else the first one that can, else the
-      first. A variant the seller switched off is never shown (batch 4), so a link to one opens on what can be. */
-  initial(linkedVariantId?: string | null): Selection {
-    const linked = linkedVariantId
-      ? this.variants.find((variant) => variant.id === linkedVariantId && variant.available)
-      : undefined;
-    const opening =
-      linked ?? this.variants.find((variant) => variant.available) ?? this.variants[0];
-    return opening ? this.selectionOf(opening) : {};
+  /** The options a shopper must still pick, in the page's order, by attribute. */
+  unpicked(selection: Selection): string[] {
+    return this.options
+      .filter(
+        (option) =>
+          selection[option.attributeId] === undefined &&
+          option.values.some((value) => this.offered(value.id)),
+      )
+      .map((option) => option.attributeId);
+  }
+
+  /**
+   * SFT-20: the variant the page's delivery charge, tax and advance are worked out for before everything is picked: the
+   * cheapest that can be bought, whose price is the one the page shows ("from"). It is never named or ordered.
+   */
+  cheapest(): ProductVariant | null {
+    let cheapest: ProductVariant | null = null;
+    for (const variant of this.variants) {
+      if (!variant.available) continue;
+      if (cheapest === null || Number(variant.price) < Number(cheapest.price)) cheapest = variant;
+    }
+    return cheapest;
   }
 
   /**
@@ -41,23 +63,6 @@ export class VariantChoice {
   offered(valueId: string): boolean {
     return this.variants.some(
       (variant) => variant.available && variant.optionIds.includes(valueId),
-    );
-  }
-
-  /**
-   * What a product page opens with (PD-4, PD-24): as `initial`, except that a product with more than one design opens with
-   * none chosen, so a design is only ever the shopper's own tap; a shared link (`?v=`) opens on its variant's design.
-   */
-  opening(linkedVariantId?: string | null): Selection {
-    const selection = this.initial(linkedVariantId);
-    const linked =
-      linkedVariantId !== null &&
-      linkedVariantId !== undefined &&
-      this.variants.some((variant) => variant.id === linkedVariantId);
-    const designs = this.options.find((option) => option.designs);
-    if (linked || !designs || designs.values.length < 2) return selection;
-    return Object.fromEntries(
-      Object.entries(selection).filter(([attributeId]) => attributeId !== designs.attributeId),
     );
   }
 
@@ -76,7 +81,7 @@ export class VariantChoice {
   }
 
   /** Whether picking this value, keeping the other picks, leads to a variant that can be bought; a choice not made yet
-      (a design before its photo is tapped, PD-4) is open to any of its values. */
+      is open to any of its values. */
   canBuyWith(selection: Selection, attributeId: string, valueId: string): boolean {
     const picked = Object.values({ ...selection, [attributeId]: valueId });
     return this.variants.some(
@@ -85,9 +90,9 @@ export class VariantChoice {
   }
 
   /**
-   * Picks one value. The other picks stay when they still name something that can be bought; otherwise they move to the
-   * buyable combination with this value that keeps most of them (batch 4: nothing says a combination is off). A choice
-   * not made yet -- a design before its photo is tapped (PD-4) -- stays unmade.
+   * Picks one value. The other picks stay when they still name something that can be bought with it; otherwise as many
+   * stay as can, and the rest are left to pick again -- never moved to a value the shopper didn't choose (the owner,
+   * 2026-12-21). Nothing says a combination is off (batch 4), and a choice not made yet stays unmade.
    */
   pick(selection: Selection, attributeId: string, valueId: string): Selection {
     const next: Record<string, string> = { ...selection, [attributeId]: valueId };
@@ -104,17 +109,7 @@ export class VariantChoice {
       }
     }
     if (!best) return next;
-    const moved = this.selectionOf(best);
-    for (const key of others) next[key] = moved[key] ?? next[key] ?? '';
-    return next;
-  }
-
-  private selectionOf(variant: ProductVariant): Selection {
-    const selection: Record<string, string> = {};
-    for (const valueId of variant.optionIds) {
-      const attributeId = this.attributeOfValue.get(valueId);
-      if (attributeId) selection[attributeId] = valueId;
-    }
-    return selection;
+    const { optionIds } = best;
+    return Object.fromEntries(Object.entries(next).filter(([, held]) => optionIds.includes(held)));
   }
 }

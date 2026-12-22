@@ -21,6 +21,7 @@ const ADMIN_URL = process.env['DATABASE_TEST_ADMIN_URL'];
 const DB_NAME = 'lytronix_modifiers_test';
 const describeIfDatabase = ADMIN_URL ? describe : describe.skip;
 const SITE = 'https://myshop.com';
+const STOREFRONT_SECRET = 'modifiers-e2e-storefront-secret-0123456789abcdef';
 
 let app: INestApplication;
 let port: number;
@@ -33,6 +34,7 @@ beforeAll(async () => {
   process.env['DATABASE_URL'] = urls.appDbUrl;
   process.env['OTP_SECRET'] = 'modifiers-e2e-otp-secret-0123456789abcdefghi';
   process.env['PLATFORM_DOMAIN'] = 'localhost';
+  process.env['STOREFRONT_SECRET'] = STOREFRONT_SECRET;
   admin = new pg.Client({ connectionString: urls.adminDbUrl });
   await admin.connect();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -44,6 +46,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!ADMIN_URL) return;
+  delete process.env['STOREFRONT_SECRET'];
   await app.close();
   await admin.end();
 });
@@ -486,6 +489,110 @@ describeIfDatabase('modifiers for shoppers (MNU-02, agreed 2026-10-30)', () => {
     expect((await estimate(cheap.variantId, below)).body).toMatchObject({
       lines: [{ itemTotal: '10.00', choicesFit: false }],
     });
+  });
+
+  // The owner, 2026-12-21: "customer needs to choose each one explicitly so that he knows what he orders".
+  it("never charges a storefront shopper for a default they did not tick, while the shop's own key keeps its defaults", async () => {
+    const shop = await openShop(port, texts, 'mod');
+    const wrapped = await burger(shop, 250, [
+      {
+        name: 'Extras',
+        minSelect: 0,
+        maxSelect: 2,
+        options: [
+          { name: 'Gift wrap', priceChange: 50, isDefault: true },
+          { name: 'Card', priceChange: 20 },
+        ],
+      },
+    ]);
+    const thana = (
+      (await shop.get('/locations')).body as {
+        zillas: { nameEn: string; thanas: { id: number; nameEn: string }[] }[];
+      }
+    ).zillas
+      .find((row) => row.nameEn === 'Dhaka')
+      ?.thanas.find((row) => row.nameEn === 'Mirpur')?.id;
+    const own = (
+      (await shop.post('/api-keys', { name: 'Website', websites: [SITE] })).body as { key: string }
+    ).key;
+    const context = await sendExact(
+      port,
+      'GET',
+      `/api/v1/internal/storefront/context?host=${encodeURIComponent(`${shop.slug}.localhost`)}`,
+      undefined,
+      { host: 'localhost', 'x-lytro-storefront': STOREFRONT_SECRET },
+    );
+    const lytro = (context.body as { shop: { key: string; origin: string } }).shop;
+    const callers = {
+      own: { authorization: `Bearer ${own}`, origin: SITE },
+      storefront: { authorization: `Bearer ${lytro.key}`, origin: lytro.origin },
+    };
+    const send = (who: keyof typeof callers, path: string, body: unknown) =>
+      sendExact(port, 'POST', path, body, {
+        host: 'api.localhost',
+        'content-type': 'application/json',
+        ...callers[who],
+        ...(path === '/v1/orders' ? { 'idempotency-key': randomUUID() } : {}),
+      });
+    const both = async (who: keyof typeof callers, item: Record<string, unknown>) => {
+      const items = [{ quantity: 1, ...item }];
+      const estimate = (await send(who, '/v1/delivery-estimate', { items })).body as {
+        subtotal: string;
+        lines: { choicesFit: boolean }[];
+      };
+      const order = await send(who, '/v1/orders', {
+        customerName: 'Rahima',
+        phone: texts.freshPhone(),
+        locationId: thana,
+        deliveryAddress: 'House 12',
+        items,
+      });
+      return { estimate, order };
+    };
+    const comesTo = async (who: keyof typeof callers, item: Record<string, unknown>) => {
+      const { estimate, order } = await both(who, item);
+      expect(order.status, JSON.stringify(order.body)).toBe(201);
+      const made = order.body as { subtotal: string; items: Line[] };
+      expect(made.subtotal, 'the order comes to what its estimate said').toBe(estimate.subtotal);
+      return [made.subtotal, made.items[0]?.modifiers.map((row) => row.optionName)];
+    };
+    const extras = groupId(wrapped, 'Extras');
+    const gift = option(wrapped, 'Extras', 'Gift wrap');
+
+    // A key the shop made: a group left out takes its defaults, as before; named empty, it stays empty.
+    expect(await comesTo('own', { variantId: wrapped.variantId })).toEqual([
+      '300.00',
+      ['Gift wrap'],
+    ]);
+    expect(
+      await comesTo('own', {
+        variantId: wrapped.variantId,
+        modifiers: [{ groupId: extras, optionIds: [] }],
+      }),
+    ).toEqual(['250.00', []]);
+
+    // The storefront: named empty as its page does, or not named at all (a group added after the page opened or the cart
+    // was filled), nothing is added; ticked, it is.
+    expect(await comesTo('storefront', { variantId: wrapped.variantId })).toEqual(['250.00', []]);
+    expect(
+      await comesTo('storefront', {
+        variantId: wrapped.variantId,
+        modifiers: [{ groupId: extras, optionIds: [] }],
+      }),
+    ).toEqual(['250.00', []]);
+    expect(
+      await comesTo('storefront', {
+        variantId: wrapped.variantId,
+        modifiers: [{ groupId: extras, optionIds: [gift] }],
+      }),
+    ).toEqual(['300.00', ['Gift wrap']]);
+
+    // A group that must be picked is never picked for them: the cart is told, and the order is refused by its field.
+    const spiced = await burger(shop);
+    const unasked = await both('storefront', { variantId: spiced.variantId });
+    expect(unasked.estimate.lines[0]?.choicesFit).toBe(false);
+    expect(unasked.order.status).toBe(400);
+    expect(fieldsOf(unasked.order)).toEqual({ 'items.0.modifiers': 'out_of_range' });
   });
 
   it('shows the groups on the public product, takes the choices on an order, and shows them back', async () => {

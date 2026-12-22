@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { makeChoices } from './support/choices';
 import { fillOrderForm, openShop } from './support/shop';
 
 // STOREFRONT-ORDER-FLOW-FIXES (the owner, 2026-12-16):
@@ -23,6 +24,7 @@ test.describe('on a phone', () => {
   test('the bar: Add to cart with its icon and Order, one row, no amount', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     const cart = bar(page).getByRole('button', { name: 'Add to cart' });
     await expect(cart).toBeVisible();
     await expect(cart.locator('svg')).toHaveCount(1);
@@ -44,6 +46,7 @@ test.describe('on a phone', () => {
   test('with every box right, the bar places the order', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await barOrder(page).click();
     await expect(sheet(page)).toBeVisible();
@@ -57,6 +60,7 @@ test.describe('on a phone', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page, { phone: '' });
     await page.evaluate(() => {
       window.scrollTo(0, 0);
@@ -74,6 +78,7 @@ test.describe('on a phone', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await barOrder(page).click();
     await expect(page.getByLabel('Name', { exact: true })).toBeInViewport();
     await expect(page.getByText('Enter your name')).toHaveCount(0);
@@ -87,6 +92,7 @@ test.describe('on a phone', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await page.getByRole('button', { name: 'Confirm order' }).click();
     const placed = sheet(page);
@@ -112,6 +118,7 @@ test.describe('on a phone', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await barOrder(page).click();
     await expect(sheet(page)).toBeVisible();
@@ -143,6 +150,7 @@ test.describe('on a phone', () => {
   test('a reload keeps the green line; a second order is an order of its own', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await barOrder(page).click();
     await expect(sheet(page)).toBeVisible();
@@ -150,6 +158,7 @@ test.describe('on a phone', () => {
     await sheet(page).getByRole('button', { name: 'Close' }).click();
 
     await page.reload();
+    await makeChoices(page);
     await expect(page.locator('.pp-placed')).toContainText(first);
     await expect(sheet(page)).toHaveCount(0);
 
@@ -165,6 +174,7 @@ test.describe('on a phone', () => {
   test('a second order without leaving the page is an order of its own', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await barOrder(page).click();
     await expect(sheet(page)).toBeVisible();
@@ -184,6 +194,7 @@ test.describe('on a computer', () => {
   test('the placed page comes to the tracking ID, which glows', async ({ page }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await fillOrderForm(page);
     await page.getByRole('button', { name: 'Confirm order' }).click();
     await expect(

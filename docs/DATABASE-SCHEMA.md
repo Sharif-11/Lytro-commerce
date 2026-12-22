@@ -1559,7 +1559,7 @@ CREATE TABLE tenant.modifier_options (
     group_id         uuid NOT NULL,
     name             varchar(60) NOT NULL,           -- "Extra cheese"
     price_change     numeric(10,2) NOT NULL DEFAULT 0,  -- either sign; a line's unit price never below 0 (MNU-02)
-    is_default       boolean NOT NULL DEFAULT false, -- taken when a line names nothing for its group (MNU-03)
+    is_default       boolean NOT NULL DEFAULT false, -- taken when a line names nothing for its group (MNU-03), never on the storefront
     position         smallint NOT NULL,
     FOREIGN KEY (tenant_id, group_id) REFERENCES tenant.modifier_groups(tenant_id, id) ON DELETE CASCADE
 );

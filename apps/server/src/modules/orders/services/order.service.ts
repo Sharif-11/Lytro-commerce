@@ -94,6 +94,7 @@ import {
   taxesOf,
   type OrderPrice,
   type PricingLine,
+  type UnnamedAddOns,
 } from './order-pricing';
 import { PaymentRecorder, paymentEntryOf } from './payment-recorder';
 
@@ -177,6 +178,8 @@ export interface NewOrderSpec {
   audited: Record<string, unknown>;
   /** ORD-02: refused what a shopper may not order, rather than warned. */
   shopper: boolean;
+  /** MNU-02: what an add-on group an item does not name takes; left out, its defaults. */
+  unnamedAddOns?: UnnamedAddOns;
   /** PAY-01 (Phase 5 Slice 5.2): whether a shopper can pay an advance online; null for staff. */
   onlinePayment: OnlinePayment | null;
   /**
@@ -475,7 +478,7 @@ export class OrderService {
     );
     const destination = await this.destinationWithin(tx, tenantId, spec.type, spec.place);
     const entries = spec.items.map((item) => ({ item, kept: null }));
-    const planned = this.plan(entries, variants);
+    const planned = this.plan(entries, variants, spec.unnamedAddOns);
     // CMB-03: each combo item's components, checked before anything is written.
     const components = await this.combos.plan(tx, tenantId, entries, variants);
     if (spec.shopper) this.refuseForShopper(destination, planned, variants);
@@ -939,7 +942,7 @@ export class OrderService {
       );
       // QD-14: re-priced from the copy of each rule the order kept; a rule removed on it stays removed unless the edit
       // says which are removed now.
-      const planned = this.plan(entries, variants, order.quantityRules);
+      const planned = this.plan(entries, variants, 'defaults', order.quantityRules);
       // CMB-03: a new combo item's components; a kept one keeps what it was ordered with (agreed 2026-10-30).
       const components = await this.combos.plan(tx, tenantId, entries, variants);
       const byHand = delivering && merged.deliveryCharge !== null;
@@ -1606,6 +1609,7 @@ export class OrderService {
   private plan(
     entries: ItemEntry[],
     variants: Map<string, OrderableVariant>,
+    unnamed: UnnamedAddOns = 'defaults',
     keptRules: readonly OrderQuantityRule[] = [],
   ): PlannedLine[] {
     // QD-14: a product already on the order is priced by the copy of its rule the order kept; one new to it, by its own.
@@ -1657,11 +1661,18 @@ export class OrderService {
         });
       }
       // MNU-01, MNU-02 (Slice 4.6b, agreed 2026-10-30): the choices -- those named, each group not named taking its
-      // defaults -- checked against each group's least and most and priced in at the options' prices now. A line kept
+      // defaults, or nothing for a shopper on the Lytro storefront -- checked against each group's least and most and
+      // priced in at the options' prices now. A line kept
       // and given no choices keeps its own and its price; a price staff set by hand is final, the choices still kept.
       const choosing = item.modifiers !== undefined || !kept;
       const modifiers: LineModifierSnapshot[] = choosing
-        ? chooseModifiers(variant?.modifierGroups ?? [], item.modifiers ?? [], at, problems)
+        ? chooseModifiers(
+            variant?.modifierGroups ?? [],
+            item.modifiers ?? [],
+            at,
+            problems,
+            unnamed,
+          )
         : kept.modifiers;
       const base = kept ? kept.listPrice : (variant?.price ?? '0.00');
       const workedPrice = choosing ? priceWithModifiers(base, modifiers) : kept.unitPrice;

@@ -26,6 +26,7 @@ import {
   VAT,
   WRAP,
 } from './support/fixtures';
+import { makeChoices } from './support/choices';
 import { openShop, seedCart, seedDelivery, signIn } from './support/shop';
 
 // STOREFRONT-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame sizes, saved
@@ -155,6 +156,7 @@ async function fillCheckout(page: Page, language: Language) {
 }
 
 async function fillLanding(page: Page, language: Language) {
+  await makeChoices(page);
   await page.locator('#order-name').fill(pick(language, 'রুমানা আক্তার', 'Rumana Akter'));
   await page.locator('#order-phone').fill('01711 223344');
 }
@@ -672,6 +674,7 @@ const PAIRS: Pair[] = [
     path: '/p/cotton-panjabi',
     shop: wrapped,
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('button.radio').click();
     },
   },
@@ -716,6 +719,7 @@ const PAIRS: Pair[] = [
       };
     },
     then: async (page) => {
+      await makeChoices(page);
       // The one product page (SB-31): Add to cart beside the order button.
       await page.locator('.pp-alt button.btn.ghost').click();
     },
@@ -731,6 +735,7 @@ const PAIRS: Pair[] = [
       };
     },
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('.buy input.input').fill('Rafi');
     },
   },
@@ -850,6 +855,7 @@ const PAIRS: Pair[] = [
     screen: 'e48-landing-errors',
     path: '/l/cotton-panjabi',
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('#order-phone').fill('0171');
       await placeButton(page).click();
     },

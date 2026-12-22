@@ -17,12 +17,6 @@ const SHAKE_MS = 900;
 // What a page's pinned header covers above the cards when it scrolls to them, as the landing page's "Order now" leaves.
 const HEADER_ROOM = 72;
 
-/**
- * ATR-19, ATR-20 (PD-4, PD-5, PD-24): choosing a design by its photo, on the product page and the landing page alike. The
- * page opens with none chosen, unless its link names a variant (`?v=`), whose design's cover the gallery then opens on.
- * A tapped card chooses its design and moves the gallery to that photo; swiping the gallery chooses nothing. Buying
- * before choosing scrolls to the cards and shakes them once (`nudge`).
- */
 /** Where a design's cover is among the product's photos; the first photo before a design is chosen. */
 function coverAt(
   product: PublicProduct,
@@ -36,12 +30,22 @@ function coverAt(
   );
 }
 
-export function useDesignChoice(product: PublicProduct, selection: Selection) {
+/**
+ * ATR-19, ATR-20 (PD-4, PD-5, PD-24): choosing a design by its photo, on the product page and the landing page alike. The
+ * page opens with none chosen; a link naming a design (`linkedDesignId`) only opens the gallery on its cover (the owner,
+ * 2026-12-21). A tapped card chooses its design and moves the gallery to that photo; swiping the gallery chooses
+ * nothing. Buying before choosing scrolls to the cards and shakes them once (`nudge`).
+ */
+export function useDesignChoice(
+  product: PublicProduct,
+  selection: Selection,
+  linkedDesignId: string | null = null,
+) {
   const option = useMemo(() => designOptionOf(product), [product]);
   const cards = useMemo(() => photoCardsOf(product), [product]);
   const choice = useMemo(() => new VariantChoice(product.options, product.variants), [product]);
   const designId = option ? selection[option.attributeId] : undefined;
-  const [photoAt, setPhotoAt] = useState(() => coverAt(product, cards, designId));
+  const [photoAt, setPhotoAt] = useState(() => coverAt(product, cards, linkedDesignId ?? designId));
   const [tapped, setTapped] = useState<number | null>(null);
   const [nudging, setNudging] = useState(false);
   // ONE-ROW-DESIGNS: Order or Add to cart was tapped with no design; the row stays red until one is picked.
@@ -105,14 +109,13 @@ export function useDesignChoice(product: PublicProduct, selection: Selection) {
     return option ? choice.pick(picks, option.attributeId, card.designId) : picks;
   };
 
-  /** The gallery on the cover of the picks' design, as a page opens on a `?v=` link; on a page Cloudflare's edge keeps,
-      the browser applies the link after the first paint (Slice 9.10). */
+  /** The gallery on a linked design's cover; on a page Cloudflare's edge keeps, the browser applies the link after the
+      first paint (Slice 9.10). */
   const openOn = useCallback(
-    (picks: Selection) => {
-      const id = option ? picks[option.attributeId] : undefined;
-      if (id !== undefined) setPhotoAt(coverAt(product, cards, id));
+    (linked: string) => {
+      setPhotoAt(coverAt(product, cards, linked));
     },
-    [option, product, cards],
+    [product, cards],
   );
 
   return {

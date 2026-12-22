@@ -42,7 +42,7 @@ import {
   placedLineOnOpen,
   summaryOf,
 } from '@/lib/order/placed-line';
-import { lineImageOf, withDesign } from '@/lib/product/designs';
+import { lineImageOf, linkedDesignOf } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
 import { nothingToOrder, type Selection, VariantChoice } from '@/lib/product/variant-choice';
 import type { ShopChat } from '@/lib/shop/shop-chat';
@@ -122,6 +122,9 @@ export interface OnePageViewProps {
   ordersPaused?: boolean;
 }
 
+/** The page's own line, beside the `ExtraLine` keys, where each line's left-out choices are kept. */
+const MAIN_LINE = 0;
+
 /** One more size or design, in the same order (the owner's "add another"). */
 interface ExtraLine {
   key: number;
@@ -174,19 +177,18 @@ export function OnePageView(props: OnePageViewProps) {
     () => new VariantChoice(product.options, product.variants),
     [product.options, product.variants],
   );
-  const [selection, setSelection] = useState(() =>
-    withDesign(product, choice.opening(props.linkedVariantId), props.linkedDesignId),
+  // The owner, 2026-12-21: nothing is picked when the page opens; a link's design only shows its photo first.
+  const [selection, setSelection] = useState(() => choice.opening());
+  const designs = useDesignChoice(
+    product,
+    selection,
+    linkedDesignOf(product, {
+      variantId: props.linkedVariantId,
+      designId: props.linkedDesignId ?? null,
+    }),
   );
-  const designs = useDesignChoice(product, selection);
-  // ONE-ROW-DESIGNS: the rows a shopper must still pick (a size, a colour), each by its attribute; the design is apart.
-  const unpickedOptions = product.options
-    .filter(
-      (option) =>
-        !option.designs &&
-        selection[option.attributeId] === undefined &&
-        option.values.some((value) => choice.offered(value.id)),
-    )
-    .map((option) => option.attributeId);
+  // ONE-ROW-DESIGNS: what a shopper must still pick (the design, a size, a colour), each by its attribute.
+  const unpicked = choice.unpicked(selection);
   const rule = quantityRule(product.stockUnit, product.sharedStock);
   const [quantity, setQuantity] = useState(() => rule.first);
   const [extras, setExtras] = useState<ExtraLine[]>([]);
@@ -194,9 +196,9 @@ export function OnePageView(props: OnePageViewProps) {
   const [sheet, setSheet] = useState<'size' | 'share' | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [toast, setToast] = useState(false);
-  // ONE-ROW-DESIGNS (the owner, 2026-12-20): Order or Add to cart tapped with a size or colour left out; those rows show
-  // their errors until each is picked.
-  const [choicesAsked, setChoicesAsked] = useState(false);
+  // ONE-ROW-DESIGNS (the owner, 2026-12-20): Order or Add to cart tapped with a choice left out; the lines on the page
+  // then show their errors until each is picked, and a line added later starts with none.
+  const [askedLines, setAskedLines] = useState<ReadonlySet<number>>(() => new Set());
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   // STOREFRONT-ORDER-FLOW-FIXES §3 (the owner, 2026-12-16): placed on a computer, the placed page replaces this one,
   // brought to the tracking ID; placed on a phone, this page stays with the order in a sheet over it (`of-sheet`) and,
@@ -209,6 +211,7 @@ export function OnePageView(props: OnePageViewProps) {
   const [barWaits, setBarWaits] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
+  const formStarted = useRef(false);
   const begun = useRef(false);
   // MO-1: a design, colour or size picked here is told to the shop's pixel once a page.
   const customized = useRef(false);
@@ -268,11 +271,24 @@ export function OnePageView(props: OnePageViewProps) {
   const more = extras.map((extra) => ({ extra, line: lineOf(extra.selection, extra.quantity) }));
   const lines = main ? [main, ...more.flatMap(({ line }) => (line ? [line] : []))] : [];
   const extrasReady = more.every(({ line }) => line !== null);
+  /** Something is still to pick: a design, a size or colour, a must-pick add-on, a combo's choice, or another line's. */
+  const choicesLeft = unpicked.length > 0 || picks.unpicked || !extrasReady;
 
-  // Only what can be bought is priced: a sold-out choice keeps the last answer instead of reading as undeliverable.
+  // Until everything is picked, the charge is asked for the cheapest that can be bought (`opening.ts` asks the same on
+  // the server), so inside and outside, the quantity and the ticked add-ons each show what they come to.
+  const standIn = lines.length === 0 ? choice.cheapest() : null;
+  const estimated = standIn
+    ? [
+        estimateItemOf({
+          variantId: standIn.id,
+          quantity,
+          modifiers: picks.lineFields.modifiers,
+        }),
+      ]
+    : lines.map(estimateItemOf);
   const answer = useSettledEstimate(
     props.initialEstimate,
-    lines.length > 0 ? lines.map(estimateItemOf) : null,
+    estimated.length > 0 ? estimated : null,
     fields.delivery,
     product.id,
   );
@@ -309,18 +325,14 @@ export function OnePageView(props: OnePageViewProps) {
     props.openInBrowser === true,
     useCallback(
       (opening: BrowserOpening) => {
-        if (opening.linkedVariantId !== null || opening.linkedDesignId !== null) {
-          const linked = withDesign(
-            product,
-            choice.opening(opening.linkedVariantId),
-            opening.linkedDesignId,
-          );
-          setSelection(linked);
-          openOn(linked);
-        }
+        const linked = linkedDesignOf(product, {
+          variantId: opening.linkedVariantId,
+          designId: opening.linkedDesignId,
+        });
+        if (linked !== null) openOn(linked);
         if (opening.delivery !== null) setDelivery(openingChoice(options, opening.delivery));
       },
-      [choice, openOn, product, setDelivery, options],
+      [openOn, product, setDelivery, options],
     ),
   );
 
@@ -353,7 +365,6 @@ export function OnePageView(props: OnePageViewProps) {
   const exact = shown.charge;
   const range = delivery === null ? (estimate?.range ?? null) : null;
   const undeliverable = shown.undeliverable;
-  const total = totalWith(itemTotal, exact, range);
   // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
   // Small-fixes batch 4 (the owner, 2026-12-02: "YES FIX IT"): before a design or size is picked, the summary never reads
@@ -368,12 +379,21 @@ export function OnePageView(props: OnePageViewProps) {
   const shownTotal = shownItems + (exact ?? highest ?? 0);
   // QD-10: each rule as the server priced these lines, once it has answered for them.
   const ruled = asked === null ? undefined : estimate?.quantityRules;
+  // What is due on delivery is known only for one price, exactly charged.
+  const total = totalWith(shownItems, exact, range);
+  const knownTotal = !previewFrom && total.from === total.to ? total.from : null;
   const shownMoney = (value: number) =>
     previewFrom ? words.t('from', { p: money(value) }) : money(value);
   const paysFirst = product.paymentPolicy !== PaymentPolicy.None;
   const paying = paysFirst && props.methods.length > 0;
   const [method, setMethod] = useState<PaymentMethod | null>(props.methods[0]?.method ?? null);
-  const advance = paying && estimate?.advance ? Number(estimate.advance) : null;
+  // Paid whole, prices that differ are owed at the picked one's price, so no amount is said before it is picked.
+  const advance =
+    paying &&
+    estimate?.advance &&
+    !(previewFrom && product.paymentPolicy === PaymentPolicy.FullPrepayment)
+      ? Number(estimate.advance)
+      : null;
 
   // LND-15: the purchase, with the same ID the server sends, so Meta counts it once (LND-16).
   useEffect(() => {
@@ -418,36 +438,38 @@ export function OnePageView(props: OnePageViewProps) {
     else setSheetOpen(false);
   }, []);
 
+  /**
+   * MO-1, LND-15: the checkout begun, told once: the shopper has started the form and picked what they order, whichever
+   * came first, so its items are always the ones picked. The server copies it under the same event ID.
+   */
+  const tellCheckout = () => {
+    if (begun.current || !formStarted.current || lines.length === 0) return;
+    begun.current = true;
+    trackInitiateCheckout(metaItemsOf(lines), itemTotal);
+  };
+  useEffect(tellCheckout);
   /** LND-15: the shopper starts the form. */
   const begin = () => {
-    if (begun.current) return;
-    begun.current = true;
-    // MO-1: the lines picked so far, or the variant on show; the server copies it under the same event ID.
-    const shown: MetaItem[] =
-      lines.length > 0
-        ? metaItemsOf(lines)
-        : variant
-          ? [{ id: variant.id, quantity, price: Number(variant.price) }]
-          : [];
-    trackInitiateCheckout(shown, itemTotal);
+    formStarted.current = true;
+    tellCheckout();
   };
 
   /**
    * ONE-ROW-DESIGNS (the owner, 2026-12-20: "inform customer to select a design ... like a validation input error"): every
-   * choice still to make -- the design, a size or colour -- shows its error at once, and the page goes to the first.
+   * choice still to make -- the design, a size or colour, a must-pick add-on, a combo's, another line's -- shows its
+   * error at once, and the page goes to the first.
    */
   const choicesReady = (): boolean => {
-    // A must-pick add-on is a choice too (`ao-pp-required-nudge`): its error shows with the others.
-    const addOnsReady = picks.ready();
-    const picked = !designs.needed && unpickedOptions.length === 0;
-    if (picked && addOnsReady) return true;
-    if (!picked) setChoicesAsked(true);
-    // The first left out, top to bottom: the design row under the photo, then the buying column's add-ons and options.
+    // A must-pick add-on is a choice too (`ao-pp-required-nudge`), and a combo's: their errors show with the others.
+    const picksReady = picks.ready();
+    if (picksReady && !choicesLeft) return true;
+    setAskedLines(new Set([MAIN_LINE, ...extras.map((extra) => extra.key)]));
+    // The first left out, top to bottom: the design row under the photo, then the buying column's.
     if (designs.needed) designs.nudge();
     else
       requestAnimationFrame(() => {
         document
-          .querySelector('.buy .ao-err, .buy .opt.bad')
+          .querySelector('.buy .ao-err, .buy .opt.bad, .buy .cunit.bad')
           ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     return false;
@@ -511,15 +533,15 @@ export function OnePageView(props: OnePageViewProps) {
     else target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Everything the order needs but the delivery charge's answer, which only takes a moment after a choice changes.
+  // Everything the order needs but the delivery charge's answer, which only takes a moment after a choice changes. With a
+  // choice left out the button works too: tapped, it says which.
   const readyButCharge =
-    (main !== null || designs.needed) &&
-    extrasReady &&
+    (main !== null || choicesLeft) &&
     !soldOut &&
     (!paysFirst || (paying && method !== null)) &&
     !undeliverable &&
     !placing.placing;
-  const canConfirm = readyButCharge && answer.settled;
+  const canConfirm = readyButCharge && (choicesLeft || answer.settled);
 
   /**
    * The sticky bar's Order (the owner, 2026-12-16: it took the shopper back to the form even with every box filled). With
@@ -773,7 +795,7 @@ export function OnePageView(props: OnePageViewProps) {
               pick(choice.pick(selection, attributeId, valueId));
             }}
             sizeChartLink={sizeChartLink}
-            missing={choicesAsked ? unpickedOptions : []}
+            missing={askedLines.has(MAIN_LINE) ? unpicked : []}
           />
           <ComboInside product={product} picks={picks} words={words} />
           {product.deliveryZoneIds.length > 0 ? (
@@ -795,6 +817,7 @@ export function OnePageView(props: OnePageViewProps) {
               product={product}
               choice={choice}
               extra={extra}
+              asked={askedLines.has(extra.key)}
               words={words}
               onChange={(next) => {
                 setExtras((all) => all.map((each) => (each.key === next.key ? next : each)));
@@ -811,7 +834,7 @@ export function OnePageView(props: OnePageViewProps) {
               onClick={() => {
                 setExtras((all) => [
                   ...all,
-                  { key: nextKey.current++, selection: choice.opening(null), quantity: rule.first },
+                  { key: nextKey.current++, selection: choice.opening(), quantity: rule.first },
                 ]);
               }}
             >
@@ -985,13 +1008,7 @@ export function OnePageView(props: OnePageViewProps) {
                   <span className="price">{shownMoney(shownTotal)}</span>
                 </div>
                 <TaxRows taxes={estimate?.taxes ?? []} words={words} />
-                {paying ? (
-                  <AdvanceRows
-                    advance={advance}
-                    total={total.from === total.to ? total.from : null}
-                    words={words}
-                  />
-                ) : null}
+                {paying ? <AdvanceRows advance={advance} total={knownTotal} words={words} /> : null}
               </div>
               {undeliverable && estimate ? (
                 <DeliveryBanner estimate={estimate} words={words} shopPhone={props.shopPhone} />
@@ -1124,11 +1141,13 @@ export function OnePageView(props: OnePageViewProps) {
   );
 }
 
-/** One more size or design: its own photos to choose from, its options, its quantity, and Remove. */
+/** One more size or design: its own photos to choose from, its options, its quantity, and Remove. It opens with nothing
+    picked, as the page does, and says what is left out the same way (the owner, 2026-12-21). */
 function ExtraLineBox({
   product,
   choice,
   extra,
+  asked,
   words,
   onChange,
   onRemove,
@@ -1136,6 +1155,8 @@ function ExtraLineBox({
   product: PublicProduct;
   choice: VariantChoice;
   extra: ExtraLine;
+  /** Order or Add to cart was tapped while this line was on the page. */
+  asked: boolean;
   words: Words;
   onChange: (next: ExtraLine) => void;
   onRemove: () => void;
@@ -1155,6 +1176,7 @@ function ExtraLineBox({
         designId={designs.designId}
         tapped={designs.tapped}
         nudge={designs.nudging}
+        missing={asked && designs.needed}
         words={words}
         cardsRef={designs.cardsRef}
         onTap={(card) => {
@@ -1169,6 +1191,7 @@ function ExtraLineBox({
         onPick={(attributeId, valueId) => {
           onChange({ ...extra, selection: choice.pick(extra.selection, attributeId, valueId) });
         }}
+        missing={asked ? choice.unpicked(extra.selection) : []}
         sizeChartLink={null}
       />
       <Quantity
