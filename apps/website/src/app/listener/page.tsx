@@ -4,12 +4,13 @@ import { SiteNav } from '@/components/layout/site-nav';
 import { buttonClass } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
+import { Steps } from '@/components/ui/steps';
 import { HelpLineApi } from '@/lib/api/help-line-api';
 import { whatsappHref } from '@/lib/contact/help-line-words';
 import { SiteEnvironment } from '@/lib/env';
 import { Copy, type Bilingual } from '@/lib/i18n/copy';
 import { requestLanguage } from '@/lib/i18n/read-language';
-import { ListenerReleases, sizeInMegabytes } from '@/lib/listener/release';
+import { AppReleases, sizeInMegabytes } from '@/lib/downloads/release';
 import { pageMetadata } from '@/lib/seo/site-pages';
 
 export const metadata = pageMetadata('listener');
@@ -119,20 +120,11 @@ const setup: { title: Bilingual; body: Bilingual }[] = [
   },
 ];
 
-/** A numbered list, its figures in teal circles (the prototype's `.dl-steps`). */
-function Steps({ children }: { children: React.ReactNode }) {
-  return (
-    <ol className="m-0 flex list-none flex-col gap-3.5 p-0 [counter-reset:step] [&>li]:relative [&>li]:min-h-[30px] [&>li]:ps-[42px] [&>li]:[counter-increment:step] [&>li]:before:absolute [&>li]:before:start-0 [&>li]:before:top-0 [&>li]:before:grid [&>li]:before:size-[30px] [&>li]:before:place-items-center [&>li]:before:rounded-full [&>li]:before:bg-brand-100 [&>li]:before:text-[14px] [&>li]:before:font-semibold [&>li]:before:text-brand-800 [&>li]:before:content-[counter(step)]">
-      {children}
-    </ol>
-  );
-}
-
 export default async function ListenerPage() {
   const language = await requestLanguage.read();
   const copy = new Copy(language);
   const env = SiteEnvironment.current();
-  const release = await new ListenerReleases(env.listenerDownloadUrl).latest();
+  const release = await new AppReleases(env.listenerDownloadUrl).latest();
   // SITE-PAGES-DESIGN §6, Slice 8.8: Help is the help line's WhatsApp, when one is set.
   const whatsapp = (await new HelpLineApi(env).current())?.whatsapp ?? null;
   // The QR opens this page on the phone, not the file, so the guide comes with it.

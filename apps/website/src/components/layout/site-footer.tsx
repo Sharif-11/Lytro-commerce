@@ -2,6 +2,7 @@ import { Link } from '@/components/ui/site-link';
 import { Mark } from '@/components/ui/mark';
 import { Wordmark } from '@/components/ui/wordmark';
 import { HelpLineApi } from '@/lib/api/help-line-api';
+import { APP_PAGE } from '@/lib/downloads/device';
 import { whatsappHref } from '@/lib/contact/help-line-words';
 import { SiteEnvironment } from '@/lib/env';
 import { LiveFeatures } from '@/lib/features';
@@ -19,6 +20,7 @@ const text = {
   why: { bn: 'কেন Lytro', en: 'Why Lytro' },
   pricing: { bn: 'প্রাইসিং', en: 'Pricing' },
   storefront: { bn: 'স্টোরফ্রন্ট', en: 'Storefront' },
+  androidApp: { bn: 'Android অ্যাপ', en: 'Android app' },
   help: { bn: 'সাহায্য', en: 'Help' },
   faq: { bn: 'প্রশ্নোত্তর', en: 'FAQ' },
   setupHelp: { bn: 'সেটআপে সাহায্য', en: 'Setup help' },
@@ -58,6 +60,8 @@ export async function SiteFooter({ language }: { language: Language }) {
     { href: '/#why', label: copy.of(text.why) },
     { href: '/#pricing', label: copy.of(text.pricing) },
     ...(live.has('showcase') ? [{ href: '/#showcase', label: copy.of(text.storefront) }] : []),
+    // SITE-PAGES-DESIGN §6b: the seller app's page, last in the column.
+    { href: APP_PAGE, label: copy.of(text.androidApp) },
   ];
   const help: FooterLink[] = [
     { href: '/#faq', label: copy.of(text.faq) },

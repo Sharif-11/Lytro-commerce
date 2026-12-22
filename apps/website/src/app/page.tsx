@@ -17,6 +17,7 @@ import { StickyCta } from '@/components/layout/sticky-cta';
 import { HelpLineApi } from '@/lib/api/help-line-api';
 import { PlansApi } from '@/lib/api/plans-api';
 import { ServerApi } from '@/lib/api/server-api';
+import { AppReleases } from '@/lib/downloads/release';
 import { SiteEnvironment } from '@/lib/env';
 import { LiveFeatures } from '@/lib/features';
 import { Copy } from '@/lib/i18n/copy';
@@ -56,12 +57,14 @@ export default async function LandingPage() {
     revalidateSeconds: 60,
   });
   const plansApi = new PlansApi(api);
-  const [catalogue, rates, paygPlan, helpLine, trial] = await Promise.all([
+  const [catalogue, rates, paygPlan, helpLine, trial, sellerApp] = await Promise.all([
     plansApi.catalogue(),
     plansApi.rates(),
     plansApi.payAsYouGo(),
     new HelpLineApi(env).current(),
     plansApi.trial(),
+    // SITE-PAGES-DESIGN §6b: the seller app's newest file, for the hero's Android download button.
+    new AppReleases(env.sellerAppDownloadUrl).latest(),
   ]);
   // TRL-01: the free trial's days as the trial_days setting stands, for every line of the page that names them.
   const trialDays = trialDaysOf(trial);
@@ -83,6 +86,7 @@ export default async function LandingPage() {
           platformDomain={platformDomain}
           showcaseLive={live.has('showcase')}
           trialDays={trialDays}
+          apkFile={sellerApp?.url ?? null}
         />
         <Integrations language={language} />
         <Problems language={language} />

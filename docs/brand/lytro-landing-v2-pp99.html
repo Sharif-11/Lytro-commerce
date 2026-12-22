@@ -137,6 +137,35 @@
   .demo{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;font-weight:600;color:#fff}
   .demo i{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none} .demo svg{width:16px;height:16px}
   .demo:hover i{background:rgba(255,255,255,.2)}
+  /* The owner, 2026-12-22: "a app download button in lytro.app", then "in home make it a button, by clicking it apk
+     downloads directly" and "in menu open make it a button also". ONE button, drawn in two places (the hero and the
+     phone menu) and driven by one script: an Android phone in a normal browser gets the newest APK at once; a computer,
+     an iPhone, or the browser inside Facebook, Messenger or Instagram goes to lytro.app/app (the QR, the iPhone card,
+     the Chrome note). Then "use a bold centered button": white with bold dark teal words, the marigold's height, full
+     width on a phone like the marigold; from 640 px it sits right under the marigold at the same width (one grid for
+     the claim and the button, the claim as a subgrid; its words are sized so it never widens the marigold's column and
+     squeezes the shop-name box), the demo link beside it. The marigold stays first and the main
+     action. "How to install?" under it, centred, opens the page's steps. The desktop bar keeps its App link: a
+     computer has no use for the file. */
+  .btn-bold{background:var(--white);color:var(--teal-900);box-shadow:0 12px 28px -14px rgba(255,255,255,.45)} .btn-bold:hover{background:var(--teal-50)}
+  .apk{display:grid;justify-items:stretch}
+  .apk-btn{gap:8px;min-height:54px;padding:10px 14px;font-size:1rem;font-weight:700} .apk-btn svg{width:20px;height:20px} .apk-btn .rb{color:#14955a}
+  .apk .how{justify-self:center;display:inline-flex;align-items:center;min-height:44px;font-size:.9375rem;font-weight:600;color:var(--teal-100);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(221,245,242,.5)}
+  .cta-stack{display:grid;grid-template-columns:minmax(0,1fr);column-gap:10px}
+  .hero-more{display:grid;grid-template-columns:minmax(0,1fr);margin-top:20px} .hero-more .demo{margin-top:4px;justify-self:center;min-height:48px}
+  .mobile-menu .apk{margin-top:22px;padding-top:22px;border-top:1px solid rgba(255,255,255,.12)} .mobile-menu .apk-btn{min-height:48px;font-size:1rem}
+  /* SKETCH ONLY, never built: what Chrome itself shows on an Android phone after the tap (its warning, then its own
+     download message), so the owner sees the whole tap. The sketch stops the real 53 MB download. */
+  .sk-chrome{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:Roboto,'Inter',system-ui,sans-serif} .sk-chrome.dim{background:rgba(0,0,0,.5);pointer-events:auto}
+  .sk-chrome [hidden]{display:none}
+  .sk-tag{padding:4px 12px;border:1px dashed #fff;border-radius:999px;background:var(--ink);color:#fff;font:600 .8125rem/1.4 var(--font-bn);white-space:nowrap}
+  .sk-dlg-wrap{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);max-width:340px;margin:0 auto;display:grid;justify-items:center;gap:10px} .sk-bar-wrap{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;display:grid;justify-items:center;gap:8px}
+  .sk-dialog{width:100%;padding:24px 24px 14px;border-radius:28px;background:#fff;color:#1f1f1f;pointer-events:auto}
+  .sk-dialog b{display:block;font-size:22px;font-weight:400;line-height:1.3;margin-bottom:14px} .sk-dialog p{font-size:14px;line-height:1.45;color:#444746}
+  .sk-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+  .sk-acts button,.sk-bar button{border:0;background:transparent;color:#0b57d0;font:500 14px Roboto,'Inter',sans-serif;padding:10px 12px;border-radius:20px;cursor:pointer}
+  .sk-bar{width:100%;display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-radius:8px;background:#303030;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:auto}
+  .sk-bar span{flex:1;display:grid;font-size:14px;line-height:1.35} .sk-bar small{color:#c7c7c7;font-size:13px} .sk-bar button{color:#a8c7fa}
   /* the one phone screen: today's figures, a bKash payment matched, today's orders */
   .shot{position:relative;display:grid;justify-items:center;isolation:isolate}
   .shot::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-14px;width:min(260px,80%);height:36px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.5);filter:blur(16px)}
@@ -341,8 +370,10 @@
     .hero{padding:calc(var(--nav-h) + 60px) 0 76px}
     .hero .copy{max-width:640px;margin-inline:auto;text-align:center}
     .hero .lead{margin-inline:auto}
-    .claim{grid-template-columns:minmax(0,1fr) auto;max-width:600px;margin-inline:auto} .claim .btn{width:auto;padding-inline:26px}
-    .micro{justify-content:center}
+    .cta-stack{grid-template-columns:minmax(0,1fr) auto;max-width:600px;margin-inline:auto}
+    .claim{grid-column:1/-1;grid-template-columns:subgrid} .claim .btn{width:auto;padding-inline:26px}
+    .micro{justify-content:center;grid-column:1/-1}
+    .hero-more{grid-column:1/-1;grid-template-columns:subgrid;align-items:start} .hero-more .apk{grid-column:2;grid-row:1;width:0;min-width:100%} /* neither sizes the columns: the claim keeps its widths */ .hero-more .apk-btn{min-height:58px} .hero-more .demo{grid-column:1;grid-row:1;margin-top:3px;width:0;min-width:100%}
     .phone{width:310px}
     .curve{height:44px}
     .sec-head{margin-bottom:32px} .sec-head p{font-size:1.0625rem}
@@ -369,7 +400,8 @@
     :root{--sec:96px;--nav-h:64px}
     .navbar{padding:0 8px 0 22px;gap:4px}
     .nav-links{display:flex;align-items:center;gap:2px;margin-left:18px}
-    .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
+    /* 10 px a side, was 11: with the sixth link (App, 2026-12-22) the English bar still fits at 900 px */
+    .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
     .nav-links a::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--mari-500);transform:translateX(-50%) scale(0);transition:transform .15s}
     .nav-links a:hover{opacity:1} .nav-links a:hover::after{transform:translateX(-50%) scale(1)}
     .nav.scrolled .nav-links a{color:var(--n700)} .nav.scrolled .nav-links a:hover{color:var(--ink)}
@@ -380,7 +412,7 @@
     .hero .wrap{grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
     .hero .copy{max-width:none;margin:0;text-align:left}
     .hero .lead{margin-inline:0;font-size:1.1875rem;margin-top:20px}
-    .claim{margin-inline:0} .micro{justify-content:flex-start}
+    .cta-stack{margin-inline:0} .micro{justify-content:flex-start} .hero-more .demo{justify-self:start}
     .shot{perspective:1400px;padding:28px 0}
     .shot::before{content:"";position:absolute;z-index:-1;inset:0 4%;border-radius:36px;background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 60%);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
     .phone{width:320px;transform:rotateY(-7deg) rotateX(2deg);transition:transform .4s ease-out} .shot:hover .phone{transform:rotateY(-2deg) rotateX(1deg)}
@@ -433,6 +465,8 @@
   <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4 18.5a8 8 0 0 1 16 0zM8.2 15a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM13.6 15a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0z"/><path d="M7.6 12.1L5.9 9.3M16.4 12.1l1.7-2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -444,6 +478,7 @@
       <a href="#why" data-en="Why Lytro">কেন Lytro</a>
       <a href="#pricing" data-en="Pricing">প্রাইসিং</a>
       <a href="#faq" data-en="FAQ">প্রশ্নোত্তর</a>
+      <a href="lytro-site-pages.html#app" data-en="App">অ্যাপ</a>
       <a href="#contact" data-en="Contact">যোগাযোগ</a>
     </nav>
     <span class="spacer"></span>
@@ -472,6 +507,10 @@
     <a href="#" class="btn btn-ghost" data-en="Log in">লগইন</a>
     <p class="note" data-en="3-day free trial. No card, no monthly fee.">৩ দিন ফ্রি ট্রায়াল। কার্ড নেই, মাসিক ফি নেই।</p>
   </div>
+  <div class="apk">
+    <a href="lytro-site-pages.html#app" class="btn btn-bold apk-btn" data-apk="https://download.lytro.app/seller/lytro-1.0.3.apk"><svg class="rb"><use href="#android"/></svg><span data-en="Download for Android">Android অ্যাপ ডাউনলোড</span><svg><use href="#dl"/></svg></a>
+    <a href="lytro-site-pages.html#app-install" class="how" data-en="How to install?">কীভাবে ইনস্টল করবেন?</a>
+  </div>
   <div class="logos"><span><img src="third-party/bkash.png" alt="bKash"></span><span><img src="third-party/nagad.png" alt="Nagad"></span><span><img src="third-party/steadfast.svg" alt="Steadfast"></span><span><img src="third-party/pathao.svg" alt="Pathao"></span></div>
 </div>
 
@@ -485,19 +524,27 @@
         <span class="eyebrow"><i></i><span data-en="For Bangladeshi online sellers · in Bangla">বাংলাদেশি অনলাইন সেলারদের জন্য · বাংলায়</span></span>
         <h1 data-en-html="Your shop,<br><em>in your hand.<svg viewBox=&quot;0 0 200 14&quot; preserveAspectRatio=&quot;none&quot;><path d=&quot;M3 10 C 50 2, 120 2, 197 8&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;/></svg></em>">আপনার দোকান,<br><em>আপনার হাতে।<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></em></h1>
         <p class="lead" data-en="Orders, bKash and Nagad payments, courier booking and fake-order checks, all in one place and all in Bangla. No monthly fee to start.">অর্ডার, বিকাশ-নগদ পেমেন্ট, কুরিয়ার বুকিং আর ফেক অর্ডার চেক, সব এক জায়গায়, পুরোটাই বাংলায়। শুরু করতে কোনো মাসিক ফি নেই।</p>
-        <form class="claim" id="claim">
-          <div class="field">
-            <input type="text" id="shop-slug" placeholder="আপনার দোকানের নাম" data-en-placeholder="Your shop name" autocomplete="off" autocapitalize="none" aria-label="Shop name">
-            <span class="suffix">.lytro.app</span>
+        <div class="cta-stack">
+          <form class="claim" id="claim">
+            <div class="field">
+              <input type="text" id="shop-slug" placeholder="আপনার দোকানের নাম" data-en-placeholder="Your shop name" autocomplete="off" autocapitalize="none" aria-label="Shop name">
+              <span class="suffix">.lytro.app</span>
+            </div>
+            <button type="submit" class="btn btn-accent"><span data-en="Create your online store">অনলাইন স্টোর তৈরি করুন</span><svg><use href="#arrow"/></svg></button>
+          </form>
+          <div class="micro">
+            <span><svg><use href="#check"/></svg><i data-en="3-day free trial">৩ দিন ফ্রি ট্রায়াল</i></span>
+            <span><svg><use href="#check"/></svg><i data-en="No card needed">কার্ড লাগবে না</i></span>
+            <span><svg><use href="#check"/></svg><i data-en="No monthly fee">মাসিক ফি নেই</i></span>
           </div>
-          <button type="submit" class="btn btn-accent"><span data-en="Create your online store">অনলাইন স্টোর তৈরি করুন</span><svg><use href="#arrow"/></svg></button>
-        </form>
-        <div class="micro">
-          <span><svg><use href="#check"/></svg><i data-en="3-day free trial">৩ দিন ফ্রি ট্রায়াল</i></span>
-          <span><svg><use href="#check"/></svg><i data-en="No card needed">কার্ড লাগবে না</i></span>
-          <span><svg><use href="#check"/></svg><i data-en="No monthly fee">মাসিক ফি নেই</i></span>
+          <div class="hero-more">
+            <div class="apk">
+              <a href="lytro-site-pages.html#app" class="btn btn-bold apk-btn" data-apk="https://download.lytro.app/seller/lytro-1.0.3.apk"><svg class="rb"><use href="#android"/></svg><span data-en="Download for Android">Android অ্যাপ ডাউনলোড</span><svg><use href="#dl"/></svg></a>
+              <a href="lytro-site-pages.html#app-install" class="how" data-en="How to install?">কীভাবে ইনস্টল করবেন?</a>
+            </div>
+            <a href="#showcase" class="demo"><i><svg><use href="#play"/></svg></i><span data-en="See what a shop looks like">একটা দোকান দেখতে কেমন, দেখুন</span></a>
+          </div>
         </div>
-        <a href="#showcase" class="demo"><i><svg><use href="#play"/></svg></i><span data-en="See what a shop looks like">একটা দোকান দেখতে কেমন, দেখুন</span></a>
       </div>
       <div class="shot" aria-hidden="true">
         <div class="phone">
@@ -902,7 +949,7 @@
         <span class="bn-lock"><svg><use href="#mark"/></svg>লিট্রো</span>
       </div>
       <div class="cols">
-        <div><h4 data-en="Product">প্রোডাক্ট</h4><ul><li><a href="#features" data-en="Features">ফিচার</a></li><li><a href="#why" data-en="Why Lytro">কেন Lytro</a></li><li><a href="#pricing" data-en="Pricing">প্রাইসিং</a></li><li><a href="#showcase" data-en="Storefront">স্টোরফ্রন্ট</a></li></ul></div>
+        <div><h4 data-en="Product">প্রোডাক্ট</h4><ul><li><a href="#features" data-en="Features">ফিচার</a></li><li><a href="#why" data-en="Why Lytro">কেন Lytro</a></li><li><a href="#pricing" data-en="Pricing">প্রাইসিং</a></li><li><a href="#showcase" data-en="Storefront">স্টোরফ্রন্ট</a></li><li><a href="lytro-site-pages.html#app" data-en="Android app">Android অ্যাপ</a></li></ul></div>
         <div><h4 data-en="Help">সাহায্য</h4><ul><li><a href="#faq" data-en="FAQ">প্রশ্নোত্তর</a></li><li><a href="#" data-en="Setup help">সেটআপে সাহায্য</a></li><li><a href="#" data-en="WhatsApp support">WhatsApp সাপোর্ট</a></li><li><a href="#" data-en="Notices">নোটিশ</a></li></ul></div>
         <div><h4 data-en="Company">কোম্পানি</h4><ul><li><a href="#about" data-en="About us">আমাদের সম্পর্কে</a></li><li><a href="#contact" data-en="Contact">যোগাযোগ</a></li><li><a href="#" data-en="Terms">টার্মস</a></li><li><a href="#" data-en="Privacy">প্রাইভেসি</a></li></ul></div>
       </div>
@@ -910,6 +957,12 @@
     <div class="legal"><span>© 2026 Lytro by Lytronix</span><span data-en="Made in Dhaka, for sellers across Bangladesh">ঢাকায় তৈরি, সারা বাংলাদেশের সেলারদের জন্য</span></div>
   </div>
 </footer>
+
+<!-- SKETCH ONLY, never built: Chrome's own warning and download message on an Android phone, after the tap. -->
+<div class="sk-chrome" id="sk-chrome" hidden>
+  <div class="sk-dlg-wrap" id="sk-dialog"><div class="sk-tag" data-en="Sketch: this is Chrome’s own, not Lytro’s">স্কেচ: এটা Chrome-এর নিজের, লিট্রোর নয়</div><div class="sk-dialog" role="dialog" aria-label="Chrome"><b>File might be harmful</b><p>Do you want to download lytro-1.0.3.apk anyway?</p><div class="sk-acts"><button type="button" id="sk-cancel">Cancel</button><button type="button" id="sk-anyway">Download anyway</button></div></div></div>
+  <div class="sk-bar-wrap" id="sk-bar" hidden><div class="sk-tag" data-en="Sketch: this is Chrome’s own, not Lytro’s">স্কেচ: এটা Chrome-এর নিজের, লিট্রোর নয়</div><div class="sk-bar"><span><b>lytro-1.0.3.apk</b><small>53 MB · Download complete</small></span><button type="button" id="sk-open">Open</button></div></div>
+</div>
 
 <div class="sticky-cta" id="sticky-cta" aria-hidden="true">
   <div class="sub"><b data-en="Open a free shop">ফ্রি দোকান খুলুন</b><span data-en="No card, no monthly fee">কার্ড নেই, মাসিক ফি নেই</span></div>
@@ -991,6 +1044,30 @@
     /* FAQ reads as an accordion: opening one answer closes the others, so the list stays short on a phone */
     var faqs = Array.prototype.slice.call(document.querySelectorAll('.faq-list details'));
     faqs.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) faqs.forEach(function (o) { if (o !== d) o.open = false; }); }); });
+
+    /* The Android download buttons, the hero's and the phone menu's, by one definition. The built page renders each
+       with lytro.app/app as its address and the newest file (from seller/latest.json) beside it; this picks one in the
+       browser, since the page is cached: the file on an Android phone in a normal browser, the page everywhere else
+       (a computer, an iPhone, and the browser inside Facebook, Messenger or Instagram, where an APK download fails). */
+    var ua = navigator.userAgent;
+    var inApp = /FBAN|FBAV|FB_IAB|Instagram/i.test(ua);
+    var direct = /Android/i.test(ua) && !inApp;
+    var skChrome = document.getElementById('sk-chrome');
+    function skShow(dialog) {
+      skChrome.hidden = false; skChrome.classList.toggle('dim', dialog);
+      document.getElementById('sk-dialog').hidden = !dialog; document.getElementById('sk-bar').hidden = dialog;
+    }
+    document.querySelectorAll('[data-apk]').forEach(function (a) {
+      if (direct) a.setAttribute('href', a.getAttribute('data-apk'));
+      a.addEventListener('click', function (e) {
+        if (!direct) return;
+        e.preventDefault(); /* the sketch only: the frames Chrome shows, not the real file */
+        closeMenu(); skShow(true);
+      });
+    });
+    document.getElementById('sk-cancel').addEventListener('click', function () { skChrome.hidden = true; });
+    document.getElementById('sk-anyway').addEventListener('click', function () { skShow(false); });
+    document.getElementById('sk-open').addEventListener('click', function () { skChrome.hidden = true; });
 
     /* Claim input normalises to what a shop link accepts */
     document.getElementById('claim').addEventListener('submit', function (e) {

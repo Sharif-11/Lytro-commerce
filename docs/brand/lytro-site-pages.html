@@ -268,6 +268,18 @@
   .dl-qr { display: none; justify-items: center; gap: 10px; text-align: center; font-size: 0.875rem; color: #eef9f7; max-width: 220px; }
   .dl-qr-box { background: #fff; padding: 8px; border-radius: 14px; line-height: 0; }
   @media (min-width: 900px) { .dl-hero { grid-template-columns: 1fr auto; } .dl-qr { display: grid; } .soon .dl-qr { display: none; } }
+  /* The seller app's page (lytro.app/app, sketch 2026-12-22): the listener page's layout and parts, with an iPhone card in
+     place of the Android 15 one. */
+  .dl-ios { padding: 18px; display: grid; grid-template-columns: 44px 1fr; gap: 4px 14px; align-items: start; }
+  .dl-ios .ic { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; background: var(--teal-100); color: var(--teal-800); display: grid; place-items: center; }
+  .dl-ios .ic svg { width: 22px; height: 22px; }
+  .dl-ios h3 { font-size: 1.0625rem; }
+  /* Only inside the browser of Facebook, Messenger or Instagram (the same small script as the home page's button),
+     where an APK download fails: open the page in Chrome first. */
+  .dl-fb { display: none; gap: 10px; align-items: flex-start; margin-top: 20px; max-width: 560px; padding: 12px 14px; border-radius: 12px; background: rgba(242,165,22,0.16); border: 1px solid var(--mari-300); color: var(--white); font-weight: 600; }
+  .dl-fb svg { flex: none; margin-top: 3px; color: var(--mari-300); }
+  .fb .dl-fb { display: flex; }
+  #app-install { scroll-margin-top: 120px; }
   .dl-sec { padding-block: 40px 56px; }
   .dl-col { display: flex; flex-direction: column; gap: 20px; max-width: 720px; }
   .dl-col h2 { font-size: 1.375rem; }
@@ -463,6 +475,7 @@
   <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="iphone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 5.5h3M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -471,7 +484,7 @@
     <span class="lbl" data-en="Prototype">প্রোটোটাইপ</span>
     <a href="#about" data-page="about" data-en="About">আমাদের সম্পর্কে</a>
     <a href="#contact" data-page="contact" data-en="Contact">যোগাযোগ</a><a href="#contact-closed" data-page="contact-closed" data-en="· closed now">· এখন বন্ধ</a><a href="#contact-unset" data-page="contact-unset" data-en="· no number set">· নম্বর সেট নেই</a>
-    <a href="#signup" data-page="signup" data-en="Sign-up flow">সাইন-আপ ফ্লো</a><a href="#listener" data-page="listener" data-en="Listener app">লিসেনার অ্যাপ</a><a href="#listener-soon" data-page="listener-soon" data-en="· not ready yet">· এখনও তৈরি নয়</a><a href="#developers" data-page="developers" data-en="Developers">ডেভেলপার</a><a href="#developers-toc" data-page="developers-toc" data-en="· a phone: the list open">· ফোনে: লিস্ট খোলা</a><a href="#developers-order" data-page="developers-order" data-en="· a route: POST /v1/orders">· একটি রুট: POST /v1/orders</a><a href="#delete" data-page="delete" data-en="Delete account">অ্যাকাউন্ট ডিলিট</a><a href="#delete-code" data-page="delete-code" data-en="· code">· কোড</a><a href="#delete-owner" data-page="delete-owner" data-en="· owner">· মালিক</a><a href="#delete-staff" data-page="delete-staff" data-en="· staff login">· স্টাফ লগইন</a><a href="#delete-done" data-page="delete-done" data-en="· owner, started">· মালিক, শুরু হয়েছে</a><a href="#delete-staff-done" data-page="delete-staff-done" data-en="· staff, deleted">· স্টাফ, মুছে গেছে</a>
+    <a href="#signup" data-page="signup" data-en="Sign-up flow">সাইন-আপ ফ্লো</a><a href="#listener" data-page="listener" data-en="Listener app">লিসেনার অ্যাপ</a><a href="#listener-soon" data-page="listener-soon" data-en="· not ready yet">· এখনও তৈরি নয়</a><a href="#app" data-page="app" data-en="Lytro app">লিট্রো অ্যাপ</a><a href="#app-soon" data-page="app-soon" data-en="· file not readable">· ফাইল পড়া যায়নি</a><a href="#app-fb" data-page="app-fb" data-en="· inside Facebook">· Facebook-এর ভেতরে</a><a href="#developers" data-page="developers" data-en="Developers">ডেভেলপার</a><a href="#developers-toc" data-page="developers-toc" data-en="· a phone: the list open">· ফোনে: লিস্ট খোলা</a><a href="#developers-order" data-page="developers-order" data-en="· a route: POST /v1/orders">· একটি রুট: POST /v1/orders</a><a href="#delete" data-page="delete" data-en="Delete account">অ্যাকাউন্ট ডিলিট</a><a href="#delete-code" data-page="delete-code" data-en="· code">· কোড</a><a href="#delete-owner" data-page="delete-owner" data-en="· owner">· মালিক</a><a href="#delete-staff" data-page="delete-staff" data-en="· staff login">· স্টাফ লগইন</a><a href="#delete-done" data-page="delete-done" data-en="· owner, started">· মালিক, শুরু হয়েছে</a><a href="#delete-staff-done" data-page="delete-staff-done" data-en="· staff, deleted">· স্টাফ, মুছে গেছে</a>
     <div class="lang" role="group" aria-label="Language"><button type="button" id="lang-bn" aria-pressed="true">বাং</button><button type="button" id="lang-en" aria-pressed="false">EN</button></div>
   </div>
 </div>
@@ -646,6 +659,65 @@
     </div>
   </section>
   <footer class="site"><div class="wrap"><span class="wordmark"><svg class="wmk" style="height:26px"><use href="#wordmark"/></svg></span><nav><a href="#about" data-en="About">আমাদের সম্পর্কে</a><a href="#contact" data-en="Contact">যোগাযোগ</a><a href="#listener" data-en="Listener app">লিসেনার অ্যাপ</a></nav></div></footer>
+</div>
+
+<!-- ============================== SELLER APP (lytro.app/app, sketch 2026-12-22) ============================== -->
+<div class="page" id="page-app" hidden>
+  <header class="nav">
+    <div class="wrap">
+      <a href="#about" class="wordmark" aria-label="Lytro"><svg class="wmk"><use href="#wordmark"/></svg></a>
+      <nav class="nav-links" aria-label="Main"><a href="#" data-en="Features">ফিচার</a><a href="#" data-en="Why Lytro">কেন Lytro</a><a href="#" data-en="Pricing">প্রাইসিং</a><a href="#" data-en="FAQ">প্রশ্নোত্তর</a><a href="#app" class="on" data-en="App">অ্যাপ</a><a href="#contact" data-en="Contact">যোগাযোগ</a></nav>
+      <div class="acts"><a href="#" class="login" data-en="Log in">লগইন</a><a href="#signup" class="btn btn-accent cta" data-en="Open a free shop">ফ্রি দোকান খুলুন</a></div>
+    </div>
+  </header>
+  <section class="band on-dark">
+    <div class="glow" aria-hidden="true"></div><div class="grid" aria-hidden="true"></div>
+    <div class="wrap dl-hero">
+      <div class="dl-main">
+        <div class="crumbs"><span>lytro.app</span><span>/</span><b data-en="Lytro app">লিট্রো অ্যাপ</b></div>
+        <h1 data-en="Download the Lytro app">লিট্রো অ্যাপ ডাউনলোড করুন</h1>
+        <p class="lead" data-en="New orders ring on your phone. Confirm orders, book couriers and print labels, all from your phone.">নতুন অর্ডার এলেই টোন বাজিয়ে জানায়। অর্ডার কনফার্ম, কুরিয়ার বুক আর লেবেল প্রিন্ট, সবই ফোন থেকে।</p>
+        <div class="dl-ready">
+          <p class="dl-fb" role="note"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-en="Came from Facebook? Tap ⋮, then “Open in Chrome”, then download.">Facebook থেকে এসেছেন? ⋮ চেপে “Chrome-এ খুলুন” বা “Open in Chrome”, তারপর ডাউনলোড করুন।</span></p>
+          <a href="#app" class="btn btn-accent dl-btn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-en="Download the APK">APK ডাউনলোড করুন</span></a>
+          <p class="dl-meta num" data-en="Version 1.0.3 · 53 MB">ভার্সন 1.0.3 · 53 MB</p>
+        </div>
+        <div class="dl-soon">
+          <p class="dl-soon-note" data-en="The app can’t be downloaded right now. Please try again in a little while.">এই মুহূর্তে ডাউনলোড করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>
+          <a href="#contact" class="btn btn-ghost" data-en="Talk to us">আমাদের সাথে কথা বলুন</a>
+        </div>
+      </div>
+      <div class="dl-qr dl-ready">
+        <div class="dl-qr-box"></div>
+        <p data-en="On a computer? Scan this with your phone.">কম্পিউটারে আছেন? ফোনের ক্যামেরা দিয়ে স্ক্যান করুন।</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dl-sec">
+    <div class="wrap dl-col">
+      <div class="dl-warn" role="note"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-en="Download only from lytro.app. Don’t install a file anyone sends you.">শুধু lytro.app থেকে ডাউনলোড করুন। অন্য কেউ ফাইল পাঠালে ইনস্টল করবেন না।</span></div>
+
+      <div class="sec-head" id="app-install"><h2 data-en="Install it">ইনস্টল করুন</h2></div>
+      <ol class="dl-steps">
+        <li data-en="If Chrome warns you the file may be harmful, tap “Download anyway”">Chrome সতর্ক করলে “তবুও ডাউনলোড করুন” বা “Download anyway” চাপুন</li>
+        <li data-en="Open the file. If Android asks, allow installs from Chrome (“Allow from this source”)">ফাইলটি খুলুন। Android জিজ্ঞেস করলে Chrome থেকে ইনস্টলের অনুমতি দিন (“Allow from this source”)</li>
+        <li data-en="If Play Protect asks, tap “Install”">Play Protect জিজ্ঞেস করলে “ইনস্টল করুন” বা “Install” চাপুন</li>
+      </ol>
+
+      <div class="card dl-ios">
+        <span class="ic"><svg><use href="#iphone"/></svg></span>
+        <h3 data-en="On an iPhone">iPhone-এ</h3>
+        <p class="muted" data-en="There’s no Lytro app for iPhone. Open app.lytro.app in Safari and tap Share → Add to Home Screen; it opens from your Home Screen like an app.">iPhone-এর জন্য লিট্রো অ্যাপ নেই। Safari-তে app.lytro.app খুলে Share → Add to Home Screen চাপুন, হোম স্ক্রিন থেকে অ্যাপের মতোই খুলবে।</p>
+      </div>
+
+      <div class="dl-help">
+        <p class="muted" data-en="Stuck on a step? Message us.">কোনো ধাপে আটকে গেছেন? আমাদের মেসেজ করুন।</p>
+        <a href="#contact" class="btn btn-outline" data-en="WhatsApp us">WhatsApp করুন</a>
+      </div>
+    </div>
+  </section>
+  <footer class="site"><div class="wrap"><span class="wordmark"><svg class="wmk" style="height:26px"><use href="#wordmark"/></svg></span><nav><a href="#about" data-en="About">আমাদের সম্পর্কে</a><a href="#contact" data-en="Contact">যোগাযোগ</a><a href="#listener" data-en="Listener app">লিসেনার অ্যাপ</a><a href="#app" data-en="Android app">Android অ্যাপ</a></nav></div></footer>
 </div>
 
 <!-- ============================== CONTACT ============================== -->
@@ -1749,7 +1821,7 @@ const DEVAPI = (() => {
     if (saved === 'en') setLang('en');
 
     /* Page switcher by hash */
-    var pages = ['about', 'contact', 'signup', 'listener', 'developers', 'delete'];
+    var pages = ['about', 'contact', 'signup', 'listener', 'app', 'developers', 'delete'];
     function showPage(name) {
       if (pages.indexOf(name) < 0) name = 'about';
       pages.forEach(function (p) { document.getElementById('page-' + p).hidden = (p !== name); });
@@ -1759,10 +1831,13 @@ const DEVAPI = (() => {
     function route() {
       var name = (location.hash || '#about').slice(1);
       var soon = name === 'listener-soon';
+      var appSoon = name === 'app-soon';
+      var appFb = name === 'app-fb';
+      var appInstall = name === 'app-install';
       var contactState = name === 'contact-closed' ? 'closed' : name === 'contact-unset' ? 'unset' : null;
       var dev = name.indexOf('developers') === 0;
       var del = name.indexOf('delete') === 0;
-      showPage(soon ? 'listener' : contactState ? 'contact' : dev ? 'developers' : del ? 'delete' : name);
+      showPage(soon ? 'listener' : appSoon || appFb || appInstall ? 'app' : contactState ? 'contact' : dev ? 'developers' : del ? 'delete' : name);
       if (del) {
         var step = { 'delete': 'd-phone', 'delete-code': 'd-code', 'delete-owner': 'd-owner', 'delete-staff': 'd-staff', 'delete-done': 'd-done', 'delete-staff-done': 'd-staff-done' }[name] || 'd-phone';
         ['d-phone', 'd-code', 'd-owner', 'd-staff', 'd-done', 'd-staff-done'].forEach(function (id) { document.getElementById(id).hidden = id !== step; });
@@ -1770,17 +1845,27 @@ const DEVAPI = (() => {
       }
       if (dev) window.dvState(name);
       document.getElementById('page-listener').classList.toggle('soon', soon);
+      document.getElementById('page-app').classList.toggle('soon', appSoon);
+      /* The built page shows the Facebook note by the home page button's own check of the browser; the sketch also by its chip. */
+      document.getElementById('page-app').classList.toggle('fb', appFb || /FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent));
+      if (appInstall) document.getElementById('app-install').scrollIntoView({ behavior: 'instant' });
       document.getElementById('page-contact').classList.toggle('closed', contactState === 'closed');
       document.getElementById('page-contact').classList.toggle('unset', contactState === 'unset');
       document.querySelectorAll('.proto a[data-page]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-page') === name); });
     }
     /* A drawing of a QR, not a working one: the built page draws the real one. */
     (function () {
-      var size = 25, dots = '';
+      var size = 25;
       function finder(x, y) { return 'M' + x + ' ' + y + 'h7v7h-7zM' + (x + 1) + ' ' + (y + 1) + 'v5h5v-5zM' + (x + 2) + ' ' + (y + 2) + 'h3v3h-3z'; }
       function inFinder(x, y) { return (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9); }
-      for (var y = 0; y < size; y += 1) for (var x = 0; x < size; x += 1) if (!inFinder(x, y) && (x * 7 + y * 13 + x * y) % 3 === 0) dots += 'M' + x + ' ' + y + 'h1v1h-1z';
-      document.getElementById('dl-qr-box').innerHTML = '<svg viewBox="-1 -1 27 27" width="156" height="156" shape-rendering="crispEdges" role="img" aria-label="QR"><path fill="#10201f" fill-rule="evenodd" d="' + finder(0, 0) + finder(size - 7, 0) + finder(0, size - 7) + dots + '"/></svg>';
+      // Each download page draws its own (the listener's and the seller app's), so the two don't look alike.
+      function draw(box, a, b) {
+        var dots = '';
+        for (var y = 0; y < size; y += 1) for (var x = 0; x < size; x += 1) if (!inFinder(x, y) && (x * a + y * b + x * y) % 3 === 0) dots += 'M' + x + ' ' + y + 'h1v1h-1z';
+        box.innerHTML = '<svg viewBox="-1 -1 27 27" width="156" height="156" shape-rendering="crispEdges" role="img" aria-label="QR"><path fill="#10201f" fill-rule="evenodd" d="' + finder(0, 0) + finder(size - 7, 0) + finder(0, size - 7) + dots + '"/></svg>';
+      }
+      draw(document.getElementById('dl-qr-box'), 7, 13);
+      draw(document.querySelector('#page-app .dl-qr-box'), 5, 11);
     })();
     window.addEventListener('hashchange', route); route();
 
