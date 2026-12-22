@@ -3237,9 +3237,9 @@ const gWalletHead = (total, sub = '') => `${hdr(212, `<div style="position:absol
 const gHistory = (extra = '') => `${sec('হিসাব')}${extra}
   ${G.row('SMS · নতুন অর্ডার', '<span class="num">1</span> পার্ট · <span class="num">21</span> ডিসে. <span class="num">12:01</span>', '−55', '#ba1a1a')}
   ${G.row('AI · মেসেজ থেকে ঠিকানা পড়া', '<span class="num">21</span> ডিসে. <span class="num">11:40</span>', '−50', '#ba1a1a')}
-  ${G.row('অর্ডার আনলক · #<span class="num">261130-0117</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:40</span>', '−1,000', '#ba1a1a')}
-  ${G.row('অর্ডার আনলক · #<span class="num">261130-0109</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:39</span>', '−1,000', '#ba1a1a')}
-  ${G.row('অর্ডার আনলক · #<span class="num">261128-0042</span>', 'নভেম্বরের · <span class="num">10</span> ডিসে. <span class="num">12:05</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261130-0007</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:40</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261130-0006</span>', 'নভেম্বরের · <span class="num">20</span> ডিসে. <span class="num">18:39</span>', '−1,000', '#ba1a1a')}
+  ${G.row('অর্ডার আনলক · #<span class="num">261128-0004</span>', 'নভেম্বরের · <span class="num">10</span> ডিসে. <span class="num">12:05</span>', '−1,000', '#ba1a1a')}
   ${G.row('বেসিক · ডিসেম্বর', '<span class="num">৳149</span> পেমেন্ট · <span class="num">3</span> ডিসে. <span class="num">10:12</span>', '+5,000', '#14521a')}
   ${G.row('ক্রেডিট টপ-আপ · bKash', '<span class="num">৳50</span> · <span class="num">25</span> নভে. <span class="num">16:10</span>', '+5,000', '#14521a')}`;
 // G-01 the wallet: the total and its history
@@ -3279,7 +3279,7 @@ const gPlanCard = (name, price, lines, opts = {}) => `<div class="card" style="m
   ${opts.credit ? `<div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#e6f4f1;color:#043b36;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center">${ic('add', 'xs')}${opts.credit}</div>` : ''}
   <div style="font-size:12.5px;color:var(--on-surface-var);margin-top:6px;line-height:1.5">${lines}</div>${opts.act ? `<div style="margin-top:10px">${opts.act}</div>` : ''}</div>`;
 const gPlans = (head, cur) => `${pageBar('প্ল্যান')}${head}${segs(['1 মাস', '3 মাস', '6 মাস'], 0)}${DEP_BASIC}
-  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">100</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট, এরপর প্রতি প্রোডাক্ট <span class="num">250</span> ক্রেডিট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
+  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">5</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { isNew: true, cur: cur === 'b', credit: `প্রতি মাসে ${G.cr('5,000')} পাবেন`, act: cur === 'b' ? '' : '<span class="btn am sm" style="width:100%">বেসিক নিন</span>' })}
   ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2 GB</span>', { act: '<span class="btn o sm" style="width:100%">Starter নিন</span>' })}
   ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,000</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · নিজের ডোমেইন', { act: '<span class="btn o sm" style="width:100%">Growth নিন</span>' })}
   ${gPlanCard('Pro', '৳999', 'বড় শপের জন্য · <span class="num">6</span> স্টাফ · নিজের ডোমেইন', {})}</div>`;
@@ -3339,8 +3339,8 @@ function G11() {
 function G12() {
   const f = (t, s, v) => `<div class="li" style="padding:10px 20px"><div class="tx"><div class="h" style="font-size:14.5px">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><span class="num" style="font-weight:700">${v}</span></div>`;
   return menuPage('ইউজেজ', `<div style="padding:0 20px 6px;font-size:13px" class="muted">বেসিক · এই মাস · সব ফি ক্রেডিটে</div>${DEP_BASIC}
-  ${meter('অর্ডার', '<span class="num">86</span>', '<span class="num">100</span>', 86, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
-  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার আনলক', 'মাসে <span class="num">100</span>টার পরে', '1,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}${f('পেমেন্ট ভেরিফাই (লিসেনার)', '', '50')}<div style="height:14px"></div>`);
+  ${meter('অর্ডার', '<span class="num">4</span>', '<span class="num">5</span>', 80, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}
+  ${sec('কোন কাজে কত ক্রেডিট')}${f('অর্ডার আনলক', 'মাসে <span class="num">5</span>টার পরে', '1,000')}${f('বাড়তি প্রোডাক্ট', '<span class="num">10</span>টার পরে', '250')}${f('বাড়তি স্টোরেজ, প্রতি MB', '<span class="num">50</span> MB-র পরে', '50')}${f('SMS, প্রতি পার্ট', '', '55')}${f('AI মেসেজ পড়া', 'কিছু পেলে তবেই', '50')}<div style="height:14px"></div>`);
 }
 // G-13 add-ons, payable from top-up credits or bKash/Nagad
 function G13() {
@@ -3811,7 +3811,7 @@ function PL01() {
 function PL02() {
   return menuPage('প্ল্যান', `<div class="card" style="margin:0 16px 12px;padding:14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="font-size:20px;font-weight:700">বেসিক · মাসিক</span>${G.pill('চালু', '#d3f2ee', '#043b36')}</div>
    <div style="margin-top:6px">${kv('মেয়াদ', '<span class="num">3</span> জানুয়ারি পর্যন্ত · <span class="num">19</span> দিন বাকি')}${kv('আপনার ক্রেডিট', `<span style="display:inline-flex;gap:4px;align-items:center">${coins(16)}<span class="num">1,240</span></span>`)}${kv('প্রতি মাসে পাবেন', G.cr('5,000'))}</div></div>
-  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', '<span class="num">100</span>', 86, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}`);
+  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">4</span>', '<span class="num">5</span>', 80, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">8</span>', '<span class="num">10</span>', 80, '#f2a516')}${meter('স্টোরেজ', '<span class="num">36 MB</span>', '<span class="num">50 MB</span>', 72, '#f2a516')}`);
 }
 // PL-03 the wallet (G-01) without ক্রেডিট টপ-আপ and প্ল্যান দেখুন: the total, a payment still being checked, the history
 function PL03() {
@@ -4021,7 +4021,7 @@ const oqCard = (kind) => {
   const head = `<div style="display:flex;gap:8px;align-items:center;font-size:16px;font-weight:700">${ic('lock', 's', 'color:#8a5d00')}অর্ডারটি লক করা</div>`;
   const box = (inner) => `<div style="margin:0 16px 12px;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b">${head}${inner}</div>`;
   const p = (t) => `<div style="font-size:14px;line-height:1.55;margin-top:6px">${t}</div>`;
-  const month = p('এই মাসের <span class="num">100</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।');
+  const month = p('এই মাসের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।');
   if (kind === 'trial') return box(`${p('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।')}<div style="margin-top:12px">${amberBtn('প্ল্যান নিন')}</div>`);
   if (kind === 'low') return box(`${month}${p(`লাগবে ${G.cr('1,000')}, আছে ${G.cr('400')}।`)}${oqWays(oqUnlockBtn('1,000'), true)}`);
   return box(`${month}${oqWays(oqUnlockBtn('1,000'), false)}${p(`আপনার আছে ${oqCr('4,350')} · ফেক মনে হলে আনলক না করে ক্যানসেল করুন।`)}`);
@@ -4050,7 +4050,7 @@ function OQ01(trial = false) {
   const list = [{ ...ORD[0], lock: true }, { ...ORD[1], lock: true }, { n: 'মারিয়া আহমেদ', no: '261203-0003', item: 'পাঞ্জাবি · XL · নিজে লেখা', amt: '1,850', st: ['p', 'কনফার্ম বাকি'], t: '40 মিনিট', ph: 'fashion-4.jpg' }];
   const top = trial
     ? nt('<b><span class="num">2</span>টা অর্ডার লক করা</b> · ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ। <b>প্ল্যান নিন ›</b>', 'info', 'lock')
-    : nt('<b><span class="num">2</span>টা অর্ডার লক করা</b> · এই মাসের <span class="num">100</span>টা অর্ডার শেষ। <b>সব আনলক ›</b>', 'info', 'lock');
+    : nt('<b><span class="num">2</span>টা অর্ডার লক করা</b> · এই মাসের <span class="num">5</span>টা অর্ডার শেষ। <b>সব আনলক ›</b>', 'info', 'lock');
   return `${ordHdr()}${sbar(true)}<div class="scroll" style="top:172px">${ordTabs()}<div style="height:12px"></div>${top}
   ${list.map(row).join('')}
  </div>${efab('নতুন অর্ডার', 112)}${nav(1, { 1: '<span class="bdg">3</span>' })}${gbar()}`;
@@ -4065,10 +4065,12 @@ function OQ04() {
   const h = C09(false, 'basic');
   const anchor = '<div class="card" style="margin:12px 16px 0;padding:12px;display:flex;gap:12px;align-items:center;border-left:5px solid #f2a516';
   if (h.split(anchor).length !== 2) throw new Error('OQ-04: the new-order card not found');
-  const card = `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b"><div style="display:flex;gap:8px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.4">${ic('lock', 's', 'color:#8a5d00;flex:none;margin-top:2px')}<span>এই মাসের <span class="num">100</span>টা অর্ডার শেষ · <span class="num">3</span>টা অর্ডার লক করা</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:6px">নতুন অর্ডার আসতেই থাকবে, কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক থাকবে।</div>${oqWays(oqUnlockBtn('3,000', true), false)}<div style="font-size:13px;margin-top:8px">আপনার আছে ${oqCr('4,350')}</div></div>`;
+  const card = `<div style="margin:12px 16px 0;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b"><div style="display:flex;gap:8px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.4">${ic('lock', 's', 'color:#8a5d00;flex:none;margin-top:2px')}<span>এই মাসের <span class="num">5</span>টা অর্ডার শেষ · <span class="num">2</span>টা অর্ডার লক করা</span></div><div style="font-size:13.5px;line-height:1.5;margin-top:6px">নতুন অর্ডার আসতেই থাকবে, কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক থাকবে।</div>${oqWays(oqUnlockBtn('2,000', true), false)}<div style="font-size:13px;margin-top:8px">আপনার আছে ${oqCr('4,350')}</div></div>`;
   const chip = '<span><span class="num">1,240</span> ক্রেডিট</span>';
   if (h.split(chip).length !== 2) throw new Error('OQ-04: the credits chip not found');
-  return h.replace(chip, '<span><span class="num">4,350</span> ক্রেডিট</span>').replace(anchor, card + anchor);
+  if (h.split('84,500').length !== 2) throw new Error('OQ-04: the month\'s sales not found');
+  // A shop with 5 orders a month: a small month's sales, as the web's oq-home.
+  return h.replace(chip, '<span><span class="num">4,350</span> ক্রেডিট</span>').replace(anchor, card + anchor).replace('84,500', '4,850');
 }
 // OQ-07: unlocked: the order as any other, and the note of what it took.
 function OQ07() { return `${C13()}${snack('অর্ডার আনলক হয়েছে · <span class="num">1,000</span> ক্রেডিট কাটা হয়েছে')}`; }
@@ -4138,7 +4140,7 @@ function oqDown(state) {
   const act = `<span class="btn o sm" style="width:100%">মেয়াদ শেষে বেসিকে যান</span><div style="font-size:12.5px;margin-top:8px;line-height:1.5" class="muted"><span class="num">9</span> ডিসেম্বর বেসিকে যাবে।</div>${todo}`;
   const head = `<div class="card tonal" style="margin:0 16px 12px;padding:12px 14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="font-size:17px;font-weight:700">Starter · <span class="num">১</span> মাস</div><div style="font-size:13px;margin-top:4px">প্রোডাক্ট <span class="num">${ok ? 10 : 15}</span> · স্টোরেজ <span class="num">${ok ? 48 : 80}</span> MB · স্টাফ <span class="num">1</span></div></div>`;
   return `${pageBar('প্ল্যান')}${head}
-  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">100</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { act })}
+  ${gPlanCard('বেসিক', '৳149', 'মাসে <span class="num">5</span> অর্ডার · <span class="num">10</span> প্রোডাক্ট · <span class="num">1</span> স্টাফ · <span class="num">50</span> MB', { act })}
   ${gPlanCard('Starter', '৳349', 'মাসে <span class="num">300</span> অর্ডার · <span class="num">150</span> প্রোডাক্ট · <span class="num">2</span> স্টাফ · <span class="num">2,048</span> MB', { cur: true })}
   ${gPlanCard('Growth', '৳649', 'মাসে <span class="num">1,500</span> অর্ডার · <span class="num">1,000</span> প্রোডাক্ট · <span class="num">4,096</span> MB', { act: '<span class="btn am sm" style="width:100%">Growth নিন</span>' })}
   <div style="height:40px"></div></div>${gbar()}`;
@@ -4178,9 +4180,9 @@ function oqPlayOrder(kind) {
   const head = `<div style="display:flex;gap:8px;align-items:center;font-size:16px;font-weight:700">${ic('lock', 's', 'color:#8a5d00')}অর্ডারটি লক করা</div>`;
   const words = kind === 'trial'
     ? oqPlayP('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।')
-    : oqPlayP('এই মাসের <span class="num">100</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।');
-  const more = kind === 'trial' ? ''
-    : kind === 'low' ? oqPlayP(`আপনার ক্রেডিট কম: লাগবে ${G.cr('1,000')}, আছে ${G.cr('400')}।`)
+    : oqPlayP('এই মাসের <span class="num">5</span>টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।');
+  const more = kind === 'trial' ? `<div style="margin-top:12px">${plHelp()}</div>`
+    : kind === 'low' ? `${oqPlayP(`আপনার ক্রেডিট কম: লাগবে ${G.cr('1,000')}, আছে ${G.cr('400')}।`)}<div style="margin-top:12px">${plHelp()}</div>`
       : `<div style="margin-top:12px">${oqUnlockBtn('1,000')}</div>${oqPlayP(`আপনার আছে ${oqCr('4,350')} · ফেক মনে হলে আনলক না করে ক্যানসেল করুন।`)}`;
   const card = `<div style="margin:0 16px 12px;padding:14px;border-radius:18px;background:#fff8e6;color:#4a3200;border:1px solid #f2c46b">${head}${words}${more}</div>`;
   return `${oqHdr()}${sbar(true)}
@@ -4190,7 +4192,7 @@ function oqPlayOrder(kind) {
 function oqPlayProduct(short) {
   const rows = `${kv('প্রোডাক্ট', G.cr('250'))}${kv('ছবি · <span class="num">3</span> MB', G.cr('150'))}${kv('<b>মোট</b>', `<b>${G.cr('400')}</b>`)}${kv('আপনার আছে', short ? G.cr('100') : G.cr('4,350'))}`;
   const act = short
-    ? nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('400')}, আছে ${G.cr('100')}। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।`, 'err', 'info')
+    ? `${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('400')}, আছে ${G.cr('100')}। আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।`, 'err', 'info')}<div style="padding:0 16px">${plHelp()}</div>`
     : `<div style="padding:0 16px"><div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${oqAddBtn('400')}</div></div>`;
   return sheetOn(PF01(), `${shT('আপনার প্ল্যানের <span class="num">10</span>টা প্রোডাক্ট ফুল।')}<div style="padding:0 20px 4px">${rows}</div>${short ? '' : OQ_REP}
    ${act}`, 18);
@@ -4199,9 +4201,9 @@ function oqPlayPlan(short) {
   const have = short ? '1,240' : '4,350';
   return menuPage('প্ল্যান', `<div class="card" style="margin:0 16px 12px;padding:14px"><div class="muted" style="font-size:12.5px">এখনকার প্ল্যান</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="font-size:20px;font-weight:700">বেসিক · মাসিক</span>${G.pill('চালু', '#d3f2ee', '#043b36')}</div>
    <div style="margin-top:6px">${kv('মেয়াদ', '<span class="num">3</span> জানুয়ারি পর্যন্ত · <span class="num">3</span> দিন বাকি')}${kv('আপনার ক্রেডিট', `<span style="display:inline-flex;gap:4px;align-items:center">${coins(16)}<span class="num">${have}</span></span>`)}${kv('প্রতি মাসে পাবেন', G.cr('5,000'))}</div></div>
-  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">86</span>', '<span class="num">100</span>', 86)}${meter('প্রোডাক্ট', '<span class="num">15</span>', '<span class="num">10</span>', 100, '#f2a516')}${meter('স্টোরেজ', '<span class="num">80 MB</span>', '<span class="num">50 MB</span>', 100, '#f2a516')}
+  ${sec('এই মাসের ব্যবহার')}${meter('অর্ডার', '<span class="num">4</span>', '<span class="num">5</span>', 80, '#f2a516')}${meter('প্রোডাক্ট', '<span class="num">15</span>', '<span class="num">10</span>', 100, '#f2a516')}${meter('স্টোরেজ', '<span class="num">80 MB</span>', '<span class="num">50 MB</span>', 100, '#f2a516')}
   ${sec('রিনিউতে বাড়তি')}<div style="padding:0 20px 8px">${kv('বাড়তি <span class="num">5</span>টা প্রোডাক্ট', G.cr('1,250'))}${kv('বাড়তি <span class="num">30</span> MB', G.cr('1,500'))}${kv('<b>মোট</b>', `<b>${G.cr('2,750')}</b>`)}</div>
-  ${short ? nt(`আপনার ক্রেডিট কম: রিনিউতে লাগবে ${G.cr('2,750')}, আছে ${G.cr('1,240')}।`, 'err', 'info') : nt('রিনিউর সময় আপনার ক্রেডিট থেকে কাটা হবে।', 'calm', 'info')}`);
+  ${short ? `${nt(`আপনার ক্রেডিট কম: রিনিউতে লাগবে ${G.cr('2,750')}, আছে ${G.cr('1,240')}।`, 'err', 'info')}<div style="padding:0 16px">${plHelp()}</div>` : nt('রিনিউর সময় আপনার ক্রেডিট থেকে কাটা হবে।', 'calm', 'info')}`);
 }
 function OQPL1() { return oqPlayOrder('paid'); }
 function OQPL2() { return oqPlayOrder('low'); }
@@ -4213,8 +4215,25 @@ function OQPL7() { return oqPlayOrder('trial'); }
 // OQ-S3: storage full in the Play build, credits short: plain words, no button; delete old photos.
 function OQS3() {
   return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)')}<div style="padding:0 20px 4px">${kv('ছবি · <span class="num">2</span> MB', G.cr('100'))}${kv('আপনার আছে', G.cr('60'))}</div>
-   ${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('100')}, আছে ${G.cr('60')}।`, 'err', 'info')}<div style="padding:0 20px;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div>`);
+   ${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('100')}, আছে ${G.cr('60')}।`, 'err', 'info')}<div style="padding:0 20px;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div><div style="padding:12px 16px 0">${plHelp()}</div>`);
 }
+// OQ-PL8..PL9: the SMS Lytro sends when a Play-build seller hits a shortfall (outside the app, so the link may be there):
+// once a day per shop at most, to the owner's phone, paid by Lytro. On A-06's lock screen, as the phone's Messages
+// shows it. The app's screens never mention it.
+function oqPlaySms(text) {
+  const a = A06();
+  const i = a.indexOf('<div style="position:absolute;top:262px;left:12px;right:12px;display:flex;flex-direction:column;gap:8px">');
+  const j = a.indexOf('<div style="position:absolute;bottom:44px;');
+  if (i < 0 || j < i) throw new Error('OQ-PL8: the lock screen not found');
+  const sms = `<div style="position:absolute;top:262px;left:12px;right:12px;display:flex;flex-direction:column;gap:8px">
+  <div class="ntf"><div class="hd"><span class="ai" style="background:#1a73e8">${ic('sms', 'xs', 'fill:#fff;width:12px;height:12px')}</span><span>মেসেজ · এখন</span></div>
+   <div class="ttl">LYTRO</div><div class="bd" style="line-height:1.5">${text}</div></div>
+ </div>
+ `;
+  return a.slice(0, i) + sms + a.slice(j);
+}
+function OQPL8() { return oqPlaySms('লিট্রো: অর্ডার খুলতে <span class="num">1,000</span> ক্রেডিট দরকার, আছে <span class="num">400</span>। টপ-আপ: lytro.app/topup'); }
+function OQPL9() { return oqPlaySms('লিট্রো: ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ, নতুন অর্ডার লক থাকছে। প্ল্যান নিন: lytro.app/plan'); }
 // ---------- end of Orders past the plan's quota (sketch) ----------
 // ---------- Add-on quantity (sketch 2026-12-19; docs/ADDON-QUANTITY-DESIGN.md) ----------
 // The owner, 2026-12-19: a ticked add-on counts for every piece of its line; the seller sees it with the count and its
@@ -4628,7 +4647,7 @@ const SCREENS = [
   ['OQ-01', 'h', 'over-quota-orders', () => OQ01(), 'OQ · অর্ডার: কোটার বাইরের দুটো লক করা (তালা, ঢাকা নম্বর), নিজে লেখাটা খোলা, ওপরে লাইন'],
   ['OQ-02', 'h', 'over-quota-locked-order', OQ02, 'OQ · লক করা অর্ডার: প্রোডাক্ট, দাম, জেলা দেখা যায়; নাম, নম্বর, ঠিকানা ঢাকা; ক্রেডিট দিয়ে আনলক বা আপগ্রেড'],
   ['OQ-03', 'h', 'over-quota-unlock-sheet', OQ03, 'OQ · আনলক শিট: 1,000 ক্রেডিট, কত থাকবে, ফেরত হয় না'],
-  ['OQ-04', 'h', 'over-quota-home', OQ04, 'OQ · হোম: এই মাসের 100টা শেষ, 3টা লক করা: সব আনলক বা আপগ্রেড'],
+  ['OQ-04', 'h', 'over-quota-home', OQ04, 'OQ · হোম: এই মাসের 5টা শেষ, 2টা লক করা: সব আনলক বা আপগ্রেড'],
   ['OQ-05', 'h', 'over-quota-trial', OQ05, 'OQ · ট্রায়ালের 5টা শেষ: শুধু প্ল্যান নিন, ক্রেডিট দিয়ে নয়'],
   ['OQ-06', 'h', 'over-quota-low-credits', OQ06, 'OQ · ক্রেডিট কম: টপ-আপ বা আপগ্রেড, অর্ডার লক থাকে'],
   ['OQ-07', 'h', 'over-quota-unlocked', OQ07, 'OQ · আনলক হয়েছে: সাধারণ অর্ডার, স্ন্যাকবারে কাটা ক্রেডিট'],
@@ -4639,7 +4658,7 @@ const SCREENS = [
   ['OQ-P4', 'h', 'over-limit-product-edit', OQP4, 'OQ · প্রোডাক্ট এডিট, নতুন ছবি স্টোরেজের বাইরে: শুধু স্টোরেজের লাইন, 150 ক্রেডিট'],
   ['OQ-S1', 'h', 'over-limit-storage', OQS1, 'OQ · প্রোডাক্টের বাইরে আপলোড (ক্যাটাগরির ছবি), স্টোরেজ ফুল: 2 MB, 100 ক্রেডিট, আপগ্রেড, টপ-আপ, +1,024 MB অ্যাড-অন'],
   ['OQ-S2', 'h', 'over-limit-storage-play', OQS2, 'OQ · Play বিল্ড: কেনা নেই; আছে এমন ক্রেডিট খরচ করা যায়, পুরোনো ছবি ডিলিট করুন'],
-  ['OQ-S3', 'h', 'over-limit-storage-play-low', OQS3, 'OQ · Play বিল্ড, ক্রেডিট কম: শুধু কথা, বোতাম নেই; পুরোনো ছবি ডিলিট করুন'],
+  ['OQ-S3', 'h', 'over-limit-storage-play-low', OQS3, 'OQ · Play বিল্ড, ক্রেডিট কম: পুরোনো ছবি ডিলিট করুন; সাপোর্টের বোতাম'],
   ['OQ-D1', 'h', 'downgrade-extra', OQD1, 'OQ · ছোট প্ল্যানে যাওয়া: বাড়তি 5টা প্রোডাক্ট, 30 MB; প্রতি মাসে 2,750 ক্রেডিট, ক্রেডিট থেকে'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · বেসিকে ঠিক আছে: বাড়তি নেই, মেয়াদ শেষে বেসিকে যান'],
   ['OQ-D3', 'h', 'downgrade-extra-short', OQD3, 'OQ · ছোট প্ল্যান, ক্রেডিট কম: বেসিকের পেমেন্ট ৳177, ক্রেডিট যেমন আছে'],
@@ -4647,12 +4666,14 @@ const SCREENS = [
   ['OQ-R2', 'h', 'renew-extra-short', OQR2, 'OQ · রিনিউ, ক্রেডিট কম: একটাই পেমেন্ট ৳177, ক্রেডিট যেমন আছে'],
   ['OQ-T1', 'h', 'first-plan-extra', OQT1, 'OQ · ট্রায়ালের পর প্রথম প্ল্যান: 15টা প্রোডাক্ট, 80 MB নিয়ে বেসিক, পেমেন্ট ৳177'],
   ['OQ-PL1', 'h', 'play-over-quota-order', OQPL1, 'OQ · Play: লক করা অর্ডার, শুধু ক্রেডিট দিয়ে আনলক'],
-  ['OQ-PL2', 'h', 'play-over-quota-low', OQPL2, 'OQ · Play: আনলকে ক্রেডিট কম, শুধু কথা, বোতাম নেই'],
+  ['OQ-PL2', 'h', 'play-over-quota-low', OQPL2, 'OQ · Play: আনলকে ক্রেডিট কম; সাপোর্টের বোতাম'],
   ['OQ-PL3', 'h', 'play-over-limit-product', OQPL3, 'OQ · Play: প্রোডাক্ট ফুল, শুধু 400 ক্রেডিট দিয়ে যোগ'],
-  ['OQ-PL4', 'h', 'play-over-limit-product-low', OQPL4, 'OQ · Play: প্রোডাক্ট ফুল, ক্রেডিট কম, বোতাম নেই'],
+  ['OQ-PL4', 'h', 'play-over-limit-product-low', OQPL4, 'OQ · Play: প্রোডাক্ট ফুল, ক্রেডিট কম; সাপোর্টের বোতাম'],
   ['OQ-PL5', 'h', 'play-plan-extra', OQPL5, 'OQ · Play: প্ল্যান শুধু অবস্থা; রিনিউতে বাড়তি 2,750 ক্রেডিট থেকে'],
-  ['OQ-PL6', 'h', 'play-plan-extra-short', OQPL6, 'OQ · Play: প্ল্যান, রিনিউতে ক্রেডিট কম, বোতাম নেই'],
-  ['OQ-PL7', 'h', 'play-over-quota-trial', OQPL7, 'OQ · Play: ট্রায়ালের 5টা শেষ, প্ল্যান নিন নেই'],
+  ['OQ-PL6', 'h', 'play-plan-extra-short', OQPL6, 'OQ · Play: প্ল্যান, রিনিউতে ক্রেডিট কম; সাপোর্টের বোতাম'],
+  ['OQ-PL7', 'h', 'play-over-quota-trial', OQPL7, 'OQ · Play: ট্রায়ালের 5টা শেষ, প্ল্যান নিন নেই; সাপোর্টের বোতাম'],
+  ['OQ-PL8', 'h', 'play-sms-credits-short', OQPL8, 'OQ · Play-এর জন্য লিট্রোর SMS: ক্রেডিট কম, টপ-আপের লিংক (দিনে একবার)'],
+  ['OQ-PL9', 'h', 'play-sms-trial-over', OQPL9, 'OQ · Play-এর জন্য লিট্রোর SMS: ট্রায়াল শেষ, প্ল্যান নেওয়ার লিংক'],
   ['AQ-01', 'h', 'addon-quantity-order', AQ01, 'AQ · একই প্রোডাক্ট দুবার: 2টা গিফট র‍্যাপসহ (× 2 · +৳100), 3টা ছাড়া'],
 ];
 const sel = document.getElementById('selScreen');

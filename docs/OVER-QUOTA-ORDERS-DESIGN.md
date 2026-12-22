@@ -3,7 +3,7 @@
 Sketch for the owner's approval: drawn 2026-12-16, redrawn 2026-12-22 with the owner's answers of 2026-12-21 and 2026-12-22
 (section 7).
 No code yet. Screens: `oq-*` in `docs/brand/lytro-dashboard.html` (group "Orders past the plan's quota") and `OQ-01`..`OQ-08`,
-`OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S3`, `OQ-D1`..`OQ-D3`, `OQ-R1`..`OQ-R2`, `OQ-T1`, `OQ-PL1`..`OQ-PL7` in
+`OQ-P1`..`OQ-P4`, `OQ-S1`..`OQ-S3`, `OQ-D1`..`OQ-D3`, `OQ-R1`..`OQ-R2`, `OQ-T1`, `OQ-PL1`..`OQ-PL9` in
 `docs/brand/lytro-seller-app-v2.html`. Shots: `Desktop/Lytro screenshots/over-quota/{web/phone,web/desktop,app}/`.
 
 ## 1. The owner's words
@@ -23,7 +23,7 @@ No code yet. Screens: `oq-*` in `docs/brand/lytro-dashboard.html` (group "Orders
 - "you don't need to say i will round up, 2.4 to 3, just say the final one 3mb" and "the seller does not bother about in
   detail technical specification"
 - The locked card: "ei masher x ta order shesh, thai customer er naam, phone number, thikana lock kore" → "এই মাসের
-  100টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।" (never "ঢাকা" for hidden: it reads as Dhaka).
+  5টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।" (never "ঢাকা" for hidden: it reads as Dhaka).
 
 2026-12-21: the 13 answers (section 7). A smaller plan is no longer "delete first": the shop picks it and pays the plan's
 price plus a fee for what stays extra, at the switch and at every renewal, because storage costs Lytro Cloudflare bills
@@ -33,8 +33,11 @@ every month. The Play build may spend credits but never sells.
 down or paid per item on its own plan; a per-item charge covers only the period it is made in. Every product and
 storage credits sheet says so: "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" The Basic plan screens say the current Basic:
 10 products, 50 MB, then 250 credits a product. Then: "treat every plans same way, a number of orders and products
-included": Basic charges no fee per order or per product; it includes 100 orders a month, 10 products and 50 MB, and
-past them the same rules as every plan.
+included": Basic charges no fee per order or per product; it includes 5 orders a month, 10 products and 50 MB, and
+past them the same rules as every plan. And: "there is no free credit in the plan other than basic, and basic support 5
+orders and 10 products, not 100 orders". And: "we deduct credit to unlock order only, it is same for every order and
+independent of order value"; "payment verification fee is applicable for automated bkash checkout, not for listener";
+"remove extra pricing completely from plan card, seller can see it in dashboard".
 
 **The seller's words follow one rule:** what is full, the final cost, the buttons. Rounding, how storage is measured,
 what counts, "per upload" and how a payment is split are rules for the build (below), never words on a screen: storage
@@ -61,14 +64,14 @@ shows the final MB only ("ছবি · 3 MB: 150 ক্রেডিট"), a fee 
 | OQ-4 | **The price of one unlock: ৳10 = 1,000 credits**, a platform rate the operator sets in the console (`quota_unlock`). | Answer 5. A Basic shop's 5,000 monthly credits unlock 5 orders. |
 | OQ-5 | **Trial: past its 5 orders, an order arrives locked with only "প্ল্যান নিন"**; no credit unlock. Choosing a plan unlocks them within the new plan's quota. | The owner: "for trial, seller needs to upgrade to a plan". |
 | OQ-6 | **The per-day hard stop goes for paid plans.** The month's quota with masking replaces it. A trial keeps its total. | Answer 6. |
-| OQ-7 | **Upgrading mid-month unlocks the locked orders that fit the new quota, oldest first, free.** Starter's 300 opens the 3 locked at 103/100 at once. | The plan covers them, as PF-33 did for PAYG. |
+| OQ-7 | **Upgrading mid-month unlocks the locked orders that fit the new quota, oldest first, free.** On Basic (5 a month), Starter's 300 opens the 2 locked at 7/5 at once. | The plan covers them, as PF-33 did for PAYG. |
 | OQ-8 | **An optional switch on the Usage page: "কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক করুন"**, OFF by default. On: each new order past the quota is unlocked as it arrives while credits last; with too few credits it stays locked. It changes only orders arriving after it's turned on. | Answer 3. |
 | OQ-9 | **A new month: locked orders from last month stay locked** (credits or upgrade); the new month's quota counts only new orders. | Answer 4. |
 | OQ-10 | **The shopper sees nothing different.** Their order is placed, their tracking page and their SMS work as today. | The limit is between Lytro and the seller. |
 | OQ-11 | **The seller's alerts:** the new-order push, SMS and email for a locked order say it's over the quota and carry no name or phone ("নতুন অর্ডার · লক করা, এই মাসের কোটা শেষ"). | PF-7: masked everywhere until unlocked. |
-| OQ-12 | **Home shows one card** once anything is locked: "এই মাসের 100টা অর্ডার শেষ · Nটা অর্ডার লক করা", with "{N×1,000} ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" and "আপগ্রেড করুন". | The owner sees it the moment they open the app. |
+| OQ-12 | **Home shows one card** once anything is locked: "এই মাসের 5টা অর্ডার শেষ · Nটা অর্ডার লক করা", with "{N×1,000} ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" and "আপগ্রেড করুন". | The owner sees it the moment they open the app. |
 | OQ-13 | **The order list:** a locked row shows a closed padlock and the masked phone where the name goes, the district, the item and amount, a "লক করা" status; a line on top says how many are locked with "সব আনলক"; a "লক করা" filter chip. Search finds a locked order by its number only. | PF-25, PF-26. |
-| OQ-14 | **Usage shows orders received this month against the plan** ("103 / 100 · 3টা লক করা"), with the upgrade and the unlock links; no "today's orders" row on a paid plan. | LIM-02, now counting arrivals. |
+| OQ-14 | **Usage shows orders received this month against the plan** (Basic: "7 / 5 · 2টা লক করা"), with the upgrade and the unlock links; no "today's orders" row on a paid plan. | LIM-02, now counting arrivals. |
 | OQ-15 | **Who may unlock:** whoever may manage billing (the owner, and staff given billing). Other staff see the lock and "আনলক বা আপগ্রেড শপের মালিক করতে পারবেন। মালিককে বলুন।" | Unlocking spends the shop's credits. |
 | OQ-16 | **Icons (the owner: "thala not key"):** a CLOSED padlock marks a locked row, the order's status chip and the masked customer; an OPEN padlock leads every unlock button. | Locked vs. the way to unlock, at a glance. |
 | OQ-17 | **A verified advance payment unlocks its order free** (trust-first): the shopper has paid, the seller must handle it. Its sender number stays masked until then. | Answer 7. |
@@ -122,7 +125,7 @@ A trial is the exception: "প্ল্যান নিন" only. The Play build
 | OQ-S4 | **Outside the product form, the first upload past the limit shows a sheet**: "স্টোরেজ ফুল (50 MB)", "ছবি · 2 MB: 100 ক্রেডিট", "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।", "100 ক্রেডিট দিয়ে চালিয়ে যান" (open padlock), "আপগ্রেড করুন", "ক্রেডিট টপ-আপ" (leading when short), "বেশি ছবি? এক্সট্রা স্টোরেজ · +1,024 MB · ৳29", and a switch "স্টোরেজ ফুল থাকলে প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন", OFF by default. Inside the product form: no sheet per upload; the Save charges once (OQ-P8). | Answer 9 (the switch). |
 | OQ-S5 | **Several files at once: one sheet with the total.** | One decision. |
 | OQ-S6 | **Videos and posters count the same.** | Bytes are bytes. |
-| OQ-S7 | **The Play build** spends credits the seller has ("100 ক্রেডিট দিয়ে চালিয়ে যান", with the repeat line, `OQ-S2`) and offers no top-up, add-on or upgrade; "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" stays. Short of credits: plain words, no button (`OQ-S3`). | Answer 10; section 3f. |
+| OQ-S7 | **The Play build** spends credits the seller has ("100 ক্রেডিট দিয়ে চালিয়ে যান", with the repeat line, `OQ-S2`) and offers no top-up, add-on or upgrade; "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" stays. Short of credits: plain words and the support button (`OQ-S3`, decision 20). | Answer 10; section 3f. |
 | OQ-S8 | **What counts toward storage (from the code):** product photos and videos (`product_image`, `product_video`, with thumbnails and posters), category pictures, swatch pictures, size-chart pictures, the shop's logo: every `media_objects` row of the shop. **Not counted:** live-chat photos (`control.chat_photos`, a private bucket, deleted sooner), payment evidence (the evidence bucket), uploads never saved (the uploads bucket, deleted after 7 days). Storefront banners use the shop's own pictures, so they count as those pictures. | MED-03's purposes and the storage sum in `media.repository.ts`. |
 | OQ-S9 | **Usage shows "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 50 ক্রেডিট"** with the +1,024 MB add-on, upgrade and top up. | LIM-02, in MB. |
 
@@ -170,22 +173,23 @@ shows only the total.
 
 The Play build of the app (status-only billing; the app is free to download) may **spend** credits the seller already
 has, and shows **no** top-up, add-on, upgrade, "প্ল্যান নিন" or other buy button and no link to buying. Where credits are
-short it says so in plain words, with no button: "আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।". The web
-dashboard and the download APK keep every button.
+short it says so in plain words: "আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।", with one button, the Play
+build's own "লিট্রো সাপোর্টে যোগাযোগ করুন" (the live chat with Lytro, PLAY-RELEASE-PLAN §2.2), and Lytro sends the owner
+one SMS with the link to pay on lytro.app (decision 20). The web dashboard and the download APK keep every button.
 
 | Kind | Play build | Screens |
 |---|---|---|
 | A locked order | "1,000 ক্রেডিট দিয়ে অর্ডার আনলক করুন" only, on the card and the bar | `OQ-PL1` |
-| A locked order, credits short | the plain words on the card; no bar | `OQ-PL2` |
-| Home's card | "3,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" only | not drawn (as `OQ-PL1`) |
-| A trial past its 5 orders | the card's words only, no button | `OQ-PL7` |
+| A locked order, credits short | the plain words and "লিট্রো সাপোর্টে যোগাযোগ করুন" on the card; no bar; the SMS | `OQ-PL2`, `OQ-PL8` |
+| Home's card | "2,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন" only | not drawn (as `OQ-PL1`) |
+| A trial past its 5 orders | the card's words and "লিট্রো সাপোর্টে যোগাযোগ করুন"; the SMS links to choosing a plan | `OQ-PL7`, `OQ-PL9` |
 | The auto-unlock switch | stays (it spends credits) | not drawn |
 | A product past the plan | the repeat line and "400 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন" only; no add-on lines | `OQ-PL3` |
-| A product, credits short | the plain words and "আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।" | `OQ-PL4` |
+| A product, credits short | the plain words, "আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।" and the support button; the SMS | `OQ-PL4` |
 | Storage past the plan | the repeat line, "100 ক্রেডিট দিয়ে চালিয়ে যান" and "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" | `OQ-S2` |
-| Storage, credits short | the plain words and "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" | `OQ-S3` |
+| Storage, credits short | the plain words, "জায়গা করতে পুরোনো ছবি ডিলিট করুন।" and the support button; the SMS | `OQ-S3` |
 | The plan (status, PL-02) | usage meters past the limit, "রিনিউতে বাড়তি" with its lines and total, "রিনিউর সময় আপনার ক্রেডিট থেকে কাটা হবে।" | `OQ-PL5` |
-| The plan, credits short | "আপনার ক্রেডিট কম: রিনিউতে লাগবে 2,750 ক্রেডিট, আছে 1,240 ক্রেডিট।" | `OQ-PL6` |
+| The plan, credits short | "আপনার ক্রেডিট কম: রিনিউতে লাগবে 2,750 ক্রেডিট, আছে 1,240 ক্রেডিট।" and the support button; the SMS links to the renewal | `OQ-PL6` |
 | A move to a smaller plan | not in Play (status only) | none |
 | Usage | the figures ("এরপর প্রতি প্রোডাক্ট 250 ক্রেডিট"), no "বাড়াতে" links | not drawn |
 
@@ -239,7 +243,7 @@ dashboard and the download APK keep every button.
 | Fee: the payment is rejected (trust-first) | The plan goes back as it was; credits the fee took come back (RF-5). |
 | Fee: staff seats past the smaller plan | Not in the fee (OQ-D12). |
 | Fee: a shop on a trial | A trial pays no fee; its first plan does (OQ-D10). |
-| The Play build | Section 3f: spend only; short means plain words, no button. |
+| The Play build | Section 3f: spend only; short means plain words, the support button, and Lytro's SMS (decision 20). |
 
 ## 5. What changes underneath
 
@@ -274,7 +278,7 @@ dashboard and the download APK keep every button.
 ## 6. Screens
 
 **Dashboard (`docs/brand/lytro-dashboard.html`):**
-- `oq-orders`: the list with two locked rows (closed padlock, `017•••••567`, district), the typed takeaway open, the line
+- `oq-orders`: a Basic shop (5 a month), the list with two locked rows (`#261031-0006`, `-0007`) (closed padlock, `017•••••567`, district), the typed takeaway open, the line
   on top, the "লক করা" chip; the locked order beside it on a computer.
 - `oq-order`: the locked order: the card with both buttons, the masked customer, items as chips, totals.
 - `oq-unlock`: the confirm dialog: 1,000 credits, what is left, no refund.
@@ -282,9 +286,9 @@ dashboard and the download APK keep every button.
 - `oq-low`: not enough credits: top up or upgrade.
 - `oq-staff`: a staff member without billing: ask the owner.
 - `oq-trial`: a trial past its 5 orders: "প্ল্যান নিন" only.
-- `oq-home`: Home's card: unlock all with credits, or upgrade.
-- `oq-unlock-all`: unlock all three (dialog).
-- `oq-usage`: orders received 103 / 100, no day's limit, the switch off; "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 250
+- `oq-home`: Home's card (5 used, 2 locked): unlock both for 2,000 credits, or upgrade; today's 7 orders, a month's ৳4,850.
+- `oq-unlock-all`: unlock both (dialog): 2,000 credits, 2,350 left.
+- `oq-usage`: orders received 7 / 5 (2 locked), no day's limit, the switch off; "প্রোডাক্ট 10 / 10 · এরপর প্রতি প্রোডাক্ট 250
   ক্রেডিট" and "স্টোরেজ 50 / 50 MB · এরপর প্রতি MB 50 ক্রেডিট". `oq-auto`: the switch on.
 - `oq-p-quick`: quick add, the product alone past the products: 250 credits, upgrade, top up, the ৳149 add-on.
 - `oq-p-both`, `oq-p-form`: quick add and the full form, the product AND its photos past storage: one sheet, 400.
@@ -314,28 +318,32 @@ dashboard and the download APK keep every button.
 - `OQ-R1` the renewal from Home: from credits, ৳149; `OQ-R2` credits short, ৳177.
 - `OQ-T1` the first plan after a trial: "বেসিক নিন · ৳177".
 - `OQ-PL1`..`OQ-PL7` the Play build: unlock, unlock short, product, product short, the plan with the renewal's extra,
-  the same short, a trial past its 5 orders.
+  the same short, a trial past its 5 orders; the short ones and the trial carry "লিট্রো সাপোর্টে যোগাযোগ করুন".
+- `OQ-PL8`, `OQ-PL9` Lytro's SMS to a Play-build seller, on the lock screen: credits short (a top-up link); the trial
+  over (a link to choosing a plan).
 
 **The repeat line** "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" sits under the lines of every product and storage credits
 sheet: `oq-p-quick`, `oq-p-both`, `oq-p-form`, `oq-p-edit`, `oq-p-low`, `oq-s-upload`, `oq-s-low`; `OQ-P1`, `OQ-P2`,
 `OQ-P4`, `OQ-S1`, `OQ-S2`, `OQ-PL3`.
 
 **The Basic plan screens (the owner, 2026-12-22; decisions 15, 16):** Basic is ৳149 a month with its 5,000 credits and
-includes 100 orders a month, 10 products, 1 seat and 50 MB; no fee per shipped order and none per new product.
-- The web's Basic card (`pp99-*` plan pages) and the website's pricing card (`docs/brand/lytro-landing-v2-pp99.html`):
-  the limits, no fee line; the Basic sheet's note and the upgrade sheet's note lose their fee words.
-- The credits page's rates (`pp99-credit`) and the app's usage (`G-12`): no order fee and no percentage note; an order
-  unlock past the month's 100 (1,000), an extra product (250), an extra MB (50).
+includes 5 orders a month, 10 products, 1 seat and 50 MB; no fee per shipped order and none per new product.
+- The web's Basic card (`pp99-*` plan pages), the app's (`G-05`) and the website's pricing card
+  (`docs/brand/lytro-landing-v2-pp99.html`): what the plan includes only, no fee line and no extra price (decision 19); the Basic sheet's note and the upgrade sheet's note lose their fee words.
+- The credits page's rates (`pp99-credit`) and the app's usage (`G-12`): no order fee, no percentage note and no
+  Listener verification fee (decision 18); an order unlock past the month's 5 (1,000), an extra product (250), an extra
+  MB (50). These rates, Usage and the limit sheets are where a seller sees the extra prices.
 - The app's Basic card (`G-05`, and behind `G-06`, `G-08`, `OQ-T1`); usage meters on `G-12` and `PL-02` read orders
-  "86 / 100", not unlimited.
+  "4 / 5", not unlimited; the over-quota screens' Basic shop has 7 / 5 with 2 locked (Home, list, usage, order).
 - The credits history (web `pp99-credit*`, app `G-01`..`G-03`, `PL-03`, `PL-04`): the order-fee and product-fee rows
-  become three unlocks of November's locked orders for the same credits (1,000 each), so 11,795 stays.
+  become three unlocks of November's locked orders (`#261130-0007`, `#261130-0006`, `#261128-0004`) for the same
+  credits (1,000 each), so 11,795 stays.
 - Gone, as their fee is gone: booking a courier with Lytro's fee (web `pp99-fee-book`, `pp99-fee-low`; app `G-14`,
   `G-15` and the Play copy `PL-09`).
 
-**Words (all new screens):** "অর্ডারটি লক করা"; "এই মাসের 100টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক
+**Words (all new screens):** "অর্ডারটি লক করা"; "এই মাসের 5টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক
 করা হয়েছে।"; "ট্রায়ালের 5টা অর্ডার শেষ, তাই কাস্টমারের নাম, ফোন নম্বর, ঠিকানা লক করা হয়েছে।"; "1,000 ক্রেডিট দিয়ে অর্ডার আনলক
-করুন"; "3,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন"; "আপগ্রেড করুন"; "ক্রেডিট টপ-আপ"; "প্ল্যান নিন"; "অর্ডারটি আনলক
+করুন"; "2,000 ক্রেডিট দিয়ে সব অর্ডার আনলক করুন"; "আপগ্রেড করুন"; "ক্রেডিট টপ-আপ"; "প্ল্যান নিন"; "অর্ডারটি আনলক
 করবেন?"; "1,000 ক্রেডিট কাটা হবে, থাকবে 3,350 ক্রেডিট। ক্রেডিট ফেরত হবে না।"; "অর্ডার আনলক হয়েছে · 1,000 ক্রেডিট কাটা
 হয়েছে"; "আনলক করলে পুরো ঠিকানা দেখা যাবে।"; "আনলক করতে মালিককে বলুন।"; "ফেক মনে হলে আনলক না করে ক্যানসেল করুন।";
 "আপনার প্ল্যানের 10টা প্রোডাক্ট ফুল।"; "প্রোডাক্ট: 250 ক্রেডিট"; "ছবি · 3 MB: 150 ক্রেডিট"; "মোট 400 ক্রেডিট"; "400
@@ -367,7 +375,8 @@ The questions as this doc numbered them, with the answers.
 9. **Storage past the limit:** 50 credits a MB (not 10), rounded up, an operator rate; the switch "স্টোরেজ ফুল থাকলে
    প্রতিবার না জিজ্ঞেস করে ক্রেডিট কাটুন", off by default (OQ-S1, OQ-S4).
 10. **The Play build:** may spend credits the seller has; no top-up, add-on, upgrade, buy button or link to buying;
-    short of credits, plain words and no button. The web and the download APK keep every button (section 3f).
+    short of credits, plain words (the support button and the SMS came with decision 20). The web and the download APK
+    keep every button (section 3f).
 11. **The operator lowers a plan's limit:** shops keep what they already have; only new items cost (OQ-D11).
 12. **A move to a smaller plan, and the first plan after a trial:** replaces "delete first". Any plan can be picked; it
     costs the plan's price + extra products × 250 + extra MB × 50 credits, counted at that moment, due at the switch and
@@ -380,11 +389,43 @@ The questions as this doc numbered them, with the answers.
     moved down or paid per item on its own plan; a per-item charge covers only the current period. Every product and
     storage credits sheet says "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" (RF-1).
 15. **The Basic plan screens (2026-12-22):** the current Basic everywhere: 10 products, 50 MB, extra products 250 credits
-    each.
+    each (the card's "then 250 a product" line later went: decision 19).
 16. **Basic like every plan (2026-12-22):** "treat every plans same way, a number of orders and products included".
     Basic drops both per-use fees (1.5% of a shipped order, at least 2,000 credits; 1,000 credits a new product). It is
-    ৳149 a month with its 5,000 credits and includes 100 orders a month, 10 products and 50 MB; past them, the same
-    rules as every plan: an order unlock 1,000, an extra product 250, an extra MB 50, the renewal fee (decision 14).
+    ৳149 a month with its 5,000 credits and includes 5 orders a month (the owner, the same day: "5 orders … not 100"),
+    10 products and 50 MB; past them, the same rules as every plan: an order unlock 1,000, an extra product 250, an
+    extra MB 50, the renewal fee (decision 14). A trial's 5 orders are a separate limit, for its whole life.
+17. **Credits only in Basic (2026-12-22):** "there is no free credit in the plan other than basic". Basic includes 5,000
+    credits a month; Starter, Growth and Pro include none: they start at zero and top up. No other plan's card says
+    "প্রতি মাসে … ক্রেডিট পাবেন".
+18. **Credits on orders and payments (2026-12-22):** "we deduct credit to unlock order only, it is same for every order
+    and independent of order value": the flat unlock (1,000) past the month's orders is the only credit charge on an
+    order; nothing per shipped or booked order, whatever its value. "payment verification fee is applicable for
+    automated bkash checkout, not for listener": a payment the Listener matches is free; a verification fee may apply
+    only to automated bKash checkout (the payment gateway). No rates list, credits page, history row or note shows a
+    Listener fee.
+19. **Plan cards show only what a plan includes (2026-12-22):** "remove extra pricing completely from plan card, seller
+    can see it in dashboard". Every plan card (the dashboard's and the app's plan pages, the website's pricing) lists
+    the plan's price, credits (Basic only), orders, products, seats, storage and features; no "এরপর প্রতি প্রোডাক্ট 250
+    ক্রেডিট", no unlock or MB price, no note of extra prices under the cards. The extra prices stay inside the
+    dashboard and the app: the credits page's rates, Usage, and the sheets a seller sees on reaching a limit. The
+    smaller-plan box (OQ-D3) stays: it is the shop's own figure for a move, not a price list.
+20. **The Play build's dead ends (2026-12-22, "button + sms"):** the five screens that leave a Play-build seller no way
+    forward (`OQ-PL2` unlock short, `OQ-PL4` product short, `OQ-S3` storage short, `OQ-PL6` renewal short, `OQ-PL7`
+    trial over) each carry the Play build's support button, "লিট্রো সাপোর্টে যোগাযোগ করুন" (the live chat with Lytro, one
+    line, as PLAY-RELEASE-PLAN §2.2 draws it); no buy, top-up, upgrade or "pay elsewhere" words, and the screen never
+    mentions the SMS. Outside the app, Lytro sends the shop owner's phone one SMS with the link to pay on lytro.app
+    (the server knows the Play build by its `LytroPlay` user-agent mark): at most once a day per shop, paid by Lytro,
+    never from the seller's credits. The cases:
+    - unlock short: "লিট্রো: অর্ডার খুলতে 1,000 ক্রেডিট দরকার, আছে 400। টপ-আপ: lytro.app/topup" (`OQ-PL8`);
+    - product short: "লিট্রো: প্রোডাক্ট যোগ করতে 400 ক্রেডিট দরকার, আছে 100। টপ-আপ: lytro.app/topup";
+    - storage short: "লিট্রো: ছবি রাখতে 100 ক্রেডিট দরকার, আছে 60। টপ-আপ: lytro.app/topup";
+    - renewal short: "লিট্রো: রিনিউতে বাড়তির জন্য 2,750 ক্রেডিট দরকার, আছে 1,240। রিনিউ: lytro.app/renew";
+    - trial over: "লিট্রো: ট্রায়ালের 5টা অর্ডার শেষ, নতুন অর্ডার লক থাকছে। প্ল্যান নিন: lytro.app/plan" (`OQ-PL9`).
+    A second shortfall the same day (any kind): no second SMS; the next day's first shortfall sends again. A shop owner
+    with no phone: no SMS (the screen's button stays). A staff member who hits it: the SMS still goes to the owner, once.
+    The link opens the web dashboard's page (sign-in first if needed). The web dashboard and the download APK keep
+    their buttons and send no such SMS. The figures are those of the moment the shortfall happened.
 
 ## 8. Build and deploy notes
 
@@ -396,10 +437,17 @@ The questions as this doc numbered them, with the answers.
   fees out of every screen.
 - **Production:** the Basic plan's `usage_fees` feature must be switched off at release. It is a production setting
   and the owner's word.
+- **The Listener's fee (decision 18):** production's rate `listener_verification_pct` must be 0 (migration 0099
+  seeded 0.10); `VerificationFees.chargeListener` (`apps/server/src/modules/balance/services/verification-fees.ts`)
+  charges nothing when the rate is 0. Check and set it at release, with the owner's word.
+- **Basic's order limit (decision 16):** before release, check in the console that production Basic's order limit
+  (`plan_limits`) is 5 a month. Section 2 shows what the code had (100 a month, 10 a day).
+- **The Play build's SMS (decision 20):** a server-side shortfall hook for requests carrying the `LytroPlay` mark, a
+  once-a-day-per-shop guard, Lytro-paid SMS (not the seller's credits), and the short links on lytro.app (top-up,
+  renewal, choosing a plan).
+- **Play policy, tutorials:** the Play build's tutorial row hides the payment and top-up tutorial videos.
 - **The app's screen comparison** (`apps/seller-app/compare`): `G-05`, `G-06`, `G-01` (its fee rows) and `PL-02` change
   in the sketch and `PL-09` leaves it; the build redraws the references (`node compare/compare.ts sketch`) and drops
   PL-09's entry with the app's booking-fee screen.
 
-Still open: staff seats on a smaller plan (OQ-D12, my reading to confirm), and whether the Play screens that leave no
-way forward (`OQ-PL2`, `OQ-PL4`, `OQ-PL6`, `OQ-PL7`, `OQ-S3`) show the live-chat button as the PL screens do (with the
-owner).
+Still open: staff seats on a smaller plan (OQ-D12, my reading to confirm).
