@@ -2,8 +2,9 @@ import type { PublicProduct } from '@/lib/api/storefront-api';
 import { VariantChoice } from '@/lib/product/variant-choice';
 import { ViewContentEvent } from '../landing/meta-pixel';
 
-/** LND-15, MO-1: a product's page told to the shop's pixel, with the IDs the catalog feed lists: the linked variant, or
-    every variant the page offers. Nothing for a shop with no pixel. */
+/** LND-15, MO-1: a product's page told to the shop's pixel, with the IDs the catalog feed lists: the linked variant at
+    its price, or every variant at the price the page shows -- its one price, or the lowest, as nothing is picked when it
+    opens (the owner, 2026-12-21). Nothing for a shop with no pixel. */
 export function viewContentFor(
   pixelId: string | null,
   product: PublicProduct,
@@ -12,16 +13,12 @@ export function viewContentFor(
 ) {
   if (!pixelId) return null;
   const choice = new VariantChoice(product.options, product.variants);
-  const opened = choice.variantFor(choice.initial(linkedVariantId));
-  const contentIds =
-    linkedVariantId !== null && opened
-      ? [opened.id]
-      : product.variants.map((variant) => variant.id);
-  const value = opened
-    ? Number(opened.price)
-    : product.minPrice === null
-      ? null
-      : Number(product.minPrice);
+  const linked = product.variants.find(
+    (variant) => variant.id === linkedVariantId && variant.available,
+  );
+  const contentIds = linked ? [linked.id] : product.variants.map((variant) => variant.id);
+  const price = (linked ?? choice.variantFor(choice.opening()))?.price ?? product.minPrice;
+  const value = price === null ? null : Number(price);
   return (
     <ViewContentEvent
       contentIds={contentIds}

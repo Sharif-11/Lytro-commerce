@@ -98,6 +98,11 @@ export const APP_COPY = {
   dw_only: ['এই প্রোডাক্ট শুধু {z}-এ যায়', 'This product only goes to {z}'],
   dw_err: ['ডেলিভারি কোথায় সিলেক্ট করুন', 'Choose where it goes'],
   dw_done: ['ঠিক আছে', 'Done'],
+  // ONE-ROW-DESIGNS (the owner, 2026-12-20): the big photo's rotating arrows, and a choice left out as an input error.
+  photo_prev: ['আগের ছবি', 'Previous photo'],
+  photo_next: ['পরের ছবি', 'Next photo'],
+  pick_design: ['একটি ডিজাইন সিলেক্ট করুন', 'Select a design'],
+  pick_option: ['{name} সিলেক্ট করুন', 'Select {name}'],
   // ONBOARDING-FLOW-DESIGN §7.2: the header box and the search panel say what they find.
   search_ph: ['প্রোডাক্ট খুঁজুন', 'Search products'],
   // PRD-17: a chart the shop gave as a photo.
@@ -248,6 +253,10 @@ export const APP_COPY = {
   pp_note: ['+ দোকানকে কিছু বলতে চাইলে লিখুন', '+ A note for the shop'],
   pp_pay_arrive: ['পণ্য হাতে পেয়ে দেবেন {n}', 'Pay {n} when it arrives'],
   pp_track: ['অর্ডারের পর একটা ট্র্যাকিং লিংক পাবেন', 'You get a tracking link after ordering'],
+  // `of-sheet-closed`: the green line's link to the tracking page, short beside the ID.
+  pp_track_short: ['ট্র্যাক করুন', 'Track'],
+  // ADDON-QUANTITY-DESIGN: an add-on that costs nothing, beside its count ("× 2 · ফ্রি").
+  ao_free: ['ফ্রি', 'Free'],
   pp_t1: ['হাতে পেয়ে টাকা', 'Pay on delivery'],
   pp_t1s: ['অগ্রিম লাগবে না', 'Nothing in advance'],
   pp_t1a: ['অল্প অগ্রিম', 'A small advance'],

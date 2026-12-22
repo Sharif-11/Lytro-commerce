@@ -15,6 +15,8 @@ import {
   autoConfirmed,
   autoVerified,
   confirmedByPayment,
+  addOnCounted,
+  addOnsText,
   oneWithoutAddOns,
   picturesOf,
   quantityOf,
@@ -190,5 +192,27 @@ describe('the price of one on the quantity chip', () => {
   });
   it('is the unit price when there are none', () => {
     expect(oneWithoutAddOns({ unitPrice: '1250.00', modifiers: [] })).toBe('1250');
+  });
+});
+
+// ADDON-QUANTITY-DESIGN (the owner, 2026-12-19): an add-on is on every piece of its line, as it is charged.
+describe('an add-on counted with its line', () => {
+  it('says how many and what they come to (aqw-order)', () => {
+    expect(addOnCounted({ quantity: '2.000' }, { priceChange: '50.00' })).toEqual({
+      count: 2,
+      total: 100,
+    });
+    expect(addOnCounted({ quantity: '1.500' }, { priceChange: '50.00' })).toEqual({
+      count: 1.5,
+      total: 75,
+    });
+  });
+  it("New order's line: each add-on with the line's count, free ones by name", () => {
+    const rows = [
+      { name: 'Gift wrap', price: '50' },
+      { name: 'Note', price: '0' },
+    ];
+    expect(addOnsText(rows, 1)).toBe('Gift wrap +৳50, Note');
+    expect(addOnsText(rows, 2)).toBe('Gift wrap × 2 +৳100, Note × 2');
   });
 });

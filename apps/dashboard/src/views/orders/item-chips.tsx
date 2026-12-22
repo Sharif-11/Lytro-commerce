@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import type { LineAttribute, OrderComponent, OrderItem } from '@/types/orders';
-import { oneWithoutAddOns, quantityOf } from './order-auto';
+import { addOnCounted, oneWithoutAddOns, quantityOf } from './order-auto';
 
 // The owner, 2026-11-19 (the sketch's `oi-items`): an item at a glance, as small rounded chips -- the design and the SKU
 // first, then the quantity in its unit with the price of one, then each option by its name, what the customer typed,
@@ -119,14 +119,22 @@ export function ItemChips({ item }: { item: OrderItem }): React.JSX.Element {
           {each.name}: <b>“{each.value}”</b>
         </Chip>
       ))}
-      {item.modifiers.map((modifier) => (
-        <Chip key={modifier.optionId}>
-          {t('addOnLabel')}: <b>{modifier.optionName}</b>
-          {Number(modifier.priceChange) !== 0 ? (
-            <span className="num"> +{formatTaka(modifier.priceChange)}</span>
-          ) : null}
-        </Chip>
-      ))}
+      {item.modifiers.map((modifier) => {
+        // The owner, 2026-12-19 (`aqw-order`): an add-on is on every piece, so its count and what they come to.
+        const counted = addOnCounted(item, modifier);
+        return (
+          <Chip key={modifier.optionId}>
+            {t('addOnLabel')}:{' '}
+            <b>
+              {modifier.optionName}
+              {counted.count === 1 ? '' : ` × ${String(counted.count)}`}
+            </b>
+            {counted.total !== 0 ? (
+              <span className="num"> +{formatTaka(String(counted.total))}</span>
+            ) : null}
+          </Chip>
+        );
+      })}
       {Number(item.returnedQuantity) > 0 ? (
         <Chip>{t('backN', { count: Number(item.returnedQuantity) })}</Chip>
       ) : null}

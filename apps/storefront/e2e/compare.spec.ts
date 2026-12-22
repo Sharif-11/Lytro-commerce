@@ -24,6 +24,7 @@ import {
   VAT,
   WRAP,
 } from './support/fixtures';
+import { makeChoices } from './support/choices';
 import { openShop, seedCart, seedDelivery, signIn } from './support/shop';
 
 // STOREFRONT-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame sizes, saved
@@ -153,6 +154,7 @@ async function fillCheckout(page: Page, language: Language) {
 }
 
 async function fillLanding(page: Page, language: Language) {
+  await makeChoices(page);
   await page.locator('#order-name').fill(pick(language, 'রুমানা আক্তার', 'Rumana Akter'));
   await page.locator('#order-phone').fill('01711 223344');
 }
@@ -556,6 +558,7 @@ const PAIRS: Pair[] = [
     path: '/p/cotton-panjabi',
     shop: wrapped,
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('button.radio').click();
     },
   },
@@ -600,6 +603,7 @@ const PAIRS: Pair[] = [
       };
     },
     then: async (page) => {
+      await makeChoices(page);
       // The one product page (SB-31): Add to cart beside the order button.
       await page.locator('.pp-alt button.btn.ghost').click();
     },
@@ -615,6 +619,7 @@ const PAIRS: Pair[] = [
       };
     },
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('.buy input.input').fill('Rafi');
     },
   },
@@ -693,6 +698,9 @@ const PAIRS: Pair[] = [
     name: 'landing-placed',
     screen: 'e48-landing-placed',
     path: '/l/cotton-panjabi',
+    // STOREFRONT-ORDER-FLOW-FIXES §3: under the computer layout the order now opens in a sheet over the page
+    // (`of-sheet`, the builder sketch); the placed page this screen draws stays the computer's.
+    devices: ['desktop'],
     then: async (page, language) => {
       await fillLanding(page, language);
       await page
@@ -700,6 +708,8 @@ const PAIRS: Pair[] = [
         .fill(pick(language, 'বাসা ১২/বি, রোড ৩, মিরপুর ১০', 'House 12/B, Road 3, Mirpur 10'));
       await placeAndWait(page);
       await expect(page.locator('.bare.placed')).toBeVisible();
+      // `of-desk`: the tracking ID glows for two seconds; the picture is taken after.
+      await expect(page.locator('.pv-tid')).not.toHaveClass(/glow/, { timeout: 4000 });
     },
   },
   {
@@ -729,6 +739,7 @@ const PAIRS: Pair[] = [
     screen: 'e48-landing-errors',
     path: '/l/cotton-panjabi',
     then: async (page) => {
+      await makeChoices(page);
       await page.locator('#order-phone').fill('0171');
       await placeButton(page).click();
     },
@@ -1137,7 +1148,8 @@ const PAIRS: Pair[] = [
     shop: (language) => ({ products: [designed(language)] }),
     devices: ['phone', 'tablet', 'desktop'],
     then: async (page) => {
-      await page.locator('.pcards .pcard').nth(2).click();
+      // ONE-ROW-DESIGNS: the second design, by its cell in the row under the photo.
+      await page.locator('.pp-drow .pp-dbtn').nth(1).click();
       await page
         .locator('.buy .vals')
         .last()
@@ -1171,7 +1183,7 @@ const PAIRS: Pair[] = [
     shop: (language) => ({ products: [designed(language)] }),
     devices: ['phone', 'tablet', 'desktop'],
     then: async (page) => {
-      await page.locator('.pcards .pcard').nth(2).click();
+      await page.locator('.pp-drow .pp-dbtn').nth(1).click();
       await page
         .locator('.buy .vals')
         .last()

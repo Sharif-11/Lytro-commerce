@@ -5,7 +5,14 @@ import {
 } from '@lytronix/validators/edge';
 import { expect, test } from '@playwright/test';
 import { Redis } from 'ioredis';
-import { designed, designedVariant, type Language, meghShop, panjabi } from './support/fixtures';
+import {
+  designed,
+  designedVariant,
+  designPhoto,
+  type Language,
+  meghShop,
+  panjabi,
+} from './support/fixtures';
 import { MOCK_PORT, PAGE_CACHE_PORT } from './support/mock-server';
 
 // D9-33: the storefront keeps a drawn page every shopper of its shop sees alike in its own Redis, and answers from it
@@ -131,7 +138,7 @@ test.describe("a shop's pages kept in the storefront's Redis", () => {
     }
   });
 
-  test("a kept English page still opens on the shopper's own link, chosen in the browser", async ({
+  test("a kept English page still opens on the shopper's own link, its design shown by the browser", async ({
     page,
   }) => {
     const shop = await shopOf(page, 'en', (slug) =>
@@ -140,6 +147,9 @@ test.describe("a shop's pages kept in the storefront's Redis", () => {
     await page.goto(shop.url('/p/designed'));
     const linked = await page.goto(shop.url(`/p/designed?v=${designedVariant(2, 'XL')}`));
     expect(linked?.headers()[CACHE]).toBe('hit');
-    await expect(page.locator('.pcards .pcard').nth(1)).toHaveAttribute('aria-checked', 'true');
+    // The link shows its design's photo, the cell outlined; it chooses nothing (the owner, 2026-12-21).
+    await expect(page.locator('.gallery .main img')).toHaveAttribute('src', designPhoto(1));
+    await expect(page.locator('.pp-drow .pp-dbtn').nth(1)).toHaveClass(/\bview\b/);
+    await expect(page.locator('.pp-drow .pp-dbtn[aria-checked="true"]')).toHaveCount(0);
   });
 });

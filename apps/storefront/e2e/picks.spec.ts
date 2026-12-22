@@ -1,5 +1,6 @@
 import { AttributeDataType } from '@lytronix/validators/enums';
 import { expect, type Page, test } from '@playwright/test';
+import { chooseIn, makeChoices } from './support/choices';
 import { EMBROIDER, GIFT_WRAP, idOf, PACKING, panjabi, WRAP } from './support/fixtures';
 import {
   alertOn,
@@ -39,9 +40,10 @@ test.describe('add-ons', () => {
     await expect(wrap).toHaveAttribute('aria-checked', 'false');
     await wrap.click();
     await expect(wrap).toHaveAttribute('aria-checked', 'true');
-    if (test.info().project.name === 'phone') {
-      await expect(page.locator('.buybar .price')).toHaveText('৳1,300');
-    }
+    // The line's price takes the add-on; the phone's sticky bar shows no amount (`of-bar`, the owner 2026-12-16).
+    await expect(page.locator('.side .sum .r').first()).toContainText('৳1,300');
+    await expect(page.locator('.buybar .price')).toHaveCount(0);
+    await makeChoices(page);
     await addButton(page).click();
     await page.getByRole('button', { name: 'View cart' }).click();
     const cart = page.getByRole('dialog');
@@ -95,6 +97,7 @@ test.describe('add-ons', () => {
       products: [panjabi(language, { extra: { modifierGroups: [PACKING] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     // No rule line until the shopper tries to order without a pick (`ao-pp-required-nudge`).
     await expect(page.getByText('Pick 1', { exact: true })).toHaveCount(0);
     await addButton(page).click();
@@ -114,6 +117,7 @@ test.describe('add-ons', () => {
       products: [panjabi(language, { extra: { modifierGroups: [GIFT_WRAP] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await addButton(page).click();
     await page.getByRole('radio', { name: /Gift wrap/ }).click();
     await addButton(page).click();
@@ -132,6 +136,7 @@ test.describe('what the shop asks (ATR-08)', () => {
       products: [panjabi(language, { extra: { asked: [EMBROIDER] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     const asked = page.getByLabel('Name to embroider (optional)');
     await asked.fill('Rafi');
     await addButton(page).click();
@@ -144,6 +149,7 @@ test.describe('what the shop asks (ATR-08)', () => {
       products: [panjabi(language, { extra: { asked: [EMBROIDER] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await addButton(page).click();
     await page.getByRole('button', { name: 'View cart' }).click();
     await expect(page.getByRole('dialog').locator('.cl')).not.toContainText('Name to embroider');
@@ -155,6 +161,7 @@ test.describe('what the shop asks (ATR-08)', () => {
       products: [panjabi(language, { extra: { asked: [age] } })],
     }));
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByLabel('Age (optional)').fill('twelve');
     await expect(page.getByText('Numbers only')).toBeVisible();
     await addButton(page).click();
@@ -239,12 +246,10 @@ test.describe('ordering on the product page (SB-31)', () => {
   }) => {
     const shop = await openShop(page);
     await page.goto(shop.url('/p/cotton-panjabi'));
+    await makeChoices(page);
     await page.getByRole('button', { name: 'Add another size or design' }).click();
     const second = page.locator('.pp-line2');
-    await second
-      .locator('.vals[aria-label="Size"]')
-      .getByRole('button', { name: 'L', exact: true })
-      .click();
+    await chooseIn(second, { values: ['L'] });
     await fillOrderForm(page);
     await expect(page.locator('.side .cl')).toHaveCount(2);
     await page.getByRole('button', { name: 'Confirm order' }).click();
@@ -257,7 +262,10 @@ test.describe('ordering on the product page (SB-31)', () => {
     } = await shop.sent();
     const body = sent?.body as { source: string; items: { variantId: string }[] };
     expect(body.source).toBe('storefront');
-    expect(body.items).toHaveLength(2);
+    expect(body.items.map((item) => item.variantId)).toEqual([
+      idOf('panjabi-M White'),
+      idOf('panjabi-L White'),
+    ]);
   });
 });
 

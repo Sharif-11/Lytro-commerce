@@ -1,5 +1,5 @@
 import { DeliveryChoice } from '@lytronix/validators/enums';
-import type { DeliveryZoneView } from './api/storefront-api';
+import type { DeliveryEstimate, DeliveryZoneView } from './api/storefront-api';
 
 // ONBOARDING-FLOW-DESIGN §7.2 (the owner, 2026-11-30): a shopper never picks a district and thana. They write their
 // address and choose where it goes -- inside the shop's home area or outside it, the shop's home and fallback zones,
@@ -64,4 +64,46 @@ export function openingChoice(
   if (open(DeliveryChoice.Outside)) return DeliveryChoice.Outside;
   if (open(DeliveryChoice.Inside)) return DeliveryChoice.Inside;
   return null;
+}
+
+/** The delivery a page shows for the choice on it: its charge, its zone, and whether it can't go there. */
+export interface DeliveryShown {
+  charge: number | null;
+  zone: DeliveryZoneView | null;
+  undeliverable: boolean;
+}
+
+/**
+ * The owner, 2026-12-19: a switch between inside and outside shows its own charge at once, before a design is picked or
+ * while the server works the new charge out. The server's answer wins as soon as it is for the choice on the page (it
+ * can add a weight's charge); until then the chosen zone's own charge stands in.
+ */
+export function deliveryShown(
+  options: readonly DeliveryOption[],
+  delivery: DeliveryChoice | null,
+  estimate: DeliveryEstimate | null,
+  settled: boolean,
+): DeliveryShown {
+  if (delivery === null) return { charge: null, zone: null, undeliverable: false };
+  const option = options.find((each) => each.choice === delivery) ?? null;
+  const answered =
+    estimate !== null &&
+    settled &&
+    (option === null || estimate.zone === null || estimate.zone.id === option.zone.id);
+  if (answered) {
+    return {
+      charge:
+        estimate.deliverable && estimate.deliveryCharge !== null
+          ? Number(estimate.deliveryCharge)
+          : null,
+      zone: estimate.zone,
+      undeliverable: !estimate.deliverable,
+    };
+  }
+  if (option === null) return { charge: null, zone: null, undeliverable: false };
+  return {
+    charge: option.off ? null : Number(option.zone.charge),
+    zone: option.zone,
+    undeliverable: option.off,
+  };
 }

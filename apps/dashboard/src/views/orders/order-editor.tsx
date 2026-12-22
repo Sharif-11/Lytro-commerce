@@ -66,6 +66,7 @@ import {
   type LineWords,
   type OrderDraft,
 } from './order-draft';
+import { addOnsText } from './order-auto';
 import { editsBooked } from './order-choices';
 import { useOrderWords } from './order-words';
 import { ReadMark, ReadMessageCard } from './read-message';
@@ -218,15 +219,9 @@ function OrderEditor({
     // Its answers show on their own lines, with Change details.
     label: words.variant({ ...item, captured: [] }),
     choiceText: item.components.length > 0 ? words.inside(item) : null,
-    modifierText:
+    addOnRows:
       item.modifiers.length > 0
-        ? item.modifiers
-            .map((each) =>
-              Number(each.priceChange) === 0
-                ? each.optionName
-                : `${each.optionName} +${formatTaka(each.priceChange)}`,
-            )
-            .join(', ')
+        ? item.modifiers.map((each) => ({ name: each.optionName, price: each.priceChange }))
         : null,
   });
   const [draft, setDraft] = useState<OrderDraft>(() =>
@@ -850,9 +845,9 @@ function LineRow({
             {t('chosen', { items: line.choiceText })}
           </span>
         ) : null}
-        {line.modifierText ? (
+        {line.addOnRows ? (
           <span className="text-[14px] text-fg-muted">
-            {t('addOns', { items: line.modifierText })}
+            {t('addOns', { items: addOnsText(line.addOnRows, line.quantity) })}
           </span>
         ) : null}
         {line.captured.map((each) => (

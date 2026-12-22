@@ -20,10 +20,28 @@ import {
   estimateItemOf,
   orderItemOf,
 } from '@/lib/cart/cart-store';
-import { deliveryCookieValue, deliveryOptions, openingChoice } from '@/lib/delivery-choice';
+import {
+  deliveryCookieValue,
+  deliveryOptions,
+  deliveryShown,
+  openingChoice,
+} from '@/lib/delivery-choice';
 import { type Language, money, plainNumber, Words } from '@/lib/i18n/words';
-import { ADDRESS_MAX, lineQuantityText, NAME_MAX, NOTE_MAX } from '@/lib/order/order-form';
-import { lineImageOf, withDesign } from '@/lib/product/designs';
+import {
+  ADDRESS_MAX,
+  lineQuantityText,
+  NAME_MAX,
+  NOTE_MAX,
+  type OrderFieldName,
+  orderFieldProblems,
+} from '@/lib/order/order-form';
+import {
+  keepPlacedLine,
+  type PlacedSummary,
+  placedLineOnOpen,
+  summaryOf,
+} from '@/lib/order/placed-line';
+import { lineImageOf, linkedDesignOf } from '@/lib/product/designs';
 import { quantityRule } from '@/lib/product/quantity';
 import { nothingToOrder, type Selection, VariantChoice } from '@/lib/product/variant-choice';
 import type { ShopChat } from '@/lib/shop/shop-chat';
@@ -42,6 +60,7 @@ import { ChoiceText } from '../order/choice-text';
 import { DeliveryWhere } from '../order/delivery-where';
 import { LineExtras, NoticeBanner, TaxRows } from '../order/order-parts';
 import { AdvanceRows, PayChooser, PayNextHint } from '../order/pay-chooser';
+import { PlacedLine, PlacedSheet } from '../order/placed-sheet';
 import { PlacedView } from '../order/placed-view';
 import { useOrderPlacing } from '../order/use-order-placing';
 import { useOrderDraft } from '@/lib/order/use-order-draft';
@@ -63,7 +82,6 @@ import {
   MorePhotos,
   PayDeliveryChips,
   payKindOf,
-  payTitle,
   Questions,
   TrustStrip,
 } from './one-page-parts';
@@ -103,12 +121,23 @@ export interface OnePageViewProps {
   ordersPaused?: boolean;
 }
 
+/** The page's own line, beside the `ExtraLine` keys, where each line's left-out choices are kept. */
+const MAIN_LINE = 0;
+
 /** One more size or design, in the same order (the owner's "add another"). */
 interface ExtraLine {
   key: number;
   selection: Selection;
   quantity: number;
 }
+
+/** The box on the order form each field's problem belongs to, for the sticky Order to bring the shopper to it. */
+const FIELD_BOX: Record<OrderFieldName, string> = {
+  customerName: '#order-name',
+  phone: '#order-phone',
+  deliveryChoice: '.pp-form .dw-zones',
+  deliveryAddress: '#order-address',
+};
 
 /**
  * What a line's buyer picked, each option with its name as the seller typed it (the owner, 2026-11-27); PD-6: never a
@@ -147,10 +176,18 @@ export function OnePageView(props: OnePageViewProps) {
     () => new VariantChoice(product.options, product.variants),
     [product.options, product.variants],
   );
-  const [selection, setSelection] = useState(() =>
-    withDesign(product, choice.opening(props.linkedVariantId), props.linkedDesignId),
+  // The owner, 2026-12-21: nothing is picked when the page opens; a link's design only shows its photo first.
+  const [selection, setSelection] = useState(() => choice.opening());
+  const designs = useDesignChoice(
+    product,
+    selection,
+    linkedDesignOf(product, {
+      variantId: props.linkedVariantId,
+      designId: props.linkedDesignId ?? null,
+    }),
   );
-  const designs = useDesignChoice(product, selection);
+  // ONE-ROW-DESIGNS: what a shopper must still pick (the design, a size, a colour), each by its attribute.
+  const unpicked = choice.unpicked(selection);
   const rule = quantityRule(product.stockUnit, product.sharedStock);
   const [quantity, setQuantity] = useState(() => rule.first);
   const [extras, setExtras] = useState<ExtraLine[]>([]);
@@ -158,8 +195,22 @@ export function OnePageView(props: OnePageViewProps) {
   const [sheet, setSheet] = useState<'size' | 'share' | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [toast, setToast] = useState(false);
+  // ONE-ROW-DESIGNS (the owner, 2026-12-20): Order or Add to cart tapped with a choice left out; the lines on the page
+  // then show their errors until each is picked, and a line added later starts with none.
+  const [askedLines, setAskedLines] = useState<ReadonlySet<number>>(() => new Set());
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  // STOREFRONT-ORDER-FLOW-FIXES §3 (the owner, 2026-12-16): placed on a computer, the placed page replaces this one,
+  // brought to the tracking ID; placed on a phone, this page stays with the order in a sheet over it (`of-sheet`) and,
+  // once that is closed, the green line above the bar (`of-sheet-closed`), kept for a reload of this page in the tab.
+  const [placedWide, setPlacedWide] = useState(false);
+  const [kept, setKept] = useState<PlacedSummary | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // The sticky Order tapped with every box right while the delivery charge for a just-changed choice is on its way: the
+  // order goes once the charge is in, as the form's own button (disabled until then) would.
+  const [barWaits, setBarWaits] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
+  const formStarted = useRef(false);
   const begun = useRef(false);
   // MO-1: a design, colour or size picked here is told to the shop's pixel once a page.
   const customized = useRef(false);
@@ -219,11 +270,24 @@ export function OnePageView(props: OnePageViewProps) {
   const more = extras.map((extra) => ({ extra, line: lineOf(extra.selection, extra.quantity) }));
   const lines = main ? [main, ...more.flatMap(({ line }) => (line ? [line] : []))] : [];
   const extrasReady = more.every(({ line }) => line !== null);
+  /** Something is still to pick: a design, a size or colour, a must-pick add-on, a combo's choice, or another line's. */
+  const choicesLeft = unpicked.length > 0 || picks.unpicked || !extrasReady;
 
-  // Only what can be bought is priced: a sold-out choice keeps the last answer instead of reading as undeliverable.
+  // Until everything is picked, the charge is asked for the cheapest that can be bought (`opening.ts` asks the same on
+  // the server), so inside and outside, the quantity and the ticked add-ons each show what they come to.
+  const standIn = lines.length === 0 ? choice.cheapest() : null;
+  const estimated = standIn
+    ? [
+        estimateItemOf({
+          variantId: standIn.id,
+          quantity,
+          modifiers: picks.lineFields.modifiers,
+        }),
+      ]
+    : lines.map(estimateItemOf);
   const answer = useSettledEstimate(
     props.initialEstimate,
-    lines.length > 0 ? lines.map(estimateItemOf) : null,
+    estimated.length > 0 ? estimated : null,
     fields.delivery,
     product.id,
   );
@@ -260,18 +324,14 @@ export function OnePageView(props: OnePageViewProps) {
     props.openInBrowser === true,
     useCallback(
       (opening: BrowserOpening) => {
-        if (opening.linkedVariantId !== null || opening.linkedDesignId !== null) {
-          const linked = withDesign(
-            product,
-            choice.opening(opening.linkedVariantId),
-            opening.linkedDesignId,
-          );
-          setSelection(linked);
-          openOn(linked);
-        }
+        const linked = linkedDesignOf(product, {
+          variantId: opening.linkedVariantId,
+          designId: opening.linkedDesignId,
+        });
+        if (linked !== null) openOn(linked);
         if (opening.delivery !== null) setDelivery(openingChoice(options, opening.delivery));
       },
-      [choice, openOn, product, setDelivery, options],
+      [openOn, product, setDelivery, options],
     ),
   );
 
@@ -298,13 +358,12 @@ export function OnePageView(props: OnePageViewProps) {
       : null;
   const itemTotal = asked ?? worked;
   const delivery = fields.delivery;
-  const exact =
-    delivery !== null && estimate?.deliverable === true && estimate.deliveryCharge !== null
-      ? Number(estimate.deliveryCharge)
-      : null;
+  // The owner, 2026-12-19: inside or outside shows its own charge at once, before a design is picked too; the server's
+  // answer for the choice on the page takes over when it comes.
+  const shown = deliveryShown(options, delivery, estimate, answer.settled);
+  const exact = shown.charge;
   const range = delivery === null ? (estimate?.range ?? null) : null;
-  const undeliverable = delivery !== null && estimate !== null && !estimate.deliverable;
-  const total = totalWith(itemTotal, exact, range);
+  const undeliverable = shown.undeliverable;
   // PD-25: with neither inside nor outside open, the shop's highest charge and one total, never a range.
   const highest = range === null ? null : Number(range.to);
   // Small-fixes batch 4 (the owner, 2026-12-02: "YES FIX IT"): before a design or size is picked, the summary never reads
@@ -317,12 +376,21 @@ export function OnePageView(props: OnePageViewProps) {
     ? (Number(product.minPrice) + picks.addOnsPrice) * quantity
     : itemTotal;
   const shownTotal = shownItems + (exact ?? highest ?? 0);
+  // What is due on delivery is known only for one price, exactly charged.
+  const total = totalWith(shownItems, exact, range);
+  const knownTotal = !previewFrom && total.from === total.to ? total.from : null;
   const shownMoney = (value: number) =>
     previewFrom ? words.t('from', { p: money(value) }) : money(value);
   const paysFirst = product.paymentPolicy !== PaymentPolicy.None;
   const paying = paysFirst && props.methods.length > 0;
   const [method, setMethod] = useState<PaymentMethod | null>(props.methods[0]?.method ?? null);
-  const advance = paying && estimate?.advance ? Number(estimate.advance) : null;
+  // Paid whole, prices that differ are owed at the picked one's price, so no amount is said before it is picked.
+  const advance =
+    paying &&
+    estimate?.advance &&
+    !(previewFrom && product.paymentPolicy === PaymentPolicy.FullPrepayment)
+      ? Number(estimate.advance)
+      : null;
 
   // LND-15: the purchase, with the same ID the server sends, so Meta counts it once (LND-16).
   useEffect(() => {
@@ -330,46 +398,84 @@ export function OnePageView(props: OnePageViewProps) {
     trackPurchase(placed);
   }, [placed]);
 
-  if (placed) {
-    return (
-      <PlacedView
-        language={props.language}
-        orderNumber={placed.orderNumber}
-        trackingId={placed.trackingId}
-        codAmount={placed.codAmount}
-        items={placed.items}
-        landing
-      />
-    );
-  }
+  // `of-sheet-closed`: a reload of this page in the same tab brings the green line back; any other arrival forgets it.
+  useEffect(() => {
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as
+        PerformanceNavigationTiming | undefined;
+      const order = placedLineOnOpen(window.sessionStorage, product.id, navigation?.type);
+      if (order) setKept(order);
+    } catch {
+      // No session store: nothing was kept.
+    }
+  }, [product.id]);
 
+  // The phone's Back closes the sheet: opening it adds a history entry on this same page, Back takes it away.
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    const onBack = () => {
+      setSheetOpen(false);
+    };
+    window.addEventListener('popstate', onBack);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+    };
+  }, [sheetOpen]);
+  const openSheet = () => {
+    const state: unknown = window.history.state;
+    window.history.pushState(
+      { ...(state && typeof state === 'object' ? state : {}), lytroPlacedSheet: true },
+      '',
+    );
+    setSheetOpen(true);
+  };
+  const closeSheetOfOrder = useCallback(() => {
+    const state: unknown = window.history.state;
+    if (state && typeof state === 'object' && 'lytroPlacedSheet' in state) window.history.back();
+    else setSheetOpen(false);
+  }, []);
+
+  /**
+   * MO-1, LND-15: the checkout begun, told once: the shopper has started the form and picked what they order, whichever
+   * came first, so its items are always the ones picked. The server copies it under the same event ID.
+   */
+  const tellCheckout = () => {
+    if (begun.current || !formStarted.current || lines.length === 0) return;
+    begun.current = true;
+    trackInitiateCheckout(metaItemsOf(lines), itemTotal);
+  };
+  useEffect(tellCheckout);
   /** LND-15: the shopper starts the form. */
   const begin = () => {
-    if (begun.current) return;
-    begun.current = true;
-    // MO-1: the lines picked so far, or the variant on show; the server copies it under the same event ID.
-    const shown: MetaItem[] =
-      lines.length > 0
-        ? metaItemsOf(lines)
-        : variant
-          ? [{ id: variant.id, quantity, price: Number(variant.price) }]
-          : [];
-    trackInitiateCheckout(shown, itemTotal);
+    formStarted.current = true;
+    tellCheckout();
   };
 
-  /** Before a design is chosen, the photos to choose from (PD-4); otherwise whether what is picked can be had. */
-  const readyToBuy = (): boolean => {
-    if (designs.needed) {
-      designs.nudge();
-      return false;
-    }
-    const ready = main !== null && extrasReady && picks.ready();
-    // `ao-pp-required-nudge`: a group that must be picked, left empty, brings the page to it (its error shows under it).
-    if (!ready)
+  /**
+   * ONE-ROW-DESIGNS (the owner, 2026-12-20: "inform customer to select a design ... like a validation input error"): every
+   * choice still to make -- the design, a size or colour, a must-pick add-on, a combo's, another line's -- shows its
+   * error at once, and the page goes to the first.
+   */
+  const choicesReady = (): boolean => {
+    // A must-pick add-on is a choice too (`ao-pp-required-nudge`), and a combo's: their errors show with the others.
+    const picksReady = picks.ready();
+    if (picksReady && !choicesLeft) return true;
+    setAskedLines(new Set([MAIN_LINE, ...extras.map((extra) => extra.key)]));
+    // The first left out, top to bottom: the design row under the photo, then the buying column's.
+    if (designs.needed) designs.nudge();
+    else
       requestAnimationFrame(() => {
-        document.querySelector('.ao-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .querySelector('.buy .ao-err, .buy .opt.bad, .buy .cunit.bad')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
-    return ready;
+    return false;
+  };
+
+  /** The choices first (ONE-ROW-DESIGNS); then whether what is picked can be had. */
+  const readyToBuy = (): boolean => {
+    if (!choicesReady()) return false;
+    return main !== null && extrasReady;
   };
 
   const confirm = async () => {
@@ -383,7 +489,24 @@ export function OnePageView(props: OnePageViewProps) {
     if (order.payment) {
       trackAddPaymentInfo(metaItemsOf(lines), Number(order.grandTotal));
       window.location.assign(order.payment.paymentUrl);
-    } else setPlaced(order);
+      return;
+    }
+    setPlaced(order);
+    // The sticky bar shows on a phone and a tablet only (under the computer layout), so it tells which this is.
+    const onPhone = bar.current !== null && window.getComputedStyle(bar.current).display !== 'none';
+    if (!onPhone) {
+      setPlacedWide(true);
+      return;
+    }
+    const summary = summaryOf(order);
+    try {
+      keepPlacedLine(window.sessionStorage, product.id, summary);
+    } catch {
+      // No session store: the line lives as long as the page.
+    }
+    placing.startAnother();
+    setKept(summary);
+    openSheet();
   };
 
   const addToCart = () => {
@@ -407,14 +530,57 @@ export function OnePageView(props: OnePageViewProps) {
     else target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const canConfirm =
-    (main !== null || designs.needed) &&
-    extrasReady &&
+  // Everything the order needs but the delivery charge's answer, which only takes a moment after a choice changes. With a
+  // choice left out the button works too: tapped, it says which.
+  const readyButCharge =
+    (main !== null || choicesLeft) &&
     !soldOut &&
     (!paysFirst || (paying && method !== null)) &&
     !undeliverable &&
-    !placing.placing &&
-    answer.settled;
+    !placing.placing;
+  const canConfirm = readyButCharge && (choicesLeft || answer.settled);
+
+  /**
+   * The sticky bar's Order (the owner, 2026-12-16: it took the shopper back to the form even with every box filled). With
+   * every field right it orders, as the form's own button does; with one missing it brings the shopper to that box, not
+   * to the top of the form; before anything is typed it brings them to the form, with nothing marked red.
+   */
+  const orderFromBar = () => {
+    // The choices sit above the form, so theirs are the first errors (ONE-ROW-DESIGNS).
+    if (!choicesReady()) return;
+    const wrong = orderFieldProblems(placing.fields);
+    if (wrong.length === 0) {
+      if (canConfirm) {
+        void confirm();
+        return;
+      }
+      // An order already on its way: a second tap sends nothing (SFT-06).
+      if (placing.placing) return;
+      // Only the delivery charge is still coming: the order goes the moment it is in (below).
+      if (readyButCharge) {
+        setBarWaits(true);
+        return;
+      }
+      // The fields are right but the order still waits on a choice by the button (the wallet for an advance, a place it
+      // can't go): the button and what it waits on.
+      document.querySelector('.pp-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    // Inside or outside Dhaka may come chosen from an earlier visit (SFT-20), so only what was typed counts as started.
+    const typed =
+      placing.fields.customerName.trim() !== '' ||
+      placing.fields.phone.trim() !== '' ||
+      placing.fields.deliveryAddress.trim() !== '';
+    const missing = wrong[0];
+    const first = typed && missing ? document.querySelector<HTMLElement>(FIELD_BOX[missing]) : null;
+    if (!first) {
+      scrollToForm();
+      return;
+    }
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (first instanceof HTMLInputElement || first instanceof HTMLTextAreaElement)
+      first.focus({ preventScroll: true });
+  };
   const callShop = props.shopPhone ? (
     <a className="btn ghost sm" href={`tel:${props.shopPhone}`}>
       <Icon name="phone" /> {words.t('e48CallShop')}
@@ -497,7 +663,6 @@ export function OnePageView(props: OnePageViewProps) {
     shownRegular !== null && price !== null && product.combo === null
       ? discountPercent(price, shownRegular)
       : 0;
-  const pay = payTitle(product, words);
   const cod = payKindOf(product) === 'cod';
   const whatsapp = props.chat.whatsapp;
   const messenger = props.chat.messenger;
@@ -533,6 +698,27 @@ export function OnePageView(props: OnePageViewProps) {
     ) : null,
   ].filter((button) => button !== null);
 
+  // The sticky Order's wait for the delivery charge: once it is in, the order goes, if it still can.
+  useEffect(() => {
+    if (!barWaits || !answer.settled) return;
+    setBarWaits(false);
+    if (canConfirm) void confirm();
+  }, [barWaits, answer.settled, canConfirm, confirm]);
+
+  if (placed && placedWide) {
+    return (
+      <PlacedView
+        language={props.language}
+        orderNumber={placed.orderNumber}
+        trackingId={placed.trackingId}
+        codAmount={placed.codAmount}
+        items={placed.items}
+        landing
+        bringToTracking
+      />
+    );
+  }
+
   return (
     <>
       <div className="pdp pp">
@@ -542,6 +728,21 @@ export function OnePageView(props: OnePageViewProps) {
           index={designs.photoAt}
           onIndex={designs.setPhotoAt}
           badge={off > 0 ? `−${String(off)}%` : null}
+          designs={
+            designs.cells.length > 0
+              ? {
+                  cells: designs.cells,
+                  pickedId: designs.designId,
+                  missing: designs.missing,
+                  rowRef: designs.cardsRef,
+                  error: words.t('pick_design'),
+                  onPick: (cell) => {
+                    const card = designs.cards.find((each) => each.at === cell.at);
+                    if (card) pick(designs.tap(card, selection));
+                  },
+                }
+              : null
+          }
         />
         <div className="buy">
           <div className="top">
@@ -568,20 +769,17 @@ export function OnePageView(props: OnePageViewProps) {
               busy={{ onRetry: answer.retry }}
             />
           ) : null}
-          <PhotoCards
-            product={product}
-            cards={designs.cards}
-            designId={designs.designId}
-            tapped={designs.tapped}
-            nudge={designs.nudging}
-            words={words}
-            cardsRef={designs.cardsRef}
-            onTap={(card) => {
-              pick(designs.tap(card, selection));
-            }}
-          />
-          {/* The owner, 2026-12-15 (`ao-pp`): the add-ons right under the design photos, before the size. */}
-          {soldOut ? null : <AddOnGroups product={product} picks={picks} words={words} />}
+          {/* ONE-ROW-DESIGNS: on a computer the row stands at the photo's left, so its error is said here. */}
+          {designs.missing ? (
+            <div className="pp-cerr wide" role="alert">
+              <Icon name="alert" />
+              {words.t('pick_design')}
+            </div>
+          ) : null}
+          {/* The owner, 2026-12-15 (`ao-pp`), ONE-ROW-DESIGNS: the add-ons first in the buying column, before the size. */}
+          {soldOut ? null : (
+            <AddOnGroups product={product} picks={picks} quantity={quantity} words={words} />
+          )}
           <OptionRows
             product={product}
             choice={choice}
@@ -591,6 +789,7 @@ export function OnePageView(props: OnePageViewProps) {
               pick(choice.pick(selection, attributeId, valueId));
             }}
             sizeChartLink={sizeChartLink}
+            missing={askedLines.has(MAIN_LINE) ? unpicked : []}
           />
           <ComboInside product={product} picks={picks} words={words} />
           {product.deliveryZoneIds.length > 0 ? (
@@ -612,6 +811,7 @@ export function OnePageView(props: OnePageViewProps) {
               product={product}
               choice={choice}
               extra={extra}
+              asked={askedLines.has(extra.key)}
               words={words}
               onChange={(next) => {
                 setExtras((all) => all.map((each) => (each.key === next.key ? next : each)));
@@ -628,7 +828,7 @@ export function OnePageView(props: OnePageViewProps) {
               onClick={() => {
                 setExtras((all) => [
                   ...all,
-                  { key: nextKey.current++, selection: choice.opening(null), quantity: rule.first },
+                  { key: nextKey.current++, selection: choice.opening(), quantity: rule.first },
                 ]);
               }}
             >
@@ -768,6 +968,8 @@ export function OnePageView(props: OnePageViewProps) {
                           name: row.name,
                           price: row.priceChange,
                         }))}
+                        count={line.quantity}
+                        withMoney={false}
                         answers={picks.lineFields.answers}
                         words={words}
                       />
@@ -783,7 +985,7 @@ export function OnePageView(props: OnePageViewProps) {
                 <div className="r">
                   <span className="k">
                     {words.t('delivery')}
-                    {exact !== null && estimate?.zone ? ` · ${words.pick(estimate.zone.name)}` : ''}
+                    {exact !== null && shown.zone ? ` · ${words.pick(shown.zone.name)}` : ''}
                   </span>
                   <span>
                     {exact !== null ? money(exact) : highest !== null ? money(highest) : '—'}
@@ -794,15 +996,9 @@ export function OnePageView(props: OnePageViewProps) {
                   <span className="price">{shownMoney(shownTotal)}</span>
                 </div>
                 <TaxRows taxes={estimate?.taxes ?? []} words={words} />
-                {paying ? (
-                  <AdvanceRows
-                    advance={advance}
-                    total={total.from === total.to ? total.from : null}
-                    words={words}
-                  />
-                ) : null}
+                {paying ? <AdvanceRows advance={advance} total={knownTotal} words={words} /> : null}
               </div>
-              {undeliverable ? (
+              {undeliverable && estimate ? (
                 <DeliveryBanner estimate={estimate} words={words} shopPhone={props.shopPhone} />
               ) : null}
               {paying ? (
@@ -882,22 +1078,30 @@ export function OnePageView(props: OnePageViewProps) {
       />
 
       {soldOut || props.ordersPaused === true ? null : (
-        <div className="buybar pp-bar">
-          <span className="tot">
-            {/* The line as picked: its price with any add-ons, times the quantity (a half kg reads half the price). */}
-            <span className="price">
-              {price === null ? '' : money((Number(price) + picks.addOnsPrice) * quantity)}
-              {shownRegular ? (
-                <s>{money((Number(shownRegular) + picks.addOnsPrice) * quantity)}</s>
-              ) : null}
-            </span>
-            <span className="k">{pay}</span>
-          </span>
-          <button type="button" className="btn primary" onClick={scrollToForm}>
-            {words.t('order_now')}
-          </button>
-        </div>
+        <>
+          {kept && !sheetOpen ? (
+            <PlacedLine trackingId={kept.trackingId} words={words} onOpen={openSheet} />
+          ) : null}
+          {/* `of-bar` (the owner, 2026-12-16: "the sticky order button should not render the amount instead give add
+              cart button here", "add to cart button with icon and order button in same line"): one row, no amount --
+              the total lives on the form's own button. With the storefront off (a /l/ link alone) there is no cart, so
+              Order alone, full width (`of-bar-landing`). */}
+          <div className="buybar pp-bar" ref={bar}>
+            {props.storefrontOn ? (
+              <button type="button" className="btn ghost pp-cart" onClick={addToCart}>
+                <Icon name="cart" />
+                {words.t('add')}
+              </button>
+            ) : null}
+            <button type="button" className="btn primary" onClick={orderFromBar}>
+              {words.t('order_now')}
+            </button>
+          </div>
+        </>
       )}
+      {kept && sheetOpen ? (
+        <PlacedSheet order={kept} words={words} onClose={closeSheetOfOrder} />
+      ) : null}
 
       {toast ? (
         <div className="toast" role="status">
@@ -925,11 +1129,13 @@ export function OnePageView(props: OnePageViewProps) {
   );
 }
 
-/** One more size or design: its own photos to choose from, its options, its quantity, and Remove. */
+/** One more size or design: its own photos to choose from, its options, its quantity, and Remove. It opens with nothing
+    picked, as the page does, and says what is left out the same way (the owner, 2026-12-21). */
 function ExtraLineBox({
   product,
   choice,
   extra,
+  asked,
   words,
   onChange,
   onRemove,
@@ -937,6 +1143,8 @@ function ExtraLineBox({
   product: PublicProduct;
   choice: VariantChoice;
   extra: ExtraLine;
+  /** Order or Add to cart was tapped while this line was on the page. */
+  asked: boolean;
   words: Words;
   onChange: (next: ExtraLine) => void;
   onRemove: () => void;
@@ -956,6 +1164,7 @@ function ExtraLineBox({
         designId={designs.designId}
         tapped={designs.tapped}
         nudge={designs.nudging}
+        missing={asked && designs.needed}
         words={words}
         cardsRef={designs.cardsRef}
         onTap={(card) => {
@@ -970,6 +1179,7 @@ function ExtraLineBox({
         onPick={(attributeId, valueId) => {
           onChange({ ...extra, selection: choice.pick(extra.selection, attributeId, valueId) });
         }}
+        missing={asked ? choice.unpicked(extra.selection) : []}
         sizeChartLink={null}
       />
       <Quantity

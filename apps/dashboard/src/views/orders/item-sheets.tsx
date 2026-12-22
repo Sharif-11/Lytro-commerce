@@ -302,7 +302,7 @@ function AskedFields({
 function lineOf(
   product: OrderPickerProduct,
   variant: OrderPickerProduct['variants'][number],
-  extra: Pick<DraftLine, 'choices' | 'choiceText' | 'modifiers' | 'modifierText'> & {
+  extra: Pick<DraftLine, 'choices' | 'choiceText' | 'modifiers' | 'addOnRows'> & {
     plus: number;
     captured?: DraftLine['captured'];
   },
@@ -327,7 +327,7 @@ function lineOf(
     choices: extra.choices,
     choiceText: extra.choiceText,
     modifiers: extra.modifiers,
-    modifierText: extra.modifierText,
+    addOnRows: extra.addOnRows,
   };
 }
 
@@ -368,7 +368,7 @@ function ProductSheet({
           choices: null,
           choiceText: null,
           modifiers: null,
-          modifierText: null,
+          addOnRows: null,
           plus: 0,
         }),
       );
@@ -416,7 +416,7 @@ function ProductSheet({
                           choices: null,
                           choiceText: null,
                           modifiers: null,
-                          modifierText: null,
+                          addOnRows: null,
                           plus: 0,
                         }),
                       );
@@ -527,15 +527,9 @@ function ChoicesSheet({
                 optionIds: picked[group.id] ?? [],
               }))
             : null,
-        modifierText:
+        addOnRows:
           chosen.length > 0
-            ? chosen
-                .map((option) =>
-                  Number(option.priceChange) === 0
-                    ? option.name
-                    : `${option.name} +${formatTaka(option.priceChange)}`,
-                )
-                .join(', ')
+            ? chosen.map((option) => ({ name: option.name, price: option.priceChange }))
             : null,
         plus,
         captured: capturedOf(product.asked, answers),

@@ -32,6 +32,7 @@ import {
   phonesIn,
   taka,
 } from '../rules';
+import { addOnsLine } from '../item-chips';
 import { Field } from '../ui/field';
 import { Bar, Btn, Chip, Choice, Icon, IconButton, Note, Sheet, T, Thumb } from '../ui/kit';
 import { ProductGrid, type DraftLine } from '../ui/product-picker';
@@ -63,7 +64,7 @@ export type Outcome =
   | { kind: 'long' }
   | { kind: 'said'; text: string };
 
-interface Customer {
+export interface Customer {
   name: string;
   phone: string;
   zillaId: number | null;
@@ -927,7 +928,8 @@ function Way(props: { icon: React.ReactNode; title: string; steps: string }): Re
 }
 
 /** C-27: who, what, the totals from the server's quote, how it's paid, then save. */
-function Review(props: {
+/** C-27, and AQ-02 in LYTRO_PREVIEW builds: what is about to be ordered, its lines with their add-ons counted. */
+export function Review(props: {
   customer: Customer;
   place: string;
   lines: DraftLine[];
@@ -989,6 +991,12 @@ function Review(props: {
                 .filter(Boolean)
                 .join(' · ')}
             </T>
+            {/* The owner, 2026-12-19/20: each add-on with the line's count, "গিফট র‍্যাপ × 2 +৳100". */}
+            {line.addOns && line.addOns.length > 0 ? (
+              <T size={13} color={color.onSurfaceVariant}>
+                {addOnsLine(line.addOns, line.quantity)}
+              </T>
+            ) : null}
           </View>
           <T size={14} weight={600}>
             {taka(count(line.price) * line.quantity)}

@@ -4152,6 +4152,20 @@ function oqDown(ok) {
 function OQD1() { return oqDown(false); }
 function OQD2() { return oqDown(true); }
 // ---------- end of Orders past the plan's quota (sketch) ----------
+// ---------- Add-on quantity (sketch 2026-12-19; docs/ADDON-QUANTITY-DESIGN.md) ----------
+// The owner, 2026-12-19: a ticked add-on counts for every piece of its line; the seller sees it with the count and its
+// money ("গিফট র‍্যাপ × 2 +৳100"). One product bought twice -- 2 with the wrap, 3 without -- is two lines.
+const AQ_PANJABI = { ...OC_KURTI, f: 'fashion-4.jpg', n: 'কটন পাঞ্জাবি', design: { f: 'fashion-4.jpg', name: 'সাদা' }, sku: 'CP-WH-M' };
+const aqRow = (k, v, b) => `<div style="display:flex;justify-content:space-between;padding:6px 16px;font-size:${b ? 15.5 : 14}px;${b ? 'font-weight:700' : ''}"><span>${k}</span><span class="num">${v}</span></div>`;
+const AQ_KURTI2 = { ...AQ_PANJABI, tot: '৳2,600', q: '2 পিস', each: '৳1,250', addons: [['গিফট র‍্যাপ × 2', '+৳100']], aoSum: '+৳100' };
+const AQ_KURTI3 = { ...AQ_PANJABI, tot: '৳3,750', q: '3 পিস', each: '৳1,250' };
+// AQ-01: the order page's items: the same kurti twice, 2 with the wrap (its count and money) and 3 without.
+function AQ01() {
+  return `${detHdr('কনফার্ম বাকি', 'background:#ffefcc;color:#4a3200', 'আজ <span class="num">10:40</span> · শপ থেকে').split('1,970').join('6,480')}${sbar(true)}
+ <div class="scroll" style="top:196px"><div style="margin-top:-179px"></div>${custCard(true)}${ocCard([AQ_KURTI2, AQ_KURTI3])}<div class="card tonal" style="margin:0 16px 120px;padding:8px 0">${aqRow('পণ্যের দাম', '৳6,350')}${aqRow('ডেলিভারি · ঢাকার বাইরে', '৳130')}<div class="divider" style="margin:6px 16px"></div>${aqRow('কাস্টমার দেবেন (COD)', '৳6,480', true)}</div></div>
+ ${bottomBar(`<span class="ibtn" style="border:1px solid var(--outline);width:48px;height:48px;color:var(--on-surface)">${ic('more')}</span><span class="btn am" style="flex:1">${ic('check', 's')}কনফার্ম করুন</span>`)}${gbar()}`;
+}
+// ---------- end of Add-on quantity (sketch) ----------
 
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
@@ -4566,6 +4580,7 @@ const SCREENS = [
   ['OQ-S2', 'h', 'over-limit-storage-play', OQS2, 'OQ · Play বিল্ড: কেনা নেই; আছে এমন ক্রেডিট খরচ (প্রশ্ন), পুরোনো ছবি ডিলিট করুন'],
   ['OQ-D1', 'h', 'downgrade-blocked', OQD1, 'OQ · নিচের প্ল্যানে যাওয়া বন্ধ: কী কমাতে হবে, লিংকসহ; ক্রেডিট দিয়ে নয়'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · কমানো হলে বোতাম চালু: মেয়াদ শেষে বেসিকে যান'],
+  ['AQ-01', 'h', 'addon-quantity-order', AQ01, 'AQ · একই প্রোডাক্ট দুবার: 2টা গিফট র‍্যাপসহ (× 2 · +৳100), 3টা ছাড়া'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');

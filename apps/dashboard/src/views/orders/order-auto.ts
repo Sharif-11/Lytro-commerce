@@ -6,6 +6,7 @@ import {
   StockUnit,
   VerificationLevel,
 } from '@lytronix/validators';
+import { formatTaka } from '@lytronix/ui';
 import type { Order, OrderHistory, OrderItem, OrderPayment, OrderSummary } from '@/types/orders';
 
 // The fixes PR (the owner's, 2026-11-14): what the order page and list read from an order that confirmed itself, a
@@ -54,6 +55,35 @@ export function quantityOf(item: Pick<OrderItem, 'quantity' | 'stockUnit' | 'pac
 export function oneWithoutAddOns(item: Pick<OrderItem, 'unitPrice' | 'modifiers'>): string {
   const addOns = item.modifiers.reduce((sum, modifier) => sum + Number(modifier.priceChange), 0);
   return String(Number(item.unitPrice) - addOns);
+}
+
+/**
+ * The owner, 2026-12-19 (ADDON-QUANTITY-DESIGN): an add-on is on every piece of its line (each combo, each kg), as it is
+ * charged, so the seller sees how many and what they come to: "গিফট র‍্যাপ × 2 +৳100".
+ */
+/**
+ * New order's line (the owner, 2026-12-19): its add-ons with the line's count and what they come to, "Gift wrap × 2 +৳100";
+ * at one piece the price of one, a free one by name alone.
+ */
+export function addOnsText(
+  rows: readonly { name: string; price: string }[],
+  quantity: number,
+): string {
+  return rows
+    .map((row) => {
+      const total = Math.round(Number(row.price) * quantity * 100) / 100;
+      const name = quantity === 1 ? row.name : `${row.name} × ${String(quantity)}`;
+      return total === 0 ? name : `${name} +${formatTaka(String(total))}`;
+    })
+    .join(', ');
+}
+
+export function addOnCounted(
+  item: Pick<OrderItem, 'quantity'>,
+  modifier: Pick<OrderItem['modifiers'][number], 'priceChange'>,
+): { count: number; total: number } {
+  const count = Number(item.quantity);
+  return { count, total: Math.round(Number(modifier.priceChange) * count * 100) / 100 };
 }
 
 /** The pictures the lightbox steps through, in the order's item order: one for each item that has one. */

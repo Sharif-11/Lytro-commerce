@@ -9,6 +9,7 @@ import {
   comboCanBeMade,
   comboChoicesOf,
   comboPartsText,
+  comboUnpicked,
   modifierChoicesOf,
   openingAddOns,
   openingComboPicks,
@@ -45,12 +46,16 @@ const extras: ModifierGroup = {
 };
 
 describe('add-ons (MNU-01, MNU-02)', () => {
-  it('opens with each group at its defaults, as an order naming nothing would', () => {
-    expect(openingAddOns([required, optional])).toEqual({ size: ['plain'], wrap: [] });
+  it('opens with nothing ticked, a default the seller marked included (the owner, 2026-12-21)', () => {
+    const opening = openingAddOns([required, optional]);
+    expect(opening).toEqual({ size: [], wrap: [] });
+    expect(addOnsPrice([required, optional], opening)).toBe(0);
+    // A group that must be picked waits for the shopper, default or not.
+    expect(addOnsShort([required, optional], opening)).toEqual(['size']);
   });
 
   it('swaps in a group of one, clearing only when the group may be empty', () => {
-    const opening = openingAddOns([required, optional]);
+    const opening = { ...openingAddOns([required, optional]), size: ['plain'] };
     expect(toggleAddOn(opening, required, 'box')['size']).toEqual(['box']);
     expect(toggleAddOn(opening, required, 'plain')['size']).toEqual(['plain']);
     const wrapped = toggleAddOn(opening, optional, 'paper');
@@ -79,6 +84,12 @@ describe('add-ons (MNU-01, MNU-02)', () => {
   it('names every group for the order, so one left empty stays empty', () => {
     const groups = [required, optional];
     expect(modifierChoicesOf(groups, openingAddOns(groups))).toEqual([
+      { groupId: 'size', optionIds: [] },
+      { groupId: 'wrap', optionIds: [] },
+    ]);
+    expect(
+      modifierChoicesOf(groups, toggleAddOn(openingAddOns(groups), required, 'plain')),
+    ).toEqual([
       { groupId: 'size', optionIds: ['plain'] },
       { groupId: 'wrap', optionIds: [] },
     ]);
@@ -124,18 +135,37 @@ const combo: PublicCombo = {
 };
 
 describe("a combo's choices (CMB-03, CMB-09)", () => {
-  it('opens with the first that can be had, for each unit of a choice part only', () => {
-    expect(openingComboPicks(combo)).toEqual({ 1: ['m', 'm'] });
+  it('opens with every unit of a choice part still to pick (the owner, 2026-12-21)', () => {
+    expect(openingComboPicks(combo)).toEqual({ 1: ['', ''] });
+    expect(comboUnpicked(openingComboPicks(combo))).toBe(true);
     expect(openingComboPicks(null)).toEqual({});
+    expect(comboUnpicked({})).toBe(false);
+  });
+
+  it('counts a part showing one variant alone as chosen, but not one with others struck through', () => {
+    const only = combo.parts.map((part) =>
+      part.position === 1 ? { ...part, variants: part.variants.slice(1, 2) } : part,
+    );
+    expect(openingComboPicks({ ...combo, parts: only })).toEqual({ 1: ['m', 'm'] });
+    const struck = combo.parts.map((part) =>
+      part.position === 1 ? { ...part, variants: part.variants.slice(0, 2) } : part,
+    );
+    expect(openingComboPicks({ ...combo, parts: struck })).toEqual({ 1: ['', ''] });
   });
 
   it('picks unit by unit, and names the choice parts for the order', () => {
-    const picks = pickComboUnit(openingComboPicks(combo), 1, 1, 'l');
+    const half = pickComboUnit(openingComboPicks(combo), 1, 0, 'm');
+    expect(comboUnpicked(half)).toBe(true);
+    const picks = pickComboUnit(half, 1, 1, 'l');
+    expect(comboUnpicked(picks)).toBe(false);
     expect(comboChoicesOf(picks)).toEqual([{ part: 1, variantIds: ['m', 'l'] }]);
   });
 
-  it('says all its parts in words: each choice as picked, a fixed part with its units', () => {
-    const picks = pickComboUnit(openingComboPicks(combo), 1, 1, 'l');
+  it('says its parts in words: each choice as picked, a fixed part with its units, none still to pick', () => {
+    expect(comboPartsText(combo, openingComboPicks(combo))).toBe('Lungi, Socks Black × 2');
+    const half = pickComboUnit(openingComboPicks(combo), 1, 1, 'l');
+    expect(comboPartsText(combo, half)).toBe('Panjabi L, Lungi, Socks Black × 2');
+    const picks = pickComboUnit(half, 1, 0, 'm');
     expect(comboPartsText(combo, picks)).toBe('Panjabi M, Panjabi L, Lungi, Socks Black × 2');
   });
 

@@ -1720,7 +1720,9 @@ const PP = {
 
 /* o.theme: the shop's theme (and its sample product). o.another: a second size and design added, the thana chosen.
    o.adv: the product needs an advance. o.out: sold out. o.off: opened from /l/ with the storefront off (SFT-16) -- the
-   header keeps the shop's name only, and there is no cart or way into the shop. o.payg: no WhatsApp (PF-15). */
+   header keeps the shop's name only, and there is no cart or way into the shop. o.payg: no WhatsApp (PF-15).
+   o.none: as the page opens since 2026-12-21, nothing picked -- no design, no size, and a summary that names neither.
+   o.noLine: something is still to pick, so the summary shows the price alone. */
 function ppPage(o) {
   o = o || {}; const theme = o.theme || 'studio'; const shop = SHOPS[theme]; const p = PP[theme]; const adv = o.adv || 0;
   const pctOff = p.was ? Math.floor(((p.was - p.price) * 100) / p.was) : 0;
@@ -1730,14 +1732,14 @@ function ppPage(o) {
   const hdr = SECTIONS.header(theme, shop).replace(`<span class="menu">${ic('menu')}</span>`, `<span class="menu">${ic('back')}</span>`).replace('<header class="hd ', `<header class="hd ${o.off ? 'pp-off ' : ''}`).replace('<a class="on">', '<a class="">').replace(`<a class="">${T(p.cat)}</a>`, `<a class="on">${T(p.cat)}</a>`);
   const gal = `<div><div class="pp-gal"><div class="main">${ppImg(p.photos[0])}</div>${p.was ? `<span class="badge">−${pctOff}%</span>` : ''}<span class="fav">${ic('heart')}</span><span class="count">1 / ${p.photos.length}</span></div>
     <div class="pp-thumbs">${p.photos.map((ph, i) => ppImg(ph, 0, i === 0 ? 'on' : '')).join('')}</div></div>`;
-  const designs = p.designs ? `<div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 0 ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>` : '';
-  const sizes = (on) => p.sizes ? `<div class="pp-opt"><div class="pp-lb"><span>${pw('size')}: <b>${on}</b></span><a>${ic('ruler')} ${pw('size_chart')}</a></div><div class="pp-sizes">${p.sizes.map((x) => `<span class="${x === on ? 'on' : ''} ${p.off && p.off.includes(x) ? 'off' : ''}">${x}</span>`).join('')}</div></div>` : '';
+  const designs = p.designs ? `<div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 0 && !o.none ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>` : '';
+  const sizes = (on) => p.sizes ? `<div class="pp-opt"><div class="pp-lb"><span>${pw('size')}: <b>${on || '—'}</b></span><a>${ic('ruler')} ${pw('size_chart')}</a></div><div class="pp-sizes">${p.sizes.map((x) => `<span class="${x === on ? 'on' : ''} ${p.off && p.off.includes(x) ? 'off' : ''}">${x}</span>`).join('')}</div></div>` : '';
   const qty = `<div class="pp-opt"><div class="pp-lb"><span>${pw('qty')}</span></div><span class="pp-qty"><i>−</i><b>1 ${pw('piece')}</b><i>+</i></span></div>`;
   const second = o.another ? `<div class="pp-line2"><div class="hd2"><span>${pw('second')}</span><a>${pw('remove')}</a></div><div class="pp-opt"><div class="pp-designs">${PP_DESIGNS.map(([h], i) => `<span class="${i === 2 ? 'on' : ''}">${ppImg(p.photos[0], h)}</span>`).join('')}</div></div>${sizes('L')}${qty}</div>` : '';
   const buy = `<div class="pp-buy"><span class="pp-cat">${T(p.cat)}</span><h1 class="pp-name">${T(p.n)}</h1>
       <div class="pp-price"><b>${money(p.price)}</b>${p.was ? `<s>${money(p.was)}</s><span class="pp-save">${pw('save', { n: (p.was - p.price).toLocaleString('en-US') })}</span>` : ''}</div>
       <div class="pp-chips"><span class="pp-chip ok">${ic('check')}${pay}</span><span class="pp-chip">${ic('truck')}${pw('deliv')}</span></div>
-      ${o.out ? '' : `${designs}${sizes('M')}${qty}${second}${p.sizes || p.designs ? `<span class="pp-more">${ic('plus')}${pw('another')}</span>` : ''}`}</div>`;
+      ${o.out ? '' : `${designs}${sizes(o.none ? '' : 'M')}${qty}${second}${p.sizes || p.designs ? `<span class="pp-more">${ic('plus')}${pw('another')}</span>` : ''}`}</div>`;
   const field = (label, val, cls = '', extra = '') => `<label class="pp-f">${label}<span class="pp-in ${cls} ${val && !String(val).startsWith('<') ? 'set' : ''}">${extra}${val}</span></label>`;
   const lineRow = ([size, d]) => `<div class="r pp-l"><span>${p.designs ? ppImg(p.photos[0], PP_DESIGNS[d][0], 'th') : ''}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr">${p.sizes ? `<b>${L('সাইজ', 'Size')}:</b> ${size} × 1 ${L('পিস', 'pc')}` : `× 1 ${L('পিস', 'pc')}`}</span></span></span><span>${money(p.price)}</span></div>`;
   const alt = o.off && o.payg ? '' : `<div class="pp-alt ${o.off || o.payg ? 'one' : ''}">${o.off ? '' : `<span>${pw('add')}</span>`}${o.payg ? '' : `<span class="wa">${ic('wa')}WhatsApp</span>`}</div>`;
@@ -1745,7 +1747,7 @@ function ppPage(o) {
       ${field(pw('name'), o.another ? L('রুমানা আক্তার', 'Rumana Akter') : pw('name_ph'))}${o.moPhone ? field(pw('phone'), '01711234567') + `<p class="mo-note">${L('অর্ডার শেষ না হলে শপ আপনাকে ফোন করতে পারে।', 'If the order is not finished, the shop may call you.')}</p>` : field(pw('phone'), o.another ? '01711234567' : '01XXXXXXXXX')}
       <div class="pp-two2">${field(pw('district'), (o.another ? L('ঢাকা', 'Dhaka') : '—') + ic('down'))}${field(pw('thana'), (o.another ? L('মিরপুর', 'Mirpur') : '—') + ic('down'))}</div>
       ${field(pw('address'), o.another ? L('বাসা 5, রোড 10, মিরপুর 11', 'House 5, Road 10, Mirpur 11') : pw('address_ph'), 'ta')}<a class="pp-note">${pw('note')}</a></div>
-    <div class="pp-side"><div class="pp-sum">${lines.map(lineRow).join('')}<div class="r"><span>${pw('delivery')}${o.another ? ` · ${L('ঢাকা শহর', 'Dhaka city')}` : ''}</span><span>${money(deliv)}</span></div>${o.another ? '' : `<div class="hint">${pw('exact')}</div>`}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div>
+    <div class="pp-side"><div class="pp-sum">${(o.none && (p.sizes || p.designs)) || o.noLine ? `<div class="r"><span>${pw('item_total')}</span><span>${money(items)}</span></div>` : lines.map(lineRow).join('')}<div class="r"><span>${pw('delivery')}${o.another ? ` · ${L('ঢাকা শহর', 'Dhaka city')}` : ''}</span><span>${money(deliv)}</span></div>${o.another ? '' : `<div class="hint">${pw('exact')}</div>`}<div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div>
       <a class="pp-cta">${pw('confirm')}<small>${adv ? pw('pay_adv', { a: adv, n: money(total - adv) }) : pw('pay_arrive', { n: money(total) })}</small></a>
       <div class="pp-track">${ic('check')}${pw('track')}</div>${alt}</div></div>`;
   const trust = `<div class="pp-trust"><span>${ic('cash')}${adv ? pw('t1a') : pw('t1')}<small>${adv ? pw('t1as') : pw('t1s')}</small></span><span>${ic('truck')}${pw('t2')}<small>${pw('t2s')}</small></span><span>${ic('check')}${pw('t3')}<small>${pw('t3s')}</small></span></div>`;
@@ -2518,6 +2520,388 @@ Object.assign(EDITOR, {
   'ao-pp-required-nudge': { label: ['অ্যাড-অন: সিলেক্ট করা বাকি', 'Add-ons: a pick missing'], note: ['প্যাকেট বেছে নিতে হয়; না নিয়ে অর্ডার চাপলে পেজ এখানে আসে আর গ্রুপের নিচে লাল লেখা: একটি সিলেক্ট করুন (যেমন বানানো আছে)।', 'Packing must be picked; ordering without it brings the page here with the built red line under the group: Pick one.'], render: () => aoPage({ groups: [[AO_KURTI], [AO_PACK, true]], plus: 50 }) },
 });
 // ---------- end of App order chips, part 3 (sketch) ----------
+
+// ---------- Storefront order flow (sketch 2026-12-16; docs/STOREFRONT-ORDER-FLOW-FIXES.md) ----------
+// The owner: (1) the sticky Order took the shopper back to the form even with every box filled -- fixed in code, no new
+// look; (2) "the sticky order button should not render the amount instead give add cart button here", then "add to cart
+// button with icon and order button in same line": the phone's sticky bar is two buttons in one row, no amount, no
+// payment line; with no storefront (a /l/ link alone) there is no cart, so Order alone; (3) "After customer order please
+// scroll to the tracking code portion automatically in larger screen and a bottom sheet in mobile screen": on a phone the
+// placed order opens in a sheet over the product page, its tracking ID first; on a computer the placed page is brought to
+// the tracking ID, which glows for a moment. The words are the built ones (copy.ts) except the strip's "ট্র্যাক করুন".
+Object.assign(P, { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>' });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.of-vp{height:800px}
+.of-pg{transform:translateY(var(--y,0px))}
+.of-pg .pp-bar{display:none}
+.of-bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 16px 14px;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+.of-bar a{flex:1 1 0;min-width:0;height:48px;border-radius:var(--r-btn);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.of-bar .cart{border:1.5px solid var(--text);color:var(--text);background:var(--bg)}
+.of-bar .go{background:var(--btn-bg);color:var(--btn-fg)}
+.of-bar .ico{width:20px;height:20px}
+.of-strip{position:absolute;left:0;right:0;bottom:73px;z-index:4;display:flex;align-items:center;gap:8px;padding:10px 16px;background:#e8f5ec;border-top:1px solid #b7dfc3;color:#14532d;font-size:14px;font-weight:600}
+.of-strip .ico{width:18px;height:18px;color:#15803d}
+.of-strip b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;font-weight:700}
+.of-strip a{margin-left:auto;font-weight:700;color:#14532d;text-decoration:underline;white-space:nowrap}
+.of-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:86%;overflow:hidden;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:8px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.of-sheet .grab{width:42px;height:5px;border-radius:9px;background:#cfd9d9;margin:0 auto}
+.of-sheet .x{position:absolute;top:14px;right:12px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);background:#f1f5f4}
+.of-head{display:flex;gap:12px;align-items:flex-start;padding-right:44px}
+.of-ok{width:40px;height:40px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex:none}
+.shop .of-head h2{font-size:19px;font-weight:700;color:var(--text);line-height:1.3;font-family:var(--fb)}
+.of-head p{font-size:14px;line-height:1.5;color:#3f3f46;margin:3px 0 0}
+.of-tid{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;transition:box-shadow .3s}
+.of-tid .k{font-size:13px;color:#3f3f46}
+.of-tid b{display:block;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em;font-size:21px;color:var(--text);margin-top:2px}
+.of-tid .cp{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--text);flex:none}
+.of-tid.glow{border-color:var(--main);box-shadow:0 0 0 5px color-mix(in srgb, var(--main) 22%, transparent)}
+.shop .of-trk{height:50px;border-radius:var(--r-btn);background:var(--btn-bg);color:var(--btn-fg);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.of-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.shop .of-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--text);font-family:var(--fb)}
+.of-line{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.4}
+.of-line img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.of-line .nm{font-weight:600;color:var(--text)} .of-line .vr{color:#3f3f46;font-size:13px}
+.of-line .pr{margin-left:auto;font-weight:700;white-space:nowrap}
+.of-tl{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45;color:#3f3f46}
+.of-tl span{display:flex;gap:9px;align-items:flex-start}
+.of-tl i{width:11px;height:11px;border-radius:50%;border:2px solid #9aa5a3;margin-top:5px;flex:none}
+.of-tl .done{color:var(--text);font-weight:600}
+.of-tl .done i{background:#15803d;border-color:#15803d}
+.of-desk{max-width:560px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:14px}
+.of-desk .of-head{padding-right:0}
+.of-widths{display:flex;flex-direction:column;gap:18px;padding:20px;background:#f4f6f5}
+.of-widths .cap{font-size:13px;color:#3f3f46;margin-bottom:5px;font-weight:600}
+.of-widths .w{position:relative;height:72px;border:1px dashed #9aa5a3;background:#fff;overflow:hidden}
+</style>`);
+const OF = { tid: 'K7F2M9QX', num: '#261216-0007', phone: '01711223344' };
+// The bar as the phone shows it at the bottom of the product page: Add to cart (with its icon) and Order now, one row.
+const ofBar = (o = {}) => `<div class="of-bar">${o.noCart ? '' : `<a class="cart">${ic('cart')}${L('কার্টে রাখুন', 'Add to cart')}</a>`}<a class="go">${L('অর্ডার করুন', 'Order now')}</a></div>`;
+// The placed order as PlacedView has it: the thanks, the tracking ID with Copy, Track, the items, what happens next.
+function ofPlaced(o = {}) {
+  const p = PP.studio; const total = p.price + 130;
+  return `<div class="of-head"><span class="of-ok">${ic('check')}</span><div><h2>${L('ধন্যবাদ! অর্ডার হয়েছে', 'Thank you! Your order is placed')}</h2><p>${L(`অর্ডার নম্বর ${OF.num}। শপ ${OF.phone}-এ কল করে কনফার্ম করবে।`, `Order ${OF.num}. The shop will call ${OF.phone} to confirm it.`)}</p></div></div>`
+    + `<div class="of-tid ${o.glow ? 'glow' : ''}"><span><span class="k">${L('ট্র্যাকিং আইডি', 'Tracking ID')}</span><b>${OF.tid}</b></span><span class="cp" aria-label="${L('কপি করুন', 'Copy')}">${ic('copy')}</span></div>`
+    + `<a class="of-trk">${L('অর্ডার ট্র্যাক করুন', 'Track the order')}</a>`
+    + `<div class="of-card"><h3>${L('আইটেম', 'Items')}</h3><div class="of-line">${ppImg(p.photos[0])}<span><span class="nm">${T(p.n)}</span><br><span class="vr">${L('সাইজ', 'Size')}: M × 1 ${L('পিস', 'pc')}</span></span><span class="pr">${money(p.price)}</span></div></div>`
+    + `<div class="of-card"><h3>${L('এরপর কী', 'What happens next')}</h3><div class="of-tl"><span class="done"><i></i>${L('অর্ডার হয়েছে', 'Placed')}</span><span><i></i>${L('আমরা কল করে কনফার্ম করব', 'We call to confirm')}</span><span><i></i>${L('পাঠানোর পর কুরিয়ার আর ট্র্যাকিং কোড ট্র্যাকিং পেজে দেখাবে', 'Once it ships, the courier and tracking code show on your tracking page')}</span><span><i></i>${L(`ডেলিভারিতে ৳${total.toLocaleString('en-US')} দেবেন`, `Pay ৳${total.toLocaleString('en-US')} on delivery`)}</span></div></div>`;
+}
+// A phone's screen: the product page as built (oe-pp) moved up by o.y (where the shopper is), and over it what o draws.
+function ofPhone(o) {
+  // o.none: the page as it opens (the owner, 2026-12-21), nothing picked; else the shopper has picked, then ordered.
+  const page = oePpPage({ off: o.off, none: o.none });
+  const vars = (page.match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  if (vars === undefined) throw new Error('Order flow sketch: the page has no theme');
+  const sheet = o.sheet ? `<div class="scrim"></div><div class="of-sheet"><div class="grab"></div><span class="x" aria-label="${L('বন্ধ করুন', 'Close')}">${ic('x')}</span>${ofPlaced()}</div>` : '';
+  const strip = o.strip ? `<div class="of-strip">${ic('check')}<span>${L('অর্ডার হয়েছে', 'Placed')} · <b>${OF.tid}</b></span><a>${L('ট্র্যাক করুন', 'Track')} ›</a></div>` : '';
+  return `<div class="shop of-vp" style="${vars}"><div class="of-pg" style="--y:-${o.y || 0}px">${page}</div>${strip}${o.noBar ? '' : ofBar({ noCart: o.off })}${sheet}</div>`;
+}
+// The same bar at the narrowest and the common phone widths, to check the two labels fit on one row.
+function ofWidths() {
+  const vars = (oePpPage({}).match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  return `<div class="shop of-widths" style="${vars}">${[320, 360, 390, 412].map((w) => `<div><div class="cap">${w} px</div><div class="w" style="width:${w}px">${ofBar()}</div></div>`).join('')}<div><div class="cap">${L('স্টোরফ্রন্ট বন্ধ (/l/ লিংক): কার্ট নেই', 'Storefront off (/l/ link): no cart')} · 320 px</div><div class="w" style="width:320px">${ofBar({ noCart: true })}</div></div></div>`;
+}
+// The computer: the placed page as built, brought to the tracking ID, which glows for two seconds.
+function ofDesk() {
+  const shop = SHOPS.studio;
+  const vars = Object.entries(THEMES.studio.v).map(([k, v]) => `--${k}:${v}`).join(';');
+  return `<div class="shop" style="${vars}">${SECTIONS.announce('studio', shop)}${SECTIONS.header('studio', shop)}<div class="of-desk">${ofPlaced({ glow: true })}</div></div>`;
+}
+Object.assign(EDITOR, {
+  'of-bar': { label: ['স্টিকি বার: কার্ট আর অর্ডার, এক লাইনে', 'Sticky bar: cart and order, one row'], note: ['ফোনের নিচের বারে টাকা আর পেমেন্টের লেখা নেই; বাঁয়ে "কার্টে রাখুন" (কার্টের আইকনসহ), ডানে "অর্ডার করুন"। সব ঘর ঠিক থাকলে অর্ডার করুন সোজা অর্ডার দেয়; কোনো ঘর বাকি থাকলে সেই ঘরে নিয়ে যায়। পেজ খোলার সময় কিছুই সিলেক্ট করা থাকে না (২০২৬-১২-২১); ডিজাইন বা সাইজ বাকি থাকলে আগে সেখানে যায়।', 'No amount or payment line on the phone’s bar: "Add to cart" (with the cart icon) on the left, "Order now" on the right. With every box filled, Order now places the order; with one missing it goes to that box. The page opens with nothing picked (2026-12-21); with a design or size left out, Order now goes there first.'], render: () => ofPhone({ y: 0, none: true }) },
+  'of-bar-form': { label: ['স্টিকি বার: ফর্মের কাছে', 'Sticky bar: by the form'], note: ['ফর্মের কাছে এলেও বার একই থাকে; মোট টাকা ফর্মের বাটনে ("পণ্য হাতে পেয়ে ... দেবেন"), বারে নয়।', 'By the form the bar stays the same; the total is on the form’s button, not on the bar.'], render: () => ofPhone({ y: 1320 }) },
+  'of-bar-landing': { label: ['স্টিকি বার: স্টোরফ্রন্ট বন্ধ', 'Sticky bar: storefront off'], note: ['শুধু /l/ লিংক (স্টোরফ্রন্ট বন্ধ): কার্ট নেই, তাই শুধু "অর্ডার করুন", পুরো চওড়া।', 'A /l/ link alone (storefront off): no cart, so "Order now" alone, full width.'], render: () => ofPhone({ y: 0, off: true, none: true }) },
+  'of-bar-widths': { label: ['স্টিকি বার: ফোনের চওড়া', 'Sticky bar: phone widths'], note: ['320, 360, 390 আর 412 px চওড়ায় দুটো বাটন এক লাইনে, পুরো লেখাসহ। (কম্পিউটার ফ্রেমে দেখুন।)', 'At 320, 360, 390 and 412 px the two buttons sit in one row with their whole words. (View in the computer frame.)'], render: () => ofWidths() },
+  'of-sheet': { label: ['অর্ডারের পর: ফোনে নিচের শিট', 'After ordering: the phone’s sheet'], note: ['অর্ডার হলে পেজ বদলায় না; নিচ থেকে শিট ওঠে, প্রথমেই ট্র্যাকিং আইডি (কপি বাটনসহ) আর "অর্ডার ট্র্যাক করুন"। নিচে স্ক্রল করলে আইটেম আর এরপর কী। পেছনের ফর্ম খালি হয়ে যায়।', 'The page stays; a sheet rises with the tracking ID first (with Copy) and "Track the order"; the items and what happens next scroll inside it. The form behind is cleared.'], render: () => ofPhone({ y: 1320, sheet: true }) },
+  'of-sheet-closed': { label: ['অর্ডারের পর: শিট বন্ধ করলে', 'After ordering: the sheet closed'], note: ['✕ বা ফোনের ব্যাক বাটনে শিট বন্ধ হয়; বারের ওপরে ছোট সবুজ লাইন থাকে: অর্ডার হয়েছে · ট্র্যাকিং আইডি · ট্র্যাক করুন। লাইনে চাপলে শিট আবার খোলে। ফর্ম খালি, আরেকটা অর্ডার দেওয়া যায়।', 'Close (✕) or the phone’s Back closes it; a slim green line stays above the bar: placed · the tracking ID · Track. Tapping it opens the sheet again. The form is empty for another order.'], render: () => ofPhone({ y: 1320, strip: true }) },
+  'of-desk': { label: ['অর্ডারের পর: কম্পিউটারে', 'After ordering: on a computer'], note: ['বড় স্ক্রিনে অর্ডার হলে আগের মতো অর্ডারের পেজ দেখায়, আর পেজ নিজে থেকে ট্র্যাকিং আইডিতে আসে; আইডির বক্স ২ সেকেন্ড হালকা জ্বলে।', 'On a large screen the placed page shows as built, and the page comes to the tracking ID by itself; its box glows softly for 2 seconds.'], render: () => ofDesk() },
+});
+// ---------- end of Storefront order flow (sketch) ----------
+
+// ---------- Add-on quantity (sketch 2026-12-19; docs/ADDON-QUANTITY-DESIGN.md) ----------
+// The owner, 2026-12-19: a ticked add-on counts for every piece; raising the quantity raises it ("make it simpler, raising
+// quantity raise add on"). The add-on row and every list say the count and its money: "× 2 · ৳100". Some pieces with it
+// and some without: the same product added to the cart twice, once ticked and once not (the cart keeps them apart).
+// The product page as built (oe-pp, add-ons under the design photos), the gift wrap ticked.
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ao-o .pr.n{font-weight:700}
+.pp-sum .vr.ao{display:block;color:var(--text)}
+</style>`);
+const AQ_WRAP = () => [L('গিফট র‍্যাপ', 'Gift wrap'), 50];
+const AQ_ORNA = () => [L('ম্যাচিং ওড়না', 'Matching orna'), 350, 'fashion-5'];
+// The add-on rows: a ticked one shows its count and money once the quantity is 2 or more; the rest their price.
+const aqGroup = (q, ticked) => `<div class="ao-grp">${[AQ_ORNA(), AQ_WRAP()].map(([n, p, ph]) => {
+  const on = ticked.includes(n);
+  const pr = on && q > 1 ? `<span class="pr n">× ${q} · ${money(p * q)}</span>` : `<span class="pr">+${money(p)}</span>`;
+  return `<span class="ao-o ${on ? 'on' : ''}"><span class="dot"></span>${ph ? `<i class="pic" style="background-image:url('${img(ph)}')"></i>` : ''}<span class="l1">${n}</span>${pr}</span>`;
+}).join('')}</div>`;
+const aqMoney = (q, addons) => (PP.studio.price + addons.reduce((s, [, pr]) => s + pr, 0)) * q;
+// o.q: the quantity; o.addons: the ticked add-ons.
+function aqPage(o) {
+  const p = PP.studio;
+  let html = oePpPage({});
+  const at = '<div class="pp-opt"><div class="pp-lb">';
+  if (!html.includes(at)) throw new Error('Add-on quantity sketch: the first option row not found');
+  html = html.replace(at, () => `<div class="pp-opt">${aqGroup(o.q, o.addons.map(([n]) => n))}</div>${at}`);
+  const qty = `<span class="pp-qty"><i>−</i><b>1 ${pw('piece')}</b><i>+</i></span>`;
+  if (!html.includes(qty)) throw new Error('Add-on quantity sketch: the quantity not found');
+  html = html.replace(qty, `<span class="pp-qty"><i>−</i><b>${o.q} ${pw('piece')}</b><i>+</i></span>`);
+  const ao = o.addons.map(([n]) => `<span class="vr ao">+ ${n} × ${o.q}</span>`).join('');
+  const line = `<div class="r pp-l"><span>${ppImg(p.photos[0], PP_DESIGNS[0][0], 'th')}<span class="pp-lt"><span class="nm">${T(p.n)}</span><span class="vr"><b>${L('সাইজ', 'Size')}:</b> M × ${o.q} ${L('পিস', 'pc')}</span>${ao}</span></span><span>${money(aqMoney(o.q, o.addons))}</span></div>`;
+  const total = aqMoney(o.q, o.addons) + 130;
+  const sum = /<div class="pp-sum">[\s\S]*?<\/div>\s*<a class="pp-cta">/;
+  if (!sum.test(html)) throw new Error('Add-on quantity sketch: the summary not found');
+  html = html.replace(sum, () => `<div class="pp-sum">${line}<div class="r"><span>${pw('delivery')} · ${L('ঢাকার বাইরে', 'Outside Dhaka')}</span><span>${money(130)}</span></div><div class="r tot"><span>${pw('grand')}</span><span>${money(total)}</span></div></div><a class="pp-cta">`);
+  return html.replace(/(<a class="pp-cta">[\s\S]*?)<small>[\s\S]*?<\/small>/, (m, a) => `${a}<small>${pw('pay_arrive', { n: money(total) })}</small>`);
+}
+// The placed order's sheet (of-sheet): the line with its add-on and the same count.
+function aqSheet() {
+  const p = PP.studio; const q = 2; const a = [AQ_WRAP()];
+  let html = ofPhone({ y: 1320, sheet: true });
+  const one = /<div class="of-line">[\s\S]*?<\/span><\/div><\/div>/;
+  if (!one.test(html)) throw new Error('Add-on quantity sketch: the sheet item not found');
+  html = html.replace(one, () => `<div class="of-line">${ppImg(p.photos[0])}<span><span class="nm">${T(p.n)}</span><br><span class="vr">${L('সাইজ', 'Size')}: M × ${q} ${L('পিস', 'pc')}</span><br><span class="vr">+ ${a[0][0]} × ${q}</span></span><span class="pr">${money(aqMoney(q, a))}</span></div></div>`);
+  const was = money(p.price + 130);
+  if (!html.includes(was)) throw new Error('Add-on quantity sketch: the sheet total not found');
+  return html.split(was).join(money(aqMoney(q, a) + 130));
+}
+Object.assign(EDITOR, {
+  'aq-pp-all': { label: ['অ্যাড-অন: পরিমাণের সাথে', 'Add-on: follows the quantity'], note: ['গিফট র‍্যাপ টিক, পরিমাণ 2: র‍্যাপও 2টা, পাশে × 2 · ৳100; সামারিতে কাপড়ের নিচে + গিফট র‍্যাপ × 2।', 'Gift wrap ticked, 2 pieces: 2 wraps, "× 2 · ৳100" beside it; the summary shows + Gift wrap × 2 under the piece.'], render: () => aqPage({ q: 2, addons: [AQ_WRAP()] }) },
+  'aq-pp-five': { label: ['অ্যাড-অন: পরিমাণ বাড়ালে', 'Add-on: the quantity raised'], note: ['পরিমাণ 5 করলে র‍্যাপও 5টা: × 5 · ৳250, সামারি আর মোট সাথে সাথে।', 'Raised to 5: 5 wraps, "× 5 · ৳250"; the summary and the total follow.'], render: () => aqPage({ q: 5, addons: [AQ_WRAP()] }) },
+  'aq-sheet': { label: ['অর্ডারের পর: অ্যাড-অনের সংখ্যা', 'After ordering: the add-on’s count'], note: ['অর্ডার হওয়ার শিটেও + গিফট র‍্যাপ × 2।', 'The placed sheet shows + Gift wrap × 2 too.'], render: () => aqSheet() },
+});
+// ---------- end of Add-on quantity (sketch) ----------
+
+// ---------- One row of photos: the design picker (sketch 2026-12-20; docs/ONE-ROW-DESIGNS.md) ----------
+// The owner: "there is two lines of image one of them is for selecting design one for scrolling image but its confusing
+// o select a design from product detail or landing page". The product page as built (oe-pp, one page for /p/ and /l/)
+// has the gallery's thumbnail strip under the big photo AND, lower, the design cards: two rows of nearly the same
+// photos. A (recommended): ONE row. The thumbnails under the big photo ARE the design picker: one per design (its cover),
+// a tap picks that design (ringed, ticked, its name under it) and shows it big; that design's other photos are swiped in
+// the big photo (1 / 3 and dots); the design-card row is gone. A product with no designs keeps plain photo thumbnails.
+// B (to compare): no thumbnail strip; the design cards, bigger, right under the big photo, with "ডিজাইন" over them.
+// Then the owner: "we should inform customer to select a design if they do not select one before pressing button like
+// a validation input error": Order or Add to cart with no design picked brings the page to the row, rings it red and
+// says "একটি ডিজাইন সিলেক্ট করুন" under it, in the form's own error red; the same for a size or colour not picked
+// ("সাইজ সিলেক্ট করুন", "রং সিলেক্ট করুন") and a must-pick add-on ("একটি সিলেক্ট করুন"); several at once all show red,
+// the page goes to the first. Each clears the moment it is picked.
+Object.assign(P, {
+  odplay: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  odalert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/>',
+});
+document.head.insertAdjacentHTML('beforeend', `<style>
+.od-gal .dots{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center}
+.od-gal .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.65)}
+.od-gal .dots i.on{background:#fff;width:18px;border-radius:9px}
+.od-pick{padding:12px 16px 0;display:flex;flex-direction:column;gap:8px}
+.od-pick .lb{font-size:14px;color:var(--muted)}
+.od-pick .lb b{color:var(--text)}
+.od-row{display:flex;gap:10px;overflow:hidden;padding:4px;margin:-4px;border-radius:12px}
+.od-cell{flex:none;width:68px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.od-th{position:relative;display:block;width:68px;height:85px;border-radius:10px;border:2px solid var(--line);overflow:hidden;background:var(--img-bg)}
+.od-th img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.od-th.on{border-color:var(--main);box-shadow:0 0 0 1px var(--main)}
+.od-th.view{border-color:#9ca3af}
+.od-arw{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;color:#18181b;z-index:2}
+.od-arw.l{left:10px}.od-arw.r{right:10px}
+.od-arw .ico{width:20px;height:20px}
+.od-th .tk{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--main);color:var(--on-main,#fff);display:flex;align-items:center;justify-content:center}
+.od-th .tk .ico{width:13px;height:13px}
+.od-th.vid::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28)}
+.od-th.vid .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.od-th.vid .pl .ico{width:26px;height:26px}
+.od-cell .nm{font-size:12px;font-weight:600;color:#3f3f46;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.od-cell.on .nm{color:var(--text);font-weight:700}
+.od-bad{outline:2px solid #c8323b;outline-offset:3px}
+.od-err{display:flex;align-items:center;gap:6px;font-size:13.5px;color:#c8323b;font-weight:600;line-height:1.35}
+.od-err .ico{width:16px;height:16px;flex:none}
+.pp-sizes.od-bad span{border-color:#c8323b}
+.od-lbd{display:none}
+.od-b{padding:12px 16px 0;display:flex;flex-direction:column;gap:8px}
+.od-b .lb{font-size:14px;color:var(--muted)}
+.od-b .lb b{color:var(--text)}
+.od-b .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px;margin:-4px;border-radius:12px}
+.od-b .cards .od-cell{width:auto}
+.od-b .cards .od-th{width:100%;height:auto;aspect-ratio:4/5}
+.od-b .cards .od-cell .nm{max-width:100%}
+@container (min-width:900px){
+  .od-pick{grid-column:1;grid-row:1;padding:0}
+  .od-pick .lb,.od-pick > .od-err{display:none}
+  .od-row{flex-direction:column;overflow:visible}
+  .od-cell{width:72px}
+  .od-th{width:72px;height:90px}
+  .od-cell .nm{max-width:72px}
+  .od-lbd{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+  .od-lbd b{color:var(--text)}
+  .pp-top > div.od-bcol{display:block}
+  .od-b{padding:14px 0 0}
+  .od-b .cards{grid-template-columns:repeat(4,minmax(0,120px))}
+}
+</style>`);
+// The kurti's four designs, each with its own photos (one shoot, each design its own colour): নীল has three.
+const OD_DESIGNS = [
+  { h: 0, n: ['গোলাপি', 'Pink'], ph: ['fashion-5-tall', 'fashion-5'] },
+  { h: 150, n: ['সবুজ', 'Green'], ph: ['fashion-5-tall'] },
+  { h: 215, n: ['নীল', 'Blue'], ph: ['fashion-5-tall', 'fashion-5', 'fashion-5-wide'] },
+  { h: 285, n: ['বেগুনি', 'Purple'], ph: ['fashion-5-tall'] },
+];
+const odErr = (text) => `<span class="od-err">${ic('odalert')}${text}</span>`;
+const OD_ERR_DESIGN = () => L('একটি ডিজাইন সিলেক্ট করুন', 'Select a design');
+const OD_ERR_SIZE = () => L('সাইজ সিলেক্ট করুন', 'Select a size');
+// The owner, 2026-12-21: "initially all variants and design and add on is unselected, customer needs to choose each one
+// explicitly so that he knows what he orders". The page opens with nothing picked; o.noSize on every screen before a size
+// is tapped, and the summary has no line until everything is.
+// One design's cell: its cover, ringed and ticked when picked, its name under it.
+const odCell = (d, on, view) => `<span class="od-cell ${on ? 'on' : ''}"><span class="od-th ${on ? 'on' : view ? 'view' : ''}">${ppImg(d.ph[0], d.h)}${on ? `<span class="tk">${ic('check')}</span>` : ''}</span><span class="nm">${T(d.n)}</span></span>`;
+const odVideo = () => `<span class="od-cell"><span class="od-th vid">${ppImg('fashion-5-wide', 0)}<span class="pl">${ic('odplay')}</span></span><span class="nm">${L('ভিডিও', 'Video')}</span></span>`;
+// The owner, 2026-12-20: "if there are multiple image there are left and right scroll button to see every image without
+// selecting. this is rotating". One sequence of every image: each design's photos in row order, then the video; ‹ ›
+// (and a swipe) step through it, the last wraps to the first; browsing never picks a design.
+const OD_SEQ = [
+  ...OD_DESIGNS.flatMap((d, di) => d.ph.map((ph, at) => ({ di, at, ph, h: d.h }))),
+  { di: -1, at: 0, ph: 'fashion-5-wide', h: 0, video: true },
+];
+const odArrows = () => `<span class="od-arw l">${ic('back')}</span><span class="od-arw r">${ic('chev')}</span>`;
+// The big photo: o.show {di, at} while browsing, else the picked design's photo o.at, else the first image.
+function odShown(o) {
+  return o.show || (o.picked >= 0 ? { di: o.picked, at: o.at || 0 } : { di: 0, at: 0 });
+}
+function odGal(o) {
+  const p = PP.studio;
+  const pctOff = Math.floor(((p.was - p.price) * 100) / p.was);
+  const show = odShown(o);
+  const idx = OD_SEQ.findIndex((x) => x.di === show.di && x.at === show.at);
+  const cur = OD_SEQ[idx];
+  return `<div class="pp-gal od-gal"><div class="main">${ppImg(cur.ph, cur.h)}</div><span class="badge">−${pctOff}%</span><span class="fav">${ic('heart')}</span>${odArrows()}<span class="count">${idx + 1} / ${OD_SEQ.length}</span></div>`;
+}
+// A: the one row under the big photo, the design picker itself.
+function odRow(o) {
+  // The owner, 2026-12-20: no title over the row; the pick shows by its ring and tick alone. The light outline is the
+  // photo on show: the first when the page opens, a link's design when it came by one.
+  const shownDi = odShown(o).di;
+  return `<div class="od-pick"><div class="od-row ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked, i === shownDi && i !== o.picked)).join('')}${odVideo()}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
+}
+// B: no strip; the design cards, bigger, under the big photo, with "ডিজাইন" over them.
+function odCards(o) {
+  const d = o.picked >= 0 ? OD_DESIGNS[o.picked] : null;
+  return `<div class="od-b"><span class="lb">${L('ডিজাইন', 'Design')}${d ? `: <b>${T(d.n)}</b>` : ''}</span><div class="cards ${o.error ? 'od-bad' : ''}">${OD_DESIGNS.map((x, i) => odCell(x, i === o.picked)).join('')}</div>${o.error ? odErr(OD_ERR_DESIGN()) : ''}</div>`;
+}
+// The product page as built (oe-pp) with the photos redone: o.mode 'a' or 'b'; o.picked the design (-1 none); o.at the
+// photo of it shown; o.error what is not picked when Order was tapped; o.noSize no size picked (o.error shows it too);
+// o.addOn a must-pick add-on, not picked either.
+function odPage(o) {
+  const p = PP.studio;
+  let html = oePpPage({ none: o.noSize, noLine: o.picked < 0 || o.noSize });
+  const gal = /<div><div class="pp-gal">[\s\S]*?<div class="pp-thumbs">[\s\S]*?<\/div><\/div>/;
+  if (!gal.test(html)) throw new Error('One-row sketch: the gallery not found');
+  const top = o.mode === 'b'
+    ? `<div class="od-bcol">${odGal(o)}${odCards(o)}</div>`
+    : `<div>${odGal(o)}${odRow(o)}</div>`;
+  html = html.replace(gal, () => top);
+  const cards = /<div class="pp-opt"><div class="pp-designs">[\s\S]*?<\/div><\/div>/;
+  if (!cards.test(html)) throw new Error('One-row sketch: the design cards not found');
+  const d = o.picked >= 0 ? OD_DESIGNS[o.picked] : null;
+  // A on a computer: the strip stands at the photo's left, so its name and its error say it in the buying column.
+  const lbd = o.mode === 'b' || !o.error ? '' : `<div class="od-lbd">${odErr(OD_ERR_DESIGN())}</div>`;
+  const addOn = o.addOn ? `<div class="pp-opt">${aoGroup([[L('সাধারণ প্যাকেট', 'Plain pack'), 0], [L('গিফট বক্স', 'Gift box'), 80]], o.error)}</div>` : '';
+  html = html.replace(cards, () => lbd + addOn);
+  if (o.noSize && o.error) {
+    html = html.replace('<div class="pp-sizes">', '<div class="pp-sizes od-bad">');
+    html = html.replace(/(<div class="pp-sizes[^"]*">[\s\S]*?<\/div>)/, (m) => `${m}${odErr(OD_ERR_SIZE())}`);
+  }
+  // The summary's photo is the picked design's.
+  if (d) {
+    const th = `<img class="th" src="${img(p.photos[0])}" alt="" style="">`;
+    if (html.includes(th)) html = html.split(th).join(`<img class="th" src="${img(OD_DESIGNS[o.picked].ph[0])}" alt="" style="filter:hue-rotate(${d.h}deg)">`);
+  }
+  return html;
+}
+// A phone's screen: the page moved up by y (where the shopper is), the sticky bar as built (#503) over it.
+function odPhone(html, y, o = {}) {
+  const vars = (html.match(/^<div class="shop" style="([^"]*)"/) || [])[1];
+  if (vars === undefined) throw new Error('One-row sketch: the page has no theme');
+  return `<div class="shop of-vp" style="${vars}"><div class="of-pg" style="--y:-${y || 0}px">${html}</div>${ofBar({ noCart: o.noCart })}</div>`;
+}
+// A product without designs as built, with the rotating arrows on its big photo.
+function odPlain() {
+  const html = oePpPage({ theme: 'royal' });
+  const at = html.indexOf('<span class="count">');
+  if (at < 0) throw new Error('One-row sketch: the plain gallery count not found');
+  return html.slice(0, at) + odArrows() + html.slice(at);
+}
+const odShow = (o, y) => (dev) => (dev === 'desktop' ? odPage(o) : odPhone(odPage(o), y));
+Object.assign(EDITOR, {
+  'od-before': {
+    label: ['আজ: ছবির দুটো সারি', 'Today: two rows of photos'],
+    note: ['যেমন বানানো আছে: বড় ছবির নিচে ছবির সারি (ছবি দেখার জন্য), আর একটু নিচে প্রায় একই ছবির আরেক সারি (ডিজাইন সিলেক্টের জন্য)। কোনটায় চাপ দিলে ডিজাইন সিলেক্ট হয়, বোঝা যায় না।', 'As built: a row of photos under the big photo (to look through) and, lower, a second row of nearly the same photos (to pick a design). Which one picks a design is not clear.'],
+    render: (dev) => (dev === 'desktop' ? oePpPage({}) : odPhone(oePpPage({}), 380)),
+  },
+  'od-a': {
+    label: ['A: এক সারি, কিছু সিলেক্ট করা হয়নি', 'A: one row, nothing picked'],
+    note: ['পেজ খোলার সময় কিছুই সিলেক্ট করা নেই: ডিজাইন না, সাইজ না, অ্যাড-অনও না (মালিক, ২০২৬-১২-২১)। বড় ছবির নিচে একটাই সারি: প্রতিটা ডিজাইনের একটা ছবি, নিচে নাম; যে ছবি দেখাচ্ছে তার ঘরে হালকা দাগ, টিক নেই; শেষে ভিডিও (চাপ দিলে চলে, ডিজাইন সিলেক্ট হয় না)। সামারিতে শুধু দাম আর ডেলিভারি।', 'The page opens with nothing picked: no design, no size, no add-on (the owner, 2026-12-21). One row under the big photo: one photo per design, its name under it; the photo on show has a light outline, no tick; the video last (it plays, never picks). The summary shows the price and delivery alone.'],
+    render: odShow({ mode: 'a', picked: -1, noSize: true }, 200),
+  },
+  'od-a-link': {
+    label: ['A: ডিজাইনের লিংক থেকে এলে', 'A: opened by a design’s link'],
+    note: ['কোনো ডিজাইনের লিংক (ডিজাইন কার্ড বা অ্যাড) খুললে সেই ডিজাইনের ছবি আগে দেখায়, ঘরে হালকা দাগ; কিছুই টিক দেওয়া নেই, কাস্টমার নিজে সিলেক্ট করে।', 'A link to a design (a design card, an ad) shows that design’s photo first, its cell lightly outlined; nothing is ticked, the shopper picks it.'],
+    render: odShow({ mode: 'a', picked: -1, noSize: true, show: { di: 2, at: 0 } }, 200),
+  },
+  'od-a-picked': {
+    label: ['A: ডিজাইন সিলেক্ট করা', 'A: a design picked'],
+    note: ['নীল-এ চাপ: ঘর রঙিন, টিক; সারির ওপরে কোনো শিরোনাম নেই। বড় ছবিতে নীল-এর 3টা ছবি, ‹ › বা সোয়াইপে সব ছবি ঘুরে আসে (5 / 8)। সাইজ এখনো বাকি; সাইজও নিলে সামারিতে নীল ছবিসহ আইটেম আসে।', 'Blue tapped: ringed and ticked; no title over the row. The big photo holds Blue’s 3 photos, ‹ › or a swipe go round every image (5 / 8). The size is still to pick; once it is, the summary shows the item with Blue’s photo.'],
+    render: odShow({ mode: 'a', picked: 2, at: 1, noSize: true }, 200),
+  },
+  'od-a-browse': {
+    label: ['A: ‹ › দিয়ে ছবি দেখা, সিলেক্ট বদলায় না', 'A: browsing with ‹ ›, the pick stays'],
+    note: ['‹ › বা সোয়াইপে পণ্যের সব ছবি একে একে আসে (শেষের পরে আবার প্রথমটা)। বেগুনির ছবি দেখাচ্ছে, তাই বেগুনির ঘরে হালকা দাগ; সিলেক্ট নীল-ই থাকে (টিক)। ঘরে চাপ দিলেই সেই ডিজাইন সিলেক্ট হয়।', '‹ › or a swipe bring every image in turn (after the last, the first again). Purple’s photo is on show, so its cell has a light outline; the pick stays Blue (ticked). Tapping a cell picks that design.'],
+    render: odShow({ mode: 'a', picked: 2, show: { di: 3, at: 0 } }, 200),
+  },
+  'od-a-error': {
+    label: ['A: ডিজাইন ছাড়া অর্ডার চাপলে', 'A: Order with no design'],
+    note: ['কাস্টমার সাইজ M নিয়েছে, ডিজাইন বাকি। ডিজাইন না নিয়ে "অর্ডার করুন" বা "কার্টে রাখুন" চাপলে পেজ সারিতে আসে, সারির চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন (ফর্মের ভুলের মতোই)। একটা ডিজাইনে চাপ দিলেই লাল চলে যায়।', 'The shopper picked size M, the design is left. Order or Add to cart with no design brings the page to the row, red ring round it, red line under it: Select a design (like the form’s errors). Tapping a design clears it.'],
+    render: odShow({ mode: 'a', picked: -1, error: true }, 470),
+  },
+  'od-a-error-all': {
+    label: ['A: কিছুই না নিয়ে অর্ডার চাপলে', 'A: Order with nothing picked'],
+    note: ['যা যা বাকি সব একসাথে লাল: ডিজাইনের নিচে "একটি ডিজাইন সিলেক্ট করুন", নিতেই হয় এমন অ্যাড-অনের নিচে "একটি সিলেক্ট করুন", সাইজের নিচে "সাইজ সিলেক্ট করুন"; পেজ যায় প্রথমটায় (ডিজাইন)। যেটা নেওয়া হয় সেটার লাল চলে যায়।', 'Everything left out is red at once: "Select a design" under the designs, "Pick one" under a must-pick add-on, "Select a size" under the sizes; the page goes to the first (the design). Each clears as it is picked.'],
+    render: odShow({ mode: 'a', picked: -1, error: true, noSize: true, addOn: true }, 470),
+  },
+  'od-a-plain': {
+    label: ['A: ডিজাইন নেই এমন প্রোডাক্ট', 'A: a product without designs'],
+    note: ['ডিজাইন না থাকলে বড় ছবির নিচের সারি শুধু ছবি দেখার জন্য, যেমন আছে: চাপ দিলে সেই ছবি বড় হয়, কোনো টিক বা নাম নেই।', 'With no designs the row under the big photo is for looking only, as built: a tap shows that photo big, no tick, no names.'],
+    render: (dev) => (dev === 'desktop' ? odPlain() : odPhone(odPlain(), 0)),
+  },
+  'od-a-desk-open': {
+    label: ['A: কম্পিউটারে, পেজ খোলার সময়', 'A: on a computer, as the page opens'],
+    note: ['কম্পিউটারেও পেজ খোলে কিছু সিলেক্ট না করে: ডিজাইন, সাইজ দুটোই বাকি; সামারিতে শুধু দাম আর ডেলিভারি।', 'On a computer too the page opens with nothing picked: the design and the size are both to pick; the summary shows the price and delivery alone.'],
+    render: () => odPage({ mode: 'a', picked: -1, noSize: true }),
+  },
+  'od-a-desk': {
+    label: ['A: কম্পিউটারে', 'A: on a computer'],
+    note: ['কম্পিউটারে সারিটা বড় ছবির বাঁ পাশে, ওপর থেকে নিচে; নীল আর সাইজ M সিলেক্ট করা, নীলে টিকসহ; কোনো শিরোনাম নেই।', 'On a computer the row stands at the big photo’s left, top to bottom; Blue and size M picked, Blue ticked; no title.'],
+    render: () => odPage({ mode: 'a', picked: 2, at: 0 }),
+  },
+  'od-a-desk-error': {
+    label: ['A: কম্পিউটারে, ডিজাইন বাকি', 'A: on a computer, design missing'],
+    note: ['কম্পিউটারে কিছু না নিয়ে অর্ডার চাপলে বাঁয়ের সারি লাল, ডানে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন; সাইজও লাল।', 'On a computer, Order with nothing picked rings the left row red, the red line on the right: Select a design; the sizes are red too.'],
+    render: () => odPage({ mode: 'a', picked: -1, error: true, noSize: true }),
+  },
+  'od-b': {
+    label: ['B: ছবির সারি নেই, ডিজাইন বড় করে', 'B: no strip, the designs bigger'],
+    note: ['তুলনার জন্য: বড় ছবির নিচে ছোট ছবির সারি নেই; ঠিক নিচে "ডিজাইন" লেখা আর বড় ডিজাইন কার্ড, নাম সহ। সবুজ সিলেক্ট করা।', 'To compare: no small strip under the big photo; right under it "Design" and bigger design cards with names. Green picked.'],
+    render: odShow({ mode: 'b', picked: 1 }, 200),
+  },
+  'od-b-error': {
+    label: ['B: ডিজাইন ছাড়া অর্ডার চাপলে', 'B: Order with no design'],
+    note: ['B-তেও একই: কার্ডগুলোর চারপাশে লাল দাগ, নিচে লাল লেখা: একটি ডিজাইন সিলেক্ট করুন।', 'The same in B: a red ring round the cards, the red line under them: Select a design.'],
+    render: odShow({ mode: 'b', picked: -1, error: true }, 470),
+  },
+  'od-b-desk-error': {
+    label: ['B: কম্পিউটারে, ডিজাইন বাকি', 'B: on a computer, design missing'],
+    note: ['কম্পিউটারে B: বড় ছবির নিচে ডিজাইন কার্ড; ডিজাইন ছাড়া অর্ডার চাপলে কার্ডগুলো লাল, নিচে লাল লেখা।', 'B on a computer: the design cards under the big photo; Order with no design rings them red, the red line under them.'],
+    render: () => odPage({ mode: 'b', picked: -1, error: true }),
+  },
+});
+// ---------- end of One row of photos (sketch) ----------
 
 // ---------- Onboarding ease: shop first, then the logo, then add (the owner, 2026-12-02; sketch, not built) ----------
 // ONBOARDING-FLOW-DESIGN §7.6. Right after set-up, a new shop that shows sample products opens on its own shop, full

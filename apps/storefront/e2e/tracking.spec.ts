@@ -84,7 +84,7 @@ test('names its items as ordered: options, a combo’s parts, add-ons, answers, 
   await expect(page.locator('.side')).not.toContainText('01711');
 });
 
-test('an add-on reads its own price, however many were ordered and however dear', async ({
+test('an add-on reads how many and what they come to, however dear (ADDON-QUANTITY-DESIGN)', async ({
   page,
 }) => {
   const shop = await openShop(page, (language) => {
@@ -110,7 +110,8 @@ test('an add-on reads its own price, however many were ordered and however dear'
     };
   });
   await page.goto(shop.url('/track/K7F2M9QX'));
-  await expect(page.locator('.side .cl').first()).toContainText('+ Hand stitching ৳1,200');
+  // The owner, 2026-12-19: an add-on is on every piece, so two pieces read the count and what they come to.
+  await expect(page.locator('.side .cl').first()).toContainText('+ Hand stitching × 2 · ৳2,400');
 });
 
 test('delivered, returned and cancelled each read as drawn', async ({ page }) => {

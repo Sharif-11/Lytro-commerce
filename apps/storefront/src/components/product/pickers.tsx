@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import type { PublicProduct } from '@/lib/api/storefront-api';
 import type { CartLine } from '@/lib/cart/cart-store';
 import { money, type Words } from '@/lib/i18n/words';
+import { addOnCountText } from '@/lib/order/add-on-text';
+import { Icon } from '../icon';
 import {
   addOnsPrice,
   addOnsShort,
@@ -15,6 +17,8 @@ import {
   comboCanBeMade,
   comboChoicesOf,
   comboPartsText,
+  comboUnitUnpicked,
+  comboUnpicked,
   modifierChoicesOf,
   openingAddOns,
   openingComboPicks,
@@ -36,6 +40,7 @@ export function usePicks(product: PublicProduct) {
   const [tried, setTried] = useState(false);
   const short = useMemo(() => addOnsShort(groups, addOns), [groups, addOns]);
   const fits = product.asked.every((each) => answerFits(each, answers));
+  const comboLeft = comboUnpicked(combo);
 
   const lineFields: Pick<
     CartLine,
@@ -65,12 +70,16 @@ export function usePicks(product: PublicProduct) {
     setAnswers,
     /** Groups named as short only once the shopper has tried to go on. */
     shortShown: tried ? short : [],
+    /** A combo's units still to pick say so from then on too. */
+    comboShown: tried,
+    /** A must-pick add-on or a combo's choice is still to be made. */
+    unpicked: short.length > 0 || comboLeft,
     lineFields,
     addOnsPrice: addOnsPrice(groups, addOns),
     canBeMade: comboCanBeMade(product.combo),
     ready: (): boolean => {
       setTried(true);
-      return short.length === 0 && fits;
+      return short.length === 0 && !comboLeft && fits;
     },
   };
 }
@@ -92,10 +101,13 @@ function priceChangeText(priceChange: string): string {
 export function AddOnGroups({
   product,
   picks,
+  quantity = 1,
   words,
 }: {
   product: PublicProduct;
   picks: Picks;
+  /** The line's quantity: a ticked add-on is on every piece (ADDON-QUANTITY-DESIGN, `aq-pp-all`). */
+  quantity?: number;
   words: Words;
 }) {
   const [overMost, setOverMost] = useState<string | null>(null);
@@ -140,9 +152,16 @@ export function AddOnGroups({
                     <span className="b">
                       <span className="l1">{option.name}</span>
                     </span>
-                    <span className="price" style={{ fontSize: 14 }}>
-                      {priceChangeText(option.priceChange)}
-                    </span>
+                    {/* The owner, 2026-12-19: ticked past one piece, how many and what they come to. */}
+                    {on && quantity !== 1 ? (
+                      <span className="price n" style={{ fontSize: 14, fontWeight: 700 }}>
+                        {addOnCountText(option.priceChange, quantity, words)}
+                      </span>
+                    ) : (
+                      <span className="price" style={{ fontSize: 14 }}>
+                        {priceChangeText(option.priceChange)}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -202,8 +221,8 @@ export function AskedFields({
   );
 }
 
-/** CMB-09: What's inside: a choice part a pick for each of its units, a sold-out one struck through; a fixed part what
-    comes with it. */
+/** CMB-09: What's inside: a choice part a pick for each of its units, none made when the page opens and each left out said
+    by it as every choice is (the owner, 2026-12-21), a sold-out one struck through; a fixed part what comes with it. */
 export function ComboInside({
   product,
   picks,
@@ -232,41 +251,53 @@ export function ComboInside({
               <div className="b">
                 {named} × {Number(part.quantity)}
                 <div className="l2">{words.t(part.choice ? 'combo_pick' : 'e48Comes')}</div>
-                {units.map((picked, unit) => (
-                  <div
-                    className="vals"
-                    role="group"
-                    aria-label={part.productName}
-                    style={{ marginTop: 6 }}
-                    key={unit}
-                  >
-                    {part.variants.map((variant) => {
-                      const on = variant.variantId === picked;
-                      const mixed = variant.productName !== part.productName;
-                      const text = mixed
-                        ? `${variant.productName} ${variant.label}`.trim()
-                        : variant.label || variant.productName;
-                      return (
-                        <button
-                          key={variant.variantId}
-                          type="button"
-                          className={`vb${on ? ' on' : ''}${variant.available ? '' : ' gone'}${variant.image ? ' pic' : ''}`}
-                          aria-pressed={on}
-                          disabled={!variant.available}
-                          onClick={() => {
-                            picks.setCombo(
-                              pickComboUnit(picks.combo, part.position, unit, variant.variantId),
-                            );
-                          }}
-                        >
-                          {/* ATR-20 (PD-4): a design is offered by its photo, its label never naming it. */}
-                          {variant.image ? <img src={variant.image.urls.thumbnail} alt="" /> : null}
-                          {text}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                {units.map((picked, unit) => {
+                  const bad = picks.comboShown && comboUnitUnpicked(picked);
+                  return (
+                    <div className={bad ? 'cunit bad' : 'cunit'} key={unit}>
+                      <div className="vals" role="group" aria-label={part.productName}>
+                        {part.variants.map((variant) => {
+                          const on = variant.variantId === picked;
+                          const mixed = variant.productName !== part.productName;
+                          const text = mixed
+                            ? `${variant.productName} ${variant.label}`.trim()
+                            : variant.label || variant.productName;
+                          return (
+                            <button
+                              key={variant.variantId}
+                              type="button"
+                              className={`vb${on ? ' on' : ''}${variant.available ? '' : ' gone'}${variant.image ? ' pic' : ''}`}
+                              aria-pressed={on}
+                              disabled={!variant.available}
+                              onClick={() => {
+                                picks.setCombo(
+                                  pickComboUnit(
+                                    picks.combo,
+                                    part.position,
+                                    unit,
+                                    variant.variantId,
+                                  ),
+                                );
+                              }}
+                            >
+                              {/* ATR-20 (PD-4): a design is offered by its photo, its label never naming it. */}
+                              {variant.image ? (
+                                <img src={variant.image.urls.thumbnail} alt="" />
+                              ) : null}
+                              {text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {bad ? (
+                        <div className="pp-cerr" role="alert">
+                          <Icon name="alert" />
+                          {words.t('e48PickErr')}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           );

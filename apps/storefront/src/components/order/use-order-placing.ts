@@ -125,5 +125,28 @@ export function useOrderPlacing(options: {
     [fields, options.source],
   );
 
-  return { fields, setField, setDelivery, problems, notice, setNotice, placing, place, tried };
+  /**
+   * STOREFRONT-ORDER-FLOW-FIXES §3: the product page stays after an order on a phone, so the next one starts clean --
+   * the typed fields emptied (inside or outside kept, SFT-20) and a key of its own, else it would come back as the first.
+   */
+  const startAnother = useCallback(() => {
+    setFields((held) => ({ ...NO_FIELDS, delivery: held.delivery }));
+    setProblems([]);
+    setNotice(null);
+    setTried(false);
+    key.current = crypto.randomUUID();
+  }, []);
+
+  return {
+    fields,
+    setField,
+    setDelivery,
+    problems,
+    notice,
+    setNotice,
+    placing,
+    place,
+    tried,
+    startAnother,
+  };
 }
