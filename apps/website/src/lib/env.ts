@@ -1,6 +1,9 @@
 // The one place this app reads process.env (CODING-CONVENTIONS §6, "Configuration", applied to the site).
 // Everything else receives settings through a constructor or a prop.
-import { LISTENER_DOWNLOAD_DEFAULT_URL } from '@lytronix/validators/common';
+import {
+  LISTENER_DOWNLOAD_DEFAULT_URL,
+  SELLER_APP_DOWNLOAD_DEFAULT_URL,
+} from '@lytronix/validators/common';
 
 /** Lytro's support email. Its WhatsApp and phone are the help line's, which the operator sets (GET /help-line, D8-69). */
 export interface SupportContact {
@@ -19,6 +22,8 @@ export class SiteEnvironment {
   readonly support: SupportContact;
   /** Where the listener app's file and `latest.json` live (SITE-PAGES-DESIGN §6). */
   readonly listenerDownloadUrl: string;
+  /** Where the seller app's file and its `latest.json` live: the same bucket's `seller/` folder (SITE-PAGES-DESIGN §6b). */
+  readonly sellerAppDownloadUrl: string;
   /**
    * MKT-01, MKT-05: Lytro's own Meta pixel ID, read at run time from website.env, which only production sets, so the
    * same image on staging loads no pixel. Digits only; anything else is ignored.
@@ -39,6 +44,9 @@ export class SiteEnvironment {
     this.contactWebhookUrl = SiteEnvironment.blankToUndefined(env.CONTACT_WEBHOOK_URL);
     this.listenerDownloadUrl = SiteEnvironment.trimSlash(
       env.LISTENER_DOWNLOAD_URL ?? LISTENER_DOWNLOAD_DEFAULT_URL,
+    );
+    this.sellerAppDownloadUrl = SiteEnvironment.trimSlash(
+      env.SELLER_APP_DOWNLOAD_URL ?? SELLER_APP_DOWNLOAD_DEFAULT_URL,
     );
     const pixel = SiteEnvironment.blankToUndefined(env.META_PIXEL_ID);
     this.metaPixelId = pixel !== undefined && /^\d{5,20}$/.test(pixel) ? pixel : undefined;

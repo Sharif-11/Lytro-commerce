@@ -303,6 +303,9 @@ APP_URL=https://app.$PLATFORM_DOMAIN
 # SUPPORT_EMAIL=
 # Where the payment listener app downloads from (built-in: https://download.lytro.app).
 # LISTENER_DOWNLOAD_URL=
+# Where the seller app downloads from, for lytro.app/app and the Android buttons (built-in:
+# https://download.lytro.app/seller).
+# SELLER_APP_DOWNLOAD_URL=
 # Where the contact form sends each message.
 # CONTACT_WEBHOOK_URL=
 # Features the site shows as live, comma-separated.

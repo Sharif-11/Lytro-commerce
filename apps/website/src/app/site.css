@@ -96,6 +96,7 @@ html[lang="en"] :where(.lp,.final) :is(h1,h2){font-family:var(--f-display);lette
 .mobile-menu nav{display:grid} .mobile-menu nav a{display:flex;align-items:center;justify-content:space-between;min-height:56px;font-size:1.375rem;font-weight:700;border-bottom:1px solid rgba(255,255,255,.12)}
 .mobile-menu nav a svg{width:20px;height:20px;color:var(--teal-300)}
 .mobile-menu .acts{display:grid;gap:10px;margin-top:22px} .mobile-menu .note{color:var(--teal-100);font-size:.9375rem;text-align:center;margin-top:6px}
+.mobile-menu .apk{margin-top:22px;padding-top:22px;border-top:1px solid rgba(255,255,255,.12)} .mobile-menu .apk-btn{min-height:48px;font-size:1rem}
 .mobile-menu .logos{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:24px} .mobile-menu .logos span{background:#fff;border-radius:10px;padding:8px 12px;display:inline-flex;align-items:center;height:40px} .mobile-menu .logos img{height:18px;width:auto}
 
 /* ---------- hero: words, the claim box, then ONE phone screen ---------- */
@@ -115,7 +116,7 @@ html[lang="en"] :where(.lp,.final) :is(h1,h2){font-family:var(--f-display);lette
 .hero h1 em svg{position:absolute;left:0;right:0;bottom:-.18em;width:100%;height:.34em;color:var(--mari-500);opacity:.95}
 html[lang="en"] .hero h1{line-height:1.08}
 .hero .lead{margin-top:16px;font-size:1.0625rem;color:var(--teal-100);max-width:calc(52 * var(--ch))}
-.claim{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:24px}
+.claim{display:grid;grid-template-columns:subgrid;gap:10px;margin-top:24px} .claim>*{grid-column:1/-1}
 .claim .field{display:flex;align-items:center;gap:6px;min-height:58px;background:var(--white);border-radius:999px;padding:6px 6px 6px 20px;box-shadow:0 0 0 6px rgba(255,255,255,.07),0 24px 50px -24px rgba(0,0,0,.7)}
 .claim .field:focus-within{box-shadow:0 0 0 3px var(--mari-300),0 24px 50px -24px rgba(0,0,0,.7)}
 .claim input{flex:1;min-width:0;width:0;height:46px;border:0;outline:0;background:transparent;font:inherit;font-size:1.0625rem;font-weight:600;color:var(--ink)}
@@ -123,9 +124,17 @@ html[lang="en"] .hero h1{line-height:1.08}
 .claim .suffix{display:inline-flex;align-items:center;flex:none;height:40px;padding:0 12px;border-radius:999px;background:var(--teal-100);color:var(--teal-800);font-family:var(--f-ui);font-weight:600;font-size:.875rem;white-space:nowrap}
 .claim .btn{min-height:54px;font-size:1.0625rem;width:100%}
 /* The claim row sits side by side only while the input keeps room to type a shop name next to the longer button
-   ("অনলাইন স্টোর তৈরি করুন"); narrower, the button goes under the input. The form's own width decides, not the screen's. */
-.claim-form{container-type:inline-size}
-@container (min-width:570px){ .claim{grid-template-columns:minmax(0,1fr) auto} .claim .btn{width:auto} }
+   ("অনলাইন স্টোর তৈরি করুন"); narrower, the button goes under the input. The form's own width decides, not the screen's.
+   The form is one grid of two columns, the shop-name box's and the button's, shared (as subgrids) by the claim row and
+   the Android download row under the ticks (SITE-PAGES-DESIGN §6b), so the download button sits right under the
+   marigold at its width once the row is side by side; narrower, everything spans both. Neither the download button nor
+   the shop demo sizes the columns, so the claim row keeps the widths it always had. */
+.claim-form{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px} .claim-form>*{grid-column:1/-1}
+@container (min-width:570px){
+  .claim>.field{grid-column:1} .claim .btn{grid-column:2;width:auto}
+  .hero-more .apk{grid-column:2;grid-row:1;width:0;min-width:100%} .hero-more .apk-btn{min-height:58px}
+  .hero-more{align-items:start} .hero-more .demo{grid-column:1;grid-row:1;margin-top:3px;width:0;min-width:100%}
+}
 .claim-note{margin-top:8px;font-size:.875rem;color:var(--teal-100)} .claim-note:empty{margin:0}
 .claim-note b{font-family:var(--f-ui);color:#fff}
 .micro{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;font-size:.9375rem;color:var(--teal-100)}
@@ -133,6 +142,15 @@ html[lang="en"] .hero h1{line-height:1.08}
 .demo{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;font-weight:600;color:#fff}
 .demo i{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none} .demo svg{width:16px;height:16px}
 .demo:hover i{background:rgba(255,255,255,.2)} .demo svg{fill:currentColor}
+/* The seller app's download button (SITE-PAGES-DESIGN §6b, android-download.tsx), in the hero and the phone menu: bold
+   white with dark teal words, the green robot and a download arrow, the marigold's height; second to the marigold, which
+   comes first in its own colour. "How to install?" centred under it. On a phone it is full width, the shop demo
+   centred below it. */
+.btn-bold{background:var(--white);color:var(--teal-900);box-shadow:0 12px 28px -14px rgba(255,255,255,.45)} .btn-bold:hover{background:var(--teal-50)}
+.apk{display:grid;justify-items:stretch}
+.apk-btn{gap:8px;min-height:54px;padding:10px 14px;font-size:1rem;font-weight:700} .apk-btn svg{width:20px;height:20px} .apk-btn .rb{color:#14955a}
+.apk .how{justify-self:center;display:inline-flex;align-items:center;min-height:44px;font-size:.9375rem;font-weight:600;color:var(--teal-100);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(221,245,242,.5)}
+.hero-more{display:grid;grid-template-columns:subgrid;margin-top:20px} .hero-more>*{grid-column:1/-1} .hero-more .demo{margin-top:4px;justify-self:center;min-height:48px}
 /* the one phone screen: today's figures, a bKash payment matched, today's orders */
 .shot{position:relative;display:grid;justify-items:center;isolation:isolate}
 .shot::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-14px;width:min(260px,80%);height:36px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.5);filter:blur(16px)}
@@ -346,7 +364,7 @@ html[lang="en"] .site-footer h2{text-transform:uppercase;letter-spacing:.06em;fo
   .hero{padding:calc(var(--nav-h) + 60px) 0 76px}
   .hero .copy{width:100%;max-width:640px;margin-inline:auto;text-align:center}
   .hero .lead{margin-inline:auto}
-  .claim{max-width:600px;margin-inline:auto} .claim .btn{padding-inline:26px}
+  .claim-form{max-width:600px;margin-inline:auto} .claim .btn{padding-inline:26px}
   .micro{justify-content:center}
   .phone{width:310px}
   .curve{height:44px}
@@ -374,10 +392,12 @@ html[lang="en"] .site-footer h2{text-transform:uppercase;letter-spacing:.06em;fo
   :root{--sec:96px;--nav-h:64px}
   .navbar{padding:0 8px 0 22px;gap:4px}
   .nav-links{display:flex;align-items:center;gap:2px;margin-left:18px}
-  .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
+  /* 9 px a side, was 11 (the sketch says 10, but the built bar is 4 px wider in English at 900 px): with the sixth
+     link (App, SITE-PAGES-DESIGN §6b) the English bar still fits at 900 px. 13 px from 1100 px, as before. */
+  .nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;border-radius:999px;font-size:.9375rem;font-weight:600;color:inherit;opacity:.9}
   .nav-links a::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--mari-500);transform:translateX(-50%) scale(0);transition:transform .15s}
-  .nav-links a:hover{opacity:1} .nav-links a:hover::after{transform:translateX(-50%) scale(1)}
-  .nav.scrolled .nav-links a{color:var(--n700)} .nav.scrolled .nav-links a:hover{color:var(--ink)}
+  .nav-links a:hover,.nav-links a[aria-current="page"]{opacity:1} .nav-links a:hover::after,.nav-links a[aria-current="page"]::after{transform:translateX(-50%) scale(1)}
+  .nav.scrolled .nav-links a{color:var(--n700)} .nav.scrolled .nav-links a:hover,.nav.scrolled .nav-links a[aria-current="page"]{color:var(--ink)}
   .login{display:none;align-items:center;min-height:44px;padding:0 12px;font-weight:600;font-size:.9375rem;border-radius:999px} .login:hover{background:rgba(255,255,255,.08)} .nav.scrolled .login:hover{background:var(--n50)}
   .cta-top{padding:0 18px} .cta-top span.long{display:inline} .cta-top span.short{display:none}
   .burger,.mobile-menu,.sticky-cta{display:none}
@@ -385,7 +405,7 @@ html[lang="en"] .site-footer h2{text-transform:uppercase;letter-spacing:.06em;fo
   .hero .wrap{grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
   .hero .copy{max-width:none;margin:0;text-align:left}
   .hero .lead{margin-inline:0;font-size:1.1875rem;margin-top:20px}
-  .claim{margin-inline:0} .micro{justify-content:flex-start}
+  .claim-form{margin-inline:0} .micro{justify-content:flex-start} .hero-more .demo{justify-self:start}
   .shot{perspective:1400px;padding:28px 0}
   .shot::before{content:"";position:absolute;z-index:-1;inset:0 4%;border-radius:36px;background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 60%);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
   .phone{width:320px;transform:rotateY(-7deg) rotateX(2deg);transition:transform .4s ease-out} .shot:hover .phone{transform:rotateY(-2deg) rotateX(1deg)}

@@ -61,6 +61,9 @@ describe("lytro.app's pages (SEO)", () => {
     );
     expect(fullTitle(SITE_PAGES.listener)).toBe('বিকাশ পেমেন্ট অটো ভেরিফাই: Lytro Listener অ্যাপ');
     expect(fullTitle(SITE_PAGES.terms)).toBe('ব্যবহারের শর্তাবলি · Lytro');
+    expect(fullTitle(SITE_PAGES.app)).toBe(
+      'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড: ফোন থেকে অনলাইন দোকান চালান · Lytro',
+    );
   });
 
   it("states each page's own address as canonical and og:url, with the same words in the preview", () => {
@@ -106,6 +109,7 @@ describe("lytro.app's pages (SEO)", () => {
       `${SITE}/about`,
       `${SITE}/contact`,
       `${SITE}/listener`,
+      `${SITE}/app`,
       `${SITE}/developers`,
       `${SITE}/terms`,
       `${SITE}/privacy`,

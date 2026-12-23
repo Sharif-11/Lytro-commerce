@@ -8,7 +8,7 @@ import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing/trial-days';
 // this wording 2026-11-24. English sits behind the language cookie at the same address until lytro.app/en/ is built.
 
 export type SitePageKey =
-  'home' | 'about' | 'contact' | 'listener' | 'developers' | 'terms' | 'privacy';
+  'home' | 'about' | 'contact' | 'listener' | 'app' | 'developers' | 'terms' | 'privacy';
 
 export const SITE_NAME = 'Lytro';
 
@@ -67,6 +67,16 @@ export const SITE_PAGES: Readonly<Record<SitePageKey, SitePage>> = {
     updated: '2026-11-24',
     changeFrequency: 'monthly',
     priority: 0.4,
+  },
+  // SITE-PAGES-DESIGN §6b. The owner to approve this wording (2026-12-23, the Android app download PR).
+  app: {
+    path: '/app',
+    title: 'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড: ফোন থেকে অনলাইন দোকান চালান',
+    description:
+      'Lytro অ্যান্ড্রয়েড অ্যাপ: নতুন অর্ডার এলেই টোন বাজিয়ে জানায়। অর্ডার কনফার্ম, কুরিয়ার বুক আর লেবেল প্রিন্ট, সবই ফোন থেকে। ডাউনলোড ও ইনস্টলের নিয়ম।',
+    updated: '2026-12-23',
+    changeFrequency: 'monthly',
+    priority: 0.5,
   },
   // The owner to approve this wording (2026-11-25, the developer docs PR).
   developers: {
