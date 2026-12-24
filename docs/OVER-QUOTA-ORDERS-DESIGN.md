@@ -86,7 +86,9 @@ Every prompt where a plan's limit is reached offers the same ways, in the same o
 3. **"ক্রেডিট টপ-আপ"**; when credits are short it leads, and the credits button stays, greyed;
 4. **the matching add-on**, when one exists for that limit, bought from credits.
 
-A trial is the exception: "প্ল্যান নিন" only. The Play build keeps only 1 (section 3f).
+A trial is the exception: "প্ল্যান নিন" only (the owner confirmed 2026-12-25 for products, storage and seats too): a sheet
+with the trial's words and one button, `oq-p-trial`, `oq-s-trial`, `oq-st-trial` (web) and `OQ-P5`, `OQ-S4`, `OQ-ST3` (app). The
+Play build keeps only 1 (section 3f).
 
 | Limit | Per-use credits | Add-on (production) | The prompt offers |
 |---|---|---|---|
@@ -114,7 +116,7 @@ A trial is the exception: "প্ল্যান নিন" only. The Play build
 | OQ-P8 | **The product and its storage are charged together, once, at Save** (the owner: "we deduct for both product and storage"). The sheet lists the lines that apply: "প্রোডাক্ট: 250 ক্রেডিট", "ছবি · 3 MB: 150 ক্রেডিট", "মোট 400 ক্রেডিট", the line "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।", one button "400 ক্রেডিট দিয়ে প্রোডাক্ট যোগ করুন", the add-ons that apply (+500 products ৳149; +1,024 MB storage ৳29), upgrade, and top up. Only one limit reached: only its line. Photo uploads inside the product form pop no sheet of their own. | One decision for one product. |
 | OQ-P9 | **Editing a product and adding photos past storage:** at Save, the storage line alone ("স্টোরেজ ফুল (50 MB)", 150 ক্রেডিট, the repeat line, "150 ক্রেডিট দিয়ে সেভ করুন"). | Nothing new about the product itself is charged. |
 | OQ-P10 | **A product never saved charges nothing**: its uploads expire with the uploads bucket's 7 days. | Credits go only on Save. |
-| OQ-P11 | **Archived products keep counting** toward the products limit, as the code does today (`countLiveProducts`). Archiving frees no slot; restoring one charges nothing (it never left the count). | Answer 13. |
+| OQ-P11 | **Archived products keep counting** toward the products limit (owner confirmed 2026-12-25; the old code did not count them, PRD-13). Archiving frees no slot; restoring one charges nothing (it never left the count). | Answer 13. |
 
 ## 3c. Storage past the plan (OQ-S)
 
@@ -398,7 +400,7 @@ The questions as this doc numbered them, with the answers.
     fee, split by Lytro into the plan and credits; existing credits untouched; rounded up to a whole taka, the leftover
     kept as credits; 3- and 6-month terms × months. Example: 2,750 credits a renewal; short of credits ৳149 + ৳27.50 →
     ৳177 (sections 3d, 3e).
-13. **Archived products:** keep counting toward the limit, as the code does today (OQ-P11).
+13. **Archived products:** archived products count (owner confirmed 2026-12-25; the old code did not count them, PRD-13) (OQ-P11).
 14. **Who pays the renewal fee (2026-12-22):** every shop over its plan's limits at renewal, each renewal, whether it
     moved down or paid per item on its own plan; a per-item charge covers only the current period. Every product and
     storage credits sheet says "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" (RF-1).
