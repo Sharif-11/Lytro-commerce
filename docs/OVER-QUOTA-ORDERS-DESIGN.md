@@ -455,6 +455,20 @@ The questions as this doc numbered them, with the answers.
     Listener phones: unchanged. A seat freed by removing staff stops counting from the next renewal; staff who can't
     pay see that the owner is asked; the fee shows final figures only.
 
+23. **Which credits pay what (2026-12-23, settled):** "here we can't consider the free allowance credit provided with plan to
+    meet extra fee"; "free credit with plan can pay within the same plan beyonds plan limit, but when seller want to go
+    down they can't use free credit to cover the extra credit, they need top up"; "renewal can't use the free credit".
+    - **A renewal's fee** (the shop's own plan, still over its limits) **and a move to a smaller plan's fee** (at the
+      switch and at that plan's renewals): paid ONLY from top-up credits (the top-up pot). Short of them, the one
+      payment of plan + the whole fee, as before; the credits the shop has stay untouched. The plan's own included credits
+      (Basic's 5,000) never count toward it. This amends RF-4 and OQ-D4.
+    - **Charges between renewals** while the shop stays on its plan (an order unlock 1,000, a product 250, an MB 50, a
+      staff seat 4,900): any credits pay them, the plan's first, as every credit charge.
+    - The sheets compare with the top-up credits, in final figures: "আপনার টপ-আপ করা ক্রেডিট থেকে কাটা হবে (আছে 4,350)।
+      বেসিকের পেমেন্ট ৳149।", "আপনার টপ-আপ করা ক্রেডিট কম (আছে 1,240), তাই বেসিকের পেমেন্ট হবে ৳177; আপনার ক্রেডিট
+      যেমন আছে থাকবে।", and on the renewal sheet "টপ-আপ করা ক্রেডিট আছে …". The rule lives in one place in the
+      server (`PLAN_FEE_POTS`, `over-limit-charges.ts`).
+
 ## 8. Build and deploy notes
 
 - **Not in this build (decision 21):** the Play build's screens, its support-button dead ends and the shortfall SMS (decision 20) wait for the Play Store app.
