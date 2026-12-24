@@ -163,15 +163,23 @@ describeIfDatabase('staff seats on the Trial plan (STF-02)', () => {
     });
   });
 
-  it('asks for the seat in credits above the seat limit, with plan_limit_reached (decision 22)', async () => {
+  it('offers a trial only a plan above its seat limit, never credits (§3a)', async () => {
     const who = await owner();
     const response = await addStaff(who, texts.freshPhone());
     expect(response.status).toBe(402);
-    // OVER-QUOTA-ORDERS-DESIGN decision 22: a seat past the plan is never refused for it; the sheet asks 4,900 credits.
+    // OVER-QUOTA-ORDERS-DESIGN §3a (the owner, 2026-12-25): a trial is offered a plan only -- no seat for credits.
     expect(errorOf(response)).toMatchObject({
       code: 'plan_limit_reached',
-      details: { credits: 4900 },
+      details: { trial: true, limit: 'staff', metric: 'seats', seats: 1 },
     });
+    expect((errorOf(response) as { details: object }).details).not.toHaveProperty('credits');
+    // A yes sent anyway is refused the same way.
+    const anyway = await post(
+      '/staff',
+      { phone: texts.freshPhone(), password: PASSWORD, overLimit: { credits: 4900 } },
+      shopCall(who),
+    );
+    expect(errorOf(anyway)).toMatchObject({ details: { trial: true, limit: 'staff' } });
   });
 
   it('PLN-11: a per-tenant override raises the seat limit above what Trial alone allows', async () => {
@@ -191,12 +199,12 @@ describeIfDatabase('staff seats on the Trial plan (STF-02)', () => {
     const list = await listStaff(who);
     expect(list.body).toMatchObject({ seats: { used: 3, total: 3 } });
 
-    // The override's own ceiling (3 total) still counts -- a 4th seat asks for its credits (decision 22).
+    // The override's own ceiling (3 total) still counts -- on the trial a 4th seat is offered a plan only (§3a).
     const third = await addStaff(who, texts.freshPhone());
     expect(third.status).toBe(402);
     expect(errorOf(third)).toMatchObject({
       code: 'plan_limit_reached',
-      details: { credits: 4900 },
+      details: { trial: true, limit: 'staff', seats: 3 },
     });
   });
 });
@@ -216,11 +224,12 @@ describeIfDatabase('staff on the Starter plan (STF-01, STF-02, STF-03, STF-04)',
     expect(created.body).toMatchObject({ phone, name: 'Rahim', isOwner: false, active: true });
     expect(JSON.stringify(created.body)).not.toContain(PASSWORD);
 
+    // Still on its trial (Starter's limits laid on it): offered a plan only (§3a).
     const refused = await addStaff(who, texts.freshPhone());
     expect(refused.status).toBe(402);
     expect(errorOf(refused)).toMatchObject({
       code: 'plan_limit_reached',
-      details: { credits: 4900 },
+      details: { trial: true, limit: 'staff', seats: 2 },
     });
 
     const list = await listStaff(who);

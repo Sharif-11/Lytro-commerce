@@ -512,14 +512,21 @@ describeIfDatabase('describing attributes (ATR-08, ATL-02)', () => {
 });
 
 describeIfDatabase('the plan limit (PRD-04, ATR-12, DWN-07, TRL-03, PLN-19)', () => {
-  it("asks past a trial shop's 20 products; archiving frees no place, deleting for good does (OQ-P11, OQ-P4)", async () => {
+  it('offers a trial past its 20 products a plan only; archiving frees no place, deleting for good does (§3a, OQ-P11)', async () => {
     const shop = await openShop(port, texts, 'trial');
     for (let n = 1; n <= 20; n += 1)
       await create(shop, { name: `Item ${String(n)}`, basePrice: n });
     const refused = await shop.post('/products', { name: 'Item 21', basePrice: 21 });
     expect(refused.status).toBe(402);
     expect(errorOf(refused).code).toBe('plan_limit_reached');
-    expect(errorOf(refused).details).toMatchObject({ products: 20 });
+    // OVER-QUOTA-ORDERS-DESIGN §3a (the owner, 2026-12-25): a trial is offered a plan, never a product for credits.
+    expect(errorOf(refused).details).toMatchObject({
+      trial: true,
+      limit: 'products',
+      metric: 'products',
+      products: 20,
+    });
+    expect(errorOf(refused).details).not.toHaveProperty('total');
     expect((await shop.get('/products')).body).toMatchObject({
       productLimit: 20,
       counts: { total: 20 },

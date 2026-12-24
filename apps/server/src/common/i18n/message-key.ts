@@ -1084,6 +1084,7 @@ export const MESSAGE_KEYS = [
   'SeatOverLimitOwnerOnly',
   'StorageOverLimitOwnerOnly',
   'TrialOrderLocked',
+  'TrialLimitReached',
   'OrderUnlocked',
   'OrdersUnlocked',
   'OverQuotaSettingsSaved',

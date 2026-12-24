@@ -183,9 +183,9 @@ export class MediaProcessor {
         await this.jobs.enqueue(tx, QueueName.MediaDelete, unwritten);
         return 'gone';
       }
-      const limitMb = await this.limits.storageMb(tx, tenantId);
+      const { limitMb, trial } = await this.limits.storage(tx, tenantId);
       const stored = await this.store.storedBytes(tx, tenantId);
-      const kept = await this.pastStorageWithin(tx, current, stored, bytes, limitMb);
+      const kept = await this.pastStorageWithin(tx, current, stored, bytes, limitMb, trial);
       if (kept === 'full') {
         await this.store.finish(tx, tenantId, mediaId, {
           status: MediaStatus.Failed,
@@ -228,7 +228,8 @@ export class MediaProcessor {
    * STO-03, OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-S2, OQ-P8: what a file past the plan's storage does once its stored size is
    * known. A product's photo or video is kept, its bytes past the limit left for its product's save to pay; any other is
    * kept when the seller said yes at its start and the credits still cover its whole MB past the limit (never more than
-   * they said yes to), and is refused as full otherwise -- as is every file past the limit with no yes.
+   * they said yes to), and is refused as full otherwise -- as is every file past the limit with no yes. On a trial (§3a)
+   * nothing is left for a save to pay: a product's file past the limit is refused as full too.
    */
   private async pastStorageWithin(
     tx: Transaction,
@@ -236,9 +237,11 @@ export class MediaProcessor {
     stored: number,
     bytes: number,
     limitMb: number | null,
+    trial: boolean,
   ): Promise<{ dueBytes: number | null } | 'full'> {
     const over = limitMb === null ? 0 : stored + bytes - limitMb * MB;
     if (over <= 0) return { dueBytes: null };
+    if (trial) return 'full';
     if (PAID_WITH_PRODUCT.has(row.purpose)) return { dueBytes: Math.min(over, bytes) };
     if (row.overLimitCredits === null) return 'full';
     const mb = storageOverMb(stored, bytes, limitMb);

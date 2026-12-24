@@ -205,6 +205,9 @@ export async function fingerprintOf(body: Buffer): Promise<string> {
 function isStorageFull(error: unknown): boolean {
   return (
     error instanceof ImportStorageFull ||
-    (error instanceof ApiError && error.messageKey === 'StorageLimitReached')
+    (error instanceof ApiError &&
+      (error.messageKey === 'StorageLimitReached' ||
+        // OVER-QUOTA-ORDERS-DESIGN §3a: a trial's storage is full -- only a plan gives room, so the import stops (FC-32).
+        (error.messageKey === 'TrialLimitReached' && error.details['limit'] === 'storage')))
   );
 }

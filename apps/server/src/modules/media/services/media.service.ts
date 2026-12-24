@@ -24,7 +24,7 @@ import { ApiError, FieldsError } from '../../../common/api-error';
 import { StorageUnavailable } from '../../../common/errors/media-refused';
 import type { MessageKey } from '../../../common/i18n/message-key';
 import { MediaLinks, mediaKeys, type ImageView } from '../../../common/media-links';
-import { OverLimitCharges } from '../../balance/services/over-limit-charges';
+import { OverLimitCharges, trialLimitReached } from '../../balance/services/over-limit-charges';
 import { CatalogueActivity } from '../../catalogue/services/catalogue-activity';
 
 /** OQ-P8: a product's photo or video kept past the storage is paid for with the product's save, never at upload. */
@@ -509,10 +509,13 @@ export class MediaService {
     input: StartUploadInput,
     canPay: boolean,
   ): Promise<number | null> {
-    if (PAID_WITH_PRODUCT.has(input.purpose)) return null;
-    const { limitMb, autoPay } = await this.limits.storage(tx, tenantId);
+    const { limitMb, autoPay, trial } = await this.limits.storage(tx, tenantId);
     const mb = storageOverMb(await this.store.storedBytes(tx, tenantId), input.bytes, limitMb);
     if (mb === 0) return null;
+    // §3a (the owner, 2026-12-25): a trial is offered a plan only -- any upload past its storage, a product's photo or
+    // video included (nothing is left for a save to pay), whoever sends it.
+    if (trial) throw trialLimitReached('storage', limitMb);
+    if (PAID_WITH_PRODUCT.has(input.purpose)) return null;
     const amount = rateTimes(await this.charges.rate(RateKey.StoragePerMb), mb);
     const credits = creditsOf(amount);
     if (credits === 0) return null;

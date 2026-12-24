@@ -643,3 +643,152 @@ describeIfDatabase('the switches past the limits (OQ-8, OQ-S4)', () => {
     expect(read.body).toMatchObject({ canPay: false, autoPayStorage: false });
   });
 });
+
+describeIfDatabase(
+  'a trial past its products, storage or seats: a plan only, never credits (§3a)',
+  () => {
+    const STAFF_PASSWORD = 'staff-pass-2468';
+    /** What a trial's refusal never names: no credits figure of any kind. */
+    const CREDITS_FIELDS = ['product', 'storage', 'storageMb', 'total', 'balance', 'credits'];
+
+    /** A trial shop with these limits laid on its trial's own, holding 100 taka of top-up credits it may never spend here. */
+    async function trialShop(limits: Limits): Promise<ShopClient> {
+      const shop = await openShop(port, texts, 'oltr');
+      await admin.query(
+        `UPDATE control.tenants SET plan_snapshot = coalesce(plan_snapshot, '{}'::jsonb) || $2::jsonb WHERE id = $1`,
+        [shop.tenantId, JSON.stringify(limits)],
+      );
+      await seedBalance(admin, shop.tenantId, '100.00');
+      return shop;
+    }
+
+    /** OVER-QUOTA-ORDERS-DESIGN §3a (the owner, 2026-12-25): the one refusal a trial gets past a limit. */
+    function expectTrialRefusal(
+      answer: HttpResult,
+      limit: 'products' | 'storage' | 'staff',
+      figures: Record<string, unknown> = {},
+    ): void {
+      expect(answer.status, JSON.stringify(answer.body)).toBe(402);
+      const metric = { products: 'products', storage: 'storage', staff: 'seats' }[limit];
+      expect(errorOf(answer)).toMatchObject({
+        code: 'plan_limit_reached',
+        message: 'ট্রায়ালের লিমিট শেষ। আরও যোগ করতে একটা প্ল্যান নিন।',
+        details: { trial: true, limit, metric, ...figures },
+      });
+      for (const field of CREDITS_FIELDS) expect(errorOf(answer).details).not.toHaveProperty(field);
+    }
+
+    async function newRole(shop: ShopClient): Promise<string> {
+      const made = await shop.post('/roles', { name: 'Packer', permissions: ['orders:read'] });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      return (made.body as { id: string }).id;
+    }
+
+    it('refuses a product past the trial products, a yes sent anyway, and a copy; nothing made or charged', async () => {
+      const shop = await trialShop({ products: 1 });
+      const first = await made(shop);
+      expectTrialRefusal(await newProduct(shop), 'products', { products: 1 });
+      expectTrialRefusal(await newProduct(shop, { overLimit: { credits: 250 } }), 'products', {
+        products: 1,
+      });
+      expectTrialRefusal(await shop.post(`/products/${first}/duplicate`, {}), 'products', {
+        products: 1,
+      });
+      expectTrialRefusal(
+        await shop.post(`/products/${first}/duplicate`, { overLimit: { credits: 250 } }),
+        'products',
+        { products: 1 },
+      );
+      expect(await productCount(shop.tenantId)).toBe(1);
+      expect(await ledger(shop.tenantId, 'product_fee')).toEqual([]);
+      expect((await pots(shop.tenantId)).total).toBe('100.00');
+    });
+
+    it("refuses any upload past the trial's storage at its start -- a product's photo too -- whatever was said yes to", async () => {
+      const shop = await trialShop({ storage_mb: 0 });
+      const file = await photo();
+      // A product's photo is not left for a save to pay on a trial: refused before any file is sent.
+      expectTrialRefusal(await startUpload(shop, file), 'storage', { storage_mb: 0 });
+      expectTrialRefusal(await startUpload(shop, file, { purpose: 'category_image' }), 'storage', {
+        storage_mb: 0,
+      });
+      expectTrialRefusal(
+        await startUpload(shop, file, { purpose: 'category_image', overLimit: { credits: 50 } }),
+        'storage',
+      );
+      // The shop's switch pays nothing on a trial either.
+      expect((await shop.put('/over-quota/settings', { autoPayStorage: true })).status).toBe(200);
+      expectTrialRefusal(await startUpload(shop, file, { purpose: 'category_image' }), 'storage');
+      expect(await ledger(shop.tenantId, 'storage_over')).toEqual([]);
+      expect(await storedBytes(shop.tenantId)).toBe(0);
+    });
+
+    it("refuses a seat past the trial's seats, and a reactivation past them, whatever was said yes to", async () => {
+      const shop = await trialShop({ staff: 2 });
+      const roleId = await newRole(shop);
+      const member = () => ({
+        phone: texts.freshPhone(),
+        password: STAFF_PASSWORD,
+        roleIds: [roleId],
+      });
+      const fits = await shop.post('/staff', member());
+      expect(fits.status, JSON.stringify(fits.body)).toBe(201);
+      const staffId = (fits.body as { id: string }).id;
+      expectTrialRefusal(await shop.post('/staff', member()), 'staff', { seats: 2 });
+      expectTrialRefusal(
+        await shop.post('/staff', { ...member(), overLimit: { credits: 4900 } }),
+        'staff',
+        { seats: 2 },
+      );
+      expect((await shop.patch(`/staff/${staffId}`, { active: false })).status).toBe(200);
+      expect((await shop.post('/staff', member())).status).toBe(201);
+      expectTrialRefusal(await shop.patch(`/staff/${staffId}`, { active: true }), 'staff', {
+        seats: 2,
+      });
+      expectTrialRefusal(
+        await shop.patch(`/staff/${staffId}`, { active: true, overLimit: { credits: 4900 } }),
+        'staff',
+      );
+      expect(await ledger(shop.tenantId, 'seat_over')).toEqual([]);
+    });
+
+    it("answers staff on a trial the same way -- taking a plan is the owner's -- never the owner-only refusal", async () => {
+      const shop = await openShop(port, texts, 'oltrs');
+      const writer = await staffHolding(shop, [
+        'products:read',
+        'products:manage',
+        'staff:read',
+        'staff:manage',
+      ]);
+      // Still on its trial (staffWith lays Starter's limits on it); its products and storage full, its seats too.
+      await admin.query(
+        `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"products": 0, "storage_mb": 0}'::jsonb
+       WHERE id = $1`,
+        [shop.tenantId],
+      );
+      await app
+        .get(PlanLimitOverridesService)
+        .set(shop.tenantId, 'staff', 2, 'the owner and the writer fill the seats', OPERATOR_ID);
+      expectTrialRefusal(
+        await postJson(port, '/products', { name: 'Kurti', basePrice: 500 }, writer),
+        'products',
+        { products: 0 },
+      );
+      expectTrialRefusal(
+        await startUpload(shop, await photo(), { purpose: 'category_image' }, writer),
+        'storage',
+        { storage_mb: 0 },
+      );
+      expectTrialRefusal(
+        await postJson(
+          port,
+          '/staff',
+          { phone: texts.freshPhone(), password: STAFF_PASSWORD, roleIds: [await newRole(shop)] },
+          writer,
+        ),
+        'staff',
+        { seats: 2 },
+      );
+    });
+  },
+);

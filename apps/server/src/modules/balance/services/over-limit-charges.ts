@@ -3,6 +3,7 @@ import type { Transaction } from '@lytronix/db';
 import {
   LedgerEntryType,
   RateKey,
+  UsageMetric,
   type OverLimitKey,
   type OverLimitRates,
 } from '@lytronix/validators';
@@ -54,6 +55,32 @@ export const PLAN_FEE_POTS: 'topup' | 'any' = 'topup';
 
 /** The ledger reference kind of a product charged past the plan's products, beside pay-as-you-go's own product fee. */
 export const OVER_LIMIT_PRODUCT = 'over_limit';
+
+/** The limits past which a trial is offered a plan only (§3a). */
+export type TrialLimit = 'products' | 'storage' | 'staff';
+
+/** Each trial limit's usage metric, and the field its refusal names the trial's own figure in. */
+const TRIAL_LIMITS: Readonly<Record<TrialLimit, { metric: UsageMetric; field: string }>> = {
+  products: { metric: UsageMetric.Products, field: 'products' },
+  storage: { metric: UsageMetric.Storage, field: 'storage_mb' },
+  staff: { metric: UsageMetric.Seats, field: 'seats' },
+};
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN §3a (the owner, 2026-12-25): a trial past its products, storage or staff seats is offered a
+ * plan only ("প্ল্যান নিন") -- never a credits sheet, and a yes sent anyway is refused too. Whoever asks gets the same
+ * answer: taking a plan is the owner's, and the screens say so. `allowed` is the trial's own figure for the limit (its
+ * products, MB or seats); no credits figure is ever named.
+ */
+export function trialLimitReached(limit: TrialLimit, allowed: number | null): ApiError {
+  const { metric, field } = TRIAL_LIMITS[limit];
+  return new ApiError('plan_limit_reached', 'TrialLimitReached', {
+    trial: true,
+    limit,
+    metric,
+    ...(allowed === null ? {} : { [field]: allowed }),
+  });
+}
 
 /**
  * OVER-QUOTA-ORDERS-DESIGN OQ-4, OQ-P2, OQ-S1, decision 22: what passing a plan's limit costs, each from the shop's

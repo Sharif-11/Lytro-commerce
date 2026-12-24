@@ -157,8 +157,10 @@ export class StaffController {
     request: DashboardRequest,
     accept: OverLimitAccept | undefined,
   ): Promise<SeatPastPlan> {
+    const tenant = request.tenant;
+    if (!tenant) throw new ApiError('forbidden', 'CreateShopToContinue', { next: 'create-shop' });
     return this.seats.handler(
-      this.shopOf(request).id,
+      { id: tenant.id, state: tenant.state, planLimits: tenant.planLimits },
       await this.catalogue.holds(request, Permission.BalanceManage),
       accept,
     );

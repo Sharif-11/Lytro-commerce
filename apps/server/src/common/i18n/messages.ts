@@ -3413,6 +3413,11 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: "The trial's orders are used up. Choose a plan to unlock them.",
     bn: 'ট্রায়ালের অর্ডার শেষ। আনলক করতে প্ল্যান নিন।',
   },
+  // §3a (the owner, 2026-12-25): a trial past its products, storage or seats is offered a plan only, never credits.
+  TrialLimitReached: {
+    en: "The trial's limit is reached. Choose a plan to add more.",
+    bn: 'ট্রায়ালের লিমিট শেষ। আরও যোগ করতে একটা প্ল্যান নিন।',
+  },
   OrderUnlocked: {
     en: 'Order unlocked',
     bn: 'অর্ডার আনলক হয়েছে',

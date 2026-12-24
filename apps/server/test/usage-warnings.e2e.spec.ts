@@ -168,14 +168,15 @@ describeIfDatabase('warnings as a limit is used (LIM-01)', () => {
     expect(await product(shop, 'P20')).toBe(201);
     expect(await levels(shop.tenantId, UsageMetric.Products)).toEqual([50, 80, 95]);
 
-    // The 21st asks for its credits (OVER-QUOTA-ORDERS-DESIGN OQ-P1; it used to be refused), and names the cheapest
-    // plan that leaves every metric clear -- its seat is full too.
+    // The 21st is refused on the trial, offered a plan only (OVER-QUOTA-ORDERS-DESIGN §3a), and names the cheapest plan
+    // that leaves every metric clear -- its seat is full too.
     const refused = await shop.post('/products', { name: 'P21', basePrice: 100 });
     expect(refused.status).toBe(402);
     expect(errorOf(refused).details).toMatchObject({
+      trial: true,
+      limit: 'products',
       metric: 'products',
       products: 20,
-      total: 250,
       suggestions: {
         first: { kind: 'plan', name: 'Starter', price: 449, months: 1 },
         alternative: { kind: 'plan', name: 'Growth', price: 699 },

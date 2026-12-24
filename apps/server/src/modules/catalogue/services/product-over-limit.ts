@@ -6,11 +6,12 @@ import {
   OVER_LIMIT_MB_BYTES,
   RateKey,
   rateTimes,
+  TenantState,
   UsageMetric,
   type OverLimitAccept,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
-import { OverLimitCharges } from '../../balance/services/over-limit-charges';
+import { OverLimitCharges, trialLimitReached } from '../../balance/services/over-limit-charges';
 import { fromPaisa, toPaisa } from '../../balance/services/money';
 import { UsageWarnings } from '../../usage-warnings/services/usage-warnings';
 import type { ProductStore } from '../ports/catalogue-stores';
@@ -103,6 +104,13 @@ export class ProductOverLimit {
     due: ProductOverLimitDue,
     accept: OverLimitAccept | undefined,
   ): Promise<void> {
+    // §3a (the owner, 2026-12-25): a trial is offered a plan only -- never a sheet of credits, and a yes sent anyway is
+    // refused too; whoever asks (taking a plan is the owner's).
+    if (shop.state === TenantState.Trial && (due.productsLimit !== null || due.storage.mb > 0)) {
+      throw due.productsLimit !== null
+        ? trialLimitReached('products', due.productsLimit)
+        : trialLimitReached('storage', due.storage.limitMb);
+    }
     if (toPaisa(due.total) === 0n) return;
     if (shop.canPay === false) {
       throw new ApiError(
