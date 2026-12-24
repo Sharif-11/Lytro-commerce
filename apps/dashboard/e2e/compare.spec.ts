@@ -2875,7 +2875,9 @@ const MONEY: Pair[] = [
     language: 'bn',
     path: '/plan',
     state: GROWTH_SHOP,
-    then: click('মেয়াদ শেষে নামুন'),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D3: the smaller plan's button names where it goes (`oq-down`); its sheet is the same
+    // sheet, its over-limit list now the extra's box (OQ-D1).
+    then: click('মেয়াদ শেষে Starter-এ যান'),
   },
   {
     name: 'stop',
@@ -3151,7 +3153,10 @@ function categoryPairs(): Pair[] {
       ],
     },
   };
-  const state = (fixture: ProductsFixture = drawn) => ({ state: { products: fixture } });
+  // Each pair its own copy: `categories-deleted` deletes Kids, which a later pair in the same worker still opens.
+  const state = (fixture: ProductsFixture = drawn) => ({
+    state: { products: structuredClone(fixture) },
+  });
   const menu = (name: string) => async (page: Page) => {
     await main(page)
       .getByRole('button', { name: `${name}: আরও` })
