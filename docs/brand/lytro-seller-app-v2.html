@@ -4375,6 +4375,14 @@ function oqSeat(short) {
 }
 function OQST1() { return oqSeat(false); }
 function OQST2() { return oqSeat(true); }
+// OQ-P5, OQ-S4, OQ-ST3 (the owner, 2026-12-25): a TRIAL shop past its products, its storage or its staff seats takes a
+// plan (§3a: a trial's one way out, as OQ-05's card): "প্ল্যান নিন" only -- no credits lines, no padlock, no repeat line,
+// no add-ons, no top-up, no upgrade. What was typed stays on the form. Product photos past a trial's storage ask at
+// upload, with OQ-S4's words.
+const oqTrial = (base, title, sub = '') => sheetOn(base, `${shT(title, sub)}<div style="padding:0 16px">${amberBtn('প্ল্যান নিন')}</div>`);
+function OQP5() { return oqTrial(PF01(), 'ট্রায়ালের <span class="num">25</span>টা প্রোডাক্ট ফুল।', 'আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।'); }
+function OQS4() { return oqTrial(F29(), 'ট্রায়ালের স্টোরেজ ফুল (<span class="num">500</span> MB)।'); }
+function OQST3() { return oqTrial(F03(), 'ট্রায়ালের সব সিট ফুল।'); }
 function OQS3() {
   return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)')}<div style="padding:0 20px 4px">${kv('ছবি · <span class="num">2</span> MB', G.cr('100'))}${kv('আপনার আছে', G.cr('60'))}</div>
    ${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('100')}, আছে ${G.cr('60')}।`, 'err', 'info')}<div style="padding:0 20px;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div><div style="padding:12px 16px 0">${plHelp()}</div>`);
@@ -4838,6 +4846,9 @@ const SCREENS = [
   ['OQ-S2', 'h', 'over-limit-storage-play', OQS2, 'OQ · Play বিল্ড: কেনা নেই; আছে এমন ক্রেডিট খরচ করা যায়, পুরোনো ছবি ডিলিট করুন'],
   ['OQ-ST1', 'h', 'over-limit-seat', OQST1, 'OQ · সব সিট ফুল: 4,900 ক্রেডিট দিয়ে স্টাফ যোগ, আপগ্রেড, টপ-আপ; সিট অ্যাড-অন নয়'],
   ['OQ-ST2', 'h', 'over-limit-seat-low', OQST2, 'OQ · সব সিট ফুল, ক্রেডিট কম: টপ-আপ আগে'],
+  ['OQ-P5', 'h', 'trial-limit-product', OQP5, 'OQ · ট্রায়াল, প্রোডাক্ট ফুল: শুধু প্ল্যান নিন; লেখা প্রোডাক্ট ফর্মে থাকে'],
+  ['OQ-S4', 'h', 'trial-limit-storage', OQS4, 'OQ · ট্রায়াল, স্টোরেজ ফুল (ক্যাটাগরির ছবি): শুধু প্ল্যান নিন'],
+  ['OQ-ST3', 'h', 'trial-limit-seat', OQST3, 'OQ · ট্রায়াল, সব সিট ফুল: শুধু প্ল্যান নিন; লেখা থাকে'],
   ['OQ-S3', 'h', 'over-limit-storage-play-low', OQS3, 'OQ · Play বিল্ড, ক্রেডিট কম: পুরোনো ছবি ডিলিট করুন; সাপোর্টের বোতাম'],
   ['OQ-D1', 'h', 'downgrade-extra', OQD1, 'OQ · ছোট প্ল্যানে যাওয়া: বাড়তি 5টা প্রোডাক্ট, 30 MB; প্রতি মাসে 2,750 ক্রেডিট, ক্রেডিট থেকে'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · বেসিকে ঠিক আছে: বাড়তি নেই, মেয়াদ শেষে বেসিকে যান'],

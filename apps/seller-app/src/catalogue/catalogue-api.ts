@@ -20,6 +20,7 @@ import type {
 import { withIdsFor, type EditPart } from './rules';
 import { askStorage } from '../over-quota/limit-ask';
 import type { OverLimitYes } from '../over-quota/model';
+import { trialLimitOf } from '../over-quota/rules';
 
 /** The file types the server takes (STO-04, STO-05), as the dashboard's file pickers ask for them. */
 export const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
@@ -256,17 +257,24 @@ export class CatalogueApi {
       throw new UploadRefused('not_supported');
     // OQ-S1, OQ-S4: an upload outside a product past the plan's storage asks (the shop's host) and goes on with the
     // seller's yes; product photos are never refused here, their storage is charged with the product's save (OQ-P8).
+    // OQ-S4 on a trial: past its storage, every upload (product photos too) asks with the trial's one way, a plan.
+    const refused = { trial: false };
     const start = (overLimit?: OverLimitYes): Promise<UploadStarted> =>
-      this.api.post<UploadStarted>('/media/uploads', {
-        kind,
-        contentType,
-        bytes: file.size,
-        purpose,
-        ...(overLimit ? { overLimit } : {}),
-      });
+      this.api
+        .post<UploadStarted>('/media/uploads', {
+          kind,
+          contentType,
+          bytes: file.size,
+          purpose,
+          ...(overLimit ? { overLimit } : {}),
+        })
+        .catch((error: unknown) => {
+          if (trialLimitOf(error)) refused.trial = true;
+          throw error;
+        });
     const asker = askStorage();
     const started = asker ? await asker(start) : await start();
-    if (started === null) throw new UploadRefused('storage_full');
+    if (started === null) throw new UploadRefused(refused.trial ? 'trial_full' : 'storage_full');
     onStage('sending');
     const sent = await fetch(started.upload.url, {
       method: started.upload.method,

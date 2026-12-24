@@ -11,8 +11,10 @@ import {
   ownerOnlyOf,
   ownerOnlyView,
   sheetViewOf,
+  trialLimitOf,
+  trialSheetOf,
 } from './rules';
-import { LimitSheetModal, OwnerOnlySheet } from './ui';
+import { LimitSheetModal, OwnerOnlySheet, TrialLimitSheet } from './ui';
 
 /** Where a limit's sheet sends the seller: the plans, the wallet's top-up, the add-ons. */
 export interface LimitGo {
@@ -62,7 +64,8 @@ export interface LimitAsk {
 
 type Asking =
   | { kind: 'sheet'; sheet: LimitSheet; edit: boolean }
-  | { kind: 'owner'; title: string; sub: string };
+  | { kind: 'owner'; title: string; sub: string }
+  | { kind: 'trial'; title: string; sub: string | null };
 
 /** The add-ons a sheet may offer (OQ-P5, OQ-S4), as their lines; none when the shop can't buy them. */
 function addonLinesOf(offers: readonly AddonOffer[]): {
@@ -130,6 +133,16 @@ export function useLimitAsk(go: LimitGo): LimitAsk {
   const run = useCallback(
     <T,>(save: (yes?: OverLimitYes) => Promise<T>, options: LimitAskOptions = {}) =>
       save().catch((error: unknown): Promise<T | null> | null => {
+        // OQ-P5, OQ-S4, OQ-ST3: a trial takes a plan (staff too): its sheet asks until it closes or goes to the plans.
+        const trial = trialLimitOf(error);
+        if (trial) {
+          return new Promise<T | null>((resolve) => {
+            pending.current?.done(null);
+            pending.current = { save, done: resolve as (value: unknown) => void };
+            setFailure(null);
+            setAsking({ kind: 'trial', ...trialSheetOf(trial) });
+          });
+        }
         const sheet = limitSheetOf(error);
         if (sheet) {
           return new Promise<T | null>((resolve) => {
@@ -240,6 +253,17 @@ export function useLimitAsk(go: LimitGo): LimitAsk {
         }}
         onAddons={() => {
           away(go.addons);
+        }}
+        onClose={() => {
+          finish(null);
+        }}
+      />
+      <TrialLimitSheet
+        open={asking?.kind === 'trial'}
+        title={asking?.kind === 'trial' ? asking.title : ''}
+        sub={asking?.kind === 'trial' ? asking.sub : null}
+        onPlan={() => {
+          away(go.plans);
         }}
         onClose={() => {
           finish(null);

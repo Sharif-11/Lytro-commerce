@@ -505,6 +505,31 @@ export function OwnerOnlySheet(props: {
   );
 }
 
+/**
+ * OQ-P5, OQ-S4, OQ-ST3 (the owner, 2026-12-25; §3a): a trial past its products, storage or seats has one way out,
+ * "প্ল্যান নিন" (as OQ-05's card): no credits, no padlock, no repeat line, no add-ons. What was typed stays where it was.
+ */
+export function TrialLimitSheet(props: {
+  open: boolean;
+  title: string;
+  sub: string | null;
+  onPlan: () => void;
+  onClose: () => void;
+}): React.JSX.Element {
+  return (
+    <Sheet
+      open={props.open}
+      onClose={props.onClose}
+      title={props.title}
+      {...(props.sub ? { sub: props.sub } : {})}
+    >
+      <View style={{ paddingHorizontal: 16 }}>
+        <Btn label={ow('choosePlan')} onPress={props.onPlan} style={styles.wide} />
+      </View>
+    </Sheet>
+  );
+}
+
 /** OQ-03: one unlock (or all of them): what it takes, what there is, what stays, and that nothing comes back. */
 export function UnlockSheet(props: {
   open: boolean;

@@ -33,7 +33,7 @@ import {
 } from '../rules';
 import { TeamApi } from '../team-api';
 import { limitGoOf, useLimitAsk } from '../../over-quota/limit-ask';
-import { creditsWord, limitSheetOf, ownerOnly } from '../../over-quota/rules';
+import { creditsWord, limitSheetOf, ownerOnly, trialLimitOf } from '../../over-quota/rules';
 import { ow } from '../../over-quota/words';
 import { tw } from '../words';
 
@@ -84,8 +84,10 @@ export function TeamScreen(): React.JSX.Element {
   const seatAsk = <T,>(work: Promise<T>, onAsk: () => void): Promise<T> =>
     work.catch((error: unknown) => {
       const sheet = limitSheetOf(error);
-      if (sheet?.kind === 'seat' || ownerOnly(error)) {
-        asked.current = sheet ? 'sheet' : 'owner';
+      // OQ-ST3: a trial's seats are full: its sheet (প্ল্যান নিন) asks over the team, as the seat's does.
+      const trial = trialLimitOf(error)?.kind === 'seat';
+      if (sheet?.kind === 'seat' || trial || ownerOnly(error)) {
+        asked.current = sheet || trial ? 'sheet' : 'owner';
         onAsk();
       }
       throw error;

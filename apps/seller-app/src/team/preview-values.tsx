@@ -4,8 +4,8 @@ import type { RoleSummary, SeatUsage, StaffMember } from './model';
 import { draftOf } from './rules';
 import { RoleBody } from './screens/roles';
 import { AddStaffSheet, TeamBody } from './screens/team';
-import { sheetViewOf } from '../over-quota/rules';
-import { LimitSheetModal } from '../over-quota/ui';
+import { sheetViewOf, trialSheetOf } from '../over-quota/rules';
+import { LimitSheetModal, TrialLimitSheet } from '../over-quota/ui';
 
 const nothing = (): void => undefined;
 const never = (): Promise<never> => new Promise<never>(() => undefined);
@@ -71,7 +71,7 @@ function Team(props: { over?: React.ReactNode }): React.JSX.Element {
 
 /** F-03…F-05, OQ-ST1 and OQ-ST2 with the sketch's values (LYTRO_PREVIEW builds only; nothing talks to a server). */
 export function TeamPreview(props: {
-  id: 'F-03' | 'F-04' | 'F-05' | 'OQ-ST1' | 'OQ-ST2';
+  id: 'F-03' | 'F-04' | 'F-05' | 'OQ-ST1' | 'OQ-ST2' | 'OQ-ST3';
 }): React.JSX.Element {
   const packer = ROLES[1] as RoleSummary;
   let screen: React.JSX.Element;
@@ -136,6 +136,21 @@ export function TeamPreview(props: {
               onUpgrade={nothing}
               onTopUp={nothing}
               onAddons={nothing}
+              onClose={nothing}
+            />
+          }
+        />
+      );
+      break;
+    // OQ-ST3 (the owner, 2026-12-25): a trial's seats full: a plan only, over the team.
+    case 'OQ-ST3':
+      screen = (
+        <Team
+          over={
+            <TrialLimitSheet
+              open
+              {...trialSheetOf({ kind: 'seat', count: 1 })}
+              onPlan={nothing}
               onClose={nothing}
             />
           }

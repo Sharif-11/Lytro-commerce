@@ -73,7 +73,7 @@ export function e1Team(id: string): void {
     if (found) found.textContent = to;
   };
   // OVER-QUOTA-ORDERS-DESIGN's seat sheets (OQ-ST1, OQ-ST2) stand over F-03's team, as built.
-  if (id === 'F-03' || id === 'F-04' || id === 'OQ-ST1' || id === 'OQ-ST2') {
+  if (id === 'F-03' || id === 'F-04' || id === 'OQ-ST1' || id === 'OQ-ST2' || id === 'OQ-ST3') {
     const lead = all('div').find(
       (node) =>
         node.children.length > 0 && node.textContent.endsWith('সিট ব্যবহার হচ্ছে (মালিকসহ)'),
@@ -509,7 +509,7 @@ export function e1Catalogue(id: string): void {
     );
   }
   // OVER-QUOTA-ORDERS-DESIGN OQ-S1: the storage sheet stands over F-29's categories, as built.
-  if (id === 'F-29' || id === 'OQ-S1') {
+  if (id === 'F-29' || id === 'OQ-S1' || id === 'OQ-S4') {
     const rows = all('.li').filter((li) =>
       (li.querySelector('.s')?.textContent ?? '').endsWith('টি প্রোডাক্ট'),
     );

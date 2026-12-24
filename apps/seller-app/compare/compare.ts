@@ -212,6 +212,9 @@ const OQ_SHEET_TOP = {
   'OQ-R1': 205,
   'OQ-R2': 161,
   'OQ-T1': 181,
+  'OQ-P5': 632,
+  'OQ-S4': 656,
+  'OQ-ST3': 656,
 };
 /** OQ-01, OQ-08: the list down to above the FAB (the preview has no tab bar under it, so the FAB stands lower). */
 const OQ_LIST_END = 620;
@@ -714,6 +717,26 @@ const SCREENS: readonly Screen[] = [
     title: 'first-plan-extra',
     edit: [gEdit, oqEdit],
     bands: [{ from: OQ_SHEET_TOP['OQ-T1'], to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  // A trial past its products, storage or seats (the owner, 2026-12-25): one way out, a plan; the sheet over the form,
+  // the categories and the team, as OQ-P3, OQ-S1 and OQ-ST1.
+  {
+    id: 'OQ-P5',
+    title: 'trial-limit-product',
+    edit: greyPhotos,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-P5']),
+  },
+  {
+    id: 'OQ-S4',
+    title: 'trial-limit-storage',
+    edit: e1Catalogue,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-S4']),
+  },
+  {
+    id: 'OQ-ST3',
+    title: 'trial-limit-seat',
+    edit: e1Team,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-ST3']),
   },
   // G-12 (changed by OVER-QUOTA-ORDERS-DESIGN): Usage's meters on the current Basic and what passing each limit costs.
   { id: 'G-12', title: 'usage-credits', edit: [gEdit, oqEdit, meterAt80] },

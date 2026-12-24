@@ -279,6 +279,73 @@ describe("a limit's sheet (OQ-P1…OQ-P4, OQ-S1, OQ-ST1, OQ-ST2)", () => {
   });
 });
 
+describe('a trial past its products, storage or seats (OQ-P5, OQ-S4, OQ-ST3)', () => {
+  const refusal = (details: Record<string, unknown>): ApiClientError =>
+    new ApiClientError('plan_limit_reached', 'trial', details, 402);
+
+  it('reads the trial refusal: its limit and the trial figure, no credits', () => {
+    expect(
+      oq.trialLimitOf(
+        refusal({ trial: true, limit: 'products', metric: 'products', products: 25 }),
+      ),
+    ).toEqual({ kind: 'product', count: 25 });
+    expect(
+      oq.trialLimitOf(
+        refusal({ trial: true, limit: 'storage', metric: 'storage', storage_mb: 500 }),
+      ),
+    ).toEqual({ kind: 'storage', count: 500 });
+    expect(
+      oq.trialLimitOf(refusal({ trial: true, limit: 'staff', metric: 'seats', seats: 1 })),
+    ).toEqual({
+      kind: 'seat',
+      count: 1,
+    });
+    expect(oq.trialLimitOf(refusal({ trial: true, limit: 'products' }))).toEqual({
+      kind: 'product',
+      count: null,
+    });
+  });
+
+  it("leaves a paid plan's sheet and every other refusal alone", () => {
+    const paid = refusal({
+      products: 10,
+      product: 250,
+      storageMb: 0,
+      storage: 0,
+      total: 250,
+      balance: 4350,
+    });
+    expect(oq.trialLimitOf(paid)).toBeNull();
+    expect(oq.limitSheetOf(paid)?.kind).toBe('product');
+    // A trial refusal carries no credits, so it never reads as a credits sheet.
+    expect(oq.limitSheetOf(refusal({ trial: true, limit: 'products', products: 25 }))).toBeNull();
+    expect(oq.trialLimitOf(refusal({ trial: true, limit: 'api' }))).toBeNull();
+    expect(
+      oq.trialLimitOf(new ApiClientError('forbidden', 'x', { trial: true, limit: 'staff' }, 403)),
+    ).toBeNull();
+    expect(oq.trialLimitOf(new Error('offline'))).toBeNull();
+  });
+
+  it("words each one way out: the trial's products full and the form kept, storage in MB, the seats", () => {
+    expect(oq.trialSheetOf({ kind: 'product', count: 25 })).toEqual({
+      title: 'ট্রায়ালের 25টা প্রোডাক্ট ফুল।',
+      sub: 'আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।',
+    });
+    expect(oq.trialSheetOf({ kind: 'storage', count: 500 })).toEqual({
+      title: 'ট্রায়ালের স্টোরেজ ফুল (500 MB)।',
+      sub: null,
+    });
+    expect(oq.trialSheetOf({ kind: 'seat', count: 1 })).toEqual({
+      title: 'ট্রায়ালের সব সিট ফুল।',
+      sub: null,
+    });
+    expect(oq.trialSheetOf({ kind: 'product', count: null }).title).toBe(
+      'ট্রায়ালের প্রোডাক্ট ফুল।',
+    );
+    expect(oq.trialSheetOf({ kind: 'storage', count: null }).title).toBe('ট্রায়ালের স্টোরেজ ফুল।');
+  });
+});
+
 describe('a smaller plan, a renewal and a first plan with the extra (OQ-D1…OQ-D3, OQ-R1, OQ-R2, OQ-T1)', () => {
   // Decision 23: `credits` is the top-up credits the shop holds, the only ones that may pay the fee.
   const fee = (payTaka: string, credits: string): PlanOverLimit => ({

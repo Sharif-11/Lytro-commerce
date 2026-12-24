@@ -212,6 +212,7 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'F-05':
     case 'OQ-ST1':
     case 'OQ-ST2':
+    case 'OQ-ST3':
       return <TeamPreview id={props.id} />;
     case 'F-07':
       return <ShopDetailsPreview />;
@@ -373,6 +374,8 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'OQ-P3':
     case 'OQ-P4':
     case 'OQ-S1':
+    case 'OQ-P5':
+    case 'OQ-S4':
       return <OqPreview id={props.id} />;
     case 'OQ-D1':
     case 'OQ-D2':

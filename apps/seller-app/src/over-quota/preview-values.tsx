@@ -16,13 +16,22 @@ import { OrdersScreen } from '../hub/screens/orders';
 import { Btn } from '../hub/ui/kit';
 import { color } from '../ui/theme';
 import type { LimitSheet, OverQuotaView } from './model';
-import { addonLine, homeCardOf, ownerOnlyView, sheetViewOf, unlockAsk, unlockLabel } from './rules';
+import {
+  addonLine,
+  homeCardOf,
+  ownerOnlyView,
+  sheetViewOf,
+  trialSheetOf,
+  unlockAsk,
+  unlockLabel,
+} from './rules';
 import {
   HomeLockCard,
   LimitSheetModal,
   LockCard,
   OpenLockBtn,
   OwnerOnlySheet,
+  TrialLimitSheet,
   UnlockSheet,
 } from './ui';
 import { ow } from './words';
@@ -44,6 +53,9 @@ export const OQ_PREVIEWS = [
   'OQ-P3',
   'OQ-P4',
   'OQ-S1',
+  // A trial past its products or storage (the owner, 2026-12-25): a plan only.
+  'OQ-P5',
+  'OQ-S4',
 ] as const;
 export type OqPreviewId = (typeof OQ_PREVIEWS)[number];
 
@@ -391,6 +403,26 @@ export function OqPreview(props: { id: OqPreviewId }): React.JSX.Element {
           <Sheet sheet={EDIT_SHEET} edit />
         </View>
       );
+    case 'OQ-P5': {
+      // A trial's 25 products full: a plan only; what was typed stays on the form.
+      const trial = trialSheetOf({ kind: 'product', count: 25 });
+      return (
+        <View style={{ flex: 1 }}>
+          <FormPreview />
+          <TrialLimitSheet open {...trial} onPlan={nothing} onClose={nothing} />
+        </View>
+      );
+    }
+    case 'OQ-S4': {
+      // A category's picture past the trial's 500 MB.
+      const trial = trialSheetOf({ kind: 'storage', count: 500 });
+      return (
+        <View style={{ flex: 1 }}>
+          <CategoriesPreview />
+          <TrialLimitSheet open {...trial} onPlan={nothing} onClose={nothing} />
+        </View>
+      );
+    }
     case 'OQ-S1':
       return (
         <View style={{ flex: 1 }}>

@@ -129,6 +129,22 @@ const WORDS = {
     en: 'While storage is full, take the credits without asking each time',
   },
   ok: { bn: 'ঠিক আছে', en: 'OK' },
+  // A trial past its products, storage or seats (OQ-P5, OQ-S4, OQ-ST3; the owner, 2026-12-25): a plan, no credits
+  tpFull: {
+    bn: 'ট্রায়ালের {{count}}টা প্রোডাক্ট ফুল।',
+    en: "The trial's {{count}} products are full.",
+  },
+  tpFullAny: { bn: 'ট্রায়ালের প্রোডাক্ট ফুল।', en: "The trial's products are full." },
+  tpKeep: {
+    bn: 'আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।',
+    en: 'What you typed stays in this form.',
+  },
+  tsFull: {
+    bn: 'ট্রায়ালের স্টোরেজ ফুল ({{mb}} MB)।',
+    en: "The trial's storage is full ({{mb}} MB).",
+  },
+  tsFullAny: { bn: 'ট্রায়ালের স্টোরেজ ফুল।', en: "The trial's storage is full." },
+  tstFull: { bn: 'ট্রায়ালের সব সিট ফুল।', en: "All the trial's seats are full." },
   // The staff seats (OQ-ST1, OQ-ST2; the web's menu oq.*)
   stFull: { bn: 'আপনার প্ল্যানের সব সিট ফুল।', en: "All your plan's seats are full." },
   stAskOwner: {

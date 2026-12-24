@@ -104,6 +104,49 @@ export function ownerOnlyOf(
   return kind === null ? null : { kind, products: whole(error.details.products) };
 }
 
+/**
+ * OQ-P5, OQ-S4, OQ-ST3 (the owner, 2026-12-25; §3a): a trial past its products, storage or seats is refused with no
+ * credits to offer (402 `plan_limit_reached`, `details.trial`), its limit and the trial's figure; null for another refusal.
+ */
+export function trialLimitOf(
+  error: unknown,
+): { kind: LimitSheet['kind']; count: number | null } | null {
+  if (!(error instanceof ApiClientError) || error.code !== 'plan_limit_reached') return null;
+  const details = error.details;
+  if (details.trial !== true) return null;
+  switch (details.limit) {
+    case 'products':
+      return { kind: 'product', count: whole(details.products) };
+    case 'storage':
+      return { kind: 'storage', count: whole(details.storage_mb) };
+    case 'staff':
+      return { kind: 'seat', count: whole(details.seats) };
+    default:
+      return null;
+  }
+}
+
+/** A trial's sheet (one way out, "প্ল্যান নিন"): its title, and for a product that what was typed stays. */
+export function trialSheetOf(trial: { kind: LimitSheet['kind']; count: number | null }): {
+  title: string;
+  sub: string | null;
+} {
+  switch (trial.kind) {
+    case 'product':
+      return {
+        title: trial.count === null ? ow('tpFullAny') : ow('tpFull', { count: trial.count }),
+        sub: ow('tpKeep'),
+      };
+    case 'storage':
+      return {
+        title: trial.count === null ? ow('tsFullAny') : ow('tsFull', { mb: trial.count }),
+        sub: null,
+      };
+    case 'seat':
+      return { title: ow('tstFull'), sub: null };
+  }
+}
+
 // ---- A locked order (OQ-02, OQ-05, OQ-06) ----
 
 /**

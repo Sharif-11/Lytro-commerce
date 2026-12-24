@@ -48,7 +48,7 @@ import {
 import { color, font } from '../../ui/theme';
 import { refusalOf, type CatalogueApi } from '../catalogue-api';
 import { limitGoOf, useCloseOnLeave, useLimitAsk } from '../../over-quota/limit-ask';
-import { creditsWord, limitSheetOf, ownerOnly } from '../../over-quota/rules';
+import { creditsWord, limitSheetOf, ownerOnly, trialLimitOf } from '../../over-quota/rules';
 import { ow } from '../../over-quota/words';
 import type {
   Attribute,
@@ -419,7 +419,10 @@ function FormScreen(props: {
           }
         } catch (error) {
           const reason = refusalOf(error);
-          if (reason === 'storage_full') {
+          // OQ-S4: a trial's storage is full; its sheet (প্ল্যান নিন) has said so, and the photo isn't kept.
+          if (reason === 'trial_full') {
+            setUploads((before) => before.filter((up) => up.key !== each.key));
+          } else if (reason === 'storage_full') {
             setUploads((before) => before.filter((up) => up.key !== each.key));
             void hub.catalogue.storage().then(
               (usage) => {
@@ -535,7 +538,10 @@ function FormScreen(props: {
         async (yes) => {
           const outcome = await hub.catalogue.save(product.id, parts, yes);
           const limit = outcome.refused.find(
-            (each) => limitSheetOf(each.error) !== null || ownerOnly(each.error),
+            (each) =>
+              limitSheetOf(each.error) !== null ||
+              trialLimitOf(each.error) !== null ||
+              ownerOnly(each.error),
           );
           if (limit) throw limit.error;
           return outcome;

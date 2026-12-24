@@ -234,6 +234,10 @@ export const PREVIEW_SCREENS = [
   'OQ-ST1',
   'OQ-ST2',
   'G-12',
+  // A trial past its products, storage or seats: a plan only (the owner, 2026-12-25).
+  'OQ-P5',
+  'OQ-S4',
+  'OQ-ST3',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
