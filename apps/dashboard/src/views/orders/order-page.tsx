@@ -46,6 +46,7 @@ import { useToast } from '@/hooks/use-toast';
 import { courierName } from '@/lib/couriers';
 import { dayKey, formatDayMonth } from '@/lib/dates';
 import { initialOf } from '@/lib/initial';
+import { quotaLocked } from '@/lib/over-limit';
 import { bangladeshiPhone } from '@/lib/phone';
 import { walletColour } from '@/lib/wallet-marks';
 import { allows } from '@/shell/hubs';
@@ -73,6 +74,8 @@ import { choicesOf, refundable, voidable } from './order-choices';
 import { atCounter, useOrderWords } from './order-words';
 import { PictureSheet } from './picture-sheet';
 import { firstShortItem, OrderStockSheet, ShortBlockedSheet } from './order-stock-sheet';
+import { QuotaLockTag } from './quota-lock';
+import { useQuotaUnlock } from './use-quota-unlock';
 
 /** ORD-47: an item's photo, as ORD-46 kept it, or the placeholder once it is gone or was never there. */
 function ItemPicture({ url }: { url: string | null }): React.JSX.Element {
@@ -175,6 +178,9 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
   const showPhone = useShowPhone(order.id);
   const confirm = useLogCall(order.id);
   const prices = useUnlockPrices();
+  // OVER-QUOTA-ORDERS-DESIGN OQ-2, OQ-3 (the sketch's `oq-order`): locked past the quota, one unlock opens it.
+  const quota = quotaLocked(order);
+  const quotaUnlock = useQuotaUnlock(order, quota);
   const phoneShort = can.showPhone ? balanceGate.unlock('phone') : null;
   const confirmShort = can.confirmStep ? balanceGate.unlock('confirm') : null;
   const opens = can.showPhone ? (
@@ -354,7 +360,23 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
     can.ship &&
     !book &&
     couriers.data !== undefined;
-  const plain = opens ?? blockedNext ?? usual;
+  // The sketch's `oq-bar`: Cancel stays free beside the way out (unlock, a top-up, a plan; staff only Cancel).
+  const quotaNext = quota ? (
+    <div className="flex w-full gap-2 lg:w-auto [&>*:last-child:not(:first-child)]:flex-1 lg:[&>*:last-child:not(:first-child)]:flex-none">
+      {can.cancel ? (
+        <Button
+          tone="outline"
+          onClick={() => {
+            setOpen({ kind: 'cancel', fromCall: false, note: '' });
+          }}
+        >
+          {t('fair.cancelFree')}
+        </Button>
+      ) : null}
+      {quotaUnlock.bar}
+    </div>
+  ) : null;
+  const plain = quotaNext ?? opens ?? blockedNext ?? usual;
   const next = courierLine ? (
     <div className="flex flex-col gap-2 lg:flex-row-reverse lg:items-center lg:gap-4">
       {plain}
@@ -396,6 +418,8 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           </p>
         </div>
         <div className="ml-auto flex flex-none items-center gap-2">
+          {/* OQ-16: the closed padlock on the order's status (the sketch's `.st.oq-st`). */}
+          {quota ? <QuotaLockTag>{t('fair.lockedTag')}</QuotaLockTag> : null}
           <StatusTag tone={shown.tone}>{shown.word}</StatusTag>
           {menu ? (
             <button
@@ -438,10 +462,14 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           {t('obs.bannerBody')}
         </Banner>
       ) : null}
-      <AccessCard
-        order={order}
-        short={phoneShort === null ? null : { balance: formatTaka(phoneShort.have) }}
-      />
+      {quota ? (
+        quotaUnlock.card
+      ) : (
+        <AccessCard
+          order={order}
+          short={phoneShort === null ? null : { balance: formatTaka(phoneShort.have) }}
+        />
+      )}
       {showPhone.isError ? <ErrorBanner error={showPhone.error} /> : null}
       {confirm.isError ? <ErrorBanner error={confirm.error} /> : null}
       <CourierBanner order={order} asks={asks} />
@@ -491,6 +519,7 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           orderId={order.id}
           phone={order.customerPhone}
           recheck={order.access !== OrderAccess.Locked}
+          lockedNote={quota ? t('oq.fraudLater') : null}
         />
       ) : null}
       {counter ? null : <TrackingCard order={order} />}
@@ -570,6 +599,7 @@ function OrderBody({ order }: { order: Order }): React.JSX.Element {
           toast.show(filled > 0 ? t('obs.filled', { count: filled }) : t('obs.added'));
         }}
       />
+      {quotaUnlock.dialog}
       <Toast message={toast.message} />
     </>
   );
@@ -665,6 +695,8 @@ function CustomerCard({
   const name = order.customerName ?? '';
   // PYG-22: a locked order's phone comes masked, as it is shown.
   const locked = order.access === OrderAccess.Locked;
+  // OVER-QUOTA-ORDERS-DESIGN OQ-2 (the sketch's `oq-order`): past the quota the customer is a closed padlock and the district.
+  const quota = quotaLocked(order);
   const zilla =
     order.location === null
       ? null
@@ -704,7 +736,7 @@ function CustomerCard({
     <Card>
       <SectionHead
         link={
-          order.customerOrders === null ? undefined : order.customerId !== null &&
+          quota || order.customerOrders === null ? undefined : order.customerId !== null &&
             allows(viewer, [Permission.CustomersRead]) ? (
             <Link
               to="/$shop/customers/$customerId"
@@ -731,7 +763,15 @@ function CustomerCard({
             </span>
           ) : null}
         </span>
-        {canCall || (counter && order.customerPhone) ? (
+        {quota ? (
+          <span
+            role="img"
+            aria-label={t('fair.lockedTag')}
+            className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-neutral-100 text-neutral-700"
+          >
+            <Icon name="lock" size={16} />
+          </span>
+        ) : canCall || (counter && order.customerPhone) ? (
           // At the counter the button only dials: a counter order keeps no calls (Part 29's `o29-takeaway`).
           <CallLink order={order} onCall={counter ? () => undefined : onCall} small>
             <Icon name="phone" />
@@ -745,7 +785,15 @@ function CustomerCard({
         </p>
       ) : (
         <>
-          {opening(order) ? (
+          {quota ? (
+            <>
+              <p className="mt-1 mb-1.5 text-[14px] text-neutral-700">
+                {t('fair.district')}{' '}
+                {order.district ? words.named(order.district) : (zoneName ?? '')}
+              </p>
+              <p className="mb-1.5 text-[13.5px] text-neutral-700">{t('oq.hiddenAddress')}</p>
+            </>
+          ) : opening(order) ? (
             <>
               <p className="mt-1 text-[14px] text-fg-muted">
                 {t('fair.district')}{' '}

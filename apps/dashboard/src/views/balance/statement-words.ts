@@ -26,6 +26,11 @@ export const STATEMENT_CHIPS: readonly { key: string; types: readonly LedgerEntr
       LedgerEntryType.VerificationFee,
       LedgerEntryType.Extraction,
       LedgerEntryType.FraudCheck,
+      // OVER-QUOTA-ORDERS-DESIGN: past the plan's limits.
+      LedgerEntryType.QuotaUnlock,
+      LedgerEntryType.StorageOver,
+      LedgerEntryType.SeatOver,
+      LedgerEntryType.PlanOverLimit,
     ],
   },
   { key: 'plan', types: [LedgerEntryType.PlanPayment, LedgerEntryType.Addon] },
@@ -35,6 +40,8 @@ export const STATEMENT_CHIPS: readonly { key: string; types: readonly LedgerEntr
 export function entryIcon(entry: LedgerEntry): IconName {
   if (entry.type === LedgerEntryType.Sms) return 'sms';
   if (entry.type === LedgerEntryType.TopUp) return 'plus';
+  // OQ-16 (the sketch's `pp99-credit` rows): an unlock leads with the open padlock.
+  if (entry.type === LedgerEntryType.QuotaUnlock) return 'lockOpen';
   return 'percent';
 }
 
@@ -54,6 +61,8 @@ export function entryTitle(
   const reference = readLedgerReference(entry.reference);
   switch (entry.type) {
     case LedgerEntryType.TopUp:
+      // RF-6: the part of a renewal's one payment that paid its extra.
+      if (reference.kind === 'over_limit_payment') return t('oq.rowFromRenewal');
       return payment?.transactionId
         ? `${word} · ${t(payment.method === 'bank' ? 'trxRef' : 'trx', { trx: payment.transactionId })}`
         : word;
@@ -84,6 +93,22 @@ export function entryTitle(
         : reference.step === 'confirm'
           ? `${word} · ${t('unlockConfirm')}`
           : word;
+    // OVER-QUOTA-ORDERS-DESIGN (the sketch's `pp99-credit`): "অর্ডার আনলক · #261130-0007", the extra product, its MB,
+    // the seat, and each renewal's extra by what it was for.
+    case LedgerEntryType.QuotaUnlock:
+      return reference.orderNumber ? `${word} · #${reference.orderNumber}` : word;
+    case LedgerEntryType.ProductFee:
+      return reference.kind === 'over_limit' ? t('oq.rowProductOver') : word;
+    case LedgerEntryType.StorageOver:
+      return reference.mb !== undefined ? t('oq.rowStorageMb', { mb: reference.mb }) : word;
+    case LedgerEntryType.PlanOverLimit:
+      return reference.key === 'products'
+        ? t('oq.rowRenewProducts')
+        : reference.key === 'storage_mb'
+          ? t('oq.rowRenewStorage')
+          : reference.key === 'staff'
+            ? t('oq.rowRenewStaff')
+            : word;
     default:
       return word;
   }

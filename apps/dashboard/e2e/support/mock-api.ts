@@ -77,7 +77,8 @@ import {
 } from './shop-payments';
 import { figuresAnswer, shopBatchesAnswer, stockPageAnswer, stockRead, stockWrite } from './stock';
 import { customerIdOf, customersAnswer, drawnCustomers, type CustomersFixture } from './customers';
-import { homeOrders, meghOrders, ordersAnswer, type OrdersFixture } from './orders';
+import { homeOrders, meghOrders, orderDetail, ordersAnswer, type OrdersFixture } from './orders';
+import { overQuotaAnswer, withinQuota, type OverQuotaFixture } from './over-quota';
 import { incompleteAnswer, type IncompleteFixture } from './incomplete-orders';
 import { couriersAnswer, type CouriersFixture } from './couriers';
 import {
@@ -96,7 +97,7 @@ import { CHAT_UPLOAD_PATH, chatAnswer, drawnChat } from './chat';
 import { noTutorials, serveTutorialFiles, tutorialsAnswer } from './tutorials';
 import { variantRead } from './variants';
 import { PRESETS } from './presets';
-import { drawnTeam, teamAnswer, teamWrite, type TeamFixture } from './team';
+import { drawnTeam, teamAnswer, teamFull, teamWrite, type TeamFixture } from './team';
 import { stubTurnstile } from './turnstile-stub';
 import { screenshotAnswer } from './p88-money-mock';
 import {
@@ -159,6 +160,12 @@ export interface MoneyState {
   deletesInDays?: number | null;
   /** GET /usage, GET /addons and GET /addons/mine where they differ from the drawn shop's (Slice 11.5c). */
   usage?: UsageFixture & AddonsFixture;
+  /** OVER-QUOTA-ORDERS-DESIGN: the catalogue carries Basic (৳149, 10 products, 5 orders a month, 1 seat, 50 MB). */
+  basic?: boolean;
+  /** The plan's term, a month unless a test says otherwise (`oq-renew-3m`). */
+  term?: string;
+  /** OQ-D2, RF-2: what each plan's option leaves the shop past it (GET /billing/prices' `overLimit`), by plan id. */
+  overLimit?: Record<string, unknown>;
 }
 
 /** PAYG-FAIR-USE-PLAN: fair use on, the storefront paused or not, and the API page's figures. */
@@ -271,6 +278,11 @@ export interface ShopState {
   tourSteps?: 'take' | 'fail';
   /** MORE-ORDERS-PLAN MO-4: the incomplete orders; none unless a test gives them (drawnIncomplete is the sketch's). */
   incomplete?: IncompleteFixture | null;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN: the month's orders and the limits' sheets; left out, a shop well within its month (nothing
+   * locked, no sheet) with the shop's credits.
+   */
+  overQuota?: OverQuotaFixture | null;
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -332,7 +344,7 @@ export function me(state: Required<ShopState>): unknown {
       brand: state.brandShows ? liveBrand((state.brand ??= drawnBrand())) : null,
       ownDomain: ownDomainOf((state.domain ??= noDomain())),
       sampleProducts: state.sampleProducts,
-      billingTerm: paid ? termOf(ONE_MONTH) : null,
+      billingTerm: paid ? termOf(state.money.term ?? ONE_MONTH) : null,
       lapseStages: STEPS_AHEAD.includes(state.state)
         ? { grace: 3, readOnly: 4, locked: 8, archived: 45 }
         : null,
@@ -437,6 +449,11 @@ const RATES = [
   ['payg_product_fee', '10.0000'],
   ['listener_verification_pct', '0.1000'],
   ['gateway_verification_pct', '1.0000'],
+  // OVER-QUOTA-ORDERS-DESIGN: an unlock past the month's orders, a product, an MB and a staff seat past the plan.
+  ['quota_unlock', '10.0000'],
+  ['over_limit_product', '2.5000'],
+  ['storage_per_mb', '0.5000'],
+  ['over_limit_seat', '49.0000'],
 ].map(([key, value]) => ({ key, value, effectiveFrom: '2026-10-01T00:00:00.000Z' }));
 
 function wallets(language: Language): unknown {
@@ -504,6 +521,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     handOff: 'trades',
     tourSteps: 'take',
     incomplete: null,
+    overQuota: null,
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -585,7 +603,7 @@ export function shopAnswer(path: string, url: URL, state: Required<ShopState>): 
   if (path === '/presets') {
     return PRESETS.map(([key, labelBn, labelEn]) => ({ key, labelBn, labelEn, defaults: {} }));
   }
-  if (path === '/plans') return plans();
+  if (path === '/plans') return plans(money.basic);
   if (path === '/plans/pay-as-you-go') return paygPlan();
   if (path === '/billing-terms') return terms();
   const priced = /^\/plans\/([^/]+)\/prices$/.exec(path);
@@ -598,6 +616,8 @@ export function shopAnswer(path: string, url: URL, state: Required<ShopState>): 
         ownPlan(state),
         state.state === 'active',
         money.credit ?? 299,
+        money.basic,
+        money.overLimit,
       ) as { move: string }[]
     ).map((option) =>
       option.move === 'renewal' ? { ...option, addons: renewingAddons(money.usage) } : option,
@@ -1085,6 +1105,34 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
     }
     // Slice 11.7a: a product's own read, and the editor's writes.
     const products = (state.products ??= drawnProducts());
+    // OVER-QUOTA-ORDERS-DESIGN: the month's orders, the unlocks, and the sheets past a plan's limits.
+    const overQuota = (state.overQuota ??= withinQuota(
+      money.balance ?? '412.50',
+      state.state === 'trial',
+      state.isOwner || state.permissions.includes('balance:manage'),
+    ));
+    const quotaOrders = (state.orders ??= meghOrders());
+    const pastLimit = overQuotaAnswer(
+      method,
+      path,
+      request.postDataJSON() as Record<string, unknown> | null,
+      overQuota,
+      quotaOrders,
+      team,
+      teamFull(team),
+      (order) => orderDetail(order, state.language, null),
+    );
+    if (pastLimit && 'refused' in pastLimit) {
+      const { status, code, message, details } = pastLimit.refused;
+      return route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: refusal(code, message, details),
+      });
+    }
+    if (pastLimit && 'data' in pastLimit) return ok(pastLimit.data);
+    // The credits a charge took are the balance's too.
+    if (pastLimit) money.balance = overQuota.credits;
     const one = /^\/products\/([^/]+)$/.exec(path);
     if (method === 'GET' && one && one[1] !== 'new') {
       const product = products.products.find((each) => each.id === one[1]);

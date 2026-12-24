@@ -732,7 +732,8 @@ export function productWrite(
     return { data: { taken: entered.filter((each) => fixture.takenSerials?.includes(each)) } };
   }
   if (method === 'POST' && path === '/products') {
-    if (full(fixture)) return { refused: LIMIT_REACHED(fixture) };
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P1: past the plan's products, the credits paid (`overLimit`) add it all the same.
+    if (full(fixture) && !body?.overLimit) return { refused: LIMIT_REACHED(fixture) };
     if (fixture.refuse?.name && body?.name === fixture.refuse.name) {
       return { refused: fieldRefusal('name', 'A product already has that name.') };
     }
@@ -855,7 +856,7 @@ export function productWrite(
     return answer();
   }
   if (method === 'POST' && part === '/duplicate') {
-    if (full(fixture)) return { refused: LIMIT_REACHED(fixture) };
+    if (full(fixture) && !body?.overLimit) return { refused: LIMIT_REACHED(fixture) };
     const copy: ProductFixture = {
       ...product,
       id: `p-new-${String((made += 1))}`,
@@ -867,7 +868,7 @@ export function productWrite(
     return { data: productDetail(copy, language, fixture) };
   }
   if (method === 'POST' && part === '/restore') {
-    if (product.archived && full(fixture)) return { refused: LIMIT_REACHED(fixture) };
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P11: an archived product never left the count, so restoring it is never refused.
     product.archived = false;
     return answer();
   }

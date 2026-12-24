@@ -180,25 +180,45 @@ test('upgrades, and says so when the amount changed before the tap, charging not
   });
 });
 
-test('moves down at the period end, after saying what would be over the limit', async ({
+// OVER-QUOTA-ORDERS-DESIGN OQ-D1 to OQ-D4: a smaller plan is never blocked; what the shop holds past it (products, MB,
+// seats) is its extra, in credits a month, and what else it leaves over is listed as before.
+test('moves down at the period end; what stays past the smaller plan is its extra, in credits', async ({
   page,
 }) => {
   const log = await open(page, {
     money: {
       plan: GROWTH,
+      balance: '800.00',
       over: [
         { key: 'staff', used: 4, limit: 2 },
         { key: 'products', used: 340, limit: 100 },
+        { key: 'orders_handled_monthly', used: 500, limit: 300 },
       ],
+      overLimit: {
+        [STARTER]: {
+          months: 1,
+          lines: [
+            { key: 'products', extra: 240, amount: '600.00' },
+            { key: 'staff', extra: 2, amount: '98.00' },
+          ],
+          total: '698.00',
+          payTaka: '0.00',
+          credits: '800.00',
+        },
+      },
     },
   });
-  await main(page).getByRole('button', { name: 'মেয়াদ শেষে নামুন' }).click();
+  await main(page).getByRole('button', { name: 'মেয়াদ শেষে Starter-এ যান' }).click();
   await expect(
     sheet(page).getByRole('heading', { name: 'Starter-এ ডাউনগ্রেড করুন' }),
   ).toBeVisible();
-  await expect(sheet(page).getByText('340 / 100')).toBeVisible();
-  await expect(sheet(page).getByText('4 / 2')).toBeVisible();
-  await expect(sheet(page).getByText(/100-এর মধ্যে আনতে হবে/)).toBeVisible();
+  await expect(sheet(page).getByText('500 / 300')).toBeVisible();
+  await expect(sheet(page).getByText('340 / 100')).toHaveCount(0);
+  await expect(sheet(page).getByText('বাড়তি 240টা প্রোডাক্ট: 60,000 ক্রেডিট')).toBeVisible();
+  await expect(sheet(page).getByText('বাড়তি 2 জন স্টাফ: 9,800 ক্রেডিট')).toBeVisible();
+  await expect(
+    sheet(page).getByText('যতদিন বাড়তি থাকবে, প্রতি মাসে 69,800 ক্রেডিট।'),
+  ).toBeVisible();
   await sheet(page)
     .getByRole('button', { name: /-এ নামুন$/ })
     .click();

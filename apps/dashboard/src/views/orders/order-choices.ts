@@ -8,6 +8,7 @@ import {
   PaymentMethod,
   Permission,
 } from '@lytronix/validators';
+import { quotaLocked } from '@/lib/over-limit';
 import type { Order, OrderPayment } from '@/types/orders';
 import { autoVerified } from './order-auto';
 import { atCounter } from './order-words';
@@ -54,8 +55,11 @@ export function choicesOf(order: Order, may: (permission: Permission) => boolean
   // edited or printed, its address still held back.
   const locked = order.access === OrderAccess.Locked;
   const unconfirmed = locked || order.access === OrderAccess.Phone;
+  // OVER-QUOTA-ORDERS-DESIGN OQ-2, OQ-3: an order locked past the quota opens in one unlock, not by its phone; until then
+  // no payment is recorded and no payment link goes to its customer.
+  const quota = quotaLocked(order);
   return {
-    showPhone: manage && locked && order.status !== OrderStatus.Cancelled,
+    showPhone: manage && locked && !quota && order.status !== OrderStatus.Cancelled,
     confirmStep: manage && order.access === OrderAccess.Phone && open && !counter,
     manage,
     call: manage && open && !counter && order.customerPhone !== null && !locked,
@@ -96,10 +100,14 @@ export function choicesOf(order: Order, may: (permission: Permission) => boolean
         (order.status === OrderStatus.Shipped && coming)),
     coming,
     // ORD-15: a payment by hand, while something is due (D4-6).
-    recordPayment: pay && order.status !== OrderStatus.Cancelled && Number(order.due) > 0,
+    recordPayment: pay && !quota && order.status !== OrderStatus.Cancelled && Number(order.due) > 0,
     // PAY-24 (Part 35): a link the customer pays through, while something is due. At the counter they're standing there.
     paymentLink:
-      manage && order.status !== OrderStatus.Cancelled && Number(order.due) > 0 && !counter,
+      manage &&
+      !quota &&
+      order.status !== OrderStatus.Cancelled &&
+      Number(order.due) > 0 &&
+      !counter,
     // Every order prints its label, for anyone who may see it (ORD-19 amended) -- once its address shows (PF-29).
     print: !unconfirmed,
   };

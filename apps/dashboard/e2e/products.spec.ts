@@ -190,7 +190,9 @@ test('a new shop starts empty, with the trial’s limit and Add product', async 
   await expectAccessible(page);
 });
 
-test('at the limit, Add product says so before anything is typed, with the ways to more room', async ({
+// OVER-QUOTA-ORDERS-DESIGN OQ-P1: a product past the plan's products is never refused before it is typed; its Save asks
+// with the products sheet (over-quota.spec), and staff who may not spend the credits are told there.
+test('at the limit, Add product opens the form all the same, for the owner and for staff', async ({
   page,
 }) => {
   await open(page, {
@@ -198,33 +200,19 @@ test('at the limit, Add product says so before anything is typed, with the ways 
     money: { usage: { used: { products: 6 }, limits: { products: 6 } } },
   });
   await main(page).getByRole('link', { name: 'Add product' }).click();
-  await expect(page).toHaveURL(`/${SLUG}/products?limit=true`);
-  const banner = main(page).getByRole('alert');
-  await expect(banner).toContainText('Plan limit: 6 products');
-  await expect(banner).toContainText(
-    'You have 6, so a new product cannot be added. Everything you have keeps selling.',
-  );
-  // The ways out in the server's order, worded as Usage words them.
-  await expect(banner).toContainText(
-    'To raise it: the Extra 500 products add-on · the Growth plan',
-  );
-  await expect(banner.getByRole('link', { name: 'See plans' })).toHaveAttribute(
-    'href',
-    `/${SLUG}/plan`,
-  );
-  await expectAccessible(page);
-});
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
+  await expect(main(page).getByRole('alert')).toHaveCount(0);
 
-test('at the limit, someone who may not pay is told the owner can raise it', async ({ page }) => {
+  await page.unrouteAll();
   await open(page, {
     isOwner: false,
     permissions: ['products:read', 'products:manage'],
     products: { ...manyProducts(6), limit: 6 },
   });
   await main(page).getByRole('link', { name: 'Add product' }).click();
-  const banner = main(page).getByRole('alert');
-  await expect(banner).toContainText('The shop owner can raise the limit.');
-  await expect(banner.getByRole('link')).toHaveCount(0);
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect(main(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('someone who may only read products sees no Add product', async ({ page }) => {

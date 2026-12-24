@@ -1,14 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { GROWTH } from './support/catalogue';
 import { mockApi, refusal, SLUG, type ApiLog, type ShopState } from './support/mock-api';
+import { basicMonth } from './support/over-quota';
 import { drawnTeam, type TeamFixture } from './support/team';
 
 // TENANT-DASHBOARD-DESIGN §7.14, Slice 11.6: Team's People -- the seats, the people, adding staff (with a role made
-// inside the sheet), editing, deactivating and reactivating, a new first password, and the seat-full dialog. Each test
+// inside the sheet), editing, deactivating and reactivating, a new first password, and the seat sheet past the plan’s seats. Each test
 // runs on a phone and on a desktop (playwright.config.ts).
 
-/** The prototype's team with a third seat, so a sheet opens instead of the seat-full dialog. */
+/** The prototype's team with a third seat, so a Save goes through without the seat sheet. */
 function withSeat(change: (team: TeamFixture) => void = () => undefined): TeamFixture {
   const team = drawnTeam('en');
   team.seats = 3;
@@ -136,56 +136,70 @@ test('makes a role inside Add staff and comes back with it ticked and the typing
   expect((log.sent('POST', '/staff') as { roleIds: string[] }).roleIds).toEqual(['r-1']);
 });
 
-test('with every seat in use, Add staff opens the ways out at once', async ({ page }) => {
-  const log = await open(page, { money: { usage: { used: { seats: 2 } } } });
+// OVER-QUOTA-ORDERS-DESIGN decision 22 (the sketch's `oq-st-add`): with every seat in use, Add staff opens its form all
+// the same; its Save asks with the seat sheet, and the yes adds them for the seat's credits. It supersedes the seat-full
+// dialog (`team-full-add`, `team-full-add-nopay`, `sh-staff-reactivate-full`).
+const SEAT_FULL = 'Your plan’s seats are all used.';
+
+test('with every seat in use, Add staff asks at Save with the seat sheet, and its yes adds them', async ({
+  page,
+}) => {
+  const log = await open(page, { overQuota: basicMonth({ credits: '63.50' }) });
   await main(page).getByRole('button', { name: 'Add staff' }).click();
-  const dialog = page.getByRole('dialog', { name: 'No seat is free' });
-  await expect(dialog).toContainText(
-    'All 2 seats are in use, the owner’s included. To add someone, deactivate someone, buy a seat (৳49/month), or move to Growth.',
-  );
-  await expect(dialog.getByRole('link', { name: 'Buy a seat' })).toHaveAttribute(
-    'href',
-    `/${SLUG}/addons?buy=extra_seat`,
-  );
-  await expect(dialog.getByRole('link', { name: 'See plans' })).toHaveAttribute(
-    'href',
-    `/${SLUG}/plan?plan=${GROWTH}`,
-  );
+  await sheet(page).getByLabel('Phone number').fill('1612 345 678');
+  await sheet(page).getByLabel('Name (optional)').fill('Mitu');
+  await sheet(page).getByRole('button', { name: 'Add staff' }).click();
+  const ask = page.getByRole('dialog', { name: SEAT_FULL });
+  await expect(ask).toContainText('4,900 credits');
+  await expect(ask).toContainText('6,350 credits');
+  await expect(ask.getByRole('link', { name: 'Buy a seat' })).toHaveCount(0);
   await expectAccessible(page);
-  expect(log.calls.some((call) => call.method === 'POST' && call.path === '/staff')).toBe(false);
+  await ask.getByRole('button', { name: 'Add the staff member with 4,900 credits' }).click();
+  await expect(page.getByRole('status')).toHaveText('Mitu added');
+  const sent = log.calls.filter((call) => call.method === 'POST' && call.path === '/staff');
+  expect(sent.map((call) => (call.body as { overLimit?: unknown }).overLimit)).toEqual([
+    undefined,
+    { credits: 4900 },
+  ]);
 });
 
-test('staff who may not pay are told only what they can do', async ({ page }) => {
-  const log = await open(page, {
+test('staff who may not spend the credits are told to ask the owner', async ({ page }) => {
+  await open(page, {
     isOwner: false,
     permissions: ['staff:read', 'staff:manage'],
+    overQuota: basicMonth({ canPay: false }),
   });
   await main(page).getByRole('button', { name: 'Add staff' }).click();
-  const dialog = page.getByRole('dialog', { name: 'No seat is free' });
-  await expect(dialog).toContainText(
-    'All 2 seats are in use, the owner’s included. Deactivate someone to free a seat; the owner can buy a seat or change the plan.',
-  );
-  await expect(dialog.getByRole('link')).toHaveCount(0);
-  // The shop's usage is a payer's read.
-  expect(log.calls.some((call) => call.path === '/usage')).toBe(false);
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(dialog).toBeHidden();
+  await sheet(page).getByLabel('Phone number').fill('1612 345 678');
+  await sheet(page).getByRole('button', { name: 'Add staff' }).click();
+  const ask = page.getByRole('dialog', { name: SEAT_FULL });
+  await expect(ask).toContainText('Ask the shop’s owner to add staff.');
+  await expect(ask.getByRole('link')).toHaveCount(0);
+  await ask.getByRole('button', { name: 'OK' }).click();
+  await expect(ask).toBeHidden();
+  // What was typed stays on the form under it.
+  await expect(
+    page.getByRole('dialog', { name: 'Add staff' }).getByLabel('Phone number'),
+  ).toHaveValue('1612 345 678');
 });
 
-test('a seat taken meanwhile turns the refusal into the same dialog', async ({ page }) => {
+test('a seat taken meanwhile turns the refusal into the same sheet', async ({ page }) => {
   await open(page, { team: withSeat() });
   await page.route('**/api/v1/staff', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     await route.fulfill({
       status: 402,
       contentType: 'application/json',
-      body: refusal('plan_limit_reached', 'Every seat is in use.', { metric: 'seats', seats: 3 }),
+      body: refusal('plan_limit_reached', 'Every seat is in use.', {
+        credits: 4900,
+        balance: 6350,
+      }),
     });
   });
   await main(page).getByRole('button', { name: 'Add staff' }).click();
   await sheet(page).getByLabel('Phone number').fill('1612 345 678');
   await sheet(page).getByRole('button', { name: 'Add staff' }).click();
-  await expect(page.getByRole('dialog', { name: 'No seat is free' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: SEAT_FULL })).toContainText('4,900 credits');
 });
 
 test('edits a person: their name, cleared or changed, and their roles', async ({ page }) => {
@@ -254,18 +268,22 @@ test('reactivates when a seat is free, and offers the ways out when none is', as
   expect(log.sent('PATCH', '/staff/u-sabrina')).toEqual({ active: true });
 });
 
-test('reactivating with every seat in use names the person and the ways out', async ({ page }) => {
-  const log = await open(page, { money: { usage: { used: { seats: 2 } } } });
+test('reactivating with every seat in use asks with the same seat sheet', async ({ page }) => {
+  const log = await open(page, { overQuota: basicMonth({ credits: '63.50' }) });
   await main(page)
     .getByRole('button', { name: /Sabrina/ })
     .click();
   await sheet(page)
     .getByRole('button', { name: /^Reactivate/ })
     .click();
-  await expect(page.getByRole('dialog', { name: 'No seat is free' })).toContainText(
-    'Reactivating Sabrina needs a seat: 2 of 2 are in use. Deactivate someone, buy a seat (৳49/month), or move to Growth.',
-  );
-  expect(log.calls.some((call) => call.method === 'PATCH')).toBe(false);
+  const ask = page.getByRole('dialog', { name: SEAT_FULL });
+  await ask.getByRole('button', { name: 'Add the staff member with 4,900 credits' }).click();
+  await expect(page.getByRole('status')).toHaveText('Sabrina reactivated');
+  const sent = log.calls.filter((call) => call.method === 'PATCH');
+  expect(sent.map((call) => call.body)).toEqual([
+    { active: true },
+    { active: true, overLimit: { credits: 4900 } },
+  ]);
 });
 
 test('a new first password is set and shown once', async ({ page }) => {

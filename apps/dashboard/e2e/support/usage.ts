@@ -1,4 +1,4 @@
-import { GROWTH } from './catalogue';
+import { GROWTH, STARTER } from './catalogue';
 
 // The usage page and the add-on catalogue against a mocked API (Slice 11.5c), the figures the prototype draws for
 // Megh Fashion on Starter: 80 of 100 products, a seat of two, 0.9 of 2 GB stored, 48,210 of 200,000 requests and 6 of
@@ -30,6 +30,10 @@ export interface UsageFixture {
   autoBuy?: { requests?: boolean; failed?: boolean; packs?: number };
   /** A trial: its free SMS a total of 8, and nothing for sale. */
   trial?: boolean;
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-6, OQ-14: a paid plan's month counts orders received, with no day's limit. */
+  noDaily?: boolean;
+  /** The plan the server suggests: Growth, as the drawn Starter shop has it, or Starter for a Basic shop (`oq-usage`). */
+  suggest?: 'starter' | 'growth';
 }
 
 const DRAWN_USED: Record<Metric, number> = {
@@ -123,7 +127,9 @@ export function usageAnswer(fixture: UsageFixture & AddonsFixture = {}): unknown
         'orders_daily',
         'essential_sms_monthly',
       ];
-  const figures = metrics.map((metric) => {
+  // OQ-6: no day's row where the month counts orders received.
+  const shown = fixture.noDaily ? metrics.filter((metric) => metric !== 'orders_daily') : metrics;
+  const figures = shown.map((metric) => {
     const scale = BYTES.has(metric) ? GB : 1;
     const used = (fixture.used?.[metric] ?? DRAWN_USED[metric]) * scale;
     const given = fixture.limits?.[metric];
@@ -149,14 +155,10 @@ export function usageAnswer(fixture: UsageFixture & AddonsFixture = {}): unknown
     (figure) => figure.limit !== null && figure.used * 100 >= figure.limit * 80,
   );
   const items = near.map((figure) => RAISES[figure.metric]);
-  const growth = {
-    kind: 'plan',
-    planId: GROWTH,
-    name: 'Growth',
-    price: 699,
-    months: 1,
-    monthly: 699,
-  };
+  const growth =
+    fixture.suggest === 'starter'
+      ? { kind: 'plan', planId: STARTER, name: 'Starter', price: 349, months: 1, monthly: 349 }
+      : { kind: 'plan', planId: GROWTH, name: 'Growth', price: 699, months: 1, monthly: 699 };
   const addons = items.every(Boolean)
     ? {
         kind: 'addons',

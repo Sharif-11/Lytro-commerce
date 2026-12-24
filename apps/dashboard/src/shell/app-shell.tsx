@@ -11,6 +11,7 @@ import { OnboardingFrame } from '@/components/onboarding/frame';
 import { Button } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/classes';
 import { ToastStack } from '@/components/ui/toast';
+import { StorageAskSheet } from '@/components/storage-ask-sheet';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useRefusedSaving } from '@/hooks/use-saving-paused';
 import { useToast } from '@/hooks/use-toast';
@@ -320,6 +321,8 @@ function ShellFrame({ slug, me, tenant, children }: ShellFrameProps): React.JSX.
             ) : null}
             {/* LIVE-CHAT-PLAN §5: the chat with Lytro, for a shop that has it. */}
             <ChatLauncher />
+            {/* OVER-QUOTA-ORDERS-DESIGN OQ-S4: an upload past the storage outside a product asks here. */}
+            <StorageAskSheet />
             <ToastStack toasts={toast.toasts} onDismiss={toast.dismiss} />
           </div>
         </TutorialPlayerProvider>

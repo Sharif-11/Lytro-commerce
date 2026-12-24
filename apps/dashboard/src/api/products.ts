@@ -187,7 +187,9 @@ export function useCheckSerials() {
 export function useDuplicateProduct(id: string) {
   const changed = useProductsChanged();
   return useMutation({
-    mutationFn: () => tenantSession.client.post<ProductDetail>(`/products/${id}/duplicate`),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P3: past the plan's products, the copy carries the seller's yes on the sheet.
+    mutationFn: (body: { overLimit?: { credits: number } } = {}) =>
+      tenantSession.client.post<ProductDetail>(`/products/${id}/duplicate`, body),
     onSuccess: changed,
   });
 }

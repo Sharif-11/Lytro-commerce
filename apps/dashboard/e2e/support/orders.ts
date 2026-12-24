@@ -5,7 +5,7 @@ import {
   type CourierKey,
   type ParcelFixture,
 } from './couriers';
-import type { OrderQuantityRule } from '@lytronix/validators';
+import { maskedName, maskedPhone, type OrderQuantityRule } from '@lytronix/validators';
 import type { Language } from './mock-api';
 import {
   editedOrder,
@@ -147,6 +147,11 @@ export interface OrderFixture {
   bookAnswer?: 'refused' | 'refused-none' | 'down' | 'lost' | 'balance' | null;
   /** RedX gives no clear answer to a cancel, so staff confirm it from its panel. */
   cancelNoAnswer?: boolean;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-2: arrived past the plan's orders a month, so locked: the name's first letter, the phone's
+   * first and last three digits, the district alone; no address or note until it is unlocked.
+   */
+  lock?: 'quota' | null;
 }
 
 export interface OrdersFixture {
@@ -458,6 +463,21 @@ function shortOf(order: OrderFixture): number {
 }
 
 export function orderSummary(order: OrderFixture, language: Language) {
+  const summary = openSummary(order, language);
+  return order.lock === 'quota'
+    ? {
+        ...summary,
+        access: 'locked',
+        lockReason: 'quota',
+        customerName: maskedName(summary.customerName),
+        customerPhone: maskedPhone(order.phone),
+        deliveryAddress: null,
+        area: summary.area ? { ...summary.area, thana: null } : null,
+      }
+    : summary;
+}
+
+function openSummary(order: OrderFixture, language: Language) {
   return {
     id: order.id,
     orderNumber: order.number,
@@ -533,6 +553,28 @@ function fulfilmentOf(order: OrderFixture): string {
 }
 
 function detail(order: OrderFixture, language: Language, customerId: string | null) {
+  const view = openDetail(order, language, customerId);
+  if (order.lock !== 'quota') return view;
+  // OQ-2 (the server's OrderMask, step 0): the district only; no address, thana or note.
+  return {
+    ...view,
+    customerName: maskedName(view.customerName),
+    customerPhone: maskedPhone(order.phone),
+    location: null,
+    deliveryAddress: null,
+    shopperNote: null,
+    district: order.area
+      ? { id: order.area.zillaId, nameBn: order.area.zilla[0], nameEn: order.area.zilla[1] }
+      : null,
+  };
+}
+
+/** The order quota-locked orders open to once unlocked; quota-locked ones are masked above. */
+export function orderDetail(order: OrderFixture, language: Language, customerId: string | null) {
+  return detail(order, language, customerId);
+}
+
+function openDetail(order: OrderFixture, language: Language, customerId: string | null) {
   const total = totalOf(order);
   const paid = paidOf(order);
   const by = RUMANA(language);
@@ -855,6 +897,7 @@ export function ordersAnswer(
     const source = url.searchParams.get('source');
     const attention = url.searchParams.get('attention');
     const shortOnly = url.searchParams.get('short') === 'yes';
+    const lockedOnly = url.searchParams.get('access') === 'locked';
     const limit = Number(url.searchParams.get('limit') ?? '20');
     const dayOf = (iso: string) =>
       new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date(iso));
@@ -868,6 +911,8 @@ export function ordersAnswer(
       .filter((order) => source === null || order.source === source)
       .filter((order) => attention === null || Boolean(order.parcel?.attention))
       .filter((order) => !shortOnly || shortOf(order) > 0)
+      // OVER-QUOTA-ORDERS-DESIGN OQ-13: the লক করা chip.
+      .filter((order) => !lockedOnly || order.lock === 'quota')
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return {
       data: {
@@ -878,6 +923,10 @@ export function ordersAnswer(
         pages: Math.max(1, Math.ceil(found.length / limit)),
         // OB-11: how many of the shop's orders still wait for stock, whatever the filter.
         short: fixture.orders.filter((order) => shortOf(order) > 0).length,
+        // OQ-13: every order still locked, whatever the filter.
+        locked: fixture.orders.filter(
+          (order) => order.lock === 'quota' && order.status !== 'cancelled',
+        ).length,
       },
     };
   }

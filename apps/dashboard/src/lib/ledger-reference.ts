@@ -11,11 +11,20 @@ export interface LedgerReference {
   /** FACEBOOK-CONNECT-PLAN FC-81: what an `ai` charge was for (`facebook_import`), and that import. */
   kind?: string;
   runId?: string;
+  /** OVER-QUOTA-ORDERS-DESIGN: an unlocked order's number, a renewal fee's limit key, and the MB a storage charge took. */
+  orderNumber?: string;
+  key?: string;
+  mb?: number;
 }
 
 function stringField(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];
   return typeof value === 'string' ? value : undefined;
+}
+
+function numberField(record: Record<string, unknown>, key: string): number | undefined {
+  const value = record[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
 /** Reads the known string fields off an entry's reference; anything else is ignored, never thrown on. */
@@ -32,5 +41,8 @@ export function readLedgerReference(reference: unknown): LedgerReference {
     toTenantId: stringField(record, 'toTenantId'),
     kind: stringField(record, 'kind'),
     runId: stringField(record, 'runId'),
+    orderNumber: stringField(record, 'orderNumber'),
+    key: stringField(record, 'key'),
+    mb: numberField(record, 'mb'),
   };
 }

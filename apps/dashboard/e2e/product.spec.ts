@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, SLUG, type ApiLog, type ShopState } from './support/mock-api';
 import { drawnProducts, manyProducts } from './support/products';
+import { basicMonth } from './support/over-quota';
 import { closeSaved } from './support/quick-add';
 
 // TENANT-DASHBOARD-DESIGN §7.4, Slice 11.7a: the product editor -- Basics with the category picker and New category,
@@ -282,7 +283,9 @@ test('More settings no longer changes the link', async ({ page }) => {
   expect(log.sent('PUT', '/products/p-1/slug')).toBeUndefined();
 });
 
-test('Duplicate opens the copy, and at the limit says so first', async ({ page }) => {
+test('Duplicate opens the copy, and past the plan\u2019s products asks with the products sheet first', async ({
+  page,
+}) => {
   await open(page, 'p-1');
   await moreSettings(page);
   await main(page).getByRole('button', { name: 'Duplicate' }).click();
@@ -290,12 +293,25 @@ test('Duplicate opens the copy, and at the limit says so first', async ({ page }
   await expect(toast(page)).toHaveText('Copied · inactive until you turn it on');
   await expect(main(page).getByLabel('Name', { exact: true })).toHaveValue('Cotton T-shirt (copy)');
 
+  // OVER-QUOTA-ORDERS-DESIGN OQ-P3: a copy counts as adding; past the plan it asks, then goes with the yes.
   await page.unrouteAll();
-  const log = await open(page, 'p-1', { products: { ...manyProducts(6), limit: 6 } });
+  const log = await open(page, 'p-1', {
+    products: { ...manyProducts(6), limit: 6 },
+    overQuota: basicMonth({
+      product: { products: 6, product: 250, storageMb: 0, storage: 0, limitMb: 50 },
+    }),
+  });
   await moreSettings(page);
   await main(page).getByRole('button', { name: 'Duplicate' }).click();
-  await expect(main(page).getByRole('alert').first()).toContainText('Plan limit: 6 products');
-  expect(writes(log, 'POST')).toEqual([]);
+  const ask = page.getByRole('dialog', { name: 'Your plan\u2019s 6 products are full.' });
+  await expect(ask).toContainText('250 credits');
+  await ask.getByRole('button', { name: 'Add the product with 250 credits' }).click();
+  await expect(page).toHaveURL(new RegExp(`/${SLUG}/products/p-new-\\d+/edit$`));
+  const copies = log.calls.filter((call) => call.path === '/products/p-1/duplicate');
+  expect(copies.map((call) => (call.body as { overLimit?: unknown } | null)?.overLimit)).toEqual([
+    undefined,
+    { credits: 250 },
+  ]);
 });
 
 test('Archive and Delete for good ask first, then go back to the list with a toast', async ({
@@ -338,16 +354,20 @@ test('an archived product shows its own page, with Restore', async ({ page }) =>
   expect(log.calls.some((call) => call.path === '/products/p-7/restore')).toBe(true);
 });
 
-test('at the limit, Restore and a new product say so before anything is sent', async ({ page }) => {
+// OVER-QUOTA-ORDERS-DESIGN OQ-P11, OQ-P1: an archived product never left the count, so Restore charges nothing and asks
+// nothing; and past the plan's products a new product's form opens all the same (its Save asks, over-quota.spec).
+test('at the limit, Restore goes through and a new product opens its form', async ({ page }) => {
   const products = drawnProducts();
   const log = await open(page, 'p-7', { products: { ...products, limit: 6 } });
   await main(page).getByRole('button', { name: 'Restore' }).click();
-  await expect(main(page).getByRole('alert').first()).toContainText('Plan limit: 6 products');
-  expect(log.calls.some((call) => call.path.endsWith('/restore'))).toBe(false);
+  await expect(page).toHaveURL(`/${SLUG}/products`);
+  await expect(toast(page)).toHaveText('Linen panjabi is back in the list');
+  expect(log.calls.some((call) => call.path === '/products/p-7/restore')).toBe(true);
 
   await page.goto(`/${SLUG}/products/new`);
-  await expect(page).toHaveURL(`/${SLUG}/products?limit=true`);
-  await expect(main(page).getByRole('alert')).toContainText('so a new product cannot be added');
+  await expect(page).toHaveURL(`/${SLUG}/products/new`);
+  await expect(main(page).getByLabel('Name', { exact: true })).toBeVisible();
+  await expect(main(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('a product that is not there says so', async ({ page }) => {

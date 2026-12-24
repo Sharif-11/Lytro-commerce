@@ -1,9 +1,7 @@
-import { ApiClientError } from '@lytronix/api-client';
-import { formatTaka } from '@lytronix/ui';
-import { Permission, UsageMetric } from '@lytronix/validators';
+import { Permission } from '@lytronix/validators';
+import { creditsFellShort, limitSheetOf, ownerOnly } from '@/lib/over-limit';
 import { bangladeshiPhone } from '@/lib/phone';
 import type { StaffMember } from '@/types/staff';
-import type { ShopUsage } from '@/types/usage';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -76,9 +74,12 @@ export function toggled(draft: RoleDraft, permission: Permission): RoleDraft {
   };
 }
 
-/** A refusal for want of a free seat (STF-02, STF-04), which opens the seat-full dialog instead of an error line. */
+/**
+ * A refusal the seat sheet takes instead of an error line (decision 22): past the plan's seats, a yes that costs more
+ * now, credits that fell short, or staff who may not spend them.
+ */
 export function refusedForSeat(error: unknown): boolean {
-  return error instanceof ApiClientError && error.code === 'plan_limit_reached';
+  return limitSheetOf(error) !== null || ownerOnly(error) || creditsFellShort(error);
 }
 
 /** A person as the list names them: their name, else their phone. */
@@ -96,49 +97,4 @@ export function sortPeople(members: readonly StaffMember[]): StaffMember[] {
 /** Whether every seat is in use (STF-02); unlimited seats never fill. */
 export function seatsFull(seats: { used: number; total: number | null } | undefined): boolean {
   return seats !== undefined && seats.total !== null && seats.used >= seats.total;
-}
-
-/** STF-04: the ways to a seat the shop's usage suggests -- the seat add-on with its monthly price, and a plan. */
-export interface SeatWays {
-  seat: { key: string; monthly: number } | null;
-  plan: { planId: string; name: string } | null;
-}
-
-export function seatWays(usage: ShopUsage | undefined): SeatWays {
-  const ways: SeatWays = { seat: null, plan: null };
-  const suggestions = usage?.suggestions;
-  if (!suggestions) return ways;
-  for (const suggestion of [suggestions.first, suggestions.alternative]) {
-    if (suggestion?.kind === 'plan')
-      ways.plan ??= { planId: suggestion.planId, name: suggestion.name };
-    if (suggestion?.kind !== 'addons') continue;
-    const item = suggestion.items.find((each) => each.metric === UsageMetric.Seats);
-    if (item) ways.seat ??= { key: item.key, monthly: item.monthly / item.quantity };
-  }
-  return ways;
-}
-
-/**
- * The seat-full dialog's words (the prototype's `team-full-add`, `team-full-add-nopay`, `sh-staff-reactivate-full`):
- * what is in use, then the ways out the shop has -- or, to someone who may not pay, the one they can take.
- */
-export function seatFullText(
-  ask: { kind: 'add' } | { kind: 'reactivate'; name: string },
-  seats: { used: number; total: number },
-  ways: SeatWays,
-  canPay: boolean,
-  t: T,
-): string {
-  const lead =
-    ask.kind === 'add'
-      ? t('stAddFullLead', { total: seats.total })
-      : t('stReactFullLead', { name: ask.name, used: seats.used, total: seats.total });
-  if (!canPay) return `${lead} ${t('stWaysNoPay')}`;
-  const prefix = ask.kind === 'add' ? 'stAddWays' : 'stWays';
-  const words = {
-    price: ways.seat ? formatTaka(ways.seat.monthly) : '',
-    plan: ways.plan?.name ?? '',
-  };
-  const which = ways.seat ? (ways.plan ? 'Both' : 'Seat') : ways.plan ? 'Plan' : 'None';
-  return `${lead} ${t(`${prefix}${which}`, words)}`;
 }

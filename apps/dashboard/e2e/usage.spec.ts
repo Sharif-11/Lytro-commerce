@@ -60,11 +60,17 @@ test('shows every metric, the one banner for the worst, and the ways to more roo
     'href',
     `/${SLUG}/plan?plan=${GROWTH}`,
   );
-  // The one switch, for the one metric with packs; media bandwidth is no limit (D9-31).
+  // The one pack switch, for the one metric with packs; media bandwidth is no limit (D9-31). OVER-QUOTA-ORDERS-DESIGN
+  // OQ-8: the month's orders carry the switch that unlocks new orders past the quota with credits, off.
   await expect(
     main(page).getByRole('switch', { name: 'Buy a 100,000 pack when requests reach 100%' }),
   ).not.toBeChecked();
-  await expect(main(page).getByRole('switch')).toHaveCount(1);
+  await expect(
+    main(page).getByRole('switch', {
+      name: 'When the quota is used, unlock new orders with credits by themselves',
+    }),
+  ).not.toBeChecked();
+  await expect(main(page).getByRole('switch')).toHaveCount(2);
   await expect(main(page).getByText('today · 3,600')).toBeVisible();
   await expect(main(page).getByText(/bandwidth/i)).toHaveCount(0);
   await expectAccessible(page);
@@ -120,8 +126,9 @@ test('tells of the grace and its SMS past the allowance, and sends a shop whose 
 
 test("names a full total's add-on, and what further free SMS cost", async ({ page }) => {
   await open(page, { used: { products: 70, seats: 2 } });
+  // OVER-QUOTA-ORDERS-DESIGN decision 22: past the plan's seats nobody is refused; a seat costs its credits.
   await expect(banner(page)).toHaveText(
-    'Seats are full: 2 of 2. No one can be added or brought back until there is room. An email went too.One seat · ৳33',
+    'Seats are full: 2 of 2. Then 4,900 credits a staff seat. An email went too.One seat · ৳33',
   );
   await expect(banner(page).getByRole('link', { name: 'One seat · ৳33' })).toHaveAttribute(
     'href',
@@ -192,11 +199,13 @@ test('a trial counts its orders in all, and near the limit the plan that raises 
   page,
 }) => {
   await open(page, { trial: true });
-  await expect(main(page)).toContainText('Orders handled in your trial');
+  // OQ-1: orders are counted as they arrive, not as they are handled; a trial has no auto-unlock switch (OQ-5).
+  await expect(main(page)).toContainText('Orders in your trial');
   await expect(main(page)).toContainText('18 / 25');
+  await expect(main(page).getByRole('switch', { name: /unlock new orders/ })).toHaveCount(0);
 
   await open(page, { used: { orders_monthly: 288 } });
-  await expect(banner(page)).toContainText('Orders handled this period at 95%: room for 12 more.');
+  await expect(banner(page)).toContainText('Orders this month at 95%: room for 12 more.');
   await expect(banner(page).getByRole('link')).toHaveAttribute('href', /\/plan\?plan=/);
 });
 

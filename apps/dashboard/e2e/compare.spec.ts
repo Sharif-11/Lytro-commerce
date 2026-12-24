@@ -86,6 +86,7 @@ import { P88_MONEY } from './compare-p88-money';
 import { trustFirstPairs } from './compare-trust-first';
 import { productFormPairs } from './compare-product-form';
 import { quantityRulePairs } from './compare-quantity-rule';
+import { overQuotaPairs } from './compare-over-quota';
 import { DRAWN_BELL } from './support/phase7';
 
 // TENANT-DASHBOARD-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame
@@ -5153,7 +5154,6 @@ function teamPairs(): Pair[] {
   seatFree.seats = 3;
   const noRoles = { ...drawnTeam('bn'), roles: [] };
   noRoles.seats = 3;
-  const seatsFull = { money: { usage: { used: { seats: 2 } } } };
   const typePerson = async (page: Page) => {
     const sheet = page.getByRole('dialog');
     await sheet.getByLabel('ফোন নম্বর').fill('1611 222 333');
@@ -5199,15 +5199,6 @@ function teamPairs(): Pair[] {
           .getByRole('button', { name: 'ইনঅ্যাক্টিভ করুন', exact: true })
           .click();
       }),
-    }),
-    one('sh-staff-reactivate-full', '/team', {
-      state: seatsFull,
-      then: steps(click(/সাবরিনা/), click(/আবার অ্যাক্টিভ করুন/)),
-    }),
-    one('team-full-add', '/team', { state: seatsFull, then: click('স্টাফ যোগ') }),
-    one('team-full-add-nopay', '/team', {
-      state: { ...seatsFull, isOwner: false, permissions: ['staff:read', 'staff:manage'] },
-      then: click('স্টাফ যোগ'),
     }),
     one('sh-staff-no-roles', '/team', {
       state: { team: noRoles },
@@ -6119,6 +6110,8 @@ const TRUST_FIRST: Pair[] = trustFirstPairs();
 /** The product form v2 (the owner 2026-12-14; the sketch's `pfw-*`). */
 const PRODUCT_FORM: Pair[] = productFormPairs();
 const QUANTITY_RULE: Pair[] = quantityRulePairs();
+/** OVER-QUOTA-ORDERS-DESIGN (the sketch's `oq-*` and the Basic screens it changed, `pp99-*`). */
+const OVER_QUOTA: Pair[] = overQuotaPairs();
 
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
@@ -6170,6 +6163,7 @@ test.describe('the built shell beside the prototype', () => {
     ...INCOMPLETE,
     ...PRODUCT_FORM,
     ...QUANTITY_RULE,
+    ...OVER_QUOTA,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.

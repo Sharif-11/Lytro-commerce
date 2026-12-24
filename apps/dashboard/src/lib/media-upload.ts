@@ -7,6 +7,13 @@ import {
   type MediaPurpose,
 } from '@lytronix/validators';
 import type { MediaView, UploadStarted } from '@/types/media';
+import { limitSheetOf, ownerOnly } from './over-limit';
+import {
+  askPastStorage,
+  paidPastStorage,
+  tellOwnerPastStorage,
+  type StorageQuestion,
+} from './storage-ask';
 
 // How often, and how long, an upload is looked at while the server prepares it (MED-03): an image is ready in about
 // 30 s, a video in about 5 min (STO-09), so a video is looked at less often and for longer.
@@ -77,6 +84,11 @@ export const sendWithProgress: FileSender = (link, file, onSent) =>
 
 /** What an upload tells its caller as it goes. */
 export interface UploadWatch {
+  /**
+   * OQ-S4: how a file past the plan's storage is asked about (the shell's sheet unless a caller asks itself); null
+   * leaves it refused, as storage full.
+   */
+  ask?: (question: StorageQuestion) => Promise<{ credits: number } | null>;
   /** The item the server made for it, before the file is sent: what to delete if the upload is left behind. */
   onStarted?: (media: MediaView) => void;
   onStage?: (stage: UploadStage) => void;
@@ -98,12 +110,7 @@ export class MediaUpload {
 
   async upload(file: File, purpose: MediaPurpose, watch: UploadWatch = {}): Promise<MediaView> {
     const kind = isVideoFile(file) ? MediaKind.Video : MediaKind.Image;
-    const started = await this.client.post<UploadStarted>('/media/uploads', {
-      kind,
-      contentType: file.type,
-      bytes: file.size,
-      purpose,
-    });
+    const started = await this.start(file, kind, purpose, watch.ask ?? askPastStorage);
     watch.onStarted?.(started.media);
     watch.onStage?.({ stage: 'sending', fraction: 0 });
     const sent = await this.send(started.upload, file, (fraction) => {
@@ -120,5 +127,37 @@ export class MediaUpload {
     if (media.status !== MediaStatus.Ready)
       throw new UploadRefused(media.failure ?? 'processing_failed');
     return media;
+  }
+
+  /**
+   * The upload asked for. OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-S4: past the plan's storage it is never refused for it --
+   * the seller is asked (its MB and credits, once) and it is asked for again with their yes; staff who may not spend
+   * the credits are told to ask the owner. A yes that now costs more is asked about again.
+   */
+  private async start(
+    file: File,
+    kind: MediaKind,
+    purpose: MediaPurpose,
+    ask: (question: StorageQuestion) => Promise<{ credits: number } | null>,
+    overLimit?: { credits: number },
+  ): Promise<UploadStarted> {
+    const body = { kind, contentType: file.type, bytes: file.size, purpose };
+    try {
+      const started = await this.client.post<UploadStarted>(
+        '/media/uploads',
+        overLimit ? { ...body, overLimit } : body,
+      );
+      if (overLimit) paidPastStorage();
+      return started;
+    } catch (error) {
+      const figures = limitSheetOf(error);
+      if (figures?.kind === 'storage') {
+        const yes = await ask({ figures, video: kind === MediaKind.Video });
+        if (yes) return this.start(file, kind, purpose, ask, yes);
+      } else if (ownerOnly(error)) {
+        tellOwnerPastStorage();
+      }
+      throw error;
+    }
   }
 }

@@ -55,6 +55,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useErrorText } from '@/hooks/use-error-text';
+import { useToast } from '@/hooks/use-toast';
 import {
   changedParts,
   comboQuoteBody,
@@ -114,6 +115,17 @@ import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import type { ProductDetail } from '@/types/product';
 import { ProductLimitBanner } from '@/views/products/product-limit-banner';
+import { useLimitSpent } from '@/api/over-quota';
+import {
+  balanceAfterShort,
+  creditsFellShort,
+  limitSheetOf,
+  ownerOnly,
+  ownerOnlyLimit,
+  takaOfCredits,
+} from '@/lib/over-limit';
+import { credits as creditWords } from '@/lib/money';
+import { ProductLimitSheet, type ProductAsk } from './over-limit-sheet';
 import { StockTag } from '@/views/products/product-row';
 import { StatusTag } from '@/components/ui/status-tag';
 import { ComboDeliveryCard, ComboOutBanners, ComboPartsCard, KindCard } from './combo-card';
@@ -301,6 +313,14 @@ function ProductPage({
   // The server's problems with the options, variants and descriptions, by field ("variants.2.sku").
   const [matrixProblems, setMatrixProblems] = useState<Record<string, string>>({});
   const [stop, setStop] = useState<Stop | null>(null);
+  // OVER-QUOTA-ORDERS-DESIGN OQ-P1, OQ-P8, OQ-P9: the sheet a save past the plan's products or storage asks with, and
+  // what its yes does (the same save again, with the credits it showed).
+  const [limitAsk, setLimitAsk] = useState<{
+    ask: ProductAsk;
+    yes: (credits: number) => void;
+  } | null>(null);
+  const [limitFailure, setLimitFailure] = useState<unknown>(null);
+  const limitSpent = useLimitSpent();
   const [removing, setRemoving] = useState<'archive' | 'hard' | null>(null);
   const [picking, setPicking] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
@@ -440,19 +460,6 @@ function ProductPage({
     withResolver: true,
   });
 
-  // PRD-04 (agreed 2026-10-27): a new product at the limit is said on the list, before anything is typed.
-  useEffect(() => {
-    if (product === null && room.data?.full) {
-      leaving.current = true;
-      void navigate({
-        to: '/$shop/products',
-        params: { shop: slug },
-        search: { limit: true },
-        replace: true,
-      });
-    }
-  }, [product, room.data?.full, navigate, slug]);
-
   const presetOf = (key: string | null | undefined) => {
     const preset = presets.data?.find((each) => each.key === (key ?? 'other'));
     return preset ? (i18n.language === 'bn' ? preset.labelBn : preset.labelEn) : '';
@@ -568,6 +575,8 @@ function ProductPage({
   // The owner, 2026-11-25: after a new product's first save, its landing link to share (`pq-saved`); after the shop's
   // first product, the app's install pushed in it (`oe-saved`).
   const [justSaved, setJustSaved] = useState<ProductDetail | null>(null);
+  // OVER-QUOTA-ORDERS-DESIGN `oq-p-added`: the credits the saved product took, said over its saved sheet.
+  const charged = useToast();
   const [firstSaved, setFirstSaved] = useState(false);
   const [quickZones, setQuickZones] = useState(false);
   // §7.50a: what the card can't hold, each in its own sheet from আরও সেটিংস.
@@ -827,7 +836,50 @@ function ProductPage({
         ? t('savedLive', { name: done.name })
         : t('saved');
 
-  function submit(): void {
+  /**
+   * OQ-P1, OQ-P6, OQ-P8, OQ-P9: a save past the plan's products or storage asks with its sheet; staff who may not spend
+   * the credits are told to ask the owner; credits that fell short at the charge leave the sheet open, the top-up
+   * leading. True when the refusal was one of these.
+   */
+  function askedPastLimit(
+    error: unknown,
+    kind: 'new' | 'edit',
+    yes: { credits: number } | undefined,
+    again: (credits: number) => void,
+  ): boolean {
+    const figures = limitSheetOf(error);
+    if (figures?.kind === 'product') {
+      setLimitFailure(null);
+      setLimitAsk({ ask: { kind, figures }, yes: again });
+      return true;
+    }
+    if (ownerOnly(error)) {
+      // Which limit: as the refusal says, else a new product while the products are full.
+      const said = ownerOnlyLimit(error);
+      setLimitAsk({
+        ask: {
+          kind: 'staff',
+          products: said ? said.limit === 'products' : kind === 'new' && room.data?.full === true,
+          limit: said?.products ?? room.data?.limit ?? null,
+        },
+        yes: () => undefined,
+      });
+      return true;
+    }
+    if (yes && creditsFellShort(error)) {
+      const balance = balanceAfterShort(error);
+      setLimitAsk((open) =>
+        open && open.ask.kind !== 'staff' && balance !== null
+          ? { ...open, ask: { ...open.ask, figures: { ...open.ask.figures, balance } } }
+          : open,
+      );
+      return true;
+    }
+    if (yes) setLimitFailure(error);
+    return yes !== undefined;
+  }
+
+  function submit(yes?: { credits: number }): void {
     setTried(true);
     setStop(null);
     if (own.name || own.price || own.parts || overLimit(form.splits) || measuredSerials) return;
@@ -839,8 +891,20 @@ function ProductPage({
       // The shop's first product: its saved sheet pushes the app (`oe-saved`).
       const first = room.data?.used === 0;
       const body = v2 ? v2Body(form) : quickAdd ? quickBody(form, quickMode) : form;
-      create.mutate(createBody(body, designs.labels), {
+      const sent = createBody(body, designs.labels);
+      create.mutate(yes ? { ...sent, overLimit: yes } : sent, {
         onSuccess: (made) => {
+          // `oq-p-added`: the credits it took, said once (OQ-P8) -- the shell's toast for a combo, which has no saved
+          // sheet; else over the saved sheet.
+          if (yes) {
+            const took = t('oq.pAdded', {
+              credits: creditWords(takaOfCredits(yes.credits), i18n.language),
+            });
+            setLimitAsk(null);
+            limitSpent();
+            if (isCombo) showToast(took);
+            else charged.show(took);
+          }
           forget([...made.images.map((image) => image.id), made.video?.id ?? null], []);
           // A new product says it is saved in its sheet; a combo, as before.
           if (isCombo) showToast(savedWords(made));
@@ -854,6 +918,13 @@ function ProductPage({
           }
         },
         onError: (error) => {
+          if (
+            askedPastLimit(error, 'new', yes, (credits) => {
+              submit({ credits });
+            })
+          ) {
+            return;
+          }
           if (error instanceof ApiClientError && error.code === 'plan_limit_reached') {
             setStop({ kind: 'limit', refused: true });
           } else if (error instanceof ApiClientError && error.code === 'quota_exceeded') {
@@ -872,7 +943,12 @@ function ProductPage({
     const sending: ProductForm = turnOn
       ? { ...form, settings: { ...form.settings, stockTracking: StockTracking.Tracked } }
       : form;
-    const parts = changedParts(saved, sending, designs.labels);
+    // OQ-P9: the yes on the storage sheet goes with the photos and the video, which carry the new MB.
+    const parts = changedParts(saved, sending, designs.labels).map((each) =>
+      yes && (each.part === 'images' || each.part === 'video')
+        ? ({ ...each, body: { ...each.body, overLimit: yes } } as unknown as typeof each)
+        : each,
+    );
     if (parts.length === 0) {
       addQuickStock();
       return;
@@ -903,6 +979,18 @@ function ProductPage({
           [...next.imageIds, next.videoId, ...form.imageIds, form.videoId],
           [...saved.imageIds, saved.videoId],
         );
+        // OQ-P9: new photos past the storage ask with the sheet; the rest of the save stands.
+        const pastLimit = outcome.refused.find(
+          (each) =>
+            (each.part === 'images' || each.part === 'video') &&
+            askedPastLimit(each.error, 'edit', yes, (credits) => {
+              submit({ credits });
+            }),
+        );
+        if (yes && !pastLimit) {
+          setLimitAsk(null);
+          limitSpent();
+        }
         const fields = outcome.refused.find((each) => each.part === 'fields');
         if (fields?.error instanceof ApiClientError)
           setServerProblems(fields.error.fieldProblems());
@@ -918,6 +1006,8 @@ function ProductPage({
         );
         const named = outcome.refused.filter(
           (each) =>
+            each !== pastLimit &&
+            (pastLimit === undefined || each.error !== pastLimit.error) &&
             !(
               (each.part === 'fields' || each.part === 'variants' || each.part === 'attributes') &&
               each.error instanceof ApiClientError &&
@@ -982,17 +1072,25 @@ function ProductPage({
     });
   }
 
-  function copy(): void {
-    if (room.data?.full) {
-      setStop({ kind: 'limit', refused: false });
-      return;
-    }
-    duplicate.mutate(undefined, {
+  // OQ-P3: a copy past the plan's products asks with the same sheet, as adding one does.
+  function copy(yes?: { credits: number }): void {
+    duplicate.mutate(yes ? { overLimit: yes } : {}, {
       onSuccess: (made) => {
+        if (yes) {
+          setLimitAsk(null);
+          limitSpent();
+        }
         showToast(t('peCopied'));
         leaveTo('/$shop/products/$productId/edit', made.id);
       },
       onError: (error) => {
+        if (
+          askedPastLimit(error, 'new', yes, (credits) => {
+            copy({ credits });
+          })
+        ) {
+          return;
+        }
         if (error instanceof ApiClientError && error.code === 'plan_limit_reached') {
           setStop({ kind: 'limit', refused: false });
         } else if (error instanceof ApiClientError && error.code === 'quota_exceeded') {
@@ -2628,7 +2726,13 @@ function ProductPage({
               onChart={() => {
                 setChartOpen(true);
               }}
-              onDuplicate={product ? copy : null}
+              onDuplicate={
+                product
+                  ? () => {
+                      copy();
+                    }
+                  : null
+              }
               duplicateNote={
                 productShort ? (
                   <BalanceNote short={productShort} what={shell('bgWhatCopy')} />
@@ -2673,7 +2777,9 @@ function ProductPage({
               aria-describedby={
                 product === null && productShort ? 'new-product-balance' : undefined
               }
-              onClick={submit}
+              onClick={() => {
+                submit();
+              }}
             >
               {count > 0 ? (count === 1 ? t('fixOne') : t('fixMany', { n: count })) : t('save')}
             </Button>
@@ -2727,9 +2833,21 @@ function ProductPage({
           setEditSheet(null);
         }}
       />
+      {limitAsk ? (
+        <ProductLimitSheet
+          ask={limitAsk.ask}
+          busy={create.isPending || save.isPending || duplicate.isPending}
+          failure={limitFailure}
+          onYes={limitAsk.yes}
+          onClose={() => {
+            setLimitAsk(null);
+          }}
+        />
+      ) : null}
       <SavedSheet
         product={justSaved}
         first={firstSaved}
+        toast={charged.message}
         onAnother={onAnother}
         onProduct={() => {
           if (justSaved) leaveTo('/$shop/products/$productId', justSaved.id);

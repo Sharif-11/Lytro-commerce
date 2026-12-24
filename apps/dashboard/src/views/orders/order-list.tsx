@@ -20,6 +20,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { StatusTag } from '@/components/ui/status-tag';
 import { Icon } from '@/components/icon';
 import { dayLabel, groupByDay } from '@/lib/dates';
+import { quotaLocked } from '@/lib/over-limit';
+import { QuotaLockTag } from './quota-lock';
 import { bangladeshiPhone } from '@/lib/phone';
 import { useShell } from '@/shell/shell-context';
 import type { OrderSummary } from '@/types/orders';
@@ -62,6 +64,9 @@ export function OrderTabs({
   incomplete = 0,
   onIncomplete,
   incompleteOn = false,
+  locked = 0,
+  lockedOn = false,
+  onLocked,
 }: {
   filter: OrderFilter;
   onTab: (tab: OrderTab, reason?: CancelReason) => void;
@@ -73,6 +78,10 @@ export function OrderTabs({
   onIncomplete?: () => void;
   /** MO-4: the incomplete orders are the list showing, so no tab of the orders is. */
   incompleteOn?: boolean;
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-13: the orders locked past the quota, after To confirm (the sketch's `oq-orders`). */
+  locked?: number;
+  lockedOn?: boolean;
+  onLocked?: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation('orders');
   const [more, setMore] = useState(false);
@@ -106,6 +115,12 @@ export function OrderTabs({
               <Chip on={incompleteOn} count={incomplete} onClick={onIncomplete}>
                 <Icon name="phone" size={16} />
                 {t('incChip')}
+              </Chip>
+            ) : null}
+            {index === 0 && onLocked && (locked > 0 || lockedOn) ? (
+              <Chip on={lockedOn} count={locked} onClick={onLocked}>
+                <Icon name="lock" size={14} />
+                {t('fair.lockedChip')}
               </Chip>
             ) : null}
           </Fragment>
@@ -317,6 +332,9 @@ export function OrderRow({
   const short = Number(order.short);
   // The owner, 2026-11-25: a held order's call-back time stays on its row.
   const callBack = order.status === OrderStatus.Hold ? order.holdUntil : null;
+  // OVER-QUOTA-ORDERS-DESIGN OQ-13 (the sketch's `oq-orders`): past the quota, a closed padlock and the masked phone
+  // where the name goes, the district, the items and the amount, and a "লক করা" status.
+  const quota = quotaLocked(order);
   const phone =
     order.customerPhone === null
       ? null
@@ -330,10 +348,17 @@ export function OrderRow({
       <span className="sr-only">#{order.orderNumber} </span>
       <OrderThumbs thumbs={order.thumbs} lines={order.items} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[16px] font-medium">
-          {order.customerErased ? t('erased') : (order.customerName ?? '')}
-        </span>
-        {phone !== null && !order.customerErased ? (
+        {quota ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-[16px] font-medium">
+            <Icon name="lock" size={14} className="flex-none text-[#8a5d00]" />
+            <span className="num truncate">{order.customerPhone ?? ''}</span>
+          </span>
+        ) : (
+          <span className="truncate text-[16px] font-medium">
+            {order.customerErased ? t('erased') : (order.customerName ?? '')}
+          </span>
+        )}
+        {phone !== null && !order.customerErased && !quota ? (
           <span className="num truncate text-[15px] text-fg-muted">{phone}</span>
         ) : null}
         {atCounter(order) ? (
@@ -383,7 +408,9 @@ export function OrderRow({
         className={`flex flex-none flex-col items-end gap-1 text-right sm:flex-row sm:items-center sm:gap-4 ${wide ? '' : 'lg:flex-col lg:items-end lg:gap-1'}`}
       >
         <span className="num text-[16px] font-semibold">{formatTaka(order.grandTotal)}</span>
-        {order.access === OrderAccess.Locked ? (
+        {quota ? (
+          <QuotaLockTag>{t('oq.lockedStatus')}</QuotaLockTag>
+        ) : order.access === OrderAccess.Locked ? (
           <StatusTag tone="neutral">
             <Icon name="lock" size={14} />
             {t('fair.lockedTag')}

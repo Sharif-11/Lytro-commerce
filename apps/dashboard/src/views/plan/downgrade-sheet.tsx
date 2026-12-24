@@ -8,12 +8,21 @@ import { Sheet } from '@/components/ui/sheet';
 import { formatDayMonth } from '@/lib/dates';
 import { sentenceCase } from '@/lib/limits';
 import type { PlanPriceOption } from '@/types/billing';
+import { OVER_LIMIT_KEYS, type PlanLimits } from '@lytronix/validators';
 import { overLimits } from './figures';
+import { DowngradeFee } from './over-limit-box';
+import type { Held } from './over-limit-figures';
 import { taka } from './words';
+
+/** OQ-D1, OQ-D12: the limits a move down charges for instead of listing them (the extra's box). */
+const FEE_KEYS: ReadonlySet<string> = new Set<string>(OVER_LIMIT_KEYS);
 
 interface DowngradeSheetProps {
   option: PlanPriceOption;
   periodEnd: string | null;
+  /** OQ-D3: the smaller plan's limits and what the shop holds, for the extra's box. */
+  limits: PlanLimits | undefined;
+  held: Held | null;
   onClose: () => void;
   onDone: () => void;
 }
@@ -26,6 +35,8 @@ interface DowngradeSheetProps {
 export function DowngradeSheet({
   option,
   periodEnd,
+  limits,
+  held,
   onClose,
   onDone,
 }: DowngradeSheetProps): React.JSX.Element {
@@ -33,9 +44,9 @@ export function DowngradeSheet({
   const preview = useDowngradePreview(option.planId);
   const schedule = useScheduleDowngrade();
   const date = periodEnd ? formatDayMonth(periodEnd) : '';
-  const over = overLimits(preview.data ?? []);
-  const products = over.find((item) => item.key === 'products');
-  const seats = over.find((item) => item.key === 'staff');
+  // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D12: products, storage and seats past the smaller plan are its extra (the box);
+  // what else it leaves over (paired Listener phones) is listed as before (DWN-03).
+  const over = overLimits(preview.data ?? []).filter((item) => !FEE_KEYS.has(item.key));
 
   return (
     <Sheet
@@ -67,14 +78,16 @@ export function DowngradeSheet({
               />
             ))}
           </div>
-          {products ? (
-            <p className="text-[14px] text-fg-muted">
-              {t('dgNote1', { limit: products.limitText })}
-            </p>
-          ) : null}
-          {seats ? <p className="text-[14px] text-fg-muted">{t('dgNote2')}</p> : null}
         </>
       ) : null}
+      <DowngradeFee
+        planId={option.planId}
+        planName={option.planName}
+        price={option.price}
+        fee={option.overLimit ?? null}
+        limits={limits}
+        held={held}
+      />
       <Kv label={t('dgPrice')} value={taka(option.price)} total />
       {schedule.isError ? <ErrorBanner error={schedule.error} /> : null}
     </Sheet>
