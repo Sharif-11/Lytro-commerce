@@ -123,6 +123,7 @@ import {
   ownerOnly,
   ownerOnlyLimit,
   takaOfCredits,
+  trialLimitOf,
 } from '@/lib/over-limit';
 import { credits as creditWords } from '@/lib/money';
 import { ProductLimitSheet, type ProductAsk } from './over-limit-sheet';
@@ -847,6 +848,12 @@ function ProductPage({
     yes: { credits: number } | undefined,
     again: (credits: number) => void,
   ): boolean {
+    // The owner, 2026-12-25: a trial past its limit takes a plan, no credits (`oq-p-trial`).
+    const trial = trialLimitOf(error);
+    if (trial) {
+      setLimitAsk({ ask: { kind: 'trial', trial }, yes: () => undefined });
+      return true;
+    }
     const figures = limitSheetOf(error);
     if (figures?.kind === 'product') {
       setLimitFailure(null);
@@ -869,7 +876,7 @@ function ProductPage({
     if (yes && creditsFellShort(error)) {
       const balance = balanceAfterShort(error);
       setLimitAsk((open) =>
-        open && open.ask.kind !== 'staff' && balance !== null
+        open && (open.ask.kind === 'new' || open.ask.kind === 'edit') && balance !== null
           ? { ...open, ask: { ...open.ask, figures: { ...open.ask.figures, balance } } }
           : open,
       );

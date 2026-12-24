@@ -137,8 +137,24 @@ function charge(
   body: Record<string, unknown> | null,
   total: number,
   asked: Record<string, unknown>,
-  keys: { ask: string; owner: string; limit?: Record<string, unknown> },
+  keys: {
+    ask: string;
+    owner: string;
+    limit?: Record<string, unknown>;
+    /** The owner, 2026-12-25: what a trial's refusal says instead (it takes a plan, no credits; staff the same). */
+    trial?: Record<string, unknown>;
+  },
 ): Said {
+  if (fixture.trial && keys.trial) {
+    return {
+      refused: {
+        status: 402,
+        code: 'plan_limit_reached',
+        message: 'TrialLimitReached',
+        details: { trial: true, ...keys.trial },
+      },
+    };
+  }
   if (fixture.canPay === false) {
     return {
       refused: { status: 403, code: 'forbidden', message: keys.owner, details: keys.limit ?? {} },
@@ -284,6 +300,10 @@ export function overQuotaAnswer(
           asked.products === null
             ? { limit: 'storage' }
             : { limit: 'products', products: asked.products },
+        trial:
+          asked.products === null
+            ? { limit: 'storage', metric: 'storage', storage_mb: asked.limitMb }
+            : { limit: 'products', metric: 'products', products: asked.products },
       },
     );
     if (said && 'pass' in said) fixture.product = null;
@@ -296,12 +316,12 @@ export function overQuotaAnswer(
     upload &&
     method === 'POST' &&
     path === '/media/uploads' &&
-    purpose !== 'product_image' &&
-    purpose !== 'product_video'
+    // A trial's product photos past its storage are refused at upload too (the owner, 2026-12-25).
+    (fixture.trial || (purpose !== 'product_image' && purpose !== 'product_video'))
   ) {
     const mb = Math.max(upload.mb, Math.ceil(Number(body?.bytes ?? 0) / MB));
     const total = mb * MB_CREDITS;
-    if (fixture.autoPayStorage && creditsOf(fixture.credits) >= total) {
+    if (!fixture.trial && fixture.autoPayStorage && creditsOf(fixture.credits) >= total) {
       take(fixture, total);
       return { pass: true };
     }
@@ -314,6 +334,7 @@ export function overQuotaAnswer(
         ask: 'StorageOverPayment',
         owner: 'StorageOverLimitOwnerOnly',
         limit: { limit: 'storage' },
+        trial: { limit: 'storage', metric: 'storage', storage_mb: upload.limitMb },
       },
     );
     if (said && 'pass' in said) fixture.upload = null;
@@ -331,7 +352,12 @@ export function overQuotaAnswer(
       body,
       SEAT,
       { credits: SEAT },
-      { ask: 'SeatOverPayment', owner: 'SeatOverLimitOwnerOnly', limit: { limit: 'staff' } },
+      {
+        ask: 'SeatOverPayment',
+        owner: 'SeatOverLimitOwnerOnly',
+        limit: { limit: 'staff' },
+        trial: { limit: 'staff', metric: 'seats', seats: team.seats },
+      },
     );
   }
   return undefined;

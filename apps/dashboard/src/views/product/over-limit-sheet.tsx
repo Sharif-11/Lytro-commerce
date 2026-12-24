@@ -2,13 +2,20 @@ import { useTranslation } from 'react-i18next';
 import { formatTaka } from '@lytronix/ui';
 import { useAddonOffers } from '@/api/addons';
 import { ErrorBanner } from '@/components/error-banner';
-import { AskOwnerSheet, LimitSheet, Unlocking, type LimitAddon } from '@/components/over-limit';
+import {
+  AskOwnerSheet,
+  LimitSheet,
+  TrialLimitSheet,
+  Unlocking,
+  type LimitAddon,
+} from '@/components/over-limit';
 import { credits } from '@/lib/money';
 import {
   creditsFellShort,
   sheetShortBy,
   takaOfCredits,
   type LimitSheet as Figures,
+  type TrialLimit,
 } from '@/lib/over-limit';
 import { productsAddonOf, storageAddonOf, storageAddonWords } from '@/views/usage/over-quota-words';
 
@@ -17,9 +24,10 @@ import { productsAddonOf, storageAddonOf, storageAddonWords } from '@/views/usag
 // and its photos' MB (50 a MB), one total, one button, the repeat line, upgrade, top up and the add-ons that apply.
 // Editing a product's photos past the storage: the storage line alone. What was typed stays on the form under it.
 
-/** What the form asks the sheet about: a new product (a copy too), or an edit's new photos. */
+/** What the form asks the sheet about: a new product (a copy too), an edit's new photos, or a trial past its limit. */
 export type ProductAsk =
   | { kind: 'new' | 'edit'; figures: Extract<Figures, { kind: 'product' }> }
+  | { kind: 'trial'; trial: TrialLimit }
   | {
       kind: 'staff';
       products: boolean;
@@ -42,7 +50,8 @@ export function ProductLimitSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation('shop');
-  const offers = useAddonOffers({ enabled: ask.kind !== 'staff' });
+  const offers = useAddonOffers({ enabled: ask.kind === 'new' || ask.kind === 'edit' });
+  if (ask.kind === 'trial') return <TrialLimitSheet trial={ask.trial} onClose={onClose} />;
   if (ask.kind === 'staff') {
     return (
       <AskOwnerSheet

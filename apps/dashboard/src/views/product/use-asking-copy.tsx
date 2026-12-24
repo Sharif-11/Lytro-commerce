@@ -7,6 +7,7 @@ import {
   limitSheetOf,
   ownerOnly,
   ownerOnlyLimit,
+  trialLimitOf,
 } from '@/lib/over-limit';
 import type { ProductDetail } from '@/types/product';
 import { ProductLimitSheet, type ProductAsk } from './over-limit-sheet';
@@ -33,7 +34,11 @@ export function useAskingCopy(
       },
       onError: (error) => {
         const figures = limitSheetOf(error);
-        if (figures?.kind === 'product') {
+        const trial = trialLimitOf(error);
+        if (trial) {
+          // The owner, 2026-12-25: a trial takes a plan, no credits.
+          setAsk({ kind: 'trial', trial });
+        } else if (figures?.kind === 'product') {
           setFailure(null);
           setAsk({ kind: 'new', figures });
         } else if (ownerOnly(error)) {
@@ -47,7 +52,7 @@ export function useAskingCopy(
         } else if (yes && creditsFellShort(error)) {
           const balance = balanceAfterShort(error);
           setAsk((open) =>
-            open && open.kind !== 'staff' && balance !== null
+            open && (open.kind === 'new' || open.kind === 'edit') && balance !== null
               ? { ...open, figures: { ...open.figures, balance } }
               : open,
           );

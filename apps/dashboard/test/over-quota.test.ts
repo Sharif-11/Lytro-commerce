@@ -19,6 +19,8 @@ import {
   sheetShortBy,
   shortOf,
   takaOfCredits,
+  trialLimitOf,
+  trialSheetTitle,
 } from '../src/lib/over-limit';
 import { inPlan, ofPlan } from '../src/lib/plan-name-case';
 import {
@@ -26,6 +28,7 @@ import {
   paidPastStorage,
   registerStorageAsk,
   tellOwnerPastStorage,
+  tellTrialPastStorage,
 } from '../src/lib/storage-ask';
 import type { AddonOffer } from '../src/types/addons';
 import type { LedgerEntry } from '../src/types/balance';
@@ -435,6 +438,7 @@ describe('an upload outside a product past the storage', () => {
     // Nothing to tell, nothing thrown.
     tellOwnerPastStorage();
     paidPastStorage();
+    tellTrialPastStorage({ limit: 'storage', products: null, storageMb: 500 });
   });
 
   it('asks the shell’s sheet, tells the owner through it, and says when the credits were taken', async () => {
@@ -446,11 +450,55 @@ describe('an upload outside a product past the storage', () => {
       },
       tellOwner: () => said.push('owner'),
       paid: () => said.push('paid'),
+      trial: (limit) => said.push(`trial ${String(limit.storageMb)}`),
     });
     await expect(askPastStorage(question)).resolves.toEqual({ credits: 100 });
     tellOwnerPastStorage();
     paidPastStorage();
-    expect(said).toEqual(['ask 100', 'owner', 'paid']);
+    tellTrialPastStorage({ limit: 'storage', products: null, storageMb: 500 });
+    expect(said).toEqual(['ask 100', 'owner', 'paid', 'trial 500']);
     registerStorageAsk(null);
+  });
+});
+
+// The owner, 2026-12-25 (§3a): a trial past its products, storage or seats takes a plan, no credits.
+describe('a trial past its limits', () => {
+  const trialRefusal = (details: Record<string, unknown>) =>
+    refused('plan_limit_reached', { trial: true, ...details });
+
+  it('reads the limit and its figure from the refusal, and nothing else', () => {
+    expect(
+      trialLimitOf(trialRefusal({ limit: 'products', metric: 'products', products: 25 })),
+    ).toEqual({ limit: 'products', products: 25, storageMb: null });
+    expect(
+      trialLimitOf(trialRefusal({ limit: 'storage', metric: 'storage', storage_mb: 500 })),
+    ).toEqual({ limit: 'storage', products: null, storageMb: 500 });
+    expect(trialLimitOf(trialRefusal({ limit: 'staff', metric: 'seats', seats: 1 }))?.limit).toBe(
+      'staff',
+    );
+    // A paid plan's sheet, a refusal without the trial mark, another code: not a trial's.
+    expect(trialLimitOf(refused('plan_limit_reached', { total: 250, balance: 100 }))).toBeNull();
+    expect(trialLimitOf(refused('plan_limit_reached', { limit: 'products' }))).toBeNull();
+    expect(trialLimitOf(refused('forbidden', { trial: true, limit: 'products' }, 403))).toBeNull();
+    // A trial's refusal is no credits sheet.
+    expect(limitSheetOf(trialRefusal({ limit: 'products', products: 25 }))).toBeNull();
+  });
+
+  it('titles its sheet by the limit, with the trial\u2019s figure when it has one', () => {
+    expect(trialSheetTitle({ limit: 'products', products: 25, storageMb: null }, t)).toBe(
+      'oq.trialProducts {"count":25}',
+    );
+    expect(trialSheetTitle({ limit: 'products', products: null, storageMb: null }, t)).toBe(
+      'oq.trialProductsAny',
+    );
+    expect(trialSheetTitle({ limit: 'storage', products: null, storageMb: 1024 }, t)).toBe(
+      'oq.trialStorage {"mb":"1,024"}',
+    );
+    expect(trialSheetTitle({ limit: 'storage', products: null, storageMb: null }, t)).toBe(
+      'oq.trialStorageAny',
+    );
+    expect(trialSheetTitle({ limit: 'staff', products: null, storageMb: null }, t)).toBe(
+      'oq.trialSeats',
+    );
   });
 });

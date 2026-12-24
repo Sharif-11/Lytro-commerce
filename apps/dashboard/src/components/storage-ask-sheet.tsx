@@ -3,9 +3,15 @@ import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useAddonOffers } from '@/api/addons';
 import { useLimitSpent, useOverQuota, useSetOverQuota } from '@/api/over-quota';
-import { AskOnceSwitch, AskOwnerSheet, LimitSheet, Unlocking } from '@/components/over-limit';
+import {
+  AskOnceSwitch,
+  AskOwnerSheet,
+  LimitSheet,
+  TrialLimitSheet,
+  Unlocking,
+} from '@/components/over-limit';
 import { credits } from '@/lib/money';
-import { sheetShortBy, takaOfCredits } from '@/lib/over-limit';
+import { sheetShortBy, takaOfCredits, type TrialLimit } from '@/lib/over-limit';
 import { registerStorageAsk, type StorageAnswer, type StorageQuestion } from '@/lib/storage-ask';
 import { storageAddonOf, storageAddonWords } from '@/views/usage/over-quota-words';
 
@@ -18,6 +24,7 @@ export function StorageAskSheet(): React.JSX.Element | null {
   const { t, i18n } = useTranslation('shop');
   const [open, setOpen] = useState<StorageQuestion | null>(null);
   const [owner, setOwner] = useState(false);
+  const [trial, setTrial] = useState<TrialLimit | null>(null);
   const answer = useRef<((value: StorageAnswer) => void) | null>(null);
   const summary = useOverQuota({ enabled: open !== null });
   const settings = useSetOverQuota();
@@ -46,6 +53,9 @@ export function StorageAskSheet(): React.JSX.Element | null {
       paid: () => {
         spent.current();
       },
+      trial: (limit) => {
+        setTrial(limit);
+      },
     });
     return () => {
       registerStorageAsk(null);
@@ -62,8 +72,19 @@ export function StorageAskSheet(): React.JSX.Element | null {
     answer.current = null;
     setOpen(null);
     setOwner(false);
+    setTrial(null);
   }, [path]);
 
+  if (trial) {
+    return (
+      <TrialLimitSheet
+        trial={trial}
+        onClose={() => {
+          setTrial(null);
+        }}
+      />
+    );
+  }
   if (owner) {
     return (
       <AskOwnerSheet

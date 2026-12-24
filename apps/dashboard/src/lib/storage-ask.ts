@@ -1,4 +1,4 @@
-import type { LimitSheet } from './over-limit';
+import type { LimitSheet, TrialLimit } from './over-limit';
 
 // OVER-QUOTA-ORDERS-DESIGN OQ-S4, OQ-S5 (the sketch's `oq-s-upload`): an upload outside a product past the plan's
 // storage asks the seller once, on a sheet, before it is sent; every uploader goes through MediaUpload, which has no
@@ -19,6 +19,8 @@ type Asker = {
   tellOwner: () => void;
   /** The upload went through with the credits taken: what shows them reads again. */
   paid: () => void;
+  /** A trial past its storage: the file is refused, and the trial takes a plan (`oq-s-trial`). */
+  trial: (limit: TrialLimit) => void;
 };
 
 let asker: Asker | null = null;
@@ -36,6 +38,11 @@ export function askPastStorage(question: StorageQuestion): Promise<StorageAnswer
 /** Tells staff who may not spend the credits to ask the owner. */
 export function tellOwnerPastStorage(): void {
   asker?.tellOwner();
+}
+
+/** Tells a trial past its storage that a plan is the way on (the owner, 2026-12-25). */
+export function tellTrialPastStorage(limit: TrialLimit): void {
+  asker?.trial(limit);
 }
 
 /** Says an upload past the storage went through with its credits taken. */

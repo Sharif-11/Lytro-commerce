@@ -113,6 +113,42 @@ export function ownerOnlyLimit(
   return { limit, products: whole(details.products) };
 }
 
+/**
+ * The owner, 2026-12-25 (§3a: a trial takes a plan, no credits): a trial past its products, storage or staff seats, as
+ * its refusal says (402 `TrialLimitReached`, `details.trial`), with the trial's products or MB for the sheet's title.
+ */
+export interface TrialLimit {
+  limit: 'products' | 'storage' | 'staff';
+  products: number | null;
+  storageMb: number | null;
+}
+
+/** The trial's limit a refusal is about, or null when it is another refusal. */
+export function trialLimitOf(error: unknown): TrialLimit | null {
+  if (!(error instanceof ApiClientError) || error.code !== 'plan_limit_reached') return null;
+  const details = error.details;
+  if (details.trial !== true) return null;
+  const limit = details.limit;
+  if (limit !== 'products' && limit !== 'storage' && limit !== 'staff') return null;
+  return { limit, products: whole(details.products), storageMb: whole(details.storage_mb) };
+}
+
+/** The trial sheet's title (`oq-p-trial`, `oq-s-trial`, `oq-st-trial`), from the shell's words. */
+export function trialSheetTitle(
+  trial: TrialLimit,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  if (trial.limit === 'staff') return t('oq.trialSeats');
+  if (trial.limit === 'storage') {
+    return trial.storageMb === null
+      ? t('oq.trialStorageAny')
+      : t('oq.trialStorage', { mb: trial.storageMb.toLocaleString('en-US') });
+  }
+  return trial.products === null
+    ? t('oq.trialProductsAny')
+    : t('oq.trialProducts', { count: trial.products });
+}
+
 /** Credits that fell short at the charge itself (the top-up leads). */
 export function creditsFellShort(error: unknown): boolean {
   return error instanceof ApiClientError && error.code === 'quota_exceeded';

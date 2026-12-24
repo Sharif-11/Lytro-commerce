@@ -9,7 +9,7 @@ import { Kv } from '@/components/ui/kv';
 import { Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { credits } from '@/lib/money';
-import { takaOfCredits } from '@/lib/over-limit';
+import { takaOfCredits, trialSheetTitle, type TrialLimit } from '@/lib/over-limit';
 import { useShell } from '@/shell/shell-context';
 
 // OVER-QUOTA-ORDERS-DESIGN §3a (the owner: "after exceeding quota we suggest upgrade or use or top up credit"): every
@@ -219,6 +219,38 @@ export function AskOnceSwitch({
       <Switch checked={checked} label={t('oq.askOnce')} disabled={disabled} onChange={onChange} />
       <span className="min-w-0 flex-1 text-[15px] leading-[1.4]">{t('oq.askOnce')}</span>
     </div>
+  );
+}
+
+/**
+ * A trial past its products, storage or seats (the owner, 2026-12-25; the sketch's `oq-p-trial`, `oq-s-trial`,
+ * `oq-st-trial`): one way out, "প্ল্যান নিন" -- no credits, no repeat line, no add-on, no top-up, no upgrade. A product's
+ * sheet says what was typed stays.
+ */
+export function TrialLimitSheet({
+  trial,
+  onClose,
+}: {
+  trial: TrialLimit;
+  onClose: () => void;
+}): React.JSX.Element {
+  const { t } = useTranslation('shell');
+  const { slug } = useShell();
+  return (
+    <Sheet open title={trialSheetTitle(trial, t)} onClose={onClose}>
+      {trial.limit === 'products' ? (
+        <p className="mb-2.5 text-[15px] leading-[1.55]">{t('oq.trialKeep')}</p>
+      ) : null}
+      <div className="mt-3 flex flex-col gap-2">
+        <Link
+          to="/$shop/plan"
+          params={{ shop: slug }}
+          className={`${buttonClass('primary')} w-full`}
+        >
+          {t('oq.choosePlan')}
+        </Link>
+      </div>
+    </Sheet>
   );
 }
 

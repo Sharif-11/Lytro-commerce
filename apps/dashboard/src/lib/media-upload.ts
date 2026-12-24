@@ -7,11 +7,12 @@ import {
   type MediaPurpose,
 } from '@lytronix/validators';
 import type { MediaView, UploadStarted } from '@/types/media';
-import { limitSheetOf, ownerOnly } from './over-limit';
+import { limitSheetOf, ownerOnly, trialLimitOf } from './over-limit';
 import {
   askPastStorage,
   paidPastStorage,
   tellOwnerPastStorage,
+  tellTrialPastStorage,
   type StorageQuestion,
 } from './storage-ask';
 
@@ -150,8 +151,12 @@ export class MediaUpload {
       if (overLimit) paidPastStorage();
       return started;
     } catch (error) {
+      const trial = trialLimitOf(error);
       const figures = limitSheetOf(error);
-      if (figures?.kind === 'storage') {
+      if (trial) {
+        // The owner, 2026-12-25: a trial's file past its storage is refused, inside a product too; a plan is the way on.
+        tellTrialPastStorage(trial);
+      } else if (figures?.kind === 'storage') {
         const yes = await ask({ figures, video: kind === MediaKind.Video });
         if (yes) return this.start(file, kind, purpose, ask, yes);
       } else if (ownerOnly(error)) {

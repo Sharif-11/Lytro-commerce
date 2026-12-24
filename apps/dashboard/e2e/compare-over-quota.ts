@@ -142,7 +142,8 @@ async function categoryPicture(page: Page): Promise<void> {
     .locator('input[type=file]')
     .first()
     .setInputFiles({ name: 'tees.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(2048, 1) });
-  await page.getByRole('dialog', { name: /^স্টোরেজ ফুল/ }).waitFor();
+  // A paid plan's sheet ("স্টোরেজ ফুল (50 MB)") or a trial's ("ট্রায়ালের স্টোরেজ ফুল (500 MB)।").
+  await page.getByRole('dialog', { name: /স্টোরেজ ফুল/ }).waitFor();
 }
 
 /** Add staff typed as the sketch's Team has it, then its Save: a seat past the plan's (`oq-st-add`). */
@@ -152,7 +153,8 @@ async function addStaff(page: Page): Promise<void> {
   await form.getByLabel('ফোন নম্বর').fill('01611222333');
   await form.getByLabel('নাম (অপশনাল)').fill('কামাল');
   await form.getByRole('button', { name: 'স্টাফ যোগ', exact: true }).click();
-  await page.getByRole('dialog', { name: 'আপনার প্ল্যানের সব সিট ফুল।' }).waitFor();
+  // A paid plan's sheet ("আপনার প্ল্যানের সব সিট ফুল।") or a trial's ("ট্রায়ালের সব সিট ফুল।").
+  await page.getByRole('dialog', { name: /সব সিট ফুল।$/ }).waitFor();
 }
 
 /** The drawn shop's products made up to Basic's 10, all of them: the plan's products are full (`oq-p-staff`). */
@@ -250,6 +252,30 @@ export function overQuotaPairs(): OverQuotaPair[] {
     overQuota: basicMonth({ credits, upload: { limitMb: 50, mb: 2 } }),
     money: { balance: credits },
   });
+  // A trial shop past its 25 products, its 500 MB or its seats (`oq-p-trial`, `oq-s-trial`, `oq-st-trial`).
+  const trialShop = (past: { products?: number; upload?: boolean; team?: boolean }): ShopState => ({
+    ...(past.products ? newProductShop('bn') : {}),
+    ...(past.team ? { team: drawnTeam('bn') } : {}),
+    state: 'trial',
+    overQuota: basicMonth({
+      trial: true,
+      credits: '0.00',
+      received: 3,
+      ...(past.products
+        ? {
+            product: {
+              products: past.products,
+              product: 250,
+              storageMb: 0,
+              storage: 0,
+              limitMb: 500,
+            },
+          }
+        : {}),
+      ...(past.upload ? { upload: { limitMb: 500, mb: 2 } } : {}),
+    }),
+    money: { balance: '0.00' },
+  });
   const seats = (credits: string): ShopState => ({
     team: drawnTeam('bn'),
     overQuota: basicMonth({ credits }),
@@ -343,13 +369,17 @@ export function overQuotaPairs(): OverQuotaPair[] {
         await page.getByRole('dialog', { name: /^প্রোডাক্ট সেভ হয়েছে/ }).waitFor();
       }),
     }),
+    // The owner, 2026-12-25 (§3a): a trial past its products takes a plan, no credits.
+    ...both('oq-p-trial', '/products/new', trialShop({ products: 25 }), { then: saveNew }),
     // §3c: storage past the plan outside a product, and its card on Usage.
     ...both('oq-s-upload', '/categories', upload('43.50'), { then: categoryPicture }),
     pair('oq-s-low', '/categories', upload('0.60'), { then: categoryPicture }),
+    ...both('oq-s-trial', '/categories', trialShop({ upload: true }), { then: categoryPicture }),
     ...both('oq-storage', '/usage', storageFull),
     // Decision 22: a staff member past the plan's seats.
     ...both('oq-st-add', '/team', seats('63.50'), { then: addStaff }),
     ...both('oq-st-low', '/team', seats('43.50'), { then: addStaff }),
+    ...both('oq-st-trial', '/team', trialShop({ team: true }), { then: addStaff }),
     // §3d: a move to a smaller plan, and the biggest files.
     ...both('oq-down', '/plan', down('43.50', '0.00'), { scrollTo: /^মেয়াদ শেষে বেসিকে যান$/ }),
     ...both('oq-down-pay', '/plan', down('12.40', '28.00'), {

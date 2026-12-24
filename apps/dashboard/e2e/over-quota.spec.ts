@@ -387,6 +387,118 @@ test('short of credits for a seat, the top-up leads', async ({ page }) => {
   ).toBeDisabled();
 });
 
+// The owner, 2026-12-25 (§3a): a trial past its products, storage or staff seats takes a plan -- one way out, no
+// credits, no upgrade, no top-up, no add-on; staff the same. The sketch's `oq-p-trial`, `oq-s-trial`, `oq-st-trial`.
+function trialShop(
+  canPay: boolean,
+  over: Partial<OverQuotaFixture> = {},
+  more: ShopState = {},
+): ShopState {
+  return {
+    language: 'bn',
+    state: 'trial',
+    ...more,
+    overQuota: basicMonth({ trial: true, credits: '0.00', received: 3, canPay, ...over }),
+    money: { balance: '0.00' },
+  };
+}
+
+/** The trial sheet's one way out, and nothing about credits. */
+async function onlyAPlan(sheet: ReturnType<Page['getByRole']>): Promise<void> {
+  await expect(sheet.getByRole('link', { name: 'প্ল্যান নিন' })).toHaveAttribute(
+    'href',
+    `/${SLUG}/plan`,
+  );
+  await expect(sheet).not.toContainText('ক্রেডিট');
+  await expect(sheet.getByRole('link', { name: /আপগ্রেড|টপ-আপ|অ্যাড-অন/ })).toHaveCount(0);
+  await expect(sheet.getByRole('switch')).toHaveCount(0);
+}
+
+test('a trial past its products takes a plan, no credits; what was typed stays; staff the same', async ({
+  page,
+}) => {
+  const products = {
+    product: { products: 25, product: 250, storageMb: 0, storage: 0, limitMb: 500 },
+  };
+  const log = await mockApi(page, trialShop(true, products, newProductShop('bn')));
+  await page.goto(`/${SLUG}/products/new`);
+  await saveNew(page);
+  const sheet = page.getByRole('dialog', { name: 'ট্রায়ালের 25টা প্রোডাক্ট ফুল।' });
+  await expect(sheet).toContainText('আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।');
+  await onlyAPlan(sheet);
+  await expectAccessible(page);
+  await sheet.getByRole('button', { name: 'বন্ধ করুন' }).click();
+  await expect(main(page).getByLabel('নাম', { exact: true })).toHaveValue(HIJAB_NAME[0]);
+  expect(
+    log.calls.filter((call) => call.method === 'POST' && call.path === '/products'),
+  ).toHaveLength(1);
+
+  // Staff on a trial are told the same: a plan, which the owner takes.
+  const staff = await page.context().newPage();
+  await mockApi(
+    staff,
+    trialShop(false, products, {
+      ...newProductShop('bn'),
+      isOwner: false,
+      signIn: 'staff',
+      permissions: ['products:read', 'products:manage'],
+    }),
+  );
+  await staff.goto(`/${SLUG}/products/new`);
+  await saveNew(staff);
+  await onlyAPlan(staff.getByRole('dialog', { name: 'ট্রায়ালের 25টা প্রোডাক্ট ফুল।' }));
+});
+
+test('a trial past its storage takes a plan: a category picture, and a product photo, refused at upload', async ({
+  page,
+}) => {
+  const log = await mockApi(page, trialShop(true, { upload: { limitMb: 500, mb: 2 } }));
+  await page.goto(`/${SLUG}/categories`);
+  await main(page)
+    .getByRole('button', { name: /^টি-শার্ট \d/ })
+    .click();
+  await page
+    .getByRole('dialog')
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'tees.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(2048, 1) });
+  const sheet = page.getByRole('dialog', { name: 'ট্রায়ালের স্টোরেজ ফুল (500 MB)।' });
+  await onlyAPlan(sheet);
+  await expectAccessible(page);
+  // Asked once, never resent with credits.
+  const uploads = log.calls.filter(
+    (call) => call.method === 'POST' && call.path === '/media/uploads',
+  );
+  expect(uploads).toHaveLength(1);
+  expect((uploads[0]?.body as { overLimit?: unknown }).overLimit).toBeUndefined();
+
+  // Inside a product too: the trial's photo past its storage is refused at upload, with the same sheet.
+  const form = await page.context().newPage();
+  await mockApi(form, trialShop(true, { upload: { limitMb: 500, mb: 2 } }, newProductShop('bn')));
+  await form.goto(`/${SLUG}/products/new`);
+  await main(form)
+    .locator('input[type=file][accept^="image"]')
+    .first()
+    .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.alloc(2048, 1) });
+  await onlyAPlan(form.getByRole('dialog', { name: 'ট্রায়ালের স্টোরেজ ফুল (500 MB)।' }));
+});
+
+test('a trial past its seats takes a plan; what was typed stays', async ({ page }) => {
+  const log = await mockApi(page, trialShop(true, {}, { team: drawnTeam('bn') }));
+  await page.goto(`/${SLUG}/team`);
+  await main(page).getByRole('button', { name: 'স্টাফ যোগ' }).click();
+  const form = page.getByRole('dialog', { name: 'স্টাফ যোগ করুন' });
+  await form.getByLabel('ফোন নম্বর').fill('01611222333');
+  await form.getByRole('button', { name: 'স্টাফ যোগ', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'ট্রায়ালের সব সিট ফুল।' });
+  await onlyAPlan(sheet);
+  await sheet.getByRole('button', { name: 'বন্ধ করুন' }).click();
+  await expect(form.getByLabel('ফোন নম্বর')).toHaveValue('01611222333');
+  expect(log.calls.filter((call) => call.method === 'POST' && call.path === '/staff')).toHaveLength(
+    1,
+  );
+});
+
 /** Decision 23: `credits` are the top-up credits the fee is counted against (a plan's own credits never pay it). */
 function basicExtra(payTaka: string, credits: string, products = 5): Record<string, unknown> {
   const lines = [

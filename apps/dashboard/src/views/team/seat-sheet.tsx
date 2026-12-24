@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLimitSpent } from '@/api/over-quota';
 import { ErrorBanner } from '@/components/error-banner';
-import { AskOwnerSheet, LimitSheet, Unlocking } from '@/components/over-limit';
+import { AskOwnerSheet, LimitSheet, TrialLimitSheet, Unlocking } from '@/components/over-limit';
 import { credits } from '@/lib/money';
 import {
   balanceAfterShort,
@@ -11,7 +11,9 @@ import {
   ownerOnly,
   sheetShortBy,
   takaOfCredits,
+  trialLimitOf,
   type LimitSheet as Figures,
+  type TrialLimit,
 } from '@/lib/over-limit';
 
 // OVER-QUOTA-ORDERS-DESIGN decision 22 (the owner, 2026-12-22: "staff seats cost 4900 credit extra"; the sketch's
@@ -41,6 +43,8 @@ export function useSeatAsk(): {
     again: (credits: number) => void;
   } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  // The owner, 2026-12-25: a trial past its seats takes a plan, no credits (`oq-st-trial`).
+  const [trial, setTrial] = useState<TrialLimit | null>(null);
   const [busy, setBusy] = useState(false);
 
   const run = (
@@ -58,6 +62,11 @@ export function useSeatAsk(): {
       },
       onError: (error) => {
         setBusy(false);
+        const past = trialLimitOf(error);
+        if (past) {
+          setTrial(past);
+          return true;
+        }
         const figures = limitSheetOf(error);
         if (figures?.kind === 'seat') {
           setFailure(null);
@@ -95,7 +104,16 @@ export function useSeatAsk(): {
     setAsking(null);
   };
   let sheet: React.JSX.Element | null = null;
-  if (asking?.figures === null) {
+  if (trial) {
+    sheet = (
+      <TrialLimitSheet
+        trial={trial}
+        onClose={() => {
+          setTrial(null);
+        }}
+      />
+    );
+  } else if (asking?.figures === null) {
     sheet = <AskOwnerSheet title={t('oq.stFull')} body={t('oq.stAskOwner')} onClose={close} />;
   } else if (asking?.figures) {
     const figures = asking.figures;

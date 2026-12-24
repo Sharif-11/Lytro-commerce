@@ -1,5 +1,5 @@
 import { Permission } from '@lytronix/validators';
-import { creditsFellShort, limitSheetOf, ownerOnly } from '@/lib/over-limit';
+import { creditsFellShort, limitSheetOf, ownerOnly, trialLimitOf } from '@/lib/over-limit';
 import { bangladeshiPhone } from '@/lib/phone';
 import type { StaffMember } from '@/types/staff';
 
@@ -79,7 +79,12 @@ export function toggled(draft: RoleDraft, permission: Permission): RoleDraft {
  * now, credits that fell short, or staff who may not spend them.
  */
 export function refusedForSeat(error: unknown): boolean {
-  return limitSheetOf(error) !== null || ownerOnly(error) || creditsFellShort(error);
+  return (
+    limitSheetOf(error) !== null ||
+    trialLimitOf(error) !== null ||
+    ownerOnly(error) ||
+    creditsFellShort(error)
+  );
 }
 
 /** A person as the list names them: their name, else their phone. */
