@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hubOfPath, hubPath } from '../src/lib/hubs';
 import { isOlderThan } from '../src/lib/version';
-import { previewIdOf } from '../src/lib/preview-link';
+import { PREVIEW_SCREENS, previewIdOf } from '../src/lib/preview-link';
 import { shopPathOf } from '../src/lib/shop-path';
 import { richParts, Words } from '../src/i18n';
 import { shareRoute } from '../src/lib/share-route';
@@ -67,6 +69,35 @@ describe('the preview build (compare/)', () => {
     expect(previewIdOf('lytro://preview/c-05')).toBe('C-05');
     expect(previewIdOf('lytro://preview/X-99')).toBeNull();
     expect(previewIdOf('lytro://new-order')).toBeNull();
+    expect(previewIdOf('lytro://preview/OQ-P1/x')).toBeNull();
+  });
+
+  it('opens every screen it lists, whatever the shape of its id (OQ-P1, OQ-ST1, OQ-D1, G-46b)', () => {
+    for (const id of PREVIEW_SCREENS) {
+      expect(previewIdOf(`lytro://preview/${id}`)).toBe(id);
+      expect(previewIdOf(`lytro://preview/${id.toLowerCase()}`)).toBe(id);
+    }
+    expect(previewIdOf('lytro://preview/OQ-ST1')).toBe('OQ-ST1');
+    expect(previewIdOf('lytro://preview/oq-p1')).toBe('OQ-P1');
+  });
+
+  // The route table, read as written: what the comparison asks for is listed, and every listed screen is drawn.
+  const text = (path: string): string =>
+    readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+  it('lists every screen the comparison compares', () => {
+    const compare = text('../compare/compare.ts');
+    const table = compare.slice(compare.indexOf('const SCREENS: readonly Screen[] = ['));
+    const ids = [...table.slice(0, table.indexOf('\n];')).matchAll(/\bid: '([^']+)'/g)].map(
+      (m) => m[1],
+    );
+    expect(ids.length).toBeGreaterThan(150);
+    const listed: readonly string[] = PREVIEW_SCREENS;
+    expect(ids.filter((id) => !listed.includes(id ?? ''))).toEqual([]);
+  });
+
+  it('draws every screen it lists (a case in the preview screen)', () => {
+    const preview = text('../src/screens/preview.tsx');
+    expect(PREVIEW_SCREENS.filter((id) => !preview.includes(`case '${id}':`))).toEqual([]);
   });
 });
 

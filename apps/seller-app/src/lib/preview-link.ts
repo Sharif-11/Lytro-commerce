@@ -238,8 +238,12 @@ export const PREVIEW_SCREENS = [
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
 
-/** The screen named by `lytro://preview/<id>`, or null for any other link. */
+/**
+ * The screen named by `lytro://preview/<id>`, or null for any other link. The list above is the one authority: any id it
+ * names opens, whatever its shape (OVER-QUOTA-ORDERS-DESIGN's OQ-P1, OQ-ST1, OQ-D1 have letters after the dash, which
+ * an earlier pattern of letters, dash, digits refused).
+ */
 export function previewIdOf(link: string): PreviewScreenId | null {
-  const id = /^lytro:\/\/preview\/([A-Za-z]+-\d+[a-z]?)$/i.exec(link)?.[1]?.toUpperCase();
+  const id = /^lytro:\/\/preview\/([A-Za-z0-9-]+)$/.exec(link)?.[1]?.toUpperCase();
   return PREVIEW_SCREENS.find((screen) => screen.toUpperCase() === id) ?? null;
 }
