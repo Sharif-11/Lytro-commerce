@@ -39,6 +39,11 @@ const PLACE: Record<RateKey, number> = {
   [RateKey.SmsUnitSizeChars]: 7,
   [RateKey.ListenerVerificationPct]: 8,
   [RateKey.GatewayVerificationPct]: 9,
+  // OVER-QUOTA-ORDERS-DESIGN OQ-4, OQ-P2, OQ-S1, decision 22: what passing a plan's limits costs, after the others.
+  [RateKey.QuotaUnlock]: 10,
+  [RateKey.OverLimitProduct]: 11,
+  [RateKey.StoragePerMb]: 12,
+  [RateKey.OverLimitSeat]: 13,
 };
 // PF-39: with fair use on, the 1.5% / ৳20 order fee is retired: its rows stay, struck, for their history only.
 const RETIRED_WITH_FAIR_USE: readonly RateKey[] = [
