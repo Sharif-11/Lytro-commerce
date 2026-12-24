@@ -186,9 +186,8 @@ const ORDERS_TABS_END = 270;
 /** Where the polish's sheets start in the sketch, in dp (measured on the drawn references, after polishEdit). */
 const POLISH_SHEET_TOP = { 'C-97': 224 };
 
-/** DL-07's question over the deletion's Home, and PL-09's booking sheet: where the sketch draws them (dp). */
+/** DL-07's question over the deletion's Home: where the sketch draws it (dp). */
 const PLAY_DIALOG = { top: 270, bottom: 530 };
-const PLAY_SHEET_TOP = 419;
 /** DL-08's snackbar (the sketch's snack: 110dp over the phone's foot, 48dp tall), and PL-14's card over the form's foot. */
 const PLAY_TOAST = { top: 636, bottom: 694 };
 const PLAY_STORAGE_TOP = 566;
@@ -196,6 +195,28 @@ const PLAY_STORAGE_TOP = 566;
 const OC_FOOT = 140;
 /** Where OC-02…OC-06 lay the items: just under the order's header (196dp), less a few dp. */
 const OC_ITEMS = 192;
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN: where its sheets start in the sketch, in dp (measured on the drawn references, after the
+ * edits), and the snackbar of OQ-07 (the sketch's snack: 110dp over the phone's foot, as DL-08's).
+ */
+const OQ_SHEET_TOP = {
+  'OQ-03': 475,
+  'OQ-P1': 291,
+  'OQ-P2': 242,
+  'OQ-P3': 632,
+  'OQ-P4': 361,
+  'OQ-S1': 334,
+  'OQ-ST1': 430,
+  'OQ-ST2': 381,
+  'OQ-R1': 205,
+  'OQ-R2': 161,
+  'OQ-T1': 181,
+};
+/** OQ-01, OQ-08: the list down to above the FAB (the preview has no tab bar under it, so the FAB stands lower). */
+const OQ_LIST_END = 620;
+/** OQ-D1…OQ-D3: the head card with what the shop holds (the plan cards under it list what each plan includes). */
+const OQ_PLANS_HEAD_END = 192;
 
 /** An OC screen: its items from `top` down to the foot (aligned under the status bar), the foot `foot` dp from the bottom. */
 function ocBands(top: number, foot: number): Screen['bands'] {
@@ -363,7 +384,6 @@ const SCREENS: readonly Screen[] = [
   { id: 'F-03', title: 'team', foot: { dp: 76 }, edit: e1Team },
   { id: 'F-04', title: 'staff-add', edit: e1Team, bands: sheetAt(334) },
   { id: 'F-05', title: 'role', foot: { dp: 70 }, edit: e1Team },
-  { id: 'F-06', title: 'seats-full', edit: e1Team, bands: dialogAt(270, 530) },
   { id: 'F-07', title: 'shop-details', foot: { dp: 70 }, edit: e1Team },
   { id: 'F-08', title: 'couriers', edit: e1Couriers },
   { id: 'F-09', title: 'courier-connect', edit: e1Couriers, bands: sheetAt(440) },
@@ -471,7 +491,7 @@ const SCREENS: readonly Screen[] = [
   },
   // 1.0.2 (PLAY-RELEASE-PLAN): deleting the account (DL-*) and the Google Play build's money screens, status only (PL-*,
   // drawn by the preview build as the Play channel). The Homes as C-11, down to the tab bar; a page's foot bar from the
-  // bottom; PL-09's booking sheet alone (the sketch draws it over the Orders list, the preview over the order).
+  // bottom. PL-09 (the booking fee short of credits) left with the booking fee (OVER-QUOTA-ORDERS-DESIGN §8).
   { id: 'DL-01', title: 'account-delete-row', edit: e1Profile },
   { id: 'DL-02', title: 'staff-login-delete-row', edit: e1Profile },
   { id: 'DL-03', title: 'account-delete-explain', foot: { dp: 70 } },
@@ -511,12 +531,6 @@ const SCREENS: readonly Screen[] = [
   { id: 'PL-06', title: 'play-home-trial-ending', contentDp: 672, edit: homeEdit },
   { id: 'PL-07', title: 'play-home-plan-ended', contentDp: 672, edit: homeEdit },
   { id: 'PL-08', title: 'play-read-only' },
-  {
-    id: 'PL-09',
-    title: 'play-booking-short',
-    edit: gEdit,
-    bands: [{ from: PLAY_SHEET_TOP, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
-  },
   { id: 'PL-10', title: 'play-add-ons' },
   { id: 'PL-11', title: 'play-sms-short', edit: e1Sms },
   { id: 'PL-12', title: 'play-listener-full', foot: { dp: 70 }, edit: e1Links },
@@ -591,7 +605,168 @@ const SCREENS: readonly Screen[] = [
   // QD-12 to QD-15 are looked at on the phone (lytro://preview/QD-12…) rather than compared: the sketch draws the
   // items and the review simply, the app with the order's chips (OC-01…) and the payment choice it already had.
   { id: 'QD-16', title: 'qty-rule-kg', edit: greyPhotos, bands: sheetAt(QD_SHEET_TOP['QD-16']) },
+  // OVER-QUOTA-ORDERS-DESIGN (the download APK; the Play build's OQ-PL*, OQ-S2 and OQ-S3 wait, decision 21). oqEdit names
+  // what is built otherwise on purpose. The orders list as C-94's (its header and tabs as built), down to above the FAB;
+  // the locked order as C-15, its foot from the bottom; sheets in bands; Home as C-11 with the live card (PL-01).
+  {
+    id: 'OQ-01',
+    title: 'over-quota-orders',
+    edit: [ordersPrint, greyPhotos],
+    bands: [{ from: SKETCH_STATUS_DP, to: OQ_LIST_END, anchor: 'top' }],
+  },
+  { id: 'OQ-02', title: 'over-quota-locked-order', foot: { dp: 70 }, edit: [oqEdit, greyPhotos] },
+  {
+    id: 'OQ-03',
+    title: 'over-quota-unlock-sheet',
+    edit: [oqEdit, greyPhotos],
+    bands: sheetAt(OQ_SHEET_TOP['OQ-03']),
+  },
+  { id: 'OQ-04', title: 'over-quota-home', contentDp: 672, edit: [liveCard, homeEdit] },
+  { id: 'OQ-05', title: 'over-quota-trial', foot: { dp: 70 }, edit: [oqEdit, greyPhotos] },
+  { id: 'OQ-06', title: 'over-quota-low-credits', foot: { dp: 70 }, edit: [oqEdit, greyPhotos] },
+  {
+    id: 'OQ-07',
+    title: 'over-quota-unlocked',
+    edit: greyPhotos,
+    bands: [
+      { from: SKETCH_STATUS_DP, to: PLAY_TOAST.top - SEAM_DP, anchor: 'top' },
+      { from: PLAY_TOAST.top, to: PLAY_TOAST.bottom, anchor: 'bottom' },
+    ],
+  },
+  {
+    id: 'OQ-08',
+    title: 'over-quota-orders-trial',
+    edit: [ordersPrint, greyPhotos],
+    bands: [{ from: SKETCH_STATUS_DP, to: OQ_LIST_END, anchor: 'top' }],
+  },
+  {
+    id: 'OQ-P1',
+    title: 'over-limit-product',
+    edit: greyPhotos,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-P1']),
+  },
+  {
+    id: 'OQ-P2',
+    title: 'over-limit-product-low',
+    edit: greyPhotos,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-P2']),
+  },
+  {
+    id: 'OQ-P3',
+    title: 'over-limit-product-staff',
+    edit: greyPhotos,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-P3']),
+  },
+  {
+    id: 'OQ-P4',
+    title: 'over-limit-product-edit',
+    edit: greyPhotos,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-P4']),
+  },
+  {
+    id: 'OQ-S1',
+    title: 'over-limit-storage',
+    edit: e1Catalogue,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-S1']),
+  },
+  {
+    id: 'OQ-ST1',
+    title: 'over-limit-seat',
+    edit: e1Team,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-ST1']),
+  },
+  {
+    id: 'OQ-ST2',
+    title: 'over-limit-seat-low',
+    edit: e1Team,
+    bands: sheetAt(OQ_SHEET_TOP['OQ-ST2']),
+  },
+  {
+    id: 'OQ-D1',
+    title: 'downgrade-extra',
+    bands: [{ from: SKETCH_STATUS_DP, to: OQ_PLANS_HEAD_END, anchor: 'top' }],
+  },
+  {
+    id: 'OQ-D2',
+    title: 'downgrade-fits',
+    bands: [{ from: SKETCH_STATUS_DP, to: OQ_PLANS_HEAD_END, anchor: 'top' }],
+  },
+  {
+    id: 'OQ-D3',
+    title: 'downgrade-extra-short',
+    bands: [{ from: SKETCH_STATUS_DP, to: OQ_PLANS_HEAD_END, anchor: 'top' }],
+  },
+  // The renewal's sheet alone: the sketch draws it over Home's "৳149-এ রিনিউ" (G-19), the app over the plans it opens.
+  {
+    id: 'OQ-R1',
+    title: 'renew-extra',
+    edit: [gEdit, oqEdit],
+    bands: [{ from: OQ_SHEET_TOP['OQ-R1'], to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  {
+    id: 'OQ-R2',
+    title: 'renew-extra-short',
+    edit: [gEdit, oqEdit],
+    bands: [{ from: OQ_SHEET_TOP['OQ-R2'], to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  {
+    id: 'OQ-T1',
+    title: 'first-plan-extra',
+    edit: [gEdit, oqEdit],
+    bands: [{ from: OQ_SHEET_TOP['OQ-T1'], to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' }],
+  },
+  // G-12 (changed by OVER-QUOTA-ORDERS-DESIGN): Usage's meters on the current Basic and what passing each limit costs.
+  { id: 'G-12', title: 'usage-credits', edit: [gEdit, oqEdit, meterAt80] },
 ];
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN's screens as built, made in the sketch before it is drawn (runs in the page):
+ * - OQ-02, OQ-03, OQ-05, OQ-06: no print in the header while the order is locked (OQ-2: the label is locked until it is
+ *   unlocked; the order page prints only an order whose address shows), where the sketch's shared detHdr draws it.
+ * - OQ-R1, OQ-R2, OQ-T1: under the payment ways, Basic's note as built (RF-2: "the payment ways and the note stay as
+ *   built"): its credits come once the payment is checked. And decision 23 (2026-12-23, after the sketch), top-up
+ *   credits only: the fee is paid from the topped-up credits, so its line and note say "টপ-আপ করা ক্রেডিট" ("আপনার টপ-আপ
+ *   করা ক্রেডিট থেকে কাটা হবে", "টপ-আপ করা ক্রেডিট আছে 4,350।", "আপনার টপ-আপ করা ক্রেডিট কম …", "… নেই …").
+ * - G-12: Usage ends with অ্যাড-অন দেখুন, as built since PR F.
+ */
+function oqEdit(id: string): void {
+  const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
+  if (!phone) return;
+  if (id === 'OQ-02' || id === 'OQ-03' || id === 'OQ-05' || id === 'OQ-06') {
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const print = (new Function('return P.print') as () => string)();
+    for (const path of Array.from(phone.querySelectorAll('path'))) {
+      if (path.getAttribute('d') === print) path.closest('.ibtn')?.remove();
+    }
+  }
+  if (id === 'OQ-R1' || id === 'OQ-R2' || id === 'OQ-T1') {
+    for (const note of Array.from(phone.querySelectorAll<HTMLElement>('.sheet div'))) {
+      if (
+        note.children.length === 0 &&
+        note.textContent === 'বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না।'
+      )
+        note.textContent =
+          'বেসিকের দাম ক্রেডিট দিয়ে দেওয়া যায় না। ক্রেডিট আসবে পেমেন্ট চেক হওয়ার পরে।';
+      if (note.textContent === 'আপনার আছে 4,350 ক্রেডিট।')
+        note.innerHTML = 'টপ-আপ করা ক্রেডিট আছে <span class="num">4,350</span>।';
+    }
+    const walk = document.createTreeWalker(phone, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      node.textContent = (node.textContent ?? '')
+        .replace('আপনার ক্রেডিট থেকে কাটা হবে', 'আপনার টপ-আপ করা ক্রেডিট থেকে কাটা হবে')
+        .replace('আপনার ক্রেডিট কম', 'আপনার টপ-আপ করা ক্রেডিট কম')
+        .replace('আপনার ক্রেডিট নেই', 'আপনার টপ-আপ করা ক্রেডিট নেই');
+    }
+  }
+  if (id === 'G-12') {
+    phone
+      .querySelector('.scroll')
+      ?.insertAdjacentHTML(
+        'beforeend',
+        '<div style="padding:8px 16px 0"><span class="btn o" style="width:100%">অ্যাড-অন দেখুন</span></div>',
+      );
+  }
+}
 
 /**
  * QUANTITY-DISCOUNT-DESIGN's offers as the server has them: a row's cut, count, time and list switch in the web's words
@@ -931,9 +1106,8 @@ function dEdit(id: string): void {
 /**
  * PR F's changes to the G screens before they are drawn (runs in the page, so it carries everything it uses):
  * - every screen: the dashed "depends on the Basic PR" notes go.
- * - G-01: the history rows read the web's own row words (money:row.*): the API names no SMS event, order number or
- *   product on a fee, so "SMS · নতুন অর্ডার", "অর্ডার ফি · #…" and "প্রোডাক্ট ফি · …" are drawn as "SMS চার্জ", "অর্ডার ফি"
- *   and "প্রোডাক্ট ফি".
+ * - G-01: the history rows read the web's own row words (money:row.*): the API names no SMS event, so "SMS · নতুন
+ *   অর্ডার" is drawn as "SMS চার্জ". (An order unlock names its order: OVER-QUOTA-ORDERS-DESIGN's rows are as drawn.)
  * - G-05, G-06: a plan's seats are "সিট" (the limit counts the owner, as the web's lSeats); Pro, below the fold, goes.
  * - G-06: a wallet's line before a payment exists can't know its console way, so both read "Send Money করে TrxID দিন".
  * - G-09: the paid row reads the web's renewal name, its invoice number (INV-000042) and chip (পেইড).
@@ -956,8 +1130,6 @@ function gEdit(id: string): void {
       continue;
     const text = node.textContent;
     for (const [from, to] of words) if (text === from) node.textContent = to;
-    if (text.startsWith('অর্ডার ফি · #')) node.textContent = 'অর্ডার ফি';
-    if (text.startsWith('প্রোডাক্ট ফি · ')) node.textContent = 'প্রোডাক্ট ফি';
     if (text.startsWith('1 পার্ট · ')) node.textContent = text.replace('1 পার্ট · ', '');
     if (text.startsWith('bKash · ইনভয়েস INV-2611-0042'))
       node.textContent = 'bKash · ইনভয়েস INV-000042';

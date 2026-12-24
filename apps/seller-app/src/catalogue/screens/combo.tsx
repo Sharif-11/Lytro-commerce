@@ -18,6 +18,7 @@ import { PRICE } from '../rules';
 import { FootBar } from '../ui';
 import { cw } from '../words';
 import { NoPermission } from './product-form';
+import { limitGoOf, useLimitAsk } from '../../over-quota/limit-ask';
 
 type Nav = NavigationProp<RootParams>;
 
@@ -108,6 +109,8 @@ function ComboForm(props: {
   onDone: () => void;
 }): React.JSX.Element {
   const hub = useHub();
+  // OQ-P3: a combo is a product; past the plan's products it reaches the same sheet.
+  const limits = useLimitAsk(limitGoOf(useNavigation<Nav>()));
   const [name, setName] = useState(props.initial.name);
   const [price, setPrice] = useState(props.initial.price);
   const [parts, setParts] = useState<ComboPart[]>(props.initial.parts);
@@ -154,16 +157,24 @@ function ComboForm(props: {
     const body = { name: name.trim(), basePrice: Number(price.trim()), parts: partsBody(parts) };
     const request = props.id
       ? hub.catalogue.patch(props.id, body)
-      : hub.catalogue.create({
-          ...body,
-          kind: 'combo',
-          description: null,
-          categoryIds: [],
-          primaryCategoryId: null,
-          active: true,
-        });
+      : limits.run(
+          (yes) =>
+            hub.catalogue.create(
+              {
+                ...body,
+                kind: 'combo',
+                description: null,
+                categoryIds: [],
+                primaryCategoryId: null,
+                active: true,
+              },
+              yes,
+            ),
+          { owner: 'product' },
+        );
     request
       .then((made) => {
+        if (made === null) return;
         hub.toast(cw('comboSaved', { name: made.name }));
         hub.reloadHome();
         props.onDone();
@@ -212,6 +223,7 @@ function ComboForm(props: {
           setPicking(false);
         }}
       />
+      {limits.element}
     </View>
   );
 }

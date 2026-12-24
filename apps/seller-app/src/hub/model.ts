@@ -1,4 +1,5 @@
 import type { DeliveryFreeBy, OrderQuantityRule } from '@lytronix/validators';
+import type { LockReason } from '../over-quota/model';
 
 /**
  * The dashboard API's order, home, bell and chat answers, as the app reads them (apps/dashboard/src/types/orders.ts,
@@ -125,6 +126,8 @@ export interface OrderSummary {
   holdUntil: string | null;
   createdAt: string;
   access: OrderAccess;
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-2: why a locked order is locked (past the plan's quota); absent from older servers. */
+  lockReason?: LockReason | null;
   unansweredCalls: number;
   parcel: { courierKey: CourierKey; state: ParcelState; reading: ParcelReading | null } | null;
   deliveryAddress: string | null;
@@ -332,6 +335,8 @@ export interface Order {
   trackingId: string;
   source: OrderSource;
   access: OrderAccess;
+  /** OQ-2: past the plan's quota, masked until unlocked (OQ-3). */
+  lockReason?: LockReason | null;
   district: Named | null;
   status: OrderStatus;
   fulfillmentStatus: FulfillmentStatus;

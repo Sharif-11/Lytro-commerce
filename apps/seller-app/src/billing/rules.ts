@@ -13,6 +13,7 @@ import type {
   PlanPriceOption,
 } from './model';
 import { bw, bwOf, type BillingWordKey } from './words';
+import { ow } from '../over-quota/words';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -361,12 +362,22 @@ export function ledgerRow(
   payments: readonly BillingPayment[],
   now: Date,
 ): { title: string; sub: string; amount: string; plus: boolean } {
-  const reference = (entry.reference ?? {}) as { kind?: unknown; planPaymentId?: unknown };
+  const reference = (entry.reference ?? {}) as {
+    kind?: unknown;
+    planPaymentId?: unknown;
+    orderNumber?: unknown;
+    key?: unknown;
+    mb?: unknown;
+  };
   const payment = payments.find((each) => each.id === reference.planPaymentId);
   const when = rowTime(entry.createdAt, now);
   let title = bwOf('row.', entry.type) ?? entry.type;
   let sub = when;
-  if (isPrepaidCancel(entry)) {
+  const over = overLimitRow(entry, reference, when);
+  if (over) {
+    title = over.title;
+    sub = over.sub;
+  } else if (isPrepaidCancel(entry)) {
     title = bw('prepaidCancelledRow');
     sub = `${bw('notRenewed')} · ${when}`;
   } else if (reference.kind === 'plan_credit' && payment) {
@@ -382,6 +393,70 @@ export function ledgerRow(
     })} · ${when}`;
   }
   return { title, sub, amount: signedFigure(entry.amount), plus: Number(entry.amount) > 0 };
+}
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN's history rows (G-01…G-03; the web's money oq.row*): an order unlocked with its number (and
+ * the month it came in, when it was an earlier month's: "নভেম্বরের"), an extra product, the MB a storage charge took, a
+ * seat, a renewal's extra by what it was for, and the part of a renewal's one payment that paid it. Null for another row.
+ */
+function overLimitRow(
+  entry: LedgerEntry,
+  reference: { kind?: unknown; orderNumber?: unknown; key?: unknown; mb?: unknown },
+  when: string,
+): { title: string; sub: string } | null {
+  switch (entry.type) {
+    case 'quota_unlock': {
+      const number = typeof reference.orderNumber === 'string' ? reference.orderNumber : null;
+      const title = number ? `${bw('row.quota_unlock')} · #${number}` : bw('row.quota_unlock');
+      const month = number ? orderMonthOf(number) : null;
+      const at = dhaka(new Date(entry.createdAt));
+      const earlier = month !== null && (month.y !== at.y || month.m !== at.m);
+      return {
+        title,
+        sub: earlier ? `${genitive(monthName(month.iso))} · ${when}` : when,
+      };
+    }
+    case 'product_fee':
+      return reference.kind === 'over_limit' ? { title: ow('rowProductOver'), sub: when } : null;
+    case 'storage_over':
+      return {
+        title:
+          typeof reference.mb === 'number'
+            ? ow('rowStorageMb', { mb: reference.mb })
+            : bw('row.storage_over'),
+        sub: when,
+      };
+    case 'plan_over_limit':
+      return {
+        title:
+          reference.key === 'products'
+            ? ow('rowRenewProducts')
+            : reference.key === 'storage_mb'
+              ? ow('rowRenewStorage')
+              : reference.key === 'staff'
+                ? ow('rowRenewStaff')
+                : bw('row.plan_over_limit'),
+        sub: when,
+      };
+    case 'top_up':
+      return reference.kind === 'over_limit_payment'
+        ? { title: ow('rowFromRenewal'), sub: when }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** The month an order came in, from its number (YYMMDD-NNNN, Dhaka's day); null for a number of another shape. */
+export function orderMonthOf(orderNumber: string): { y: number; m: number; iso: string } | null {
+  const match = /^(\d{2})(\d{2})(\d{2})-/.exec(orderNumber);
+  if (!match) return null;
+  const y = 2000 + Number(match[1]);
+  const m = Number(match[2]);
+  if (m < 1 || m > 12) return null;
+  // Noon on the 15th in Dhaka, so the month reads the same whatever the time zone.
+  return { y, m, iso: new Date(Date.UTC(y, m - 1, 15, 6)).toISOString() };
 }
 
 // ---- Plan cards (G-05) ----
@@ -418,42 +493,32 @@ export function sizeOf(megabytes: number): string {
   return `${String(gb)} GB`;
 }
 
-/** The rates' figures a credits plan's card and Usage name (GET /balance/current-rates), as credits. */
+/**
+ * The rates' figures Usage names (GET /rates), as credits. OVER-QUOTA-ORDERS-DESIGN decisions 16, 18, 19, 22: no order
+ * fee, no new-product fee and no Listener fee on any plan; past a plan's limits, an order unlock, a product, an MB and a
+ * staff seat; then the per-use rates (SMS, a message read, a fake-order check).
+ */
 export interface FeeRates {
-  orderPct: string | null;
-  orderMin: string | null;
+  unlock: string | null;
   product: string | null;
+  mb: string | null;
+  seat: string | null;
   sms: string | null;
   read: string | null;
   fraud: string | null;
-  listenerPct: string | null;
 }
 
 export function feeRatesOf(rates: readonly { key: string; value: string }[]): FeeRates {
   const of = (key: string): string | null => rates.find((rate) => rate.key === key)?.value ?? null;
   return {
-    orderPct: of('payg_order_fee_pct'),
-    orderMin: of('payg_order_fee_min'),
-    product: of('payg_product_fee'),
+    unlock: of('quota_unlock'),
+    product: of('over_limit_product'),
+    mb: of('storage_per_mb'),
+    seat: of('over_limit_seat'),
     sms: of('sms_per_unit'),
     read: of('ai_extraction'),
     fraud: of('fraud_check'),
-    listenerPct: of('listener_verification_pct'),
   };
-}
-
-/** A percentage as the web writes a rate: at most 2 decimals ("1.5"). */
-export function pctOf(value: string): string {
-  return Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-}
-
-/** G-05's Basic line: the fees a credits plan pays ("শিপ করা অর্ডারে 1.5% (কমপক্ষে 2,000 ক্রেডিট) · নতুন প্রোডাক্টে 1,000 ক্রেডিট"). */
-export function feesLine(rates: FeeRates): string {
-  const parts: string[] = [];
-  if (rates.orderPct !== null && rates.orderMin !== null)
-    parts.push(bw('linePctFee', { pct: pctOf(rates.orderPct), min: credits(rates.orderMin) }));
-  if (rates.product !== null) parts.push(bw('lineProductFee', { fee: credits(rates.product) }));
-  return parts.join(' · ');
 }
 
 // ---- Paying Lytro (G-40…G-56) ----

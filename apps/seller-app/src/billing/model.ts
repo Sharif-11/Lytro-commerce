@@ -1,3 +1,5 @@
+import type { PlanOverLimit } from '@lytronix/validators/common';
+
 /**
  * What the dashboard API answers for Lytro's own money (PR F): credits, plans, billing, usage, add-ons, invoices and the
  * payment page as the app draws it. Each mirrors the dashboard's own type (apps/dashboard/src/types/billing.ts,
@@ -100,6 +102,12 @@ export interface PlanPriceOption {
   amount: string | null;
   credit: string | null;
   blockedBy: string | null;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D2…OQ-D4, RF-2: what the shop holds past THIS plan on the term (lines × months), and
+   * the whole taka the one payment adds when the credits don't cover it ('0.00' when they do; `amount` includes it).
+   * Null when nothing is extra; absent from an older server.
+   */
+  overLimit?: PlanOverLimit | null;
 }
 
 /** A quoted or paid payment (PlanPayment): its id is what the next step names. */

@@ -215,60 +215,6 @@ describe('roles (F-05, STF-07…STF-09)', () => {
   });
 });
 
-describe('no seat free (F-06, STF-04)', () => {
-  const seat = {
-    suggestions: {
-      first: {
-        kind: 'addons' as const,
-        items: [
-          { addonId: 'a', key: 'seat', name: 'সিট', metric: 'seats', quantity: 2, monthly: 298 },
-        ],
-        monthly: 298,
-      },
-      alternative: {
-        kind: 'plan' as const,
-        planId: 'p',
-        name: 'Growth',
-        price: 649,
-        months: 1,
-        monthly: 649,
-      },
-    },
-  };
-
-  it('finds a seat’s monthly price and a plan among the suggestions', () => {
-    expect(team.seatWays(seat)).toEqual({
-      seat: { key: 'seat', monthly: 149 },
-      plan: { planId: 'p', name: 'Growth' },
-    });
-    expect(team.seatWays(null)).toEqual({ seat: null, plan: null });
-    expect(team.seatWays({ suggestions: null })).toEqual({ seat: null, plan: null });
-  });
-
-  it('tells a payer the ways out, and anyone else the one they have', () => {
-    const ways = team.seatWays(seat);
-    expect(team.seatFullText({ kind: 'add' }, { used: 3, total: 3 }, ways, true)).toBe(
-      'মালিকসহ 3টা সিটই ব্যবহার হচ্ছে। নতুন কাউকে যোগ করতে কাউকে ইনঅ্যাক্টিভ করুন, একটা সিট কিনুন (৳149/মাস), বা Growth-এ যান।',
-    );
-    expect(
-      team.seatFullText({ kind: 'reactivate', name: 'শিমু' }, { used: 3, total: 3 }, ways, false),
-    ).toBe(
-      'শিমু-কে আবার অ্যাক্টিভ করতে একটা সিট লাগবে: 3টির মধ্যে 3টিই ব্যবহার হচ্ছে। সিট খালি করতে কাউকে ইনঅ্যাক্টিভ করুন। সিট কেনা বা প্ল্যান বদলানো শুধু মালিক পারেন।',
-    );
-    expect(
-      team.seatFullText({ kind: 'add' }, { used: 1, total: 1 }, { seat: null, plan: null }, true),
-    ).toBe('মালিকসহ 1টা সিটই ব্যবহার হচ্ছে। নতুন কাউকে যোগ করতে আগে কাউকে ইনঅ্যাক্টিভ করুন।');
-  });
-
-  it('opens the dialog for a refusal for want of a seat, not an error line', () => {
-    expect(team.refusedForSeat(new ApiClientError('plan_limit_reached', 'full', {}, 403))).toBe(
-      true,
-    );
-    expect(team.refusedForSeat(new ApiClientError('conflict', 'x', {}, 409))).toBe(false);
-    expect(team.refusedForSeat(new Error('offline'))).toBe(false);
-  });
-});
-
 describe('shop details (F-07, TEN-30)', () => {
   const saved: ShopSettings = {
     shopName: 'মেঘ ফ্যাশন',

@@ -52,6 +52,7 @@ import {
   type Pick,
   type Upload,
 } from './category-sheets';
+import { useCloseOnLeave } from '../../over-quota/limit-ask';
 
 export type CategoriesTab = 'categories' | 'attributes' | 'option-sets';
 
@@ -109,6 +110,12 @@ export function CategoriesScreen(): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [openAttr, setOpenAttr] = useState<string | null>(null);
   const [making, setMaking] = useState<'attribute' | 'set' | null>(null);
+  // OQ-S1: a picture past the storage asks over its sheet; going to the plans or the top-up closes the sheet first.
+  useCloseOnLeave(() => {
+    setSheet(null);
+    setOpenAttr(null);
+    setMaking(null);
+  });
 
   const uploader = useCallback(
     (purpose: string): Upload =>

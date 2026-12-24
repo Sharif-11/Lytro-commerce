@@ -410,27 +410,6 @@ describe('chat photos (C-31, LC-8)', () => {
   });
 });
 
-describe('the Lytro fee in credits on booking (G-14, G-15)', () => {
-  it('works the fee out as the server does: the greater of the minimum and the percentage', () => {
-    // 1.5% of ৳1,850 is ৳27.75 = 2,775 credits, above the ৳20 (2,000 credits) minimum.
-    expect(
-      rules.bookingFee({ grandTotal: '1850', min: '20', pct: '1.5', amount: '117.95', held: '0' }),
-    ).toEqual({ fee: 2775, have: 11795, after: 9020, more: 0, pct: '1.5', min: 2000 });
-    // Short: 1,575 more credits needed.
-    expect(
-      rules.bookingFee({ grandTotal: '1850', min: '20', pct: '1.5', amount: '12', held: '0' }),
-    ).toMatchObject({ fee: 2775, have: 1200, more: 1575 });
-    // A small order pays the minimum; what is held for checkouts isn't spendable.
-    expect(
-      rules.bookingFee({ grandTotal: '300', min: '20', pct: '1.5', amount: '30', held: '15' }),
-    ).toMatchObject({ fee: 2000, have: 1500, more: 500 });
-  });
-
-  it('writes credits with Latin digits and commas, never as taka', () => {
-    expect(rules.creditsText(2775)).toBe('2,775 ক্রেডিট');
-  });
-});
-
 type PickerProduct = import('../src/hub/model').PickerProduct;
 type EditLine = import('../src/hub/rules').EditLine;
 

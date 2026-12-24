@@ -58,6 +58,8 @@ const GLYPH = {
   chev: 'chevron-right',
   edit: 'edit',
   lock: 'lock',
+  // OVER-QUOTA-ORDERS-DESIGN OQ-16 (the owner: "thala not key"): an OPEN padlock leads every unlock button.
+  lockOpen: 'lock-open',
   close: 'close',
   person: 'person-outline',
   clock: 'schedule',
@@ -556,6 +558,8 @@ export function Sheet(props: {
   sub?: React.ReactNode;
   children: React.ReactNode;
   scroll?: boolean;
+  /** The room under the sheet's last line: the sketch's 28, or 18 for a sheet that ends in links (`sheetOn(…, 18)`). */
+  bottom?: number;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const scope = useSaveScope();
@@ -574,7 +578,7 @@ export function Sheet(props: {
           <View
             style={[
               styles.sheet,
-              { paddingBottom: 28 + insets.bottom - Math.min(insets.bottom, 20) },
+              { paddingBottom: (props.bottom ?? 28) + insets.bottom - Math.min(insets.bottom, 20) },
             ]}
           >
             <View style={styles.handle} />

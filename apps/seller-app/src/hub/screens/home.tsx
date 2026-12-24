@@ -1,7 +1,7 @@
 import { DeletionWindowCard } from '../../account/deletion';
 import { canBuy } from '../../config';
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   PanResponder,
@@ -50,6 +50,10 @@ import {
 import { Btn, Icon, IconButton, T, TealHeader, Thumb, type IconName } from '../ui/kit';
 import { hw } from '../words';
 import { HelpSheet, shopLink } from './help-sheet';
+import { OverQuotaApi } from '../../over-quota/over-quota-api';
+import { homeCardOf } from '../../over-quota/rules';
+import { HomeLockCard } from '../../over-quota/ui';
+import { useUnlock } from '../../over-quota/unlock';
 
 type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
 
@@ -105,6 +109,19 @@ export function HomeScreen(): React.JSX.Element {
     arrival.current = 0;
   }, [stack.data]);
   const bell = useLoad(() => hub.api.notifications(null).then((page) => page.unread), [hub.bellAt]);
+  // OQ-04 (OQ-12): once anything is locked past the plan's quota, one card says so, with its ways out.
+  const overQuota = useMemo(() => new OverQuotaApi(hub.client), [hub.client]);
+  const quota = useLoad(
+    () => (reads ? overQuota.summary().catch(() => null) : Promise.resolve(null)),
+    [hub.home, hub.liveAt, reads],
+  );
+  const unlocking = useUnlock({
+    onDone: () => {
+      quota.reload();
+      stack.reload();
+    },
+  });
+  const lockCard = quota.data ? homeCardOf(quota.data) : null;
   // Item 3: read again when Lytro's answer is pushed, and after the chat screen reads the thread (its dot).
   const chat = useLoad(() => hub.api.chat().then((view) => view), [hub.chatAt]);
   const [help, setHelp] = useState(false);
@@ -249,6 +266,26 @@ export function HomeScreen(): React.JSX.Element {
           else goTo(navigation, routeOf(hub.slug, `/${hub.slug}${job.to.path}`));
         }}
         planCard={planCard}
+        quota={
+          lockCard && quota.data ? (
+            <HomeLockCard
+              view={quota.data}
+              {...lockCard}
+              onUnlockAll={() => {
+                if (quota.data) unlocking.askAll(quota.data);
+              }}
+              onUpgrade={() => {
+                navigation.navigate('Plans');
+              }}
+              onTopUp={() => {
+                navigation.navigate('money', { topUp: true, at: Date.now() });
+              }}
+              onPlan={() => {
+                navigation.navigate('Plans');
+              }}
+            />
+          ) : null
+        }
         deletion={<DeletionWindowCard />}
         planPill={planPillOf(tenant, new Date())}
         onPlans={
@@ -294,6 +331,7 @@ export function HomeScreen(): React.JSX.Element {
         chat={chat.data}
       />
       {update.ready ? <UpdateReady bottom={0} onUpdate={update.restart} /> : null}
+      {unlocking.element}
     </View>
   );
 }
@@ -335,6 +373,8 @@ export function HomeBody(props: {
   onWhatsapp: (phone: string) => void;
   /** PR F (G-16…G-21): the trial's or the plan's end, under the quick actions. */
   planCard?: PlanCard | null;
+  /** OQ-04: the orders locked past the plan's quota, over the new orders. */
+  quota?: React.ReactNode;
   /** C-11b (the owner 2026-12-12): the plan pill beside the sales; none while the shop isn't known. */
   planPill?: PlanPill | null;
   /** The pill opens Plans; absent for staff who can't see billing (the pill then has no arrow). */
@@ -555,6 +595,7 @@ export function HomeBody(props: {
             )}
           </View>
         ) : null}
+        {props.quota}
         {props.stack && props.stack.orders.length > 0 ? (
           <OrderStackCard
             orders={props.stack.orders}

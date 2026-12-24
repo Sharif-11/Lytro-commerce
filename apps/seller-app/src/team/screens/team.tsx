@@ -1,5 +1,5 @@
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copyText } from '../../../modules/lytro-share/src';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
@@ -9,9 +9,8 @@ import { Field } from '../../hub/ui/field';
 import { Btn, Icon, Sheet, SkeletonRows, T } from '../../hub/ui/kit';
 import { EFab, Lead, LeadTile, Page } from '../../settings/kit';
 import { color } from '../../ui/theme';
-import type { RoleSummary, SeatUsage, StaffMember, UsageSuggestions } from '../model';
+import type { RoleSummary, SeatUsage, StaffMember } from '../model';
 import {
-  canPay,
   EMPTY_ROLE,
   firstPassword,
   holds,
@@ -20,40 +19,39 @@ import {
   PERMISSION_GROUPS,
   personLabel,
   phoneShown,
-  refusedForSeat,
   roleBody,
   roleLine,
   rolesText,
-  seatFullText,
-  seatsFull,
   seatsLine,
-  seatWays,
   sortPeople,
   staffBody,
   staffChange,
   toggled,
   toggledId,
   type RoleDraft,
-  type SeatAsk,
   type StaffForm,
 } from '../rules';
 import { TeamApi } from '../team-api';
+import { limitGoOf, useLimitAsk } from '../../over-quota/limit-ask';
+import { creditsWord, limitSheetOf, ownerOnly } from '../../over-quota/rules';
+import { ow } from '../../over-quota/words';
 import { tw } from '../words';
 
 type Nav = NavigationProp<RootParams>;
 
-/** What is open over F-03: adding someone (F-04), someone's sheet, the password made once, the seat-full dialog. */
+/** What is open over F-03: adding someone (F-04), someone's sheet, the password made once. */
 type Over =
   | { kind: 'add' }
   | { kind: 'edit'; member: StaffMember }
   | { kind: 'deactivate'; member: StaffMember }
-  | { kind: 'password'; name: string; password: string }
-  | { kind: 'seats'; ask: SeatAsk };
+  | { kind: 'password'; name: string; password: string };
 
 /**
- * F-03…F-06, the web's Team (TENANT-DASHBOARD-DESIGN §7.14, STF-01…STF-05, STF-13): the seats (the owner counts as
- * one), the owner first then one row a person, রোল to the roles, and স্টাফ যোগ, or the seat-full dialog at once when
- * no seat is free. A row opens the person's sheet for whoever may manage staff; the owner's never does.
+ * F-03…F-05, the web's Team (TENANT-DASHBOARD-DESIGN §7.14, STF-01…STF-05, STF-13): the seats (the owner counts as
+ * one), the owner first then one row a person, রোল to the roles, and স্টাফ যোগ. Past the plan's seats the Save asks
+ * with the seat's sheet (OVER-QUOTA-ORDERS-DESIGN decision 22, OQ-ST1, OQ-ST2), over the team; what was typed comes
+ * back if the seller goes another way. A row opens the person's sheet for whoever may manage staff; the owner's never
+ * does.
  */
 export function TeamScreen(): React.JSX.Element {
   const hub = useHub();
@@ -63,12 +61,35 @@ export function TeamScreen(): React.JSX.Element {
   const roles = useLoad(() => api.roles(), [api]);
   const [over, setOver] = useState<Over | null>(null);
   const manage = holds(hub.viewer, 'staff:manage');
-  const payer = canPay(hub.viewer);
-  const asking = over?.kind === 'seats';
-  const usage = useLoad<UsageSuggestions | null>(
-    () => (asking && payer ? api.usage() : Promise.resolve(null)),
-    [api, asking, payer],
-  );
+  // Decision 22: a staff member past the plan's seats, for 4,900 credits (the seat's sheet), the form kept meanwhile.
+  // Going to the plans, the top-up or the add-ons leaves the form closed (kept for the next স্টাফ যোগ).
+  const asked = useRef<'sheet' | 'owner' | 'away' | null>(null);
+  const go = limitGoOf(navigation);
+  const limits = useLimitAsk({
+    plans: () => {
+      asked.current = 'away';
+      go.plans();
+    },
+    topUp: () => {
+      asked.current = 'away';
+      go.topUp();
+    },
+    addons: () => {
+      asked.current = 'away';
+      go.addons();
+    },
+  });
+  const [kept, setKept] = useState<StaffForm | null>(null);
+  /** A seat's refusal closes what asked (the sheet asks over the team), and says which sheet it was. */
+  const seatAsk = <T,>(work: Promise<T>, onAsk: () => void): Promise<T> =>
+    work.catch((error: unknown) => {
+      const sheet = limitSheetOf(error);
+      if (sheet?.kind === 'seat' || ownerOnly(error)) {
+        asked.current = sheet ? 'sheet' : 'owner';
+        onAsk();
+      }
+      throw error;
+    });
 
   // Back from the roles, their names and holders may have changed.
   const { reload: reloadStaff } = staff;
@@ -81,7 +102,6 @@ export function TeamScreen(): React.JSX.Element {
   );
 
   const list = staff.data;
-  const seats = list?.seats ?? null;
   const roleList = roles.data ?? [];
   const close = (): void => {
     setOver(null);
@@ -136,7 +156,7 @@ export function TeamScreen(): React.JSX.Element {
       onAdd={
         manage
           ? () => {
-              setOver(seatsFull(seats) ? { kind: 'seats', ask: { kind: 'add' } } : { kind: 'add' });
+              setOver({ kind: 'add' });
             }
           : null
       }
@@ -145,23 +165,44 @@ export function TeamScreen(): React.JSX.Element {
           <AddStaffSheet
             open={over?.kind === 'add'}
             roles={roleList}
-            onClose={close}
+            keep={kept}
+            onClose={() => {
+              setKept(null);
+              close();
+            }}
             onAdd={(form) => {
               const made = staffBody(form);
               if ('error' in made) return Promise.resolve('phone' as const);
-              return api.addStaff(made.body).then(
-                (member) => {
-                  done(tw('staffAdded', { name: personLabel(member) }));
-                  return 'done' as const;
-                },
-                (error: unknown) => {
-                  if (refusedForSeat(error)) {
-                    setOver({ kind: 'seats', ask: { kind: 'add' } });
+              let paid = 0;
+              asked.current = null;
+              return limits
+                .run(
+                  (yes) => {
+                    paid = yes?.credits ?? 0;
+                    return seatAsk(
+                      api.addStaff(yes ? { ...made.body, overLimit: yes } : made.body),
+                      () => {
+                        setKept(form);
+                        setOver(null);
+                      },
+                    );
+                  },
+                  { owner: 'seat' },
+                )
+                .then((member) => {
+                  if (member === null) {
+                    // The seller went another way: the form comes back as typed (not over the owner's answer).
+                    if (asked.current === 'sheet') setOver({ kind: 'add' });
                     return 'done' as const;
                   }
-                  throw error;
-                },
-              );
+                  setKept(null);
+                  done(
+                    paid > 0
+                      ? ow('stAdded', { name: personLabel(member), credits: creditsWord(paid) })
+                      : tw('staffAdded', { name: personLabel(member) }),
+                  );
+                  return 'done' as const;
+                });
             }}
             onMakeRole={makeRole}
           />
@@ -185,22 +226,24 @@ export function TeamScreen(): React.JSX.Element {
             }}
             onReactivate={(member) => {
               const name = personLabel(member);
-              if (seatsFull(seats)) {
-                setOver({ kind: 'seats', ask: { kind: 'reactivate', name } });
-                return Promise.resolve();
-              }
-              return api.changeStaff(member.id, { active: true }).then(
-                () => {
-                  done(tw('stReactivated', { name }));
-                },
-                (error: unknown) => {
-                  if (refusedForSeat(error)) {
-                    setOver({ kind: 'seats', ask: { kind: 'reactivate', name } });
-                    return;
-                  }
-                  throw error;
-                },
-              );
+              // Decision 22: reactivating past the plan's seats is charged like adding someone (the same sheet).
+              return limits
+                .run(
+                  (yes) =>
+                    seatAsk(
+                      api.changeStaff(member.id, {
+                        active: true,
+                        ...(yes ? { overLimit: yes } : {}),
+                      }),
+                      () => {
+                        setOver(null);
+                      },
+                    ),
+                  { owner: 'seat' },
+                )
+                .then((changed) => {
+                  if (changed !== null) done(tw('stReactivated', { name }));
+                });
             }}
             onMakeRole={makeRole}
           />
@@ -214,22 +257,7 @@ export function TeamScreen(): React.JSX.Element {
             }
           />
           <PasswordSheet shown={over?.kind === 'password' ? over : null} onClose={close} />
-          <SeatFullDialog
-            ask={over?.kind === 'seats' ? over.ask : null}
-            seats={seats}
-            canPay={payer}
-            usage={usage.data}
-            ready={!payer || !usage.loading}
-            onClose={close}
-            onSeat={() => {
-              close();
-              navigation.navigate('Addons');
-            }}
-            onPlans={() => {
-              close();
-              navigation.navigate('Plans');
-            }}
-          />
+          {limits.element}
         </>
       }
     />
@@ -544,8 +572,10 @@ export function AddStaffSheet(props: {
   onMakeRole: (draft: RoleDraft) => Promise<RoleSummary>;
   /** The preview's values, drawn with the password field focused as the sketch draws it. */
   preset?: StaffForm;
+  /** What was typed before the seat's sheet asked (decision 22): it comes back as it was. */
+  keep?: StaffForm | null;
 }): React.JSX.Element {
-  const { open, preset } = props;
+  const { open, preset, keep } = props;
   const [form, setForm] = useState<StaffForm>(
     () => preset ?? { phone: '', name: '', password: '', roleIds: [] },
   );
@@ -555,10 +585,10 @@ export function AddStaffSheet(props: {
   const [error, setError] = useState<unknown>(null);
   const [made, setMade] = useState<RoleSummary[]>([]);
 
-  // Each opening starts afresh with a new first password.
+  // Each opening starts afresh with a new first password, unless the seat's sheet kept what was typed.
   useEffect(() => {
     if (!open || preset) return;
-    setForm({ phone: '', name: '', password: firstPassword.suggest(), roleIds: [] });
+    setForm(keep ?? { phone: '', name: '', password: firstPassword.suggest(), roleIds: [] });
     setStep('person');
     setPhoneError(null);
     setError(null);
@@ -916,54 +946,6 @@ export function PasswordSheet(props: {
         <Btn label={tw('stPwDone')} onPress={props.onClose} style={styles.wide} />
       </View>
     </Sheet>
-  );
-}
-
-/**
- * F-06 (STF-02, STF-04; the web's SeatFullDialog): no seat is free, so the ways out come at once -- for someone who
- * may pay, a seat (the add-ons) and the plans; for anyone else, the one they can take.
- */
-export function SeatFullDialog(props: {
-  ask: SeatAsk | null;
-  seats: SeatUsage | null;
-  canPay: boolean;
-  usage: UsageSuggestions | null;
-  /** The usage's suggestions are in (the dialog waits for them, as the web's does). */
-  ready: boolean;
-  onClose: () => void;
-  onSeat: () => void;
-  onPlans: () => void;
-}): React.JSX.Element {
-  const ways = seatWays(props.usage);
-  const used = props.seats?.used ?? 0;
-  const total = props.seats?.total ?? used;
-  return (
-    <Dialog
-      open={props.ask !== null && props.ready}
-      onClose={props.onClose}
-      title={tw('stFullTitle')}
-      buttons={
-        props.canPay ? (
-          <>
-            {ways.seat ? (
-              <Btn tone="filled" label={tw('stBuySeat')} onPress={props.onSeat} />
-            ) : null}
-            <Btn
-              tone={ways.seat ? 'text' : 'filled'}
-              label={tw('stSeePlans')}
-              onPress={props.onPlans}
-            />
-            {ways.seat ? null : <Btn tone="text" label={tw('done')} onPress={props.onClose} />}
-          </>
-        ) : (
-          <Btn tone="filled" label={tw('done')} onPress={props.onClose} />
-        )
-      }
-    >
-      <DialogText>
-        {props.ask ? seatFullText(props.ask, { used, total }, ways, props.canPay) : ''}
-      </DialogText>
-    </Dialog>
   );
 }
 

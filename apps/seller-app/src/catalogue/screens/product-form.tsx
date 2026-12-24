@@ -47,6 +47,9 @@ import {
 } from '../../hub/ui/kit';
 import { color, font } from '../../ui/theme';
 import { refusalOf, type CatalogueApi } from '../catalogue-api';
+import { limitGoOf, useCloseOnLeave, useLimitAsk } from '../../over-quota/limit-ask';
+import { creditsWord, limitSheetOf, ownerOnly } from '../../over-quota/rules';
+import { ow } from '../../over-quota/words';
 import type {
   Attribute,
   AttributeOption,
@@ -336,6 +339,15 @@ function FormScreen(props: {
   const queue = useRef<Promise<void>>(Promise.resolve());
   const shared = route.params.from === 'share';
   const [source] = useState(() => sharedForProduct(route.params.photos ?? []));
+  // OQ-P1…OQ-P9: past the plan's products or storage, the Save asks once with the final credits (one sheet).
+  const limits = useLimitAsk(limitGoOf(navigation));
+  // OQ-S1: a swatch's or a size chart's picture past the storage asks over its sheet; leaving for the plans or the
+  // top-up closes the sheet first.
+  useCloseOnLeave(() => {
+    setSheet(null);
+    setChartOpen(false);
+    setPictures(null);
+  });
   const sizeAttribute = platformAttribute(props.attributes, 'Size');
   const colourAttribute = platformAttribute(props.attributes, 'Color');
   const ids = {
@@ -475,9 +487,19 @@ function FormScreen(props: {
     }
     setSaving(true);
     if (product === null) {
-      hub.catalogue
-        .create(createBody(form, labels, addOnsName))
+      // OQ-P2: what the seller's yes took, for the toast once the product is made.
+      let paid = 0;
+      limits
+        .run(
+          (yes) => {
+            paid = yes?.credits ?? 0;
+            return hub.catalogue.create(createBody(form, labels, addOnsName), yes);
+          },
+          { owner: 'product' },
+        )
         .then((made) => {
+          if (made === null) return;
+          if (paid > 0) hub.toast(ow('pAdded', { credits: creditsWord(paid) }));
           left.current = true;
           hub.reloadHome();
           navigation.navigate('Tabs', {
@@ -507,9 +529,21 @@ function FormScreen(props: {
       navigation.goBack();
       return;
     }
-    hub.catalogue
-      .save(product.id, parts)
+    // OQ-P9: new photos past the storage ask with the storage line alone; the yes sends the parts again.
+    limits
+      .run(
+        async (yes) => {
+          const outcome = await hub.catalogue.save(product.id, parts, yes);
+          const limit = outcome.refused.find(
+            (each) => limitSheetOf(each.error) !== null || ownerOnly(each.error),
+          );
+          if (limit) throw limit.error;
+          return outcome;
+        },
+        { edit: true, owner: 'storage' },
+      )
       .then((outcome) => {
+        if (outcome === null) return;
         if (outcome.refused.length > 0) {
           hub.toast(cw('partsRefused', { why: failureOf(outcome.refused[0]?.error).text }));
           return;
@@ -1546,6 +1580,7 @@ function FormScreen(props: {
           }}
         />
       </Dialog>
+      {limits.element}
     </View>
   );
 }

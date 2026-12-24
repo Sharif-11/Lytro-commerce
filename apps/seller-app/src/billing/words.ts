@@ -59,6 +59,11 @@ const WORDS = {
   'row.reversal': { bn: 'চার্জ রিভার্সাল', en: 'Reversal' },
   'row.sms': { bn: 'SMS চার্জ', en: 'SMS' },
   'row.top_up': { bn: 'ক্রেডিট টপ-আপ', en: 'Top-up' },
+  // OVER-QUOTA-ORDERS-DESIGN (money:row.*): past a plan's limits.
+  'row.quota_unlock': { bn: 'অর্ডার আনলক', en: 'Order unlock' },
+  'row.storage_over': { bn: 'বাড়তি স্টোরেজ', en: 'Extra storage' },
+  'row.seat_over': { bn: 'বাড়তি স্টাফ সিট', en: 'Extra staff seat' },
+  'row.plan_over_limit': { bn: 'বাড়তি · রিনিউ', en: 'Extra · renewal' },
   unitsAtRate: { bn: '{{units}} × {{rate}}', en: '{{units}} × {{rate}}' },
   // G-04 the top-up sheet
   topUpSub: {
@@ -93,11 +98,6 @@ const WORDS = {
     bn: '{{total}} একসাথে · ছাড় শুধু লিট্রো-র ফি থেকে, ক্রেডিট পুরোটাই',
     en: '{{total}} at once · the discount is off Lytro’s fee only, the credits are whole',
   },
-  linePctFee: {
-    bn: 'শিপ করা অর্ডারে {{pct}}% (কমপক্ষে {{min}})',
-    en: '{{pct}}% of a shipped order (at least {{min}})',
-  },
-  lineProductFee: { bn: 'নতুন প্রোডাক্টে {{fee}}', en: '{{fee}} a new product' },
   lineOrders: { bn: 'মাসে {{n}} অর্ডার', en: '{{n}} orders a month' },
   lineOrdersAll: { bn: 'আনলিমিটেড অর্ডার', en: 'Unlimited orders' },
   lineProducts: { bn: '{{n}} প্রোডাক্ট', en: '{{n}} products' },
@@ -302,18 +302,10 @@ const WORDS = {
   'u.essential_sms': { bn: 'ফ্রি SMS', en: 'Free SMS' },
   noLimit: { bn: 'আনলিমিটেড', en: 'unlimited' },
   feesT: { bn: 'কোন কাজে কত ক্রেডিট', en: 'What each job costs' },
-  feeOrder: { bn: 'অর্ডার ফি (শিপ বা বুক হলে)', en: 'Order fee (when shipped or booked)' },
-  feeOrderV: { bn: '{{pct}}%, কমপক্ষে {{min}}', en: '{{pct}}%, at least {{min}}' },
-  feeProduct: { bn: 'নতুন প্রোডাক্ট', en: 'A new product' },
   feeSms: { bn: 'SMS, প্রতি পার্ট', en: 'SMS, per part' },
   feeRead: { bn: 'AI মেসেজ পড়া', en: 'AI message read' },
   feeReadSub: { bn: 'কিছু পেলে তবেই', en: 'Only when it finds something' },
   feeFraud: { bn: 'ফেক অর্ডার চেক', en: 'Fake order check' },
-  feeListener: { bn: 'পেমেন্ট ভেরিফাই (লিসেনার)', en: 'Payment check (listener)' },
-  feeWhole: {
-    bn: 'শতাংশের ফি পয়সা পর্যন্ত গোনা হয়, তাই সবসময় পুরো ক্রেডিট।',
-    en: 'A percentage fee is worked out to the paisa, so it is always whole credits.',
-  },
   seeAddons: { bn: 'অ্যাড-অন দেখুন', en: 'See add-ons' },
   // Add-ons (G-13)
   addonsT: { bn: 'অ্যাড-অন', en: 'Add-ons' },

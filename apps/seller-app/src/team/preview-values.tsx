@@ -3,7 +3,9 @@ import { PREVIEW_HUB } from '../hub/preview-hub';
 import type { RoleSummary, SeatUsage, StaffMember } from './model';
 import { draftOf } from './rules';
 import { RoleBody } from './screens/roles';
-import { AddStaffSheet, SeatFullDialog, TeamBody } from './screens/team';
+import { AddStaffSheet, TeamBody } from './screens/team';
+import { sheetViewOf } from '../over-quota/rules';
+import { LimitSheetModal } from '../over-quota/ui';
 
 const nothing = (): void => undefined;
 const never = (): Promise<never> => new Promise<never>(() => undefined);
@@ -67,8 +69,10 @@ function Team(props: { over?: React.ReactNode }): React.JSX.Element {
   );
 }
 
-/** F-03…F-06 with the sketch's values (LYTRO_PREVIEW builds only; nothing talks to a server). */
-export function TeamPreview(props: { id: 'F-03' | 'F-04' | 'F-05' | 'F-06' }): React.JSX.Element {
+/** F-03…F-05, OQ-ST1 and OQ-ST2 with the sketch's values (LYTRO_PREVIEW builds only; nothing talks to a server). */
+export function TeamPreview(props: {
+  id: 'F-03' | 'F-04' | 'F-05' | 'OQ-ST1' | 'OQ-ST2';
+}): React.JSX.Element {
   const packer = ROLES[1] as RoleSummary;
   let screen: React.JSX.Element;
   switch (props.id) {
@@ -111,37 +115,28 @@ export function TeamPreview(props: { id: 'F-03' | 'F-04' | 'F-05' | 'F-06' }): R
         />
       );
       break;
-    case 'F-06':
+    // OVER-QUOTA-ORDERS-DESIGN decision 22 (OQ-ST1, OQ-ST2): past the plan's seats, the seat's sheet over the team (it
+    // replaced F-06's seat-full dialog): 4,900 credits, with 6,350 to spend, or 4,350 (550 short, the top-up leads).
+    case 'OQ-ST1':
+    case 'OQ-ST2':
       screen = (
         <Team
           over={
-            <SeatFullDialog
-              ask={{ kind: 'add' }}
-              seats={SEATS}
-              canPay
-              usage={{
-                suggestions: {
-                  first: {
-                    kind: 'addons',
-                    items: [
-                      {
-                        addonId: 'a1',
-                        key: 'seat',
-                        name: 'সিট',
-                        metric: 'seats',
-                        quantity: 1,
-                        monthly: 149,
-                      },
-                    ],
-                    monthly: 149,
-                  },
-                  alternative: null,
-                },
-              }}
-              ready
+            <LimitSheetModal
+              open
+              view={sheetViewOf({
+                kind: 'seat',
+                total: 4900,
+                balance: props.id === 'OQ-ST1' ? 6350 : 4350,
+              })}
+              busy={false}
+              failure={null}
+              addons={{ products: null, storage: null }}
+              onUse={nothing}
+              onUpgrade={nothing}
+              onTopUp={nothing}
+              onAddons={nothing}
               onClose={nothing}
-              onSeat={nothing}
-              onPlans={nothing}
             />
           }
         />

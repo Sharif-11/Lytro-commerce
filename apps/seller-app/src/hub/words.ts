@@ -947,15 +947,6 @@ const WORDS = {
   fp_advance: { bn: 'অগ্রিম নেওয়া', en: 'Advance taken' },
   fp_to_verify: { bn: 'ভেরিফাই বাকি', en: 'To verify' },
 
-  // B2: the Lytro fee in credits on a booking (G-14, G-15; the sketch's words)
-  creditsN: { bn: '{{n}} ক্রেডিট', en: '{{n}} credits' },
-  feeTotal: { bn: 'অর্ডারের মোট', en: 'Order total' },
-  feeLine: { bn: 'লিট্রো ফি · {{p}}% (কমপক্ষে {{m}})', en: 'Lytro fee · {{p}}% (at least {{m}})' },
-  feeAfter: { bn: 'বুক করার পর ক্রেডিট', en: 'Credits after booking' },
-  feeHave: { bn: 'আপনার ক্রেডিট', en: 'Your credits' },
-  feeMore: { bn: 'বুক করতে আরও {{n}} ক্রেডিট লাগবে।', en: 'Booking needs {{n}} more credits.' },
-  feeTopUp: { bn: 'ক্রেডিট টপ-আপ', en: 'Top up credits' },
-
   // B2: a combo's picks and add-ons (C-38), a line's details and price (C-39, C-40), the web's lines where it has them
   comboFixed: { bn: 'সাথে আছে: {{i}}', en: 'Comes with: {{i}}' },
   pickEach: { bn: 'প্রতিটা {{p}}-এর সাইজ সিলেক্ট করুন', en: 'Pick a size for each {{p}}' },

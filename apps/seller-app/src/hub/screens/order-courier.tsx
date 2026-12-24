@@ -1,4 +1,3 @@
-import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -16,19 +15,15 @@ import type {
   SentSerials,
 } from '../model';
 import {
-  allows,
   areasInOrder,
   bookFailureOf,
-  bookingFee,
   cancelNeedsPanel,
   count,
-  creditsText,
   kgText,
   onlyAreaOf,
   taka,
   weightOf,
   type BookFailure,
-  type BookingFee,
 } from '../rules';
 import { Dialog, DialogText, TextButton } from '../ui/dialog';
 import { ErrorNote } from '../ui/failure';
@@ -62,7 +57,6 @@ export function BookFlow(props: {
     step: Step;
     couriers: CourierConnection[];
     serials?: OrderSerialItem[];
-    fee?: BookingFee;
   };
 }): React.JSX.Element {
   const hub = useHub();
@@ -85,30 +79,6 @@ export function BookFlow(props: {
           ? hub.api.serials(props.order.id)
           : Promise.resolve([] as OrderSerialItem[]),
     [props.open, props.order.id],
-  );
-  // G-14, G-15 (PREPAID-PLAN PP-15): a usage-fee plan (Basic) pays the order fee in credits when the courier books.
-  const charged = hub.me?.tenant?.usageFees === true && allows(hub.viewer, 'balance:read');
-  const fee = useLoad(
-    () =>
-      props.preset?.fee
-        ? Promise.resolve(props.preset.fee)
-        : props.open && charged
-          ? Promise.all([hub.api.balance(), hub.api.currentRates()]).then(([balance, rates]) => {
-              const rate = (key: string): string | null =>
-                rates.find((each) => each.key === key)?.value ?? null;
-              const min = rate('payg_order_fee_min');
-              const pct = rate('payg_order_fee_pct');
-              if (balance.frozen || min === null || pct === null) return null;
-              return bookingFee({
-                grandTotal: props.order.grandTotal,
-                min,
-                pct,
-                amount: balance.amount,
-                held: balance.held,
-              });
-            })
-          : Promise.resolve(null),
-    [props.open, charged],
   );
   const key = useRef(`${props.order.id}-${String(Date.now())}`);
   const [busy, setBusy] = useState(false);
@@ -218,7 +188,6 @@ export function BookFlow(props: {
         busy={busy}
         note={refusalNote}
         failure={failure}
-        fee={fee.data}
         refused={refused}
         onEdit={editOrder}
         onClose={close}
@@ -299,7 +268,6 @@ function ChooseSheet(props: {
   busy: boolean;
   note: (name: string) => React.JSX.Element | null;
   failure: Failure | null;
-  fee: BookingFee | null;
   refused: boolean;
   onEdit: () => void;
   onClose: () => void;
@@ -319,29 +287,17 @@ function ChooseSheet(props: {
     .filter(Boolean)
     .join(', ');
   const loginEnded = pick?.state === 'login_refused';
-  // PL-09 (PLAY-RELEASE-PLAN §2): short of credits in the Play build, the sheet is G-15's as drawn -- the fee, the
-  // shortfall, বুক করুন greyed and Lytro's chat; there is nothing to choose a courier for until credits come.
-  const playShort =
-    !canBuy() && pick !== null && props.fee !== null && props.fee.more > 0 && !loginEnded;
   return (
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={
-        loginEnded
-          ? hw('bookWith', { c: pick.name })
-          : playShort
-            ? 'কুরিয়ারে বুক করুন'
-            : hw('bookT')
-      }
-      sub={
-        loginEnded || playShort ? undefined : hw('bookD', { a: taka(props.order.due), p: place })
-      }
+      title={loginEnded ? hw('bookWith', { c: pick.name }) : hw('bookT')}
+      sub={loginEnded ? undefined : hw('bookD', { a: taka(props.order.due), p: place })}
       scroll
     >
       {loginEnded ? null : props.loading ? <SkeletonRows rows={2} /> : null}
       {!props.loading && sorted.length === 0 ? <Note kind="calm">{hw('noCourier')}</Note> : null}
-      {loginEnded || playShort
+      {loginEnded
         ? null
         : sorted.map((each) => (
             <Choice
@@ -395,44 +351,10 @@ function ChooseSheet(props: {
         </>
       ) : (
         <>
-          {pick && props.fee ? <FeeRows order={props.order} fee={props.fee} /> : null}
-          {pick && !playShort ? props.note(pick.name) : null}
+          {pick ? props.note(pick.name) : null}
           <ErrorNote failure={props.failure} />
           <View style={[styles.pad, { marginTop: 4 }]}>
-            {pick && props.fee && props.fee.more > 0 ? (
-              canBuy() ? (
-                <Btn
-                  label={hw('feeTopUp')}
-                  onPress={() => {
-                    props.onClose();
-                    navigation.navigate('Web', { path: `/${hub.slug}/balance` });
-                  }}
-                />
-              ) : (
-                // PL-09 (PLAY-RELEASE-PLAN §2): the Play build has no top-up; বুক করুন greyed, then Lytro's chat
-                // (decision 5).
-                <View style={{ gap: 8 }}>
-                  <Btn
-                    tone="grey"
-                    label="বুক করুন"
-                    disabled
-                    textColor="#6a7875"
-                    onPress={() => undefined}
-                    style={{ backgroundColor: '#e3ebe9', opacity: 1 }}
-                  />
-                  <Btn
-                    tone="outline"
-                    icon="chat"
-                    label="লিট্রো সাপোর্টে যোগাযোগ করুন"
-                    style={{ backgroundColor: '#ffffff' }}
-                    onPress={() => {
-                      props.onClose();
-                      navigation.navigate('Chat');
-                    }}
-                  />
-                </View>
-              )
-            ) : pick ? (
+            {pick ? (
               <BookButton
                 label={hw('bookWith', { c: pick.name })}
                 busy={props.busy}
@@ -456,43 +378,6 @@ function ChooseSheet(props: {
         </>
       )}
     </Sheet>
-  );
-}
-
-/**
- * G-14, G-15: the order's total, the Lytro fee in credits (its percentage and minimum, never a taka-to-credit rate),
- * and the credits after booking; when they don't cover it, the credits the shop has and how many more it needs.
- */
-function FeeRows(props: { order: Order; fee: BookingFee }): React.JSX.Element {
-  const short = props.fee.more > 0;
-  const row = (label: string, value: string): React.JSX.Element => (
-    <View key={label} style={styles.kv}>
-      <T size={14.5} color={color.onSurfaceVariant} style={{ flex: 1 }}>
-        {label}
-      </T>
-      <T size={14.5} weight={600} style={{ textAlign: 'right' }}>
-        {value}
-      </T>
-    </View>
-  );
-  return (
-    <>
-      <View style={styles.kvs}>
-        {row(hw('feeTotal'), taka(props.order.grandTotal))}
-        {row(
-          hw('feeLine', { p: props.fee.pct, m: props.fee.min.toLocaleString('en-US') }),
-          creditsText(props.fee.fee),
-        )}
-        {short
-          ? row(hw('feeHave'), creditsText(props.fee.have))
-          : row(hw('feeAfter'), creditsText(props.fee.after))}
-      </View>
-      {short ? (
-        <Note kind="err" icon="warn">
-          {hw('feeMore', { n: props.fee.more.toLocaleString('en-US') })}
-        </Note>
-      ) : null}
-    </>
   );
 }
 
