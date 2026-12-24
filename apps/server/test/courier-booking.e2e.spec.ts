@@ -855,7 +855,9 @@ describeIfDatabase(
     });
 
     it('takes the order’s place under the limit before the call, and gives it back on a refusal (QTA-01)', async () => {
-      const shop = await connectedShop();
+      // OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-6: the handling limits hold pay-as-you-go alone now (PF-8); a trial's orders
+      // count when they arrive.
+      const shop = await payAsYouGo('500.00');
       await app
         .get(PlanLimitOverridesService)
         .set(shop.tenantId, 'orders_total', 1, 'courier booking test', randomUUID());

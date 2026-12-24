@@ -415,7 +415,7 @@ export class DowngradeService {
       return { shrink, periodEnd: info.periodEnd };
     });
 
-    await this.afterSwap(tenantId, now, payg, periodEnd, retentionShrink);
+    await this.afterSwap(tenantId, now, payg, periodEnd, retentionShrink, false);
     this.tenantCache.invalidateTenant(tenantId);
     await this.edge.shopLater(tenantId); // D9-32: and the pages Cloudflare keeps.
   }
@@ -471,6 +471,7 @@ export class DowngradeService {
     plan: { limits: PlanLimits; features: Record<string, boolean> },
     periodEnd: Date | null,
     retentionShrink: RetentionShrink | null,
+    paidPastPlan = true,
   ): Promise<void> {
     if (retentionShrink) {
       await this.sendRetentionShrinkNotice(tenantId, now, retentionShrink);
@@ -478,8 +479,17 @@ export class DowngradeService {
     // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D12 (decision 22): the staff, products and MB past the smaller plan stay -- each
     // renewal's fee pays for them (RF-1) -- so no staff member is turned off and they leave DWN-12's checklist.
     const shopLimits = await this.limitsAfter(tenantId, plan, periodEnd);
+    // PYG-10: pay-as-you-go has no renewal to pay for what is past it, so its seats are still cut to its limit (DWN-08)
+    // and every limit it leaves the shop over stays on the checklist, as before.
+    if (!paidPastPlan) {
+      await this.staff.enforceSeatLimit(
+        { id: tenantId, planLimits: shopLimits },
+        limitOf(shopLimits, 'staff'),
+        now,
+      );
+    }
     const over = (await this.measure(tenantId, shopLimits)).filter(
-      (item) => item.used > item.limit && !PAID_PAST_PLAN.has(item.key),
+      (item) => item.used > item.limit && (!paidPastPlan || !PAID_PAST_PLAN.has(item.key)),
     );
     await this.tenants.runStandalone((tx) =>
       this.tenants.setDowngraded(

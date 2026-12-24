@@ -163,11 +163,15 @@ describeIfDatabase('staff seats on the Trial plan (STF-02)', () => {
     });
   });
 
-  it('refuses a staff member above the seat limit with plan_limit_reached', async () => {
+  it('asks for the seat in credits above the seat limit, with plan_limit_reached (decision 22)', async () => {
     const who = await owner();
     const response = await addStaff(who, texts.freshPhone());
     expect(response.status).toBe(402);
-    expect(errorOf(response)).toMatchObject({ code: 'plan_limit_reached', details: { seats: 1 } });
+    // OVER-QUOTA-ORDERS-DESIGN decision 22: a seat past the plan is never refused for it; the sheet asks 4,900 credits.
+    expect(errorOf(response)).toMatchObject({
+      code: 'plan_limit_reached',
+      details: { credits: 4900 },
+    });
   });
 
   it('PLN-11: a per-tenant override raises the seat limit above what Trial alone allows', async () => {
@@ -187,10 +191,13 @@ describeIfDatabase('staff seats on the Trial plan (STF-02)', () => {
     const list = await listStaff(who);
     expect(list.body).toMatchObject({ seats: { used: 3, total: 3 } });
 
-    // The override's own ceiling (3 total) is still enforced -- a 4th seat is refused.
+    // The override's own ceiling (3 total) still counts -- a 4th seat asks for its credits (decision 22).
     const third = await addStaff(who, texts.freshPhone());
     expect(third.status).toBe(402);
-    expect(errorOf(third)).toMatchObject({ code: 'plan_limit_reached', details: { seats: 3 } });
+    expect(errorOf(third)).toMatchObject({
+      code: 'plan_limit_reached',
+      details: { credits: 4900 },
+    });
   });
 });
 
@@ -211,7 +218,10 @@ describeIfDatabase('staff on the Starter plan (STF-01, STF-02, STF-03, STF-04)',
 
     const refused = await addStaff(who, texts.freshPhone());
     expect(refused.status).toBe(402);
-    expect(errorOf(refused)).toMatchObject({ code: 'plan_limit_reached', details: { seats: 2 } });
+    expect(errorOf(refused)).toMatchObject({
+      code: 'plan_limit_reached',
+      details: { credits: 4900 },
+    });
 
     const list = await listStaff(who);
     expect(list.body).toMatchObject({ seats: { used: 2, total: 2 } });

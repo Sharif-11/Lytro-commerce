@@ -253,6 +253,9 @@ export class PurchaseService {
       // to restore it -- unfreeze first, so a locked/archived tenant can still buy a plan from balance.
       await this.balance.unfreeze(tx, tenantId);
       await this.renewals.charge(tx, payment);
+      // RF-4, decision 23: the fee the quote found the top-up credits covering is still covered whole once they paid the
+      // plan; never split.
+      await this.fees.requireCoveredWithin(tx, payment);
       await this.payments.markVerifiedDirect(tx, payment.id, now);
       const invoice = await this.activate(tx, payment, now, ip);
       return {

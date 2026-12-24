@@ -512,7 +512,7 @@ describeIfDatabase('describing attributes (ATR-08, ATL-02)', () => {
 });
 
 describeIfDatabase('the plan limit (PRD-04, ATR-12, DWN-07, TRL-03, PLN-19)', () => {
-  it('stops a trial shop at 20 products, frees a place when one is archived', async () => {
+  it("asks past a trial shop's 20 products; archiving frees no place, deleting for good does (OQ-P11, OQ-P4)", async () => {
     const shop = await openShop(port, texts, 'trial');
     for (let n = 1; n <= 20; n += 1)
       await create(shop, { name: `Item ${String(n)}`, basePrice: n });
@@ -529,10 +529,15 @@ describeIfDatabase('the plan limit (PRD-04, ATR-12, DWN-07, TRL-03, PLN-19)', ()
       (await shop.get('/products?search=Item%201&limit=1')).body as { products: { id: string }[] }
     ).products[0];
     expect((await shop.delete(`/products/${first?.id ?? ''}`)).status).toBe(200);
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P11: an archived product keeps its place (it used to free one).
+    expect((await shop.post('/products', { name: 'Item 21', basePrice: 21 })).status).toBe(402);
+    // OQ-P4: deleting it for good frees the place.
+    const gone = await shop.delete(`/products/${first?.id ?? ''}?hard=true`);
+    expect(gone.status, JSON.stringify(gone.body)).toBeLessThan(300);
     expect((await shop.post('/products', { name: 'Item 21', basePrice: 21 })).status).toBe(201);
   });
 
-  it('restores an archived product only while there is room, and logs it (PRD-13, PRD-04)', async () => {
+  it('restores an archived product whatever the room, charging nothing, and logs it (PRD-13, OQ-P11)', async () => {
     const shop = await openShop(port, texts, 'restore');
     await admin.query(
       `INSERT INTO control.plan_limit_overrides (tenant_id, limit_key, value, reason, set_by)
@@ -542,14 +547,11 @@ describeIfDatabase('the plan limit (PRD-04, ATR-12, DWN-07, TRL-03, PLN-19)', ()
     const kept = await create(shop, { name: 'Kept', basePrice: 1 });
     const filed = await create(shop, { name: 'Filed', basePrice: 1 });
     expect((await shop.delete(`/products/${filed.id}`)).status).toBe(200);
-    const later = await create(shop, { name: 'Later', basePrice: 1 });
-
-    const refused = await shop.post(`/products/${filed.id}/restore`, {});
-    expect(refused.status).toBe(402);
-    expect(errorOf(refused).code).toBe('plan_limit_reached');
-    expect((await shop.get(`/products/${filed.id}`)).body).toMatchObject({ archived: true });
-
-    expect((await shop.delete(`/products/${later.id}`)).status).toBe(200);
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P11: the archived product keeps its place, so a third is past the limit...
+    const later = await shop.post('/products', { name: 'Later', basePrice: 1 });
+    expect(later.status).toBe(402);
+    expect(errorOf(later).code).toBe('plan_limit_reached');
+    // ...and bringing it back never left the count: restored at once, nothing charged (it used to be refused).
     const restored = await shop.post(`/products/${filed.id}/restore`, {});
     expect(restored.status, JSON.stringify(restored.body)).toBe(201);
     expect(restored.body).toMatchObject({ id: filed.id, archived: false, slug: filed.slug });
@@ -565,6 +567,10 @@ describeIfDatabase('the plan limit (PRD-04, ATR-12, DWN-07, TRL-03, PLN-19)', ()
       [shop.tenantId],
     );
     expect(logged.rows).toEqual([{ summary: { name: 'Filed' } }]);
+    const charged = await admin.query('SELECT 1 FROM tenant.balance_ledger WHERE tenant_id = $1', [
+      shop.tenantId,
+    ]);
+    expect(charged.rowCount).toBe(0);
 
     // A product not archived is left as it is, and nothing more is logged.
     expect((await shop.post(`/products/${kept.id}/restore`, {})).status).toBe(201);

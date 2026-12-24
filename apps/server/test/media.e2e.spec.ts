@@ -298,7 +298,7 @@ describeIfDatabase('uploading and processing an image (MED-03, STO-04)', () => {
 });
 
 describeIfDatabase('storage and its limit (STO-01 to STO-03, MED-11)', () => {
-  it('refuses an upload that would not fit with plan_limit_reached, while existing images still load', async () => {
+  it('asks before keeping a file past the plan outside a product, while existing images still load (OQ-S4, OQ-P8)', async () => {
     const shop = await openShop(port, texts, 'media');
     const kept = await upload(shop, await photo());
     await app
@@ -306,20 +306,27 @@ describeIfDatabase('storage and its limit (STO-01 to STO-03, MED-11)', () => {
       .set(shop.tenantId, 'storage_mb', 1, 'storage limit test', randomUUID());
     expect((await usage(shop)).limitBytes).toBe(1024 * 1024);
 
-    // Declared at 2 MB: refused before any file is sent.
-    const refused = await start(shop, await photo(), { bytes: 2 * 1024 * 1024 });
+    // OVER-QUOTA-ORDERS-DESIGN OQ-S4: declared at 2 MB, a category's picture asks for its whole MB past the limit in
+    // credits before any file is sent (it used to be refused as StorageLimitReached).
+    const refused = await start(shop, await photo(), {
+      bytes: 2 * 1024 * 1024,
+      purpose: 'category_image',
+    });
     expect(refused.status).toBe(402);
     expect(errorOf(refused).code).toBe('plan_limit_reached');
-    expect(errorOf(refused).message).toBe(said('StorageLimitReached', { mb: 1 }));
+    expect(errorOf(refused).message).toBe(said('StorageOverPayment', { mb: 1 }));
+    expect(errorOf(refused).details).toMatchObject({ storage_mb: 1, mb: 2, credits: 100 });
+    // OQ-P8: a product's photo is never asked at its start; its product's save pays for its part past the limit.
+    expect((await start(shop, await photo(), { bytes: 2 * 1024 * 1024 })).status).toBe(201);
     const still = (await shop.get(`/media/${kept.id}`)).body as MediaView;
     expect(still.status).toBe('ready');
     expect(storage.media.size).toBeGreaterThan(0);
   });
 
-  it('weighs the stored sizes again at the end, keeping nothing that no longer fits', async () => {
+  it('weighs the stored sizes again at the end, keeping nothing past the plan that no one said yes to (OQ-S1)', async () => {
     const shop = await openShop(port, texts, 'media');
     const file = await photo();
-    const started = (await start(shop, file)).body as Started;
+    const started = (await start(shop, file, { purpose: 'category_image' })).body as Started;
     storage.send(started.upload.url, file, 'image/jpeg');
     await shop.post(`/media/${started.media.id}/finish`, {});
     // The room went while it was processing.
@@ -332,6 +339,9 @@ describeIfDatabase('storage and its limit (STO-01 to STO-03, MED-11)', () => {
     expect((await usage(shop)).usedBytes).toBe(0);
     await runDeletions();
     expect(await storage.listMedia(`tenants/${shop.tenantId}/`)).toEqual([]);
+    // OQ-P8: a product's photo past the plan is kept, its part past the limit left for its product's save to pay.
+    expect((await upload(shop, await photo())).status).toBe('ready');
+    expect((await usage(shop)).usedBytes).toBeGreaterThan(0);
   });
 
   it('counts nothing against an unlimited plan', async () => {

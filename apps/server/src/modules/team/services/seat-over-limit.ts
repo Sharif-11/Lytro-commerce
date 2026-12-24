@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
-import { creditsOf, type OverLimitAccept } from '@lytronix/validators';
+import { creditsOf, UsageMetric, type OverLimitAccept } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { OverLimitCharges } from '../../balance/services/over-limit-charges';
 import type { SeatPastPlan } from '../../staff/services/staff.service';
@@ -22,10 +22,16 @@ export class SeatOverLimit {
       const amount = await this.charges.priceOf(charge);
       const credits = creditsOf(amount);
       if (credits === 0) return;
-      if (!canPay) throw new ApiError('forbidden', 'SeatOverLimitOwnerOnly', {});
+      if (!canPay) throw new ApiError('forbidden', 'SeatOverLimitOwnerOnly', { limit: 'staff' });
       const held = await this.charges.heldWithin(tx, tenantId);
       const sheet = { credits, balance: creditsOf(held.amount) };
-      if (!accept) throw new ApiError('plan_limit_reached', 'SeatOverPayment', sheet);
+      // LIM-01: named by its metric, the refusal carries the shop's `suggestions` (LimitSuggestionsInterceptor).
+      if (!accept) {
+        throw new ApiError('plan_limit_reached', 'SeatOverPayment', {
+          metric: UsageMetric.Seats,
+          ...sheet,
+        });
+      }
       if (accept.credits < credits) {
         throw new ApiError('conflict', 'OverLimitAmountChanged', sheet);
       }

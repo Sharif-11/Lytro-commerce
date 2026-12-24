@@ -1287,7 +1287,7 @@ describeIfDatabase('the shopper path (PHASE-4-PLAN §1, exit criterion 3)', () =
 });
 
 describeIfDatabase('a public order is taken whatever the shop has handled or holds', () => {
-  it('still takes one with every handling limit used up (QTA-07)', async () => {
+  it("still takes one with every limit used up: past a trial's total it arrives locked (QTA-07, OQ-5)", async () => {
     const shop = await openShop(port, texts, 'po');
     const lamp = await product(shop, 'Lamp', 300, 10);
     const sf = await storefrontKey(shop);
@@ -1305,9 +1305,11 @@ describeIfDatabase('a public order is taken whatever the shop has handled or hol
     expect((await send(first)).status).toBe(200);
     const next = await placed(sf, { ...(await shopper(shop)), items });
     expect(next.status).toBe('pending');
+    // OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-5: the trial's total counts arrivals, so the second arrives locked and can't
+    // be sent until a plan opens it (it used to be refused at the shipment as plan_limit_reached).
     const refused = await send(next);
-    expect(refused.status).toBe(402);
-    expect(errorOf(refused).code).toBe('plan_limit_reached');
+    expect(refused.status).toBe(409);
+    expect(errorOf(refused).code).toBe('conflict');
     expect((await placed(sf, { ...(await shopper(shop)), items })).status).toBe('pending');
   });
 

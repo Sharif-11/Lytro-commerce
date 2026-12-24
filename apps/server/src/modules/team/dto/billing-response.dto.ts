@@ -239,6 +239,8 @@ export const planOverLimitSchema = z.object({
   lines: z.array(z.object({ key: z.string(), extra: z.number().int(), amount: z.string() })),
   total: z.string(),
   payTaka: z.string(),
+  // Decision 23: the top-up credits (taka) that may pay it; the plan's own credits never do.
+  credits: z.string(),
 });
 
 export const billingPriceSchema = z.object({

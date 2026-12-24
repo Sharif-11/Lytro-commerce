@@ -21,9 +21,10 @@ import { errorOf, openShop, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
 
 // Phase 3 Slice 10's done-when: a shop with 340 products downgraded to a plan of 100 keeps all 340 listed, public and
-// for sale, and is refused a 341st; its storage alike. The preview counts products and storage with the seats; for 30
-// days a checklist ticks each limit off as it is fixed; then one final warning goes out. DWN-03, DWN-07, DWN-09,
-// DWN-12 to DWN-14, LIM-03. Runs only when DATABASE_TEST_ADMIN_URL is set.
+// for sale. The preview counts products and storage with the seats (DWN-03, DWN-07, LIM-03). OVER-QUOTA-ORDERS-DESIGN
+// OQ-D1 (the owner, 2026-12-21) replaced the rest: past the smaller plan a 341st product and a new photo cost credits
+// instead of being refused, and every renewal's fee pays for what stays past it -- so products and storage leave
+// DWN-12's 30-day checklist and DWN-14's final warning. Runs only when DATABASE_TEST_ADMIN_URL is set.
 const ADMIN_URL = process.env['DATABASE_TEST_ADMIN_URL'];
 const DB_NAME = 'lytronix_downgrade_checklist_test';
 const describeIfDatabase = ADMIN_URL ? describe : describe.skip;
@@ -152,9 +153,9 @@ function override(shop: ShopClient, key: string, value: number): Promise<unknown
 }
 
 describeIfDatabase(
-  'a downgrade that leaves a shop over its limits (DWN-03, DWN-07, DWN-09, DWN-12 to DWN-14)',
+  'a downgrade that leaves a shop past its limits (DWN-03, DWN-07, OQ-D1, OQ-P1, OQ-P8)',
   () => {
-    it('keeps 340 products listed, public and for sale on a plan of 100, refuses the 341st, and storage alike', async () => {
+    it('keeps 340 products listed, public and for sale on a plan of 100; the 341st and a new photo are paid for, never refused', async () => {
       const shop = await openShop(port, texts, 'downgrade');
       await onLargePlan(shop);
       const photo = await uploadPhoto(shop);
@@ -187,89 +188,28 @@ describeIfDatabase(
         key: string;
       };
       expect(await publicCount(key)).toBe(PRODUCTS);
-      // A new one is refused until the shop is within its limit.
-      const refused = await shop.post('/products', { name: 'One more', basePrice: 100 });
-      expect(refused.status).toBe(402);
-      expect(errorOf(refused).details).toMatchObject({ metric: 'products', products: 100 });
+      // OQ-P1: a new one asks for its credits (it used to be refused until the shop was within its limit).
+      const asked = await shop.post('/products', { name: 'One more', basePrice: 100 });
+      expect(asked.status).toBe(402);
+      expect(errorOf(asked)).toMatchObject({
+        code: 'plan_limit_reached',
+        details: { products: 100, product: 250 },
+      });
 
-      // DWN-09: the photo is still there; a new upload is refused.
+      // DWN-09: the photo is still there; OQ-P8: a new product photo is kept, its product's save paying for it.
       const library = (await shop.get('/media')).body as {
         media: { id: string; status: string }[];
       };
       expect(library.media).toContainEqual(
         expect.objectContaining({ id: photo.id, status: 'ready' }),
       );
-      expect((await uploadPhoto(shop)).status).toBe(402);
+      expect((await uploadPhoto(shop)).status).toBe(201);
 
-      // DWN-12: the checklist, counting down 30 days.
-      const checklist = await checklistOf(shop);
-      expect(checklist?.items).toEqual([
-        { key: 'products', used: PRODUCTS, limit: 100, fixed: false },
-        { key: 'storage_mb', used: 1, limit: 0, fixed: false },
-      ]);
-      expect(new Date(checklist?.endsAt ?? 0).getTime()).toBe(
-        new Date(checklist?.downgradedAt ?? 0).getTime() + 30 * DAY_MS,
-      );
-      expect(checklist?.finalWarningAt).toBeNull();
+      // OQ-D1: no 30-day checklist for products or storage -- each renewal's fee pays for them.
+      expect(await checklistOf(shop)).toBeNull();
     }, 300_000);
 
-    it('ticks a limit off once the shop is within it, and warns once, after 30 days, of what is still over', async () => {
-      const shop = await openShop(port, texts, 'downgrade-fix');
-      await onLargePlan(shop);
-      const email = `${shop.slug}@example.com`;
-      await admin.query(
-        `UPDATE tenant.users SET email = $2, language = 'en' WHERE tenant_id = $1 AND is_owner`,
-        [shop.tenantId, email],
-      );
-      expect((await uploadPhoto(shop)).status).toBe(201);
-      for (let index = 1; index <= 3; index += 1) {
-        expect(
-          (await shop.post('/products', { name: `P${String(index)}`, basePrice: 100 })).status,
-        ).toBe(201);
-      }
-      await override(shop, 'products', 2);
-      const now = new Date();
-      await downgradeNow(shop, now);
-      expect((await checklistOf(shop))?.items.map((item) => [item.key, item.fixed])).toEqual([
-        ['products', false],
-        ['storage_mb', false],
-      ]);
-
-      // The products are fixed (here by the operator's override); the storage is not.
-      await override(shop, 'products', 10);
-      expect((await checklistOf(shop))?.items.map((item) => [item.key, item.fixed])).toEqual([
-        ['products', true],
-        ['storage_mb', false],
-      ]);
-
-      // DWN-14: nothing before the 30 days; then one warning, naming only what is still over.
-      const service = app.get(DowngradeService);
-      const mailsTo = () =>
-        admin.query<{ subject: string; body: string }>(
-          `SELECT subject, body FROM control.mail_outbox WHERE to_email = $1 AND kind = 'lifecycle_notice'`,
-          [email],
-        );
-      await service.sendFinalWarnings(new Date(now.getTime() + 29 * DAY_MS));
-      expect((await mailsTo()).rows).toEqual([]);
-      const later = new Date(now.getTime() + 31 * DAY_MS);
-      await service.sendFinalWarnings(later);
-      await service.sendFinalWarnings(later);
-      const mails = await mailsTo();
-      expect(mails.rows).toHaveLength(1);
-      expect(mails.rows[0]?.subject).toBe("Your shop is still over its plan's limits");
-      expect(mails.rows[0]?.body).toContain('still over its limits: 1 of 0 MB of storage.');
-      expect(mails.rows[0]?.body).toContain('Nothing has been deleted or hidden');
-      expect(mails.rows[0]?.body).toContain(
-        "download all of your shop's data from Settings, Export",
-      );
-      expect((await checklistOf(shop))?.finalWarningAt).not.toBeNull();
-
-      // Past the 30 days with everything fixed, the checklist is gone.
-      await override(shop, 'storage_mb', 100);
-      expect(await service.checklist(shop.tenantId, later)).toBeNull();
-    });
-
-    it('past the 30 days keeps the same blocks and every product and photo, with the final warning in the app and by email (DWN-14)', async () => {
+    it('past the 30 days: nothing deleted or hidden, and no final warning for products or storage (OQ-D1, OQ-D6)', async () => {
       const shop = await openShop(port, texts, 'downgrade-after');
       await onLargePlan(shop);
       const email = `${shop.slug}@example.com`;
@@ -288,7 +228,6 @@ describeIfDatabase(
       await downgradeNow(shop, new Date());
       const { key } = (await shop.post('/api-keys', { name: 'Website', websites: [SITE] }))
         .body as { key: string };
-      // What the shop holds, as it reads it.
       const read = async () => ({
         products: ((await shop.get('/products')).body as { products: { id: string }[] }).products
           .map((row) => row.id)
@@ -300,47 +239,25 @@ describeIfDatabase(
       const before = await read();
       expect(before.products).toHaveLength(3);
       expect(before.media).toEqual([[photo.id, 'ready']]);
-      const over = [
-        { key: 'products', used: 3, limit: 2, fixed: false },
-        { key: 'storage_mb', used: 1, limit: 0, fixed: false },
-      ];
 
-      // The 30 days go by: the downgrade moves back, so every read here runs past them by the server's own clock.
+      // The 30 days go by.
       await admin.query(
         "UPDATE control.tenants SET downgraded_at = now() - interval '31 days' WHERE id = $1",
         [shop.tenantId],
       );
       await app.get(DowngradeService).sendFinalWarnings(new Date());
-
-      // In the app: the checklist, its time run out, says when the final warning went and what is still over.
-      const checklist = await checklistOf(shop);
-      expect(new Date(checklist?.endsAt ?? Date.now()).getTime()).toBeLessThan(Date.now());
-      expect(checklist?.finalWarningAt).not.toBeNull();
-      expect(checklist?.items).toEqual(over);
-      // By email, with the export offered.
+      expect(await checklistOf(shop)).toBeNull();
       const mails = await admin.query<{ body: string }>(
         `SELECT body FROM control.mail_outbox WHERE to_email = $1 AND kind = 'lifecycle_notice'`,
         [email],
       );
-      expect(mails.rows).toHaveLength(1);
-      expect(mails.rows[0]?.body).toContain('Nothing has been deleted or hidden');
-      expect(mails.rows[0]?.body).toContain('Settings, Export');
-
-      // The same blocks.
-      const refused = await shop.post('/products', { name: 'One more', basePrice: 100 });
-      expect(refused.status).toBe(402);
-      expect(errorOf(refused)).toMatchObject({
-        code: 'plan_limit_reached',
-        details: { metric: 'products', products: 2 },
-      });
-      expect((await uploadPhoto(shop)).status).toBe(402);
-
+      expect(mails.rows).toEqual([]);
       // Nothing deleted or hidden, in the dashboard or on the public catalogue.
       expect(await read()).toEqual(before);
       expect(await publicCount(key)).toBe(3);
     });
 
-    it('leaves no checklist when the smaller plan still fits, and a new plan clears an old one', async () => {
+    it('leaves no checklist whether the smaller plan fits or not, nor after a new plan', async () => {
       const fits = await openShop(port, texts, 'downgrade-fits');
       await onLargePlan(fits);
       await downgradeNow(fits, new Date());
@@ -350,8 +267,8 @@ describeIfDatabase(
       await onLargePlan(over);
       expect((await uploadPhoto(over)).status).toBe(201);
       await downgradeNow(over, new Date());
-      expect((await checklistOf(over))?.items).toHaveLength(1);
-      // Any plan assignment after it -- here back onto the large plan, as a purchase writes it -- starts afresh.
+      // OQ-D1: storage past the smaller plan is paid at each renewal, not fixed against a checklist.
+      expect(await checklistOf(over)).toBeNull();
       const tenants = app.get(TenantService);
       await tenants.runStandalone((tx) =>
         tenants.applyPlanAssignment(tx, over.tenantId, {

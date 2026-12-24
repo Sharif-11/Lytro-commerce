@@ -537,4 +537,16 @@ export const FIELD_LABELS: Readonly<Record<string, Translation | null>> = {
   // BL-3: what each tile beside the hero's slide shows.
   tiles: { en: 'Tiles', bn: 'টাইল' },
   title: { en: 'Title', bn: 'শিরোনাম' },
+  // OVER-QUOTA-ORDERS-DESIGN OQ-P1, OQ-S4, OQ-8, OQ-12, decision 22: the seller's yes on a limit's sheet and the credits
+  // it showed, and the two switches past the plan's limits, in the sheets' and Usage's own words.
+  overLimit: { en: 'Pay with credits', bn: 'ক্রেডিট দিয়ে যোগ' },
+  credits: { en: 'Credits', bn: 'ক্রেডিট' },
+  autoUnlock: {
+    en: 'Unlock orders past the quota with credits',
+    bn: 'কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক',
+  },
+  autoPayStorage: {
+    en: 'Pay for storage past the plan with credits',
+    bn: 'স্টোরেজ ফুল থাকলে ক্রেডিট কাটুন',
+  },
 };

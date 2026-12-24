@@ -102,7 +102,7 @@ export class ProductsController {
   @ResponseMessage('ProductRestored')
   @ApiOperation({
     summary:
-      'Bring an archived product back to the list, counted against the limit again (PRD-13, PRD-04)',
+      "Bring an archived product back to the list; it never left the limit's count, so nothing is charged (PRD-13, OQ-P11)",
   })
   @ZodResponse({ type: ProductDetailDto })
   async restore(@Param('id') id: string, @Req() request: DashboardRequest): Promise<ProductDetail> {

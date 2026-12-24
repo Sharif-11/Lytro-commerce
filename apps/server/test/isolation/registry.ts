@@ -296,6 +296,9 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /media/:id/finish': "another shop's item answers 404",
   'GET /media': "lists only the session shop's own ready media",
   'GET /media/usage': "counts only the session shop's own stored files",
+  // OVER-QUOTA-ORDERS-DESIGN OQ-D9, checked in test/over-limit-items.e2e.spec.ts: a fresh shop's list is its own two files
+  // only, beside every other shop's media in the same database.
+  'GET /media/biggest': "lists only the session shop's own files, the biggest first",
   'GET /media/:id': "another shop's item answers 404",
   'DELETE /media/:id': "another shop's item answers 404 and stays",
   'PUT /products/:id/images':
@@ -446,6 +449,14 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   'POST /orders/:id/calls': "another shop's order answers 404",
   'POST /orders/:id/cancel': "another shop's order answers 404 and keeps its stock held",
   'POST /orders/:id/override': "another shop's order answers 404",
+  // OVER-QUOTA-ORDERS-DESIGN OQ-3, OQ-12, checked in test/over-quota-orders.e2e.spec.ts.
+  'POST /orders/:id/unlock': "another shop's order answers 404, shows nothing and charges nothing",
+  'POST /orders/unlock-all':
+    "opens only the session shop's own locked orders, charging its own credits; another shop's stay locked",
+  // OQ-8, OQ-12, OQ-14, OQ-S4, checked in test/over-quota-orders.e2e.spec.ts and test/over-limit-items.e2e.spec.ts.
+  'GET /over-quota': "counts only the session shop's own orders, credits and switches",
+  'PUT /over-quota/settings':
+    "sets the session shop's own switches only; another shop's stay as they were",
   // PAYG fair use (PF-2), checked in test/payg-fair-use.e2e.spec.ts.
   'POST /orders/:id/unlock-phone':
     "another shop's order answers 404, shows nothing and charges nothing",

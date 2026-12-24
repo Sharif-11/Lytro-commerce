@@ -108,7 +108,7 @@ export class ProductOverLimit {
       throw new ApiError(
         'forbidden',
         due.productsLimit !== null ? 'ProductOverLimitOwnerOnly' : 'StorageOverLimitOwnerOnly',
-        {},
+        { limit: due.productsLimit !== null ? 'products' : 'storage', products: due.productsLimit },
       );
     }
     const held = await this.charges.heldWithin(tx, shop.id);
@@ -122,9 +122,18 @@ export class ProductOverLimit {
       balance: creditsOf(held.amount),
     };
     if (!accept) {
-      throw new ApiError('plan_limit_reached', 'OverLimitPayment', sheet, undefined, {
-        products: due.productsLimit ?? 0,
-      });
+      // LIM-01: the refusal names its metric, so it carries what would give the shop room (an upgrade, the add-on) as
+      // `suggestions`, as the limit's refusal did before (LimitSuggestionsInterceptor).
+      const metric = due.productsLimit !== null ? UsageMetric.Products : UsageMetric.Storage;
+      throw new ApiError(
+        'plan_limit_reached',
+        'OverLimitPayment',
+        { metric, ...sheet },
+        undefined,
+        {
+          products: due.productsLimit ?? 0,
+        },
+      );
     }
     if (accept.credits < sheet.total) {
       throw new ApiError('conflict', 'OverLimitAmountChanged', sheet);

@@ -155,4 +155,9 @@ export function keptAfter(limit: number | null, kept: number | null, held: numbe
  */
 export interface PlanOverLimit extends OverLimitFee {
   payTaka: string;
+  /**
+   * Decision 23 (the owner, 2026-12-23): the top-up credits (taka) the shop held when it was quoted -- the only credits
+   * that may pay this fee; the plan's own included credits never count. The sheet shows them as "টপ-আপ করা ক্রেডিট".
+   */
+  credits: string;
 }

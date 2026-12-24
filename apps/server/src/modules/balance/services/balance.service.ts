@@ -238,6 +238,21 @@ export class BalanceService {
     return { amount: fromPaisa(toPaisa(balance.amount) - held), frozen: balance.frozen };
   }
 
+  /**
+   * PREPAID-PLAN PP-10, OVER-QUOTA-ORDERS-DESIGN decision 23: what the top-up pot alone may spend now -- the balance less the
+   * prepaid credits and what open checkouts hold -- held until the transaction ends.
+   */
+  async topUpHeldWithin(
+    tx: Transaction,
+    tenantId: string,
+  ): Promise<{ amount: string; frozen: boolean }> {
+    const balance = await this.tenants.lockBalanceForUpdate(tx, tenantId);
+    if (!balance) throw new Error('tenant not found');
+    const held = toPaisa(await this.ledger.feesHeld(tx, tenantId));
+    const free = toPaisa(balance.amount) - toPaisa(balance.prepaid) - held;
+    return { amount: fromPaisa(free > 0n ? free : 0n), frozen: balance.frozen };
+  }
+
   chargeStandalone(input: ChargeInput): Promise<LedgerEntry> {
     return this.runStandalone(input.tenantId, (tx) => this.charge(tx, input));
   }

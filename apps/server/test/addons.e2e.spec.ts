@@ -451,13 +451,14 @@ describeIfDatabase('buying an add-on from the balance (PLN-14, BIL-08, BIL-12)',
 
   it('raises the storage the media upload is held to', async () => {
     const shop = await onPaidPlan(smallPlanId, smallTermId);
+    // OVER-QUOTA-ORDERS-DESIGN OQ-S4, OQ-P8: a category's picture (a product's photo is paid with its product's save).
     const upload = {
       kind: 'image',
       contentType: 'image/jpeg',
       bytes: 2_000_000,
-      purpose: 'product_image',
+      purpose: 'category_image',
     };
-    // The plan holds 1 MB; one extra-storage add-on adds 1 GB.
+    // The plan holds 1 MB, so the sheet asks for credits; one extra-storage add-on adds 1 GB.
     expect((await shop.post('/media/uploads', upload)).status).toBe(402);
     expect((await buy(shop, 'extra_storage')).status).toBe(201);
     expect((await shop.post('/media/uploads', upload)).status).toBe(201);
@@ -726,26 +727,31 @@ describeIfDatabase(
       expect(seats).toEqual({ used: 4, total: 4 });
     });
 
-    it('ticks a checklist item off once an add-on brings the shop within the limit', async () => {
+    it('leaves no checklist for products past the smaller plan; an add-on raises the limit its renewal fee counts past (OQ-D1)', async () => {
       const shop = await onPaidPlan(bigPlanId, bigTermId);
       for (const name of ['One', 'Two', 'Three']) {
         expect((await makeProduct(shop, name)).status).toBe(201);
       }
       await downgradeNow(shop);
-      const before = (await shop.get('/billing/downgrade/checklist')).body as {
-        checklist: { items: { key: string; used: number; limit: number; fixed: boolean }[] };
+      // OVER-QUOTA-ORDERS-DESIGN OQ-D1: products past the smaller plan are paid at each renewal, never fixed against
+      // DWN-12's checklist (which used to list them, ticked off once an add-on brought the shop within the limit).
+      const checklist = (await shop.get('/billing/downgrade/checklist')).body as {
+        checklist: unknown;
       };
-      expect(before.checklist.items).toEqual([
-        { key: 'products', used: 3, limit: 1, fixed: false },
+      expect(checklist.checklist).toBeNull();
+      const fee = async () =>
+        (
+          (await shop.get(`/billing/prices?billingTermId=${smallTermId}`)).body as {
+            planId: string;
+            overLimit: { lines: { key: string; extra: number }[] } | null;
+          }[]
+        ).find((option) => option.planId === smallPlanId)?.overLimit ?? null;
+      expect((await fee())?.lines).toEqual([
+        expect.objectContaining({ key: 'products', extra: 2 }),
       ]);
-
+      // The +500 add-on raises the limit first: nothing past it, no fee.
       expect((await buy(shop, 'extra_products')).status).toBe(201);
-      const after = (await shop.get('/billing/downgrade/checklist')).body as {
-        checklist: { items: { key: string; used: number; limit: number; fixed: boolean }[] };
-      };
-      expect(after.checklist.items).toEqual([
-        { key: 'products', used: 3, limit: 501, fixed: true },
-      ]);
+      expect(await fee()).toBeNull();
     });
   },
 );

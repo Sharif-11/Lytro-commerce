@@ -43,6 +43,15 @@ const TYPE_OF: Readonly<Record<OverLimitCharge['kind'], LedgerEntryType>> = {
   seat: LedgerEntryType.SeatOver,
 };
 
+/**
+ * OVER-QUOTA-ORDERS-DESIGN decision 23 (the owner, 2026-12-23): which credits pay what. The one place it is decided.
+ * - A renewal's fee and a move to a smaller plan's fee (RF-1, OQ-D2): the top-up pot only ("renewal can't use the free
+ *   credit"); short of it, the whole fee goes into the one payment and the credits stay.
+ * - Every charge between renewals on the shop's own plan (an order unlock, a product, an MB, a seat past the limit): any
+ *   credits, the plan's first (BalanceService.charge's order) -- the charges' default.
+ */
+export const PLAN_FEE_POTS: 'topup' | 'any' = 'topup';
+
 /** The ledger reference kind of a product charged past the plan's products, beside pay-as-you-go's own product fee. */
 export const OVER_LIMIT_PRODUCT = 'over_limit';
 
@@ -82,6 +91,16 @@ export class OverLimitCharges {
   async priceOf(charge: OverLimitCharge): Promise<string> {
     const paisa = rateToPaisa(await this.rate(RATE_OF[charge.kind]));
     return fromPaisa(charge.kind === 'storage' ? paisa * BigInt(charge.mb) : paisa);
+  }
+
+  /**
+   * Decision 23: the credits a renewal's or a smaller plan's fee may be paid from -- the top-up pot alone, never the plan's
+   * own included credits -- held until the transaction ends.
+   */
+  planFeeCreditsWithin(tx: Transaction, tenantId: string): Promise<CreditsHeld> {
+    return PLAN_FEE_POTS === 'topup'
+      ? this.balance.topUpHeldWithin(tx, tenantId)
+      : this.balance.heldWithin(tx, tenantId);
   }
 
   /** The credits the shop may spend now, held until the transaction ends. */
@@ -138,9 +157,9 @@ export class OverLimitCharges {
   }
 
   /**
-   * RF-1, RF-6: one line of a plan's fee for what is held past it, from the credits, in the activation's transaction. The
-   * credits pay what they hold of it, never below nothing (they were enough when it was quoted; a spend since takes only
-   * what is left). Null when nothing is charged.
+   * RF-1, RF-6: one line of a plan's fee for what is held past it, in the activation's transaction, from the credits
+   * PLAN_FEE_POTS allows (decision 23: the top-up pot alone). They pay what they hold of it, never below nothing (they
+   * were enough when it was quoted; a spend since takes only what is left). Null when nothing is charged.
    */
   async chargePlanLineWithin(
     tx: Transaction,
@@ -149,7 +168,7 @@ export class OverLimitCharges {
     planPaymentId: string,
     months: number,
   ): Promise<LedgerEntry | null> {
-    const held = await this.balance.heldWithin(tx, tenantId);
+    const held = await this.planFeeCreditsWithin(tx, tenantId);
     if (held.frozen) return null;
     const due = toPaisa(line.amount);
     const can = toPaisa(held.amount);
@@ -160,6 +179,7 @@ export class OverLimitCharges {
       type: LedgerEntryType.PlanOverLimit,
       amount: fromPaisa(paisa),
       reference: { planPaymentId, key: line.key, extra: line.extra, months },
+      topUpOnly: PLAN_FEE_POTS === 'topup',
     });
   }
 

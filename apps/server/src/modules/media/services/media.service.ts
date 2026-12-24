@@ -516,7 +516,7 @@ export class MediaService {
     const amount = rateTimes(await this.charges.rate(RateKey.StoragePerMb), mb);
     const credits = creditsOf(amount);
     if (credits === 0) return null;
-    if (!canPay) throw new ApiError('forbidden', 'StorageOverLimitOwnerOnly', {});
+    if (!canPay) throw new ApiError('forbidden', 'StorageOverLimitOwnerOnly', { limit: 'storage' });
     const held = await this.charges.heldWithin(tx, tenantId);
     const sheet = {
       metric: UsageMetric.Storage,

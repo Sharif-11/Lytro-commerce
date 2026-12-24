@@ -9,8 +9,9 @@ import {
   type PlanLimits,
   type PlanOverLimit,
 } from '@lytronix/validators';
+import { ApiError } from '../../../common/api-error';
 import { BalanceService } from '../../balance/services/balance.service';
-import { OverLimitCharges } from '../../balance/services/over-limit-charges';
+import { OverLimitCharges, PLAN_FEE_POTS } from '../../balance/services/over-limit-charges';
 import { toPaisa } from '../../balance/services/money';
 import { ProductService } from '../../catalogue/services/product.service';
 import { MediaService } from '../../media/services/media.service';
@@ -78,9 +79,14 @@ export class OverLimitFees {
       months,
     );
     if (fee.lines.length === 0) return null;
-    const spendable = toPaisa(balance.amount) - toPaisa(balance.held);
-    const credits = balance.frozen ? '0.00' : (Number(spendable) / 100).toFixed(2);
-    return { ...fee, payTaka: overLimitPayment(fee.total, credits).payTaka };
+    // Decision 23: only the top-up credits count toward the fee, never the plan's own included credits.
+    const spendable =
+      toPaisa(balance.amount) -
+      toPaisa(balance.held) -
+      (PLAN_FEE_POTS === 'topup' ? toPaisa(balance.prepaid) : 0n);
+    const credits =
+      balance.frozen || spendable < 0n ? '0.00' : (Number(spendable) / 100).toFixed(2);
+    return { ...fee, credits, payTaka: overLimitPayment(fee.total, credits).payTaka };
   }
 
   /**
@@ -101,6 +107,24 @@ export class OverLimitFees {
     }
     for (const line of fee.lines) {
       await this.charges.chargePlanLineWithin(tx, payment.tenantId, line, payment.id, fee.months);
+    }
+  }
+
+  /**
+   * RF-4 (decision 23), BIL-08: a payment from the balance pays the plan from the top-up credits first; the fee the quote
+   * found them covering must still be covered whole after that, in the same transaction -- a fee is never split, so short
+   * of it the payment is refused (a wallet payment then carries the fee). A payment that carries the fee's taka needs
+   * nothing more.
+   */
+  async requireCoveredWithin(tx: Transaction, payment: PlanPaymentRecord): Promise<void> {
+    const fee = payment.overLimit;
+    if (!fee || toPaisa(fee.payTaka) > 0n) return;
+    const held = await this.charges.planFeeCreditsWithin(tx, payment.tenantId);
+    if (held.frozen || toPaisa(held.amount) < toPaisa(fee.total)) {
+      throw new ApiError('quota_exceeded', 'InsufficientBalance', {
+        balance: held.amount,
+        needed: fee.total,
+      });
     }
   }
 

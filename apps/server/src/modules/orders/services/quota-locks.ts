@@ -16,7 +16,7 @@ import {
 import { ApiError } from '../../../common/api-error';
 import { usageCycleStart } from '../../../common/time';
 import { OverLimitCharges } from '../../balance/services/over-limit-charges';
-import { fromPaisa, toPaisa } from '../../balance/services/money';
+import { fromPaisa, rateToPaisa, toPaisa } from '../../balance/services/money';
 import { CatalogueActivity, type ResolvedActor } from '../../catalogue/services/catalogue-activity';
 import { CustomerService } from '../../customers/services/customer.service';
 import { UsageWarnings } from '../../usage-warnings/services/usage-warnings';
@@ -206,7 +206,8 @@ export class QuotaLocks {
   ): Promise<{ unlocked: string[]; charged: string }> {
     if (shop.state === TenantState.Trial) throw new ApiError('conflict', 'TrialOrderLocked', {});
     const ids = await this.store.quotaLockedIds(tx, shop.id, null);
-    const each = toPaisa(await this.charges.rate(RateKey.QuotaUnlock));
+    // A rate is kept to four decimals (`10.0000`): read as a rate, rounded to the paisa as each charge is.
+    const each = rateToPaisa(await this.charges.rate(RateKey.QuotaUnlock));
     const total = fromPaisa(each * BigInt(ids.length));
     if (toPaisa(total) > BigInt(seenCredits)) {
       throw new ApiError('conflict', 'OverLimitAmountChanged', { credits: Number(toPaisa(total)) });
