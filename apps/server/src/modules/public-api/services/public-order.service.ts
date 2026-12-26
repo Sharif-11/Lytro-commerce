@@ -7,10 +7,12 @@ import {
   FieldProblemCode,
   FulfilmentType,
   OrderAccess,
+  OrderLockReason,
   OrderPaymentStatus,
   OrderSource,
   QueueName,
   RateKey,
+  TenantState,
   type PublicOrderInput,
 } from '@lytronix/validators';
 import { FieldsError } from '../../../common/api-error';
@@ -23,6 +25,8 @@ import { OrderPricing } from '../../orders/services/order-pricing';
 import { placedViewOf } from '../../orders/services/order-tracking';
 import { OrderService } from '../../orders/services/order.service';
 import { ORDER_NOTIFIER } from '../../orders/tokens';
+import { QuotaLocks } from '../../orders/services/quota-locks';
+import { TenantService } from '../../tenancy/services/tenant.service';
 import type {
   OrderLineRecord,
   OrderPaymentLink,
@@ -73,6 +77,8 @@ export class PublicOrderService {
     @Inject(LocationService) private readonly locations: LocationService,
     @Inject(RateService) private readonly rates: RateService,
     @Inject(MetaOrderNews) private readonly metaNews: MetaOrderNews,
+    @Inject(QuotaLocks) private readonly quota: QuotaLocks,
+    @Inject(TenantService) private readonly tenants: TenantService,
   ) {}
 
   async place(
@@ -90,9 +96,25 @@ export class PublicOrderService {
     const place = await this.pricing.placeOf(input);
     const toMeta = await this.adTracking.sendsPurchases(tenantId);
     // PYG-22 (PF-1, PF-20): a pay-as-you-go shop's order from Lytro arrives locked, with fair use on.
-    const access = accessForNewOrder(await this.fairUse.isOn(), shop.row.state, source);
+    const payg = accessForNewOrder(await this.fairUse.isOn(), shop.row.state, source);
     const now = new Date();
     const placed = await this.orders.inTransaction(tenantId, async (tx) => {
+      // OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-2, OQ-5: past the plan's quota (a trial's total) it arrives locked too.
+      const admitted =
+        payg === OrderAccess.Locked
+          ? { access: payg, lockReason: OrderLockReason.Payg }
+          : await this.quota.admitWithin(
+              tx,
+              {
+                id: tenantId,
+                state: shop.row.state,
+                planLimits: shop.limits,
+                periodStart: shop.row.periodStart,
+                createdAt: shop.row.createdAt,
+              },
+              source,
+              now,
+            );
       // PAY-01, WAL-08 (Phase 5 Slice 5.2): how an advance could be paid -- the methods the shop offers shoppers now;
       // none while Lytro has its payment page suspended (TVR-03).
       const offered =
@@ -120,9 +142,24 @@ export class PublicOrderService {
         unnamedAddOns: unnamedAddOnsFor(key),
         onlinePayment:
           offered.length === 0 ? 'unavailable' : input.payment === undefined ? 'not_sent' : 'ready',
-        access,
+        access: admitted.access,
+        lockReason: admitted.lockReason,
       });
       if (made.replayed) return made;
+      // OQ-8: the shop's switch unlocks it with credits as it arrives, while they last.
+      if (admitted.lockReason === OrderLockReason.Quota) {
+        const info = await this.tenants.findBillingInfo(tx, tenantId);
+        if (info?.autoUnlockOverQuota === true) {
+          made.order = await this.quota.unlockWithin(
+            tx,
+            { id: tenantId, state: shop.row.state },
+            made.order,
+            { id: null, ip: null, type: ActorType.System },
+            'auto',
+            now,
+          );
+        }
+      }
       // LND-10, SFT-07: an order waiting on its advance opens its payment with it, in the same transaction -- unless the
       // shop's payment sessions are flooding (RTE-08), when the order is refused with them.
       let payment: OrderPaymentLink | null = null;
@@ -163,7 +200,7 @@ export class PublicOrderService {
       };
     });
     if (placed.replayed) return placed;
-    await this.tell(tenantId, placed.order, placed.short, placed.photo);
+    await this.tell(tenantId, shop.row.state, placed.order, placed.short, placed.photo);
     return { replayed: false, order: placed.view };
   }
 
@@ -194,6 +231,7 @@ export class PublicOrderService {
   /** ORD-20: tells the shop's staff, after the order has committed; a notice that fails never undoes the order. */
   private async tell(
     tenantId: string,
+    state: TenantState,
     order: OrderRecord,
     short: boolean,
     photo: string | null,
@@ -201,6 +239,12 @@ export class PublicOrderService {
     try {
       // ORD-20 as amended (PF-28): a locked order's notice names no one -- its amount, district and source.
       const locked = order.access === OrderAccess.Locked;
+      const quota =
+        order.lockReason === OrderLockReason.Quota
+          ? state === TenantState.Trial
+            ? ('trial' as const)
+            : ('month' as const)
+          : null;
       await this.notifier.orderPlaced({
         tenantId,
         orderId: order.id,
@@ -208,7 +252,7 @@ export class PublicOrderService {
         source: order.source,
         customerName: locked ? null : order.customerName,
         grandTotal: order.grandTotal,
-        locked: locked ? await this.lockedNotice(order) : null,
+        locked: locked ? { ...(await this.lockedNotice(order)), quota } : null,
         short,
         photo,
       });

@@ -6,6 +6,7 @@ import type {
   FulfilmentType,
   OrderAccess,
   OrderHistoryField,
+  OrderLockReason,
   OrderPaymentStatus,
   OrderSource,
   OrderStatus,
@@ -61,6 +62,12 @@ export interface OrderSummary {
   createdAt: string;
   /** PYG-22: how much of a pay-as-you-go order from Lytro the shop has opened; open for every other. */
   access: OrderAccess;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN §5: why it arrived locked -- past the plan's orders a month or a trial's total (`quota`, one
+   * unlock with credits), or pay-as-you-go's fair use (`payg`); null on an order that never locked, absent from an older
+   * server.
+   */
+  lockReason?: OrderLockReason | null;
   area: OrderArea | null;
   /** ONBOARDING-FLOW-DESIGN §7.2: the zone a delivery with no thana was priced for (the shopper chose inside or
    * outside); null otherwise, and absent from an older server. */
@@ -221,6 +228,8 @@ export interface Order {
   source: OrderSource;
   /** PYG-22: open, or locked / phone shown / confirmed for a pay-as-you-go order from Lytro. */
   access: OrderAccess;
+  /** OVER-QUOTA-ORDERS-DESIGN §5: `quota` past the plan's orders (one unlock), `payg` fair use, null never locked. */
+  lockReason?: OrderLockReason | null;
   /** PYG-22 (PF-21): the district it goes to, which even a locked order shows; null at the counter. */
   district: { id: number; nameEn: string; nameBn: string } | null;
   status: OrderStatus;

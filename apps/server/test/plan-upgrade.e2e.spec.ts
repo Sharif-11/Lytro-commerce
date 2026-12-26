@@ -16,7 +16,6 @@ import { TenantSummaries } from '../src/modules/tenancy/services/tenant-summarie
 import { UsageService } from '../src/modules/usage/services/usage.service';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase, seedShop } from './support/database';
-import { seedOrderFor } from './support/orders';
 import { SmsCapture } from './support/sms-capture';
 
 // Phase 2 slice 5: upgrade (UPG-01 to UPG-17). Same white-box pattern slices 3/4 used -- services are called
@@ -285,13 +284,22 @@ describeIfDatabase('confirming an upgrade (UPG-09, UPG-12, UPG-15 to UPG-17)', (
     expect(log.rows[0]?.summary.newPlanId).toBe(growthId);
   });
 
-  it('UPG-10: handled orders read 0 as soon as the upgrade starts the new period, and count from there', async () => {
+  it('UPG-10: the orders received read 0 as soon as the upgrade starts the new period, and count from there', async () => {
     const { tenantId, growthId, growthTermId } = await seedExampleA();
+    // OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-14: a paid plan's month counts the orders received through Lytro (its storefront,
+    // landing pages, public key) when they arrive -- it counted the orders handled before.
     const handled = async (at: Date, orders: number) => {
       for (let index = 0; index < orders; index += 1) {
         const id = randomUUID();
-        await seedOrderFor(admin, tenantId, id, []);
-        await admin.query('UPDATE tenant.orders SET handled_at = $2 WHERE id = $1', [id, at]);
+        const tracking = Array.from({ length: 8 }, () =>
+          '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'.charAt(Math.floor(Math.random() * 32)),
+        ).join('');
+        await admin.query(
+          `INSERT INTO tenant.orders (id, tenant_id, order_number, tracking_id, fulfilment_type, table_ref,
+             subtotal, delivery_charge, grand_total, cod_amount, due, source, created_at)
+           VALUES ($1, $2, $3, $4, 'dine_in', 'T1', 0, 0, 0, 0, 0, 'storefront', $5)`,
+          [id, tenantId, `T-${id.slice(0, 8)}`, tracking, at],
+        );
       }
     };
     const handledThisPeriod = async () => {

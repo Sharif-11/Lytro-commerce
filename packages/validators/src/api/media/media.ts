@@ -7,6 +7,7 @@ import {
 } from '../../common/limits';
 import { MediaKind, MediaPurpose } from '../../db/enums';
 import { FieldProblemCode } from '../../validation/field-problem';
+import { overLimitField } from '../billing/over-limit';
 import { catalogueIdSchema } from '../catalogue/catalogue-common';
 
 // STO-04, STO-05: the types a browser may say it is sending, by kind. What the file really is, is checked by its
@@ -42,6 +43,8 @@ export const startUploadSchema = z
     bytes: z.number().int().positive(),
     purpose: z.enum(MediaPurpose),
     targetId: catalogueIdSchema.optional(),
+    // OQ-S4: the seller's yes on the storage sheet -- a file past the plan's storage kept for these credits at most.
+    overLimit: overLimitField,
   })
   .superRefine((value, ctx) => {
     const types = value.kind === MediaKind.Image ? IMAGE_CONTENT_TYPES : VIDEO_CONTENT_TYPES;
@@ -181,6 +184,8 @@ export const productImagesSchema = z
     mediaIds: productPhotoIdsField.optional(),
     photos: productPhotosField.optional(),
     designs: productDesignsField.optional(),
+    // OQ-P9: the seller's yes on the sheet for new photos past the plan's storage, charged with this save.
+    overLimit: overLimitField,
   })
   .superRefine((input, ctx) => {
     if ((input.mediaIds === undefined) === (input.photos === undefined)) {
@@ -206,5 +211,9 @@ export const shopIconSchema = z.object({ mediaId: catalogueIdSchema.nullable() }
 export type ShopIconInput = z.infer<typeof shopIconSchema>;
 
 // PUT products/:id/video (PRD-11): the product's one video, a ready video of the shop's, or null for none.
-export const productVideoSchema = z.object({ mediaId: catalogueIdSchema.nullable() });
+export const productVideoSchema = z.object({
+  mediaId: catalogueIdSchema.nullable(),
+  // OQ-P9: a new video past the plan's storage, paid for with this save.
+  overLimit: overLimitField,
+});
 export type ProductVideoInput = z.infer<typeof productVideoSchema>;

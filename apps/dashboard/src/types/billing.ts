@@ -3,6 +3,7 @@ import type {
   PaymentCancelReason,
   PaidByMethod,
   PlanLimits,
+  PlanOverLimit,
   PlanPaymentKind,
   PlanPaymentStatus,
   ScheduledPlanChangeKind,
@@ -129,6 +130,12 @@ export interface PlanPriceOption {
   addons: PricedAddon[];
   /** Why it cannot be paid now (the server's message key); null when it can. */
   blockedBy: string | null;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D2, OQ-D7, RF-2: what the shop holds past this plan for the term (lines x months) and
+   * the whole taka the one payment adds when credits don't cover it ('0.00' when they do; `amount` includes it).
+   * Filled for a move down too, whose `amount` is null. Null when nothing is extra; absent from an older server.
+   */
+  overLimit?: PlanOverLimit | null;
 }
 
 /** GET /billing/downgrade/checklist (DWN-12, DWN-14): what the last downgrade left the shop over, live. */

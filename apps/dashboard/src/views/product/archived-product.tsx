@@ -60,10 +60,7 @@ export function ArchivedProduct({ product }: { product: ProductDetail }): React.
             size="sm"
             busy={restore.isPending}
             onClick={() => {
-              if (room.data?.full) {
-                setFull(true);
-                return;
-              }
+              // OQ-P11: an archived product never left the count, so restoring it charges nothing.
               restore.mutate(undefined, {
                 onSuccess: () => {
                   showToast(t('peRestored', { name: product.name }));

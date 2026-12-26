@@ -93,52 +93,7 @@ const WORDS = {
   stPwDone: { bn: 'হয়ে গেছে', en: 'Done' },
   copy: { bn: 'কপি', en: 'Copy' },
 
-  // F-06: no seat is free
-  stFullTitle: { bn: 'সিট খালি নেই', en: 'No seat is free' },
-  stSeePlans: { bn: 'প্ল্যান দেখুন', en: 'See plans' },
-  stBuySeat: { bn: 'সিট কিনুন', en: 'Buy a seat' },
   done: { bn: 'ঠিক আছে', en: 'Done' },
-  stAddFullLead: {
-    bn: 'মালিকসহ {{total}}টা সিটই ব্যবহার হচ্ছে।',
-    en: 'All {{total}} seats are in use, the owner’s included.',
-  },
-  stReactFullLead: {
-    bn: '{{name}}-কে আবার অ্যাক্টিভ করতে একটা সিট লাগবে: {{total}}টির মধ্যে {{used}}টিই ব্যবহার হচ্ছে।',
-    en: 'Reactivating {{name}} needs a seat: {{used}} of {{total}} are in use.',
-  },
-  stWaysNoPay: {
-    bn: 'সিট খালি করতে কাউকে ইনঅ্যাক্টিভ করুন। সিট কেনা বা প্ল্যান বদলানো শুধু মালিক পারেন।',
-    en: 'Deactivate someone to free a seat; the owner can buy a seat or change the plan.',
-  },
-  stAddWaysBoth: {
-    bn: 'নতুন কাউকে যোগ করতে কাউকে ইনঅ্যাক্টিভ করুন, একটা সিট কিনুন ({{price}}/মাস), বা {{plan}}-এ যান।',
-    en: 'To add someone, deactivate someone, buy a seat ({{price}}/month), or move to {{plan}}.',
-  },
-  stAddWaysSeat: {
-    bn: 'নতুন কাউকে যোগ করতে কাউকে ইনঅ্যাক্টিভ করুন, বা একটা সিট কিনুন ({{price}}/মাস)।',
-    en: 'To add someone, deactivate someone or buy a seat ({{price}}/month).',
-  },
-  stAddWaysPlan: {
-    bn: 'নতুন কাউকে যোগ করতে কাউকে ইনঅ্যাক্টিভ করুন, বা {{plan}}-এ যান।',
-    en: 'To add someone, deactivate someone or move to {{plan}}.',
-  },
-  stAddWaysNone: {
-    bn: 'নতুন কাউকে যোগ করতে আগে কাউকে ইনঅ্যাক্টিভ করুন।',
-    en: 'To add someone, deactivate someone first.',
-  },
-  stWaysBoth: {
-    bn: 'কাউকে ইনঅ্যাক্টিভ করুন, একটা সিট কিনুন ({{price}}/মাস), বা {{plan}}-এ যান।',
-    en: 'Deactivate someone, buy a seat ({{price}}/month), or move to {{plan}}.',
-  },
-  stWaysSeat: {
-    bn: 'কাউকে ইনঅ্যাক্টিভ করুন, বা একটা সিট কিনুন ({{price}}/মাস)।',
-    en: 'Deactivate someone or buy a seat ({{price}}/month).',
-  },
-  stWaysPlan: {
-    bn: 'কাউকে ইনঅ্যাক্টিভ করুন, বা {{plan}}-এ যান।',
-    en: 'Deactivate someone or move to {{plan}}.',
-  },
-  stWaysNone: { bn: 'আগে কাউকে ইনঅ্যাক্টিভ করুন।', en: 'Deactivate someone first.' },
 
   // F-05: the roles
   rolesTitle: { bn: 'রোল', en: 'Roles' },

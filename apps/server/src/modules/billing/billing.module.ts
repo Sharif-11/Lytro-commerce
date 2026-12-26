@@ -61,6 +61,7 @@ import { TrustFirstPayments } from './services/trust-first.service';
 import { PlanInvoicingService } from './services/plan-invoicing.service';
 import { TopUpInvoicing } from './services/top-up-invoicing';
 import { PlanStarted } from './services/plan-started';
+import { OverLimitFees } from './services/over-limit-fees';
 import { FairUseModule } from '../fair-use/fair-use.module';
 import { PurchaseService } from './services/purchase.service';
 import { ShopLimitsService } from './services/shop-limits.service';
@@ -146,6 +147,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     PlanInvoicingService,
     TopUpInvoicing,
     PlanStarted,
+    // OVER-QUOTA-ORDERS-DESIGN §3d, §3e: the fee for what a shop holds past its plan, at a renewal or a move.
+    OverLimitFees,
     PurchaseService,
     UpgradeService,
     DowngradeService,

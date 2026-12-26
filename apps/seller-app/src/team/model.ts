@@ -1,3 +1,5 @@
+import type { OverLimitYes } from '../over-quota/model';
+
 /**
  * The team's shapes as the server answers them (apps/server/src/modules/staff/types/staff.ts and role.ts; the
  * dashboard's types/staff.ts mirrors them too).
@@ -43,6 +45,8 @@ export interface StaffBody {
   password: string;
   name?: string;
   roleIds: string[];
+  /** Decision 22 (OQ-ST1): past the plan's seats, the seller's yes on the seat's sheet. */
+  overLimit?: OverLimitYes;
 }
 
 /** PATCH /staff/:id (updateStaffSchema): any of the name, the roles and whether they may sign in. */
@@ -50,31 +54,12 @@ export interface StaffChange {
   name?: string | null;
   roleIds?: string[];
   active?: boolean;
+  /** Decision 22: reactivating past the plan's seats is charged like adding someone (the same sheet's yes). */
+  overLimit?: OverLimitYes;
 }
 
 /** POST and PATCH /roles. */
 export interface RoleBody {
   name: string;
   permissions: string[];
-}
-
-/** One add-on GET /usage suggests (SuggestedAddon), as the seat-full dialog reads it. */
-export interface SuggestedAddon {
-  addonId: string;
-  key: string;
-  name: string;
-  metric: string;
-  quantity: number;
-  monthly: number;
-}
-
-/** LIM-01: one way to more room. */
-export type Suggestion =
-  | { kind: 'plan'; planId: string; name: string; price: number; months: number; monthly: number }
-  | { kind: 'addons'; items: SuggestedAddon[]; monthly: number }
-  | { kind: 'contact' };
-
-/** The part of GET /usage the seat-full dialog reads. */
-export interface UsageSuggestions {
-  suggestions: { first: Suggestion; alternative: Suggestion | null } | null;
 }

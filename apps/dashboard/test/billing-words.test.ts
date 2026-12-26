@@ -183,6 +183,11 @@ describe('the statement (TENANT-DASHBOARD-DESIGN §7.11)', () => {
       LedgerEntryType.VerificationFee,
       LedgerEntryType.Extraction,
       LedgerEntryType.FraudCheck,
+      // OVER-QUOTA-ORDERS-DESIGN: what passing the plan's limits took.
+      LedgerEntryType.QuotaUnlock,
+      LedgerEntryType.StorageOver,
+      LedgerEntryType.SeatOver,
+      LedgerEntryType.PlanOverLimit,
     ]);
     expect(STATEMENT_CHIPS.find((chip) => chip.key === 'plan')?.types).toEqual([
       LedgerEntryType.PlanPayment,

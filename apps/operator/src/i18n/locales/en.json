@@ -472,7 +472,11 @@
     "payg_api_per_thousand": "PAYG: API, per 1,000 successful requests",
     "sms_unit_size_chars": "SMS part size",
     "listener_verification_pct": "Listener verification fee",
-    "gateway_verification_pct": "Gateway verification fee"
+    "gateway_verification_pct": "Gateway verification fee",
+    "quota_unlock": "An order unlocked past the plan's quota",
+    "over_limit_product": "A product past the plan",
+    "storage_per_mb": "Storage past the plan, per MB",
+    "over_limit_seat": "A staff seat past the plan"
   },
   "settings": {
     "lead": "Platform-wide values that are not rates. Each is live the moment it saves and goes on the audit log with your reason.",
@@ -909,6 +913,10 @@
       "order_fee": "Order fees",
       "order_unlock": "PAYG order fees",
       "api_requests": "PAYG API requests",
+      "quota_unlock": "Orders unlocked past the quota",
+      "storage_over": "Storage past the plan",
+      "plan_over_limit": "Past the plan at renewals",
+      "seat_over": "Staff seats past the plan",
       "product_fee": "Product fees",
       "ai": "Address reads",
       "extraction": "Address reads from messages",

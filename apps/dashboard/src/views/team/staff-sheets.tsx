@@ -14,17 +14,11 @@ import { Sheet } from '@/components/ui/sheet';
 import { Icon } from '@/components/icon';
 import { firstPassword } from '@/lib/first-password';
 import { bangladeshiPhone } from '@/lib/phone';
-import type { RoleSummary, SeatUsage, StaffMember } from '@/types/staff';
+import type { RoleSummary, StaffMember } from '@/types/staff';
 import { RoleFields } from './role-fields';
 import { SheetRow } from './team-parts';
-import {
-  EMPTY_ROLE,
-  personLabel,
-  refusedForSeat,
-  roleLine,
-  seatsFull,
-  type RoleDraft,
-} from './team-words';
+import { EMPTY_ROLE, personLabel, refusedForSeat, roleLine, type RoleDraft } from './team-words';
+import { useSeatAsk } from './seat-sheet';
 
 /** A password to read out, with Copy (the prototype's first-password field). */
 function PasswordField({ password, help }: { password: string; help?: string }): React.JSX.Element {
@@ -83,16 +77,16 @@ export function AddStaffSheet({
   roles,
   onClose,
   onAdded,
-  onSeatFull,
 }: {
   open: boolean;
   roles: readonly RoleSummary[];
   onClose: () => void;
   onAdded: (name: string) => void;
-  onSeatFull: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation('menu');
   const create = useCreateStaff();
+  // Decision 22 (`oq-st-add`): past the plan's seats the Save asks with the seat sheet, the form kept under it.
+  const seat = useSeatAsk();
   const createRole = useCreateRole();
   const [step, setStep] = useState<'person' | 'role'>('person');
   const [localPhone, setLocalPhone] = useState('');
@@ -124,15 +118,26 @@ export function AddStaffSheet({
     }
     setPhoneError(null);
     const trimmed = name.trim();
-    create.mutate(
-      { phone, password, name: trimmed === '' ? undefined : trimmed, roleIds },
-      {
-        onSuccess: () => {
-          onAdded(trimmed === '' ? bangladeshiPhone.display(phone) : trimmed);
-        },
-        onError: (error) => {
-          if (refusedForSeat(error)) onSeatFull();
-        },
+    seat.run(
+      (yes, handlers) => {
+        create.mutate(
+          {
+            phone,
+            password,
+            name: trimmed === '' ? undefined : trimmed,
+            roleIds,
+            ...(yes ? { overLimit: yes } : {}),
+          },
+          {
+            onSuccess: handlers.onSuccess,
+            onError: (error) => {
+              handlers.onError(error);
+            },
+          },
+        );
+      },
+      () => {
+        onAdded(trimmed === '' ? bangladeshiPhone.display(phone) : trimmed);
       },
     );
   }
@@ -249,6 +254,7 @@ export function AddStaffSheet({
       {create.isError && !refusedForSeat(create.error) ? (
         <ErrorBanner error={create.error} />
       ) : null}
+      {seat.sheet}
     </Sheet>
   );
 }
@@ -261,22 +267,20 @@ export function AddStaffSheet({
 export function EditStaffSheet({
   member,
   roles,
-  seats,
   onClose,
   onDone,
-  onSeatFull,
   onPasswordReset,
 }: {
   member: StaffMember | null;
   roles: readonly RoleSummary[];
-  seats: SeatUsage | undefined;
   onClose: () => void;
   onDone: (message: string) => void;
-  onSeatFull: (name: string) => void;
   onPasswordReset: (name: string, password: string) => void;
 }): React.JSX.Element {
   const { t } = useTranslation('menu');
   const update = useUpdateStaff();
+  // Decision 22: reactivating someone past the plan's seats asks with the same sheet as adding.
+  const seat = useSeatAsk();
   const reset = useResetStaffPassword();
   const [name, setName] = useState('');
   const [roleIds, setRoleIds] = useState<string[]>([]);
@@ -310,22 +314,22 @@ export function EditStaffSheet({
 
   function setActive(active: boolean): void {
     if (!member) return;
-    if (active && seatsFull(seats)) {
-      onSeatFull(label);
-      return;
-    }
-    update.mutate(
-      { id: member.id, active },
-      {
-        onSuccess: () => {
-          setConfirming(false);
-          onDone(
-            active ? t('stReactivated', { name: label }) : t('stDeactivated', { name: label }),
-          );
-        },
-        onError: (error) => {
-          if (refusedForSeat(error)) onSeatFull(label);
-        },
+    const id = member.id;
+    seat.run(
+      (yes, handlers) => {
+        update.mutate(
+          { id, active, ...(yes ? { overLimit: yes } : {}) },
+          {
+            onSuccess: handlers.onSuccess,
+            onError: (error) => {
+              handlers.onError(error);
+            },
+          },
+        );
+      },
+      () => {
+        setConfirming(false);
+        onDone(active ? t('stReactivated', { name: label }) : t('stDeactivated', { name: label }));
       },
     );
   }
@@ -421,6 +425,7 @@ export function EditStaffSheet({
           </RowList>
         </Card>
         {error && !refusedForSeat(error) ? <ErrorBanner error={error} /> : null}
+        {seat.sheet}
       </Sheet>
       <Dialog
         open={confirming && member !== null}

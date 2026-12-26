@@ -119,6 +119,11 @@ function seatsOf(team: TeamFixture): { used: number; total: number | null } {
   return { used: team.staff.filter((each) => each.active).length, total: team.seats };
 }
 
+/** Every seat the plan has is in use (the owner's among them). */
+export function teamFull(team: TeamFixture): boolean {
+  return full(team);
+}
+
 function full(team: TeamFixture): boolean {
   const seats = seatsOf(team);
   return seats.total !== null && seats.used >= seats.total;
@@ -164,7 +169,8 @@ export function teamWrite(
   team: TeamFixture,
 ): { data: unknown } | { refused: TeamRefusal } | undefined {
   if (method === 'POST' && path === '/staff') {
-    if (full(team)) return { refused: NO_SEAT(team) };
+    // OVER-QUOTA-ORDERS-DESIGN decision 22: past the seats, the seat's credits paid (`overLimit`) add them all the same.
+    if (full(team) && !body?.overLimit) return { refused: NO_SEAT(team) };
     const member: MemberFixture = {
       id: `u-${String(team.staff.length + 1)}`,
       phone: typeof body?.phone === 'string' ? body.phone : '',
@@ -181,7 +187,9 @@ export function teamWrite(
   if (method === 'PATCH' && staff) {
     const member = team.staff.find((each) => each.id === staff[1]);
     if (!member) return undefined;
-    if (body?.active === true && !member.active && full(team)) return { refused: NO_SEAT(team) };
+    if (body?.active === true && !member.active && full(team) && !body.overLimit) {
+      return { refused: NO_SEAT(team) };
+    }
     if (typeof body?.active === 'boolean') member.active = body.active;
     if (body && 'name' in body) member.name = typeof body.name === 'string' ? body.name : null;
     if (Array.isArray(body?.roleIds)) member.roleIds = body.roleIds as string[];

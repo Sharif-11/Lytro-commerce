@@ -19,6 +19,7 @@ import { FunnelCard } from './funnel-card';
 import { NowTiles, TilesSkeleton, TodayTiles } from './now-tiles';
 import { OwnShopCard } from './own-shop-card';
 import { SetupChecklist, SetupDone } from './setup-checklist';
+import { QuotaHomeCard } from '@/views/orders/quota-lock';
 
 const LINK_CARD = 'shop-link';
 
@@ -77,6 +78,9 @@ export function Home(): React.JSX.Element {
           {errorText(home.error)}
         </Banner>
       ) : null}
+      {/* OVER-QUOTA-ORDERS-DESIGN OQ-12 (the sketch's `oq-home`): on a phone the locked orders' card comes first, the
+          moment Home opens; on a computer it heads the first column. */}
+      <QuotaHomeCard className="lg:hidden" />
       {/* §7.2: the shop's link, with the app's install row inside it (the owner's, as the checklist is). */}
       <OwnShopLinkCard id={LINK_CARD} />
       {allows(viewer, [Permission.SettingsManage]) ? <OwnShopCard /> : null}
@@ -84,6 +88,7 @@ export function Home(): React.JSX.Element {
       <SamplesCard />
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-columns">
         <div className="flex min-w-0 flex-col gap-section">
+          <QuotaHomeCard className="hidden lg:block" />
           {checklist && (!complete || opened) ? (
             <SetupChecklist
               checklist={checklist}

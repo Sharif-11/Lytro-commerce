@@ -472,7 +472,11 @@
     "payg_api_per_thousand": "PAYG: API, প্রতি 1,000টি সফল রিকোয়েস্ট",
     "sms_unit_size_chars": "SMS পার্টের আকার",
     "listener_verification_pct": "লিসেনার ভেরিফিকেশন ফি",
-    "gateway_verification_pct": "গেটওয়ে ভেরিফিকেশন ফি"
+    "gateway_verification_pct": "গেটওয়ে ভেরিফিকেশন ফি",
+    "quota_unlock": "কোটার পরে অর্ডার আনলক",
+    "over_limit_product": "বাড়তি প্রোডাক্ট",
+    "storage_per_mb": "বাড়তি স্টোরেজ, প্রতি MB",
+    "over_limit_seat": "বাড়তি স্টাফ সিট"
   },
   "settings": {
     "lead": "রেট ছাড়া প্ল্যাটফর্মজুড়ে যেসব মান। সেভ করলেই চালু হয়, আপনার কারণসহ অডিট লগে থাকে।",
@@ -909,6 +913,10 @@
       "order_fee": "অর্ডার ফি",
       "order_unlock": "PAYG অর্ডার ফি",
       "api_requests": "PAYG API রিকোয়েস্ট",
+      "quota_unlock": "কোটার পরে অর্ডার আনলক",
+      "storage_over": "বাড়তি স্টোরেজ",
+      "plan_over_limit": "রিনিউতে বাড়তি",
+      "seat_over": "বাড়তি স্টাফ সিট",
       "product_fee": "প্রোডাক্ট ফি",
       "ai": "ঠিকানা পড়া",
       "extraction": "মেসেজ থেকে ঠিকানা পড়া",

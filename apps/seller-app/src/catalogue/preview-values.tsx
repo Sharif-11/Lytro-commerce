@@ -341,8 +341,14 @@ function designsForm(names: readonly string[]): ProductForm {
 }
 
 /** PF-01 and PF-02 (and D-07, the form they replace), with the sketch's values. */
-export function FormPreview(props: { full?: boolean; storageFull?: boolean }): React.JSX.Element {
-  const view = props.full ? FULL_VIEW : SHORT_VIEW;
+export function FormPreview(props: {
+  full?: boolean;
+  storageFull?: boolean;
+  /** OQ-P4: a saved product being changed ("প্রোডাক্ট এডিট"). */
+  edit?: boolean;
+}): React.JSX.Element {
+  const shown = props.full ? FULL_VIEW : SHORT_VIEW;
+  const view = props.edit === true ? { ...shown, title: cw('editProduct') } : shown;
   return (
     <FormFrame
       view={

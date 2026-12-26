@@ -41,6 +41,12 @@ export interface StaffTenant {
   planLimits: PlanLimits | null;
 }
 
+/**
+ * OVER-QUOTA-ORDERS-DESIGN decision 22: what adding (or reactivating) a staff member past the plan's seats does, in the
+ * add's own transaction once the member exists -- the seller's yes checked and the seat charged, or the add refused.
+ */
+export type SeatPastPlan = (tx: Transaction, staffId: string) => Promise<void>;
+
 /** Staff accounts: the owner's row, seats, creating, listing and deactivating staff (STF-01 to STF-05). */
 @Injectable()
 export class StaffService {
@@ -263,13 +269,14 @@ export class StaffService {
     input: { phone: string; password: string; name?: string; roleIds: string[] },
     actingUserId: string | null,
     ip?: string | null,
+    pastSeats?: SeatPastPlan,
   ): Promise<StaffMember> {
     // Hashing is slow, so it runs before the seat lock is taken.
     const passwordHash = await this.hasher.hash(input.password);
     const roleIds = [...new Set(input.roleIds)];
     const created = await this.store.run(tenant.id, async (tx) => {
       await this.requireRoles(tx, tenant.id, roleIds);
-      await this.requireSeat(tx, tenant);
+      const past = await this.requireSeat(tx, tenant, pastSeats !== undefined);
       const subscriberId = await this.accounts.reservePhone(tx, input.phone);
       if (subscriberId === null) {
         throw new FieldsError(
@@ -310,6 +317,8 @@ export class StaffService {
       for (const roleId of roleIds) {
         await this.roles.assign(tx, tenant.id, created.id, roleId);
       }
+      // OVER-QUOTA-ORDERS-DESIGN decision 22: a seat past the plan's, paid for in this transaction.
+      if (past && pastSeats) await pastSeats(tx, created.id);
       return { ...created, roleIds };
     });
     await this.writeActivity(
@@ -331,6 +340,7 @@ export class StaffService {
     now: Date,
     actingUserId: string | null,
     ip?: string | null,
+    pastSeats?: SeatPastPlan,
   ): Promise<StaffMember> {
     const { member: changed, activityAction } = await this.store.run(tenant.id, async (tx) => {
       const member = await this.store.findStaff(tx, tenant.id, userId);
@@ -352,7 +362,10 @@ export class StaffService {
 
       const active = input.active;
       if (active !== undefined && member.active !== active) {
-        if (active) await this.requireSeat(tx, tenant);
+        // Decision 22: reactivated past the plan's seats is charged as adding one.
+        if (active && (await this.requireSeat(tx, tenant, pastSeats !== undefined)) && pastSeats) {
+          await pastSeats(tx, userId);
+        }
         const updated = await this.store.setActive(tx, tenant.id, userId, active);
         if (!updated) throw new ApiError('not_found', 'StaffNotFound', {});
         // STF-05: deactivation ends the member's sessions at once, not at the next sign-in.
@@ -511,12 +524,20 @@ export class StaffService {
     });
   }
 
-  /** Refuses when the shop has no free seat. Takes the seat lock first, so the count is not raced. */
-  private async requireSeat(tx: Transaction, tenant: StaffTenant): Promise<void> {
+  /**
+   * Refuses when the shop has no free seat -- or, when a seat past the plan may be paid for (decision 22), answers true
+   * for the caller to charge it. Takes the seat lock first, so the count is not raced.
+   */
+  private async requireSeat(
+    tx: Transaction,
+    tenant: StaffTenant,
+    payable = false,
+  ): Promise<boolean> {
     await this.store.lockSeats(tx, tenant.id);
     const total = this.seatsOf(tenant);
-    if (total === null) return; // PLN-19: unlimited seats never refuse.
+    if (total === null) return false; // PLN-19: unlimited seats never refuse.
     const used = await this.store.countActive(tx, tenant.id);
+    if (used >= total && payable) return true;
     if (used >= total) {
       throw new ApiError(
         'plan_limit_reached',
@@ -533,6 +554,7 @@ export class StaffService {
       used: used + 1,
       limit: total,
     });
+    return false;
   }
 
   // PLN-19: null means unlimited seats; a plan that sets none has the owner's one (STF-02).

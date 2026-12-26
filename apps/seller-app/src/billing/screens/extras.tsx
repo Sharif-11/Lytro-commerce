@@ -15,7 +15,6 @@ import {
   dayMonth,
   feeRatesOf,
   invoiceNo,
-  pctOf,
   sizeOf,
   walletName,
   walletsOr,
@@ -25,6 +24,7 @@ import { CreditFigure } from '../credit-coin';
 import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, StateChip, WideBtn } from '../ui';
 import { bw, bwOf } from '../words';
 import { providersOf } from './wallet';
+import { overRatesOf } from '../../over-quota/rules';
 
 type Nav = NavigationProp<RootParams>;
 
@@ -59,8 +59,9 @@ export function metersOf(
 }
 
 /**
- * Usage (G-12): the limits this cycle, red at 95%, amber at 80%; and for a plan that pays as it goes (Basic), every fee in
- * credits, from the platform's current rates.
+ * Usage (G-12): the limits this cycle, red at 95%, amber at 80%; and what each job costs in credits, from the platform's
+ * current rates: past the plan's limits (an order unlock, a product, an MB, a seat; OVER-QUOTA-ORDERS-DESIGN decisions
+ * 16, 18, 22), then SMS and a message read. No order fee, no percentage, no Listener fee. A trial pays none of them.
  */
 export function UsageScreen(): React.JSX.Element {
   const hub = useHub();
@@ -81,6 +82,7 @@ export function UsageScreen(): React.JSX.Element {
     <UsageBody
       planName={planName}
       usageFees={plan?.features?.['usage_fees'] === true}
+      trial={hub.me?.tenant?.state === 'trial'}
       from={usage.data?.cycleStart ?? null}
       to={usage.data?.cycleEnd ?? null}
       metrics={usage.data?.metrics ?? []}
@@ -95,6 +97,8 @@ export function UsageScreen(): React.JSX.Element {
 export function UsageBody(props: {
   planName: string;
   usageFees: boolean;
+  /** A trial pays nothing past a limit (it takes a plan), so it lists no rates. */
+  trial?: boolean;
   from: string | null;
   to: string | null;
   metrics: UsageFigure[];
@@ -117,6 +121,30 @@ export function UsageBody(props: {
   );
   const figure = (value: string | null): string =>
     value === null ? '' : creditsOf(value).toLocaleString('en-US');
+  // The plan's own limits each rate starts after ("মাসে 5টার পরে", "10টার পরে", "50 MB-র পরে").
+  const limitOf = (metric: string): number | null =>
+    props.metrics.find((each) => each.metric === metric)?.limit ?? null;
+  const orders =
+    props.metrics.find(
+      (each) => each.metric.startsWith('orders') && !each.metric.startsWith('orders_daily'),
+    )?.limit ?? null;
+  const storage = limitOf('storage');
+  const rates = [
+    ...overRatesOf(props.rates, {
+      orders,
+      products: limitOf('products'),
+      storageMb: storage === null ? null : Math.round(storage / (1024 * 1024)),
+    }),
+    ...(props.rates.sms !== null && creditsOf(props.rates.sms) > 0
+      ? [{ title: bw('feeSms'), sub: '', value: figure(props.rates.sms) }]
+      : []),
+    ...(props.rates.read !== null && creditsOf(props.rates.read) > 0
+      ? [{ title: bw('feeRead'), sub: bw('feeReadSub'), value: figure(props.rates.read) }]
+      : []),
+    ...(props.rates.fraud !== null && creditsOf(props.rates.fraud) > 0
+      ? [{ title: bw('feeFraud'), sub: '', value: figure(props.rates.fraud) }]
+      : []),
+  ];
   return (
     <MenuPage title={bw('usageT')}>
       <T
@@ -143,35 +171,11 @@ export function UsageBody(props: {
           pct={pct}
         />
       ))}
-      {props.usageFees ? (
+      {props.trial !== true && rates.length > 0 ? (
         <>
           <Sec title={bw('feesT')} />
-          {props.rates.orderPct !== null && props.rates.orderMin !== null
-            ? fee(
-                bw('feeOrder'),
-                bw('feeOrderV', {
-                  pct: pctOf(props.rates.orderPct),
-                  min: figure(props.rates.orderMin),
-                }),
-              )
-            : null}
-          {props.rates.product !== null ? fee(bw('feeProduct'), figure(props.rates.product)) : null}
-          {props.rates.sms !== null ? fee(bw('feeSms'), figure(props.rates.sms)) : null}
-          {props.rates.read !== null
-            ? fee(bw('feeRead'), figure(props.rates.read), bw('feeReadSub'))
-            : null}
-          {props.rates.fraud !== null ? fee(bw('feeFraud'), figure(props.rates.fraud)) : null}
-          {props.rates.listenerPct !== null
-            ? fee(bw('feeListener'), `${pctOf(props.rates.listenerPct)}%`)
-            : null}
-          <T
-            size={12.5}
-            color={color.onSurfaceVariant}
-            line={1.5}
-            style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 14 }}
-          >
-            {bw('feeWhole')}
-          </T>
+          {rates.map((row) => fee(row.title, row.value, row.sub === '' ? undefined : row.sub))}
+          <View style={{ height: 14 }} />
         </>
       ) : null}
       {canBuy() ? (

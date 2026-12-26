@@ -9,7 +9,6 @@ import { AddonsBody } from './billing/screens/extras';
 import { PlanStatusBody } from './billing/screens/plan-status';
 import { FormPreview } from './catalogue/preview-values';
 import { HubContext, type Hub } from './hub/hub-context';
-import { B2Preview } from './hub/preview-b2';
 import { PREVIEW_HUB, PREVIEW_NAVIGATION, PREVIEW_ROUTE } from './hub/preview-hub';
 import { HomePreview } from './hub/preview-values';
 import { NewOrderScreen } from './hub/screens/new-order';
@@ -45,7 +44,6 @@ export const PLAY_PREVIEWS = [
   'PL-06',
   'PL-07',
   'PL-08',
-  'PL-09',
   'PL-10',
   'PL-11',
   'PL-12',
@@ -133,12 +131,15 @@ function card(input: Partial<PlanCardInput> & { state: string }, now: string) {
   );
 }
 
-/** PL-02's month: 86 orders (no limit), 21 of 25 products, 180 MB of 250 MB. */
+/**
+ * PL-02's month on the current Basic (OVER-QUOTA-ORDERS-DESIGN decision 16): 4 of 5 orders, 8 of 10 products, 36 MB of
+ * 50 MB.
+ */
 const MB = 1024 * 1024;
 const USAGE: UsageFigure[] = [
-  { metric: 'orders', used: 86, limit: null, unit: 'count', perCycle: true },
-  { metric: 'products', used: 21, limit: 25, unit: 'count', perCycle: false },
-  { metric: 'storage', used: 180 * MB, limit: 250 * MB, unit: 'bytes', perCycle: false },
+  { metric: 'orders_monthly', used: 4, limit: 5, unit: 'count', perCycle: true },
+  { metric: 'products', used: 8, limit: 10, unit: 'count', perCycle: false },
+  { metric: 'storage', used: 36 * MB, limit: 50 * MB, unit: 'bytes', perCycle: false },
 ];
 
 /** E-04's payments (PL-05): Growth for 3 months being checked, an add-on, two earlier ones. */
@@ -405,8 +406,6 @@ export function PlayPreview(props: { id: PlayPreviewId }): React.JSX.Element | n
           )}
         />
       );
-    case 'PL-09':
-      return <B2Preview id="PL-09" />;
     case 'PL-10':
       return (
         <AddonsBody

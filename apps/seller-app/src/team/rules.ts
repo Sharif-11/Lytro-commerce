@@ -1,15 +1,8 @@
 import { ApiClientError } from '@lytronix/api-client';
 import { initialOf } from '../customers/rules';
 import type { Viewer } from '../hub/model';
-import { localPhone, taka } from '../hub/rules';
-import type {
-  RoleSummary,
-  SeatUsage,
-  StaffBody,
-  StaffChange,
-  StaffMember,
-  UsageSuggestions,
-} from './model';
+import { localPhone } from '../hub/rules';
+import type { RoleSummary, SeatUsage, StaffBody, StaffChange, StaffMember } from './model';
 import { tw, type TeamWordKey } from './words';
 
 export { initialOf };
@@ -373,60 +366,11 @@ export function draftChanged(draft: RoleDraft, role: RoleSummary | null): boolea
   return a.length !== b.length || a.some((each, index) => each !== b[index]);
 }
 
-/** A refusal for want of a free seat (STF-02, STF-04): the seat-full dialog opens instead of an error line. */
-export function refusedForSeat(error: unknown): boolean {
-  return error instanceof ApiClientError && error.code === 'plan_limit_reached';
-}
-
 /** STF-09: how many still hold a role the server refused to delete, or null for another refusal. */
 export function heldBy(error: unknown, fallback: number): number | null {
   if (!(error instanceof ApiClientError) || error.code !== 'conflict') return null;
   const holders = Number(error.details['holders'] ?? fallback);
   return Number.isFinite(holders) ? holders : fallback;
-}
-
-/** STF-04: the ways to a seat the shop's usage suggests: the seat add-on with its monthly price, and a plan. */
-export interface SeatWays {
-  seat: { key: string; monthly: number } | null;
-  plan: { planId: string; name: string } | null;
-}
-
-export function seatWays(usage: UsageSuggestions | null | undefined): SeatWays {
-  const ways: SeatWays = { seat: null, plan: null };
-  const suggestions = usage?.suggestions;
-  if (!suggestions) return ways;
-  for (const suggestion of [suggestions.first, suggestions.alternative]) {
-    if (suggestion?.kind === 'plan')
-      ways.plan ??= { planId: suggestion.planId, name: suggestion.name };
-    if (suggestion?.kind !== 'addons') continue;
-    const item = suggestion.items.find((each) => each.metric === 'seats');
-    if (item) ways.seat ??= { key: item.key, monthly: item.monthly / item.quantity };
-  }
-  return ways;
-}
-
-/** What needed the seat: adding someone, or reactivating someone by name. */
-export type SeatAsk = { kind: 'add' } | { kind: 'reactivate'; name: string };
-
-/**
- * F-06's words (the web's seatFullText): what is in use, then the ways out the shop has -- or, to someone who may not
- * pay, the one they can take.
- */
-export function seatFullText(
-  ask: SeatAsk,
-  seats: { used: number; total: number },
-  ways: SeatWays,
-  canPay: boolean,
-): string {
-  const lead =
-    ask.kind === 'add'
-      ? tw('stAddFullLead', { total: seats.total })
-      : tw('stReactFullLead', { name: ask.name, used: seats.used, total: seats.total });
-  if (!canPay) return `${lead} ${tw('stWaysNoPay')}`;
-  const words = { price: ways.seat ? taka(ways.seat.monthly) : '', plan: ways.plan?.name ?? '' };
-  const which = ways.seat ? (ways.plan ? 'Both' : 'Seat') : ways.plan ? 'Plan' : 'None';
-  const key = `${ask.kind === 'add' ? 'stAddWays' : 'stWays'}${which}` as TeamWordKey;
-  return `${lead} ${tw(key, words)}`;
 }
 
 /** Who may pay for a seat or a plan (the web's canPay: payments read and manage). */

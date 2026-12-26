@@ -3,6 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { NewOrderHistory, Transaction } from '@lytronix/db';
 import {
   AuditAction,
+  OrderAccess,
+  OrderLockReason,
   PaymentMethod,
   VerificationLevel,
   type OrderPaymentInput,
@@ -47,6 +49,11 @@ export class OrderPayments {
     const who = await this.activity.resolve(tenantId, actor);
     return this.store.run(tenantId, async (tx) => {
       const order = await this.find(tx, tenantId, orderId);
+      // OVER-QUOTA-ORDERS-DESIGN OQ-2: recording a payment is locked on an order past the quota -- a payment staff record
+      // would open it free, as only a verified advance from the shopper may (OQ-17).
+      if (order.access === OrderAccess.Locked && order.lockReason === OrderLockReason.Quota) {
+        throw new ApiError('conflict', 'OrderLocked', {});
+      }
       const updated = await this.recorder.recordWithin(
         tx,
         tenantId,

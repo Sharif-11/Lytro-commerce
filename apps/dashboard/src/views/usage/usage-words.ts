@@ -159,6 +159,11 @@ export interface BannerContext {
   channels: Channels | null;
   /** The SMS rate, formatted, when the viewer may read the rates. */
   smsRate: string | null;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-P7, OQ-S9, decision 22: what a product, an MB and a staff seat past the plan cost, worded
+   * ("250 ক্রেডিট"); past those limits nothing is refused any more. Null while unread.
+   */
+  overLimit?: { product: string; mb: string; seat: string } | null;
 }
 
 /**
@@ -325,33 +330,53 @@ function bannerFor(
           : 'uFullOrders';
     return { tone: 'bad', text: joined(t(key, { limit: of }), told), link: planLink };
   }
+  // OQ-P1, OQ-S1, decision 22: past these limits a product, a file or a staff member costs credits, never refused.
+  const over = context.overLimit;
+  if (over) {
+    const rated = {
+      products: t('oq.uFullProducts', { used, limit: of, rate: over.product }),
+      seats: t('oq.uFullSeats', { used, limit: of, rate: over.seat }),
+      storage: t('oq.uFullStorage', { used, limit: of, rate: over.mb }),
+    }[metric as 'products' | 'seats' | 'storage'];
+    if (rated) return { tone: 'warn', text: joined(rated, told), link: addonLink(metric, context) };
+  }
   const key = { products: 'uFullProducts', seats: 'uFullSeats', storage: 'uFullStorage' }[
     metric as 'products' | 'seats' | 'storage'
   ];
+  return {
+    tone: 'bad',
+    text: joined(t(key, { used, limit: of }), told),
+    link: addonLink(metric, context),
+  };
+}
+
+/** The add-on that raises this limit, as the banner's link, while it can be bought. */
+function addonLink(metric: UsageMetric, context: BannerContext): BannerLink | null {
   const offer = context.offers.find(
     (each) => each.addon.kind === AddonKind.Limit && each.addon.limitKey === LIMIT_KEY[metric],
   );
   const amount = offer?.amounts[0];
-  const link: BannerLink | null =
-    offer && offer.blockedBy === null && amount !== undefined
-      ? {
-          kind: 'addon',
-          key: offer.addon.key,
-          label: t('addonLink', {
-            name: labelOf(offer.addon, context.language),
-            amount: formatTaka(amount),
-          }),
-        }
-      : null;
-  return { tone: 'bad', text: joined(t(key, { used, limit: of }), told), link };
+  return offer && offer.blockedBy === null && amount !== undefined
+    ? {
+        kind: 'addon',
+        key: offer.addon.key,
+        label: context.t('addonLink', {
+          name: labelOf(offer.addon, context.language),
+          amount: formatTaka(amount),
+        }),
+      }
+    : null;
 }
 
 /** One way to room under a metric's card: its add-on or pack, a plan, or Lytro for a custom one. */
 export type RaiseItem =
   | { kind: 'addon'; key: string; text: string }
   | { kind: 'pack'; metric: PackMetric; text: string }
-  | { kind: 'plan'; planId: string; text: string }
-  | { kind: 'contact'; text: string };
+  | { kind: 'plan'; planId: string | null; text: string }
+  | { kind: 'contact'; text: string }
+  // OVER-QUOTA-ORDERS-DESIGN §3a: credits for what passes the limit -- a top-up, or the locked orders opened (OQ-14).
+  | { kind: 'topUp'; text: string }
+  | { kind: 'unlockAll'; text: string };
 
 /**
  * LIM-01 (agreed for Slice 11.5c): "To raise it" under a metric at 80% or more -- the add-on or pack the server's

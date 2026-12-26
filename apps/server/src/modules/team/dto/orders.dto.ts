@@ -176,6 +176,8 @@ const orderViewSchema = z.object({
   trackingId: z.string(),
   source: z.enum(OrderSource),
   access: z.enum(OrderAccess),
+  // OVER-QUOTA-ORDERS-DESIGN §5: why it arrived locked (payg, quota), as text so a later reason never fails this read.
+  lockReason: z.string().nullable(),
   district: z.object({ id: z.number(), nameEn: z.string(), nameBn: z.string() }).nullable(),
   status: z.enum(OrderStatus),
   paymentStatus: z.enum(OrderPaymentStatus),
@@ -446,6 +448,8 @@ const orderPageSchema = z.object({
       holdUntil: coercedDateField().nullable(),
       createdAt: coercedDateField(),
       access: z.enum(OrderAccess),
+      // OQ-13: why it arrived locked (payg, quota), as text so a later reason never fails this read.
+      lockReason: z.string().nullable(),
       // Slice 4.8a: where it goes, and the calls that went unanswered. A locked order names its zilla alone (PF-21).
       area: z
         .object({

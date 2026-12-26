@@ -58,18 +58,22 @@ export interface ProductRoom {
 }
 
 /**
- * PRD-04: the room for one more product, from one unfiltered row of the list -- its count is every product not archived,
- * where a searched or filtered page counts only what it picks.
+ * PRD-04: the room for one more product, from one unfiltered row of the list (a searched or filtered page counts only
+ * what it picks). OVER-QUOTA-ORDERS-DESIGN OQ-P11: archived products keep counting toward the limit, so the count is
+ * every product not deleted, archived included.
  */
 export function useProductRoom() {
   return useQuery({
     queryKey: [...PRODUCTS_QUERY_KEY, 'room'],
     queryFn: () => tenantSession.client.get<ProductPage>('/products?limit=1'),
-    select: (page): ProductRoom => ({
-      used: page.counts.total,
-      limit: page.productLimit,
-      full: page.productLimit !== null && page.counts.total >= page.productLimit,
-    }),
+    select: (page): ProductRoom => {
+      const used = page.counts.total + page.counts.archived;
+      return {
+        used,
+        limit: page.productLimit,
+        full: page.productLimit !== null && used >= page.productLimit,
+      };
+    },
   });
 }
 

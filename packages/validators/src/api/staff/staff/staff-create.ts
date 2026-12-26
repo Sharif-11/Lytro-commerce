@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../../common/limits';
 import { FieldProblemCode } from '../../../validation/field-problem';
+import { overLimitField } from '../../billing/over-limit';
 
 // POST staff: the owner adds a staff member with a phone and a password (STF-01). The phone is normalised on the server.
 export const createStaffSchema = z.object({
@@ -8,6 +9,8 @@ export const createStaffSchema = z.object({
   password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH).optional(),
   roleIds: z.array(z.guid()).max(20).default([]),
+  // Decision 22: the seller's yes on the seat sheet -- a staff member past the plan's seats, for these credits at most.
+  overLimit: overLimitField,
 });
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;
 
@@ -18,6 +21,8 @@ export const updateStaffSchema = z
     active: z.boolean().optional(),
     roleIds: z.array(z.guid()).max(20).optional(),
     name: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable().optional(),
+    // Decision 22: reactivated past the plan's seats, the seller's yes on the seat sheet.
+    overLimit: overLimitField,
   })
   .refine(
     (value) =>

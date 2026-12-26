@@ -212,6 +212,18 @@ export class TenantService {
     return this.store.setAutoRenew(tx, tenantId, enabled);
   }
 
+  /** OQ-8, OQ-S4: the shop's switches past its limits. */
+  setOverLimit(
+    tx: Transaction,
+    tenantId: string,
+    values: {
+      autoUnlockOverQuota?: boolean;
+      autoPayStorage?: boolean;
+    },
+  ): Promise<void> {
+    return this.store.setOverLimit(tx, tenantId, values);
+  }
+
   /** PLN-15, RTE-11: the shop's auto-buy switch for request packs. */
   setPackAutoBuy(
     tx: Transaction,

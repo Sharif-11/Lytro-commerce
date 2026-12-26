@@ -65,6 +65,8 @@ export interface ListFilter {
   courier: CourierFilter | null;
   payment: PaymentFilter | null;
   short: boolean;
+  /** OQ-13: the orders locked past the plan's quota (GET /orders `access=locked`). */
+  locked: boolean;
   /** C-68: the days picked (YYYY-MM-DD in Dhaka), in place of a span; `to` null for one day. */
   from: string | null;
   to: string | null;
@@ -77,6 +79,7 @@ export const NO_FILTER: ListFilter = {
   courier: null,
   payment: null,
   short: false,
+  locked: false,
   from: null,
   to: null,
 };
@@ -110,6 +113,7 @@ export function listQuery(
   if (filter.courier !== null) params.set('courier', filter.courier);
   if (filter.payment !== null) params.set('payment', filter.payment);
   if (filter.short) params.set('short', 'yes');
+  if (filter.locked) params.set('access', 'locked');
   params.set('page', String(page));
   params.set('limit', String(limit));
   return params.toString();

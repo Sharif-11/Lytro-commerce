@@ -50,6 +50,7 @@ import { OrderScreen } from './hub/screens/order';
 import { OrdersScreen } from './hub/screens/orders';
 import { ChatBanner } from './hub/ui/chat-banner';
 import { Bar, Toast, type ToastLine } from './hub/ui/kit';
+import { limitGoOf, StorageAskHost } from './over-quota/limit-ask';
 import { hw } from './hub/words';
 import { currentLanguage, useLanguage } from './i18n';
 import { HUBS, type HubId } from './lib/hubs';
@@ -655,6 +656,8 @@ export function ShopTabs(props: {
         />
       ) : null}
       <Toast toast={toast} bottom={104} />
+      {/* OQ-S1, OQ-S4: an upload outside a product past the plan's storage asks here, from any screen. */}
+      {ready ? <StorageAskHost go={limitGoOf(navigation)} /> : null}
       {ready ? (
         <ChatBanner
           alert={chatAlert}

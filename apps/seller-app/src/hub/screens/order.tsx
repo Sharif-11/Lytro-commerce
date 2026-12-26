@@ -5,7 +5,7 @@ import {
   type NavigationProp,
   type RouteProp,
 } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText } from '../../../modules/lytro-share/src';
@@ -59,6 +59,11 @@ import { hw, hwOf } from '../words';
 import { CourierTile } from '../../couriers/ui';
 import { hasLogo } from '../../ui/brand-logos';
 import { BookFlow, CancelBookingDialog, LostNote, SettleSheet } from './order-courier';
+import { OverQuotaApi } from '../../over-quota/over-quota-api';
+import { lockWayOf, quotaLocked, unlockLabel } from '../../over-quota/rules';
+import { LockCard, OpenLockBtn } from '../../over-quota/ui';
+import { useUnlock } from '../../over-quota/unlock';
+import { ow } from '../../over-quota/words';
 import {
   PaymentLinkSheet,
   PaymentsCard,
@@ -166,6 +171,25 @@ export function OrderScreen(): React.JSX.Element {
     [needsSerials],
   );
   const serialStep = useStep();
+  // OQ-02, OQ-05, OQ-06: an order locked past the plan's quota shows its card, from where the month's orders stand.
+  const locked = order !== null && quotaLocked(order);
+  const overQuota = useMemo(() => new OverQuotaApi(hub.client), [hub.client]);
+  const quota = useLoad(
+    () => (locked ? overQuota.summary() : Promise.resolve(null)),
+    [locked, order?.id],
+  );
+  // OQ-03, OQ-07: one unlock opens the order at once, the snackbar says what it took.
+  const unlocking = useUnlock({
+    onOpened: (next) => {
+      setOrder(next);
+    },
+    onDone: () => {
+      quota.reload();
+    },
+  });
+  const topUp = (): void => {
+    navigation.navigate('Tabs', { screen: 'money', params: { topUp: true, at: Date.now() } });
+  };
 
   const web = (): void => {
     navigation.navigate('Web', { path: `/${hub.slug}/orders/${id}` });
@@ -316,7 +340,23 @@ export function OrderScreen(): React.JSX.Element {
         }}
         onPicture={setPicture}
         top={
-          lost ? (
+          locked ? (
+            quota.data ? (
+              <LockCard
+                view={quota.data}
+                onUnlock={() => {
+                  if (quota.data) unlocking.askOne(order.id, quota.data);
+                }}
+                onUpgrade={() => {
+                  navigation.navigate('Plans');
+                }}
+                onTopUp={topUp}
+                onPlan={() => {
+                  navigation.navigate('Plans');
+                }}
+              />
+            ) : null
+          ) : lost ? (
             <LostNote
               order={order}
               asks={asks}
@@ -370,7 +410,35 @@ export function OrderScreen(): React.JSX.Element {
         style={[styles.foot, { paddingBottom: 30 + insets.bottom - Math.min(insets.bottom, 20) }]}
       >
         <View style={styles.footRow}>
-          {order.status === 'shipped' ? (
+          {locked && (quota.data === null || lockWayOf(quota.data) === 'staff') ? (
+            // OQ-15: staff who may not spend the credits (or the month not read yet): only ⋮, for its free cancel.
+            <IconButton
+              icon="more"
+              label="more"
+              tint={color.onSurface}
+              onPress={() => {
+                setOpen({ kind: 'menu' });
+              }}
+              style={styles.more}
+            />
+          ) : locked && quota.data ? (
+            // OQ-02, OQ-05, OQ-06: the foot is the card's first way: the unlock, a trial's plan, or the top-up.
+            lockWayOf(quota.data) === 'trial' ? (
+              step(ow('choosePlan'), () => {
+                navigation.navigate('Plans');
+              })
+            ) : lockWayOf(quota.data) === 'short' ? (
+              step(ow('topUp'), topUp)
+            ) : (
+              <OpenLockBtn
+                label={unlockLabel(quota.data.rates.unlock)}
+                onPress={() => {
+                  if (quota.data) unlocking.askOne(order.id, quota.data);
+                }}
+                style={styles.footUnlock}
+              />
+            )
+          ) : order.status === 'shipped' ? (
             <>
               <Btn
                 tone="outline"
@@ -555,7 +623,7 @@ export function OrderScreen(): React.JSX.Element {
         {can.call && phone ? (
           <MenuRow icon="call" label={hw('call')} sub={phone} onPress={call} />
         ) : null}
-        {phone ? (
+        {phone && !can.locked ? (
           <MenuRow
             icon={<Icon name="whatsapp" color="#25D366" />}
             label={hw('waMessage')}
@@ -861,6 +929,7 @@ export function OrderScreen(): React.JSX.Element {
         onSaved={changed}
       />
       <PaymentLinkSheet open={open?.kind === 'link'} order={order} onClose={close} />
+      {unlocking.element}
       <VoidDialog
         payment={open?.kind === 'void' ? open.payment : null}
         order={order}
@@ -967,6 +1036,8 @@ export function OrderBody(props: {
           : `${dayWord(order.createdAt, now)} ${clock(order.createdAt)}${order.source === 'storefront' ? ` · ${hw('src_storefront')}` : ''}`;
   const firstShort = order.items.find((item) => shortOf(item) !== null) ?? null;
   const step = stepOf(order);
+  // OQ-02: past the plan's quota, the closed padlock in the pill and the customer masked.
+  const locked = quotaLocked(order);
   return (
     <>
       <TealHeader height={220}>
@@ -988,12 +1059,21 @@ export function OrderBody(props: {
             {taka(due ? order.due : order.grandTotal)}
           </T>
           <View style={styles.pillRow}>
-            <View style={[styles.pill, { backgroundColor: pillBg }]}>
-              {/* One line at its whole width (T's clip): "কনফার্ম বাকি" keeps its second word. */}
-              <T size={13} weight={700} color={pillFg} clip>
-                {statusWord}
-              </T>
-            </View>
+            {locked ? (
+              <View style={[styles.pill, styles.lockedPill, { backgroundColor: PILL.p?.[0] }]}>
+                <Icon name="lock" size={14} color={PILL.p?.[1]} />
+                <T size={13} weight={700} color={PILL.p?.[1]} clip>
+                  {ow('locked')}
+                </T>
+              </View>
+            ) : (
+              <View style={[styles.pill, { backgroundColor: pillBg }]}>
+                {/* One line at its whole width (T's clip): "কনফার্ম বাকি" keeps its second word. */}
+                <T size={13} weight={700} color={pillFg} clip>
+                  {statusWord}
+                </T>
+              </View>
+            )}
             <T size={13} color="rgba(255,255,255,0.9)" lines={1} style={{ flexShrink: 1 }}>
               {sub}
             </T>
@@ -1166,60 +1246,88 @@ export function OrderBody(props: {
             />
           </View>
         ) : null}
-        <View style={[styles.card, { padding: 14 }]}>
-          <View style={styles.courierRow}>
-            <View style={{ flex: 1 }}>
-              <T size={16} weight={700}>
-                {order.customerName ?? ''}
-              </T>
-              {order.customerPhone ? <T size={14.5}>{order.customerPhone}</T> : null}
-            </View>
-            {props.can.call || order.customerPhone ? (
-              <>
-                <IconButton
-                  icon="call"
-                  label={hw('call')}
-                  tint="#fff"
-                  size={20}
-                  style={styles.callBtn}
-                  onPress={props.onCall}
-                />
-                <IconButton
-                  icon="whatsapp"
-                  label={hw('waMessage')}
-                  tint="#25D366"
-                  size={20}
-                  style={styles.waBtn}
-                  onPress={props.onWhatsapp}
-                />
-              </>
-            ) : null}
-          </View>
-          {order.deliveryAddress ? (
-            <View style={styles.addressRow}>
-              <Icon name="pin" size={20} color={color.onSurfaceVariant} />
-              <T size={14} style={{ flex: 1 }}>
-                {[order.deliveryAddress, order.location?.nameBn, order.district?.nameBn]
-                  .filter(Boolean)
-                  .join(', ')}
-              </T>
-            </View>
-          ) : null}
-          {order.customerPhone ? (
-            <Pressable style={styles.check} onPress={props.onCheck}>
-              <Icon name="shield" size={20} color={color.primary} />
+        {locked ? (
+          // OQ-02: the first letter, the phone's first and last three, the district; no call, no WhatsApp.
+          <View style={[styles.card, { padding: 14 }]}>
+            <View style={styles.courierRow}>
               <View style={{ flex: 1 }}>
-                <T size={14} weight={600}>
-                  {hw('checkNumber')}
+                <T size={16} weight={700}>
+                  {order.customerName ?? ''}
                 </T>
-                <T size={12.5} color={color.onSurfaceVariant}>
-                  {hw('checkNumberD')}
+                {order.customerPhone ? <T size={14.5}>{order.customerPhone}</T> : null}
+              </View>
+              <View style={styles.lockCircle}>
+                <Icon name="lock" size={20} color={color.onSurfaceVariant} />
+              </View>
+            </View>
+            {order.district ? (
+              <View style={styles.addressRow}>
+                <Icon name="pin" size={20} color={color.onSurfaceVariant} />
+                <T size={14} style={{ flex: 1 }}>
+                  {ow('district', { name: order.district.nameBn })}
                 </T>
               </View>
-              <Icon name="chev" size={20} />
-            </Pressable>
-          ) : null}
-        </View>
+            ) : null}
+            <T size={13} color={color.onSurfaceVariant} line={1.5} style={{ marginTop: 6 }}>
+              {ow('hiddenAddress')}
+            </T>
+          </View>
+        ) : (
+          <View style={[styles.card, { padding: 14 }]}>
+            <View style={styles.courierRow}>
+              <View style={{ flex: 1 }}>
+                <T size={16} weight={700}>
+                  {order.customerName ?? ''}
+                </T>
+                {order.customerPhone ? <T size={14.5}>{order.customerPhone}</T> : null}
+              </View>
+              {props.can.call || order.customerPhone ? (
+                <>
+                  <IconButton
+                    icon="call"
+                    label={hw('call')}
+                    tint="#fff"
+                    size={20}
+                    style={styles.callBtn}
+                    onPress={props.onCall}
+                  />
+                  <IconButton
+                    icon="whatsapp"
+                    label={hw('waMessage')}
+                    tint="#25D366"
+                    size={20}
+                    style={styles.waBtn}
+                    onPress={props.onWhatsapp}
+                  />
+                </>
+              ) : null}
+            </View>
+            {order.deliveryAddress ? (
+              <View style={styles.addressRow}>
+                <Icon name="pin" size={20} color={color.onSurfaceVariant} />
+                <T size={14} style={{ flex: 1 }}>
+                  {[order.deliveryAddress, order.location?.nameBn, order.district?.nameBn]
+                    .filter(Boolean)
+                    .join(', ')}
+                </T>
+              </View>
+            ) : null}
+            {order.customerPhone ? (
+              <Pressable style={styles.check} onPress={props.onCheck}>
+                <Icon name="shield" size={20} color={color.primary} />
+                <View style={{ flex: 1 }}>
+                  <T size={14} weight={600}>
+                    {hw('checkNumber')}
+                  </T>
+                  <T size={12.5} color={color.onSurfaceVariant}>
+                    {hw('checkNumberD')}
+                  </T>
+                </View>
+                <Icon name="chev" size={20} />
+              </Pressable>
+            ) : null}
+          </View>
+        )}
         {/* OC-01 to OC-06: each item with its chips, the add-ons apart (the web's order and words). */}
         <View style={[styles.card, styles.items]}>
           {order.items.map((item, index) => (
@@ -1593,6 +1701,16 @@ const styles = StyleSheet.create({
   total: { position: 'absolute', left: 20, right: 20, top: 62 },
   pillRow: { flexDirection: 'row', gap: 8, marginTop: 6, alignItems: 'center' },
   pill: { borderRadius: 14, paddingVertical: 3, paddingHorizontal: 12, flexShrink: 0 },
+  lockedPill: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lockCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.surfaceLow,
+  },
+  footUnlock: { flex: 1, alignSelf: 'auto', paddingHorizontal: 14 },
   card: {
     marginHorizontal: 16,
     marginBottom: 12,

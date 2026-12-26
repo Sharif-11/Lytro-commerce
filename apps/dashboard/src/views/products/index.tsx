@@ -125,20 +125,8 @@ export function ProductsView({
       <Link
         to="/$shop/products/new"
         params={{ shop: slug }}
+        // OVER-QUOTA-ORDERS-DESIGN OQ-P1: past the plan's products the form opens all the same; its Save asks.
         className={buttonClass('primary', 'sm')}
-        onClick={(event) => {
-          // PRD-04 (agreed 2026-10-27): at the limit, say so before anything is typed.
-          if (!room.data?.full) return;
-          event.preventDefault();
-          void navigate({
-            // From this page, so `previous` is its own search, not every page's.
-            from: '/$shop/products',
-            to: '/$shop/products',
-            params: { shop: slug },
-            search: (previous) => ({ ...previous, limit: true }),
-            replace: true,
-          });
-        }}
       >
         {withIcon ? <Icon name="plus" /> : null}
         {t('addProduct')}

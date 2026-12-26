@@ -12,6 +12,7 @@ import {
   type OrderTab,
 } from '@/api/orders';
 import { useIncompleteOrders } from '@/api/incomplete-orders';
+import { useOverQuota } from '@/api/over-quota';
 import { ErrorBanner } from '@/components/error-banner';
 import { Icon } from '@/components/icon';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -29,6 +30,7 @@ import { ShellPage } from '@/shell/shell-page';
 import { PrintSheet } from './labels';
 import { DatesSheet, OrderRows, OrderTabs } from './order-list';
 import { LockedLine } from './order-locked-line';
+import { QuotaTopLine } from './quota-lock';
 import { OrderDetail } from './order-page';
 import { filterOf, searchOf, type OrdersSearch } from './order-search';
 
@@ -60,6 +62,9 @@ export function OrdersScreen({
   const everything = useOrderCount('all');
   // MORE-ORDERS-PLAN MO-4: the incomplete orders' chip.
   const incomplete = useIncompleteOrders();
+  // OVER-QUOTA-ORDERS-DESIGN OQ-13: the locks here are past the plan's quota (one unlock each), not pay-as-you-go's.
+  const overQuota = useOverQuota();
+  const quotaLocks = (overQuota.data?.orders.locked ?? 0) > 0;
   const orders = (list.data?.pages ?? []).flatMap((page) => page.orders);
   const shown = orderId ?? orders[0]?.id ?? null;
   const none = everything.data === 0;
@@ -221,6 +226,16 @@ export function OrdersScreen({
         onIncomplete={() => {
           void navigate({ to: '/$shop/orders/incomplete', params: { shop: slug } });
         }}
+        // OVER-QUOTA-ORDERS-DESIGN OQ-13: orders locked past the quota have their chip in the row.
+        {...(quotaLocks
+          ? {
+              locked: list.data?.pages[0]?.locked ?? 0,
+              lockedOn: filter.locked === true,
+              onLocked: () => {
+                show({ locked: filter.locked !== true });
+              },
+            }
+          : {})}
         short={list.data?.pages[0]?.short ?? 0}
         onShort={() => {
           // OB-11: every order still waiting for stock, whatever its status; off again, the day's work.
@@ -230,13 +245,17 @@ export function OrdersScreen({
       {filter.tab === LOOK_TAB ? (
         <p className="text-[14px] text-fg-muted">{t('crLookLead')}</p>
       ) : null}
-      <LockedLine
-        locked={list.data?.pages[0]?.locked ?? 0}
-        on={filter.locked === true}
-        onChip={() => {
-          show({ locked: filter.locked !== true });
-        }}
-      />
+      {quotaLocks && overQuota.data ? (
+        <QuotaTopLine summary={overQuota.data} />
+      ) : (
+        <LockedLine
+          locked={list.data?.pages[0]?.locked ?? 0}
+          on={filter.locked === true}
+          onChip={() => {
+            show({ locked: filter.locked !== true });
+          }}
+        />
+      )}
       {list.isError ? <ErrorBanner error={list.error} /> : null}
       {list.isPending ? <SlowLine /> : null}
       <Card flush>

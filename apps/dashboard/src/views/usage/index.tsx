@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { IdentityKind, Permission, RateKey } from '@lytronix/validators';
+import { IdentityKind, Permission, RateKey, UsageMetric } from '@lytronix/validators';
 import { useAddonOffers } from '@/api/addons';
 import { useCurrentRates } from '@/api/balance';
 import { useIdentities } from '@/api/identities';
+import { usePlans } from '@/api/billing';
+import { useOverQuota } from '@/api/over-quota';
 import { useUsage } from '@/api/usage';
 import { ErrorBanner } from '@/components/error-banner';
 import { Banner } from '@/components/ui/banner';
@@ -26,6 +29,9 @@ import {
   type Channels,
 } from './usage-words';
 import { creditsNow } from '@/lib/money';
+import { UnlockAllDialog } from '@/views/orders/quota-lock';
+import { AutoUnlockSwitch, LockedBanner, StorageFullCard } from './over-quota-parts';
+import { overRaise, overSuffix } from './over-quota-words';
 
 /**
  * Usage (TENANT-DASHBOARD-DESIGN §7.24, the prototype's `usage` with Part 10's states): the cycle's dates, the one
@@ -41,6 +47,10 @@ export function UsageView(): React.JSX.Element {
   // Only an owner is told by email and SMS; staff see the banner without the channels (LIM-01).
   const identities = useIdentities({ enabled: viewer.isOwner });
   const rates = useCurrentRates({ enabled: allows(viewer, [Permission.BalanceRead]) });
+  // OVER-QUOTA-ORDERS-DESIGN OQ-8, OQ-14, OQ-P7, OQ-S9: the locked orders, the rates past the plan, the switch.
+  const summary = useOverQuota().data;
+  const plans = usePlans();
+  const [unlocking, setUnlocking] = useState(false);
 
   const data = usage.data ? drawnUsage(usage.data) : undefined;
   const offered = offers.data ?? [];
@@ -48,7 +58,13 @@ export function UsageView(): React.JSX.Element {
   const channels: Channels | null = viewer.isOwner
     ? { email: kinds.includes(IdentityKind.Email), phone: kinds.includes(IdentityKind.Phone) }
     : null;
-  const smsRate = rates.data?.find((rate) => rate.key === RateKey.SmsPerUnit)?.value;
+  const rateOf = (key: RateKey) => rates.data?.find((rate) => rate.key === key)?.value;
+  const smsRate = rateOf(RateKey.SmsPerUnit);
+  // OQ-P7, OQ-S9, decision 22: what a product, an MB and a seat past the plan cost -- the summary's rates, else the
+  // platform's (someone who may read the balance but not the orders).
+  const product = summary?.rates.product ?? rateOf(RateKey.OverLimitProduct);
+  const mb = summary?.rates.mb ?? rateOf(RateKey.StoragePerMb);
+  const seat = summary?.rates.seat ?? rateOf(RateKey.OverLimitSeat);
   const banner = data
     ? bannerOf(data, {
         t,
@@ -57,8 +73,18 @@ export function UsageView(): React.JSX.Element {
         canManage,
         channels,
         smsRate: smsRate ? creditsNow(smsRate) : null,
+        overLimit:
+          product !== undefined && mb !== undefined && seat !== undefined
+            ? { product: creditsNow(product), mb: creditsNow(mb), seat: creditsNow(seat) }
+            : null,
       })
     : null;
+  const locked = summary !== undefined && summary.orders.locked > 0;
+  // OQ-S9 (`oq-storage`): storage full is a card with its ways, in the banner's place.
+  const storageFull = data?.metrics.find(
+    (figure) =>
+      figure.metric === UsageMetric.Storage && figure.limit !== null && figure.used >= figure.limit,
+  );
   // PLN-20 (Part 37's `p37-usage-low`): the reads pack at 90%, said in place of a warning that isn't a stop.
   const reads = readsOf(data);
   const readsAt = reads ? readsPercent(reads) : null;
@@ -76,7 +102,17 @@ export function UsageView(): React.JSX.Element {
               to: formatDayMonth(lastDayOf(data)),
             })}
           </p>
-          {readsLow && reads.allowance ? (
+          {locked ? (
+            <LockedBanner summary={summary} />
+          ) : storageFull && summary ? (
+            <StorageFullCard
+              summary={summary}
+              figure={storageFull}
+              offers={offered}
+              canManage={canManage}
+            />
+          ) : null}
+          {locked || (storageFull && summary) ? null : readsLow && reads.allowance ? (
             <Banner
               tone="warn"
               action={
@@ -112,13 +148,38 @@ export function UsageView(): React.JSX.Element {
               <MetricRow
                 key={figure.metric}
                 figure={figure}
-                raise={raiseItems(data, figure, offered, t, i18n.language)}
-              />
+                raise={
+                  overRaise(figure, summary, {
+                    usual: raiseItems(data, figure, offered, t, i18n.language),
+                    offers: offered,
+                    plans: plans.data ?? [],
+                    t,
+                  }) ?? raiseItems(data, figure, offered, t, i18n.language)
+                }
+                suffix={overSuffix(figure, summary, t, i18n.language)}
+                onUnlockAll={() => {
+                  setUnlocking(true);
+                }}
+              >
+                {/* OQ-8: a paid plan's month only; a trial takes a plan, never credits (OQ-5). */}
+                {summary && !summary.orders.trial && figure.metric === UsageMetric.OrdersMonthly ? (
+                  <AutoUnlockSwitch summary={summary} />
+                ) : null}
+              </MetricRow>
             ))}
           </Card>
           {reads ? <PerUseCard reads={reads} offers={offered} /> : null}
           <AutoBuyCard usage={data} canManage={canManage} help="uAutoBuyHelp" />
           <DayCharts usage={data} />
+          {summary && unlocking ? (
+            <UnlockAllDialog
+              summary={summary}
+              open={unlocking}
+              onClose={() => {
+                setUnlocking(false);
+              }}
+            />
+          ) : null}
         </>
       ) : null}
     </ShellPage>

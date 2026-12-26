@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/card';
@@ -56,8 +56,28 @@ export function BannerLinkTo({ link }: { link: BannerLink }): React.JSX.Element 
   );
 }
 
-function RaiseLink({ item }: { item: RaiseItem }): React.JSX.Element {
+function RaiseLink({
+  item,
+  onUnlockAll,
+}: {
+  item: RaiseItem;
+  onUnlockAll?: () => void;
+}): React.JSX.Element {
   const { slug } = useShell();
+  if (item.kind === 'unlockAll') {
+    return (
+      <button type="button" className={LINK} onClick={onUnlockAll}>
+        {item.text}
+      </button>
+    );
+  }
+  if (item.kind === 'topUp') {
+    return (
+      <Link to="/$shop/balance" params={{ shop: slug }} search={{ topup: 1 }} className={LINK}>
+        {item.text}
+      </Link>
+    );
+  }
   if (item.kind === 'contact') {
     return (
       <a href={appConfig.contactUrl()} className={LINK}>
@@ -70,7 +90,7 @@ function RaiseLink({ item }: { item: RaiseItem }): React.JSX.Element {
       <Link
         to="/$shop/plan"
         params={{ shop: slug }}
-        search={{ plan: item.planId }}
+        search={item.planId === null ? {} : { plan: item.planId }}
         className={LINK}
       >
         {item.text}
@@ -99,12 +119,24 @@ const SLOT = '\u0000';
 export function MetricRow({
   figure,
   raise,
+  suffix,
+  onUnlockAll,
+  children,
 }: {
   figure: UsageFigure;
   raise: RaiseItem[];
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-14, OQ-P7, OQ-S9: in place of when it resets, what passing it means ("2টা লক করা",
+   * "এরপর প্রতি প্রোডাক্ট 250 ক্রেডিট").
+   */
+  suffix?: string | null;
+  onUnlockAll?: () => void;
+  /** Under it, inside its row: the auto-unlock switch (OQ-8). */
+  children?: ReactNode;
 }): React.JSX.Element {
   const { t } = useTranslation('money');
-  const tone = barTone(figure);
+  // The sketch's `oq-usage`: a limit passed for credits stops nothing, so its bar warns rather than alarms.
+  const tone = suffix ? 'warn' : barTone(figure);
   const [before = '', after = ''] = t('uSuggest', { items: SLOT }).split(SLOT);
   return (
     <div className="flex flex-col gap-1.5 border-line px-4 py-3 [&+&]:border-t">
@@ -113,7 +145,7 @@ export function MetricRow({
         <span className="num text-[13px] text-fg-muted">
           {amountOf(figure, figure.used)} /{' '}
           {figure.limit === null ? t('uUnlimited') : amountOf(figure, figure.limit)} ·{' '}
-          {t(resetsKey(figure))}
+          {suffix ?? t(resetsKey(figure))}
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-[4px] bg-neutral-100">
@@ -133,12 +165,13 @@ export function MetricRow({
           {raise.map((item, index) => (
             <Fragment key={`${item.kind}-${item.text}`}>
               {index > 0 ? ' · ' : null}
-              <RaiseLink item={item} />
+              <RaiseLink item={item} onUnlockAll={onUnlockAll} />
             </Fragment>
           ))}
           {after}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }

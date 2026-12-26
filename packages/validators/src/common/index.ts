@@ -22,6 +22,8 @@ export * from './social-contacts';
 export * from './plan-card';
 // PREPAID-PLAN CR-1..CR-3: also the seller app's (which reads `common` only).
 export * from './plan-credits';
+// OVER-QUOTA-ORDERS-DESIGN: what passing a plan's limits costs, also the seller app's.
+export * from './over-limit';
 export * from './storefront-themes';
 export * from './discount';
 export * from './sample-products';

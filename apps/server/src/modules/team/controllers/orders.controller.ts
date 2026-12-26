@@ -80,6 +80,7 @@ import {
   VoidPaymentDto,
 } from '../dto/orders.dto';
 import { BookOrderDto, CancelParcelDto, SettleParcelDto } from '../dto/couriers.dto';
+import { UnlockAllOrdersDto, UnlockedOrdersDto } from '../dto/over-quota.dto';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CatalogueRequest } from '../services/catalogue-request';
 import { PausedWhileDegraded } from '../../degraded-mode/paused-while-degraded';
@@ -355,6 +356,46 @@ export class OrdersController {
       this.request.tenantIdOf(request),
       this.request.idOf(id, 'OrderNotFound'),
       body,
+      this.request.actorOf(request),
+    );
+  }
+
+  @Post('unlock-all')
+  @HttpCode(200)
+  @RequirePermission(Permission.OrdersRead)
+  @ResponseMessage('OrdersUnlocked')
+  @ApiOperation({
+    summary:
+      "Unlock every order locked past the plan's quota for the credits the seller saw, one line each; refused short of credits or when the total grew (OQ-12)",
+  })
+  @ApiBody({ type: UnlockAllOrdersDto })
+  @ZodResponse({ type: UnlockedOrdersDto })
+  async unlockAll(
+    @Body(new ZodValidationPipe(UnlockAllOrdersDto.schema)) body: UnlockAllOrdersDto,
+    @Req() request: DashboardRequest,
+  ): Promise<{ unlocked: number; charged: string }> {
+    await this.requirePayer(request);
+    return this.orders.unlockAllQuota(
+      this.shopOf(request),
+      body.credits,
+      this.request.actorOf(request),
+    );
+  }
+
+  @Post(':id/unlock')
+  @HttpCode(200)
+  @RequirePermission(Permission.OrdersRead)
+  @ResponseMessage('OrderUnlocked')
+  @ApiOperation({
+    summary:
+      "Unlock an order locked past the plan's quota: its name, phone, address and every action at once, for the unlock rate in credits; refused short of credits, or on a trial (OQ-3 to OQ-5, OQ-15)",
+  })
+  @ZodResponse({ type: OrderViewDto })
+  async unlock(@Param('id') id: string, @Req() request: DashboardRequest): Promise<OrderView> {
+    await this.requirePayer(request);
+    return this.orders.unlockQuota(
+      this.shopOf(request),
+      this.request.idOf(id, 'OrderNotFound'),
       this.request.actorOf(request),
     );
   }
@@ -740,6 +781,13 @@ export class OrdersController {
   }
 
   /** QTA-01, UPG-10: the shop with its own limits and what its usage cycle counts from, as its summary carries them. */
+  /** OQ-15: unlocking spends the shop's credits -- the owner's, or staff given the balance. */
+  private async requirePayer(request: DashboardRequest): Promise<void> {
+    if (!(await this.request.holds(request, Permission.BalanceManage))) {
+      throw new ApiError('forbidden', 'OrderUnlockOwnerOnly', {});
+    }
+  }
+
   private shopOf(request: DashboardRequest): HandlingShop {
     const tenant = request.tenant;
     if (!tenant) throw new ApiError('forbidden', 'CreateShopToContinue', { next: 'create-shop' });

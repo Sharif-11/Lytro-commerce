@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PlanPaymentKind, TenantState } from '@lytronix/validators';
+import { PlanPaymentKind, TenantState, type PlanOverLimit } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import type { MessageKey } from '../../../common/i18n/message-key';
 import { PlanPaymentsService } from '../../payments/services/plan-payments.service';
@@ -40,6 +40,12 @@ export interface PlanPriceOption {
   addons: PricedAddon[];
   /** Why it cannot be paid now (an upgrade already open, nothing due); null when it can. */
   blockedBy: MessageKey | null;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D3, RF-2: on this plan, what the shop holds past it costs this term -- its lines, the
+   * total, and the taka the payment carries for it when credits don't cover it; null when the shop fits (and on an
+   * upgrade, which never carries it).
+   */
+  overLimit: PlanOverLimit | null;
 }
 
 function pricedAddon({ from, price }: AddonCarry): PricedAddon {
@@ -127,6 +133,7 @@ export class BillingPricesService {
         credit: null,
         addons: offer.carries.map(pricedAddon),
         blockedBy: null,
+        overLimit: offer.overLimit,
       };
     } catch (error) {
       if (error instanceof ApiError && NOT_OFFERED.has(error.messageKey)) return null;
@@ -157,11 +164,19 @@ export class BillingPricesService {
         credit: offer.credit,
         addons: offer.extensions.map(pricedAddon),
         blockedBy: upgradeOpen ? 'UpgradePending' : null,
+        overLimit: null,
       };
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (NOT_OFFERED.has(error.messageKey)) return null;
-      return { ...option, amount: null, credit: null, addons: [], blockedBy: error.messageKey };
+      return {
+        ...option,
+        amount: null,
+        credit: null,
+        addons: [],
+        blockedBy: error.messageKey,
+        overLimit: null,
+      };
     }
   }
 }

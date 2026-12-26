@@ -6,13 +6,11 @@ import type {
   StaffChange,
   StaffList,
   StaffMember,
-  UsageSuggestions,
 } from './model';
 
 /**
- * E1 (F-03…F-06): the team's calls, each the one the dashboard makes for the same screen (apps/dashboard/src/api/staff.ts,
- * views/team): the people and their seats, the roles, adding, changing and resetting staff, and the usage's
- * suggestions for the seat-full dialog.
+ * E1 (F-03…F-05): the team's calls, each the one the dashboard makes for the same screen (apps/dashboard/src/api/staff.ts,
+ * views/team): the people and their seats, the roles, adding, changing and resetting staff.
  */
 export class TeamApi {
   constructor(private readonly api: ApiClient) {}
@@ -25,7 +23,7 @@ export class TeamApi {
     return this.api.get<RoleSummary[]>('/roles');
   }
 
-  /** STF-01: refused with `plan_limit_reached` when no seat is free. */
+  /** STF-01; past the plan's seats, refused with the seat's sheet (decision 22) until the seller's yes comes. */
   addStaff(body: StaffBody): Promise<StaffMember> {
     return this.api.post<StaffMember>('/staff', body);
   }
@@ -53,10 +51,5 @@ export class TeamApi {
   /** STF-09: refused with 409 `conflict` and `holders` in the details while someone holds the role. */
   deleteRole(id: string): Promise<{ ok: true }> {
     return this.api.delete<{ ok: true }>(`/roles/${encodeURIComponent(id)}`);
-  }
-
-  /** STF-04: the ways to a seat GET /usage suggests, for whoever may pay. */
-  usage(): Promise<UsageSuggestions> {
-    return this.api.get<UsageSuggestions>('/usage');
   }
 }

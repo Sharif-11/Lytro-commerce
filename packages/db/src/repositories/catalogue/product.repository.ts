@@ -17,6 +17,7 @@ import { ProductKind, StockState, StockTracking, type StockUnit } from '@lytroni
 import {
   attributeOptions,
   catalogueState,
+  media,
   orderLines,
   productDeliveryZones,
   productAttributes,
@@ -149,13 +150,58 @@ export class ProductRepository {
   }
 
   /** PRD-04: products that count against the plan limit. Archived ones do not. */
-  async countLiveProducts(tx: Transaction, tenantId: string): Promise<number> {
+  /**
+   * PRD-04, OVER-QUOTA-ORDERS-DESIGN OQ-P11 (the owner, 2026-12-21): the products the plan's limit counts -- every one the
+   * shop holds, archived ones too; only deleting one for good frees its place.
+   */
+  async countHeldProducts(tx: Transaction, tenantId: string): Promise<number> {
     await this.transactions.setTenantContext(tx, tenantId);
     const rows = await tx
       .select({ total: count() })
       .from(products)
-      .where(and(eq(products.tenantId, tenantId), isNull(products.deletedAt)));
+      .where(eq(products.tenantId, tenantId));
     return rows[0]?.total ?? 0;
+  }
+
+  /**
+   * OQ-P8, OQ-P9: of these media, the product photos and videos kept past the plan's storage and not paid for yet --
+   * their ids and their bytes past the limit together.
+   */
+  async storageDue(
+    tx: Transaction,
+    tenantId: string,
+    mediaIds: readonly string[],
+  ): Promise<{ ids: string[]; bytes: number }> {
+    if (mediaIds.length === 0) return { ids: [], bytes: 0 };
+    await this.transactions.setTenantContext(tx, tenantId);
+    const rows = await tx
+      .select({ id: media.id, bytes: media.storageDueBytes })
+      .from(media)
+      .where(
+        and(
+          eq(media.tenantId, tenantId),
+          inArray(media.id, [...mediaIds]),
+          isNotNull(media.storageDueBytes),
+        ),
+      );
+    return {
+      ids: rows.map((row) => row.id),
+      bytes: rows.reduce((sum, row) => sum + (row.bytes ?? 0), 0),
+    };
+  }
+
+  /** OQ-P8, OQ-P9: these media's storage past the plan is paid, with their product's save. */
+  async markStoragePaid(
+    tx: Transaction,
+    tenantId: string,
+    mediaIds: readonly string[],
+  ): Promise<void> {
+    if (mediaIds.length === 0) return;
+    await this.transactions.setTenantContext(tx, tenantId);
+    await tx
+      .update(media)
+      .set({ storageDueBytes: null })
+      .where(and(eq(media.tenantId, tenantId), inArray(media.id, [...mediaIds])));
   }
 
   /**

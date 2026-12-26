@@ -28,6 +28,7 @@ import { trustedPaymentRejectedWords, trustedPaymentVerifiedWords } from './bill
 import { PlanStandings } from './plan-standings';
 import { PlansService } from './plans.service';
 import { PurchaseService } from './purchase.service';
+import { OverLimitFees } from './over-limit-fees';
 import { UpgradeService } from './upgrade.service';
 
 /** TF-D1: the kinds that turn on at their TrxID. A top-up never does (TF-D4). */
@@ -78,6 +79,7 @@ export class TrustFirstPayments {
     @Inject(AccountNotices) private readonly notices: AccountNotices,
     @Inject(PlatformAuditService) private readonly platformAudit: PlatformAuditService,
     @Inject(CLOCK) private readonly clock: () => Date,
+    @Inject(OverLimitFees) private readonly fees: OverLimitFees,
   ) {}
 
   /** TF-D1, TF-D5: whether trust first is switched on (on unless the console turned it off). */
@@ -207,6 +209,8 @@ export class TrustFirstPayments {
       return;
     }
     if (!trust.before || !trust.after) throw new Error('a trusted plan payment has no standing');
+    // OVER-QUOTA-ORDERS-DESIGN RF-5: what its fee took comes back, and the credits it bought for the fee go.
+    await this.fees.undoWithin(tx, payment);
     const standing = await this.tenants.planStanding(tx, payment.tenantId);
     if (!standing) throw new ApiError('not_found', 'ShopNotFound', {});
     if (standing.planId === trust.after.planId && standing.periodEnd === trust.after.periodEnd) {

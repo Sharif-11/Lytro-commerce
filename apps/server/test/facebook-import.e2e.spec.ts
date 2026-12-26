@@ -675,7 +675,7 @@ describeIfDatabase('Facebook import: the cases of FACEBOOK-CONNECT-PLAN §6', ()
     });
   });
 
-  it('stops when storage is ফুল mid-import, keeping what it made; "আবার শুরু" goes on (FC-32)', async () => {
+  it("goes on when storage is ফুল mid-import: a product its photos can't be paid for with stays a draft (FC-32, OQ-P8)", async () => {
     const shop = await paidShop('fbs', 'page-storage');
     for (const [index, name] of ['এক', 'দুই', 'তিন', 'চার'].entries()) {
       await pages.add('page-storage', {
@@ -698,19 +698,16 @@ describeIfDatabase('Facebook import: the cases of FACEBOOK-CONNECT-PLAN §6', ()
       [shop.tenantId],
     );
     app.get(TenantCache).invalidateTenant(shop.tenantId);
-    expect(await runner.step({ tenantId: shop.tenantId, runId })).toBe('stop');
-    const stopped = (await shop.get(`/facebook-import/runs/${runId}`)).body as RunView;
-    expect(stopped).toMatchObject({ status: 'stopped', pausedReason: 'storage' });
-    expect(stopped.counts).toMatchObject({ live: 3, waiting: 1 });
-
-    await admin.query(
-      `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"storage_mb": 500}'::jsonb WHERE id = $1`,
+    // OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-P8: storage past the plan no longer stops the import (it used to stop it,
+    // FC-32): the photos are kept, and the product they'd be paid for with is a draft, saying why -- nothing charged
+    // without the seller's yes. (The import's one total sheet, OQ-P3, is not built yet.)
+    const done = await finished(shop, runId);
+    expect(done).toMatchObject({ status: 'done', counts: { live: 3, drafts: 1, waiting: 0 } });
+    const charged = await admin.query(
+      "SELECT 1 FROM tenant.balance_ledger WHERE tenant_id = $1 AND type IN ('storage_over', 'product_fee')",
       [shop.tenantId],
     );
-    app.get(TenantCache).invalidateTenant(shop.tenantId);
-    expect((await shop.post(`/facebook-import/runs/${runId}/resume`, {})).status).toBe(200);
-    const done = await finished(shop, runId);
-    expect(done).toMatchObject({ status: 'done', counts: { live: 4, waiting: 0 } });
+    expect(charged.rowCount).toBe(0);
   });
 
   it('reads a post by the rules, free, when its AI call keeps failing (FC-53, FC-66)', async () => {

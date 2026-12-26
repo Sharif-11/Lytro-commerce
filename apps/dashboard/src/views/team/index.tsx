@@ -13,14 +13,14 @@ import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import type { StaffMember } from '@/types/staff';
-import { SeatFullDialog, type SeatAsk } from './seat-full-dialog';
 import { AddStaffSheet, EditStaffSheet, PasswordSheet } from './staff-sheets';
 import { PersonRow, SeatsCard, TeamChips } from './team-parts';
-import { seatsFull, sortPeople } from './team-words';
+import { sortPeople } from './team-words';
 
 /**
  * Team, People (TENANT-DASHBOARD-DESIGN §7.14, the prototype's `team` and the states after it): the seats, the owner
- * first, one row a person; Add staff, or the seat-full dialog at once when no seat is free (STF-01 to STF-05, STF-13).
+ * first, one row a person; Add staff, its Save past the plan's seats asking with the seat sheet (STF-01 to STF-05, STF-13;
+ * OVER-QUOTA-ORDERS-DESIGN decision 22).
  */
 export function TeamView(): React.JSX.Element {
   const { t } = useTranslation('menu');
@@ -31,7 +31,6 @@ export function TeamView(): React.JSX.Element {
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<StaffMember | null>(null);
-  const [seatAsk, setSeatAsk] = useState<SeatAsk | null>(null);
   const [password, setPassword] = useState<{ name: string; password: string } | null>(null);
   const seats = staff.data?.seats;
 
@@ -42,8 +41,7 @@ export function TeamView(): React.JSX.Element {
           <Button
             size="sm"
             onClick={() => {
-              if (seatsFull(seats)) setSeatAsk({ kind: 'add' });
-              else setAdding(true);
+              setAdding(true);
             }}
           >
             <Icon name="plus" />
@@ -92,25 +90,16 @@ export function TeamView(): React.JSX.Element {
           setAdding(false);
           toast.show(t('staffAdded', { name }));
         }}
-        onSeatFull={() => {
-          setAdding(false);
-          setSeatAsk({ kind: 'add' });
-        }}
       />
       <EditStaffSheet
         member={editing}
         roles={roles.data ?? []}
-        seats={seats}
         onClose={() => {
           setEditing(null);
         }}
         onDone={(message) => {
           setEditing(null);
           toast.show(message);
-        }}
-        onSeatFull={(name) => {
-          setEditing(null);
-          setSeatAsk({ kind: 'reactivate', name });
         }}
         onPasswordReset={(name, value) => {
           setEditing(null);
@@ -121,13 +110,6 @@ export function TeamView(): React.JSX.Element {
         shown={password}
         onClose={() => {
           setPassword(null);
-        }}
-      />
-      <SeatFullDialog
-        ask={seatAsk}
-        seats={seats}
-        onClose={() => {
-          setSeatAsk(null);
         }}
       />
       <Toast message={toast.message} />

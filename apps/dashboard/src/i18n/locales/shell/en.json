@@ -231,5 +231,21 @@
   "csLockedTitle": "Only the shop’s owner can add this",
   "waAskQ": "Is this number on WhatsApp?",
   "waAskYes": "Yes, this one",
-  "waAskOther": "Another number"
+  "waAskOther": "Another number",
+  "oq": {
+    "upgrade": "Upgrade",
+    "topUp": "Top up credits",
+    "have": "You have",
+    "repeat": "While it stays extra, it is taken again at every renewal.",
+    "choosePlan": "Choose a plan",
+    "ok": "OK",
+    "askOnce": "While storage is full, take the credits without asking each time",
+    "trialProducts_one": "The trial’s {{count}} product is full.",
+    "trialProducts_other": "The trial’s {{count}} products are full.",
+    "trialProductsAny": "The trial’s products are full.",
+    "trialStorage": "The trial’s storage is full ({{mb}} MB).",
+    "trialStorageAny": "The trial’s storage is full.",
+    "trialSeats": "The trial’s seats are all used.",
+    "trialKeep": "What you typed stays in this form."
+  }
 }

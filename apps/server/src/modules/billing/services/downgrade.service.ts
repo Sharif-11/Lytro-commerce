@@ -14,6 +14,7 @@ import {
   ScheduledPlanChangeKind,
   TenantState,
   withAddons,
+  OVER_LIMIT_KEYS,
 } from '@lytronix/validators';
 import { NotificationKind } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
@@ -37,6 +38,9 @@ import { PlansService } from './plans.service';
 import { ShopLimitsService } from './shop-limits.service';
 import { AccountNotices } from '../../notifications/services/account-notices';
 import { NOTIFICATION_LINKS } from '../../notifications/notification-words';
+
+/** OQ-D1: the limits a shop may hold past, paying for them at each renewal instead of fixing them. */
+const PAID_PAST_PLAN: ReadonlySet<string> = new Set<string>(OVER_LIMIT_KEYS);
 
 /** DWN-03: one limit the shop holds more than, by its plan-limit key (`staff`, `products`, `storage_mb`). */
 export interface OverLimitItem {
@@ -411,7 +415,7 @@ export class DowngradeService {
       return { shrink, periodEnd: info.periodEnd };
     });
 
-    await this.afterSwap(tenantId, now, payg, periodEnd, retentionShrink);
+    await this.afterSwap(tenantId, now, payg, periodEnd, retentionShrink, false);
     this.tenantCache.invalidateTenant(tenantId);
     await this.edge.shopLater(tenantId); // D9-32: and the pages Cloudflare keeps.
   }
@@ -467,20 +471,25 @@ export class DowngradeService {
     plan: { limits: PlanLimits; features: Record<string, boolean> },
     periodEnd: Date | null,
     retentionShrink: RetentionShrink | null,
+    paidPastPlan = true,
   ): Promise<void> {
     if (retentionShrink) {
       await this.sendRetentionShrinkNotice(tenantId, now, retentionShrink);
     }
-    // DWN-08 (KNOWN-GAPS §85): the seats the shop holds on the new plan -- its overrides and the add-ons that renew
-    // onto it with it, never the bare plan's. PLN-19: null is unlimited seats, nothing to enforce.
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D12 (decision 22): the staff, products and MB past the smaller plan stay -- each
+    // renewal's fee pays for them (RF-1) -- so no staff member is turned off and they leave DWN-12's checklist.
     const shopLimits = await this.limitsAfter(tenantId, plan, periodEnd);
-    await this.staff.enforceSeatLimit(
-      { id: tenantId, planLimits: shopLimits },
-      limitOf(shopLimits, 'staff'),
-      now,
-    );
+    // PYG-10: pay-as-you-go has no renewal to pay for what is past it, so its seats are still cut to its limit (DWN-08)
+    // and every limit it leaves the shop over stays on the checklist, as before.
+    if (!paidPastPlan) {
+      await this.staff.enforceSeatLimit(
+        { id: tenantId, planLimits: shopLimits },
+        limitOf(shopLimits, 'staff'),
+        now,
+      );
+    }
     const over = (await this.measure(tenantId, shopLimits)).filter(
-      (item) => item.used > item.limit,
+      (item) => item.used > item.limit && (!paidPastPlan || !PAID_PAST_PLAN.has(item.key)),
     );
     await this.tenants.runStandalone((tx) =>
       this.tenants.setDowngraded(

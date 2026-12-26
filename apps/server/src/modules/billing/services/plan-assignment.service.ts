@@ -68,6 +68,7 @@ export class PlanAssignmentService {
       reason: input.reason,
       assignedBy: input.operatorId,
     });
+    const before = await this.tenants.findBillingInfo(tx, input.tenantId);
     await this.tenants.applyPlanAssignment(tx, input.tenantId, {
       planId: input.planId,
       planSnapshot: plan.limits,
@@ -78,7 +79,14 @@ export class PlanAssignmentService {
       state: TenantState.Active,
     });
     // PF-33: a plan the operator gives opens the shop's locked orders too; it pays nothing, so it activates nothing.
-    await this.planStarted.within(tx, input.tenantId, false, new Date());
+    await this.planStarted.within(tx, input.tenantId, false, new Date(), {
+      before: before ? { state: before.state, planLimits: before.planSnapshot } : null,
+      after: {
+        planLimits: plan.limits,
+        periodStart: new Date(),
+        createdAt: before?.createdAt ?? new Date(),
+      },
+    });
     await this.audit.record(tx, {
       tenantId: input.tenantId,
       actorType: ActorType.PlatformSupport,

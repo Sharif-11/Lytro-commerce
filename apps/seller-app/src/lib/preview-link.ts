@@ -81,7 +81,6 @@ export const PREVIEW_SCREENS = [
   'F-03',
   'F-04',
   'F-05',
-  'F-06',
   'F-07',
   'F-08',
   'F-09',
@@ -184,7 +183,6 @@ export const PREVIEW_SCREENS = [
   'PL-06',
   'PL-07',
   'PL-08',
-  'PL-09',
   'PL-10',
   'PL-11',
   'PL-12',
@@ -211,12 +209,45 @@ export const PREVIEW_SCREENS = [
   'AQ-02',
   'OC-07',
   'OC-08',
+  // OVER-QUOTA-ORDERS-DESIGN (the download APK; the Play ones wait): the orders locked past the plan's quota, their
+  // card and unlocking, Home's card, the limits' sheets (products, storage, seats), smaller plans, the renewal with the
+  // extra, the first plan after a trial; and Usage's rates (G-12).
+  'OQ-01',
+  'OQ-02',
+  'OQ-03',
+  'OQ-04',
+  'OQ-05',
+  'OQ-06',
+  'OQ-07',
+  'OQ-08',
+  'OQ-P1',
+  'OQ-P2',
+  'OQ-P3',
+  'OQ-P4',
+  'OQ-S1',
+  'OQ-D1',
+  'OQ-D2',
+  'OQ-D3',
+  'OQ-R1',
+  'OQ-R2',
+  'OQ-T1',
+  'OQ-ST1',
+  'OQ-ST2',
+  'G-12',
+  // A trial past its products, storage or seats: a plan only (the owner, 2026-12-25).
+  'OQ-P5',
+  'OQ-S4',
+  'OQ-ST3',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];
 
-/** The screen named by `lytro://preview/<id>`, or null for any other link. */
+/**
+ * The screen named by `lytro://preview/<id>`, or null for any other link. The list above is the one authority: any id it
+ * names opens, whatever its shape (OVER-QUOTA-ORDERS-DESIGN's OQ-P1, OQ-ST1, OQ-D1 have letters after the dash, which
+ * an earlier pattern of letters, dash, digits refused).
+ */
 export function previewIdOf(link: string): PreviewScreenId | null {
-  const id = /^lytro:\/\/preview\/([A-Za-z]+-\d+[a-z]?)$/i.exec(link)?.[1]?.toUpperCase();
+  const id = /^lytro:\/\/preview\/([A-Za-z0-9-]+)$/.exec(link)?.[1]?.toUpperCase();
   return PREVIEW_SCREENS.find((screen) => screen.toUpperCase() === id) ?? null;
 }

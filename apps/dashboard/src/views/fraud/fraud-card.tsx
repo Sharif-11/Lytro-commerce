@@ -365,11 +365,14 @@ export function OrderFraud({
   orderId,
   phone,
   recheck = true,
+  lockedNote = null,
 }: {
   orderId: string;
   phone: string;
   /** PAYG-FAIR-USE-PLAN PF-17, PF-21: a locked order shows its figures, free, but can't be checked again by its masked phone. */
   recheck?: boolean;
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-2: locked past the quota, the check waits for the unlock, as this says. */
+  lockedNote?: string | null;
 }): React.JSX.Element | null {
   const { t } = useTranslation('orders');
   const { viewer, tenant } = useShell();
@@ -379,7 +382,9 @@ export function OrderFraud({
   const lapsed = tenant.state === TenantState.ReadOnly;
   const found = result.data;
   if (!found || found.state === 'not_applicable') return null;
-  const again = !recheck ? null : lapsed ? (
+  const again = lockedNote ? (
+    <div className={meta}>{lockedNote}</div>
+  ) : !recheck ? null : lapsed ? (
     <div className={meta}>{t('p37FrFrozen')}</div>
   ) : may ? (
     <>
@@ -437,8 +442,8 @@ export function OrderFraud({
     <Card>
       <Frame flush>
         {refusal}
-        <div className={meta}>{why}</div>
-        {may && !lapsed ? (
+        <div className={meta}>{lockedNote ?? why}</div>
+        {may && !lapsed && !lockedNote ? (
           <>
             {check.note}
             <div className="flex justify-end">

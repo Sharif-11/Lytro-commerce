@@ -10,7 +10,12 @@ import {
   type AddonUnits,
   type Transaction,
 } from '@lytronix/db';
-import type { MediaKind, MediaPurpose, PlanLimits } from '@lytronix/validators';
+import {
+  TenantState,
+  type MediaKind,
+  type MediaPurpose,
+  type PlanLimits,
+} from '@lytronix/validators';
 import { MediaNotAttachable } from '../../common/errors/media-refused';
 import type { MediaStore } from '../../modules/media/ports/media-store';
 import type {
@@ -90,12 +95,24 @@ export class DrizzleMediaStore implements MediaStore {
     snapshot: PlanLimits | null;
     overrides: { limitKey: string; value: unknown }[];
     addons: AddonUnits[];
+    autoPayStorage: boolean;
+    trial: boolean;
   }> {
     // In turn: the transaction's one connection runs one query at a time.
     const info = await this.tenants.findBillingInfo(tx, tenantId);
     const overrides = await this.overrides.listForTenant(tx, tenantId);
     const addons = await this.addonPurchases.activeUnits(tx, tenantId);
-    return { snapshot: info?.planSnapshot ?? null, overrides, addons };
+    return {
+      snapshot: info?.planSnapshot ?? null,
+      overrides,
+      addons,
+      autoPayStorage: info?.autoPayStorage ?? false,
+      trial: info?.state === TenantState.Trial,
+    };
+  }
+
+  biggest(tx: Transaction, tenantId: string, limit: number): Promise<MediaRecord[]> {
+    return this.media.biggest(tx, tenantId, limit);
   }
 
   listReady(

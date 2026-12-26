@@ -18,6 +18,7 @@ import { MediaLinks } from '../../common/media-links';
 import { AuditModule } from '../audit/audit.module';
 import { EdgeCacheModule } from '../shared/edge-cache/edge-cache.module';
 import { BalanceModule } from '../balance/balance.module';
+import { ProductOverLimit } from './services/product-over-limit';
 import { StaffModule } from '../staff/staff.module';
 import { TenancyModule } from '../tenancy/tenancy.module';
 import { UsageWarningsModule } from '../usage-warnings/usage-warnings.module';
@@ -82,6 +83,8 @@ import {
     { provide: ATTRIBUTE_STORE, useClass: DrizzleAttributeStore },
     { provide: CATEGORY_STORE, useClass: DrizzleCategoryStore },
     { provide: PRODUCT_STORE, useClass: DrizzleProductStore },
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P: a product past the plan's products or storage, paid for with its save.
+    ProductOverLimit,
     { provide: PRESET_STORE, useClass: DrizzlePresetStore },
     { provide: SIZE_CHART_STORE, useClass: DrizzleSizeChartStore },
     { provide: COMBO_STORE, useClass: DrizzleComboStore },

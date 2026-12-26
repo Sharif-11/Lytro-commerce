@@ -233,6 +233,16 @@ export const billingPaymentPageSchema = z.object({
 export class BillingPaymentPageDto extends createZodDto(billingPaymentPageSchema) {}
 
 // BIL-01, UPG-03, PLN-14: what each plan would cost the shop now on one term, read without making a payment.
+/** OQ-D2, RF-1: a fee for what a shop holds past a plan -- its lines (key as text), the total and the taka paid in it. */
+export const planOverLimitSchema = z.object({
+  months: z.number().int(),
+  lines: z.array(z.object({ key: z.string(), extra: z.number().int(), amount: z.string() })),
+  total: z.string(),
+  payTaka: z.string(),
+  // Decision 23: the top-up credits (taka) that may pay it; the plan's own credits never do.
+  credits: z.string(),
+});
+
 export const billingPriceSchema = z.object({
   planId: z.string(),
   planName: z.string(),
@@ -250,6 +260,8 @@ export const billingPriceSchema = z.object({
     }),
   ),
   blockedBy: z.string().nullable(),
+  // OVER-QUOTA-ORDERS-DESIGN OQ-D3, RF-2: what the shop holds past this plan costs this term; null when it fits.
+  overLimit: planOverLimitSchema.nullable(),
 });
 export class BillingPriceListDto extends createZodDto(billingPriceSchema.array()) {}
 

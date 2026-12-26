@@ -86,6 +86,9 @@ export function HomePreview(props: {
   toast?: string;
   /** 1.0.2's Homes: the balance in taka as the sketch's 1,240 credits ("12.40"); C-11's stays ৳1,240's 124,000. */
   balance?: string;
+  /** OQ-04: the month's sales (a Basic shop's ৳4,850) and the locked orders' card. */
+  sales?: string;
+  quota?: React.ReactNode;
 }): React.JSX.Element {
   const deck =
     props.stack === undefined
@@ -98,11 +101,16 @@ export function HomePreview(props: {
         shopName="মেঘ ফ্যাশন"
         logo={null}
         open={props.offline !== true}
-        home={
-          props.balance === undefined
-            ? HOME
-            : { ...HOME, balance: { amount: props.balance, low: false } }
-        }
+        home={{
+          ...HOME,
+          ...(props.balance === undefined
+            ? {}
+            : { balance: { amount: props.balance, low: false } }),
+          ...(props.sales === undefined
+            ? {}
+            : { orders: HOME.orders ? { ...HOME.orders, monthSales: props.sales } : null }),
+        }}
+        quota={props.quota}
         // C-11's pill: the trial with 2 days left (C-11b draws the other looks); C-11d…C-11f's Growth.
         planPill={
           props.pill ??
@@ -253,8 +261,11 @@ const ORDER: Order = {
   parcel: null,
 };
 
-/** C-15 with the sketch's values: #261203-0007, ৳1,970, waiting to be confirmed, the polo shirt one short. */
-export function OrderPreview(): React.JSX.Element {
+/**
+ * C-15 with the sketch's values: #261203-0007, ৳1,970, waiting to be confirmed, the polo shirt one short; OQ-07 with the
+ * snackbar of an unlock kept on screen.
+ */
+export function OrderPreview(props: { toast?: string }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
@@ -295,6 +306,7 @@ export function OrderPreview(): React.JSX.Element {
         />
         <Btn icon="check" label={hw('confirmIt')} onPress={nothing} style={{ flex: 1 }} />
       </View>
+      {props.toast ? <KeptToast text={props.toast} /> : null}
     </View>
   );
 }

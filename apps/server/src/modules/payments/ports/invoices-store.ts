@@ -11,6 +11,8 @@ export interface NewInvoiceValues {
   creditAmount: string;
   /** PREPAID-PLAN PP-5: the part of the amount given as prepaid credits. */
   prepaidCredit?: string;
+  /** RF-6: the part of the amount that became credits for what the shop holds past its plan. */
+  overLimitCredit?: string;
   billingTermLabel: string | null;
   // BIL-12: the rest of what the invoice states, as it stands at issue.
   shopName: string;

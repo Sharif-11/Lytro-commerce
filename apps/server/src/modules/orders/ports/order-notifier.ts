@@ -12,7 +12,12 @@ export interface PlacedOrderNotice {
    * ORD-20 as amended (PYG-23, PF-28): a locked order's notice names no one -- the district it goes to and what opening
    * it costs; null for an order the shop can already see.
    */
-  locked?: { district: { bn: string; en: string } | null; fee: string } | null;
+  locked?: {
+    district: { bn: string; en: string } | null;
+    fee: string;
+    /** OVER-QUOTA-ORDERS-DESIGN OQ-11: locked past the month's quota, or a trial's -- its notice says so, not a price. */
+    quota?: 'month' | 'trial' | null;
+  } | null;
   /** INV-25 (ORDERS-BEYOND-STOCK OB-10): it arrived short of stock, so the notice says so. */
   short?: boolean;
   /**

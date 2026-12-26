@@ -62,7 +62,9 @@ type Uploading = { stage: 'sending' | 'preparing' } | { stage: 'refused'; reason
 /** Why an upload was refused, in the catalogue's words. */
 export function uploadWord(reason: string): string {
   switch (reason) {
+    // OQ-S4: trial_full, a trial's storage is full (its sheet offered the plan).
     case 'storage_full':
+    case 'trial_full':
       return cw('storageFull');
     case 'not_supported':
       return cw('upNotSupported');

@@ -24,19 +24,20 @@ import {
   credits,
   dayMonth,
   daysUntil,
-  feeRatesOf,
-  feesLine,
   genitive,
   planPayable,
   planPayOptions,
   termCredit,
   walletName,
   walletsOr,
-  type FeeRates,
 } from '../rules';
 import { Banner, Card, Kv, Opt, PayChip, Pill, Segs, WideBtn } from '../ui';
 import { bw } from '../words';
 import { providersOf } from './wallet';
+import type { DownLine } from '../../over-quota/rules';
+import { downBoxOf, fitLinesOf, heldOf, locative, renewViewOf } from '../../over-quota/rules';
+import { DownBox, FitLines, SheetLine } from '../../over-quota/ui';
+import { ow } from '../../over-quota/words';
 
 /** One plan's card as drawn (`gPlanCard`): what the API says it costs on the term, and the one thing to do with it. */
 export interface PlanCardView {
@@ -81,14 +82,8 @@ export function PlansScreen(): React.JSX.Element {
   const plans = useLoad(() => hub.billing.plans(), []);
   const balance = useLoad(() => hub.billing.balance().catch(() => null), []);
   const wallets = useLoad(() => hub.billing.platformWallets().catch(() => []), []);
-  const rates = useLoad(
-    () =>
-      hub.billing
-        .rates()
-        .then(feeRatesOf)
-        .catch(() => feeRatesOf([])),
-    [],
-  );
+  // OQ-D1…OQ-D3: what the shop holds, for the head's line and a smaller plan's fits.
+  const usage = useLoad(() => hub.billing.usage().catch(() => null), []);
   const [termId, setTermId] = useState<string | null>(null);
   const shownTerm = termId ?? tenant?.billingTerm?.id ?? terms.data?.[0]?.id ?? null;
   const monthTerm = terms.data?.find((term) => term.months === 1) ?? null;
@@ -142,10 +137,17 @@ export function PlansScreen(): React.JSX.Element {
         terms={terms.data ?? []}
         termId={shownTerm}
         cards={cards}
-        rates={rates.data ?? feeRatesOf([])}
+        held={usage.data ? heldOf(usage.data.metrics) : null}
         manage={allows(hub.viewer, 'payments:manage')}
         now={new Date()}
         onTerm={setTermId}
+        onLink={(link) => {
+          // OQ-D3: each extra's way to lower it: the products, the big files (the web's usage/files), the team.
+          if (link === 'products')
+            navigation.navigate('Tabs', { screen: 'shop', params: { section: 'products' } });
+          else if (link === 'team') navigation.navigate('Team');
+          else navigation.navigate('Web', { path: `/${hub.slug}/usage/files` });
+        }}
         onAct={(card) => {
           const move = card.option.move;
           setSheet({
@@ -158,6 +160,7 @@ export function PlansScreen(): React.JSX.Element {
         <TakeSheet
           card={sheet.card}
           term={term}
+          trial={tenant?.state === 'trial'}
           balance={balance.data ?? null}
           wallets={providersOf(wallets.data ?? [])}
           onClose={() => {
@@ -266,13 +269,18 @@ export function PlansBody(props: {
   terms: BillingTerm[];
   termId: string | null;
   cards: PlanCardView[];
-  rates: FeeRates;
+  /** OQ-D1: what the shop holds, for the head's line and a smaller plan's fits; null while unknown. */
+  held?: { products: number | null; storageMb: number | null; staff: number | null } | null;
   manage: boolean;
   now: Date;
   onTerm: (id: string) => void;
+  onLink?: (link: DownLine['link']) => void;
   onAct: (card: PlanCardView) => void;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
+  // OQ-D1: with a smaller plan to move to, the head says what the shop holds (the box counts past it).
+  const smaller = props.cards.some((card) => card.option.move === 'downgrade');
+  const held = props.held ?? null;
   const scroll = useRef<{ scrollTo: (to: { y: number; animated: boolean }) => void } | null>(null);
   const [cardsAt, setCardsAt] = useState(0);
   const months = props.terms.find((term) => term.id === props.termId)?.months ?? 1;
@@ -335,13 +343,22 @@ export function PlansBody(props: {
           </T>
         </Card>
       ) : props.planName ? (
-        <Card style={styles.mine}>
+        <Card style={styles.mine} tonal={smaller && held !== null}>
           <T size={12.5} color={color.onSurfaceVariant}>
             {bw('currentPlan')}
           </T>
           <T size={17} weight={700}>
             {props.termLabel ? `${props.planName} · ${props.termLabel}` : props.planName}
           </T>
+          {smaller && held !== null ? (
+            <T size={13} style={{ marginTop: 4 }}>
+              {ow('headHeld', {
+                products: held.products ?? 0,
+                mb: held.storageMb ?? 0,
+                staff: held.staff ?? 0,
+              })}
+            </T>
+          ) : null}
         </Card>
       ) : null}
       <View
@@ -363,8 +380,10 @@ export function PlansBody(props: {
           card={card}
           months={months}
           termLabel={termLabelOf(props.terms.find((term) => term.id === props.termId))}
-          rates={props.rates}
           details={builder.card(card.plan as PlanCardPlan, flags)}
+          held={held}
+          periodEnd={props.periodEnd}
+          onLink={props.onLink}
           trial={props.state === 'trial'}
           manage={props.manage}
           amber={card.plan.id === amberId}
@@ -381,27 +400,44 @@ function PlanCard(props: {
   card: PlanCardView;
   months: number;
   termLabel: string;
-  rates: FeeRates;
   details: { lines: PlanCardLine[]; more: PlanCardLine[] };
   trial: boolean;
   manage: boolean;
   amber: boolean;
+  held: { products: number | null; storageMb: number | null; staff: number | null } | null;
+  periodEnd: string | null;
+  onLink?: ((link: DownLine['link']) => void) | undefined;
   onAct: () => void;
 }): React.JSX.Element {
   const { plan, option } = props.card;
   const credit = creditOf(props.card, props.months);
   const current = option.move === 'renewal' && !props.trial;
   const perMonth = Math.round(Number(option.price) / Math.max(1, props.months));
-  const usageFees = plan.features?.['usage_fees'] === true;
-  // The detailed lines below list the limits; Basic's fees still lead, as on lytro.app's card.
-  const base = usageFees ? feesLine(props.rates) : '';
+  // Decision 19: a card lists what the plan includes only, no fee line (Basic's order and product fees went, 16).
   const lines =
     props.months > 1
-      ? [credit !== null ? bw('together', { total: taka(option.price) }) : taka(option.price), base]
-          .filter((part) => part !== '')
-          .join(' · ')
-      : base;
+      ? credit !== null
+        ? bw('together', { total: taka(option.price) })
+        : taka(option.price)
+      : '';
   const act = actOf(option, props.manage, props.trial);
+  // OQ-D1…OQ-D3: a smaller plan says when it comes, and what stays extra on it (or that it all fits).
+  const down = option.move === 'downgrade';
+  const box = down
+    ? downBoxOf(option.overLimit ?? null, {
+        price: option.price,
+        plan: plan.name,
+      })
+    : null;
+  const fits =
+    down && box === null && props.held
+      ? fitLinesOf(props.held, {
+          products: typeof plan.limits['products'] === 'number' ? plan.limits['products'] : null,
+          storageMb:
+            typeof plan.limits['storage_mb'] === 'number' ? plan.limits['storage_mb'] : null,
+          staff: typeof plan.limits['staff'] === 'number' ? plan.limits['staff'] : null,
+        })
+      : [];
   return (
     <Card style={[styles.planCard, current ? styles.planCardOn : null]}>
       <View style={styles.planTop}>
@@ -447,7 +483,7 @@ function PlanCard(props: {
         <View style={{ marginTop: 10 }}>
           <Btn
             small
-            label={act.label}
+            label={down ? ow('dMove', { to: locative(plan.name) }) : act.label}
             tone={
               props.amber && act.label === bw('takeIt', { plan: plan.name }) ? 'amber' : 'outline'
             }
@@ -455,6 +491,21 @@ function PlanCard(props: {
             onPress={props.onAct}
             style={{ alignSelf: 'stretch' }}
           />
+          {down && props.periodEnd ? (
+            <T size={12.5} line={1.5} color={color.onSurfaceVariant} style={{ marginTop: 8 }}>
+              {ow('dWhen', { date: dayMonth(props.periodEnd), to: locative(plan.name) })}
+            </T>
+          ) : null}
+          {box ? (
+            <DownBox
+              {...box}
+              onLink={(link) => {
+                props.onLink?.(link);
+              }}
+            />
+          ) : fits.length > 0 ? (
+            <FitLines lines={fits} />
+          ) : null}
         </View>
       ) : null}
     </Card>
@@ -526,6 +577,8 @@ export function actOf(
 export function TakeSheet(props: {
   card: PlanCardView;
   term: BillingTerm;
+  /** A trial's first plan is taken, never renewed (OQ-T1: "বেসিক নিন"). */
+  trial?: boolean;
   balance: Balance | null;
   wallets: readonly string[];
   onClose: () => void;
@@ -543,6 +596,14 @@ export function TakeSheet(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const prepaid = Number(props.balance?.prepaid ?? 0) > 0;
+  // RF-2, OQ-D10 (OQ-R1, OQ-R2, OQ-T1): past the plan's limits, the extra's lines and how it is paid.
+  const extra = renewViewOf(option.overLimit ?? null, {
+    planLine: `${plan.name} · ${termLabelOf(props.term)}`,
+    price: option.price,
+    amount,
+    plan: plan.name,
+    renew: option.move === 'renewal' && props.trial !== true,
+  });
   const commit = (): void => {
     if (chosen === null) return;
     setBusy(true);
@@ -568,9 +629,11 @@ export function TakeSheet(props: {
       open
       onClose={props.onClose}
       title={
-        props.term.months > 1
-          ? bw('sheetTakeTerm', { plan: plan.name, term: termLabelOf(props.term) })
-          : bw('sheetTake', { plan: plan.name, amount: taka(amount) })
+        extra
+          ? extra.title
+          : props.term.months > 1
+            ? bw('sheetTakeTerm', { plan: plan.name, term: termLabelOf(props.term) })
+            : bw('sheetTake', { plan: plan.name, amount: taka(amount) })
       }
       scroll
     >
@@ -579,15 +642,34 @@ export function TakeSheet(props: {
           {bw('amountChanged', { amount: taka(changed) })}
         </Note>
       ) : null}
-      <View style={styles.kvs}>
-        <Kv k={`${plan.name} · ${termLabelOf(props.term)}`} v={taka(amount)} />
-        {credit !== null ? (
-          <>
-            <Kv k={bw('lytroFee')} v={taka(Math.max(0, Number(amount) - Number(credit)))} />
-            <Kv k={bw('youGet')} v={credits(credit)} />
-          </>
-        ) : null}
-      </View>
+      {extra ? (
+        <>
+          <View style={styles.kvs}>
+            {extra.rows.map((row) => (
+              <SheetLine key={row.k} row={row} />
+            ))}
+          </View>
+          {extra.covered ? (
+            <T size={12.5} color={color.onSurfaceVariant} style={styles.extraHave}>
+              {extra.note}
+            </T>
+          ) : (
+            <Note kind="info" icon="info">
+              {extra.note}
+            </Note>
+          )}
+        </>
+      ) : (
+        <View style={styles.kvs}>
+          <Kv k={`${plan.name} · ${termLabelOf(props.term)}`} v={taka(amount)} />
+          {credit !== null ? (
+            <>
+              <Kv k={bw('lytroFee')} v={taka(Math.max(0, Number(amount) - Number(credit)))} />
+              <Kv k={bw('youGet')} v={credits(credit)} />
+            </>
+          ) : null}
+        </View>
+      )}
       {pay.credits ? (
         <Opt
           on={chosen === 'credits'}
@@ -832,5 +914,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kvs: { paddingHorizontal: 20, paddingBottom: 8 },
+  extraHave: { paddingHorizontal: 20, paddingBottom: 10 },
   sheetNote: { paddingTop: 2, paddingHorizontal: 20, paddingBottom: 12 },
 });

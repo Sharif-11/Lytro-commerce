@@ -4,6 +4,7 @@ import { InstallRow } from '@/components/install-row';
 import { ProductShareBody } from '@/components/product-share/product-share';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
+import { Toast } from '@/components/ui/toast';
 import { useShell } from '@/shell/shell-context';
 import type { ProductDetail } from '@/types/product';
 
@@ -20,10 +21,16 @@ export function SavedSheet({
   onAnother,
   onProduct,
   onClose,
+  toast = null,
 }: {
   product: ProductDetail | null;
   /** The shop's first product: the install push shows. */
   first: boolean;
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN `oq-p-added`: what the save took past the plan ("প্রোডাক্ট যোগ হয়েছে · 250 ক্রেডিট কাটা
+   * হয়েছে"), over the sheet -- inside it, since the sheet sits above the shell's toasts.
+   */
+  toast?: string | null;
   onAnother: () => void;
   onProduct: () => void;
   onClose: () => void;
@@ -61,6 +68,7 @@ export function SavedSheet({
           }
         />
       ) : null}
+      <Toast message={toast} />
     </Sheet>
   );
 }

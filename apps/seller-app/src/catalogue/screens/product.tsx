@@ -39,6 +39,7 @@ import { stockProductOf } from '../../stock/rules';
 import { AddStockSheet } from '../../stock/screens/sheets';
 import { withUnit } from '../../stock/words';
 import { cw } from '../words';
+import { limitGoOf, useLimitAsk } from '../../over-quota/limit-ask';
 import { ShareSheet } from './products';
 
 type Nav = NavigationProp<RootParams>;
@@ -77,6 +78,8 @@ export function ProductScreen(): React.JSX.Element {
   const [orders, setOrders] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  // OQ-P3: a duplicate is adding; past the plan it reaches the same sheet.
+  const limits = useLimitAsk(limitGoOf(navigation));
 
   useFocusEffect(
     useCallback(() => {
@@ -196,9 +199,10 @@ export function ProductScreen(): React.JSX.Element {
             sub={cw('copyNote')}
             onPress={() => {
               setMenu(false);
-              hub.catalogue
-                .duplicate(data.id)
+              limits
+                .run((yes) => hub.catalogue.duplicate(data.id, yes), { owner: 'product' })
                 .then((made) => {
+                  if (made === null) return;
                   hub.toast(cw('copied'));
                   navigation.navigate('ProductForm', { id: made.id, at: Date.now() });
                 })
@@ -364,6 +368,7 @@ export function ProductScreen(): React.JSX.Element {
           stock.reload();
         }}
       />
+      {limits.element}
     </View>
   );
 }

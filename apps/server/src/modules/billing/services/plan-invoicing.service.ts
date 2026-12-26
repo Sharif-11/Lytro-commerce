@@ -70,6 +70,16 @@ function planLines(input: PlanInvoiceInput): InvoiceLine[] {
   for (const addon of input.addons) {
     lines.push(addonLine(addon.labelEn, addon.quantity, addon.price, input.periodEnd));
   }
+  // RF-6: the payment's part that became credits for what the shop holds past the plan.
+  const overLimit = input.payment.overLimit?.payTaka ?? '0';
+  if (toPaisa(overLimit) > 0n) {
+    lines.push({
+      kind: InvoiceLineKind.TopUp,
+      description: 'Credits for what the shop holds past its plan',
+      quantity: 1,
+      amount: overLimit,
+    });
+  }
   return lines;
 }
 
@@ -106,6 +116,7 @@ export class PlanInvoicingService {
         amount: payment.amount,
         creditAmount: payment.creditAmount,
         prepaidCredit: payment.prepaidCredit,
+        overLimitCredit: payment.overLimit?.payTaka ?? '0',
         billingTermLabel: term.labelEn,
         shopName: input.shopName,
         ownerName: owner?.name ?? null,

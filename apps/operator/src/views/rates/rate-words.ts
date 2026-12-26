@@ -20,6 +20,11 @@ export const RATE_UNITS: Record<RateKey, RateUnit> = {
   [RateKey.PaygUnlockConfirm]: 'taka',
   [RateKey.PaygBookingFee]: 'taka',
   [RateKey.PaygApiPerThousand]: 'perThousand',
+  // OVER-QUOTA-ORDERS-DESIGN: an order unlocked past the quota, a product, an MB and a staff seat past the plan.
+  [RateKey.QuotaUnlock]: 'taka',
+  [RateKey.OverLimitProduct]: 'taka',
+  [RateKey.StoragePerMb]: 'taka',
+  [RateKey.OverLimitSeat]: 'taka',
 };
 
 /** A rate as the list shows it: ৳0.4, 1.5%, 160. */

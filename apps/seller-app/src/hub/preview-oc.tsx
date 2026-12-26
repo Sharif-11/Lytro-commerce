@@ -264,6 +264,11 @@ function order(
   };
 }
 
+/** OVER-QUOTA-ORDERS-DESIGN OQ-02's order: OC's kurti and polo shirts (`ocCard([OC_KURTI, OC_POLO])`), waiting. */
+export function ocSample(): Order {
+  return order('pending', [KURTI, POLO]);
+}
+
 /** The sketch's foot: ⋮, the next step and, for OC-01 and OC-07, the courier line under it. */
 function Foot(props: {
   step: 'ship' | 'confirm' | 'return';

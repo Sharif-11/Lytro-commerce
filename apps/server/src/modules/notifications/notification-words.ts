@@ -105,7 +105,11 @@ export function orderPlacedText(input: {
   customerName: string | null;
   grandTotal: string;
   source: OrderSource;
-  locked?: { district: { bn: string; en: string } | null; fee: string } | null;
+  locked?: {
+    district: { bn: string; en: string } | null;
+    fee: string;
+    quota?: 'month' | 'trial' | null;
+  } | null;
   /** INV-25 (ORDERS-BEYOND-STOCK OB-10): it arrived short of stock. */
   short?: boolean;
 }): NotificationText {
@@ -115,6 +119,14 @@ export function orderPlacedText(input: {
   if (input.locked) {
     const fee = Number(input.locked.fee).toLocaleString('en-US', { maximumFractionDigits: 2 });
     const where = input.locked.district;
+    // OVER-QUOTA-ORDERS-DESIGN OQ-11: locked past the quota -- said so, with no name, phone or price.
+    const quota = input.locked.quota ?? null;
+    const why =
+      quota === null
+        ? null
+        : quota === 'trial'
+          ? { bn: 'লক করা, ট্রায়ালের অর্ডার শেষ', en: "Locked, the trial's orders are used up" }
+          : { bn: 'লক করা, এই মাসের কোটা শেষ', en: "Locked, this month's quota is used up" };
     return {
       bn: {
         title: `নতুন অর্ডার ${input.orderNumber}`,
@@ -122,7 +134,7 @@ export function orderPlacedText(input: {
           `৳${input.grandTotal}`,
           where?.bn,
           source.bn,
-          `খুলতে ৳${fee}`,
+          why ? why.bn : `খুলতে ৳${fee}`,
           short ? 'স্টক কম' : null,
         ]
           .filter(Boolean)
@@ -134,7 +146,7 @@ export function orderPlacedText(input: {
           `${input.grandTotal} TK`,
           where?.en,
           source.en,
-          `${fee} TK to open`,
+          why ? why.en : `${fee} TK to open`,
           short ? 'Short of stock' : null,
         ]
           .filter(Boolean)

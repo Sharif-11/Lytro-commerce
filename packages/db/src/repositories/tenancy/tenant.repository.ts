@@ -1094,6 +1094,8 @@ export class TenantRepository {
         autoBuyRequests: tenants.autoBuyRequests,
         storefrontActivatedAt: tenants.storefrontActivatedAt,
         apiMonthlyCap: tenants.apiMonthlyCap,
+        autoUnlockOverQuota: tenants.autoUnlockOverQuota,
+        autoPayStorage: tenants.autoPayStorage,
       })
       .from(tenants)
       .where(eq(tenants.id, id))
@@ -1114,6 +1116,21 @@ export class TenantRepository {
   /** TF-D7: turns trust first back on for the shop: only rejections after `at` count against it. */
   async restoreTrust(tx: Executor, id: string, at: Date): Promise<void> {
     await tx.update(tenants).set({ trustRestoredAt: at }).where(eq(tenants.id, id));
+  }
+
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-8, OQ-S4: the shop's two switches past its limits.
+   */
+  async setOverLimit(
+    tx: Executor,
+    tenantId: string,
+    values: {
+      autoUnlockOverQuota?: boolean;
+      autoPayStorage?: boolean;
+    },
+  ): Promise<void> {
+    if (Object.keys(values).length === 0) return;
+    await tx.update(tenants).set(values).where(eq(tenants.id, tenantId));
   }
 
   /** PLN-15: the shop's auto-buy switch for request packs. */
@@ -1246,6 +1263,9 @@ export interface BillingInfoRow {
   storefrontActivatedAt: Date | null;
   /** PYG-26 (PF-36): the most its own website is charged for API requests in a cycle. */
   apiMonthlyCap: string;
+  /** OQ-8, OQ-S4: an order past the quota unlocked as it arrives; an upload past the storage paid without its sheet. */
+  autoUnlockOverQuota: boolean;
+  autoPayStorage: boolean;
 }
 
 export interface BalanceRow {

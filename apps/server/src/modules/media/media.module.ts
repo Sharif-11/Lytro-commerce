@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BalanceModule } from '../balance/balance.module';
 import ffmpegPath from 'ffmpeg-static';
 import type { Env } from '../../config/env';
 import { ENV } from '../../config/tokens';
@@ -64,6 +65,8 @@ function mediaStorage(env: Env, outside: OutsideCalls): MediaStorage {
   imports: [
     NotificationsModule,
     CatalogueModule,
+    // OVER-QUOTA-ORDERS-DESIGN OQ-S1: a file past the plan's storage, paid for with credits.
+    BalanceModule,
     PlatformSettingsModule,
     QueueModule,
     // LIM-01: the storage warnings processed media can cross.

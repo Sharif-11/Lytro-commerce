@@ -46,6 +46,8 @@ export type MediaOutcome =
       height: number;
       durationMs: number | null;
       hash: string;
+      /** OQ-P8: a product photo or video kept past the storage, its bytes past the limit still to pay with its save. */
+      storageDueBytes?: number | null;
     }
   | { status: MediaStatus.Failed; failure: string };
 
@@ -168,6 +170,7 @@ export class MediaRepository {
               hash: outcome.hash,
               readyAt: new Date(),
               uploadKey: null,
+              storageDueBytes: outcome.storageDueBytes ?? null,
             }
           : { status: outcome.status, failure: outcome.failure, uploadKey: null },
       )
@@ -285,6 +288,31 @@ export class MediaRepository {
       .limit(filter.limit);
     const totals = await tx.select({ total: count() }).from(media).where(where);
     return { rows, total: totals[0]?.total ?? 0 };
+  }
+
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-D9: the shop's ready media, the most stored bytes first (every stored file of each), the
+   * first `limit` -- so deleting a few lowers the storage most.
+   */
+  async biggest(tx: Transaction, tenantId: string, limit: number): Promise<SelectMedia[]> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const sizes = tx
+      .select({
+        mediaId: mediaObjects.mediaId,
+        bytes: sql<number>`sum(${mediaObjects.bytes})`.as('bytes'),
+      })
+      .from(mediaObjects)
+      .where(eq(mediaObjects.tenantId, tenantId))
+      .groupBy(mediaObjects.mediaId)
+      .as('sizes');
+    const rows = await tx
+      .select({ row: media })
+      .from(media)
+      .innerJoin(sizes, eq(sizes.mediaId, media.id))
+      .where(and(eq(media.tenantId, tenantId), eq(media.status, MediaStatus.Ready)))
+      .orderBy(desc(sizes.bytes), desc(media.id))
+      .limit(limit);
+    return rows.map((each) => each.row);
   }
 
   /** MED-09: where the item is attached. */

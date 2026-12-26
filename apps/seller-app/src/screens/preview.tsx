@@ -1,10 +1,13 @@
 import {
   BillingPreview,
+  OqPlansPreview,
   PayPreview,
   PlansPreview,
   SendMoneyPreview,
+  UsagePreview,
   WalletPreview,
 } from '../billing/preview-values';
+import { OqPreview } from '../over-quota/preview-values';
 import {
   CameraPreview,
   FormPreview,
@@ -207,7 +210,9 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'F-03':
     case 'F-04':
     case 'F-05':
-    case 'F-06':
+    case 'OQ-ST1':
+    case 'OQ-ST2':
+    case 'OQ-ST3':
       return <TeamPreview id={props.id} />;
     case 'F-07':
       return <ShopDetailsPreview />;
@@ -324,7 +329,6 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'PL-06':
     case 'PL-07':
     case 'PL-08':
-    case 'PL-09':
     case 'PL-10':
     case 'PL-11':
     case 'PL-12':
@@ -357,6 +361,31 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
     case 'OC-07':
     case 'OC-08':
       return <OcPreview id={props.id} />;
+    case 'OQ-01':
+    case 'OQ-02':
+    case 'OQ-03':
+    case 'OQ-04':
+    case 'OQ-05':
+    case 'OQ-06':
+    case 'OQ-07':
+    case 'OQ-08':
+    case 'OQ-P1':
+    case 'OQ-P2':
+    case 'OQ-P3':
+    case 'OQ-P4':
+    case 'OQ-S1':
+    case 'OQ-P5':
+    case 'OQ-S4':
+      return <OqPreview id={props.id} />;
+    case 'OQ-D1':
+    case 'OQ-D2':
+    case 'OQ-D3':
+    case 'OQ-R1':
+    case 'OQ-R2':
+    case 'OQ-T1':
+      return <OqPlansPreview id={props.id} />;
+    case 'G-12':
+      return <UsagePreview />;
     case 'C-05':
       return (
         <PasswordScreen

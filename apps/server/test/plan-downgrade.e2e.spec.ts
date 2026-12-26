@@ -253,7 +253,7 @@ describeIfDatabase('preview and cancel (DWN-03, DWN-04)', () => {
 });
 
 describeIfDatabase('applying a downgrade (DWN-06, DWN-08, DWN-16, DWN-17)', () => {
-  it('swaps the snapshot and deactivates exactly the right staff, leaving the balance untouched', async () => {
+  it('swaps the snapshot and keeps every staff member, leaving the balance untouched (OQ-D1, OQ-D12)', async () => {
     const rank = (nextRank += 2);
     const highPlanId = await seedPlan(rank, 10);
     const lowPlanId = await seedPlan(rank - 1, 2);
@@ -280,9 +280,11 @@ describeIfDatabase('applying a downgrade (DWN-06, DWN-08, DWN-16, DWN-17)', () =
     expect(tenant?.period_start?.getTime()).toBe(periodStart.getTime());
     expect(tenant?.period_end?.getTime()).toBe(periodEnd.getTime());
 
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D12 (decision 22): the seats past the smaller plan stay -- each renewal's fee
+    // pays for them -- so nobody is turned off any more (DWN-08 used to deactivate the newest past the seats).
     const list = await staff.list({ id: tenantId, planLimits: { staff: 2 } });
     const activeCount = list.staff.filter((member) => member.active).length;
-    expect(activeCount).toBe(2);
+    expect(activeCount).toBe(4);
     expect(list.staff).toHaveLength(4); // nobody deleted
     const owner = list.staff.find((member) => member.isOwner);
     expect(owner?.active).toBe(true);
@@ -301,7 +303,7 @@ describeIfDatabase('applying a downgrade (DWN-06, DWN-08, DWN-16, DWN-17)', () =
     const deactivatedCount = actions.filter((a) => a === staffDeactivated).length;
     expect(scheduledIdx).toBeGreaterThanOrEqual(0);
     expect(appliedIdx).toBeGreaterThan(scheduledIdx);
-    expect(deactivatedCount).toBe(2);
+    expect(deactivatedCount).toBe(0);
 
     // the scheduled row is consumed once applied.
     expect(await downgrade.getScheduled(tenantId)).toBeNull();
@@ -445,9 +447,10 @@ describeIfDatabase('the recurring tick’s own entry point (DWN-06/08/15/17)', (
       );
     };
     await downgrade.applyDueChanges(new Date());
+    // OVER-QUOTA-ORDERS-DESIGN OQ-6, OQ-14: a paid plan has no day's figure on the usage page any more.
     expect(await limits()).toEqual({
       [UsageMetric.OrdersMonthly]: 1500,
-      [UsageMetric.OrdersDaily]: 300,
+      [UsageMetric.OrdersDaily]: undefined,
       [UsageMetric.Requests]: 600_000,
     });
 
@@ -456,7 +459,7 @@ describeIfDatabase('the recurring tick’s own entry point (DWN-06/08/15/17)', (
     expect((await tenantRow(tenantId))?.plan_id).toBe(lowPlanId);
     expect(await limits()).toEqual({
       [UsageMetric.OrdersMonthly]: 300,
-      [UsageMetric.OrdersDaily]: 60,
+      [UsageMetric.OrdersDaily]: undefined,
       [UsageMetric.Requests]: 200_000,
     });
   });

@@ -21,6 +21,7 @@ import { credits, planPayable } from '@/lib/money';
 import { walletNames, walletProviders } from '@/lib/wallet-marks';
 import type { PlanPriceOption } from '@/types/billing';
 import { useShopAfterPayment } from './after-pay';
+import { RenewalLines } from './over-limit-box';
 import { changedAmount, taka } from './words';
 
 interface HowToPaySheetProps {
@@ -30,6 +31,8 @@ interface HowToPaySheetProps {
   onClose: () => void;
   /** It went through or was sent for checking: the toast to end on. */
   onDone: (message: string) => void;
+  /** The term's name, for the plan's line when the payment carries the extra (RF-2). */
+  termLabel?: string;
 }
 
 /**
@@ -43,6 +46,7 @@ export function HowToPaySheet({
   termId,
   onClose,
   onDone,
+  termLabel,
 }: HowToPaySheetProps): React.JSX.Element {
   const { t, i18n } = useTranslation('money');
   const errorText = useErrorText();
@@ -66,6 +70,15 @@ export function HowToPaySheet({
   const names = walletNames(wallets.data ?? [], i18n.language);
   const failure = quote.error ?? confirm.error ?? openPage.error;
   const refusal = failure && changedAmount(failure) === null ? errorText(failure) : null;
+  // OVER-QUOTA-ORDERS-DESIGN RF-2 (`oq-renew`, `oq-renew-3m`, `oq-trial-pay`): a payment that carries the extra is
+  // named for its plan -- "বেসিক রিনিউ · ৳149", "বেসিক নিন · ৳177", a longer term by its months.
+  const extra = option.overLimit && option.overLimit.lines.length > 0 ? option.overLimit : null;
+  const title = extra
+    ? t(option.move === 'renewal' ? 'oq.rRenewTitle' : 'oq.rTakeTitle', {
+        plan: option.planName,
+        what: extra.months > 1 && termLabel ? termLabel : taka(amount),
+      })
+    : t('psTitle', { amount: taka(amount) });
 
   function commit(): void {
     setChanged(null);
@@ -106,7 +119,7 @@ export function HowToPaySheet({
   return (
     <Sheet
       open
-      title={t('psTitle', { amount: taka(amount) })}
+      title={title}
       onClose={onClose}
       footer={
         <Button
@@ -122,6 +135,17 @@ export function HowToPaySheet({
     >
       {changed ? (
         <Banner tone="warn">{t('amountChanged', { amount: taka(changed) })}</Banner>
+      ) : null}
+      {/* OVER-QUOTA-ORDERS-DESIGN RF-2 (`oq-renew`, `oq-renew-pay`, `oq-trial-pay`): past the plan's limits, the plan,
+          each extra, and from the credits or in this payment. */}
+      {extra ? (
+        <RenewalLines
+          planName={option.planName}
+          term={termLabel ?? ''}
+          price={option.price}
+          amount={amount}
+          fee={extra}
+        />
       ) : null}
       <Card flush>
         <div role="radiogroup" className="flex flex-col [&>*+*]:border-t [&>*+*]:border-line">

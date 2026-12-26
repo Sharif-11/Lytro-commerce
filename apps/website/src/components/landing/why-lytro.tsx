@@ -28,8 +28,10 @@ const rules: { icon: IconName; title: Bilingual; body: Bilingual }[] = [
       en: 'No charge when you check payments yourself',
     },
     body: {
-      bn: 'আপনি নিজে পেমেন্ট যাচাই করলে কোনো অতিরিক্ত ফি নেই। শুধু Lytro-এর মাধ্যমে অটোমেটিক পেমেন্ট যাচাই বা পেমেন্ট সুবিধা ব্যবহার করলেই প্রযোজ্য সার্ভিস চার্জ দিতে হবে।',
-      en: 'Verify a payment yourself and there is no extra fee. A service charge applies only when Lytro verifies payments automatically or takes them for you.',
+      // OVER-QUOTA-ORDERS-DESIGN §8, decision 18 (the owner, 2026-12-22): a payment the Listener matches is free; a
+      // verification fee applies only to the automated bKash checkout.
+      bn: 'আপনি নিজে পেমেন্ট যাচাই করলে কোনো অতিরিক্ত ফি নেই। সার্ভিস চার্জ শুধু অটোমেটিক বিকাশ চেকআউটে।',
+      en: 'Verify a payment yourself and there is no extra fee. A service charge applies only to automated bKash checkout.',
     },
   },
   {

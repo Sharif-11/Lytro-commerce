@@ -31,6 +31,7 @@ import {
   ORDER_NOTES_MAX_LENGTH,
   OrderAccess,
   OrderHistoryField,
+  OrderLockReason,
   OrderPaymentStatus,
   OrderSource,
   PaymentMethod,
@@ -183,6 +184,9 @@ export const orders = tenant.table(
     access: orderAccess('access').notNull().default(OrderAccess.Open),
     phoneShownAt: timestamp('phone_shown_at', { withTimezone: true }),
     phoneShownBy: uuid('phone_shown_by'),
+    // OVER-QUOTA-ORDERS-DESIGN §5: why it arrived locked -- pay-as-you-go fair use or past the plan's quota (OQ-2, OQ-5);
+    // null on an order that never locked. Text + CHECK, never a pg enum, so an older release reads it as plain text.
+    lockReason: text('lock_reason').$type<OrderLockReason>(),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -249,6 +253,14 @@ export const orders = tenant.table(
     index('orders_customer_name_trgm_idx').using('gin', t.customerName.op('gin_trgm_ops')),
     index('orders_customer_phone_trgm_idx').using('gin', t.customerPhone.op('gin_trgm_ops')),
     index('orders_number_trgm_idx').using('gin', t.orderNumber.op('gin_trgm_ops')),
+    check(
+      'orders_lock_reason_check',
+      sql`${t.lockReason} IS NULL OR ${t.lockReason} in (${sql.raw(
+        Object.values(OrderLockReason)
+          .map((reason) => `'${reason}'`)
+          .join(','),
+      )})`,
+    ),
   ],
 );
 

@@ -5,6 +5,9 @@ import { DrizzleCreatedShopsStore } from '../../database/adapters/created-shops.
 import { TutorialsModule } from '../tutorials/tutorials.module';
 import { SamplesModule } from '../samples/samples.module';
 import { SamplesController } from './controllers/samples.controller';
+import { OverQuotaController } from './controllers/over-quota.controller';
+import { OverQuotaSummary } from './services/over-quota-summary';
+import { SeatOverLimit } from './services/seat-over-limit';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditModule } from '../audit/audit.module';
@@ -269,6 +272,7 @@ import { NoticesModule } from '../notices/notices.module';
     BrandController,
     StorefrontDesignController,
     SamplesController,
+    OverQuotaController,
     ShopDomainController,
     ApiKeysController,
     AdTrackingController,
@@ -332,6 +336,8 @@ import { NoticesModule } from '../notices/notices.module';
     WhatsAppOffer,
     HomeService,
     CatalogueRequest,
+    OverQuotaSummary,
+    SeatOverLimit,
     // LIM-01: a refusal at a plan limit says what would give the shop room.
     { provide: APP_INTERCEPTOR, useClass: LimitSuggestionsInterceptor },
   ],

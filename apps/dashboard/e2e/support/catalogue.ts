@@ -5,6 +5,8 @@ export const STARTER = '00000000-0000-4000-8000-000000000001';
 export const GROWTH = '00000000-0000-4000-8000-000000000002';
 export const PRO = '00000000-0000-4000-8000-000000000003';
 export const PAYG = '00000000-0000-4000-8000-000000000009';
+/** OVER-QUOTA-ORDERS-DESIGN: Basic, ৳149 a month with its credits, in the catalogue only where a test asks for it. */
+export const BASIC = '00000000-0000-4000-8000-000000000004';
 export const ONE_MONTH = '00000000-0000-4000-8000-000000000101';
 export const TWELVE_MONTHS = '00000000-0000-4000-8000-000000000012';
 
@@ -20,6 +22,7 @@ export const PRICES: Record<string, number[]> = {
   [STARTER]: [449, 1280, 2478, 4741],
   [GROWTH]: [699, 1992, 3858, 7381],
   [PRO]: [999, 2847, 5514, 10549],
+  [BASIC]: [149, 420, 828, 1600],
 };
 
 const LIMITS: Record<string, Record<string, number>> = {
@@ -41,6 +44,12 @@ const LIMITS: Record<string, Record<string, number>> = {
     staff: 15,
     storage_mb: 8192,
   },
+  [BASIC]: {
+    products: 10,
+    orders_handled_monthly: 5,
+    staff: 1,
+    storage_mb: 50,
+  },
   [PAYG]: {
     products: 25,
     orders_handled_monthly: 300,
@@ -55,8 +64,13 @@ const NAMES: [string, string, number][] = [
   [PRO, 'Pro', 3],
 ];
 
-export function plans(): unknown {
-  return NAMES.map(([id, name, rank]) => ({
+/** The plans for sale, Basic first where the shop's catalogue has it. */
+function named(basic: boolean): [string, string, number][] {
+  return basic ? [[BASIC, 'বেসিক', 0.5], ...NAMES] : NAMES;
+}
+
+export function plans(basic = false): unknown {
+  return named(basic).map(([id, name, rank]) => ({
     id,
     name,
     rank,
@@ -113,7 +127,7 @@ export function prices(planId: string): unknown {
 }
 
 export const PLAN_NAME: Record<string, string> = Object.fromEntries(
-  NAMES.map(([id, name]) => [id, name]),
+  named(true).map(([id, name]) => [id, name]),
 );
 
 /**
@@ -125,9 +139,11 @@ export function billingPrices(
   ownPlan: string | null,
   active: boolean,
   credit: number,
+  basic = false,
+  overLimit: Record<string, unknown> = {},
 ): unknown {
-  const ownRank = NAMES.find(([id]) => id === ownPlan)?.[2] ?? 0;
-  return NAMES.map(([planId, planName, rank]) => {
+  const ownRank = named(basic).find(([id]) => id === ownPlan)?.[2] ?? 0;
+  return named(basic).map(([planId, planName, rank]) => {
     const price = priceOf(planId, termId);
     const move =
       planId === ownPlan
@@ -137,7 +153,10 @@ export function billingPrices(
           : active && rank < ownRank
             ? 'downgrade'
             : 'purchase';
-    const amount = move === 'upgrade' ? price - credit : move === 'downgrade' ? null : price;
+    // OQ-D2, RF-2: what stays past this plan, and the whole taka a payment adds when the credits don't cover it.
+    const extra = (overLimit[planId] ?? null) as { payTaka: string } | null;
+    const adds = extra ? Number(extra.payTaka) : 0;
+    const amount = move === 'upgrade' ? price - credit : move === 'downgrade' ? null : price + adds;
     return {
       planId,
       planName,
@@ -147,6 +166,7 @@ export function billingPrices(
       credit: move === 'upgrade' ? `${String(credit)}.00` : null,
       addons: [],
       blockedBy: null,
+      overLimit: extra,
     };
   });
 }

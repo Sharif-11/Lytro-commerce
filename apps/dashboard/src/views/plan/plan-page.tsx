@@ -32,6 +32,9 @@ import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
 import { useCurrentRates } from '@/api/balance';
 import { useUsage } from '@/api/usage';
+import { inPlan } from '@/lib/plan-name-case';
+import { DowngradeFee } from './over-limit-box';
+import { heldOf } from './over-limit-figures';
 import { usePaymentNotices } from '@/views/billing/notices';
 import { PaymentBanner } from '@/views/billing/payment-banner';
 import type { PlanPriceOption } from '@/types/billing';
@@ -75,6 +78,8 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
   const notices = usePaymentNotices();
   const rates = useCurrentRates();
   const usage = useUsage({ enabled: allows(viewer, [Permission.PaymentsRead]) });
+  // OQ-D3: what the shop holds against a smaller plan.
+  const held = heldOf(usage.data);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
 
   const state = tenant.state;
@@ -147,18 +152,35 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
       );
     }
     if (option.move === 'downgrade') {
+      // OVER-QUOTA-ORDERS-DESIGN OQ-D1, OQ-D3 (`oq-down`): any smaller plan can be picked; under its button, when it
+      // moves, and what stays extra with what that costs a month, or each limit green as it fits.
       return (
-        <Button
-          tone="outline"
-          wide
-          className={hot ? HOT_OUTLINE : undefined}
-          disabled={change !== null}
-          onClick={() => {
-            setSheet({ kind: 'downgrade', planId: option.planId });
-          }}
-        >
-          {t('moveDown')}
-        </Button>
+        <>
+          <Button
+            tone="outline"
+            wide
+            className={hot ? HOT_OUTLINE : '!text-fg'}
+            disabled={change !== null}
+            onClick={() => {
+              setSheet({ kind: 'downgrade', planId: option.planId });
+            }}
+          >
+            {t('oq.dMove', { to: inPlan(option.planName, i18n.language) })}
+          </Button>
+          {end ? (
+            <p className="mt-2.5 text-[13.5px] leading-[1.5] text-neutral-700">
+              {t('oq.dWhen', { date: end, to: inPlan(option.planName, i18n.language) })}
+            </p>
+          ) : null}
+          <DowngradeFee
+            planId={option.planId}
+            planName={option.planName}
+            price={option.price}
+            fee={option.overLimit ?? null}
+            limits={catalogue.planOf(option.planId)?.limits}
+            held={held}
+          />
+        </>
       );
     }
     return (
@@ -368,7 +390,13 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
         </Disclosure>
       ) : null}
       {sheet?.kind === 'pay' && sheetOption && term ? (
-        <HowToPaySheet option={sheetOption} termId={term.id} onClose={close} onDone={finish} />
+        <HowToPaySheet
+          option={sheetOption}
+          termId={term.id}
+          termLabel={label}
+          onClose={close}
+          onDone={finish}
+        />
       ) : null}
       {sheet?.kind === 'upgrade' && sheetOption && term ? (
         <UpgradeSheet
@@ -387,6 +415,8 @@ export function PlanPage({ openPlanId }: { openPlanId: string | null }): React.J
         <DowngradeSheet
           option={sheetOption}
           periodEnd={tenant.periodEnd}
+          limits={catalogue.planOf(sheetOption.planId)?.limits}
+          held={held}
           onClose={close}
           onDone={close}
         />

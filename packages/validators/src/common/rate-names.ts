@@ -19,6 +19,10 @@ export const RATE_UNITS: Readonly<Record<RateKey, RateUnit>> = {
   [RateKey.PaygUnlockConfirm]: 'taka',
   [RateKey.PaygBookingFee]: 'taka',
   [RateKey.PaygApiPerThousand]: 'taka',
+  [RateKey.QuotaUnlock]: 'taka',
+  [RateKey.OverLimitProduct]: 'taka',
+  [RateKey.StoragePerMb]: 'taka',
+  [RateKey.OverLimitSeat]: 'taka',
 };
 
 /**
@@ -55,6 +59,12 @@ export const RATE_NAMES: Readonly<Record<RateKey, { bn: string; en: string }>> =
     bn: 'API, প্রতি ১,০০০ রিকোয়েস্ট',
     en: 'Pay-as-you-go: API, per 1,000 requests',
   },
+  // OVER-QUOTA-ORDERS-DESIGN §6 (the credits page's rates): "বাড়তি প্রোডাক্ট (10টার পরে)" is the screen's own line with
+  // the shop's figure; these are the rates' names as the console and a rate-change notice say them.
+  [RateKey.QuotaUnlock]: { bn: 'কোটার পরে অর্ডার আনলক', en: 'An order unlocked past the quota' },
+  [RateKey.OverLimitProduct]: { bn: 'বাড়তি প্রোডাক্ট', en: 'A product past the plan' },
+  [RateKey.StoragePerMb]: { bn: 'বাড়তি স্টোরেজ, প্রতি MB', en: 'Storage past the plan, per MB' },
+  [RateKey.OverLimitSeat]: { bn: 'বাড়তি স্টাফ সিট', en: 'A staff seat past the plan' },
 };
 
 /** A rate's value as words write it: ৳0.55, 1.5%, 160. */

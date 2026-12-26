@@ -13,6 +13,7 @@ import type {
   PlanPaymentKind,
   PlanPaymentPageFrom,
   PlanPaymentStatus,
+  PlanOverLimit,
 } from '@lytronix/validators';
 import type { PlanPaymentRecord, QueuedPlanPayment } from '../types/plan-payment';
 
@@ -25,6 +26,8 @@ export interface NewPlanPaymentValues {
   creditAmount: string;
   /** PREPAID-PLAN PP-5: the prepaid credits (taka) the payment gives when its money is checked; 0 when none. */
   prepaidCredit?: string;
+  /** OQ-D2, RF-1: the fee for what the shop holds past the plan, as quoted. */
+  overLimit?: PlanOverLimit | null;
   /** ADM-14: the operator's manual entry. */
   recordedByPlatform?: boolean;
 }

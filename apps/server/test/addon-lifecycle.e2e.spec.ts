@@ -574,7 +574,7 @@ describeIfDatabase('add-ons on their own 30 days (PLN-14, PLN-18, PYG-10)', () =
 });
 
 describeIfDatabase("a downgrade's record of what it left over (DWN-12, PLN-14)", () => {
-  it('counts only the add-ons that will renew onto the smaller plan', async () => {
+  it('counts only the add-ons that will renew onto the smaller plan, in its renewal fee (OQ-D1, OQ-D2)', async () => {
     const shop = await onPaidPlan(bigPlanId, bigTermId);
     for (const name of ['One', 'Two', 'Three']) {
       const made = await shop.post('/products', {
@@ -591,11 +591,21 @@ describeIfDatabase("a downgrade's record of what it left over (DWN-12, PLN-14)",
     const change = await service.getScheduled(shop.tenantId);
     if (!change) throw new Error('no downgrade scheduled');
     await service.apply(change, new Date());
-    // The add-on still counts until the period ends, but it will not renew: the products are recorded as over.
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D1: products past the smaller plan leave DWN-12's checklist (they used to be recorded
+    // on it); each renewal's fee pays for them instead.
     const checklist = (await shop.get('/billing/downgrade/checklist')).body as {
-      checklist: { items: { key: string }[] } | null;
+      checklist: unknown;
     };
-    expect(checklist.checklist?.items.map((item) => item.key)).toEqual(['products']);
+    expect(checklist.checklist).toBeNull();
+    // The add-on still counts until the period ends, but it will not renew: the renewal's fee counts the products past
+    // the bare plan.
+    const options = (await shop.get(`/billing/prices?billingTermId=${smallTermId}`)).body as {
+      planId: string;
+      overLimit: { lines: { key: string; extra: number }[] } | null;
+    }[];
+    expect(options.find((option) => option.planId === smallPlanId)?.overLimit?.lines).toEqual([
+      expect.objectContaining({ key: 'products', extra: 2 }),
+    ]);
   });
 });
 

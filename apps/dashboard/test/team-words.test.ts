@@ -1,20 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { ApiClientError } from '@lytronix/api-client';
-import { Permission, UsageMetric } from '@lytronix/validators';
+import { Permission } from '@lytronix/validators';
 import bn from '../src/i18n/locales/menu/bn.json';
 import en from '../src/i18n/locales/menu/en.json';
 import { FirstPassword, PASSWORD_LETTERS } from '../src/lib/first-password';
 import type { StaffMember } from '../src/types/staff';
-import type { ShopUsage, SuggestedAddon, Suggestion } from '../src/types/usage';
 import {
   EMPTY_ROLE,
   PERMISSION_ROWS,
   personLabel,
   refusedForSeat,
   roleLine,
-  seatFullText,
   seatsFull,
-  seatWays,
   sortPeople,
   toggled,
 } from '../src/views/team/team-words';
@@ -36,37 +33,6 @@ function memberOf(given: Partial<StaffMember>): StaffMember {
     ...given,
   };
 }
-
-function usageWith(suggestions: ShopUsage['suggestions']): ShopUsage {
-  return {
-    cycleStart: '2026-10-01T00:00:00.000Z',
-    cycleEnd: '2026-11-01T00:00:00.000Z',
-    metrics: [],
-    requestDays: [],
-    suggestions,
-    fastSpendAlertedAt: null,
-    packs: [],
-    payPerUse: [],
-  };
-}
-
-const GROWTH: Suggestion = {
-  kind: 'plan',
-  planId: 'growth',
-  name: 'Growth',
-  price: 699,
-  months: 1,
-  monthly: 699,
-};
-const ONE_SEAT: SuggestedAddon = {
-  addonId: 'a-seat',
-  key: 'extra_seat',
-  name: 'One seat',
-  metric: UsageMetric.Seats,
-  quantity: 1,
-  monthly: 49,
-};
-const SEAT: Suggestion = { kind: 'addons', items: [ONE_SEAT], monthly: 49 };
 
 describe('the role editor', () => {
   it('offers the eighteen permissions of the sections that exist, paying saying it spends the balance', () => {
@@ -131,59 +97,22 @@ describe('the seats', () => {
     expect(seatsFull(undefined)).toBe(false);
   });
 
-  it('find the seat add-on and the plan in the shop’s suggestions, in either order', () => {
-    expect(seatWays(usageWith({ first: SEAT, alternative: GROWTH }))).toEqual({
-      seat: { key: 'extra_seat', monthly: 49 },
-      plan: { planId: 'growth', name: 'Growth' },
-    });
-    expect(seatWays(usageWith({ first: GROWTH, alternative: null }))).toEqual({
-      seat: null,
-      plan: { planId: 'growth', name: 'Growth' },
-    });
-    expect(seatWays(usageWith(null))).toEqual({ seat: null, plan: null });
-    expect(seatWays(undefined)).toEqual({ seat: null, plan: null });
-  });
-
-  it('price one seat even when the suggestion holds several', () => {
-    const two: Suggestion = {
-      kind: 'addons',
-      items: [{ ...ONE_SEAT, quantity: 2, monthly: 98 }],
-      monthly: 98,
-    };
-    expect(seatWays(usageWith({ first: two, alternative: null })).seat?.monthly).toBe(49);
-  });
-
-  it('say what is in use and the ways out the shop has, or the one a non-payer can take', () => {
-    const both = {
-      seat: { key: 'extra_seat', monthly: 49 },
-      plan: { planId: 'growth', name: 'Growth' },
-    };
-    const seats = { used: 2, total: 2 };
-    expect(seatFullText({ kind: 'add' }, seats, both, true, t)).toBe(
-      'stAddFullLead {"total":2} stAddWaysBoth {"price":"৳49","plan":"Growth"}',
+  it('give the seat sheet a refusal past the seats, short credits or a non-payer, and nothing else', () => {
+    const past = new ApiClientError(
+      'plan_limit_reached',
+      'Seats full',
+      { credits: 4900, balance: 6350 },
+      402,
     );
-    expect(seatFullText({ kind: 'add' }, seats, { ...both, plan: null }, true, t)).toContain(
-      'stAddWaysSeat',
-    );
-    expect(seatFullText({ kind: 'add' }, seats, { ...both, seat: null }, true, t)).toContain(
-      'stAddWaysPlan',
-    );
-    expect(seatFullText({ kind: 'add' }, seats, { seat: null, plan: null }, true, t)).toContain(
-      'stAddWaysNone',
-    );
-    expect(seatFullText({ kind: 'reactivate', name: 'Sabrina' }, seats, both, true, t)).toBe(
-      'stReactFullLead {"name":"Sabrina","used":2,"total":2} stWaysBoth {"price":"৳49","plan":"Growth"}',
-    );
-    expect(seatFullText({ kind: 'add' }, seats, both, false, t)).toBe(
-      'stAddFullLead {"total":2} stWaysNoPay',
-    );
-  });
-
-  it('turn a refusal for want of a seat into the dialog, and nothing else', () => {
-    const refusal = (code: 'plan_limit_reached' | 'conflict') =>
-      new ApiClientError(code, 'No seat', {}, 402);
-    expect(refusedForSeat(refusal('plan_limit_reached'))).toBe(true);
-    expect(refusedForSeat(refusal('conflict'))).toBe(false);
+    expect(refusedForSeat(past)).toBe(true);
+    expect(
+      refusedForSeat(
+        new ApiClientError('conflict', 'More now', { credits: 4900, balance: 1 }, 409),
+      ),
+    ).toBe(true);
+    expect(refusedForSeat(new ApiClientError('forbidden', 'Ask the owner', {}, 403))).toBe(true);
+    expect(refusedForSeat(new ApiClientError('quota_exceeded', 'Short', {}, 429))).toBe(true);
+    expect(refusedForSeat(new ApiClientError('conflict', 'Taken', {}, 409))).toBe(false);
     expect(refusedForSeat(new Error('offline'))).toBe(false);
   });
 });

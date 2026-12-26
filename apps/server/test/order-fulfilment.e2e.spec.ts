@@ -443,98 +443,91 @@ describeIfDatabase('returns, item by item (ORD-10, INV-17)', () => {
   });
 });
 
-describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () => {
-  it('holds a trial to its total, counted once per order, and shows it on the usage page', async () => {
+describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-07, OQ-1, OQ-6, PF-8)', () => {
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-1, OQ-6 (the owner, 2026-12-21): a trial's and a paid plan's orders count when they
+   * arrive (QuotaLocks), never when they are handled, so the handling limits hold pay-as-you-go alone (PF-8). The shop
+   * on pay-as-you-go, with this much balance for its product and order fees.
+   */
+  async function onPayAsYouGo(shop: ShopClient, balance = '1000.00'): Promise<void> {
+    await admin.query(
+      `UPDATE control.tenants SET state = 'pay_as_you_go',
+         plan_id = (SELECT id FROM control.plans WHERE name = 'Pay-as-you-go'),
+         plan_snapshot = (SELECT limits FROM control.plans WHERE name = 'Pay-as-you-go')
+       WHERE id = $1`,
+      [shop.tenantId],
+    );
+    await seedBalance(admin, shop.tenantId, balance);
+  }
+
+  async function paygShop(): Promise<ShopClient> {
     const shop = await openShop(port, texts, 'ful');
+    await onPayAsYouGo(shop);
+    return shop;
+  }
+
+  it('lets a trial ship past its total: its orders count when they arrive, and typed ones never (OQ-1, OQ-5)', async () => {
+    const shop = await openShop(port, texts, 'ful');
+    await overrideLimit(shop.tenantId, 'orders_total', 2);
+    const lamp = await product(shop, 'Lamp', 300, 20);
+    for (let index = 0; index < 3; index += 1) {
+      // It used to refuse the third shipment (TRL-03's total, counted at handling).
+      expect((await shipped(shop, await place(shop, lamp.variantId, 1))).limitPrompt).toBeNull();
+    }
+    expect(await usageFigure(shop, UsageMetric.OrdersTotal)).toMatchObject({ used: 0, limit: 2 });
+    expect(notices.levelsFor(shop.tenantId, UsageMetric.OrdersTotal)).toEqual([]);
+  });
+
+  it('lets a paid plan ship past its day and its period, in either mode, with no prompt (OQ-6)', async () => {
+    const shop = await openShop(port, texts, 'ful');
+    await onStarter(shop);
+    await overrideLimit(shop.tenantId, 'orders_handled_monthly', 1);
+    await overrideLimit(shop.tenantId, 'orders_handled_daily', 1);
+    const lamp = await product(shop, 'Lamp', 300, 20);
+    expect((await shipped(shop, await place(shop, lamp.variantId, 1))).limitPrompt).toBeNull();
+    expect((await shipped(shop, await place(shop, lamp.variantId, 1))).limitPrompt).toBeNull();
+    await inBlockMode(async () => {
+      expect((await shipped(shop, await place(shop, lamp.variantId, 1))).limitPrompt).toBeNull();
+    });
+    // OQ-14: no day's row on a paid plan, and the period counts orders received, not handled.
+    expect(await usageFigure(shop, UsageMetric.OrdersDaily)).toBeUndefined();
+    expect(await usageFigure(shop, UsageMetric.OrdersMonthly)).toMatchObject({ used: 0, limit: 1 });
+    expect(notices.levelsFor(shop.tenantId, UsageMetric.OrdersMonthly)).toEqual([]);
+  });
+
+  it('holds pay-as-you-go to a total, counted once per order (PF-8, QTA-01)', async () => {
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_total', 2);
     const lamp = await product(shop, 'Lamp', 300, 20);
     const first = await shipped(shop, await place(shop, lamp.variantId, 1));
     await shop.post(`/orders/${first.id}/deliver`, {});
     await shipped(shop, await place(shop, lamp.variantId, 1));
-    const third = await place(shop, lamp.variantId, 1);
-    const refused = await ship(shop, third);
+    const refused = await ship(shop, await place(shop, lamp.variantId, 1));
     expect(refused.status).toBe(402);
     expect(errorOf(refused)).toMatchObject({
       code: 'plan_limit_reached',
       details: { metric: UsageMetric.OrdersTotal, limit: 2 },
     });
     // QTA-07: making orders is never limited by handling.
-    await place(shop, lamp.variantId, 1);
-    const usage = (await shop.get('/usage')).body as {
-      metrics: { metric: UsageMetric; used: number; limit: number | null }[];
-    };
-    expect(usage.metrics.find((figure) => figure.metric === UsageMetric.OrdersTotal)).toMatchObject(
-      {
-        used: 2,
-        limit: 2,
-      },
-    );
-  });
-
-  it("stops a trial at its 40th handled order, by the plan's own figure (PHASE-4-PLAN §1, criterion 5)", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    const lamp = await product(shop, 'Lamp', 300, 5);
-    // 39 handled already, by stored orders; the 40th and 41st are real.
-    for (let index = 0; index < 39; index += 1) {
-      await seedOrderFor(admin, shop.tenantId, randomUUID(), []);
-    }
-    await admin.query('UPDATE tenant.orders SET handled_at = now() WHERE tenant_id = $1', [
-      shop.tenantId,
-    ]);
-    const handled = (await shop.get('/usage')).body as {
-      metrics: { metric: UsageMetric; used: number; limit: number | null }[];
-    };
-    expect(
-      handled.metrics.find((figure) => figure.metric === UsageMetric.OrdersTotal),
-    ).toMatchObject({ used: 39, limit: 40 });
-    await shipped(shop, await place(shop, lamp.variantId, 1));
-    const fortyFirst = await place(shop, lamp.variantId, 1);
-    const refused = await ship(shop, fortyFirst);
-    expect(refused.status).toBe(402);
-    expect(errorOf(refused)).toMatchObject({
-      code: 'plan_limit_reached',
-      details: { metric: UsageMetric.OrdersTotal, limit: 40 },
-    });
-    // QTA-07: making orders is never limited by handling.
     expect((await place(shop, lamp.variantId, 1)).status).toBe('pending');
   });
 
-  it("lets the period's limit through with a prompt, or refuses it in block mode", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await overrideLimit(shop.tenantId, 'orders_total', null);
+  it("lets pay-as-you-go's period through with a prompt, or refuses it in block mode", async () => {
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_handled_monthly', 1);
     const lamp = await product(shop, 'Lamp', 300, 20);
     expect((await shipped(shop, await place(shop, lamp.variantId, 1))).limitPrompt).toBeNull();
     const past = await shipped(shop, await place(shop, lamp.variantId, 1));
     expect(past.limitPrompt).toEqual({ metric: UsageMetric.OrdersMonthly, limit: 1 });
-    const settings = app.get(PlatformSettingsService);
-    await settings.set(PlatformSettingKey.OrderLimitMode, OrderLimitMode.Block, randomUUID());
-    try {
+    await inBlockMode(async () => {
       const blocked = await ship(shop, await place(shop, lamp.variantId, 1));
       expect(blocked.status).toBe(402);
       expect(errorOf(blocked).details).toMatchObject({ metric: UsageMetric.OrdersMonthly });
-    } finally {
-      await settings.set(
-        PlatformSettingKey.OrderLimitMode,
-        OrderLimitMode.AllowWithPrompt,
-        randomUUID(),
-      );
-    }
+    });
   });
 
-  it("always refuses past the day's limit, whatever the mode", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await overrideLimit(shop.tenantId, 'orders_total', null);
-    await overrideLimit(shop.tenantId, 'orders_handled_daily', 1);
-    const lamp = await product(shop, 'Lamp', 300, 20);
-    await shipped(shop, await place(shop, lamp.variantId, 1));
-    const second = await ship(shop, await place(shop, lamp.variantId, 1));
-    expect(second.status).toBe(402);
-    expect(errorOf(second).details).toMatchObject({ metric: UsageMetric.OrdersDaily, limit: 1 });
-  });
-
-  it('warns at 80% of the limit, with the handling that reaches it (LIM-01, QTA-02)', async () => {
-    const shop = await openShop(port, texts, 'ful');
+  it('warns at 80% of the total, with the handling that reaches it (LIM-01, QTA-02)', async () => {
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_total', 5);
     const lamp = await product(shop, 'Lamp', 300, 20);
     for (let index = 0; index < 4; index += 1) {
@@ -544,7 +537,7 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
   });
 
   it('counts no order made and cancelled, and one handed over once, whatever happens after (QTA-01)', async () => {
-    const shop = await openShop(port, texts, 'ful');
+    const shop = await paygShop();
     const lamp = await product(shop, 'Lamp', 300, 20);
     for (let index = 0; index < 5; index += 1) {
       const order = await place(shop, lamp.variantId, 1);
@@ -552,22 +545,21 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
         (await shop.post(`/orders/${order.id}/cancel`, { reason: 'customer_cancelled' })).status,
       ).toBe(200);
     }
-    expect(await usageFigure(shop, UsageMetric.OrdersTotal)).toMatchObject({ used: 0, limit: 40 });
+    expect((await usageFigure(shop, UsageMetric.OrdersMonthly))?.used).toBe(0);
     const order = await takeaway(shop, lamp.variantId, 1);
     expect((await shop.post(`/orders/${order.id}/hand-over`, {})).status).toBe(200);
-    expect((await usageFigure(shop, UsageMetric.OrdersTotal))?.used).toBe(1);
+    expect((await usageFigure(shop, UsageMetric.OrdersMonthly))?.used).toBe(1);
     // QTA-01: a second try and a return are later steps of the same order, never another count.
     expect((await shop.post(`/orders/${order.id}/hand-over`, {})).status).toBe(409);
     const back = await shop.post(`/orders/${order.id}/returns`, {
       items: [{ lineId: order.items[0]?.id, sellable: 1, damaged: 0 }],
     });
     expect(back.status, JSON.stringify(back.body)).toBe(200);
-    expect((await usageFigure(shop, UsageMetric.OrdersTotal))?.used).toBe(1);
+    expect((await usageFigure(shop, UsageMetric.OrdersMonthly))?.used).toBe(1);
   });
 
-  it("warns of a plan's period once a level, past its limit too, and afresh in the next period (QTA-02)", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await onStarter(shop);
+  it("warns of pay-as-you-go's period once a level, past its limit too, and afresh in the next cycle (QTA-02)", async () => {
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_handled_monthly', 5);
     const lamp = await product(shop, 'Lamp', 300, 20);
     const levels = () => notices.levelsFor(shop.tenantId, UsageMetric.OrdersMonthly);
@@ -584,11 +576,11 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
     // Past the limit, in the prompting mode: nothing more to be told.
     await handle();
     expect(levels()).toEqual([50, 80, 95]);
-    // QTA-02: once per period, so a new one warns again from its own count.
-    await admin.query(
-      `UPDATE control.tenants SET period_start = $2, period_end = now() + interval '1 month' WHERE id = $1`,
-      [shop.tenantId, new Date()],
-    );
+    // QTA-02: once a cycle, so a new one warns again from its own count (pay-as-you-go's runs from its creation).
+    await admin.query('UPDATE control.tenants SET created_at = $2 WHERE id = $1', [
+      shop.tenantId,
+      new Date(),
+    ]);
     await handle();
     await handle();
     await handle();
@@ -597,8 +589,7 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
   });
 
   it("starts the day's count again at Asia/Dhaka's midnight, each order counted on the day first handled (QTA-05)", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await overrideLimit(shop.tenantId, 'orders_total', null);
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_handled_daily', 1);
     const lamp = await product(shop, 'Lamp', 300, 20);
     const first = await shipped(shop, await place(shop, lamp.variantId, 1));
@@ -626,39 +617,8 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
     expect(errorOf(third).details).toMatchObject({ metric: UsageMetric.OrdersDaily, limit: 1 });
   });
 
-  it("refuses the 61st handling of a day on Starter, by the plan's own figure, in the prompting mode (QTA-06)", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await onStarter(shop);
-    const lamp = await product(shop, 'Lamp', 300, 5);
-    // 59 handled today already, by stored orders; the 60th and 61st are real.
-    for (let index = 0; index < 59; index += 1) {
-      await seedOrderFor(admin, shop.tenantId, randomUUID(), []);
-    }
-    await admin.query('UPDATE tenant.orders SET handled_at = now() WHERE tenant_id = $1', [
-      shop.tenantId,
-    ]);
-    expect(await usageFigure(shop, UsageMetric.OrdersDaily)).toMatchObject({ used: 59, limit: 60 });
-    await shipped(shop, await place(shop, lamp.variantId, 1));
-    const refused = await ship(shop, await place(shop, lamp.variantId, 1));
-    expect(refused.status).toBe(402);
-    expect(errorOf(refused)).toMatchObject({
-      code: 'plan_limit_reached',
-      details: { metric: UsageMetric.OrdersDaily, limit: 60 },
-    });
-    // Nothing stood in for the plan's figure, and the mode was the one that lets the period's limit through.
-    const overrides = await admin.query(
-      'SELECT limit_key FROM control.plan_limit_overrides WHERE tenant_id = $1',
-      [shop.tenantId],
-    );
-    expect(overrides.rows).toEqual([]);
-    const mode = await app.get(PlatformSettingsService).current(PlatformSettingKey.OrderLimitMode);
-    expect(mode?.value).toBe(OrderLimitMode.AllowWithPrompt);
-    expect((await place(shop, lamp.variantId, 1)).status).toBe('pending');
-  });
-
   it("still makes a staff order with the period's and the day's limits both used up (QTA-07)", async () => {
-    const shop = await openShop(port, texts, 'ful');
-    await onStarter(shop);
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_handled_monthly', 1);
     await overrideLimit(shop.tenantId, 'orders_handled_daily', 1);
     const lamp = await product(shop, 'Lamp', 300, 20);
@@ -674,7 +634,7 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
   });
 
   it('lets through with null what the same number refuses, and shows it as unlimited (PLN-19)', async () => {
-    const shop = await openShop(port, texts, 'ful');
+    const shop = await paygShop();
     await overrideLimit(shop.tenantId, 'orders_total', 1);
     const lamp = await product(shop, 'Lamp', 300, 20);
     await shipped(shop, await place(shop, lamp.variantId, 1));
@@ -682,41 +642,27 @@ describeIfDatabase('the handling limits (ORD-03, QTA-01 to QTA-06, TRL-03)', () 
     expect((await ship(shop, held)).status).toBe(402);
     await overrideLimit(shop.tenantId, 'orders_total', null);
     expect((await shipped(shop, held)).limitPrompt).toBeNull();
-    expect(await usageFigure(shop, UsageMetric.OrdersTotal)).toMatchObject({
-      used: 2,
-      limit: null,
-      level: null,
-    });
 
-    // A plan's day, then its period in the mode that refuses.
-    const paid = await openShop(port, texts, 'ful');
-    await onStarter(paid);
-    await overrideLimit(paid.tenantId, 'orders_handled_daily', 1);
-    await overrideLimit(paid.tenantId, 'orders_handled_monthly', 1);
-    const mug = await product(paid, 'Mug', 200, 20);
-    await shipped(paid, await place(paid, mug.variantId, 1));
+    // The day, then the period in the mode that refuses.
+    await overrideLimit(shop.tenantId, 'orders_handled_daily', 1);
+    await overrideLimit(shop.tenantId, 'orders_handled_monthly', 1);
     await inBlockMode(async () => {
-      const past = await place(paid, mug.variantId, 1);
-      const day = await ship(paid, past);
+      const past = await place(shop, lamp.variantId, 1);
+      const day = await ship(shop, past);
       expect(day.status).toBe(402);
       expect(errorOf(day).details).toMatchObject({ metric: UsageMetric.OrdersDaily, limit: 1 });
-      await overrideLimit(paid.tenantId, 'orders_handled_daily', null);
-      const period = await ship(paid, past);
+      await overrideLimit(shop.tenantId, 'orders_handled_daily', null);
+      const period = await ship(shop, past);
       expect(period.status).toBe(402);
       expect(errorOf(period).details).toMatchObject({
         metric: UsageMetric.OrdersMonthly,
         limit: 1,
       });
-      await overrideLimit(paid.tenantId, 'orders_handled_monthly', null);
-      expect((await shipped(paid, past)).limitPrompt).toBeNull();
+      await overrideLimit(shop.tenantId, 'orders_handled_monthly', null);
+      expect((await shipped(shop, past)).limitPrompt).toBeNull();
     });
-    expect(await usageFigure(paid, UsageMetric.OrdersDaily)).toMatchObject({
-      used: 2,
-      limit: null,
-      level: null,
-    });
-    expect(await usageFigure(paid, UsageMetric.OrdersMonthly)).toMatchObject({
-      used: 2,
+    expect(await usageFigure(shop, UsageMetric.OrdersMonthly)).toMatchObject({
+      used: 3,
       limit: null,
       level: null,
     });

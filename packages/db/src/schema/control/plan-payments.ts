@@ -19,6 +19,7 @@ import {
   PlanPaymentStatus,
   type PaymentMethod,
   type PaymentReviewReason,
+  type PlanOverLimit,
 } from '@lytronix/validators';
 import { control, createdAt } from '../shared';
 import { billingTerms } from './billing-terms';
@@ -47,6 +48,10 @@ export const planPayments = control.table(
     // PREPAID-PLAN PP-5/PP-8: the prepaid credits (in taka) this payment adds when its money is checked -- worked out when it
     // was quoted, from the plan's fee and the term. 0 for a plan with no credit, a top-up, an upgrade and an add-on.
     prepaidCredit: numeric('prepaid_credit', { precision: 10, scale: 2 }).notNull().default('0'),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D2, RF-1: what this renewal or plan charges for the products, MB and seats held past the
+    // plan, counted when it was quoted; and the whole taka of it in `amount` when credits didn't cover it (OQ-D4). Null
+    // when nothing was past the plan.
+    overLimit: jsonb('over_limit').$type<PlanOverLimit>(),
     quotedAt: timestamp('quoted_at', { withTimezone: true }).notNull().defaultNow(),
     status: text('status').$type<PlanPaymentStatus>().notNull().default(PlanPaymentStatus.Pending),
     senderNumber: text('sender_number'),

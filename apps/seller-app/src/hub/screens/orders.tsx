@@ -6,7 +6,7 @@ import {
   type NavigationProp,
   type RouteProp,
 } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -68,6 +68,11 @@ import { SelectBar, SelectFoot, SelectRow } from '../../print/screens/orders-sel
 import { pw } from '../../print/words';
 import { tabBarStyle } from '../ui/tab-bar';
 import { shopLink } from './help-sheet';
+import { OverQuotaApi } from '../../over-quota/over-quota-api';
+import { listTopOf, quotaLocked } from '../../over-quota/rules';
+import { ListTop, LockedChip } from '../../over-quota/ui';
+import { useUnlock } from '../../over-quota/unlock';
+import { ow } from '../../over-quota/words';
 
 type Nav = NavigationProp<RootParams> & NavigationProp<TabParams>;
 export type Tab = ListTab | 'incomplete';
@@ -120,6 +125,9 @@ export function OrdersScreen(): React.JSX.Element {
     [hub.home],
   );
   const incomplete = useLoad(() => hub.api.incomplete(), [hub.home]);
+  // OQ-01, OQ-08 (OQ-13): how many orders are locked past the plan's quota, for the line over the list.
+  const overQuota = useMemo(() => new OverQuotaApi(hub.client), [hub.client]);
+  const quota = useLoad(() => overQuota.summary().catch(() => null), [hub.home, hub.liveAt]);
 
   // A job on Home, the search shortcut or a tapped notification picks the tab.
   const asked = route.params;
@@ -158,8 +166,18 @@ export function OrdersScreen(): React.JSX.Element {
     useCallback(() => {
       load(1);
       counts.reload();
+      quota.reload();
     }, [load]),
   );
+  // OQ-12: every locked order unlocked at once, from the line over the list.
+  const unlocking = useUnlock({
+    onDone: () => {
+      load(1);
+      counts.reload();
+      quota.reload();
+    },
+  });
+  const top = quota.data && tab !== 'incomplete' ? listTopOf(quota.data) : null;
 
   // C-92: a newer Lytro downloaded, its card just above the tab bar (the FAB stands over it).
   const update = useUpdateReady();
@@ -216,7 +234,8 @@ export function OrdersScreen(): React.JSX.Element {
     filter.courier !== null ||
     filter.payment !== null ||
     filter.from !== null ||
-    filter.short;
+    filter.short ||
+    filter.locked;
   const nothingAtAll =
     !loading &&
     orders.length === 0 &&
@@ -364,6 +383,17 @@ export function OrdersScreen(): React.JSX.Element {
                     }}
                   />
                 </View>
+              ) : top && !picking ? (
+                <View style={{ paddingTop: 12 }}>
+                  <ListTop
+                    {...top}
+                    onPress={() => {
+                      if (!quota.data) return;
+                      if (quota.data.orders.trial) navigation.navigate('Plans');
+                      else unlocking.askAll(quota.data);
+                    }}
+                  />
+                </View>
               ) : undefined
             }
             ListEmptyComponent={
@@ -487,6 +517,7 @@ export function OrdersScreen(): React.JSX.Element {
           setFiltering(false);
         }}
       />
+      {unlocking.element}
       <DatesSheet
         open={dating !== null}
         from={dating?.from ?? null}
@@ -604,6 +635,8 @@ export function OrderRow(props: {
   const short = count(order.short);
   const where = itemsLine(order);
   const who = order.customerName ?? order.customerPhone ?? hw('incNoName');
+  // OQ-01: a locked row shows the closed padlock and the masked phone where the name goes, and "লক করা".
+  const locked = quotaLocked(order);
   return (
     <View style={styles.swipe}>
       <View style={[styles.swipeBg, { backgroundColor: color.primary }]}>
@@ -629,9 +662,18 @@ export function OrderRow(props: {
           <Thumb uri={order.thumbs[0]} size={60} radius={14} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.rowTop}>
-              <T size={15.5} weight={500} line={1.35} lines={1} style={{ flex: 1 }}>
-                {who}
-              </T>
+              {locked ? (
+                <View style={styles.lockedWho}>
+                  <Icon name="lock" size={16} color="#8a5d00" />
+                  <T size={15.5} weight={500} line={1.35} lines={1} style={{ flexShrink: 1 }}>
+                    {order.customerPhone ?? ''}
+                  </T>
+                </View>
+              ) : (
+                <T size={15.5} weight={500} line={1.35} lines={1} style={{ flex: 1 }}>
+                  {who}
+                </T>
+              )}
               <T size={15.5} weight={500} line={1.35}>
                 {taka(order.grandTotal)}
               </T>
@@ -640,7 +682,11 @@ export function OrderRow(props: {
               {`${where} · #${order.orderNumber}`}
             </T>
             <View style={styles.rowChips}>
-              <StatusChip tone={toneOf(order.status)} label={hwOf('st_', order.status)} />
+              {locked ? (
+                <LockedChip />
+              ) : (
+                <StatusChip tone={toneOf(order.status)} label={hwOf('st_', order.status)} />
+              )}
               {short > 0 ? <StatusChip tone="short" label={hw('shortChip', { n: short })} /> : null}
               <T size={12.5} color={color.onSurfaceVariant}>
                 {ago(order.createdAt, props.now)}
@@ -885,6 +931,14 @@ function FilterSheet(props: {
             setDraft({ ...draft, short: !draft.short });
           }}
         />
+        {/* OQ-13: the orders locked past the plan's quota. */}
+        <Chip
+          label={ow('locked')}
+          on={draft.locked}
+          onPress={() => {
+            setDraft({ ...draft, locked: !draft.locked });
+          }}
+        />
       </View>
       <View style={{ paddingHorizontal: 16 }}>
         <Btn
@@ -969,6 +1023,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  lockedWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   rowChips: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   hint: {
     margin: 10,

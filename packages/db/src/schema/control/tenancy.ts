@@ -121,6 +121,10 @@ export const tenants = control.table(
     // PLN-15, RTE-11: buy a request pack from the balance at 100% of the cycle's allowance; off by default. (The
     // bandwidth switch beside it, auto_buy_bandwidth, was let go with D9-31 and is dropped by a later contract step.)
     autoBuyRequests: boolean('auto_buy_requests').notNull().default(false),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-8, OQ-S4: an order past the month's quota unlocked with credits as it arrives, and an
+    // upload past the storage paid for without its sheet; both off until the seller turns them on.
+    autoUnlockOverQuota: boolean('auto_unlock_over_quota').notNull().default(false),
+    autoPayStorage: boolean('auto_pay_storage').notNull().default(false),
     // PYG-25 (PAYG-FAIR-USE-PLAN PF-13): when the shop first paid a plan or topped up the activation amount. With fair
     // use on, a pay-as-you-go shop without it has its storefront, landing pages and public key paused.
     storefrontActivatedAt: timestamp('storefront_activated_at', { withTimezone: true }),

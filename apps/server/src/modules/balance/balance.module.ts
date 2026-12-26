@@ -14,6 +14,7 @@ import { StaffModule } from '../staff/staff.module';
 import { TenancyModule } from '../tenancy/tenancy.module';
 import { BalanceService } from './services/balance.service';
 import { VerificationFees } from './services/verification-fees';
+import { OverLimitCharges } from './services/over-limit-charges';
 import { MailLowBalanceNotifier } from './services/mail-low-balance-notifier';
 import { PayAsYouGoBillingService } from './services/payg-billing.service';
 import { PlatformWalletsService } from './services/platform-wallets.service';
@@ -60,6 +61,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     { provide: LOW_BALANCE_NOTIFIER, useClass: MailLowBalanceNotifier },
     { provide: FEE_WAIVER_STORE, useClass: DrizzleFeeWaiverStore },
     { provide: CLOCK, useValue: (): Date => new Date() },
+    OverLimitCharges,
     BalanceService,
     RateService,
     ShopDeliveryRateService,
@@ -72,6 +74,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     StorefrontActivation,
   ],
   exports: [
+    OverLimitCharges,
     BalanceService,
     RateService,
     ShopDeliveryRateService,

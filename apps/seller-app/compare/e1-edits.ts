@@ -57,7 +57,6 @@ export function e1Menu(id: string): void {
  *   active time);
  * - F-04: the web's "স্টাফ যোগ করুন" sheet, its first password and its button;
  * - F-05: the web's 18 permissions under the sketch's groups and the web's fourth, with the ⋮ for rename and delete;
- * - F-06: the web's no-seat dialog (সিট কিনুন, প্ল্যান দেখুন);
  * - F-07: the web's labels and its line under the link.
  */
 export function e1Team(id: string): void {
@@ -73,7 +72,8 @@ export function e1Team(id: string): void {
     const found = all('.tf label').find((node) => node.textContent === from);
     if (found) found.textContent = to;
   };
-  if (id === 'F-03' || id === 'F-04' || id === 'F-06') {
+  // OVER-QUOTA-ORDERS-DESIGN's seat sheets (OQ-ST1, OQ-ST2) stand over F-03's team, as built.
+  if (id === 'F-03' || id === 'F-04' || id === 'OQ-ST1' || id === 'OQ-ST2' || id === 'OQ-ST3') {
     const lead = all('div').find(
       (node) =>
         node.children.length > 0 && node.textContent.endsWith('সিট ব্যবহার হচ্ছে (মালিকসহ)'),
@@ -152,16 +152,6 @@ export function e1Team(id: string): void {
         )
         .join(''),
     );
-  }
-  if (id === 'F-06') {
-    const dialog = all('div').find((node) => node.style.transform === 'translateY(-50%)');
-    const [title, body, buttons] = Array.from(dialog?.children ?? []);
-    if (title) title.textContent = 'সিট খালি নেই';
-    if (body)
-      body.innerHTML = `মালিকসহ ${n('3')}টা সিটই ব্যবহার হচ্ছে। নতুন কাউকে যোগ করতে কাউকে ইনঅ্যাক্টিভ করুন, বা একটা সিট কিনুন (${n('৳149')}/মাস)।`;
-    const [buy, plans] = Array.from(buttons?.children ?? []);
-    if (buy) buy.textContent = 'সিট কিনুন';
-    if (plans) plans.textContent = 'প্ল্যান দেখুন';
   }
   if (id === 'F-07') {
     label('ফোন নম্বর', 'সাপোর্ট ফোন');
@@ -518,7 +508,8 @@ export function e1Catalogue(id: string): void {
       `<div class="li" style="padding:10px 16px"><div class="lead" style="background:var(--surface-low);color:#006b63"><svg class="ic i20" viewBox="0 0 24 24"><path d="M14 11V8c4.56-.58 8-3.1 8-6H2c0 2.9 3.44 5.42 8 6v3c-3.68.73-8 3.61-8 10h20c0-6.39-4.32-9.27-8-10z"/></svg></div><div class="tx"><div class="h">${n('1')} কেজির পর প্রতি কেজিতে বাড়তি</div></div><span class="num" style="font-weight:700">৳20</span></div>`,
     );
   }
-  if (id === 'F-29') {
+  // OVER-QUOTA-ORDERS-DESIGN OQ-S1: the storage sheet stands over F-29's categories, as built.
+  if (id === 'F-29' || id === 'OQ-S1' || id === 'OQ-S4') {
     const rows = all('.li').filter((li) =>
       (li.querySelector('.s')?.textContent ?? '').endsWith('টি প্রোডাক্ট'),
     );

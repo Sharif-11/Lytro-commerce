@@ -38,6 +38,7 @@ import {
 } from '../media/media';
 import { FieldProblemCode } from '../../validation/field-problem';
 import { newBatchField } from '../inventory/stock';
+import { overLimitField } from '../billing/over-limit';
 import { quantityRuleOf, quantityRuleSchema, quantityRuleTooLarge } from './quantity-rule';
 import { productDeliveryZonesSchema, sizeChartSchema } from './extras';
 import {
@@ -578,6 +579,9 @@ export const createProductSchema = z
     // CMB-01: a combo pack, made of `parts`; chosen now and never changed.
     kind: z.enum(ProductKind).optional(),
     parts: comboPartsField.optional(),
+    // OQ-P1, OQ-P8: the seller's yes on the sheet -- a product past the plan's products, with its photos past the
+    // storage, added for these credits at most.
+    overLimit: overLimitField,
   })
   .superRefine((value, ctx) => {
     checkFields(value, ctx);
@@ -641,6 +645,11 @@ export const updateProductSchema = z
     }
   });
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+// POST products/:id/duplicate (PRD-18, OQ-P3): a copy counts as adding; past the plan's products, the seller's yes on
+// the sheet.
+export const duplicateProductSchema = z.object({ overLimit: overLimitField });
+export type DuplicateProductInput = z.infer<typeof duplicateProductSchema>;
 
 // PUT products/:id/variants (ATR-11): the variant-defining attributes and the variants, replacing what is stored.
 // A combination no longer listed is retired, not deleted; one listed again comes back. `sharedStock` (INV-24) turns

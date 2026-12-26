@@ -18,6 +18,9 @@ import type {
   UploadStarted,
 } from './model';
 import { withIdsFor, type EditPart } from './rules';
+import { askStorage } from '../over-quota/limit-ask';
+import type { OverLimitYes } from '../over-quota/model';
+import { trialLimitOf } from '../over-quota/rules';
 
 /** The file types the server takes (STO-04, STO-05), as the dashboard's file pickers ask for them. */
 export const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
@@ -120,8 +123,12 @@ export class CatalogueApi {
     return this.api.get<StorageUsage>('/media/usage');
   }
 
-  create(body: unknown): Promise<ProductDetail> {
-    return this.api.post<ProductDetail>('/products', body);
+  /** OQ-P1, OQ-P8: past the plan's products or storage, the seller's yes on the sheet (the credits it showed). */
+  create(body: unknown, overLimit?: OverLimitYes): Promise<ProductDetail> {
+    return this.api.post<ProductDetail>(
+      '/products',
+      overLimit ? { ...(body as Record<string, unknown>), overLimit } : body,
+    );
   }
 
   /** CMB-01: a combo's own fields and parts, changed. */
@@ -133,8 +140,12 @@ export class CatalogueApi {
     return this.api.post<ComboQuote>('/products/combo-quote', body);
   }
 
-  duplicate(id: string): Promise<ProductDetail> {
-    return this.api.post<ProductDetail>(`/products/${encodeURIComponent(id)}/duplicate`);
+  /** OQ-P3: a duplicate is adding; past the plan, the same sheet's yes. */
+  duplicate(id: string, overLimit?: OverLimitYes): Promise<ProductDetail> {
+    return this.api.post<ProductDetail>(
+      `/products/${encodeURIComponent(id)}/duplicate`,
+      overLimit ? { overLimit } : undefined,
+    );
   }
 
   /** PRD-13: archived, or deleted for good with `hard`. */
@@ -154,8 +165,13 @@ export class CatalogueApi {
   /**
    * One Save of an edit: each changed part by its own request, in turn (agreed for Slice 11.7a, point 7). The photos go
    * before the variants, which then name each new design by the id it took (PD-16); a part refused leaves the rest.
+   * OQ-P9: new photos past the plan's storage carry the seller's yes (`overLimit`) once the sheet asked.
    */
-  async save(id: string, parts: readonly EditPart[]): Promise<EditOutcome> {
+  async save(
+    id: string,
+    parts: readonly EditPart[],
+    overLimit?: OverLimitYes,
+  ): Promise<EditOutcome> {
     const outcome: EditOutcome = { product: null, refused: [] };
     const path = `/products/${encodeURIComponent(id)}`;
     let designIds = new Map<string, string>();
@@ -167,7 +183,10 @@ export class CatalogueApi {
             outcome.product = await this.api.patch<ProductDetail>(path, each.body);
             break;
           case 'images': {
-            const answered = await this.api.put<ProductDetail>(`${path}/images`, each.body);
+            const answered = await this.api.put<ProductDetail>(
+              `${path}/images`,
+              overLimit ? { ...each.body, overLimit } : each.body,
+            );
             designIds = new Map(
               each.body.designs
                 .filter((design) => !('id' in design))
@@ -205,7 +224,10 @@ export class CatalogueApi {
             else await this.api.put(`${path}/size-chart`, each.body);
             break;
           case 'video':
-            outcome.product = await this.api.put<ProductDetail>(`${path}/video`, each.body);
+            outcome.product = await this.api.put<ProductDetail>(
+              `${path}/video`,
+              overLimit ? { ...(each.body as Record<string, unknown>), overLimit } : each.body,
+            );
             break;
         }
       } catch (error) {
@@ -233,12 +255,26 @@ export class CatalogueApi {
     const kind: MediaKind = VIDEO_TYPES.includes(contentType) ? 'video' : 'image';
     if (!IMAGE_TYPES.includes(contentType) && !VIDEO_TYPES.includes(contentType))
       throw new UploadRefused('not_supported');
-    const started = await this.api.post<UploadStarted>('/media/uploads', {
-      kind,
-      contentType,
-      bytes: file.size,
-      purpose,
-    });
+    // OQ-S1, OQ-S4: an upload outside a product past the plan's storage asks (the shop's host) and goes on with the
+    // seller's yes; product photos are never refused here, their storage is charged with the product's save (OQ-P8).
+    // OQ-S4 on a trial: past its storage, every upload (product photos too) asks with the trial's one way, a plan.
+    const refused = { trial: false };
+    const start = (overLimit?: OverLimitYes): Promise<UploadStarted> =>
+      this.api
+        .post<UploadStarted>('/media/uploads', {
+          kind,
+          contentType,
+          bytes: file.size,
+          purpose,
+          ...(overLimit ? { overLimit } : {}),
+        })
+        .catch((error: unknown) => {
+          if (trialLimitOf(error)) refused.trial = true;
+          throw error;
+        });
+    const asker = askStorage();
+    const started = asker ? await asker(start) : await start();
+    if (started === null) throw new UploadRefused(refused.trial ? 'trial_full' : 'storage_full');
     onStage('sending');
     const sent = await fetch(started.upload.url, {
       method: started.upload.method,

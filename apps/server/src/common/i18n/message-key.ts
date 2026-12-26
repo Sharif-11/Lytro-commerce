@@ -1074,6 +1074,20 @@ export const MESSAGE_KEYS = [
   'TutorialFileNotPortrait',
   'TutorialHasNoVideo',
   'TutorialChangedMeanwhile',
+  // OVER-QUOTA-ORDERS-DESIGN: past a plan's limits.
+  'OverLimitPayment',
+  'StorageOverPayment',
+  'SeatOverPayment',
+  'OverLimitAmountChanged',
+  'OrderUnlockOwnerOnly',
+  'ProductOverLimitOwnerOnly',
+  'SeatOverLimitOwnerOnly',
+  'StorageOverLimitOwnerOnly',
+  'TrialOrderLocked',
+  'TrialLimitReached',
+  'OrderUnlocked',
+  'OrdersUnlocked',
+  'OverQuotaSettingsSaved',
 ] as const;
 
 export type MessageKey = (typeof MESSAGE_KEYS)[number];

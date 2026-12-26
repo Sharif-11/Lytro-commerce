@@ -17,6 +17,7 @@ import { FairUseModule } from '../fair-use/fair-use.module';
 import { PlatformSettingsModule } from '../platform-settings/platform-settings.module';
 import { StaffModule } from '../staff/staff.module';
 import { UsageWarningsModule } from '../usage-warnings/usage-warnings.module';
+import { QuotaLocks } from './services/quota-locks';
 import { HandlingQuota } from './services/handling-quota';
 import { IncompleteOrders } from './services/incomplete-orders';
 import { OrderAccessSteps } from './services/order-access-steps';
@@ -70,6 +71,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     IncompleteOrders,
     HandlingQuota,
     OrderAccessSteps,
+    QuotaLocks,
     OrderFulfilment,
     OrderPayments,
     OrderPicker,
@@ -88,6 +90,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     IncompleteOrders,
     HandlingQuota,
     OrderAccessSteps,
+    // OVER-QUOTA-ORDERS-DESIGN: orders past the plan's quota, for the public order route, the plan's start and Home.
+    QuotaLocks,
     OrderFulfilment,
     OrderPayments,
     OrderService,

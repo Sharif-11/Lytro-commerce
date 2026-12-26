@@ -13,12 +13,7 @@ import { formatTakaExact } from '@lytronix/ui';
 import { ApiClientError } from '@lytronix/api-client';
 import { useProductStock } from '@/api/attributes';
 import { useProductOrders } from '@/api/orders';
-import {
-  useDuplicateProduct,
-  useProduct,
-  useProductCombos,
-  useRemoveProduct,
-} from '@/api/products';
+import { useProduct, useProductCombos, useRemoveProduct } from '@/api/products';
 import { useSales } from '@/api/sales';
 import { Icon } from '@/components/icon';
 import { ProductShareSheet } from '@/components/product-share/product-share';
@@ -47,6 +42,7 @@ import { CombosSheet } from '@/views/product/combos-sheet';
 import { InCombosDialog } from '@/views/product/in-combos-dialog';
 import { combosIn } from '@/views/product/in-combos';
 import { RemoveDialog } from '@/views/product/remove-dialog';
+import { useAskingCopy } from '@/views/product/use-asking-copy';
 import { StockSheets, type StockSheet } from '@/views/product/stock-card';
 import { useAmountText } from '@/views/product/stock-holders';
 import type { StockKind } from '@/views/product/variants-card';
@@ -109,7 +105,21 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
     { ...lastThirtyDays(), bucket: SalesBucket.Month, productId: product.id },
     { enabled: mayReadOrders },
   );
-  const duplicate = useDuplicateProduct(product.id);
+  // OQ-P3: past the plan's products the copy asks with the products sheet (`oq-p-quick`).
+  const duplicate = useAskingCopy(
+    product.id,
+    (made) => {
+      showToast(t('peCopied'));
+      // The sketch's menu: "a copy of this product, opened to edit".
+      void navigate({
+        to: '/$shop/products/$productId/edit',
+        params: { shop: slug, productId: made.id },
+      });
+    },
+    (error) => {
+      showToast(error instanceof ApiClientError ? errorText(error) : t('ppCopyFailed'));
+    },
+  );
   const remove = useRemoveProduct(product.id);
   const [sharing, setSharing] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -444,23 +454,10 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
           <button
             type="button"
             className={rowClass}
-            disabled={duplicate.isPending}
+            disabled={duplicate.busy}
             onClick={() => {
-              duplicate.mutate(undefined, {
-                onSuccess: (made) => {
-                  setMenu(false);
-                  showToast(t('peCopied'));
-                  // The sketch's menu: "a copy of this product, opened to edit".
-                  void navigate({
-                    to: '/$shop/products/$productId/edit',
-                    params: { shop: slug, productId: made.id },
-                  });
-                },
-                onError: (error) => {
-                  setMenu(false);
-                  showToast(error instanceof ApiClientError ? errorText(error) : t('ppCopyFailed'));
-                },
-              });
+              setMenu(false);
+              duplicate.copy();
             }}
           >
             <Icon name="copy" />
@@ -515,6 +512,7 @@ function ProductView({ product }: { product: ProductDetail }): React.JSX.Element
         }}
         error={remove.isError ? errorText(remove.error) : null}
       />
+      {duplicate.sheet}
       {inCombos.length > 0 ? (
         <InCombosDialog
           name={product.name}

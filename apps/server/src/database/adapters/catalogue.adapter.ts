@@ -447,8 +447,20 @@ export class DrizzleProductStore implements ProductStore {
     return this.variants.setStockStates(tx, tenantId, states);
   }
 
-  countLiveProducts(tx: Transaction, tenantId: string): Promise<number> {
-    return this.products.countLiveProducts(tx, tenantId);
+  countHeldProducts(tx: Transaction, tenantId: string): Promise<number> {
+    return this.products.countHeldProducts(tx, tenantId);
+  }
+
+  storageDue(
+    tx: Transaction,
+    tenantId: string,
+    mediaIds: readonly string[],
+  ): Promise<{ ids: string[]; bytes: number }> {
+    return this.products.storageDue(tx, tenantId, mediaIds);
+  }
+
+  markStoragePaid(tx: Transaction, tenantId: string, mediaIds: readonly string[]): Promise<void> {
+    return this.products.markStoragePaid(tx, tenantId, mediaIds);
   }
 
   countByState(tx: Transaction, tenantId: string): Promise<ProductStateCounts> {
