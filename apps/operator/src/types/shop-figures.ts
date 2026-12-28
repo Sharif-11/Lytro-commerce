@@ -51,6 +51,20 @@ export interface ShopFigures {
   signIns: ShopSignIn[];
   paymentsWaiting: { lytro: { count: number; amount: string }; customers: number };
   orders: Record<OrderStatus, number>;
+  /** OVER-QUOTA-ORDERS-DESIGN §4: the shop past its plan's limits; absent from an older server. */
+  overQuota?: ShopOverQuota;
+}
+
+/** OVER-QUOTA-ORDERS-DESIGN §4: orders locked past the quota, this cycle's unlocks, and the extra with its fee (taka). */
+export interface ShopOverQuota {
+  locked: number;
+  lockedThisCycle: number;
+  unlocks: { count: number; amount: string };
+  extra: {
+    months: number;
+    lines: { key: 'products' | 'storage_mb' | 'staff'; extra: number; amount: string }[];
+    total: string;
+  } | null;
 }
 
 /** D8-23: a kept server fault: its kind, where and its ID, never a message. */

@@ -177,6 +177,7 @@ export function shopFigures(shop: ShopFixture): Record<string, unknown> {
       ? { lytro: { count: 1, amount: '99.00' }, customers: 2 }
       : { lytro: { count: 0, amount: '0.00' }, customers: 0 },
     orders: ORDERS,
+    ...(shop.overQuota ? { overQuota: shop.overQuota } : {}),
   };
 }
 

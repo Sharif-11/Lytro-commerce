@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addonPayment, drawnPayments, MEHEDI, RAHIM } from './support/console-data';
+import {
+  addonPayment,
+  drawnOverQuota,
+  drawnPayments,
+  drawnShops,
+  MEHEDI,
+  RAHIM,
+} from './support/console-data';
 import { mockApi, type ConsoleState } from './support/mock-api';
 
 // OPERATOR-CONSOLE-DESIGN v7 §5 (Phase 8 Slice 8.8): the shop list's filters, sorts and the owner's phone (ADM-02, D8-7,
@@ -150,6 +157,31 @@ test.describe("a shop's figures", () => {
     await expect(main.getByText('The shop owner', { exact: false })).toBeVisible();
     await main.getByRole('button', { name: 'Open in the audit log' }).click();
     await expect(page).toHaveURL(`/audit?tenantId=${RAHIM}`);
+  });
+});
+
+test.describe('past the plan’s limits (OVER-QUOTA-ORDERS-DESIGN §4)', () => {
+  test('the orders card counts the locked ones; a card shows this cycle and the extra with its fee', async ({
+    page,
+  }) => {
+    const shops = drawnShops().map((each) =>
+      each.id === RAHIM ? { ...each, overQuota: drawnOverQuota() } : each,
+    );
+    await openShop(page, RAHIM, { shops });
+    const main = page.getByRole('main');
+    await expect(main.getByText('Locked (past the quota)')).toBeVisible();
+    await expect(main.getByRole('heading', { name: "Past the plan's limits" })).toBeVisible();
+    await expect(main.getByText('Orders locked this cycle')).toBeVisible();
+    await expect(main.getByText('3 · ৳30')).toBeVisible();
+    await expect(main.getByText('5 · ৳12.5')).toBeVisible();
+    await expect(main.getByText('30 MB · ৳15')).toBeVisible();
+    await expect(main.getByText("This period's fee")).toBeVisible();
+    await expect(main.getByText('৳27.5')).toBeVisible();
+  });
+
+  test('an older server sends none: neither the line nor the card', async ({ page }) => {
+    await openShop(page, RAHIM);
+    await expect(page.getByRole('main').getByText('Locked (past the quota)')).toHaveCount(0);
   });
 });
 

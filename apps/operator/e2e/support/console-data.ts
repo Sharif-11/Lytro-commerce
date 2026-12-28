@@ -629,6 +629,25 @@ export interface ShopFixture {
   /** §10i: the owner's sign-in phone, as the server keeps it (01…), and the shop's Facebook page. */
   ownerPhone?: string | null;
   facebookPage?: string | null;
+  /** OVER-QUOTA-ORDERS-DESIGN §4: the shop past its plan's limits, as its figures answer it; none unless given. */
+  overQuota?: Record<string, unknown>;
+}
+
+/** The sketch's `oq-shop`: 3 orders locked past the quota, 2 this cycle, 3 unlocks, 5 products and 30 MB extra. */
+export function drawnOverQuota(): Record<string, unknown> {
+  return {
+    locked: 3,
+    lockedThisCycle: 2,
+    unlocks: { count: 3, amount: '30.00' },
+    extra: {
+      months: 1,
+      lines: [
+        { key: 'products', extra: 5, amount: '12.50' },
+        { key: 'storage_mb', extra: 30, amount: '15.00' },
+      ],
+      total: '27.50',
+    },
+  };
 }
 
 function shop(
