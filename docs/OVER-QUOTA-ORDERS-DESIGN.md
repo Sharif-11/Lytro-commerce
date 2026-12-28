@@ -283,7 +283,11 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
   checklist keeps only Listener phones. A seat past the plan is charged when the staff member is added (a new
   `LedgerEntryType.SeatOver`, rate `over_limit_seat` 4,900 credits).
 - **Lowered limits:** a per-shop allowance (products, MB) stored when a plan version with lower limits first applies
-  to the shop (OQ-D11); the checks count past the larger of it and the limit.
+  to the shop (OQ-D11); the checks count past the larger of it and the limit. Built in the follow-up (migration 0176):
+  `control.tenants.kept_products`, `kept_storage_mb`, `kept_seats` -- what the shop keeps past each limit, set when the
+  same plan's newer version reaches it (its renewal, or the operator giving it the plan again), lowered at every add to
+  what it holds then (so deleting and adding again costs), 0 on any other plan; seats too, by decision 22's "the same rule
+  as products and storage".
 - **The Play build:** the app's Play flag hides the buying buttons in these sheets and cards, as the PL screens do.
 - **Screens:** dashboard order page, list, Home, Usage, plan page, team, the Basic sheet; the download APK app's order,
   list, sheet, Home, team,
@@ -319,6 +323,10 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - `oq-renew`: a Basic shop's renewal past its limits: 2,750 from credits, pay ৳149.
 - `oq-renew-pay`: credits short: one payment ৳177. `oq-renew-3m`: 3 months, credits short: ৳503.
 - `oq-trial-pay`: the first plan after a trial, with 15 products and 80 MB: "বেসিক নিন · ৳177".
+- `oq-import`, `oq-import-low` (drawn 2026-12-28 for the follow-up, OQ-P3): the Facebook import past Basic's 10
+  products, Start's one sheet with the total first: "5টা প্রোডাক্ট" 1,250, "ছবি · 30 MB" 1,500, "মোট 2,750", the repeat
+  line, "প্রতিটা প্রোডাক্ট আসার সময় কাটা হবে। ক্রেডিট না থাকলে প্রোডাক্টটা খসড়ায় থাকবে।", "2,750 ক্রেডিট দিয়ে শুরু করুন",
+  upgrade, top up and the add-ons; short of credits, top up leads.
 
 **The download APK app (`docs/brand/lytro-seller-app-v2.html`; the `OQ-PL*` Play screens wait, decision 21):**
 - `OQ-01` orders, two locked; `OQ-08` the same on a trial.
@@ -333,10 +341,19 @@ one SMS with the link to pay on lytro.app (decision 20). The web dashboard and t
 - `OQ-R1` the renewal from Home: from credits, ৳149; `OQ-R2` credits short, ৳177.
 - `OQ-ST1`, `OQ-ST2` a staff member past the plan's seats: 4,900 credits; short, top up leads.
 - `OQ-T1` the first plan after a trial: "বেসিক নিন · ৳177".
+- `OQ-U1`, `OQ-U2` (drawn 2026-12-28 for the follow-up): Usage (G-12) with the auto-unlock switch under the orders
+  meter, off ("বন্ধ") and on ("প্রতি অর্ডারে 1,000 ক্রেডিট।") (OQ-8).
+- `OQ-F1`, `OQ-F2` (drawn 2026-12-28): "বড় ফাইলগুলো", the biggest files first with what each shows on ("কটন পাঞ্জাবি ·
+  ভিডিও", "চিকনকারি কুর্তি · ছবি 1", "শপের লোগো"), its MB and মুছুন, the banner with the extra's monthly cost; deleting asks
+  first (OQ-D9). Opened from the plans screen's "বড় ফাইলগুলো দেখুন" (OQ-D1).
 - `OQ-PL1`..`OQ-PL7` the Play build: unlock, unlock short, product, product short, the plan with the renewal's extra,
   the same short, a trial past its 5 orders; the short ones and the trial carry "লিট্রো সাপোর্টে যোগাযোগ করুন".
 - `OQ-PL8`, `OQ-PL9` Lytro's SMS to a Play-build seller, on the lock screen: credits short (a top-up link); the trial
   over (a link to choosing a plan).
+
+**The operator console (`docs/brand/lytro-operator.html`, drawn 2026-12-28 for the follow-up):** `oq-shop`, the shop
+page: the orders card's line "লক করা (কোটার বাইরে)" with every order locked past the quota, and a card "প্ল্যানের লিমিটের বাইরে":
+orders locked this cycle, this cycle's unlocks (count · taka), each extra (products, MB, seats · taka) and "এই মেয়াদের ফি".
 
 **The repeat line** "যতদিন বাড়তি থাকবে, প্রতি রিনিউতেও কাটা হবে।" sits under the lines of every product and storage credits
 sheet: `oq-p-quick`, `oq-p-both`, `oq-p-form`, `oq-p-edit`, `oq-p-low`, `oq-s-upload`, `oq-s-low`; `OQ-P1`, `OQ-P2`,
