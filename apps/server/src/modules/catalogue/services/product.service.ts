@@ -10,6 +10,7 @@ import type {
 } from '@lytronix/db';
 import {
   AttributeDataType,
+  creditsOf,
   AttributeRole,
   AuditAction,
   CAPTURED_DATA_TYPES,
@@ -463,6 +464,19 @@ export class ProductService {
     actor: CatalogueActor,
     stock?: ProductStockHooks,
   ): Promise<ProductDetail> {
+    return (await this.createPaying(shop, input, actor, stock)).product;
+  }
+
+  /**
+   * The same, with the whole credits its save took past the plan (OQ-P2, OQ-P8) -- for the Facebook import, which keeps
+   * its products to the one total the seller said yes to (OQ-P3).
+   */
+  async createPaying(
+    shop: CatalogueShop,
+    input: CreateProductInput,
+    actor: CatalogueActor,
+    stock?: ProductStockHooks,
+  ): Promise<{ product: ProductDetail; credits: number }> {
     const who = await this.activity.resolve(shop.id, actor);
     return this.writes.run(shop.id, async (tx) => {
       // PRD-04: product creations count against the limit one after the other.
@@ -606,7 +620,10 @@ export class ProductService {
       });
       await this.products.bumpVersion(tx, shop.id);
       await this.edge.listing(tx, shop.id, [product.id]);
-      return this.detail(tx, shop.id, product.id);
+      return {
+        product: await this.detail(tx, shop.id, product.id),
+        credits: creditsOf(overLimit.total),
+      };
     });
   }
 

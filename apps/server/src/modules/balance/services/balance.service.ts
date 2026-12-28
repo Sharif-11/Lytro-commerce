@@ -422,6 +422,17 @@ export class BalanceService {
     return fromPaisa(-toPaisa(total));
   }
 
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN §4 (the operator console): the order unlocks charged since `since` (OQ-4), how many and
+   * what they came to, as a positive amount.
+   */
+  async unlocksSince(tenantId: string, since: Date): Promise<{ count: number; amount: string }> {
+    const tally = await this.runStandalone(tenantId, (tx) =>
+      this.ledger.tallySince(tx, tenantId, [LedgerEntryType.QuotaUnlock], since),
+    );
+    return { count: tally.count, amount: fromPaisa(-toPaisa(tally.amount)) };
+  }
+
   /** BAL-14: the statement, newest first, keyset-paginated. */
   async statement(
     tenantId: string,

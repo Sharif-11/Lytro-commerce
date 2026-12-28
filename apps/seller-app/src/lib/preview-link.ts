@@ -238,6 +238,11 @@ export const PREVIEW_SCREENS = [
   'OQ-P5',
   'OQ-S4',
   'OQ-ST3',
+  // The over-quota follow-up (drawn 2026-12-28): Usage's auto-unlock switch, off and on; the biggest files, and deleting.
+  'OQ-U1',
+  'OQ-U2',
+  'OQ-F1',
+  'OQ-F2',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

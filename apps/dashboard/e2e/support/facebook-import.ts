@@ -192,6 +192,7 @@ export function drawnImport(
       storageLeftBytes: 320 * MB,
       aiPosts: 84,
       spend: { totalBdt: '42.00', fromFreeBdt: '42.00', fromBalanceBdt: '0.00' },
+      overLimit: null,
     },
     drafts: drawnDrafts(),
     skipped: [

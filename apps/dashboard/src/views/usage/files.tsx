@@ -15,7 +15,7 @@ import { megabytes, takaOfCredits } from '@/lib/over-limit';
 import { inPlan } from '@/lib/plan-name-case';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
-import type { MediaDetail } from '@/types/media';
+import type { BiggestFile, MediaDetail } from '@/types/media';
 import { usePlanCatalogue } from '@/views/plan/use-catalogue';
 
 // OVER-QUOTA-ORDERS-DESIGN OQ-D9 (the sketch's `oq-files`): the shop's files, the biggest first, each with where it is
@@ -32,6 +32,24 @@ function placeOf(file: MediaDetail): string {
   if (uses.sizeCharts > 0) return 'oq.fSizeChart';
   if ((uses.addOns ?? 0) > 0) return 'oq.fAddOn';
   return file.kind === MediaKind.Video ? 'oq.fVideo' : 'oq.fPhoto';
+}
+
+/**
+ * OQ-D9 (the sketch's `oq-files` rows): what a file shows on, by name -- "কটন পাঞ্জাবি · ভিডিও", "চিকনকারি কুর্তি · ছবি 1",
+ * a category's or a colour's name with its kind -- else where it shows ("শপের লোগো").
+ */
+export function fileLabel(
+  file: BiggestFile,
+  t: (key: string, values?: Record<string, unknown>) => string,
+): string {
+  const place = t(placeOf(file));
+  const used = file.usedBy;
+  if (!used || file.uses.logo || file.uses.brand) return place;
+  if (file.uses.videos > 0 && used.photo === null && file.uses.products === 0) {
+    return t('oq.fNamedVideo', { name: used.name });
+  }
+  if (used.photo !== null) return t('oq.fNamedPhoto', { name: used.name, n: used.photo });
+  return t('oq.fNamed', { name: used.name, what: place });
 }
 
 export function BiggestFilesView({ planId }: { planId: string | null }): React.JSX.Element {
@@ -90,7 +108,7 @@ export function BiggestFilesView({ planId }: { planId: string | null }): React.J
                 style={file.urls ? { backgroundImage: `url("${file.urls.thumbnail}")` } : undefined}
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[16px] font-medium">{t(placeOf(file))}</span>
+                <span className="truncate text-[16px] font-medium">{fileLabel(file, t)}</span>
                 <span className="num text-[14px] text-neutral-700">{megabytes(file.bytes)} MB</span>
               </span>
               <Button

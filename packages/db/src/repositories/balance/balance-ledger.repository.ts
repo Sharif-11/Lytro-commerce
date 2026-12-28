@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { CreditPot, type LedgerEntryType } from '@lytronix/validators';
 import { balanceLedger, type InsertBalanceLedger, type SelectBalanceLedger } from '../../schema';
 import type { Transaction, TransactionRunner } from '../../transactions';
@@ -93,6 +93,30 @@ export class BalanceLedgerRepository {
   }
 
   /** What the shop's entries of these types came to since `since`, as a signed amount (a charge is negative). */
+  /** How many of the shop's entries of these types there were since `since`, and what they came to, signed. */
+  async tallySince(
+    tx: Transaction,
+    tenantId: string,
+    types: LedgerEntryType[],
+    since: Date,
+  ): Promise<{ count: number; amount: string }> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    const [row] = await tx
+      .select({
+        count: count(),
+        amount: sql<string>`coalesce(sum(${balanceLedger.amount}), 0)::numeric(14, 2)::text`,
+      })
+      .from(balanceLedger)
+      .where(
+        and(
+          eq(balanceLedger.tenantId, tenantId),
+          inArray(balanceLedger.type, types),
+          gte(balanceLedger.createdAt, since),
+        ),
+      );
+    return { count: row?.count ?? 0, amount: row?.amount ?? '0.00' };
+  }
+
   async sumSince(
     tx: Transaction,
     tenantId: string,

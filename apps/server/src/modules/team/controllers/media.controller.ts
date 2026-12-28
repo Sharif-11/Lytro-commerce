@@ -29,6 +29,7 @@ import { DashboardGuard, type DashboardRequest } from '../../identity/guards/das
 import { SessionGuard } from '../../identity/guards/session.guard';
 import { MEDIA_PURPOSE_PERMISSION, MediaService } from '../../media/services/media.service';
 import type {
+  BiggestMedia,
   MediaDetail,
   MediaPage,
   MediaView,
@@ -142,7 +143,7 @@ export class MediaController {
   async biggest(
     @Query(new ZodValidationPipe(biggestFilesQuerySchema)) query: BiggestFilesQuery,
     @Req() request: DashboardRequest,
-  ): Promise<{ media: MediaDetail[] }> {
+  ): Promise<{ media: BiggestMedia[] }> {
     return { media: await this.media.biggest(this.catalogue.tenantIdOf(request), query.limit) };
   }
 

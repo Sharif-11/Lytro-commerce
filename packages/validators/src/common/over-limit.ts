@@ -7,7 +7,8 @@
 //   seats) pays its rate again, x the term's months (OQ-D7).
 // - OQ-D4, OQ-D5, RF-4: credits that cover the whole fee pay it; otherwise the whole fee goes into the one payment,
 //   rounded up to a whole taka, and the credits the shop has stay untouched.
-// - OQ-D11: a plan's limit lowered by the operator leaves each shop what it held then; only past that costs.
+// - OQ-D11: a plan's limit lowered by the operator leaves each shop what it held then; only past that costs, and the
+//   renewal fee counts past it too (the allowance never grows; deleting lowers it, down to the new limit).
 
 /** Bytes in one MB, as storage counts them (STO-03). */
 export const OVER_LIMIT_MB_BYTES = 1024 * 1024;
@@ -130,22 +131,41 @@ export function overLimitPayment(
 }
 
 /**
- * OQ-D11: the count a shop is held to under a limit the operator lowered: the larger of the limit and what it kept when
- * the lower limit reached it. Null `kept` is the limit itself.
+ * OQ-D11: what a shop keeps past its plan's limits since the operator lowered them (a newer version of the same plan), by
+ * limit: how many past each limit it holds free -- products, whole MB, seats. A key left out keeps nothing.
  */
-export function allowanceOf(limit: number | null, kept: number | null): number | null {
-  if (limit === null) return null;
-  return kept === null ? limit : Math.max(limit, kept);
+export type KeptOverLimit = Readonly<Partial<Record<OverLimitKey, number>>>;
+
+/**
+ * OQ-D11: how many a shop keeps past `after`, the limit a newer version of its own plan gives it, when that version
+ * reaches it: what it holds within what it could hold free before (`before`, the old limit, plus `kept`, what it kept
+ * past that), past the new limit. A shop already past the old limit keeps nothing of that extra -- it went on paying for
+ * it. `held` and both limits are counted the same way (overrides laid on, add-ons left out); unlimited `after` keeps
+ * nothing, unlimited `before` keeps all it holds past `after`.
+ */
+export function keptOnSwitch(
+  before: number | null,
+  kept: number,
+  after: number | null,
+  held: number,
+): number {
+  if (after === null) return 0;
+  const within = before === null ? held : Math.min(held, before + kept);
+  return Math.max(0, within - after);
 }
 
 /**
- * OQ-D11: what is kept once the shop holds `held`: it never grows, and deleting lowers it, down to the limit (then null,
- * nothing kept past the limit any more).
+ * OQ-D11: the limit a shop is held to: its limit (overrides and add-ons laid on) plus what it keeps past it -- never more
+ * than it holds now, for what is kept never grows and deleting lowers it, down to the limit. So an item added once the
+ * shop holds its allowance is always past it, and deleting then adding again costs. Unlimited stays unlimited.
  */
-export function keptAfter(limit: number | null, kept: number | null, held: number): number | null {
-  if (limit === null || kept === null) return null;
-  const next = Math.max(limit, Math.min(kept, held));
-  return next > limit ? next : null;
+export function allowanceOf(limit: number | null, kept: number, held: number): number | null {
+  return limit === null ? null : limit + keptOnSwitch(limit, kept, limit, held);
+}
+
+/** OQ-D11: the whole MB stored bytes count as, against a storage limit or what is kept past it: rounded up. */
+export function heldMbOf(storedBytes: number): number {
+  return storedBytes > 0 ? Math.ceil(storedBytes / OVER_LIMIT_MB_BYTES) : 0;
 }
 
 /**

@@ -49,3 +49,8 @@ export interface MediaUses {
 export interface MediaDetail extends MediaView {
   uses: MediaUses;
 }
+
+/** OQ-D9 ("বড় ফাইলগুলো"): a file with what it shows on by name -- a product and which of its photos, from 1. */
+export interface BiggestFile extends MediaDetail {
+  usedBy: { name: string; photo: number | null } | null;
+}

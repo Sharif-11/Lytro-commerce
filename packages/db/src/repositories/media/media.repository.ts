@@ -72,6 +72,15 @@ export interface MediaUses {
   addOns: number;
 }
 
+/**
+ * OVER-QUOTA-ORDERS-DESIGN OQ-D9: what an item shows on, by name -- the product it is a photo (its place among the
+ * product's photos, from 1) or the video of, else the category, colour, size chart or add-on it pictures.
+ */
+export interface MediaUsedBy {
+  name: string;
+  photo: number | null;
+}
+
 /** STO-01, STO-09: what an item takes from the shop's storage, every file of it, and a video's length. */
 export interface MediaSize {
   id: string;
@@ -313,6 +322,89 @@ export class MediaRepository {
       .orderBy(desc(sizes.bytes), desc(media.id))
       .limit(limit);
     return rows.map((each) => each.row);
+  }
+
+  /**
+   * OQ-D9 ("বড় ফাইলগুলো"): what the item shows on, by name -- the first place it is attached, in the order a file row
+   * names it (a product's photo or video, a category, a colour, a size chart, an add-on); null for none of them (the
+   * logo, or a file not attached).
+   */
+  async usedByOf(tx: Transaction, tenantId: string, id: string): Promise<MediaUsedBy | null> {
+    await this.transactions.setTenantContext(tx, tenantId);
+    // In turn, each awaited before the next: the transaction's one connection runs one query at a time.
+    const [photo] = await tx
+      .select({
+        name: products.name,
+        photo: sql<number>`(
+          SELECT count(*)::int FROM tenant.product_images p2
+           WHERE p2.tenant_id = ${productImages.tenantId} AND p2.product_id = ${productImages.productId}
+             AND p2.sort_order <= ${productImages.sortOrder}
+        )`,
+      })
+      .from(productImages)
+      .innerJoin(
+        products,
+        and(
+          eq(products.tenantId, productImages.tenantId),
+          eq(products.id, productImages.productId),
+        ),
+      )
+      .where(and(eq(productImages.tenantId, tenantId), eq(productImages.mediaId, id)))
+      .orderBy(asc(products.name))
+      .limit(1);
+    if (photo) return { name: photo.name, photo: photo.photo };
+    const named = async (query: Promise<{ name: string | null }[]>): Promise<string | null> =>
+      (await query)[0]?.name ?? null;
+    const name =
+      (await named(
+        tx
+          .select({ name: products.name })
+          .from(products)
+          .where(and(eq(products.tenantId, tenantId), eq(products.videoId, id)))
+          .limit(1),
+      )) ??
+      (await named(
+        tx
+          .select({ name: categories.name })
+          .from(categories)
+          .where(and(eq(categories.tenantId, tenantId), eq(categories.imageId, id)))
+          .limit(1),
+      )) ??
+      (await named(
+        tx
+          .select({ name: attributeOptions.value })
+          .from(attributeOptions)
+          .where(
+            and(eq(attributeOptions.tenantId, tenantId), eq(attributeOptions.swatchImageId, id)),
+          )
+          .limit(1),
+      )) ??
+      (await named(
+        tx
+          .select({ name: sql<string | null>`coalesce(${products.name}, ${categories.name})` })
+          .from(sizeCharts)
+          .leftJoin(
+            products,
+            and(eq(products.tenantId, sizeCharts.tenantId), eq(products.id, sizeCharts.productId)),
+          )
+          .leftJoin(
+            categories,
+            and(
+              eq(categories.tenantId, sizeCharts.tenantId),
+              eq(categories.id, sizeCharts.categoryId),
+            ),
+          )
+          .where(and(eq(sizeCharts.tenantId, tenantId), eq(sizeCharts.imageId, id)))
+          .limit(1),
+      )) ??
+      (await named(
+        tx
+          .select({ name: modifierOptions.name })
+          .from(modifierOptions)
+          .where(and(eq(modifierOptions.tenantId, tenantId), eq(modifierOptions.imageId, id)))
+          .limit(1),
+      ));
+    return name === null ? null : { name, photo: null };
   }
 
   /** MED-09: where the item is attached. */

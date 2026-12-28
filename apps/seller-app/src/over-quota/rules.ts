@@ -3,7 +3,7 @@ import { creditsOf, type PlanOverLimit } from '@lytronix/validators/common';
 import { credits, genitive } from '../billing/rules';
 import { taka } from '../hub/rules';
 import { currentLanguage } from '../i18n';
-import type { LimitSheet, LockReason, OverQuotaView } from './model';
+import type { BiggestFile, LimitSheet, LockReason, OverQuotaView } from './model';
 import { ow } from './words';
 
 // OVER-QUOTA-ORDERS-DESIGN (approved by the owner 2026-12-22): how the app's screens read past a plan's limits. The
@@ -330,6 +330,82 @@ export function addonLine(
   return kind === 'products'
     ? ow('pManyAddon', { n: unitSize.toLocaleString('en-US'), price: taka(price) })
     : ow('sAddon', { mb: unitSize.toLocaleString('en-US'), price: taka(price) });
+}
+
+// ---- The auto-unlock switch and the biggest files (OQ-8, OQ-D9; OQ-U1, OQ-U2, OQ-F1, OQ-F2) ----
+
+/**
+ * OQ-8, OQ-15: whether Usage shows the auto-unlock switch -- a plan with a month's quota, to whoever may spend the shop's
+ * credits; a trial has no credit unlock (OQ-5). Its line: off, or what each order then costs ("প্রতি অর্ডারে 1,000
+ * ক্রেডিট।").
+ */
+export function autoUnlockOf(view: OverQuotaView | null): { on: boolean; sub: string } | null {
+  if (!view || view.orders.trial || view.orders.quota === null || !view.canPay) return null;
+  return {
+    on: view.autoUnlock,
+    sub: view.autoUnlock ? ow('autoOn', { credits: credits(view.rates.unlock) }) : ow('autoOff'),
+  };
+}
+
+/** A file's MB as its row writes it, to a tenth (the web's `megabytes`). */
+export function megabytesOf(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+/** Where a file shows, as its row names it when it shows on nothing by name (the web's `placeOf`). */
+function placeOf(file: BiggestFile): string {
+  const uses = file.uses;
+  if (uses.logo || uses.brand) return ow('fLogo');
+  if (uses.videos > 0) return ow('fProductVideo');
+  if (uses.products > 0) return ow('fProductPhoto');
+  if (uses.categories > 0) return ow('fCategory');
+  if (uses.swatches > 0) return ow('fSwatch');
+  if (uses.sizeCharts > 0) return ow('fSizeChart');
+  if ((uses.addOns ?? 0) > 0) return ow('fAddOn');
+  return file.kind === 'video' ? ow('fVideo') : ow('fPhoto');
+}
+
+/**
+ * OQ-D9 (the sketch's `oq-files`, OQ-F1): what a file shows on, by name -- "কটন পাঞ্জাবি · ভিডিও", "চিকনকারি কুর্তি · ছবি
+ * 1", a category's or a colour's name with its kind -- else where it shows ("শপের লোগো").
+ */
+export function fileLabel(file: BiggestFile): string {
+  const place = placeOf(file);
+  const used = file.usedBy;
+  if (!used || file.uses.logo || file.uses.brand) return place;
+  if (used.photo !== null) return ow('fNamedPhoto', { name: used.name, n: used.photo });
+  if (file.uses.videos > 0 && file.uses.products === 0)
+    return ow('fNamedVideo', { name: used.name });
+  return ow('fNamed', { name: used.name, what: place });
+}
+
+/** What the files' banner says: the plan the extra is counted against, its whole MB and its credits a month. */
+export interface FilesExtra {
+  planName: string;
+  extraMb: number;
+  /** Credits a month. */
+  monthly: number;
+  /** The plan's storage in MB; null unlimited. */
+  limitMb: number | null;
+}
+
+/**
+ * OQ-D9: the banner's figures from a plan's fee (the plans screen's card): its MB line, a month of it. Null when the fee
+ * has no storage line.
+ */
+export function filesExtraOf(
+  fee: PlanOverLimit | null,
+  planName: string,
+  limitMb: number | null,
+): FilesExtra | null {
+  const line = fee?.lines.find((each) => each.key === 'storage_mb');
+  if (!fee || !line) return null;
+  return {
+    planName,
+    extraMb: line.extra,
+    monthly: Math.round(creditsOf(line.amount) / Math.max(1, fee.months)),
+    limitMb,
+  };
 }
 
 // ---- A smaller plan, a renewal and a first plan with the extra (OQ-D1…OQ-D3, OQ-R1, OQ-R2, OQ-T1) ----

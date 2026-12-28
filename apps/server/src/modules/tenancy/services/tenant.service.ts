@@ -12,6 +12,7 @@ import type {
 import {
   PlatformSettingKey,
   SampleProductsState,
+  type KeptOverLimit,
   type PlanLimits,
   type TenantState,
 } from '@lytronix/validators';
@@ -222,6 +223,16 @@ export class TenantService {
     },
   ): Promise<void> {
     return this.store.setOverLimit(tx, tenantId, values);
+  }
+
+  /** OQ-D11: what the shop keeps past its plan's limits since the operator lowered them; nothing kept is 0. */
+  keptOverLimit(tx: Transaction, tenantId: string): Promise<Required<KeptOverLimit>> {
+    return this.store.keptOverLimit(tx, tenantId);
+  }
+
+  /** OQ-D11: sets what the shop keeps past the limits named. */
+  setKeptOverLimit(tx: Transaction, tenantId: string, kept: KeptOverLimit): Promise<void> {
+    return this.store.setKeptOverLimit(tx, tenantId, kept);
   }
 
   /** PLN-15, RTE-11: the shop's auto-buy switch for request packs. */

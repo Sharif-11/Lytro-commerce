@@ -91,6 +91,19 @@ export class FacebookImportEstimateDto extends createZodDto(
     storageLeftBytes: z.number().nullable(),
     aiPosts: z.number(),
     spend: z.object({ totalBdt: z.string(), fromFreeBdt: z.string(), fromBalanceBdt: z.string() }),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-P3: the import's one total past the plan, in whole credits; null when none.
+    overLimit: z
+      .object({
+        limit: z.number().int().nullable(),
+        products: z.number().int(),
+        product: z.number().int(),
+        storageMb: z.number().int(),
+        storage: z.number().int(),
+        limitMb: z.number().int().nullable(),
+        total: z.number().int(),
+        balance: z.number().int(),
+      })
+      .nullable(),
   }),
 ) {}
 

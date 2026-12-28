@@ -4383,6 +4383,31 @@ const oqTrial = (base, title, sub = '') => sheetOn(base, `${shT(title, sub)}<div
 function OQP5() { return oqTrial(PF01(), 'ট্রায়ালের <span class="num">25</span>টা প্রোডাক্ট ফুল।', 'আপনার লেখা প্রোডাক্টটা এই ফর্মে থাকবে।'); }
 function OQS4() { return oqTrial(F29(), 'ট্রায়ালের স্টোরেজ ফুল (<span class="num">500</span> MB)।'); }
 function OQST3() { return oqTrial(F03(), 'ট্রায়ালের সব সিট ফুল।'); }
+/* OQ-U1, OQ-U2 (OQ-8, the owner's answer 3: off by default; drawn 2026-12-28 for the over-quota follow-up): the
+   auto-unlock switch on the app's own Usage (G-12), under the orders meter, as the web's `oq-usage` and `oq-auto`: each
+   new order past the month's quota is unlocked with credits as it arrives, while they last. Whoever may spend the shop's
+   credits sees it (OQ-15); a trial has no credit unlock (OQ-5), so no switch. */
+function OQU(on) {
+  const orders = meter('অর্ডার', '<span class="num">4</span>', '<span class="num">5</span>', 80, '#f2a516');
+  const h = G12().replace(DEP_BASIC, '');
+  if (h.split(orders).length !== 2) throw new Error('OQ-U: the orders meter not found');
+  return h.replace(orders, `${orders}${swRow('কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক করুন', on ? 'প্রতি অর্ডারে <span class="num">1,000</span> ক্রেডিট।' : 'বন্ধ', on)}`);
+}
+function OQU1() { return OQU(false); }
+function OQU2() { return OQU(true); }
+/* OQ-F1, OQ-F2 (OQ-D9 "বড় ফাইলগুলো", as the web's `oq-files`; drawn 2026-12-28): the shop's files, the biggest first,
+   each with what it shows on (the product and which photo, the logo), its MB and মুছুন; the banner says what the extra
+   costs a month. Opened from the plans screen's "বড় ফাইলগুলো দেখুন" (OQ-D1). Deleting one asks first (OQ-F2). */
+const OQ_FILES = [
+  ['fashion-4.jpg', 'কটন পাঞ্জাবি · ভিডিও', '21.4'], ['fashion-6.jpg', 'জামদানি শাড়ি · ভিডিও', '16.2'],
+  ['fashion-5.jpg', 'চিকনকারি কুর্তি · ছবি <span class="num">1</span>', '6.4'], ['fashion-1.jpg', 'পোলো শার্ট · ছবি <span class="num">3</span>', '5.9'],
+  ['fashion-3.jpg', 'প্রিন্টেড শার্ট · ছবি <span class="num">1</span>', '5.1'], ['fashion-2.jpg', 'শপের লোগো', '0.4'],
+];
+function OQF1() {
+  const row = ([ph, what, mb]) => `<div class="li" style="padding:10px 20px;gap:12px">${img(ph, 44, 44, 10)}<div class="tx"><div class="h" style="font-size:15px">${what}</div><div class="s num">${mb} MB</div></div><span class="btn sm o">${ic('del', 's')}মুছুন</span></div>`;
+  return menuPage('বড় ফাইলগুলো', `${nt('বেসিকে বাড়তি <span class="num">30</span> MB: প্রতি মাসে <span class="num">1,500</span> ক্রেডিট। ফাইল মুছলে কমবে।', 'blue')}<div style="padding:0 20px 6px;font-size:13px" class="muted"><span class="num">80 MB</span> / বেসিকে <span class="num">50 MB</span></div>${OQ_FILES.map(row).join('')}`);
+}
+function OQF2() { return dlgOn(OQF1(), 'ফাইলটি মুছবেন?', '<span class="num">21.4</span> MB খালি হবে। যেখানে এটা দেখাচ্ছে, সেখান থেকে সরে যাবে।', `${redB('মুছুন')}${tB('না')}`); }
 function OQS3() {
   return sheetOn(F29(), `${shT('স্টোরেজ ফুল (<span class="num">50</span> MB)')}<div style="padding:0 20px 4px">${kv('ছবি · <span class="num">2</span> MB', G.cr('100'))}${kv('আপনার আছে', G.cr('60'))}</div>
    ${nt(`আপনার ক্রেডিট কম: লাগবে ${G.cr('100')}, আছে ${G.cr('60')}।`, 'err', 'info')}<div style="padding:0 20px;font-size:13.5px;color:var(--on-surface-var)">জায়গা করতে পুরোনো ছবি ডিলিট করুন।</div><div style="padding:12px 16px 0">${plHelp()}</div>`);
@@ -4849,6 +4874,10 @@ const SCREENS = [
   ['OQ-P5', 'h', 'trial-limit-product', OQP5, 'OQ · ট্রায়াল, প্রোডাক্ট ফুল: শুধু প্ল্যান নিন; লেখা প্রোডাক্ট ফর্মে থাকে'],
   ['OQ-S4', 'h', 'trial-limit-storage', OQS4, 'OQ · ট্রায়াল, স্টোরেজ ফুল (ক্যাটাগরির ছবি): শুধু প্ল্যান নিন'],
   ['OQ-ST3', 'h', 'trial-limit-seat', OQST3, 'OQ · ট্রায়াল, সব সিট ফুল: শুধু প্ল্যান নিন; লেখা থাকে'],
+  ['OQ-U1', 'h', 'usage-auto-unlock-off', OQU1, 'OQ · ইউজেজ: কোটা শেষে নিজে থেকে ক্রেডিট দিয়ে আনলক, সুইচ বন্ধ'],
+  ['OQ-U2', 'h', 'usage-auto-unlock-on', OQU2, 'OQ · ইউজেজ: নিজে থেকে আনলক চালু, প্রতি অর্ডারে 1,000 ক্রেডিট'],
+  ['OQ-F1', 'h', 'biggest-files', OQF1, 'OQ · বড় ফাইলগুলো: বড়টা আগে, কোথায় আছে, MB, মুছুন; বাড়তির মাসিক খরচ'],
+  ['OQ-F2', 'h', 'biggest-files-delete', OQF2, 'OQ · ফাইল মোছা: কত MB খালি হবে, না/মুছুন'],
   ['OQ-S3', 'h', 'over-limit-storage-play-low', OQS3, 'OQ · Play বিল্ড, ক্রেডিট কম: পুরোনো ছবি ডিলিট করুন; সাপোর্টের বোতাম'],
   ['OQ-D1', 'h', 'downgrade-extra', OQD1, 'OQ · ছোট প্ল্যানে যাওয়া: বাড়তি 5টা প্রোডাক্ট, 30 MB; প্রতি মাসে 2,750 ক্রেডিট, ক্রেডিট থেকে'],
   ['OQ-D2', 'h', 'downgrade-fits', OQD2, 'OQ · বেসিকে ঠিক আছে: বাড়তি নেই, মেয়াদ শেষে বেসিকে যান'],

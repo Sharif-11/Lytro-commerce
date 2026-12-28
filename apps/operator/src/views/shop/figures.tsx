@@ -11,7 +11,7 @@ import { NOTE } from '@/components/ui/sizes';
 import { StatusChip } from '@/components/ui/status-chip';
 import { credits, formatDay, taka, useAgo } from '@/lib/format';
 import { formatSessionTime } from '@/lib/session-time';
-import type { ShopFigures as Figures, ShopUsageFigure } from '@/types/shop-figures';
+import type { ShopFigures as Figures, ShopOverQuota, ShopUsageFigure } from '@/types/shop-figures';
 
 /** The lists behind the figures, each opened in its panel (D8-25). */
 export type FigureList = 'errors' | 'sms' | 'courier' | 'waiting' | 'sales';
@@ -337,10 +337,61 @@ export function ShopFiguresSection({
                   </div>
                 );
               })}
+              {data.overQuota ? (
+                <div className="flex justify-between gap-2 border-b border-dashed border-line py-1 text-[14px] font-semibold text-warning">
+                  <span>{t('p88shops.oqLocked')}</span>
+                  <b className="tabular-nums">{data.overQuota.locked.toLocaleString('en-US')}</b>
+                </div>
+              ) : null}
             </div>
           </ConsoleCard>
+          {data.overQuota ? <OverQuotaCard over={data.overQuota} /> : null}
         </>
       ) : null}
     </>
+  );
+}
+
+/**
+ * OVER-QUOTA-ORDERS-DESIGN §4 (sketch `oq-shop`): the shop past its plan's limits -- this usage cycle's locked orders and
+ * unlocks, and what it holds past its own plan now, each line with its fee, and the fee for its period.
+ */
+function OverQuotaCard({ over }: { over: ShopOverQuota }): React.JSX.Element {
+  const { t } = useTranslation();
+  const row = (label: string, value: string): React.JSX.Element => (
+    <div
+      key={label}
+      className="flex justify-between gap-2 border-b border-dashed border-line py-1 text-[14px]"
+    >
+      <span>{label}</span>
+      <b className="tabular-nums">{value}</b>
+    </div>
+  );
+  const lines = over.extra?.lines ?? [];
+  return (
+    <ConsoleCard>
+      <h2 className="mb-1 text-[16px] font-semibold">{t('p88shops.oqCard')}</h2>
+      <div className="text-[13px] text-fg-muted">{t('p88shops.oqCardLead')}</div>
+      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+        {row(t('p88shops.oqLockedCycle'), over.lockedThisCycle.toLocaleString('en-US'))}
+        {row(
+          t('p88shops.oqUnlocks'),
+          t('p88shops.oqUnlocksValue', {
+            n: over.unlocks.count.toLocaleString('en-US'),
+            a: taka(over.unlocks.amount),
+          }),
+        )}
+        {lines.map((line) =>
+          row(
+            t(`p88shops.oqExtra.${line.key}`),
+            t(line.key === 'storage_mb' ? 'p88shops.oqExtraMb' : 'p88shops.oqExtraValue', {
+              n: line.extra.toLocaleString('en-US'),
+              a: taka(line.amount),
+            }),
+          ),
+        )}
+        {row(t('p88shops.oqFee'), over.extra ? taka(over.extra.total) : t('p88shops.oqFeeNone'))}
+      </div>
+    </ConsoleCard>
   );
 }

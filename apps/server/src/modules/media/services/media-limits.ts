@@ -1,6 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
-import { limitOf, MediaKind, PlatformSettingKey, shopLimitsOf } from '@lytronix/validators';
+import {
+  allowanceOf,
+  heldMbOf,
+  limitOf,
+  MediaKind,
+  PlatformSettingKey,
+  shopLimitsOf,
+} from '@lytronix/validators';
+import { OverLimitCharges } from '../../balance/services/over-limit-charges';
 import { PlatformSettingsService } from '../../platform-settings/services/platform-settings.service';
 import type { MediaStore } from '../ports/media-store';
 import { MEDIA_STORE } from '../tokens';
@@ -28,6 +36,7 @@ export class MediaLimits {
   constructor(
     @Inject(PlatformSettingsService) private readonly settings: PlatformSettingsService,
     @Inject(MEDIA_STORE) private readonly store: MediaStore,
+    @Inject(OverLimitCharges) private readonly charges: OverLimitCharges,
   ) {}
 
   /** The largest file of this kind, in MB. */
@@ -37,27 +46,41 @@ export class MediaLimits {
   }
 
   /**
-   * The shop's storage limit in MB, overrides laid over its plan and its storage add-ons on top (PLN-13); null is
-   * unlimited (PLN-19), and so is a plan that sets none -- the same reading the product limit has.
+   * The shop's storage limit in MB, overrides laid over its plan and its storage add-ons on top (PLN-13), with what it
+   * keeps past a limit the operator lowered (OQ-D11) as it stores `storedBytes` now; null is unlimited (PLN-19), and so is
+   * a plan that sets none -- the same reading the product limit has. Reads only.
    */
-  async storageMb(tx: Transaction, tenantId: string): Promise<number | null> {
-    return (await this.storage(tx, tenantId)).limitMb;
+  async storageMb(tx: Transaction, tenantId: string, storedBytes: number): Promise<number | null> {
+    const { snapshot, overrides, addons } = await this.store.planLimits(tx, tenantId);
+    const limitMb = limitOf(shopLimitsOf(snapshot, overrides, addons), 'storage_mb');
+    const kept = (await this.charges.keptWithin(tx, tenantId)).storage_mb;
+    return allowanceOf(limitMb, kept, heldMbOf(storedBytes));
   }
 
   /**
-   * STO-03, OQ-S4: the shop's storage limit in MB (null unlimited), whether it pays past it without being asked, and
-   * whether it is on its trial (§3a: offered a plan past it, never credits).
+   * STO-03, OQ-S4: the shop's storage limit in MB (null unlimited) for a file it adds on top of `storedBytes`, whether it
+   * pays past it without being asked, and whether it is on its trial (§3a: offered a plan past it, never credits). OQ-D11:
+   * the limit carries what the shop keeps past a lowered one, lowered to what it stores now and written so. Under the
+   * storage lock.
    */
   async storage(
     tx: Transaction,
     tenantId: string,
+    storedBytes: number,
   ): Promise<{ limitMb: number | null; autoPay: boolean; trial: boolean }> {
     const { snapshot, overrides, addons, autoPayStorage, trial } = await this.store.planLimits(
       tx,
       tenantId,
     );
+    const limitMb = limitOf(shopLimitsOf(snapshot, overrides, addons), 'storage_mb');
     return {
-      limitMb: limitOf(shopLimitsOf(snapshot, overrides, addons), 'storage_mb'),
+      limitMb: await this.charges.allowanceWithin(
+        tx,
+        tenantId,
+        'storage_mb',
+        limitMb,
+        heldMbOf(storedBytes),
+      ),
       autoPay: autoPayStorage,
       trial,
     };

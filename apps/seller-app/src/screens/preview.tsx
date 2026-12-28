@@ -7,7 +7,7 @@ import {
   UsagePreview,
   WalletPreview,
 } from '../billing/preview-values';
-import { OqPreview } from '../over-quota/preview-values';
+import { FilesPreview, OqPreview } from '../over-quota/preview-values';
 import {
   CameraPreview,
   FormPreview,
@@ -386,6 +386,14 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <OqPlansPreview id={props.id} />;
     case 'G-12':
       return <UsagePreview />;
+    case 'OQ-U1':
+      return <UsagePreview auto="off" />;
+    case 'OQ-U2':
+      return <UsagePreview auto="on" />;
+    case 'OQ-F1':
+      return <FilesPreview />;
+    case 'OQ-F2':
+      return <FilesPreview deleting />;
     case 'C-05':
       return (
         <PasswordScreen

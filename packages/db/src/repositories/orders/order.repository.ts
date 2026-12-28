@@ -847,12 +847,21 @@ export class OrderRepository {
   }
 
   /** OQ-12, OQ-14: how many orders are locked past the quota and not cancelled. */
-  async countQuotaLocked(tx: Transaction, tenantId: string): Promise<number> {
+  /** OQ-2: the shop's orders locked past a quota now; with `since`, those of them placed at or after it. */
+  async countQuotaLocked(
+    tx: Transaction,
+    tenantId: string,
+    since: Date | null = null,
+  ): Promise<number> {
     await this.transactions.setTenantContext(tx, tenantId);
     const [row] = await tx
       .select({ locked: count() })
       .from(orders)
-      .where(quotaLockedWhere(tenantId));
+      .where(
+        since === null
+          ? quotaLockedWhere(tenantId)
+          : and(quotaLockedWhere(tenantId), gte(orders.createdAt, since)),
+      );
     return row?.locked ?? 0;
   }
 

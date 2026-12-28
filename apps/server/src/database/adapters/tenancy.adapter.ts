@@ -26,6 +26,7 @@ import {
   CUSTOM_DOMAIN_FEATURE,
   featureOn,
   TenantSort,
+  type KeptOverLimit,
   type TenantState,
 } from '@lytronix/validators';
 import { UniqueViolation } from '../../common/errors/unique-violation';
@@ -222,6 +223,14 @@ export class DrizzleTenantStore implements TenantStore {
     },
   ): Promise<void> {
     return this.tenants.setOverLimit(tx, tenantId, values);
+  }
+
+  keptOverLimit(tx: Transaction, tenantId: string): Promise<Required<KeptOverLimit>> {
+    return this.tenants.keptOverLimit(tx, tenantId);
+  }
+
+  setKeptOverLimit(tx: Transaction, tenantId: string, kept: KeptOverLimit): Promise<void> {
+    return this.tenants.setKeptOverLimit(tx, tenantId, kept);
   }
 
   setRetentionFloor(

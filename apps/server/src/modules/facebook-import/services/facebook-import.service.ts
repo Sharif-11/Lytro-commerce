@@ -44,6 +44,7 @@ import {
   type FacebookImportJob,
   FacebookImportRunner,
 } from './facebook-import-runner';
+import { ImportOverLimit } from './import-over-limit';
 import { PostMedia } from './post-media';
 
 // FC-20: the estimate reads at most this many pages of posts (25 each).
@@ -76,6 +77,7 @@ export class FacebookImportService {
     @Inject(CatalogueImages) private readonly images: CatalogueImages,
     @Inject(CatalogueActivity) private readonly activity: CatalogueActivity,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
+    @Inject(ImportOverLimit) private readonly overLimit: ImportOverLimit,
   ) {}
 
   /** FC-20, FC-26: the import card -- connected or not, the AI's terms for this shop, and the open or latest import. */
@@ -168,12 +170,13 @@ export class FacebookImportService {
     const charged = shop.state === TenantState.Trial ? 0 : aiPosts;
     const spend = estimateOf(charged, config.priceBdt, allowance.freeLeftBdt);
     const usage = await this.mediaLibrary.usage(tenantId);
+    const storageBytes = photos * PHOTO_BYTES + videos * VIDEO_BYTES;
     return {
       posts,
       leftOut,
       photos,
       videos,
-      storageBytes: photos * PHOTO_BYTES + videos * VIDEO_BYTES,
+      storageBytes,
       storageLeftBytes:
         usage.limitBytes === null ? null : Math.max(0, usage.limitBytes - usage.usedBytes),
       aiPosts,
@@ -182,17 +185,31 @@ export class FacebookImportService {
         fromFreeBdt: spend.fromFreeBdt.toFixed(2),
         fromBalanceBdt: spend.fromBalanceBdt.toFixed(2),
       },
+      // OQ-P3: the import's one total past the plan, its photos counted in it.
+      overLimit: await this.overLimit.quote(shop, posts, storageBytes),
     };
   }
 
-  /** FC-20, FC-21: an import started, one at a time per shop; in the activity log. */
+  /**
+   * FC-20, FC-21: an import started, one at a time per shop; in the activity log. OQ-P3: with the seller's yes on its one
+   * total past the plan, from someone who may spend the shop's credits (OQ-P6); a trial is offered a plan, never credits.
+   */
   async start(
     tenantId: string,
     input: FacebookImportStartInput,
     actor: CatalogueActor,
+    canPay = true,
   ): Promise<FacebookImportRunView> {
     const shop = await this.shopOf(tenantId);
     await this.requireAccess(tenantId);
+    if (input.overLimit && input.overLimit.credits > 0) {
+      if (!canPay) {
+        throw new ApiError('forbidden', 'ProductOverLimitOwnerOnly', { limit: 'products' });
+      }
+      if (shop.state === TenantState.Trial) {
+        throw new ApiError('conflict', 'TrialLimitReached', { trial: true, limit: 'products' });
+      }
+    }
     // FC-68: a locked, read-only or archived shop doesn't import.
     if (
       shop.state === TenantState.Locked ||
@@ -212,6 +229,9 @@ export class FacebookImportService {
         periodDays: input.periodDays,
         autoPublish: input.autoPublish,
         status: 'running',
+        ...(input.overLimit && input.overLimit.credits > 0
+          ? { counts: { overLimitCredits: input.overLimit.credits, overLimitSpent: 0 } }
+          : {}),
       });
       await this.activity.record(
         tx,
@@ -281,12 +301,16 @@ export class FacebookImportService {
     });
   }
 
-  /** FC-27: a draft given its price and name becomes a live product. */
+  /**
+   * FC-27: a draft given its price and name becomes a live product. OQ-P1, OQ-P3: past the plan's products or storage it
+   * asks with the product's sheet, as every way of adding does; `canPay` is whether the asker may spend the shop's credits.
+   */
   async price(
     tenantId: string,
     postId: string,
     input: FacebookImportPriceInput,
     actor: CatalogueActor,
+    canPay = true,
   ): Promise<{ productId: string }> {
     const shop = await this.shopOf(tenantId);
     const post = await this.findPost(tenantId, postId);
@@ -297,6 +321,7 @@ export class FacebookImportService {
       input.price.toFixed(2),
       input.name,
       actor,
+      { canPay, ...(input.overLimit ? { accept: input.overLimit } : {}) },
     );
     return { productId };
   }

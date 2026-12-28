@@ -35,7 +35,14 @@ import { Banner, Card, Kv, Opt, PayChip, Pill, Segs, WideBtn } from '../ui';
 import { bw } from '../words';
 import { providersOf } from './wallet';
 import type { DownLine } from '../../over-quota/rules';
-import { downBoxOf, fitLinesOf, heldOf, locative, renewViewOf } from '../../over-quota/rules';
+import {
+  downBoxOf,
+  filesExtraOf,
+  fitLinesOf,
+  heldOf,
+  locative,
+  renewViewOf,
+} from '../../over-quota/rules';
 import { DownBox, FitLines, SheetLine } from '../../over-quota/ui';
 import { ow } from '../../over-quota/words';
 
@@ -141,12 +148,19 @@ export function PlansScreen(): React.JSX.Element {
         manage={allows(hub.viewer, 'payments:manage')}
         now={new Date()}
         onTerm={setTermId}
-        onLink={(link) => {
-          // OQ-D3: each extra's way to lower it: the products, the big files (the web's usage/files), the team.
+        onLink={(link, card) => {
+          // OQ-D3: each extra's way to lower it: the products, the big files (OQ-F1, the app's own), the team.
           if (link === 'products')
             navigation.navigate('Tabs', { screen: 'shop', params: { section: 'products' } });
           else if (link === 'team') navigation.navigate('Team');
-          else navigation.navigate('Web', { path: `/${hub.slug}/usage/files` });
+          else
+            navigation.navigate('Files', {
+              extra: filesExtraOf(
+                card.option.overLimit ?? null,
+                card.plan.name,
+                card.plan.limits['storage_mb'] ?? null,
+              ),
+            });
         }}
         onAct={(card) => {
           const move = card.option.move;
@@ -274,7 +288,7 @@ export function PlansBody(props: {
   manage: boolean;
   now: Date;
   onTerm: (id: string) => void;
-  onLink?: (link: DownLine['link']) => void;
+  onLink?: (link: DownLine['link'], card: PlanCardView) => void;
   onAct: (card: PlanCardView) => void;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
@@ -406,7 +420,7 @@ function PlanCard(props: {
   amber: boolean;
   held: { products: number | null; storageMb: number | null; staff: number | null } | null;
   periodEnd: string | null;
-  onLink?: ((link: DownLine['link']) => void) | undefined;
+  onLink?: ((link: DownLine['link'], card: PlanCardView) => void) | undefined;
   onAct: () => void;
 }): React.JSX.Element {
   const { plan, option } = props.card;
@@ -500,7 +514,7 @@ function PlanCard(props: {
             <DownBox
               {...box}
               onLink={(link) => {
-                props.onLink?.(link);
+                props.onLink?.(link, props.card);
               }}
             />
           ) : fits.length > 0 ? (

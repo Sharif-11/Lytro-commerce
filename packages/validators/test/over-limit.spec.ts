@@ -4,13 +4,16 @@ import {
   creditsOf,
   extraMbOf,
   extraOf,
-  keptAfter,
+  heldMbOf,
+  keptOnSwitch,
   OVER_LIMIT_KEYS,
   OVER_LIMIT_MB_BYTES,
   overLimitFee,
   overLimitPayment,
   rateTimes,
+  heldLimitsOf,
   storageOverMb,
+  withKept,
 } from '../src';
 
 // OVER-QUOTA-ORDERS-DESIGN (approved by the owner 2026-12-22, decision 23 2026-12-23): the shared figures past a plan's
@@ -169,19 +172,64 @@ describe('OQ-D4, OQ-D5, RF-4 (decision 23): how the fee is paid', () => {
 });
 
 describe('OQ-D11: a limit the operator lowered leaves each shop what it held', () => {
-  it('the allowance is the larger of the limit and what was kept; unlimited stays unlimited', () => {
-    expect(allowanceOf(10, null)).toBe(10);
-    expect(allowanceOf(10, 15)).toBe(15);
-    expect(allowanceOf(10, 8)).toBe(10);
-    expect(allowanceOf(null, 15)).toBeNull();
+  it('lowered below what the shop holds, it keeps what it holds past the new limit', () => {
+    // Basic's 10 products made 8: a shop with 10 keeps 2 past the 8.
+    expect(keptOnSwitch(10, 0, 8, 10)).toBe(2);
+    // Holding fewer than the new limit, nothing is kept.
+    expect(keptOnSwitch(10, 0, 8, 6)).toBe(0);
+    // Unlimited made 10: all it holds past the 10.
+    expect(keptOnSwitch(null, 0, 10, 50)).toBe(40);
+    // Made unlimited, nothing is kept: there is no limit to keep past.
+    expect(keptOnSwitch(10, 2, null, 12)).toBe(0);
   });
 
-  it('what is kept never grows, and deleting lowers it down to the limit, then nothing is kept', () => {
-    expect(keptAfter(10, 15, 20)).toBe(15);
-    expect(keptAfter(10, 15, 12)).toBe(12);
-    expect(keptAfter(10, 15, 10)).toBeNull();
-    expect(keptAfter(10, 15, 3)).toBeNull();
-    expect(keptAfter(10, null, 30)).toBeNull();
-    expect(keptAfter(null, 15, 30)).toBeNull();
+  it('a shop already past the old limit keeps only what the old limit held free, never its paid extra', () => {
+    // 15 on the old 10 (5 paid as extra), lowered to 8: it keeps 2, so its 5 extra stay extra.
+    expect(keptOnSwitch(10, 0, 8, 15)).toBe(2);
+    // It kept 3 past an earlier 10 (13 free); a later version of 9 keeps it to 13 free, 4 past the 9.
+    expect(keptOnSwitch(10, 3, 9, 20)).toBe(4);
+    // A raise past what it holds keeps nothing.
+    expect(keptOnSwitch(8, 2, 12, 10)).toBe(0);
+  });
+
+  it('the allowance never grows and deleting lowers it, down to the limit; unlimited stays unlimited', () => {
+    expect(allowanceOf(8, 2, 10)).toBe(10);
+    expect(allowanceOf(8, 2, 30)).toBe(10);
+    expect(allowanceOf(8, 2, 9)).toBe(9);
+    expect(allowanceOf(8, 2, 3)).toBe(8);
+    expect(allowanceOf(8, 0, 30)).toBe(8);
+    expect(allowanceOf(null, 2, 30)).toBeNull();
+  });
+
+  it('stored bytes count as whole MB, rounded up', () => {
+    expect(heldMbOf(0)).toBe(0);
+    expect(heldMbOf(1)).toBe(1);
+    expect(heldMbOf(52 * MB)).toBe(52);
+    expect(heldMbOf(52 * MB + 1)).toBe(53);
+  });
+
+  it('what is kept lies on top of the limits, after the add-ons; unlimited and the keys kept nothing past stay', () => {
+    expect(
+      withKept({ products: 508, storage_mb: 50, staff: null }, { products: 1, staff: 2 }),
+    ).toEqual({
+      products: 509,
+      storage_mb: 50,
+      staff: null,
+    });
+    const limits = { products: 10 };
+    expect(withKept(limits, {})).toBe(limits);
+    expect(withKept(limits, { products: 0 })).toBe(limits);
+  });
+
+  it('the limits a shop is held to now: what it keeps, lowered to what it holds', () => {
+    const limits = { products: 8, storage_mb: 50, staff: 1 };
+    expect(
+      heldLimitsOf(
+        limits,
+        { products: 2, storage_mb: 3 },
+        { products: 9, storage_mb: 60, staff: 3 },
+      ),
+    ).toEqual({ products: 9, storage_mb: 53, staff: 1 });
+    expect(heldLimitsOf(limits, {}, { products: 20, storage_mb: 60, staff: 3 })).toBe(limits);
   });
 });

@@ -80,8 +80,11 @@ export class PlanAssignmentService {
     });
     // PF-33: a plan the operator gives opens the shop's locked orders too; it pays nothing, so it activates nothing.
     await this.planStarted.within(tx, input.tenantId, false, new Date(), {
-      before: before ? { state: before.state, planLimits: before.planSnapshot } : null,
+      before: before
+        ? { planId: before.planId, state: before.state, planLimits: before.planSnapshot }
+        : null,
       after: {
+        planId: plan.id,
         planLimits: plan.limits,
         periodStart: new Date(),
         createdAt: before?.createdAt ?? new Date(),

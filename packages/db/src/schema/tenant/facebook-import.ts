@@ -24,6 +24,12 @@ import { createdAt, tenant } from '../shared';
 
 /** FC-21, FC-64: where an import's listing is, and since when it waits for a top-up; the summary counts its posts. */
 export interface FacebookImportCounts {
+  /**
+   * OVER-QUOTA-ORDERS-DESIGN OQ-P3: the credits the seller said yes to on the import's one total past the plan, and what
+   * its products have taken of them so far.
+   */
+  overLimitCredits?: number;
+  overLimitSpent?: number;
   listed?: boolean;
   cursor?: string | null;
   pausedAt?: string;

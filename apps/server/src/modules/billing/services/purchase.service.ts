@@ -318,8 +318,8 @@ export class PurchaseService {
     // PF-13, PF-33: a plan paid for opens the shop's locked orders and its storefront for good; OQ-7: a bigger quota (the
     // first plan after a trial among them) opens the orders locked past the old one's, a renewal of the same never.
     await this.planStarted.within(tx, payment.tenantId, true, now, {
-      before: { state: info.state, planLimits: info.planSnapshot },
-      after: { planLimits: plan.limits, periodStart, createdAt: info.createdAt },
+      before: { planId: info.planId, state: info.state, planLimits: info.planSnapshot },
+      after: { planId: plan.id, planLimits: plan.limits, periodStart, createdAt: info.createdAt },
     });
     // LIF-15: a purchase/renewal at any time before deletion restores the tenant exactly as it was. An
     // operator's own suspension (LIF-24) is deliberately not cleared here -- that is an operator-only

@@ -52,6 +52,49 @@ test('the start sheet shows the estimate and sends how far back and auto-publish
   await expect(main(page).getByText(/The AI is reading/)).toBeVisible();
 });
 
+test('past the plan, Start asks with the one sheet, the total first; its yes starts the import (OQ-P3)', async ({
+  page,
+}) => {
+  const fixture = drawnImport(null);
+  const log = await open(
+    page,
+    '/settings/meta',
+    {
+      ...fixture,
+      estimate: {
+        ...fixture.estimate,
+        overLimit: {
+          limit: 10,
+          products: 5,
+          product: 1250,
+          storageMb: 30,
+          storage: 1500,
+          limitMb: 50,
+          total: 2750,
+          balance: 4350,
+        },
+      },
+    },
+    { money: { balance: '43.50' } },
+  );
+  await main(page).getByRole('button', { name: 'Bring products from the page' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your plan’s 10 products are full.' });
+  await expect(sheet.getByText('5 products')).toBeVisible();
+  await expect(sheet.getByText('Photos · 30 MB')).toBeVisible();
+  await expect(
+    sheet.getByText('While it stays extra, it is taken again at every renewal.'),
+  ).toBeVisible();
+  await expect(sheet.getByText(/Each product is charged as it comes in/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Start with 2,750 credits' }).click();
+  await expect(page).toHaveURL(new RegExp(`/${SLUG}/products`));
+  expect(log.sent('POST', '/facebook-import')).toEqual({
+    periodDays: 90,
+    autoPublish: true,
+    overLimit: { credits: 2750 },
+  });
+});
+
 test('a trial sees its one AI post (FC-63)', async ({ page }) => {
   await open(page, '/settings/meta', drawnImport(null, true));
   await main(page).getByRole('button', { name: 'Bring products from the page' }).click();

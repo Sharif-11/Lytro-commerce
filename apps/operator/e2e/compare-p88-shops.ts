@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { drawnOverQuota, drawnShops } from './support/console-data';
 import type { ConsoleState } from './support/mock-api';
 
 // OPERATOR-CONSOLE-DESIGN v7 (Phase 8 Slice 8.8): the shop list's filters and the shop page's figures and actions, each
@@ -77,6 +78,16 @@ const PAIRS: ShopsPair[] = [
   { screen: 'p88-shops-filtered', path: '/shops?planId=p-starter&sort=period_end' },
   { screen: 'p88-shops-phone', path: '/shops?q=345678' },
   { screen: 'p88-tenant', path: RAHIM },
+  // OVER-QUOTA-ORDERS-DESIGN §4 (`oq-shop`, drawn 2026-12-28): the orders card's locked line and the card under it.
+  {
+    screen: 'oq-shop',
+    path: RAHIM,
+    state: {
+      shops: drawnShops().map((each) =>
+        each.id === 'ten-0001' ? { ...each, overQuota: drawnOverQuota() } : each,
+      ),
+    },
+  },
   { screen: 'p88-tenant-grace', path: SADIA },
   { screen: 'p88-tenant-locked', path: KEYA },
   { screen: 'p88-shop-errors', path: RAHIM, then: figure('Server errors', 'সার্ভার এরর') },

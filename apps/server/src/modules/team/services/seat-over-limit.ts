@@ -10,7 +10,7 @@ import {
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
 import { OverLimitCharges, trialLimitReached } from '../../balance/services/over-limit-charges';
-import type { SeatPastPlan } from '../../staff/services/staff.service';
+import type { SeatPastPlan, SeatsHeld } from '../../staff/services/staff.service';
 
 /** The shop a seat past its plan is judged for: its state (a trial is offered a plan only) and its own limits. */
 export interface SeatShop {
@@ -33,10 +33,13 @@ export class SeatOverLimit {
   /** What a seat past the plan does for this request: who may pay, and what they said yes to. */
   handler(shop: SeatShop, canPay: boolean, accept: OverLimitAccept | undefined): SeatPastPlan {
     const tenantId = shop.id;
-    return async (tx: Transaction, staffId: string) => {
+    return async (tx: Transaction, staffId: string, seats: SeatsHeld) => {
       if (shop.state === TenantState.Trial) {
         throw trialLimitReached('staff', limitOf(shop.planLimits, 'staff'));
       }
+      // OQ-D11: what the shop keeps past a lowered seat limit, lowered to the seats it had before this one; the seat
+      // added is past it all the same.
+      await this.charges.allowanceWithin(tx, tenantId, 'staff', seats.limit, seats.used);
       const charge = { kind: 'seat' as const, staffId };
       const amount = await this.charges.priceOf(charge);
       const credits = creditsOf(amount);

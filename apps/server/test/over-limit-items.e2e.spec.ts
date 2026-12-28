@@ -512,6 +512,26 @@ describeIfDatabase('an upload past the storage outside a product (OQ-S1, OQ-S4, 
     const one = await shop.get('/media/biggest?limit=1');
     expect((one.body as { media: unknown[] }).media).toHaveLength(1);
   });
+
+  it('OQ-D9: names what each file shows on -- the product and which of its photos -- and nothing for a loose one', async () => {
+    const shop = await limitedShop({ storage_mb: 1000 });
+    const first = await upload(shop, await photo(300, 200), { purpose: 'product_image' });
+    const second = await upload(shop, await noisyPhoto(900, 700), { purpose: 'product_image' });
+    const loose = await upload(shop, await photo(200, 150), { purpose: 'category_image' });
+    const made = await shop.post('/products', {
+      name: 'কটন পাঞ্জাবি',
+      basePrice: 900,
+      imageIds: [first.id, second.id],
+    });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const read = await shop.get('/media/biggest?limit=5');
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    const files = (read.body as { media: { id: string; usedBy: unknown }[] }).media;
+    const usedBy = new Map(files.map((file) => [file.id, file.usedBy]));
+    expect(usedBy.get(second.id)).toEqual({ name: 'কটন পাঞ্জাবি', photo: 2 });
+    expect(usedBy.get(first.id)).toEqual({ name: 'কটন পাঞ্জাবি', photo: 1 });
+    expect(usedBy.get(loose.id)).toBeNull();
+  });
 });
 
 describeIfDatabase('a staff seat past the plan (decision 22)', () => {

@@ -41,11 +41,18 @@ export interface StaffTenant {
   planLimits: PlanLimits | null;
 }
 
+/** The seats a shop's plan gives (overrides and add-ons laid on) and those in use before one more, the owner counted. */
+export interface SeatsHeld {
+  limit: number;
+  used: number;
+}
+
 /**
  * OVER-QUOTA-ORDERS-DESIGN decision 22: what adding (or reactivating) a staff member past the plan's seats does, in the
  * add's own transaction once the member exists -- the seller's yes checked and the seat charged, or the add refused.
+ * `seats` are as they were before the member came, for what the shop keeps past a lowered limit (OQ-D11).
  */
-export type SeatPastPlan = (tx: Transaction, staffId: string) => Promise<void>;
+export type SeatPastPlan = (tx: Transaction, staffId: string, seats: SeatsHeld) => Promise<void>;
 
 /** Staff accounts: the owner's row, seats, creating, listing and deactivating staff (STF-01 to STF-05). */
 @Injectable()
@@ -318,7 +325,7 @@ export class StaffService {
         await this.roles.assign(tx, tenant.id, created.id, roleId);
       }
       // OVER-QUOTA-ORDERS-DESIGN decision 22: a seat past the plan's, paid for in this transaction.
-      if (past && pastSeats) await pastSeats(tx, created.id);
+      if (past && pastSeats) await pastSeats(tx, created.id, past);
       return { ...created, roleIds };
     });
     await this.writeActivity(
@@ -363,9 +370,8 @@ export class StaffService {
       const active = input.active;
       if (active !== undefined && member.active !== active) {
         // Decision 22: reactivated past the plan's seats is charged as adding one.
-        if (active && (await this.requireSeat(tx, tenant, pastSeats !== undefined)) && pastSeats) {
-          await pastSeats(tx, userId);
-        }
+        const past = active ? await this.requireSeat(tx, tenant, pastSeats !== undefined) : null;
+        if (past && pastSeats) await pastSeats(tx, userId, past);
         const updated = await this.store.setActive(tx, tenant.id, userId, active);
         if (!updated) throw new ApiError('not_found', 'StaffNotFound', {});
         // STF-05: deactivation ends the member's sessions at once, not at the next sign-in.
@@ -525,19 +531,20 @@ export class StaffService {
   }
 
   /**
-   * Refuses when the shop has no free seat -- or, when a seat past the plan may be paid for (decision 22), answers true
-   * for the caller to charge it. Takes the seat lock first, so the count is not raced.
+   * Refuses when the shop has no free seat -- or, when a seat past the plan may be paid for (decision 22), answers the
+   * seats as they stand for the caller to charge it; null when a seat is free. Takes the seat lock first, so the count is
+   * not raced.
    */
   private async requireSeat(
     tx: Transaction,
     tenant: StaffTenant,
     payable = false,
-  ): Promise<boolean> {
+  ): Promise<SeatsHeld | null> {
     await this.store.lockSeats(tx, tenant.id);
     const total = this.seatsOf(tenant);
-    if (total === null) return false; // PLN-19: unlimited seats never refuse.
+    if (total === null) return null; // PLN-19: unlimited seats never refuse.
     const used = await this.store.countActive(tx, tenant.id);
-    if (used >= total && payable) return true;
+    if (used >= total && payable) return { limit: total, used };
     if (used >= total) {
       throw new ApiError(
         'plan_limit_reached',
@@ -554,7 +561,7 @@ export class StaffService {
       used: used + 1,
       limit: total,
     });
-    return false;
+    return null;
   }
 
   // PLN-19: null means unlimited seats; a plan that sets none has the owner's one (STF-02).

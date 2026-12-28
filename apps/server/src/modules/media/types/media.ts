@@ -1,6 +1,7 @@
 import type {
   InsertMediaReconciliation,
   MediaOutcome,
+  MediaUsedBy,
   MediaUses,
   NewMedia,
   NewMediaObject,
@@ -16,7 +17,7 @@ export type MediaRecord = SelectMedia;
 export type MediaObjectRecord = SelectMediaObject;
 /** MED-04: what one night's comparison found for a shop whose rows and R2 differ. */
 export type MediaReconciliation = Omit<InsertMediaReconciliation, 'id' | 'createdAt'>;
-export type { MediaOutcome, MediaUses, NewMedia, NewMediaObject, ProductImageRow };
+export type { MediaOutcome, MediaUsedBy, MediaUses, NewMedia, NewMediaObject, ProductImageRow };
 
 /** MED-03, MED-09: one item as the shop sees it. */
 export interface MediaView {
@@ -44,6 +45,11 @@ export interface MediaView {
 export interface MediaDetail extends MediaView {
   /** Where it shows, and (ORD-46, MED-09) how many past orders' items show it. */
   uses: MediaUses;
+}
+
+/** OQ-D9 ("বড় ফাইলগুলো"): a file in the biggest-first list, with what it shows on by name. */
+export interface BiggestMedia extends MediaDetail {
+  usedBy: MediaUsedBy | null;
 }
 
 /** MED-03: an upload started -- the item, and where the browser sends its file. */

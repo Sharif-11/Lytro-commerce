@@ -1,6 +1,6 @@
 import { canBuy } from '../../config';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { creditsOf } from '@lytronix/validators/common';
 import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
@@ -24,7 +24,11 @@ import { CreditFigure } from '../credit-coin';
 import { Kv, MenuPage, Meter, Opt, PayMarks, Row, Sec, StateChip, WideBtn } from '../ui';
 import { bw, bwOf } from '../words';
 import { providersOf } from './wallet';
-import { overRatesOf } from '../../over-quota/rules';
+import { autoUnlockOf, overRatesOf } from '../../over-quota/rules';
+import { OverQuotaApi } from '../../over-quota/over-quota-api';
+import type { OverQuotaView } from '../../over-quota/model';
+import { ow } from '../../over-quota/words';
+import { SwitchRow } from '../../settings/kit';
 
 type Nav = NavigationProp<RootParams>;
 
@@ -67,6 +71,12 @@ export function UsageScreen(): React.JSX.Element {
   const hub = useHub();
   const navigation = useNavigation<Nav>();
   const usage = useLoad(() => hub.billing.usage(), []);
+  // OQ-8: the auto-unlock switch, as the web's Usage has it (`oq-usage`, `oq-auto`; the sketch's OQ-U1, OQ-U2).
+  const overQuota = useMemo(() => new OverQuotaApi(hub.client), [hub.client]);
+  const quota = useLoad(() => overQuota.summary().catch(() => null), []);
+  const [view, setView] = useState<OverQuotaView | null>(null);
+  const [saving, setSaving] = useState(false);
+  const shown = autoUnlockOf(view ?? quota.data ?? null);
   const plans = useLoad(() => hub.billing.plans().catch(() => []), []);
   const rates = useLoad(
     () =>
@@ -87,6 +97,26 @@ export function UsageScreen(): React.JSX.Element {
       to={usage.data?.cycleEnd ?? null}
       metrics={usage.data?.metrics ?? []}
       rates={rates.data ?? feeRatesOf([])}
+      autoUnlock={
+        shown
+          ? {
+              ...shown,
+              busy: saving,
+              onChange: (on) => {
+                setSaving(true);
+                overQuota
+                  .settings({ autoUnlock: on })
+                  .then(setView)
+                  .catch((error: unknown) => {
+                    hub.toast(failureOf(error).text);
+                  })
+                  .finally(() => {
+                    setSaving(false);
+                  });
+              },
+            }
+          : null
+      }
       onAddons={() => {
         navigation.navigate('Addons');
       }}
@@ -103,6 +133,8 @@ export function UsageBody(props: {
   to: string | null;
   metrics: UsageFigure[];
   rates: FeeRates;
+  /** OQ-8: the auto-unlock switch under the orders meter, for whoever may spend the credits; null hides it. */
+  autoUnlock?: { on: boolean; sub: string; busy?: boolean; onChange: (on: boolean) => void } | null;
   onAddons: () => void;
 }): React.JSX.Element {
   const fee = (title: string, value: string, sub?: string): React.JSX.Element => (
@@ -163,13 +195,25 @@ export function UsageBody(props: {
             : props.planName}
       </T>
       {metersOf(props.metrics).map(({ title, figure: one, pct }) => (
-        <Meter
-          key={one.metric}
-          title={title}
-          used={figureOf(one, one.used)}
-          limit={figureOf(one, one.limit)}
-          pct={pct}
-        />
+        <View key={one.metric}>
+          <Meter
+            title={title}
+            used={figureOf(one, one.used)}
+            limit={figureOf(one, one.limit)}
+            pct={pct}
+          />
+          {props.autoUnlock &&
+          one.metric.startsWith('orders') &&
+          !one.metric.startsWith('orders_daily') ? (
+            <SwitchRow
+              title={ow('autoUnlock')}
+              sub={props.autoUnlock.sub}
+              on={props.autoUnlock.on}
+              disabled={props.autoUnlock.busy === true}
+              onChange={props.autoUnlock.onChange}
+            />
+          ) : null}
+        </View>
       ))}
       {props.trial !== true && rates.length > 0 ? (
         <>

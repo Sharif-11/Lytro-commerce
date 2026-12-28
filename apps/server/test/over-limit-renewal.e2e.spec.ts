@@ -4,7 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { LedgerEntryType, PlatformSettingKey } from '@lytronix/validators';
+import { LedgerEntryType, PlatformSettingKey, TenantState } from '@lytronix/validators';
 import { AppModule } from '../src/app/app.module';
 import { ClientIp } from '../src/common/client-ip';
 import { headerValue, type HttpRequest } from '../src/common/http';
@@ -14,11 +14,13 @@ import { DowngradeService } from '../src/modules/billing/services/downgrade.serv
 import { PaymentQueueService } from '../src/modules/billing/services/payment-queue.service';
 import { PurchaseService } from '../src/modules/billing/services/purchase.service';
 import { PlatformSettingsService } from '../src/modules/platform-settings/services/platform-settings.service';
+import { TenantCache } from '../src/modules/tenancy/services/tenant-cache';
+import { TenantService } from '../src/modules/tenancy/services/tenant.service';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
 import { listenOn } from './support/bootstrap';
 import { prepareTestDatabase, seedBalance } from './support/database';
 import { payPage } from './support/pay-page';
-import { openShop, type ShopClient } from './support/shop-client';
+import { errorOf, openShop, type ShopClient } from './support/shop-client';
 import { SmsCapture } from './support/sms-capture';
 
 // OVER-QUOTA-ORDERS-DESIGN §3d, §3e, decision 23 (the owner, 2026-12-21 to 2026-12-23): a renewal, a move to a smaller
@@ -552,3 +554,176 @@ describeIfDatabase('a move to a smaller plan (OQ-D1 to OQ-D4, OQ-D8, OQ-D12)', (
     ]);
   });
 });
+
+describeIfDatabase(
+  "OQ-D11: the operator lowers a plan's limits (a newer version, not a move)",
+  () => {
+    let loweredId = '';
+    const LOWERED_FROM = { products: 4, storage_mb: 4, staff: 3, orders_handled_monthly: 5 };
+    const LOWERED_TO = { products: 2, storage_mb: 2, staff: 1, orders_handled_monthly: 5 };
+
+    beforeAll(async () => {
+      if (!ADMIN_URL) return;
+      loweredId =
+        (
+          await admin.query<{ id: string }>(
+            `INSERT INTO control.plans (name, rank, for_sale, limits, features)
+           VALUES ('OQ Lowered', 9203, true, $1, '{}') RETURNING id`,
+            [JSON.stringify(LOWERED_FROM)],
+          )
+        ).rows[0]?.id ?? '';
+      await admin.query(
+        `INSERT INTO control.plan_prices (plan_id, billing_term_id, price) VALUES ($1, $2, '149.00')`,
+        [loweredId, monthId],
+      );
+    });
+
+    beforeEach(async () => {
+      if (!ADMIN_URL) return;
+      await admin.query('UPDATE control.plans SET limits = $2 WHERE id = $1', [
+        loweredId,
+        JSON.stringify(LOWERED_FROM),
+      ]);
+    });
+
+    /** The operator's edit: a newer version of the same plan with lower limits. */
+    async function lower(): Promise<void> {
+      await admin.query(
+        'UPDATE control.plans SET limits = $2, version = version + 1 WHERE id = $1',
+        [loweredId, JSON.stringify(LOWERED_TO)],
+      );
+    }
+
+    async function kept(shop: ShopClient): Promise<number[]> {
+      const { rows } = await admin.query<{ p: number; m: number; s: number }>(
+        'SELECT kept_products AS p, kept_storage_mb AS m, kept_seats AS s FROM control.tenants WHERE id = $1',
+        [shop.tenantId],
+      );
+      const row = rows[0];
+      return row ? [row.p, row.m, row.s] : [];
+    }
+
+    async function limits(shop: ShopClient): Promise<Record<string, number | null>> {
+      const read = await shop.get('/usage');
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      const metrics = (read.body as { metrics: { metric: string; limit: number | null }[] })
+        .metrics;
+      return Object.fromEntries(metrics.map((figure) => [figure.metric, figure.limit]));
+    }
+
+    async function addStaff(shop: ShopClient, count: number): Promise<void> {
+      const role = await shop.post('/roles', { name: 'Helper', permissions: ['orders:read'] });
+      expect(role.status, JSON.stringify(role.body)).toBe(201);
+      for (let i = 0; i < count; i += 1) {
+        const added = await shop.post('/staff', {
+          phone: texts.freshPhone(),
+          password: 'staff-pass-2468',
+          roleIds: [(role.body as { id: string }).id],
+        });
+        expect(added.status, JSON.stringify(added.body)).toBe(201);
+      }
+    }
+
+    it('keeps what the shop held when the lower version reaches it: no fee for it, nothing deleted or charged', async () => {
+      const shop = await onPlan(loweredId, 4, { topUp: '500.00' });
+      await storeBytes(shop, 3.5 * MB);
+      await addStaff(shop, 2);
+      await lower();
+      // Lowering it charges and deletes nothing, and the shop keeps the version it paid for until it renews.
+      expect((await entries(shop)).map((e) => e.type)).toEqual(['adjustment']);
+      expect(await kept(shop)).toEqual([0, 0, 0]);
+      // Its renewal onto the lower version counts nothing extra: what it holds is kept.
+      expect((await optionFor(shop, loweredId)).overLimit).toBeNull();
+      const quoted = await purchase.quote(shop.tenantId, loweredId, monthId);
+      expect(quoted.amount).toBe('149.00');
+      await purchase.confirmFromBalance(quoted.id, shop.tenantId);
+      app.get(TenantCache).invalidateTenant(shop.tenantId);
+      // 4 products on 2, 4 MB on 2, 3 seats on 1: each kept past the new limit.
+      expect(await kept(shop)).toEqual([2, 2, 2]);
+      expect(
+        (await entries(shop)).filter((e) => e.type === (LedgerEntryType.PlanOverLimit as string)),
+      ).toEqual([]);
+      // Usage holds the shop to what it keeps.
+      expect(await limits(shop)).toMatchObject({ products: 4, seats: 3, storage: 4 * MB });
+    });
+
+    it('an item added past what is kept costs; deleting lowers what is kept, so adding again costs too', async () => {
+      const shop = await onPlan(loweredId, 4, { topUp: '500.00' });
+      await lower();
+      const renewal = await purchase.quote(shop.tenantId, loweredId, monthId);
+      await purchase.confirmFromBalance(renewal.id, shop.tenantId);
+      // The shop's summary may still be the one cached before the renewal: what is kept is lowered against its limits now.
+      expect((await kept(shop))[0]).toBe(2);
+      // The fifth product: the sheet names the 4 the shop is held to, and the yes charges 250.
+      const asked = await shop.post('/products', { name: 'Fifth', basePrice: 500 });
+      expect(asked.status, JSON.stringify(asked.body)).toBe(402);
+      expect(errorOf(asked)).toMatchObject({ details: { products: 4, total: 250 } });
+      const fifth = await shop.post('/products', {
+        name: 'Fifth',
+        basePrice: 500,
+        overLimit: { credits: 250 },
+      });
+      expect(fifth.status, JSON.stringify(fifth.body)).toBe(201);
+      // The next renewal counts only that one past what is kept.
+      expect((await optionFor(shop, loweredId)).overLimit?.lines).toEqual([
+        { key: 'products', extra: 1, amount: '2.50' },
+      ]);
+      // Two deleted for good (5 -> 3; archived ones keep counting, OQ-P11), then one added: what is kept falls to 1 past
+      // the 2, so the new one costs.
+      const { rows } = await admin.query<{ id: string }>(
+        'SELECT id FROM tenant.products WHERE tenant_id = $1 ORDER BY created_at LIMIT 2',
+        [shop.tenantId],
+      );
+      for (const row of rows) {
+        const gone = await shop.delete(`/products/${row.id}?hard=true`);
+        expect(gone.status, JSON.stringify(gone.body)).toBeLessThan(300);
+      }
+      const again = await shop.post('/products', {
+        name: 'Again',
+        basePrice: 500,
+        overLimit: { credits: 250 },
+      });
+      expect(again.status, JSON.stringify(again.body)).toBe(201);
+      expect((await kept(shop))[0]).toBe(1);
+      const charged = (await entries(shop)).filter(
+        (e) => e.type === (LedgerEntryType.ProductFee as string),
+      );
+      expect(charged.map((e) => e.amount)).toEqual(['-2.50', '-2.50']);
+      // 4 held against the 2 plus 1 kept: one extra at the next renewal.
+      expect((await optionFor(shop, loweredId)).overLimit?.lines).toEqual([
+        { key: 'products', extra: 1, amount: '2.50' },
+      ]);
+    });
+
+    it('a shop already past the old limit keeps paying for that extra; another plan keeps nothing', async () => {
+      // 6 products on the old 4 (2 extra, paid for), lowered to 2: it keeps 2 past the 2, and its 2 extra stay extra.
+      const shop = await onPlan(loweredId, 6, { topUp: '500.00' });
+      await lower();
+      expect((await optionFor(shop, loweredId)).overLimit?.lines).toEqual([
+        { key: 'products', extra: 2, amount: '5.00' },
+      ]);
+      const renewal = await purchase.quote(shop.tenantId, loweredId, monthId);
+      await purchase.confirmFromBalance(renewal.id, shop.tenantId);
+      app.get(TenantCache).invalidateTenant(shop.tenantId);
+      expect((await kept(shop))[0]).toBe(2);
+      // A move to a smaller plan is not this: Basic counts every product past its own 2, nothing kept.
+      expect((await optionFor(shop, basicId)).overLimit?.lines).toEqual([
+        { key: 'products', extra: 4, amount: '10.00' },
+      ]);
+      // Landing on another plan keeps nothing: what is kept belongs to the plan it was kept on.
+      const tenants = app.get(TenantService);
+      await tenants.runStandalone((tx) =>
+        tenants.applyPlanAssignment(tx, shop.tenantId, {
+          planId: starterId,
+          planSnapshot: STARTER_LIMITS,
+          planVersionSnapshot: 1,
+          featureSnapshot: {},
+          periodStart: new Date(),
+          periodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+          state: TenantState.Active,
+        }),
+      );
+      expect(await kept(shop)).toEqual([0, 0, 0]);
+    });
+  },
+);

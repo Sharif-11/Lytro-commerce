@@ -219,6 +219,41 @@ const WORDS = {
   rowRenewProducts: { bn: 'বাড়তি প্রোডাক্ট · রিনিউ', en: 'Extra products · renewal' },
   rowRenewStorage: { bn: 'বাড়তি স্টোরেজ · রিনিউ', en: 'Extra storage · renewal' },
   rowRenewStaff: { bn: 'বাড়তি স্টাফ · রিনিউ', en: 'Extra staff · renewal' },
+  // The auto-unlock switch on Usage (OQ-8; OQ-U1, OQ-U2; the web's money oq.auto*)
+  autoUnlock: {
+    bn: 'কোটা শেষ হলে নিজে থেকে ক্রেডিট দিয়ে অর্ডার আনলক করুন',
+    en: 'When the quota is used, unlock new orders with credits by themselves',
+  },
+  autoOff: { bn: 'বন্ধ', en: 'Off' },
+  autoOn: { bn: 'প্রতি অর্ডারে {{credits}}।', en: '{{credits}} an order.' },
+  // The biggest files (OQ-D9; OQ-F1, OQ-F2; the web's money oq.f*)
+  fTitle: { bn: 'বড় ফাইলগুলো', en: 'The biggest files' },
+  fBanner: {
+    bn: '{{in}} বাড়তি {{mb}} MB: প্রতি মাসে {{credits}}। ফাইল মুছলে কমবে।',
+    en: '{{in}} leaves {{mb}} MB extra: {{credits}} a month. Deleting files lowers it.',
+  },
+  fUsed: { bn: '{{used}} MB / {{in}} {{limit}} MB', en: '{{used}} MB / {{in}} holds {{limit}} MB' },
+  fUsedAlone: { bn: '{{used}} MB', en: '{{used}} MB' },
+  fMb: { bn: '{{mb}} MB', en: '{{mb}} MB' },
+  fDelete: { bn: 'মুছুন', en: 'Delete' },
+  fAsk: { bn: 'ফাইলটি মুছবেন?', en: 'Delete this file?' },
+  fAskBody: {
+    bn: '{{mb}} MB খালি হবে। যেখানে এটা দেখাচ্ছে, সেখান থেকে সরে যাবে।',
+    en: 'It frees {{mb}} MB and leaves wherever it shows.',
+  },
+  fKeep: { bn: 'না', en: 'No' },
+  fLogo: { bn: 'শপের লোগো', en: 'The shop’s logo' },
+  fProductVideo: { bn: 'প্রোডাক্টের ভিডিও', en: 'A product’s video' },
+  fProductPhoto: { bn: 'প্রোডাক্টের ছবি', en: 'A product’s photo' },
+  fCategory: { bn: 'ক্যাটাগরির ছবি', en: 'A category’s picture' },
+  fSwatch: { bn: 'রঙের ছবি', en: 'A colour’s picture' },
+  fSizeChart: { bn: 'সাইজ চার্ট', en: 'A size chart' },
+  fAddOn: { bn: 'অ্যাড-অনের ছবি', en: 'An add-on’s picture' },
+  fVideo: { bn: 'ভিডিও', en: 'Video' },
+  fPhoto: { bn: 'ছবি', en: 'Photo' },
+  fNamedVideo: { bn: '{{name}} · ভিডিও', en: '{{name}} · video' },
+  fNamedPhoto: { bn: '{{name}} · ছবি {{n}}', en: '{{name}} · photo {{n}}' },
+  fNamed: { bn: '{{name}} · {{what}}', en: '{{name}} · {{what}}' },
 } as const;
 
 export type OverQuotaWordKey = keyof typeof WORDS;

@@ -45,6 +45,10 @@ export interface PlanStanding {
     archived: number;
   } | null;
   balanceFrozen: boolean;
+  /** OQ-D11: what it kept past a lowered plan's limits; absent in an entry written before it was kept. */
+  keptProducts?: number;
+  keptStorageMb?: number;
+  keptSeats?: number;
 }
 
 /** D8-48: the shop as it stood before a plan entry, and the plan change an activation cancels. */

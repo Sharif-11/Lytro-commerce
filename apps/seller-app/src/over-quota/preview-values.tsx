@@ -34,6 +34,8 @@ import {
   TrialLimitSheet,
   UnlockSheet,
 } from './ui';
+import { FilesBody } from './files';
+import type { BiggestFile } from './model';
 import { ow } from './words';
 
 const nothing = (): void => undefined;
@@ -433,4 +435,57 @@ export function OqPreview(props: { id: OqPreviewId }): React.JSX.Element {
         </View>
       );
   }
+}
+
+const MB_BYTES = 1024 * 1024;
+/** A file as GET /media/biggest answers it, with the sketch's figures. */
+function file(
+  id: string,
+  mb: number,
+  kind: 'image' | 'video',
+  usedBy: { name: string; photo: number | null } | null,
+  logo = false,
+): BiggestFile {
+  return {
+    id,
+    kind,
+    bytes: Math.round(mb * MB_BYTES),
+    urls: null,
+    uses: {
+      products: kind === 'image' && !logo ? 1 : 0,
+      videos: kind === 'video' ? 1 : 0,
+      categories: 0,
+      swatches: 0,
+      sizeCharts: 0,
+      logo,
+      brand: false,
+    },
+    usedBy,
+  };
+}
+
+/** OQ-F1, OQ-F2 with the sketch's values: Basic leaves 30 MB extra, 1,500 a month; 80 MB of Basic's 50; six files. */
+const FILES: BiggestFile[] = [
+  file('f1', 21.4, 'video', { name: 'কটন পাঞ্জাবি', photo: null }),
+  file('f2', 16.2, 'video', { name: 'জামদানি শাড়ি', photo: null }),
+  file('f3', 6.4, 'image', { name: 'চিকনকারি কুর্তি', photo: 1 }),
+  file('f4', 5.9, 'image', { name: 'পোলো শার্ট', photo: 3 }),
+  file('f5', 5.1, 'image', { name: 'প্রিন্টেড শার্ট', photo: 1 }),
+  file('f6', 0.4, 'image', null, true),
+];
+
+/** OQ-F1 (the list) and OQ-F2 (deleting the biggest asks first). */
+export function FilesPreview(props: { deleting?: boolean }): React.JSX.Element {
+  return (
+    <FilesBody
+      extra={{ planName: 'বেসিক', extraMb: 30, monthly: 1500, limitMb: 50 }}
+      usedBytes={80 * MB_BYTES}
+      files={FILES}
+      deleting={props.deleting ? (FILES[0] ?? null) : null}
+      busy={false}
+      onDelete={nothing}
+      onKeep={nothing}
+      onConfirm={nothing}
+    />
+  );
 }

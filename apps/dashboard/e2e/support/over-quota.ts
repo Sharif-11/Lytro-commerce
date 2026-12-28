@@ -26,6 +26,8 @@ export interface BiggestFileFixture {
   photo: string;
   mb: number;
   uses: Partial<{ products: number; videos: number; categories: number; logo: boolean }>;
+  /** OQ-D9: what it shows on by name -- a product, and which of its photos (from 1); none for the logo. */
+  usedBy?: { name: string; photo: number | null };
 }
 
 export interface OverQuotaFixture {
@@ -387,17 +389,53 @@ function fileView(file: BiggestFileFixture): unknown {
       brand: false,
       pastOrders: 0,
     },
+    usedBy: file.usedBy ?? null,
   };
 }
 
 /** The sketch's `oq-files`: two videos, three photos and the logo, 80 MB in all. */
 export function drawnFiles(): BiggestFileFixture[] {
   return [
-    { id: 'f-1', kind: 'video', photo: 'fashion-4', mb: 21.4, uses: { videos: 1 } },
-    { id: 'f-2', kind: 'video', photo: 'fashion-6', mb: 16.2, uses: { videos: 1 } },
-    { id: 'f-3', kind: 'image', photo: 'fashion-5', mb: 6.4, uses: { products: 1 } },
-    { id: 'f-4', kind: 'image', photo: 'fashion-1', mb: 5.9, uses: { products: 1 } },
-    { id: 'f-5', kind: 'image', photo: 'fashion-3', mb: 5.1, uses: { products: 1 } },
+    {
+      id: 'f-1',
+      kind: 'video',
+      photo: 'fashion-4',
+      mb: 21.4,
+      uses: { videos: 1 },
+      usedBy: { name: 'কটন পাঞ্জাবি', photo: null },
+    },
+    {
+      id: 'f-2',
+      kind: 'video',
+      photo: 'fashion-6',
+      mb: 16.2,
+      uses: { videos: 1 },
+      usedBy: { name: 'জামদানি শাড়ি', photo: null },
+    },
+    {
+      id: 'f-3',
+      kind: 'image',
+      photo: 'fashion-5',
+      mb: 6.4,
+      uses: { products: 1 },
+      usedBy: { name: 'চিকনকারি কুর্তি', photo: 1 },
+    },
+    {
+      id: 'f-4',
+      kind: 'image',
+      photo: 'fashion-1',
+      mb: 5.9,
+      uses: { products: 1 },
+      usedBy: { name: 'পোলো শার্ট', photo: 3 },
+    },
+    {
+      id: 'f-5',
+      kind: 'image',
+      photo: 'fashion-3',
+      mb: 5.1,
+      uses: { products: 1 },
+      usedBy: { name: 'প্রিন্টেড শার্ট', photo: 1 },
+    },
     { id: 'f-6', kind: 'image', photo: 'fashion-2', mb: 0.4, uses: { logo: true } },
   ];
 }

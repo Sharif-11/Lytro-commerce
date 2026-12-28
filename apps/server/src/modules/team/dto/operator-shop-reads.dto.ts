@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { OrderStatus, TenantState, dateField } from '@lytronix/validators';
+import { OVER_LIMIT_KEYS, OrderStatus, TenantState, dateField } from '@lytronix/validators';
 import { SmsLogDto } from './sms.dto';
 import { shopUsageSchema } from './usage-response.dto';
 
@@ -37,6 +37,22 @@ export const operatorShopFiguresSchema = z.object({
     customers: z.number().int(),
   }),
   orders: z.partialRecord(z.enum(OrderStatus), z.number().int()),
+  // OVER-QUOTA-ORDERS-DESIGN §4: the orders locked past the quota, this cycle's unlocks, and what the shop holds past its
+  // own plan with the fee for its term.
+  overQuota: z.object({
+    locked: z.number().int(),
+    lockedThisCycle: z.number().int(),
+    unlocks: z.object({ count: z.number().int(), amount: z.string() }),
+    extra: z
+      .object({
+        months: z.number().int(),
+        lines: z
+          .object({ key: z.enum(OVER_LIMIT_KEYS), extra: z.number().int(), amount: z.string() })
+          .array(),
+        total: z.string(),
+      })
+      .nullable(),
+  }),
 });
 export class OperatorShopFiguresDto extends createZodDto(operatorShopFiguresSchema) {}
 

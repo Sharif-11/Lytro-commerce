@@ -98,7 +98,7 @@ export class FacebookImportController {
   })
   @ApiBody({ type: FacebookImportStartDto })
   @ZodResponse({ type: FacebookImportRunDto })
-  start(
+  async start(
     @Body(new ZodValidationPipe(FacebookImportStartDto.schema)) body: FacebookImportStartDto,
     @Req() request: DashboardRequest,
   ): Promise<FacebookImportRunView> {
@@ -106,6 +106,7 @@ export class FacebookImportController {
       this.request.tenantIdOf(request),
       body,
       this.request.actorOf(request),
+      await this.request.holds(request, Permission.BalanceManage),
     );
   }
 
@@ -153,7 +154,7 @@ export class FacebookImportController {
   @ApiOperation({ summary: 'A draft given its price and name, made a live product (FC-27, FC-72)' })
   @ApiBody({ type: FacebookImportPriceDto })
   @ZodResponse({ type: FacebookProductIdDto })
-  price(
+  async price(
     @Param('postId') postId: string,
     @Body(new ZodValidationPipe(FacebookImportPriceDto.schema)) body: FacebookImportPriceDto,
     @Req() request: DashboardRequest,
@@ -163,6 +164,7 @@ export class FacebookImportController {
       postId,
       body,
       this.request.actorOf(request),
+      await this.request.holds(request, Permission.BalanceManage),
     );
   }
 

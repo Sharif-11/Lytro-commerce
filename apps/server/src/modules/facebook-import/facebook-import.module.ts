@@ -31,6 +31,7 @@ import { AiImportSettings } from './services/ai-import-settings';
 import { AiImportSpend } from './services/ai-import-spend';
 import { FacebookImportRunner } from './services/facebook-import-runner';
 import { FacebookImportService } from './services/facebook-import.service';
+import { ImportOverLimit } from './services/import-over-limit';
 import { PostMedia } from './services/post-media';
 
 const POST_AI_FETCH = Symbol('POST_AI_FETCH');
@@ -67,6 +68,7 @@ const POST_AI_FETCH = Symbol('POST_AI_FETCH');
     AiImportReport,
     PostMedia,
     FacebookImportRunner,
+    ImportOverLimit,
     FacebookImportService,
     CatalogueRequest,
     ClientIp,
