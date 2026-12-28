@@ -20,6 +20,7 @@ import { StaffService } from '../../staff/services/staff.service';
 import { TenantSummaries } from '../../tenancy/services/tenant-summaries.service';
 import type { TenantSummary } from '../../tenancy/types/tenant-summary';
 import { UsageService } from '../../usage/services/usage.service';
+import { OperatorOverQuotaReads } from './operator-over-quota';
 import type {
   OperatorShopFigures,
   OperatorShopSignIn,
@@ -51,6 +52,7 @@ export class OperatorShopReads {
     @Inject(UsageService) private readonly usage: UsageService,
     @Inject(SmsHistory) private readonly shopSms: SmsHistory,
     @Inject(MessagingService) private readonly lytroSms: MessagingService,
+    @Inject(OperatorOverQuotaReads) private readonly overQuota: OperatorOverQuotaReads,
   ) {}
 
   /** ADM-03: what the shop page opens with. */
@@ -69,6 +71,7 @@ export class OperatorShopReads {
       lytro,
       customers,
       orders,
+      overQuota,
     ] = await Promise.all([
       this.balance.current(shop.id),
       this.usage.usage(shop, now),
@@ -80,6 +83,7 @@ export class OperatorShopReads {
       this.planPayments.beingChecked(shop.id, PLAN_PAYMENT_KINDS),
       this.customerPayments.toVerifyCount(shop.id),
       this.orders.countByStatus(shop.id),
+      this.overQuota.of(shop, now),
     ]);
     return {
       balance,
@@ -95,6 +99,7 @@ export class OperatorShopReads {
       signIns,
       paymentsWaiting: { lytro, customers },
       orders,
+      overQuota,
     };
   }
 

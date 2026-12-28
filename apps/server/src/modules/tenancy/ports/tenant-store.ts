@@ -14,7 +14,7 @@ import type {
   StageLengthsSnapshot,
   Transaction,
 } from '@lytronix/db';
-import type { PlanLimits, TenantState } from '@lytronix/validators';
+import type { KeptOverLimit, PlanLimits, TenantState } from '@lytronix/validators';
 
 // Shop rows and the Trial/Pay-as-you-go plans, written inside the caller's transaction. Implemented in
 // database/adapters.
@@ -94,6 +94,10 @@ export interface TenantStore {
       autoPayStorage?: boolean;
     },
   ): Promise<void>;
+  /** OQ-D11: what the shop keeps past its plan's limits since the operator lowered them; nothing kept is 0. */
+  keptOverLimit(tx: Transaction, tenantId: string): Promise<Required<KeptOverLimit>>;
+  /** OQ-D11: sets what the shop keeps past the limits named. */
+  setKeptOverLimit(tx: Transaction, tenantId: string, kept: KeptOverLimit): Promise<void>;
   /** DWN-11: protects the tenant's pre-downgrade retention until `until`. */
   setRetentionFloor(
     tx: Transaction,

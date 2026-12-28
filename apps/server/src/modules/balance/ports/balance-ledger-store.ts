@@ -48,6 +48,13 @@ export interface BalanceLedgerStore {
     cursor: number | null,
     limit: number,
   ): Promise<LedgerEntry[]>;
+  /** How many of the shop's entries of these types there were since `since`, and what they came to, signed. */
+  tallySince(
+    tx: Transaction,
+    tenantId: string,
+    types: LedgerEntryType[],
+    since: Date,
+  ): Promise<{ count: number; amount: string }>;
   /** What the shop's entries of these types came to since `since`, signed (a charge is negative). */
   sumSince(
     tx: Transaction,

@@ -5,6 +5,7 @@ import {
   AI_IMPORT_COLOURS,
   type CreateProductInput,
   type FacebookDraftReason,
+  type OverLimitAccept,
   QueueName,
   StockTracking,
 } from '@lytronix/validators';
@@ -72,6 +73,15 @@ const SIZE_ATTRIBUTE = 'size';
 
 /** FC-24, FC-25, FC-33: what bringing one post in came to. */
 type PostOutcome = 'done' | 'pause' | 'storage_full';
+
+/**
+ * OQ-P1, OQ-P3: what a product the import makes may spend past the plan: whether the one it is made for may spend the
+ * shop's credits, and the credits they said yes to; with no yes, a product past the plan stays a draft.
+ */
+interface ImportPay {
+  canPay: boolean;
+  accept?: OverLimitAccept;
+}
 
 /** The shop's context for one step. */
 interface StepContext {
@@ -209,15 +219,17 @@ export class FacebookImportRunner {
     price: string,
     name: string,
     actor: CatalogueActor,
+    pay: ImportPay = { canPay: true },
   ): Promise<string> {
     const answer = post.aiResult ?? emptyAnswer();
-    const productId = await this.createProduct(
+    const { productId } = await this.createProduct(
       shop,
       post,
       { ...answer, name, price },
       post.mediaIds,
       true,
       actor,
+      pay,
     );
     await this.store.run(shop.id, (tx) =>
       this.store.updatePost(tx, shop.id, post.fbPostId, {
@@ -304,12 +316,13 @@ export class FacebookImportRunner {
     }
     for (const post of posts) {
       const outcome = await this.importPost(context, post, false);
+      // The step's copy of the run, with what its products spent of the seller's yes (OQ-P3).
       if (outcome === 'pause') {
-        await this.setStatus(run, 'paused', 'balance');
+        await this.setStatus(context.run, 'paused', 'balance');
         return 'wait';
       }
       if (outcome === 'storage_full') {
-        await this.setStatus(run, 'stopped', 'storage');
+        await this.setStatus(context.run, 'stopped', 'storage');
         return 'stop';
       }
     }
@@ -387,9 +400,21 @@ export class FacebookImportRunner {
     let productId: string | null = null;
     if (draftReason === null) {
       try {
-        productId = await this.createProduct(shop, post, answer, mediaIds, true, context.actor);
+        // OQ-P3: past the plan, charged as it is made from what is left of the seller's yes on the import's total.
+        const made = await this.createProduct(
+          shop,
+          post,
+          answer,
+          mediaIds,
+          true,
+          context.actor,
+          this.payOf(run),
+        );
+        productId = made.productId;
+        if (made.credits > 0) await this.spent(context, made.credits);
       } catch (error) {
-        // FC-33: the plan's product limit, or pay-as-you-go's fee the balance can't pay: a draft, saying why.
+        // FC-33, OQ-P3: past the plan's products or storage with no yes left to pay for it, credits short, or
+        // pay-as-you-go's fee the balance can't pay: a draft, saying why.
         if (!isLimit(error)) throw error;
         draftReason = 'limit';
       }
@@ -511,6 +536,24 @@ export class FacebookImportRunner {
    * one photo makes a plain product; with the AI's map each colour is a design and its other photos are photos of it,
    * otherwise every photo is a design (ডিজাইন ১…N); sizes × designs are its variants.
    */
+  /** OQ-P3: what is left of the seller's yes on the import's total past the plan; none said, a draft past it. */
+  private payOf(run: SelectFacebookImportRun): ImportPay {
+    const yes = run.counts.overLimitCredits;
+    if (yes === undefined) return { canPay: true };
+    return {
+      canPay: true,
+      accept: { credits: Math.max(0, yes - (run.counts.overLimitSpent ?? 0)) },
+    };
+  }
+
+  /** OQ-P3: credits a product took of the yes, kept with the run (and its step's copy) so the next one counts after it. */
+  private async spent(context: StepContext, credits: number): Promise<void> {
+    const { run, shop } = context;
+    const counts = { ...run.counts, overLimitSpent: (run.counts.overLimitSpent ?? 0) + credits };
+    context.run = { ...run, counts };
+    await this.store.run(shop.id, (tx) => this.store.updateRun(tx, shop.id, run.id, { counts }));
+  }
+
   private async createProduct(
     shop: TenantSummary,
     post: SelectFacebookPost,
@@ -518,7 +561,8 @@ export class FacebookImportRunner {
     mediaIds: readonly string[],
     active: boolean,
     actor: CatalogueActor,
-  ): Promise<string> {
+    pay: ImportPay = { canPay: true },
+  ): Promise<{ productId: string; credits: number }> {
     if (answer.name === null || answer.price === null)
       throw new Error('a product needs a name and a price');
     const input: CreateProductInput = {
@@ -562,8 +606,13 @@ export class FacebookImportRunner {
         input.variants = sizeOptions.optionIds.map((optionId) => ({ optionIds: [optionId] }));
       }
     }
-    const made = await this.products.create(catalogueShopOf(shop), input, actor);
-    return made.id;
+    if (pay.accept) input.overLimit = pay.accept;
+    const made = await this.products.createPaying(
+      { ...catalogueShopOf(shop), canPay: pay.canPay },
+      input,
+      actor,
+    );
+    return { productId: made.product.id, credits: made.credits };
   }
 
   /** FC-73: the platform's Size attribute and the shop's options for these sizes, added when new (ATR-16). */
@@ -648,7 +697,9 @@ function isLimit(error: unknown): boolean {
     error instanceof ApiError &&
     (error.code === 'plan_limit_reached' ||
       error.messageKey === 'InsufficientBalance' ||
-      error.messageKey === 'BalanceFrozen')
+      error.messageKey === 'BalanceFrozen' ||
+      // OQ-P3: a product that would take more than is left of the seller's yes on the import's total.
+      error.messageKey === 'OverLimitAmountChanged')
   );
 }
 

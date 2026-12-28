@@ -41,6 +41,7 @@ import type { MediaStorage, SignedUpload } from '../ports/media-storage';
 import type { MediaStore } from '../ports/media-store';
 import { MEDIA_STORAGE, MEDIA_STORE } from '../tokens';
 import type {
+  BiggestMedia,
   MediaDetail,
   MediaObjectRecord,
   MediaPage,
@@ -196,7 +197,7 @@ export class MediaService {
    * OVER-QUOTA-ORDERS-DESIGN OQ-D9 ("বড় ফাইলগুলো"): the shop's files, the biggest first, each with where it is used, so
    * the seller can delete the few that lower its storage most.
    */
-  async biggest(tenantId: string, limit: number): Promise<MediaDetail[]> {
+  async biggest(tenantId: string, limit: number): Promise<BiggestMedia[]> {
     return this.store.run(async (tx) => {
       const rows = await this.store.biggest(tx, tenantId, limit);
       const objects = await this.store.listObjects(
@@ -204,10 +205,11 @@ export class MediaService {
         tenantId,
         rows.map((row) => row.id),
       );
-      const out: MediaDetail[] = [];
+      const out: BiggestMedia[] = [];
       // In turn: the transaction's one connection runs one query at a time.
       for (const row of rows) {
         const uses = await this.store.usesOf(tx, tenantId, row.id);
+        const usedBy = await this.store.usedByOf(tx, tenantId, row.id);
         out.push({
           ...this.view(
             tenantId,
@@ -215,6 +217,7 @@ export class MediaService {
             objects.filter((object) => object.mediaId === row.id),
           ),
           uses,
+          usedBy,
         });
       }
       return out;
@@ -255,7 +258,7 @@ export class MediaService {
     return this.store.run(async (tx) => {
       // In turn: the transaction's one connection runs one query at a time.
       const usedBytes = await this.store.storedBytes(tx, tenantId);
-      const limitMb = await this.limits.storageMb(tx, tenantId);
+      const limitMb = await this.limits.storageMb(tx, tenantId, usedBytes);
       const [imageMaxMb, videoMaxMb] = await Promise.all([
         this.limits.maxMb(MediaKind.Image),
         this.limits.maxMb(MediaKind.Video),
@@ -509,8 +512,9 @@ export class MediaService {
     input: StartUploadInput,
     canPay: boolean,
   ): Promise<number | null> {
-    const { limitMb, autoPay, trial } = await this.limits.storage(tx, tenantId);
-    const mb = storageOverMb(await this.store.storedBytes(tx, tenantId), input.bytes, limitMb);
+    const stored = await this.store.storedBytes(tx, tenantId);
+    const { limitMb, autoPay, trial } = await this.limits.storage(tx, tenantId, stored);
+    const mb = storageOverMb(stored, input.bytes, limitMb);
     if (mb === 0) return null;
     // §3a (the owner, 2026-12-25): a trial is offered a plan only -- any upload past its storage, a product's photo or
     // video included (nothing is left for a save to pay), whoever sends it.

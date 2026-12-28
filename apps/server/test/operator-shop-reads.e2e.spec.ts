@@ -372,6 +372,16 @@ interface Figures {
   }[];
   paymentsWaiting: { lytro: { count: number; amount: string }; customers: number };
   orders: Record<OrderStatus, number>;
+  overQuota: {
+    locked: number;
+    lockedThisCycle: number;
+    unlocks: { count: number; amount: string };
+    extra: {
+      months: number;
+      lines: { key: string; extra: number; amount: string }[];
+      total: string;
+    } | null;
+  };
 }
 
 async function figuresOf(shop: ShopClient): Promise<Figures> {
@@ -379,6 +389,57 @@ async function figuresOf(shop: ShopClient): Promise<Figures> {
 }
 
 describeIfDatabase('ADM-03: the shop page', () => {
+  it(
+    "shows the orders locked past the quota, this cycle's unlocks, and the extra with its period's fee (OVER-QUOTA §4)",
+    async () => {
+      const small = await plan('Shop reads small plan', 972);
+      await admin.query(
+        'INSERT INTO control.plan_prices (plan_id, billing_term_id, price) VALUES ($1, $2, 449)',
+        [small, termId],
+      );
+      const shop = await shopOnPlan('quota', small);
+      for (const name of ['Kurti', 'Saree', 'Panjabi']) {
+        ok(await shop.post('/products', { name, basePrice: 500 }), 201);
+      }
+      // The plan holds 1 product and the shop holds 3 (2 added past it, paid one by one): its renewal counts 2 extra.
+      await admin.query(
+        `UPDATE control.plans SET limits = limits || '{"products": 1}'::jsonb WHERE id = $1`,
+        [small],
+      );
+      await admin.query(
+        `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"products": 1}'::jsonb WHERE id = $1`,
+        [shop.tenantId],
+      );
+      // One locked before this usage cycle began, one in it.
+      const earlier = await seedOrder(shop.tenantId, 'unfulfilled', 'pending_verification', 700);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await admin.query('UPDATE control.tenants SET period_start = now() WHERE id = $1', [
+        shop.tenantId,
+      ]);
+      const locked = await seedOrder(shop.tenantId, 'unfulfilled', 'pending_verification', 900);
+      await admin.query(
+        "UPDATE tenant.orders SET access = 'locked', lock_reason = 'quota' WHERE id = ANY($1::uuid[])",
+        [[locked, earlier]],
+      );
+      await app.get(BalanceService).runStandalone(shop.tenantId, (tx) =>
+        app.get(BalanceService).charge(tx, {
+          tenantId: shop.tenantId,
+          type: LedgerEntryType.QuotaUnlock,
+          amount: '10.00',
+          reference: { orderId: randomUUID(), orderNumber: 'T-1', rate: '10.00' },
+        }),
+      );
+      const figures = await figuresOf(shop);
+      expect(figures.overQuota).toEqual({
+        locked: 2,
+        lockedThisCycle: 1,
+        unlocks: { count: 1, amount: '10.00' },
+        extra: { months: 1, lines: [{ key: 'products', extra: 2, amount: '5.00' }], total: '5.00' },
+      });
+    },
+    SLOW_MS,
+  );
+
   it(
     'shows the balance and its frozen flag as the seller sees them',
     async () => {

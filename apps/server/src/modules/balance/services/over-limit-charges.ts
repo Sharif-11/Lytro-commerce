@@ -1,13 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
 import {
+  allowanceOf,
   LedgerEntryType,
+  limitOf,
   RateKey,
   UsageMetric,
+  type KeptOverLimit,
   type OverLimitKey,
   type OverLimitRates,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
+import { TenantSummaries } from '../../tenancy/services/tenant-summaries.service';
+import { TenantService } from '../../tenancy/services/tenant.service';
 import type { BalanceLedgerStore } from '../ports/balance-ledger-store';
 import { BALANCE_LEDGER_STORE } from '../tokens';
 import type { LedgerEntry } from '../types/ledger-entry';
@@ -94,7 +99,41 @@ export class OverLimitCharges {
     @Inject(BalanceService) private readonly balance: BalanceService,
     @Inject(RateService) private readonly rates: RateService,
     @Inject(BALANCE_LEDGER_STORE) private readonly ledger: BalanceLedgerStore,
+    @Inject(TenantService) private readonly tenants: TenantService,
+    @Inject(TenantSummaries) private readonly summaries: TenantSummaries,
   ) {}
+
+  /**
+   * OQ-D11: the limit a shop is held to under `key` when it adds one more: its limit (its plan's, overrides and add-ons
+   * laid on) plus what it keeps past it from a limit the operator lowered -- lowered first to what it holds now (`held`,
+   * before the one it adds) and written so, for it never grows: deleting and adding again costs, and the renewal fee
+   * counts past it. It is never more than `held`, so the one added past the limit always costs. In the caller's
+   * transaction, under the lock the limit's check holds. `limit` is the caller's; what is kept is lowered against the
+   * shop's limits read now, never a copy cached from before its plan last changed. Unlimited is null.
+   */
+  async allowanceWithin(
+    tx: Transaction,
+    tenantId: string,
+    key: OverLimitKey,
+    limit: number | null,
+    held: number,
+  ): Promise<number | null> {
+    if (limit === null) return null;
+    const kept = (await this.tenants.keptOverLimit(tx, tenantId))[key];
+    if (kept === 0) return limit;
+    const now = limitOf((await this.summaries.findById(tenantId))?.planLimits ?? null, key);
+    if (now === null || held < now) return now;
+    const allowance = allowanceOf(now, kept, held) ?? now;
+    if (allowance - now < kept) {
+      await this.tenants.setKeptOverLimit(tx, tenantId, { [key]: allowance - now });
+    }
+    return allowance;
+  }
+
+  /** OQ-D11: what the shop keeps past its plan's limits now, as last written; nothing kept is 0. */
+  keptWithin(tx: Transaction, tenantId: string): Promise<Required<KeptOverLimit>> {
+    return this.tenants.keptOverLimit(tx, tenantId);
+  }
 
   /** The four rates as they stand, in taka. */
   async rates4(): Promise<OverLimitRates & { unlock: string }> {

@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Transaction } from '@lytronix/db';
 import {
+  heldMbOf,
   LedgerEntryType,
   limitOf,
   overLimitFee,
   overLimitPayment,
   withAddons,
+  withKept,
   type PlanLimits,
   type PlanOverLimit,
 } from '@lytronix/validators';
@@ -18,9 +20,11 @@ import { MediaService } from '../../media/services/media.service';
 import type { PlanPaymentRecord } from '../../payments/types/plan-payment';
 import { StaffService } from '../../staff/services/staff.service';
 import { AddonRenewalService } from './addon-renewal.service';
+import { LoweredLimits } from './lowered-limits';
 
 /** The plan a renewal or a move lands on: its limits and features, as the plan holds them. */
 export interface FeePlan {
+  id: string;
   limits: PlanLimits | null;
   features: Record<string, boolean>;
 }
@@ -35,6 +39,8 @@ export interface FeePlan {
  * - **Charged** when the plan turns on (trust first: at the TrxID): the taka the payment carried for it arrive as credits
  *   first, then each line is taken (RF-5, RF-6).
  * - **Given back** when that payment is rejected (RF-5).
+ * - **Past what the shop keeps** (OQ-D11): on its own plan, a limit the operator lowered counts past what the shop held
+ *   when that version reached it, never past the lower limit alone.
  */
 @Injectable()
 export class OverLimitFees {
@@ -45,12 +51,14 @@ export class OverLimitFees {
     @Inject(AddonRenewalService) private readonly renewals: AddonRenewalService,
     @Inject(OverLimitCharges) private readonly charges: OverLimitCharges,
     @Inject(BalanceService) private readonly balance: BalanceService,
+    @Inject(LoweredLimits) private readonly lowered: LoweredLimits,
   ) {}
 
   /**
    * OQ-D2, OQ-D4, OQ-D7: the fee for holding what the shop holds now on `plan` for `months`, with how it would be paid --
    * null when it fits. The plan's limits are the shop's on it: its overrides laid on, and the limit add-ons that renew onto
-   * it at `periodEnd` added (a +500 products add-on kept raises the limit first).
+   * it at `periodEnd` added (a +500 products add-on kept raises the limit first). On the shop's own plan, what it keeps
+   * past a limit the operator lowered is added last (OQ-D11).
    */
   async quote(
     tenantId: string,
@@ -60,14 +68,23 @@ export class OverLimitFees {
   ): Promise<PlanOverLimit | null> {
     const onto = await this.renewals.planFor(tenantId, plan);
     const renewing = periodEnd ? await this.renewals.renewingUnits(tenantId, periodEnd, onto) : [];
-    const limits = withAddons(onto.limits, renewing);
-    const [products, storage, seats, rates, balance] = await Promise.all([
+    const [products, storage, seats, rates, balance, own] = await Promise.all([
       this.products.liveCount(tenantId),
       this.media.usage(tenantId),
       this.staff.seatsUsed(tenantId),
       this.charges.rates4(),
       this.balance.current(tenantId),
+      this.lowered.keptPlan(tenantId),
     ]);
+    const kept =
+      own && own.planId === plan.id
+        ? await this.lowered.keptOn(tenantId, own, plan.limits, {
+            products,
+            storage_mb: heldMbOf(storage.usedBytes),
+            staff: seats,
+          })
+        : {};
+    const limits = withKept(withAddons(onto.limits, renewing), kept);
     const fee = overLimitFee(
       { products, storageBytes: storage.usedBytes, seats },
       {

@@ -82,7 +82,7 @@ export interface OrderStore {
   /** OQ-3, OQ-7: the orders locked past the quota and not cancelled, oldest first (the first `limit`, or all). */
   quotaLockedIds(tx: Transaction, tenantId: string, limit: number | null): Promise<string[]>;
   /** OQ-12, OQ-14: how many orders are locked past the quota and not cancelled. */
-  countQuotaLocked(tx: Transaction, tenantId: string): Promise<number>;
+  countQuotaLocked(tx: Transaction, tenantId: string, since?: Date | null): Promise<number>;
   /**
    * ORD-15, ORD-22: money recorded for an order, verified as it is recorded. A transaction ID on another live payment of
    * the shop is a `UniqueViolation('transactionId')`.

@@ -5,6 +5,7 @@ import type {
   MediaOutcome,
   MediaReconciliation,
   MediaRecord,
+  MediaUsedBy,
   MediaUses,
   NewMedia,
   NewMediaObject,
@@ -45,6 +46,8 @@ export interface MediaStore {
     filter: { kind: MediaKind | null; offset: number; limit: number },
   ): Promise<{ rows: MediaRecord[]; total: number }>;
   usesOf(tx: Transaction, tenantId: string, id: string): Promise<MediaUses>;
+  /** OQ-D9: what the item shows on, by name; null for none. */
+  usedByOf(tx: Transaction, tenantId: string, id: string): Promise<MediaUsedBy | null>;
   /** Deletes the item; the keys of its stored files, for the deletion job. */
   deleteMedia(tx: Transaction, tenantId: string, id: string): Promise<string[]>;
   targetExists(

@@ -158,6 +158,7 @@ import {
 import { CatalogueRequest } from './services/catalogue-request';
 import { OperatorRecentChangesController } from './controllers/operator-recent-changes.controller';
 import { OperatorShops } from './services/operator-shops';
+import { OperatorOverQuotaReads } from './services/operator-over-quota';
 import { OperatorShopReads } from './services/operator-shop-reads';
 import { OperatorShopVisits } from './services/operator-shop-visits';
 import { VisitsModule } from '../visits/visits.module';
@@ -328,6 +329,7 @@ import { NoticesModule } from '../notices/notices.module';
     DegradedSwitch,
     OperatorShops,
     OperatorShopReads,
+    OperatorOverQuotaReads,
     OperatorShopVisits,
     StaffSigninService,
     ActivityListService,

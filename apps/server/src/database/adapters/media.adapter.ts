@@ -23,6 +23,7 @@ import type {
   MediaOutcome,
   MediaReconciliation,
   MediaRecord,
+  MediaUsedBy,
   MediaUses,
   NewMedia,
   NewMediaObject,
@@ -125,6 +126,10 @@ export class DrizzleMediaStore implements MediaStore {
 
   usesOf(tx: Transaction, tenantId: string, id: string): Promise<MediaUses> {
     return this.media.usesOf(tx, tenantId, id);
+  }
+
+  usedByOf(tx: Transaction, tenantId: string, id: string): Promise<MediaUsedBy | null> {
+    return this.media.usedByOf(tx, tenantId, id);
   }
 
   deleteMedia(tx: Transaction, tenantId: string, id: string): Promise<string[]> {

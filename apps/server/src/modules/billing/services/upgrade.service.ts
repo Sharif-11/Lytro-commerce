@@ -296,8 +296,8 @@ export class UpgradeService {
     // PF-13, PF-33: a plan paid for opens the shop's locked orders and its storefront for good; OQ-7: its bigger quota
     // opens the orders locked past the old one's.
     await this.planStarted.within(tx, payment.tenantId, true, now, {
-      before: { state: info.state, planLimits: info.planSnapshot },
-      after: { planLimits: plan.limits, periodStart, createdAt: info.createdAt },
+      before: { planId: info.planId, state: info.state, planLimits: info.planSnapshot },
+      after: { planId: plan.id, planLimits: plan.limits, periodStart, createdAt: info.createdAt },
     });
     await this.downgrade.cancelIfScheduled(tx, payment.tenantId);
     // UPG-14: the add-ons it extended run on from their own ends to the new period's end.

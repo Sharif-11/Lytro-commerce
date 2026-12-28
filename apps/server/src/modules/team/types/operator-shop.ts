@@ -1,4 +1,4 @@
-import type { LimitPart, OrderStatus, TenantState } from '@lytronix/validators';
+import type { LimitPart, OrderStatus, OverLimitLine, TenantState } from '@lytronix/validators';
 import type { ShopAddons } from '../../billing/types/addon';
 import type { SmsLogView } from '../../sms-events/services/sms-history';
 import type { ShopUsage } from '../../usage/types/usage';
@@ -80,4 +80,17 @@ export interface OperatorShopFigures {
   paymentsWaiting: { lytro: { count: number; amount: string }; customers: number };
   /** The shop's orders by the status the seller sees, every status named. */
   orders: Record<OrderStatus, number>;
+  /** OVER-QUOTA-ORDERS-DESIGN §4: the shop past its plan's limits. */
+  overQuota: OperatorOverQuota;
+}
+
+/** OVER-QUOTA-ORDERS-DESIGN §4: a shop past its plan's limits, as the operator's shop page shows it. */
+export interface OperatorOverQuota {
+  /** OQ-2: the orders locked past the quota now ("লক করা (কোটার বাইরে)"), and those placed this usage cycle. */
+  locked: number;
+  lockedThisCycle: number;
+  /** OQ-4: the unlocks charged this usage cycle, and what they came to in taka. */
+  unlocks: { count: number; amount: string };
+  /** RF-1, OQ-D11: what the shop holds past its own plan now, each line, and the fee for its term (taka); null fits. */
+  extra: { months: number; lines: OverLimitLine[]; total: string } | null;
 }

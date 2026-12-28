@@ -49,7 +49,15 @@ export const mediaDetailSchema = mediaViewSchema.extend({
 export class MediaDetailDto extends createZodDto(mediaDetailSchema) {}
 // OQ-D9: the shop's files, the biggest first, each with where it is used.
 export class BiggestMediaDto extends createZodDto(
-  z.object({ media: z.array(mediaDetailSchema) }),
+  z.object({
+    media: z.array(
+      mediaDetailSchema.extend({
+        // OQ-D9: what it shows on by name -- a product (and which of its photos, from 1), else a category, colour, size
+        // chart or add-on; null for the logo or a file not attached.
+        usedBy: z.object({ name: z.string(), photo: z.number().int().nullable() }).nullable(),
+      }),
+    ),
+  }),
 ) {}
 
 export const uploadStartedSchema = z.object({

@@ -128,6 +128,18 @@ export class QuotaLocks {
   }
 
   /**
+   * OVER-QUOTA-ORDERS-DESIGN §4 (the operator console): the shop's orders locked past the quota now, and those of them
+   * placed in this usage cycle (a trial's whole life).
+   */
+  async lockedFigures(shop: QuotaShop, now: Date): Promise<{ locked: number; thisCycle: number }> {
+    const since = shop.state === TenantState.Trial ? null : usageCycleStart(shop, now);
+    return this.store.run(shop.id, async (tx) => ({
+      locked: await this.store.countQuotaLocked(tx, shop.id),
+      thisCycle: await this.store.countQuotaLocked(tx, shop.id, since),
+    }));
+  }
+
+  /**
    * OQ-3, OQ-4, OQ-8, OQ-17: opens one order locked past the quota -- name, phone, address, note and every action at
    * once -- and makes its customer as an open order's. `credits` charges the unlock (refused short of it), `auto` charges
    * it only when the credits cover it (else the order stays as it is), `free` charges nothing. An order not locked past

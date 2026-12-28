@@ -183,8 +183,8 @@ export class MediaProcessor {
         await this.jobs.enqueue(tx, QueueName.MediaDelete, unwritten);
         return 'gone';
       }
-      const { limitMb, trial } = await this.limits.storage(tx, tenantId);
       const stored = await this.store.storedBytes(tx, tenantId);
+      const { limitMb, trial } = await this.limits.storage(tx, tenantId, stored);
       const kept = await this.pastStorageWithin(tx, current, stored, bytes, limitMb, trial);
       if (kept === 'full') {
         await this.store.finish(tx, tenantId, mediaId, {

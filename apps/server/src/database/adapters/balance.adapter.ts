@@ -102,6 +102,15 @@ export class DrizzleBalanceLedgerStore implements BalanceLedgerStore {
   ): Promise<string> {
     return this.ledger.sumSince(tx, tenantId, types, since);
   }
+
+  tallySince(
+    tx: Transaction,
+    tenantId: string,
+    types: LedgerEntryType[],
+    since: Date,
+  ): Promise<{ count: number; amount: string }> {
+    return this.ledger.tallySince(tx, tenantId, types, since);
+  }
 }
 
 /** Database-backed rates (RAT-01..14). Platform-wide, no tenant context needed. */

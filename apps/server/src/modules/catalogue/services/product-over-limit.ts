@@ -8,6 +8,7 @@ import {
   rateTimes,
   TenantState,
   UsageMetric,
+  withKept,
   type OverLimitAccept,
 } from '@lytronix/validators';
 import { ApiError } from '../../../common/api-error';
@@ -23,7 +24,10 @@ import type { CatalogueShop } from '../types/catalogue';
  * kept past the storage (OQ-P8, OQ-P9), with the whole MB and the total in taka.
  */
 export interface ProductOverLimitDue {
-  /** The plan's products when this one is past them; null when it fits. */
+  /**
+   * The products the shop is held to (OQ-D11: with what it keeps past a lowered limit) when this one is past them; null
+   * when it fits.
+   */
   productsLimit: number | null;
   product: string;
   storage: { mb: number; mediaIds: string[]; amount: string; limitMb: number | null };
@@ -72,8 +76,10 @@ export class ProductOverLimit {
           used: held + 1,
           limit,
         });
-        if (held >= limit) {
-          productsLimit = limit;
+        // OQ-D11: past what the shop keeps from a lowered limit -- never more than it holds, so this one costs.
+        const allowance = await this.charges.allowanceWithin(tx, shop.id, 'products', limit, held);
+        if (allowance !== null && held >= allowance) {
+          productsLimit = allowance;
           product = await this.charges.priceOf({ kind: 'product', productId: '' });
         }
       }
@@ -84,7 +90,14 @@ export class ProductOverLimit {
       mb,
       mediaIds: due.ids,
       amount: mb > 0 ? rateTimes(await this.charges.rate(RateKey.StoragePerMb), mb) : '0.00',
-      limitMb: limitOf(shop.planLimits, 'storage_mb'),
+      // OQ-D11: the storage the shop is held to, with what it keeps past a lowered limit (lowered as its files came in).
+      limitMb:
+        mb > 0
+          ? limitOf(
+              withKept(shop.planLimits, await this.charges.keptWithin(tx, shop.id)),
+              'storage_mb',
+            )
+          : limitOf(shop.planLimits, 'storage_mb'),
     };
     return {
       productsLimit,

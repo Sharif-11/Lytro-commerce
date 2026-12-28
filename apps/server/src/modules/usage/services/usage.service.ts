@@ -1,5 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AddonKind, PackAutoBuyState, TenantState, UsageMetric } from '@lytronix/validators';
+import {
+  AddonKind,
+  heldLimitsOf,
+  heldMbOf,
+  PackAutoBuyState,
+  TenantState,
+  UsageMetric,
+} from '@lytronix/validators';
 import { usageCycleEnd, usageCycleStart } from '../../../common/time';
 import {
   allowanceOf,
@@ -76,7 +83,6 @@ export class UsageService {
   ) {}
 
   async usage(tenant: TenantSummary, now: Date): Promise<ShopUsage> {
-    const limits = tenant.planLimits;
     const cycleStart = usageCycleStart(tenant, now);
     const [
       products,
@@ -109,6 +115,15 @@ export class UsageService {
       this.reads.figures(tenant.id, cycleStart),
     ]);
     const cycleEnd = usageCycleEnd(tenant, now);
+    // OQ-D11: products, storage and seats against what the shop is held to -- with what it keeps past a limit the
+    // operator lowered, never more than it holds.
+    const limits = billing
+      ? heldLimitsOf(tenant.planLimits, billing.kept, {
+          products,
+          storage_mb: heldMbOf(storage.usedBytes),
+          staff: seats,
+        })
+      : tenant.planLimits;
     const figure = (
       metric: UsageMetric,
       used: number,

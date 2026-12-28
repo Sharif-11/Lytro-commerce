@@ -700,7 +700,7 @@ describeIfDatabase('Facebook import: the cases of FACEBOOK-CONNECT-PLAN §6', ()
     app.get(TenantCache).invalidateTenant(shop.tenantId);
     // OVER-QUOTA-ORDERS-DESIGN OQ-S1, OQ-P8: storage past the plan no longer stops the import (it used to stop it,
     // FC-32): the photos are kept, and the product they'd be paid for with is a draft, saying why -- nothing charged
-    // without the seller's yes. (The import's one total sheet, OQ-P3, is not built yet.)
+    // without the seller's yes on the import's one total (OQ-P3).
     const done = await finished(shop, runId);
     expect(done).toMatchObject({ status: 'done', counts: { live: 3, drafts: 1, waiting: 0 } });
     const charged = await admin.query(
@@ -736,5 +736,82 @@ describeIfDatabase('Facebook import: the cases of FACEBOOK-CONNECT-PLAN §6', ()
       [shop.tenantId],
     );
     expect(ledger.rowCount).toBe(0);
+  });
+  it('reaches the one sheet: the total past the plan first, then each product charged as it is made, never past the yes; the rest stay drafts (OQ-P3)', async () => {
+    const shop = await paidShop('fbt', 'page-total');
+    for (const [index, name] of ['এক', 'দুই', 'তিন', 'চার'].entries()) {
+      await pages.add('page-total', {
+        id: `oq-total-${String(index)}`,
+        message: `${name} নম্বর পাঞ্জাবি দাম ৯০০ টাকা`,
+        createdAt: ago(index + 1),
+        permalink: null,
+        isShare: false,
+        videoUrl: null,
+        photos: [90 + index],
+      });
+    }
+    // The plan holds 1 product; storage has room.
+    await admin.query(
+      `UPDATE control.tenants SET plan_snapshot = plan_snapshot || '{"products": 1}'::jsonb WHERE id = $1`,
+      [shop.tenantId],
+    );
+    app.get(TenantCache).invalidateTenant(shop.tenantId);
+    await seedBalance(admin, shop.tenantId, '20.00');
+    const estimate = await shop.get('/facebook-import/estimate?periodDays=30');
+    expect(estimate.status, JSON.stringify(estimate.body)).toBe(200);
+    // "3টা প্রোডাক্ট · 750 ক্রেডিট": the four posts, one fits; 250 credits each past it.
+    expect((estimate.body as { overLimit: unknown }).overLimit).toEqual({
+      limit: 1,
+      products: 3,
+      product: 750,
+      storageMb: 0,
+      storage: 0,
+      limitMb: 500,
+      total: 750,
+      balance: 2000,
+    });
+    // The seller says yes to 500 credits' worth: two products past the plan are charged as they are made; the third
+    // would take more than is left of the yes, so it stays a draft, saying why.
+    const started = await shop.post('/facebook-import', {
+      periodDays: 30,
+      autoPublish: true,
+      overLimit: { credits: 500 },
+    });
+    expect(started.status, JSON.stringify(started.body)).toBe(201);
+    const done = await finished(shop, (started.body as RunView).id);
+    expect(done).toMatchObject({ status: 'done', counts: { live: 3, drafts: 1, waiting: 0 } });
+    const charges = await admin.query<{ amount: string; reference: { kind: string } }>(
+      "SELECT amount, reference FROM tenant.balance_ledger WHERE tenant_id = $1 AND type = 'product_fee' ORDER BY id",
+      [shop.tenantId],
+    );
+    expect(charges.rows.map((row) => [row.amount, row.reference.kind])).toEqual([
+      ['-2.50', 'over_limit'],
+      ['-2.50', 'over_limit'],
+    ]);
+    const drafts = (await shop.get('/facebook-import/drafts')).body as {
+      postId: string;
+      reason: string;
+    }[];
+    expect(drafts.map((draft) => draft.reason)).toEqual(['limit']);
+    const postId = drafts[0]?.postId ?? '';
+
+    // OQ-P1, OQ-P3: pricing that draft reaches the product's own sheet; with the seller's yes it is made and charged.
+    const asked = await shop.post(`/facebook-import/posts/${postId}/price`, {
+      price: 900,
+      name: 'পাঞ্জাবি',
+    });
+    expect(asked.status, JSON.stringify(asked.body)).toBe(402);
+    expect(errorOf(asked)).toMatchObject({ code: 'plan_limit_reached' });
+    const priced = await shop.post(`/facebook-import/posts/${postId}/price`, {
+      price: 900,
+      name: 'পাঞ্জাবি',
+      overLimit: { credits: 250 },
+    });
+    expect(priced.status, JSON.stringify(priced.body)).toBe(201);
+    const after = await admin.query(
+      "SELECT 1 FROM tenant.balance_ledger WHERE tenant_id = $1 AND type = 'product_fee'",
+      [shop.tenantId],
+    );
+    expect(after.rowCount).toBe(3);
   });
 });
