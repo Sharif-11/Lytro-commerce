@@ -139,6 +139,7 @@ export function LimitSheet({
   balance,
   repeat,
   shortLine,
+  note,
   use,
   onUse,
   busy,
@@ -154,6 +155,8 @@ export function LimitSheet({
   repeat: boolean;
   /** What short credits still need ("যোগ করতে আরও 300 ক্রেডিট লাগবে।"); null when they cover it. */
   shortLine: string | null;
+  /** Under the repeat line: how the charge is taken, where a sheet says so (the import's, OQ-P3). */
+  note?: string;
   use: ReactNode;
   onUse: () => void;
   busy: boolean;
@@ -178,6 +181,7 @@ export function LimitSheet({
       ))}
       <Kv label={t('oq.have')} value={<CreditCount count={balance} />} />
       {repeat ? <RepeatLine /> : null}
+      {note ? <p className="mb-2.5 text-[15px] leading-[1.55] text-neutral-800">{note}</p> : null}
       {shortLine ? (
         <p className="mb-2.5 text-[15px] leading-[1.55] font-semibold text-[#8a1c12]">
           {shortLine}

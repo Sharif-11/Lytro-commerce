@@ -1476,6 +1476,10 @@
     "sPhoto": "Photo · {{mb}} MB",
     "sVideo": "Video · {{mb}} MB",
     "sShort": "It needs {{credits}} more.",
-    "sGo": "Continue with {{credits}}"
+    "sGo": "Continue with {{credits}}",
+    "iProducts_one": "{{count}} product",
+    "iProducts_other": "{{count}} products",
+    "iEach": "Each product is charged as it comes in. One the credits can’t pay for waits as a draft.",
+    "iStart": "Start with {{credits}}"
   }
 }

@@ -638,6 +638,11 @@ test('the biggest files first, each deleted to lower the extra MB', async ({ pag
   await expect(main(page).getByRole('heading', { name: 'বড় ফাইলগুলো' })).toBeVisible();
   await expect(main(page).getByText('21.4 MB')).toBeVisible();
   await expect(main(page).getByText('0.4 MB')).toBeVisible();
+  // Each row names what it shows on: the product and which of its photos, or the logo (the sketch's `oq-files`).
+  await expect(main(page).getByText('কটন পাঞ্জাবি · ভিডিও')).toBeVisible();
+  await expect(main(page).getByText('চিকনকারি কুর্তি · ছবি 1')).toBeVisible();
+  await expect(main(page).getByText('পোলো শার্ট · ছবি 3')).toBeVisible();
+  await expect(main(page).getByText('শপের লোগো')).toBeVisible();
   await expectAccessible(page);
   await main(page).getByRole('button', { name: 'মুছুন' }).first().click();
   await page

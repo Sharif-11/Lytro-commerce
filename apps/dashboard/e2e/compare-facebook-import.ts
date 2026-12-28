@@ -39,6 +39,40 @@ function aiLedger(): unknown[] {
   return [...rows, ...drawnLedger()];
 }
 
+/**
+ * OVER-QUOTA-ORDERS-DESIGN OQ-P3 (`oq-import`, `oq-import-low`): the import past Basic's 10 products -- 5 posts past them
+ * and their 30 MB past the storage, 2,750 credits in all -- with `balance` credits (taka) to spend.
+ */
+function pastPlan(balance: string): ShopState {
+  const fixture = drawnImport(null);
+  const credits = Math.round(Number(balance) * 100);
+  return {
+    meta: connectedMeta(),
+    money: { balance },
+    facebookImport: {
+      ...fixture,
+      estimate: {
+        ...fixture.estimate,
+        overLimit: {
+          limit: 10,
+          products: 5,
+          product: 1250,
+          storageMb: 30,
+          storage: 1500,
+          limitMb: 50,
+          total: 2750,
+          balance: credits,
+        },
+      },
+    },
+  };
+}
+
+const startPastPlan = async (page: Page): Promise<void> => {
+  await tap('পেজ থেকে প্রোডাক্ট আনুন')(page);
+  await tap('শুরু করুন')(page);
+};
+
 export function facebookImportPairs(): FacebookImportPair[] {
   const one = (
     screen: string,
@@ -62,6 +96,8 @@ export function facebookImportPairs(): FacebookImportPair[] {
       { meta: connectedMeta(), facebookImport: drawnImport(null) },
       { then: tap('পেজ থেকে প্রোডাক্ট আনুন') },
     ),
+    one('oq-import', '/settings/meta', pastPlan('43.50'), { then: startPastPlan }),
+    one('oq-import-low', '/settings/meta', pastPlan('12.40'), { then: startPastPlan }),
     one(
       'fc-import-start-trial',
       '/settings/meta',

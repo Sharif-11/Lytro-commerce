@@ -40,8 +40,19 @@ import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useShopAddress } from '@/hooks/use-shop-address';
 import { formatDayMonth } from '@/lib/dates';
 import { creditsNow, signedTaka } from '@/lib/money';
+import {
+  balanceAfterShort,
+  creditsFellShort,
+  limitSheetOf,
+  ownerOnly,
+  ownerOnlyLimit,
+  trialLimitOf,
+} from '@/lib/over-limit';
+import { useLimitSpent } from '@/api/over-quota';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
+import { ProductLimitSheet, type ProductAsk } from '@/views/product/over-limit-sheet';
+import { ImportLimitSheet } from './import-limit-sheet';
 
 // FACEBOOK-CONNECT-PLAN FC-20 to FC-37, FC-62 to FC-67 (sketch `fc-import-start`, `fc-import-start-trial`,
 // `fc-importing`, `fc-import-topup`, `fc-storage-full`, `fc-import-summary`, `fc-price`, `fc-price-two`,
@@ -66,7 +77,11 @@ export function AiMark(): React.JSX.Element {
   );
 }
 
-/** FC-20 (sketch `fc-import-start`, `fc-import-start-trial`): how far back, auto-publish, the estimate, then Start. */
+/**
+ * FC-20 (sketch `fc-import-start`, `fc-import-start-trial`): how far back, auto-publish, the estimate, then Start.
+ * OQ-P3 (sketch `oq-import`): posts past the plan's products or storage make Start ask with the one sheet, the total
+ * first; its yes starts the import.
+ */
 export function FacebookImportStartSheet({
   open,
   onClose,
@@ -82,9 +97,46 @@ export function FacebookImportStartSheet({
   const [auto, setAuto] = useState(true);
   const estimate = useFacebookImportEstimate(period, open);
   const start = useStartFacebookImport();
+  const spent = useLimitSpent();
+  const [asking, setAsking] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const ai = page.data?.ai;
   const trial = ai?.trialPosts !== null && ai?.trialPosts !== undefined;
   const found = estimate.data;
+  const total = found?.overLimit ?? null;
+  const go = (yes?: { credits: number }): void => {
+    start.mutate(
+      { periodDays: period, autoPublish: auto, ...(yes ? { overLimit: yes } : {}) },
+      {
+        onSuccess: () => {
+          if (yes) spent();
+          setAsking(false);
+          onClose();
+          void navigate({ to: '/$shop/products', params: { shop: slug } });
+        },
+        onError: (error) => {
+          if (yes) setFailure(error);
+        },
+      },
+    );
+  };
+  if (open && asking && total) {
+    return (
+      <ImportLimitSheet
+        total={total}
+        busy={start.isPending}
+        failure={failure}
+        onYes={(credits) => {
+          go({ credits });
+        }}
+        onClose={() => {
+          setAsking(false);
+          setFailure(null);
+          start.reset();
+        }}
+      />
+    );
+  }
   return (
     <Sheet
       open={open}
@@ -95,15 +147,10 @@ export function FacebookImportStartSheet({
           wide
           busy={start.isPending}
           onClick={() => {
-            start.mutate(
-              { periodDays: period, autoPublish: auto },
-              {
-                onSuccess: () => {
-                  onClose();
-                  void navigate({ to: '/$shop/products', params: { shop: slug } });
-                },
-              },
-            );
+            if (total && !trial) {
+              setFailure(null);
+              setAsking(true);
+            } else go();
           }}
         >
           {t('fiStart')}
@@ -695,6 +742,10 @@ export function FacebookPricesView(): React.JSX.Element {
   const { slug } = useShell();
   const drafts = useFacebookDrafts();
   const price = usePriceFacebookDraft();
+  const spent = useLimitSpent();
+  // OQ-P1, OQ-P3: a draft past the plan asks with the product's own sheet; its yes makes it with the credits shown.
+  const [ask, setAsk] = useState<{ ask: ProductAsk; yes: (credits: number) => void } | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [done, setDone] = useState(0);
   const list = (drafts.data ?? []).filter((draft) => !skipped.includes(draft.postId));
@@ -731,21 +782,54 @@ export function FacebookPricesView(): React.JSX.Element {
         />
       </div>
       {drafts.error ? <ErrorBanner error={drafts.error} /> : null}
-      {price.error ? <ErrorBanner error={price.error} /> : null}
+      {price.error && !ask ? <ErrorBanner error={price.error} /> : null}
+      {ask ? (
+        <ProductLimitSheet
+          ask={ask.ask}
+          busy={price.isPending}
+          failure={failure}
+          onYes={ask.yes}
+          onClose={() => {
+            setAsk(null);
+            setFailure(null);
+            price.reset();
+          }}
+        />
+      ) : null}
       {draft ? (
         <DraftForm
           key={draft.postId}
           draft={draft}
           busy={price.isPending}
           onSave={(amount, name) => {
-            price.mutate(
-              { postId: draft.postId, price: amount, name },
-              {
-                onSuccess: () => {
-                  setDone((before) => before + 1);
+            const save = (yes?: { credits: number }): void => {
+              price.mutate(
+                { postId: draft.postId, price: amount, name, ...(yes ? { overLimit: yes } : {}) },
+                {
+                  onSuccess: () => {
+                    if (yes) spent();
+                    setAsk(null);
+                    setDone((before) => before + 1);
+                  },
+                  onError: (error) => {
+                    const retry = (credits: number): void => {
+                      save({ credits });
+                    };
+                    const next = draftAskOf(error, yes !== undefined, retry);
+                    if (next === 'short') {
+                      const balance = balanceAfterShort(error);
+                      setAsk((open) =>
+                        open && balance !== null ? withBalance(open, balance) : open,
+                      );
+                    } else if (next) {
+                      setFailure(null);
+                      setAsk(next);
+                    } else if (yes) setFailure(error);
+                  },
                 },
-              },
-            );
+              );
+            };
+            save();
           }}
           onLater={() => {
             if (list.length <= 1) toProducts();
@@ -755,6 +839,35 @@ export function FacebookPricesView(): React.JSX.Element {
       ) : null}
     </ShellPage>
   );
+}
+
+/** OQ-P1, OQ-P3: what a draft's refused price asks with -- the product's sheet, a trial's plan, the owner -- or 'short'. */
+function draftAskOf(
+  error: unknown,
+  saidYes: boolean,
+  yes: (credits: number) => void,
+): { ask: ProductAsk; yes: (credits: number) => void } | 'short' | null {
+  const trial = trialLimitOf(error);
+  if (trial) return { ask: { kind: 'trial', trial }, yes };
+  const figures = limitSheetOf(error);
+  if (figures?.kind === 'product') return { ask: { kind: 'new', figures }, yes };
+  if (ownerOnly(error)) {
+    const said = ownerOnlyLimit(error);
+    return {
+      ask: { kind: 'staff', products: said?.limit !== 'storage', limit: said?.products ?? null },
+      yes,
+    };
+  }
+  return saidYes && creditsFellShort(error) ? 'short' : null;
+}
+
+/** The sheet's figures with the credits the shop holds now, after a yes the credits fell short of. */
+function withBalance(
+  open: { ask: ProductAsk; yes: (credits: number) => void },
+  balance: number,
+): { ask: ProductAsk; yes: (credits: number) => void } {
+  if (open.ask.kind !== 'new' && open.ask.kind !== 'edit') return open;
+  return { ...open, ask: { ...open.ask, figures: { ...open.ask.figures, balance } } };
 }
 
 const DRAFT_WHY: Record<string, string> = {

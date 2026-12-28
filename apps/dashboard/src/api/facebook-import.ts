@@ -54,8 +54,12 @@ function useRefresh() {
 export function useStartFacebookImport() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (input: { periodDays: FacebookImportPeriod; autoPublish: boolean }) =>
-      tenantSession.client.post<FacebookImportRunView>('/facebook-import', input),
+    // OQ-P3: `overLimit`, the seller's yes on the import's one total past the plan.
+    mutationFn: (input: {
+      periodDays: FacebookImportPeriod;
+      autoPublish: boolean;
+      overLimit?: { credits: number };
+    }) => tenantSession.client.post<FacebookImportRunView>('/facebook-import', input),
     onSuccess: refresh,
   });
 }
@@ -94,10 +98,21 @@ export function useFacebookDrafts() {
 export function usePriceFacebookDraft() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ postId, price, name }: { postId: string; price: number; name: string }) =>
+    // OQ-P1, OQ-P3: past the plan, the seller's yes on the product's sheet.
+    mutationFn: ({
+      postId,
+      price,
+      name,
+      overLimit,
+    }: {
+      postId: string;
+      price: number;
+      name: string;
+      overLimit?: { credits: number };
+    }) =>
       tenantSession.client.post<{ productId: string }>(
         `/facebook-import/posts/${encodeURIComponent(postId)}/price`,
-        { price, name },
+        { price, name, ...(overLimit ? { overLimit } : {}) },
       ),
     onSuccess: refresh,
   });

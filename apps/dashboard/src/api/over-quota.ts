@@ -7,7 +7,7 @@ import { USAGE_QUERY_KEY } from '@/api/usage';
 import { tenantSession } from '@/session/tenant-session';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
-import type { MediaDetail } from '@/types/media';
+import type { BiggestFile } from '@/types/media';
 import type { Order } from '@/types/orders';
 import type { OverQuotaView, UnlockedOrders } from '@/types/over-quota';
 import { useOrderChanged } from './orders';
@@ -107,7 +107,7 @@ export const BIGGEST_FILES_QUERY_KEY = ['media', 'biggest'] as const;
 export function useBiggestFiles() {
   return useQuery({
     queryKey: BIGGEST_FILES_QUERY_KEY,
-    queryFn: () => tenantSession.client.get<{ media: MediaDetail[] }>('/media/biggest?limit=20'),
+    queryFn: () => tenantSession.client.get<{ media: BiggestFile[] }>('/media/biggest?limit=20'),
   });
 }
 
