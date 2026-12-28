@@ -10,13 +10,14 @@ import type {
   PayView,
   Plan,
 } from './model';
-import { feeRatesOf, type PayScreen } from './rules';
+import { credits, feeRatesOf, type PayScreen } from './rules';
 import type { PlanPriceOption, UsageFigure } from './model';
 import { UsageBody } from './screens/extras';
 import { BillingBody } from './screens/billing';
 import { PayBody } from './screens/pay';
 import { cardsOf, PlansBody, TakeSheet, type PlanCardView } from './screens/plans';
 import { SendMoneyPage } from './screens/send-money';
+import { ow } from '../over-quota/words';
 import { TopUpSheet, WalletBody } from './screens/wallet';
 
 const nothing = (): void => undefined;
@@ -418,9 +419,10 @@ const MB = 1024 * 1024;
 
 /**
  * G-12 with the sketch's values: Basic's month, 4 of 5 orders, 8 of 10 products, 36 of 50 MB, and what each job costs
- * past the plan (OVER-QUOTA-ORDERS-DESIGN decisions 16, 18, 22): no order fee, no Listener fee.
+ * past the plan (OVER-QUOTA-ORDERS-DESIGN decisions 16, 18, 22): no order fee, no Listener fee. OQ-U1, OQ-U2: the same
+ * with the auto-unlock switch under the orders meter, off and on (OQ-8).
  */
-export function UsagePreview(): React.JSX.Element {
+export function UsagePreview(props: { auto?: 'off' | 'on' }): React.JSX.Element {
   const metrics: UsageFigure[] = [
     { metric: 'orders_monthly', used: 4, limit: 5, unit: 'count', perCycle: true },
     { metric: 'products', used: 8, limit: 10, unit: 'count', perCycle: false },
@@ -434,6 +436,16 @@ export function UsagePreview(): React.JSX.Element {
       to={null}
       metrics={metrics}
       rates={RATES}
+      autoUnlock={
+        props.auto
+          ? {
+              on: props.auto === 'on',
+              sub:
+                props.auto === 'on' ? ow('autoOn', { credits: credits('10.00') }) : ow('autoOff'),
+              onChange: nothing,
+            }
+          : null
+      }
       onAddons={nothing}
     />
   );

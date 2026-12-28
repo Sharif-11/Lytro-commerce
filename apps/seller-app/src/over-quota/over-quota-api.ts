@@ -1,6 +1,6 @@
 import type { ApiClient } from '@lytronix/api-client';
 import type { Order } from '../hub/model';
-import type { OverQuotaView, UnlockedOrders } from './model';
+import type { BiggestFile, OverQuotaView, UnlockedOrders } from './model';
 
 /**
  * OVER-QUOTA-ORDERS-DESIGN's calls, each the one the dashboard makes for the same screen (apps/dashboard/src/api/
@@ -23,6 +23,18 @@ export class OverQuotaApi {
   /** POST /orders/:id/unlock (OQ-3): one unlock opens everything at once. */
   unlock(id: string): Promise<Order> {
     return this.api.post<Order>(`/orders/${encodeURIComponent(id)}/unlock`);
+  }
+
+  /** GET /media/biggest (OQ-D9): the shop's files, the biggest first, as the web's "বড় ফাইলগুলো" lists them. */
+  biggest(): Promise<BiggestFile[]> {
+    return this.api
+      .get<{ media: BiggestFile[] }>('/media/biggest?limit=20')
+      .then((answer) => answer.media);
+  }
+
+  /** DELETE /media/:id (OQ-D9): a file gone from wherever it showed; storage drops at once. */
+  deleteFile(id: string): Promise<unknown> {
+    return this.api.delete(`/media/${encodeURIComponent(id)}`);
   }
 
   /** POST /orders/unlock-all (OQ-12): every locked order, for the credits the seller saw. */

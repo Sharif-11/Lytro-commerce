@@ -740,6 +740,12 @@ const SCREENS: readonly Screen[] = [
   },
   // G-12 (changed by OVER-QUOTA-ORDERS-DESIGN): Usage's meters on the current Basic and what passing each limit costs.
   { id: 'G-12', title: 'usage-credits', edit: [gEdit, oqEdit, meterAt80] },
+  // The over-quota follow-up (drawn 2026-12-28): Usage with the auto-unlock switch, off and on (OQ-8), and the biggest
+  // files with the extra's monthly cost (OQ-D9), and deleting one.
+  { id: 'OQ-U1', title: 'usage-auto-unlock-off', edit: [gEdit, oqEdit, meterAt80] },
+  { id: 'OQ-U2', title: 'usage-auto-unlock-on', edit: [gEdit, oqEdit, meterAt80] },
+  { id: 'OQ-F1', title: 'biggest-files', edit: greyPhotos },
+  { id: 'OQ-F2', title: 'biggest-files-delete', edit: greyPhotos },
 ];
 
 /**
@@ -781,7 +787,7 @@ function oqEdit(id: string): void {
         .replace('আপনার ক্রেডিট নেই', 'আপনার টপ-আপ করা ক্রেডিট নেই');
     }
   }
-  if (id === 'G-12') {
+  if (id === 'G-12' || id === 'OQ-U1' || id === 'OQ-U2') {
     phone
       .querySelector('.scroll')
       ?.insertAdjacentHTML(

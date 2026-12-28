@@ -20,6 +20,7 @@ import type { StorefrontApi } from '../storefront/storefront-api';
 import type { HubApi, ListTab } from './hub-api';
 import type { HomeView, MeShop, Viewer } from './model';
 import type { ToastLine } from './ui/kit';
+import type { FilesExtra } from '../over-quota/rules';
 import { hw } from './words';
 
 /** The Orders tab's own targets: a list tab (or the incomplete orders), and the search box opened. */
@@ -80,6 +81,8 @@ export interface RootParams extends Record<string, object | undefined> {
   Billing: undefined;
   BillingPayment: { id: string };
   Usage: undefined;
+  /** OQ-D9 ("বড় ফাইলগুলো"): the biggest files, with the extra the plans screen's card counts against a plan. */
+  Files: { extra: FilesExtra | null } | undefined;
   Addons: undefined;
   Invoices: undefined;
   Pay: PayParams;

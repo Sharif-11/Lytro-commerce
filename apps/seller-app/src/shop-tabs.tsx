@@ -122,6 +122,7 @@ import { StockApi } from './stock/stock-api';
 import { StockCountScreen } from './stock/screens/count';
 import { StockCheckScreen, StockCountsScreen } from './stock/screens/counts';
 import { color, font } from './ui/theme';
+import { FilesScreen } from './over-quota/files';
 import { WebScreen } from './web/web-screen';
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -543,6 +544,7 @@ export function ShopTabs(props: {
           <Stack.Screen name="Billing" component={BillingScreen} />
           <Stack.Screen name="BillingPayment" component={BillingPaymentScreen} />
           <Stack.Screen name="Usage" component={UsageScreen} />
+          <Stack.Screen name="Files" component={FilesScreen} />
           <Stack.Screen name="Addons" component={AddonsScreen} />
           <Stack.Screen name="Invoices" component={InvoicesScreen} />
           {canBuy() ? <Stack.Screen name="Pay" component={PayScreen} /> : null}

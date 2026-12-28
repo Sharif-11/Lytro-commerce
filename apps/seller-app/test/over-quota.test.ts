@@ -577,3 +577,112 @@ describe('the credits history past the limits (G-01…G-03)', () => {
     expect(billing.orderMonthOf('261130-0007')).toMatchObject({ y: 2026, m: 11 });
   });
 });
+
+describe('the auto-unlock switch and the biggest files (OQ-U1, OQ-U2, OQ-F1, OQ-F2)', () => {
+  type BiggestFile = import('../src/over-quota/model').BiggestFile;
+  const fileOf = (over: Partial<BiggestFile>): BiggestFile => ({
+    id: 'f',
+    kind: 'image',
+    bytes: 6.4 * 1024 * 1024,
+    urls: null,
+    uses: {
+      products: 1,
+      videos: 0,
+      categories: 0,
+      swatches: 0,
+      sizeCharts: 0,
+      logo: false,
+      brand: false,
+    },
+    usedBy: { name: 'চিকনকারি কুর্তি', photo: 1 },
+    ...over,
+  });
+
+  it('shows the switch on a plan with a quota to whoever may pay: off, or what each order costs', () => {
+    expect(oq.autoUnlockOf(BASIC)).toEqual({ on: false, sub: 'বন্ধ' });
+    expect(oq.autoUnlockOf({ ...BASIC, autoUnlock: true })).toEqual({
+      on: true,
+      sub: 'প্রতি অর্ডারে 1,000 ক্রেডিট।',
+    });
+    expect(oq.autoUnlockOf({ ...BASIC, canPay: false })).toBeNull();
+    expect(oq.autoUnlockOf({ ...BASIC, orders: { ...BASIC.orders, trial: true } })).toBeNull();
+    expect(oq.autoUnlockOf({ ...BASIC, orders: { ...BASIC.orders, quota: null } })).toBeNull();
+    expect(oq.autoUnlockOf(null)).toBeNull();
+  });
+
+  it('names what a file shows on, as the sketch writes its rows', () => {
+    expect(oq.fileLabel(fileOf({}))).toBe('চিকনকারি কুর্তি · ছবি 1');
+    expect(
+      oq.fileLabel(
+        fileOf({
+          kind: 'video',
+          uses: {
+            products: 0,
+            videos: 1,
+            categories: 0,
+            swatches: 0,
+            sizeCharts: 0,
+            logo: false,
+            brand: false,
+          },
+          usedBy: { name: 'কটন পাঞ্জাবি', photo: null },
+        }),
+      ),
+    ).toBe('কটন পাঞ্জাবি · ভিডিও');
+    expect(
+      oq.fileLabel(
+        fileOf({
+          uses: {
+            products: 0,
+            videos: 0,
+            categories: 1,
+            swatches: 0,
+            sizeCharts: 0,
+            logo: false,
+            brand: false,
+          },
+          usedBy: { name: 'শাড়ি', photo: null },
+        }),
+      ),
+    ).toBe('শাড়ি · ক্যাটাগরির ছবি');
+    expect(
+      oq.fileLabel(
+        fileOf({
+          uses: {
+            products: 0,
+            videos: 0,
+            categories: 0,
+            swatches: 0,
+            sizeCharts: 0,
+            logo: true,
+            brand: false,
+          },
+          usedBy: null,
+        }),
+      ),
+    ).toBe('শপের লোগো');
+    expect(oq.fileLabel(fileOf({ usedBy: null }))).toBe('প্রোডাক্টের ছবি');
+    expect(oq.megabytesOf(21.4 * 1024 * 1024)).toBe('21.4');
+  });
+
+  it("takes the banner's figures from the plan card's fee: its MB line, a month of it", () => {
+    const fee: PlanOverLimit = {
+      months: 3,
+      lines: [
+        { key: 'products', extra: 5, amount: '37.50' },
+        { key: 'storage_mb', extra: 30, amount: '45.00' },
+      ],
+      total: '82.50',
+      payTaka: '0.00',
+      credits: '43.50',
+    };
+    expect(oq.filesExtraOf(fee, 'বেসিক', 50)).toEqual({
+      planName: 'বেসিক',
+      extraMb: 30,
+      monthly: 1500,
+      limitMb: 50,
+    });
+    expect(oq.filesExtraOf({ ...fee, lines: fee.lines.slice(0, 1) }, 'বেসিক', 50)).toBeNull();
+    expect(oq.filesExtraOf(null, 'বেসিক', 50)).toBeNull();
+  });
+});

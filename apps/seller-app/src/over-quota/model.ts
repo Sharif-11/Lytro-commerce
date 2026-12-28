@@ -56,6 +56,28 @@ export type LimitSheet =
   | { kind: 'storage'; limitMb: number | null; mb: number; total: number; balance: number }
   | { kind: 'seat'; total: number; balance: number };
 
+/**
+ * GET /media/biggest (OQ-D9 "বড় ফাইলগুলো"): a file, the biggest first -- its stored bytes, a thumbnail, where it shows
+ * and, by name, what it shows on (a product and which of its photos, from 1).
+ */
+export interface BiggestFile {
+  id: string;
+  kind: 'image' | 'video';
+  bytes: number;
+  urls: { main: string; thumbnail: string } | null;
+  uses: {
+    products: number;
+    videos: number;
+    categories: number;
+    swatches: number;
+    sizeCharts: number;
+    logo: boolean;
+    brand: boolean;
+    addOns?: number;
+  };
+  usedBy: { name: string; photo: number | null } | null;
+}
+
 /** The seller's yes on a limit's sheet: the credits it showed (the server refuses it when the charge grew). */
 export interface OverLimitYes {
   credits: number;
