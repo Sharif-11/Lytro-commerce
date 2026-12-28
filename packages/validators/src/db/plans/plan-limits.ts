@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  allowanceOf,
+  OVER_LIMIT_KEYS,
+  type KeptOverLimit,
+  type OverLimitKey,
+} from '../../common/over-limit';
 
 // PLN-02, D3: the limits a plan grants, stored as data. Every key is optional because each plan sets its own set;
 // the database stores the same shape in `control.plans.limits` and in a shop's plan snapshot.
@@ -117,6 +123,38 @@ export function withAddons(
     if (current !== null) raised[limitKey] = current + units;
   }
   return raised;
+}
+
+/**
+ * OQ-D11: limits with what a shop keeps past them added on top (a limit the operator lowered below what it held) -- last,
+ * after its overrides and add-ons. Unlimited stays unlimited; the keys a shop keeps nothing past are as they were.
+ */
+export function withKept(limits: PlanLimits | null, kept: KeptOverLimit): PlanLimits | null {
+  const keys = (Object.keys(kept) as OverLimitKey[]).filter((key) => (kept[key] ?? 0) > 0);
+  if (keys.length === 0) return limits;
+  const raised: Record<string, unknown> = { ...(limits ?? {}) };
+  for (const key of keys) {
+    const current = limitOf(limits, key);
+    if (current !== null) raised[key] = current + (kept[key] ?? 0);
+  }
+  return raised;
+}
+
+/**
+ * OQ-D11: the limits a shop is held to now -- what it keeps past each lowered limit added on top, never more than it
+ * holds (`held`, counted as the limits count: products, whole MB, seats), for what it keeps never grows.
+ */
+export function heldLimitsOf(
+  limits: PlanLimits | null,
+  kept: KeptOverLimit,
+  held: Readonly<Record<OverLimitKey, number>>,
+): PlanLimits | null {
+  const now: Partial<Record<OverLimitKey, number>> = {};
+  for (const key of OVER_LIMIT_KEYS) {
+    const limit = limitOf(limits, key);
+    if (limit !== null) now[key] = (allowanceOf(limit, kept[key] ?? 0, held[key]) ?? limit) - limit;
+  }
+  return withKept(limits, now);
 }
 
 /**

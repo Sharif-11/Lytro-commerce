@@ -16,6 +16,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '../../client';
 import type { PlanStanding } from '../../schema';
 import type { Executor } from '../../transactions';
@@ -28,6 +29,7 @@ import {
   TenantSort,
   TenantState,
   shopLimitsOf,
+  type KeptOverLimit,
   type PhoneSearch,
   type PlanLimits,
   SampleProductsState,
@@ -35,6 +37,11 @@ import {
 } from '@lytronix/validators';
 import { addonUnitList, addonUnitsOf } from '../billing/addon-purchase.repository';
 import { shopsWithViewsSince } from '../platform/shop-visits.repository';
+
+/** OQ-D11: a kept count, as a plan assignment leaves it -- kept on the same plan, 0 on any other. */
+function keptOnPlan(column: AnyPgColumn, planId: string): SQL<number> {
+  return sql<number>`CASE WHEN ${tenants.planId} = ${planId}::uuid THEN ${column} ELSE 0 END`;
+}
 
 // LIF-21: "the old subdomain shall stay reserved for 30 days" after deletion.
 const SLUG_RESERVATION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -609,9 +616,41 @@ export class TenantRepository {
         downgradedAt: null,
         downgradeOverLimit: null,
         downgradeFinalWarningAt: null,
+        // OQ-D11: what a shop keeps past a lowered plan's limits belongs to that plan: any other plan keeps nothing. The
+        // same plan's newer version works out what it keeps in the plan's own transaction (LoweredLimits).
+        keptProducts: keptOnPlan(tenants.keptProducts, values.planId),
+        keptStorageMb: keptOnPlan(tenants.keptStorageMb, values.planId),
+        keptSeats: keptOnPlan(tenants.keptSeats, values.planId),
         ...(values.billingTermId !== undefined ? { billingTermId: values.billingTermId } : {}),
       })
       .where(eq(tenants.id, tenantId));
+  }
+
+  /**
+   * OQ-D11: what the shop keeps past its plan's limits since the operator lowered them, by limit; nothing kept is 0.
+   */
+  async keptOverLimit(tx: Executor, id: string): Promise<Required<KeptOverLimit>> {
+    const rows = await tx
+      .select({
+        products: tenants.keptProducts,
+        storage_mb: tenants.keptStorageMb,
+        staff: tenants.keptSeats,
+      })
+      .from(tenants)
+      .where(eq(tenants.id, id))
+      .limit(1);
+    return rows[0] ?? { products: 0, storage_mb: 0, staff: 0 };
+  }
+
+  /** OQ-D11: sets what the shop keeps past the limits named; the rest stay as they are. */
+  async setKeptOverLimit(tx: Executor, id: string, kept: KeptOverLimit): Promise<void> {
+    const values = {
+      ...(kept.products !== undefined ? { keptProducts: kept.products } : {}),
+      ...(kept.storage_mb !== undefined ? { keptStorageMb: kept.storage_mb } : {}),
+      ...(kept.staff !== undefined ? { keptSeats: kept.staff } : {}),
+    };
+    if (Object.keys(values).length === 0) return;
+    await tx.update(tenants).set(values).where(eq(tenants.id, id));
   }
 
   /**
@@ -636,6 +675,9 @@ export class TenantRepository {
         downgradeFinalWarningAt: tenants.downgradeFinalWarningAt,
         lapseScheduleSnapshot: tenants.lapseScheduleSnapshot,
         balanceFrozen: tenants.balanceFrozen,
+        keptProducts: tenants.keptProducts,
+        keptStorageMb: tenants.keptStorageMb,
+        keptSeats: tenants.keptSeats,
       })
       .from(tenants)
       .where(eq(tenants.id, id))
@@ -1096,11 +1138,20 @@ export class TenantRepository {
         apiMonthlyCap: tenants.apiMonthlyCap,
         autoUnlockOverQuota: tenants.autoUnlockOverQuota,
         autoPayStorage: tenants.autoPayStorage,
+        keptProducts: tenants.keptProducts,
+        keptStorageMb: tenants.keptStorageMb,
+        keptSeats: tenants.keptSeats,
       })
       .from(tenants)
       .where(eq(tenants.id, id))
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) return null;
+    const { keptProducts, keptStorageMb, keptSeats, ...rest } = row;
+    return {
+      ...rest,
+      kept: { products: keptProducts, storage_mb: keptStorageMb, staff: keptSeats },
+    };
   }
 
   /** TRUST-FIRST-PAYMENTS TF-D7: when Lytro last turned trust first back on for the shop; null when it never did. */
@@ -1266,6 +1317,8 @@ export interface BillingInfoRow {
   /** OQ-8, OQ-S4: an order past the quota unlocked as it arrives; an upload past the storage paid without its sheet. */
   autoUnlockOverQuota: boolean;
   autoPayStorage: boolean;
+  /** OQ-D11: what the shop keeps past its plan's limits since the operator lowered them; nothing kept is 0. */
+  kept: Required<KeptOverLimit>;
 }
 
 export interface BalanceRow {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PRODUCT_NAME_MAX_LENGTH } from '../../common/limits';
+import { overLimitField } from '../billing/over-limit';
 import { priceField } from '../catalogue/catalogue-common';
 
 // FACEBOOK-CONNECT-PLAN FC-20 to FC-83 (the owner, 2026-12-02): products made from the seller's own Facebook page
@@ -93,6 +94,9 @@ export const FACEBOOK_NAME_MAX_LENGTH = 60;
 export const facebookImportStartSchema = z.object({
   periodDays: z.union(FACEBOOK_IMPORT_PERIODS.map((days) => z.literal(days))),
   autoPublish: z.boolean(),
+  // OVER-QUOTA-ORDERS-DESIGN OQ-P3: the seller's yes on the import's one total past the plan; each product past it is
+  // charged as it is made, never past this total. Without it a product past the plan stays a draft.
+  overLimit: overLimitField,
 });
 export type FacebookImportStartInput = z.infer<typeof facebookImportStartSchema>;
 
@@ -101,6 +105,8 @@ export type FacebookImportStartInput = z.infer<typeof facebookImportStartSchema>
 export const facebookImportPriceSchema = z.object({
   price: priceField,
   name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH),
+  // OQ-P1, OQ-P3: past the plan's products or storage, the seller's yes on the product's sheet.
+  overLimit: overLimitField,
 });
 export type FacebookImportPriceInput = z.infer<typeof facebookImportPriceSchema>;
 
@@ -196,6 +202,29 @@ export interface FacebookImportEstimateView {
   storageLeftBytes: number | null;
   aiPosts: number;
   spend: { totalBdt: string; fromFreeBdt: string; fromBalanceBdt: string };
+  /** OVER-QUOTA-ORDERS-DESIGN OQ-P3: the import's one total past the plan; null when nothing would be past it. */
+  overLimit: FacebookImportOverLimit | null;
+}
+
+/**
+ * OQ-P3, OQ-P8 (the import's one sheet): what an import's posts would cost past the plan, in whole credits -- the products
+ * past its products, and their photos past its storage, counted as one total ("5টা প্রোডাক্ট · 1,250 ক্রেডিট"). Each
+ * product is charged as it is made; one the credits can't pay for stays a draft.
+ */
+export interface FacebookImportOverLimit {
+  /** The products the shop is held to (with what it keeps past a lowered limit); null when none would be past them. */
+  limit: number | null;
+  /** The posts past it, and their credits. */
+  products: number;
+  product: number;
+  /** The photos' whole MB past the storage, and their credits. */
+  storageMb: number;
+  storage: number;
+  /** The storage the shop is held to, in MB; null unlimited. */
+  limitMb: number | null;
+  total: number;
+  /** The credits the shop holds to spend now. */
+  balance: number;
 }
 
 /** FC-27: one draft in the price flow. */

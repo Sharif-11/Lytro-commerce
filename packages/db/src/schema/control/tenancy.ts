@@ -125,6 +125,12 @@ export const tenants = control.table(
     // upload past the storage paid for without its sheet; both off until the seller turns them on.
     autoUnlockOverQuota: boolean('auto_unlock_over_quota').notNull().default(false),
     autoPayStorage: boolean('auto_pay_storage').notNull().default(false),
+    // OVER-QUOTA-ORDERS-DESIGN OQ-D11: what the shop keeps past its plan's limits since the operator lowered them (a newer
+    // version of the same plan reached it at a renewal) -- products, whole MB and staff seats held past each limit, free.
+    // Set when that version reaches it; lowered as it deletes (never raised); 0 on any other plan.
+    keptProducts: integer('kept_products').notNull().default(0),
+    keptStorageMb: integer('kept_storage_mb').notNull().default(0),
+    keptSeats: integer('kept_seats').notNull().default(0),
     // PYG-25 (PAYG-FAIR-USE-PLAN PF-13): when the shop first paid a plan or topped up the activation amount. With fair
     // use on, a pay-as-you-go shop without it has its storefront, landing pages and public key paused.
     storefrontActivatedAt: timestamp('storefront_activated_at', { withTimezone: true }),

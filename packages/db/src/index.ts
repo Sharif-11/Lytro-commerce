@@ -393,6 +393,7 @@ export {
   MediaRepository,
   type MediaOutcome,
   type MediaSize,
+  type MediaUsedBy,
   type MediaUses,
   type NewMedia,
   type NewMediaObject,
