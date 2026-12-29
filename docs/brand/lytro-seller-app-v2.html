@@ -4948,7 +4948,8 @@ draw();
     const home = C09();
     const nav0 = homeNav();
     if (!home.includes(nav0)) throw new Error('IN-01: the bottom bar changed');
-    return home.replace(lytroChatIcon(home), `<span class="ibtn" style="color:#fff">${ic('ibxForum')}<span class="bdg">4</span></span>`)
+    // A connected shop: the built "Facebook কানেক্ট · শিগগিরই" card is gone too.
+    return cutSoon(home).replace(lytroChatIcon(home), `<span class="ibtn" style="color:#fff">${ic('ibxForum')}<span class="bdg">4</span></span>`)
       .replace(nav0, nav(0, { 1: '<span class="bdg">2</span>', 4: MENU_DOT }));
   }
   // IN-15: Menu (F-01): the chat with Lytro moves from Help to the top, under the shop's card, with a headset and the
@@ -5111,6 +5112,88 @@ draw();
     return h.replace('রোল: প্যাকার', 'রোল: মেসেজ স্টাফ').replace(at, rows + at);
   }
 
+  // ---------- The owner's answers (2026-12-29) ----------
+  // A chat order past the month's orders: the review step (C-27) filled from Tania's chat, then the over-quota sheet's
+  // words and ways before the order is made (INB-26): IN-17 credits, IN-18 a trial.
+  const reviewFromChat = () => {
+    let h = C19();
+    [['সাদিয়া ইসলাম', 'তানিয়া ইসলাম'], ['01811234567', '01712345678'], ['বাসা ৭, রোড ২, ধানমন্ডি, ঢাকা', 'বাসা 12, রোড 6, মিরপুর 11, ঢাকা'], ['সাইজ M', 'সাইজ L'], ['৳1,320', '৳1,520'], ['৳1,250', '৳1,450']].forEach(([a, b]) => {
+      if (!h.includes(a)) throw new Error('IN-17: the review step changed: ' + a);
+      h = h.split(a).join(b);
+    });
+    return h;
+  };
+  const makeBtn = `<span class="btn am" style="width:100%;${oqWrap}">${coins(18)}<span><span class="num">1,000</span> ক্রেডিট দিয়ে অর্ডার বানান</span></span>`;
+  const qText = (t) => `<div style="padding:0 20px 8px;font-size:14.5px;line-height:1.55">${t}</div>`;
+  // The review step's own bar sits above an ordinary sheet; this one goes over it.
+  const overBar = (h) => h.replace('class="scrim" style="z-index:55"', 'class="scrim" style="z-index:75"').replace('class="sheet" style="z-index:60;', 'class="sheet" style="z-index:80;');
+  const qNote = (t) => `<div style="padding:8px 20px 0;font-size:12.5px" class="muted">${t}</div>`;
+  function IN17() {
+    return overBar(sheetOn(reviewFromChat(), `${shT('এই মাসের অর্ডার শেষ')}${qText('এই মাসের <span class="num">5</span>টা অর্ডার শেষ। এই অর্ডারটা বানাতে <span class="num">1,000</span> ক্রেডিট লাগবে।')}
+    <div style="padding:0 20px 4px">${kv('এই অর্ডার', G.cr('1,000'))}${kv('আপনার আছে', G.cr('4,350'))}${kv('বানানোর পর থাকবে', G.cr('3,350'))}</div>
+    <div style="padding:0 16px">${oqWays(makeBtn, false).replace('margin-top:12px', 'margin-top:4px')}</div>${qNote('ক্রেডিট ফেরত হবে না।')}`, 24));
+  }
+  function IN18() {
+    return overBar(sheetOn(reviewFromChat(), `${shT('ট্রায়ালের অর্ডার শেষ')}${qText('ট্রায়ালের <span class="num">5</span>টা অর্ডার শেষ। চ্যাট থেকে আরও অর্ডার বানাতে প্ল্যান নিন।')}
+    <div style="padding:4px 16px 0">${amberBtn('প্ল্যান নিন')}</div>${qNote('আপনার লেখা অর্ডারটা এই ফর্মে থাকবে।')}`, 26));
+  }
+
+  // Facebook connect as Home's task (INB-46): a shop that may connect and hasn't. The built "শিগগিরই" card at the end of
+  // Home gives way to the task right under the new order's card; "পরে" hides it for 7 days. IN-19.
+  const fbWhite = (px) => fb(px).replace('fill:#0866FF', 'fill:#fff');
+  const fbTask = `<div class="card" style="margin:12px 16px 0;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;background:linear-gradient(120deg,#ffffff 55%,#e8f1ff 100%);box-shadow:0 0 0 1.5px #b9cdf5 inset,0 2px 12px rgba(16,32,31,.08)"><div style="width:42px;height:42px;border-radius:14px;background:#166FE5;display:flex;align-items:center;justify-content:center;flex:none">${fbWhite(24)}</div><div style="flex:1"><div style="font-size:15px;font-weight:700">Facebook পেজ কানেক্ট করুন</div><div style="font-size:13px;color:var(--on-surface-var)">কাস্টমারের মেসেজ আর কমেন্ট লিট্রোতেই দেখুন।</div><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><span class="btn sm" style="background:#166FE5;color:#fff">কানেক্ট করুন</span><span class="tbtn">পরে</span></div></div></div>`;
+  const cutSoon = (h) => {
+    const end = 'এক ট্যাপে পিক্সেল, সার্ভার ইভেন্ট আর ক্যাটালগ</div></div></div>';
+    const at = h.indexOf(end);
+    if (at < 0) throw new Error('IN: the Facebook card on Home changed');
+    const start = h.lastIndexOf('<div class="card"', at);
+    return h.slice(0, start) + h.slice(at + end.length);
+  };
+  function IN19() {
+    let h = C09();
+    h = h.replace(lytroChatIcon(h), `<span class="ibtn" style="color:#fff">${ic('ibxForum')}</span>`);
+    h = cutSoon(h);
+    const anchor = '<div class="sec" style="padding-top:14px;justify-content:flex-end">';
+    if (!h.includes(anchor)) throw new Error('IN-19: Home changed');
+    return h.replace(anchor, fbTask + anchor);
+  }
+  // A new shop's setup steps (C-10): Facebook joins as step 3, after the first product. IN-20.
+  function IN20() {
+    let h = C10();
+    h = h.replace(lytroChatIcon(h), `<span class="ibtn" style="color:#fff">${ic('ibxForum')}</span>`);
+    const a = h.indexOf('<div class="card" style="margin:0 16px;box-shadow:0 2px 12px rgba(16,32,31,.1)">');
+    const b = h.indexOf('<div class="card tonal"', a);
+    if (a < 0 || b < 0) throw new Error('IN-20: the setup card changed');
+    let card = h.slice(a, b);
+    [5, 4, 3].forEach((n) => { card = card.split(`;background:#e8efed;color:#3a4644">${n}</i>`).join(`;background:#e8efed;color:#3a4644">${n + 1}</i>`); });
+    const stepStart = '<div style="display:flex;gap:12px;padding:11px 14px;align-items:flex-start">';
+    const wa = card.lastIndexOf(stepStart, card.indexOf('WhatsApp যোগ করুন'));
+    const step = `${stepStart}<i style="width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 13px Roboto;font-style:normal;background:#e8efed;color:#3a4644">3</i><div style="flex:1"><div style="font-size:15px;font-weight:600;">Facebook পেজ কানেক্ট করুন</div><div style="font-size:12.5px;color:var(--on-surface-var)">কাস্টমারের মেসেজ আর কমেন্ট লিট্রোতেই দেখুন।</div><div style="margin-top:9px"><span class="btn sm" style="background:#166FE5;color:#fff">${fbWhite(16)}কানেক্ট করুন</span></div></div></div><div class="divider"></div>`;
+    card = card.slice(0, wa) + `<div style="background:#fff8e1;box-shadow:inset 0 0 0 2px #f2c46b;border-radius:12px">${step.replace('<div class="divider"></div>', '')}</div><div class="divider"></div>` + card.slice(wa);
+    h = h.slice(0, a) + card + h.slice(b);
+    if (!h.includes('<b class="num">1/10</b>')) throw new Error('IN-20: the setup count changed');
+    return h.replace('<b class="num">1/10</b>', '<b class="num">1/11</b>').replace('width:10%', 'width:9%');
+  }
+  // The inbox's sound (INB-29): its own channel in the sound list (S-07), with the in-app chime's switch under it; the
+  // chat with Lytro's channel takes the headset and its new name (INB-45). IN-21.
+  function IN21() {
+    const h = S07();
+    const at = h.indexOf('লিট্রো চ্যাট');
+    if (at < 0) throw new Error('IN-21: the sound list changed');
+    const start = h.lastIndexOf('<div class="li"', at);
+    const end = h.indexOf('</span></div>', at) + '</span></div>'.length;
+    const row = h.slice(start, end);
+    const inbox = row.replace(ic('chat', 's'), ic('ibxForum', 's')).replace('লিট্রো চ্যাট', 'ইনবক্সের মেসেজ').replace('ফোনের মেসেজের সাউন্ড', 'লিট্রোর মেসেজ টোন · একবার কাঁপবে');
+    const inApp = `<div class="li" style="padding:2px 16px 10px 70px"><div class="tx"><div class="h" style="font-size:14px">অ্যাপ খোলা থাকলেও বাজবে</div><div class="s" style="font-size:12.5px">যে চ্যাট খোলা আছে, তার জন্য বাজবে না</div></div>${msw(true)}</div>`;
+    const support = row.replace(ic('chat', 's'), ic('ibxHeadset', 's')).replace('লিট্রো চ্যাট', 'লিট্রো সাপোর্ট চ্যাট');
+    return h.slice(0, start) + `<div style="background:#fff8e1;box-shadow:inset 0 0 0 2px #f2c46b;border-radius:12px;margin:0 8px">${inbox}${inApp}</div><div class="divider" style="margin:0 16px"></div>${support}` + h.slice(end);
+  }
+  // Lytro answered the support chat: a small card above the tab bar on any screen (INB-45). IN-22 over Home, IN-23 over
+  // Orders, where it sits above the new order button.
+  const supportPop = (bottom) => `<div style="position:absolute;left:12px;right:12px;bottom:${bottom}px;z-index:35;display:flex;align-items:center;gap:10px;padding:8px 4px 8px 10px;border-radius:18px;background:#fff;box-shadow:0 6px 20px rgba(16,32,31,.25)"><div style="position:relative;width:38px;height:38px;border-radius:50%;background:#cde8e3;color:#006b63;display:flex;align-items:center;justify-content:center;flex:none">${ic('ibxHeadset', 's')}<span class="num" style="position:absolute;top:-5px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ba1a1a;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff">2</span></div><div style="flex:1;font-size:15px;font-weight:700">লিট্রো উত্তর দিয়েছে</div><span class="tbtn">দেখুন</span><span class="ibtn" style="width:40px;height:40px">${ic('close', 's')}</span></div>`;
+  function IN22() { return IN01() + supportPop(106); }
+  function IN23() { return IN16() + supportPop(180); }
+
   SCREENS.push(
     ['IN-01', 'h', 'inbox-home-icon', IN01, 'IN · হোম: সার্চ, ইনবক্স (4টা চ্যাটে না-পড়া), বেল; লিট্রো চ্যাট মেনুতে, মেনু ট্যাবে ডট'],
     ['IN-02', 'h', 'inbox-chats', IN02, 'IN · ইনবক্স: চ্যাটগুলো, নতুনটা ওপরে; না পড়া, অর্ডারের ব্যাগ, বিজ্ঞাপন থেকে, রিপ্লাইয়ের শেষ সময়'],
@@ -5128,6 +5211,13 @@ draw();
     ['IN-14', 'h', 'inbox-role', IN14, 'IN · রোল: ইনবক্সের দুটো অনুমতি (দেখা, রিপ্লাই)'],
     ['IN-15', 'h', 'menu-lytro-support-chat', IN15, 'IN · মেনু: লিট্রো সাপোর্ট চ্যাট ওপরে, হেডসেট আইকন, না-পড়ার সংখ্যা; মেনু ট্যাবে ডট (হোম থেকে সরানো)'],
     ['IN-16', 'h', 'orders-no-support-icon', IN16, 'IN · অর্ডার: হেডারে লিট্রো চ্যাটের আইকন নেই (রিডিং, মালিকের হ্যাঁ বাকি)'],
+    ['IN-17', 'h', 'chat-order-over-quota', IN17, 'IN · চ্যাট থেকে অর্ডার, এই মাসের অর্ডার শেষ: 1,000 ক্রেডিট দিয়ে অর্ডার বানান, আপগ্রেড, টপ-আপ'],
+    ['IN-18', 'h', 'chat-order-trial-over', IN18, 'IN · ট্রায়ালের অর্ডার শেষ: চ্যাট থেকে অর্ডারে প্ল্যান নিন; লেখা থাকে'],
+    ['IN-19', 'h', 'home-facebook-task', IN19, 'IN · হোম: Facebook পেজ কানেক্ট করুন (কাজ), পরে চাপলে ৭ দিন লুকায়'],
+    ['IN-20', 'h', 'setup-facebook-step', IN20, 'IN · নতুন শপের সেটআপ: ৩ নম্বর ধাপ Facebook পেজ কানেক্ট করুন'],
+    ['IN-21', 'h', 'sound-inbox-channel', IN21, 'IN · সাউন্ড: ইনবক্সের মেসেজের নিজের টোন, অ্যাপ খোলা থাকলেও বাজবে; লিট্রো সাপোর্ট চ্যাট'],
+    ['IN-22', 'h', 'support-reply-popup-home', IN22, 'IN · লিট্রো উত্তর দিয়েছে: হোমে ট্যাব বারের ওপরে ছোট কার্ড, সংখ্যা, দেখুন, ×'],
+    ['IN-23', 'h', 'support-reply-popup-orders', IN23, 'IN · একই কার্ড অর্ডারে, নতুন অর্ডার বাটনের ওপরে'],
   );
   sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
   const h = location.hash.slice(1);

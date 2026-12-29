@@ -4,7 +4,7 @@ Sketch for the owner's approval, drawn 2026-12-29. No code yet.
 
 Screens:
 - `inb-*` in `docs/brand/lytro-dashboard.html`, group "Unified inbox (sketch 2026-12-29)", phone and computer;
-- `IN-01`..`IN-16` in `docs/brand/lytro-seller-app-v2.html` (the download APK app);
+- `IN-01`..`IN-23` in `docs/brand/lytro-seller-app-v2.html` (the download APK app);
 - `inbc-*` in `docs/brand/lytro-operator.html`, group "Unified inbox (sketch 2026-12-29)".
 
 Shots: `Desktop/Lytro screenshots/unified-inbox/{web/phone,web/desktop,app,operator}/`.
@@ -20,6 +20,12 @@ LC-*) and the live orders (#496).
 - 2026-12-29, the answers: "1. messenger + facebook 2. every plan 3. can code".
 - 2026-12-29, on the APK's Home (`IN-01`): "since there is two identical chatbox in app home, it is confusing remove the
   operator facing chat and relocate it" (INB-45).
+- 2026-12-29, the answers to §8 (A1 to A16): "A2. yes, it counts"; "A1. yes, it is also upcoming feature, since meta
+  verification is not done yet, but i need the full feature works because i offer two seller as developers"; "Facebook
+  connect is an important task for new comers and the seller who don't connect yet, please use sound for incoming
+  message"; "A3. keep messages for 2 month, and photos for 1 month (configurable), delete everything after seller
+  disconnect facebook after 30 days"; "A4. yes"; "A5-A15. yes". A16 is still open (§8). The same day: "When lytro replies
+  use a popup with unread count in any screen" (INB-45).
   - **v1 channels: Facebook Messenger and Facebook Page comments.** Instagram, WhatsApp and an AI agent come later.
   - **Every plan, trial included.** A console rollout switch like Facebook connect's is fine.
   - **The build may start before Meta's Business Verification and App Review**, in Development mode with the owner's Meta
@@ -63,6 +69,37 @@ Suite keep working alongside; a message sent in either place shows in both.
 
 ## 3. Research: what Meta allows (checked 2026-12-29)
 
+> **Before Business Verification: what works for sellers added as developers on Lytro's Meta app (the owner's plan for
+> two sellers).** Checked against Meta's docs on 2026-12-29.
+>
+> - **Their real customers' messages and comments do NOT reach Lytro yet.** Meta's Messenger webhooks page: Standard
+>   Access is "to receive notifications from people who have a role on your app, such as your app admins, developers or
+>   testers"; Advanced Access is "to receive notifications from your customers, people who do not have a role on your
+>   app" and "Requires App Review" ([Messenger webhooks](https://developers.facebook.com/docs/messenger-platform/webhooks)).
+>   The Graph webhooks page: "Apps in development mode can only receive test notifications initiated through the app
+>   dashboard" or "notifications initiated by people who have a role on the app"
+>   ([Webhooks](https://developers.facebook.com/docs/graph-api/webhooks)). The role that counts is the **sender's** (the
+>   customer's), not the page admin's: a seller being a developer on the app lets them connect their page, but a customer
+>   without a role is not heard. Comments follow the same rule (`feed` is a webhook like the others).
+> - **So replies to real customers can't happen either:** Lytro never receives their messages, and replying past
+>   24 hours needs the Human Agent permission, which "is not available in standard access or development mode"
+>   ([Send API](https://developers.facebook.com/docs/messenger-platform/reference/send-api)).
+> - **What works now:** the two sellers connect their own pages from their Lytro shops (they have a role, so Meta's
+>   window grants them the permissions: "Apps in Development mode can request permissions only from role users",
+>   [App modes](https://developers.facebook.com/docs/development/build-and-test/app-modes)); everything is tried with
+>   people who have a role writing and commenting: the sellers themselves, their staff and friends added as **testers**
+>   (up to 50, 500 once the business is verified, [App roles](https://developers.facebook.com/docs/development/build-and-test/app-roles)).
+>   Their real customers keep using Messenger and Business Suite, which are untouched.
+> - **What turns it on for real customers, in order:** (1) **Business Verification** of the Lytro portfolio ("Business
+>   Verification is required for all apps making requests for Advanced Access",
+>   [Permissions](https://developers.facebook.com/docs/permissions)); (2) **App Review** for **Advanced Access** to
+>   `pages_messaging`, `pages_manage_metadata`, `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`,
+>   `pages_manage_engagement`, `business_management` and the **Business Asset User Profile Access** feature (one screen
+>   recording each, §9.9); (3) the app to **Live mode** ("You should only switch the app to Live mode after you have
+>   completed app development and have completed App Review", [App modes](https://developers.facebook.com/docs/development/build-and-test/app-modes));
+>   (4) the **Human Agent** feature (its own review, after Business Verification) for replies up to 7 days; (5) the
+>   console's inbox switch to "সব শপ". Until (1)-(3), the full feature works end to end only with role users.
+
 Meta moved the Messenger docs to `developers.facebook.com/documentation/business-messaging/messenger-platform/…`; the
 older `/docs/messenger-platform/…` addresses still answer. "Confirmed" means a Meta doc says so; **UNCONFIRMED** items are
 tested in Development mode before the build relies on them (§9.8).
@@ -91,6 +128,8 @@ tested in Development mode before the build relies on them (§9.8).
 | R20 | Changes in 2025-2026 worth knowing | Handover retired; reply-to and reactions in the Send API; Messenger calling GA (2026-02); "Meta Business Agent" handoffs can put `admin_text`/`handoff_reason` on `messages` events, and while Business Agent owns a chat other apps should not answer standby events; the webhook client certificate moved to Meta's own CA (2026-04-15). [Changelog](https://developers.facebook.com/docs/messenger-platform/changelog) | Confirmed |
 
 ## 4. Decisions (INB-*)
+
+**The owner answered §8 on 2026-12-29:** every row marked "Default (Qn)" stands as decided, except Q2 and Q3, which the owner changed (INB-26, INB-41); Q16 is still open.
 
 "Owner" marks the owner's decision; "Default" marks my reading, which the owner can change (§8 lists the ones to answer).
 
@@ -153,7 +192,7 @@ tested in Development mode before the build relies on them (§9.8).
 | ID | Decision | Who |
 |---|---|---|
 | INB-25 | **"অর্ডার বানান"** (in the chat's top bar, under a typed phone, and in the customer panel) opens New order, filled: the Facebook name; the phone the customer typed (the latest; with two different numbers, chips under the field: "চ্যাটে 2টা নম্বর: 01712345678 · 01819876543"); the products sent as cards in this chat in the last 7 days, 1 each (none: the item list is empty); a banner "চ্যাট থেকে: নাম, ফোন আর চ্যাটে পাঠানো প্রোডাক্ট বসানো আছে। ঠিকানা মিলিয়ে নিন।" The address is not read by itself: "মেসেজ থেকে ঠিকানা পড়ুন" runs today's paid reader on the customer's messages, with its usual allowance and credits. Everything else is New order as built (`inb-order`, `IN-06`). | Default (Q10) |
-| INB-26 | **After saving:** the chat shows a line "অর্ডার #261229-0012 বানানো হয়েছে · দেখুন", the order keeps a link to the chat ("Messenger চ্যাট" on the order page), and the composer offers (never sends) "অর্ডার কনফার্ম হয়েছে আপু। মোট ৳1,520, পণ্য হাতে পেয়ে টাকা দিবেন।" The order is typed by the seller, so it is a `dashboard` order and, like every typed order, doesn't count toward the month's orders (OQ-1) (Q2). Who may make it: whoever may make orders today (`orders:manage`); others don't see the button. | Default (Q2) |
+| INB-26 | **A chat order counts toward the month's orders** (the owner, A2: "yes, it counts"). Within the month's quota it is made as drawn, and counted. **Past it, "অর্ডার তৈরি করুন" asks before the order is made**, in the over-quota sheets' words and ways (OQ-3, §3a): "এই মাসের অর্ডার শেষ" / "এই মাসের 5টা অর্ডার শেষ। এই অর্ডারটা বানাতে 1,000 ক্রেডিট লাগবে।", the flat 1,000 credits (OQ-4), "1,000 ক্রেডিট দিয়ে অর্ডার বানান", "আপগ্রেড করুন", "ক্রেডিট টপ-আপ", "ক্রেডিট ফেরত হবে না।" (`inb-quota`, `IN-17`). Short of credits, top up leads and "আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।" (`inb-quota-low`); staff who can't spend: "নতুন অর্ডার বানাতে শপের মালিককে বলুন।" (`inb-quota-staff`, OQ-15); a trial past its 5: "ট্রায়ালের 5টা অর্ডার শেষ। চ্যাট থেকে আরও অর্ডার বানাতে প্ল্যান নিন।" with "প্ল্যান নিন" only (`inb-quota-trial`, `IN-18`, OQ-5). In each refusal "আপনার লেখা অর্ডারটা এই ফর্মে থাকবে।" **The auto-unlock switch on** (OQ-8): it goes through and is charged, "অর্ডার বানানো হয়েছে · 1,000 ক্রেডিট কাটা হয়েছে" (`inb-quota-auto`). The order is never made locked: the seller typed it and paid first. **After saving:** the chat shows "অর্ডার #261229-0012 বানানো হয়েছে · দেখুন", the order keeps a link to the chat ("Messenger চ্যাট" on the order page), and the composer offers (never sends) "অর্ডার কনফার্ম হয়েছে আপু। মোট ৳1,520, পণ্য হাতে পেয়ে টাকা দিবেন।" Who may make it: whoever may make orders today (`orders:manage`); others don't see the button. **The edge, listed for the owner:** New order typed by hand stays uncounted (OQ-1), so a seller could copy a chat into New order by hand instead of "অর্ডার বানান"; my reading: accepted for now (it costs the seller the typing the inbox saves), watched in the console's counts (INB-44's "orders made from chats"). | Owner (A2) + default (the sheet, the edge) |
 
 **The customer panel**
 
@@ -166,7 +205,7 @@ tested in Development mode before the build relies on them (§9.8).
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-29 | **Live:** new messages, echoes, reads and comments come over the existing live connection (Socket.IO, IDs only; each screen reads the rest over HTTPS as its permissions allow). The icon's count, the list and an open chat change at once; the shop's notification sound plays for a new customer message (snd-prefs), not for the page's own. | Default |
+| INB-29 | **Live:** new messages, echoes, reads and comments come over the existing live connection (Socket.IO, IDs only; each screen reads the rest over HTTPS as its permissions allow). The icon's count, the list and an open chat change at once. **Sound** (the owner: "please use sound for incoming message"): **web**, the inbox's own chime for each new customer message, distinct from the new-order sound and the chat with Lytro's, played once across every open tab (the built `chat-sound-claim.ts` claim, `notification-sound.ts`), never for the chat the person has on screen, never for the page's own messages or echoes; a row "ইনবক্সে নতুন মেসেজে সাউন্ড" in Notifications › সাউন্ড, on by default, on this device only (`inb-sound`). **APK**: a notification channel "ইনবক্সের মেসেজ" with its own tone (the phone's channel settings change it), and an in-app chime while the app is open, with "অ্যাপ খোলা থাকলেও বাজবে" on by default, never for the open chat (`IN-21`). | Owner (sound) + default (how) |
 | INB-30 | **Push** (browser and the APK's phone push, the same sender as the live chat): to each person who may see the inbox and has "ইনবক্সের মেসেজ ও কমেন্ট" on in Notifications (on by default). **One notification per chat**, replaced as messages come: "তানিয়া ইসলাম" / "L সাইজ দিয়েন। আমার নম্বর 01712345678…", then "তানিয়া ইসলাম · 3টা নতুন মেসেজ"; on Android a summary "মেঘ ফ্যাশন · 4টা চ্যাটে নতুন মেসেজ" groups them (`IN-12`). A comment: "নাসরিন আক্তার কমেন্ট করেছেন" / "দাম কত?". No push for the page's own messages or echoes, nor on the device where that chat is open. Tapping opens the chat. | Default (Q7) |
 
 **Staff**
@@ -193,16 +232,17 @@ tested in Development mode before the build relies on them (§9.8).
 |---|---|---|
 | INB-39 | **Shop states:** a trial or a grace period works fully. **Read-only:** the inbox reads, but no replies: "শপ রিড-অনলি, রিপ্লাই করতে প্ল্যান রিনিউ করুন।" **Locked, archived, closed:** the inbox is off and the page's new messages aren't kept (Business Suite still has them); after a renewal, recent chats come back with Meta's 20 latest messages each. **Setup mode** (a shop Lytro is making): off, like FC-14. | Default |
 | INB-40 | **Storage:** the photos, voice, videos and files customers send, and those the seller sends, sit in Lytro's private inbox bucket. **They never count toward the plan's storage**, like the live chat's photos (OQ-S8); Lytro pays for them. | Default (the brief's reading: no) |
-| INB-41 | **Keeping:** while connected, messages and comments stay **12 months** and their files **90 days** (then "ছবিটা মুছে গেছে · Messenger-এ দেখুন"); both are console settings. After a disconnect or an ended connection: everything stays **30 days** (a reconnect within them keeps the history), then it is deleted. Saved replies are the shop's own and stay. Orders made from chats stay; they are the shop's. | Default (Q3) |
+| INB-41 | **Keeping** (the owner, A3): while connected, messages and comments stay **60 days** (2 months) and photos, voice, videos and files **30 days** (1 month); after a disconnect or an ended connection, **everything is deleted 30 days later** (a reconnect within them keeps the history). All three are console settings (INB-43). The seller sees, at the top of a chat whose older messages are gone, "এর আগের মেসেজ আর রাখা হয় না।", and in place of a file past its days, "ছবিটা আর নেই।" (`inb-old-chat`). Saved replies are the shop's own and stay. Orders made from chats stay; they are the shop's. | Owner (A3) + default (the two lines) |
 | INB-42 | **Meta's data-deletion request or "Lytro removed in Facebook"** (FC-15): the connection ends as built, and the inbox's messages, comments and files of that page are deleted at once, not after 30 days. The status page says so. | Default |
 
 **The console**
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-43 | **Settings › Meta অ্যাপ gains a card "ইনবক্স"** (`inbc-settings`): the rollout switch (INB-3); the webhook address `api.lytro.app/v1/meta/webhook`, its verify state and the last event received; "Meta-র Human Agent অনুমোদন" (off until Meta approves; on lets replies go up to 7 days, INB-24); the keeping settings (12 months, 90 days, 30 days). A table of listed shops: page, inbox state, page subscribed, last message received. | Default |
+| INB-43 | **Settings › Meta অ্যাপ gains a card "ইনবক্স"** (`inbc-settings`): the rollout switch (INB-3); the webhook address `api.lytro.app/v1/meta/webhook`, its verify state and the last event received; "Meta-র Human Agent অনুমোদন" (off until Meta approves; on lets replies go up to 7 days, INB-24); the keeping settings, in days, 60, 30 and 30 by default (INB-41). A table of listed shops: page, inbox state, page subscribed, last message received. | Default + owner (A3) |
 | INB-44 | **The shop page's Facebook card gains an inbox part** (`inbc-shop`): messaging permission, the page's webhook subscription and its fields, the last message received, the last reply sent, the last error code, this month's counts (chats, messages in and out, comments). **No message words, ever** (support explains; it never reads customers' messages). A page Meta unsubscribed (R5) is subscribed again by the hourly check; the card shows when. | Default |
-| INB-45 | **The chat with Lytro leaves the APK's Home** (the owner: two identical chat icons there confuse). My reading, drawn:<br>• **Home's shop row:** search, the inbox (with its count), the bell; the support chat's icon goes (`IN-01`);<br>• **Menu:** the chat with Lytro moves from the Help group to the top, right under the shop's card: "লিট্রো সাপোর্ট চ্যাট", with a **headset** icon (never the chat bubble the inbox uses), the unread count, and "লিট্রো উত্তর দিয়েছে" while an answer is unread (`IN-15`). The help line's own "Lytro সাপোর্ট" row (call, WhatsApp, hours) stays in Help as built; the row's name says "চ্যাট" so the two aren't confused;<br>• **the Menu tab** shows the dot while Lytro's answer is unread, as it does for notices (`IN-01`, `IN-15`);<br>• **Lytro's push** still opens the chat with Lytro directly; Home's plan card's support button still opens it; every "লিট্রো সাপোর্টে যোগাযোগ করুন" button (plan status, wallet, SMS, Home's plan card) carries the headset instead of the bubble;<br>• **the Orders tab's header** also has the support chat's icon (built): it goes too, so a chat bubble always means the inbox (`IN-16`, Q16);<br>• **the web dashboard:** unchanged. Its chat with Lytro is the floating round launcher (Lucide "message", one bubble), not a top-bar icon, and the inbox uses two bubbles ("messages-square"), so the two never sit side by side. | Owner (2026-12-29: move it) + default (where, the icon, the Orders header) |
+| INB-45 | **The chat with Lytro leaves the APK's Home** (the owner: two identical chat icons there confuse). My reading, drawn:<br>• **Home's shop row:** search, the inbox (with its count), the bell; the support chat's icon goes (`IN-01`);<br>• **Menu:** the chat with Lytro moves from the Help group to the top, right under the shop's card: "লিট্রো সাপোর্ট চ্যাট", with a **headset** icon (never the chat bubble the inbox uses), the unread count, and "লিট্রো উত্তর দিয়েছে" while an answer is unread (`IN-15`). The help line's own "Lytro সাপোর্ট" row (call, WhatsApp, hours) stays in Help as built; the row's name says "চ্যাট" so the two aren't confused;<br>• **the Menu tab** shows the dot while Lytro's answer is unread, as it does for notices (`IN-01`, `IN-15`);<br>• **when Lytro answers, a small card on any screen** (the owner: "When lytro replies use a popup with unread count in any screen"): in the APK, just above the tab bar (above a screen's own button when it has one), the headset with the unread count, "লিট্রো উত্তর দিয়েছে", "দেখুন" and "×" (`IN-22` over Home, `IN-23` over Orders); it shows on any screen but inside the chat with Lytro itself, also when the app opens with an unread answer; its count goes up as more answers come; "দেখুন" opens the chat; "×" hides it until the next answer; it never blocks the screen. On the web the built launcher already comes onto every screen with the count and the chat's sound while an answer is unread (it hides while the page scrolls); the same card sits beside it, with the same words and rules (`inb-support-pop`, `inb-support-pop-orders`);<br>• **Lytro's push** still opens the chat with Lytro directly; Home's plan card's support button still opens it; every "লিট্রো সাপোর্টে যোগাযোগ করুন" button (plan status, wallet, SMS, Home's plan card) carries the headset instead of the bubble;<br>• **the Orders tab's header** also has the support chat's icon (built): it goes too, so a chat bubble always means the inbox (`IN-16`, Q16);<br>• **the web dashboard:** unchanged. Its chat with Lytro is the floating round launcher (Lucide "message", one bubble), not a top-bar icon, and the inbox uses two bubbles ("messages-square"), so the two never sit side by side. | Owner (2026-12-29: move it) + default (where, the icon, the Orders header) |
+| INB-46 | **Facebook connect as a task** (the owner: "an important task for new comers and the seller who don't connect yet"). Every shop the console's switch lets connect (FC-40) that has no connection sees, on Home, a card "Facebook পেজ কানেক্ট করুন" with "কাস্টমারের মেসেজ আর কমেন্ট লিট্রোতেই দেখুন।", "কানেক্ট করুন" (Settings › Facebook ও Meta's built connect) and "পরে": **"পরে" hides it for 7 days for that person, then it comes back until the page is connected** (`inb-home-task`, `IN-19`, on the APK in place of the built "Facebook কানেক্ট · শিগগিরই" card, right under the new order's card). A new shop's setup checklist keeps its built Facebook step (FC-1) with the same words (`inb-setup-step`), and the APK's setup steps gain it as step 3, after the first product (`IN-20`). Staff without `settings:manage` don't see it (FC-12). A connected shop never sees it (`IN-01`). | Owner (the task) + default (where, "পরে" 7 days) |
 
 ## 5. Screens
 
@@ -237,6 +277,17 @@ computer, Bangla and English:**
 | `inb-private` | The private-reply sheet with the ready words and the tick. |
 | `inb-comment-used` | After a private reply ("ইনবক্সে পাঠানো হয়েছে") and an 8-day-old comment (the button off). |
 | `inb-team` | The role editor: a new role "মেসেজ স্টাফ" with the two inbox rows ticked. |
+| `inb-quota` | The owner's answers: a chat order past the month's 5 orders: 1,000 credits, upgrade, top up (sheet over the form). |
+| `inb-quota-low` | · credits short: top up leads; the typed order stays. |
+| `inb-quota-staff` | · staff who can't spend: ask the owner. |
+| `inb-quota-trial` | · a trial past its 5 orders: "প্ল্যান নিন" only. |
+| `inb-quota-auto` | · the auto-unlock switch on: made and charged (toast). |
+| `inb-home-task` | Home: "Facebook পেজ কানেক্ট করুন" with "কানেক্ট করুন" and "পরে". |
+| `inb-setup-step` | A new shop's setup checklist: the Facebook step in the same words. |
+| `inb-sound` | Notifications › সাউন্ড: "ইনবক্সে নতুন মেসেজে সাউন্ড", on. |
+| `inb-old-chat` | An older chat: "এর আগের মেসেজ আর রাখা হয় না।" and "ছবিটা আর নেই।". |
+| `inb-support-pop` | Lytro answered: the card beside the chat button, on Home. |
+| `inb-support-pop-orders` | · the same on Orders. |
 
 **The APK (`docs/brand/lytro-seller-app-v2.html`):** `IN-01` Home: search, the inbox icon (4), the bell, and the Menu tab's
 dot (the chat with Lytro's icon gone, INB-45); `IN-02` the chats; `IN-03`
@@ -244,9 +295,13 @@ Tania's chat; `IN-04` the saved replies sheet; `IN-05` the product picker; `IN-0
 customer sheet; `IN-08` past 24 hours without the approval; `IN-09` the comments; `IN-10` a comment thread; `IN-11` the
 private-reply sheet; `IN-12` the pushes on the lock screen (one per chat, the summary, a comment); `IN-13` not connected;
 `IN-14` the role's two inbox rows; `IN-15` Menu with "লিট্রো সাপোর্ট চ্যাট" at the top (headset, 1 unread, the Menu tab's
-dot); `IN-16` Orders without the chat with Lytro's icon in its header (Q16).
+dot); `IN-16` Orders without the chat with Lytro's icon in its header (Q16); `IN-17` a chat order past the month's orders
+(the review step, 1,000 credits); `IN-18` the same on a trial ("প্ল্যান নিন"); `IN-19` Home's "Facebook পেজ কানেক্ট করুন"
+task; `IN-20` a new shop's setup steps with Facebook as step 3; `IN-21` the sound list with the inbox's channel and the
+in-app chime's switch; `IN-22`, `IN-23` "লিট্রো উত্তর দিয়েছে" over Home and Orders. `IN-01` (a connected shop) no longer
+shows the built "Facebook কানেক্ট · শিগগিরই" card.
 
-**The console (`docs/brand/lytro-operator.html`):** `inbc-settings` (the inbox card in Settings › Meta অ্যাপ, with the
+**The console (`docs/brand/lytro-operator.html`):** `inbc-settings` (keeping in days, 60 / 30 / 30; the inbox card in Settings › Meta অ্যাপ, with the
 listed shops' table) and `inbc-shop` (the shop page's Facebook card with its inbox part).
 
 **Words (all new screens):** "ইনবক্স"; "মেসেজ"; "কমেন্ট"; "সব"; "না পড়া"; "নাম, মেসেজ বা ফোন নম্বর খুঁজুন"; "আপনি:";
@@ -344,6 +399,18 @@ notification switch).
 | Meta Business Agent owns a chat (R20) | Lytro shows the messages and does not send while Meta says another app owns the chat; reading: the composer says "এই চ্যাট এখন Business Suite-এ চলছে।" (UNCONFIRMED how often this happens in Bangladesh). |
 | Mark seen | Sent when a person opens the chat (INB-11, Q6). |
 | Language | Messages show as written; the screens follow each person's language. |
+| A chat order within the month's quota | Made as drawn; it counts (INB-26). |
+| A chat order past the quota | The sheet before it is made (INB-26); the trial, the staff and short-of-credits cases as drawn. |
+| A chat order with the auto-unlock switch on | Made and charged 1,000 credits; the toast says so. |
+| The same chat typed into New order by hand | Uncounted (OQ-1): the edge listed in INB-26, accepted for now. |
+| A chat order deleted or cancelled after the charge | No refund, as an unlock (OQ-4, PF-6). |
+| A new customer message while the person looks at that chat | No chime, no push on that device (INB-29). |
+| Several tabs open | One chime (INB-29). |
+| A message older than 60 days | Gone; "এর আগের মেসেজ আর রাখা হয় না।" on top (INB-41). |
+| A photo older than 30 days | "ছবিটা আর নেই।" in its place (INB-41). |
+| A shop not connected, Home opened | The "Facebook পেজ কানেক্ট করুন" task, unless hidden with "পরে" in the last 7 days (INB-46). |
+| Lytro answers while the person is inside the chat with Lytro | No card; the message shows in the chat (INB-45). |
+| Lytro answers twice | The card's count goes to 2 (INB-45). |
 | The chat with Lytro (APK) | In Menu, at the top, with a headset; the Menu tab's dot while an answer is unread; Lytro's push opens it directly (INB-45). |
 | The chat with Lytro (web) | The floating launcher, unchanged; its single bubble differs from the inbox's two (INB-45). |
 
@@ -358,9 +425,10 @@ notification switch).
 - **Screens:** the inbox in the dashboard and the APK; the role editor's two rows; Notifications' switch; the order page's
   "Messenger চ্যাট" line; the console's card and table.
 
-## 8. Open questions for the owner
+## 8. Questions for the owner: answered 2026-12-29
 
-Each with my reading; "yes" to a number means my reading stands.
+A1 and A4 to A15: **yes**, my readings stand. **A2: changed**, chat orders count (INB-26). **A3: changed**, 60 days,
+30 days, 30 days after a disconnect, all in the console (INB-41). **Q16 is still open.** The questions as they were asked:
 
 1. **Where the inbox lives:** an icon with the unread count in the top bar (phone and APK) and a rail item on a computer,
    keeping five tabs? Reading: yes. The other way is a sixth tab "ইনবক্স", which crowds the tab bar.
@@ -393,8 +461,12 @@ Each with my reading; "yes" to a number means my reading stands.
 15. **The private message's form:** Meta allows one message per comment, words or a product card (R10). Reading: words
     with the product's link, as drawn, so the answer (price, sizes) and the link go together; the other way is the card
     with its "অর্ডার করুন" button and no words.
-16. **The Orders tab's header** also carries the chat with Lytro's icon (built). Reading: it goes too, so in the APK a chat
-    bubble always means the inbox and the chat with Lytro lives in Menu (`IN-16`). The other way keeps it there.
+16. **OPEN. The Orders tab's header** also carries the chat with Lytro's icon (built). Reading: it goes too, so in the APK a
+    chat bubble always means the inbox and the chat with Lytro lives in Menu (`IN-16`); "লিট্রো উত্তর দিয়েছে" (`IN-23`)
+    already covers Orders. The other way keeps it there.
+
+**Listed for the owner, not a question:** a seller could type a chat into New order by hand to stay under the quota
+(INB-26); accepted for now and watched in the console's counts.
 
 ## 9. Build notes (no code here)
 
@@ -459,7 +531,7 @@ Each with my reading; "yes" to a number means my reading stands.
 - A notification kind `inbox` (per-person switch, default on); the push sender's `chat()` pattern with a collapse key per
   thread (FCM `tag`/`collapse_key`, web push `tag`) so one notification per chat is replaced (INB-30).
 - Platform settings (text keys, no strict reader): `inbox_visibility`, `inbox_shops`, `inbox_human_agent`,
-  `inbox_keep_months` (12), `inbox_file_days` (90), `inbox_after_disconnect_days` (30). No `RateKey`, no ledger kind.
+  `inbox_keep_days` (60), `inbox_file_days` (30), `inbox_after_disconnect_days` (30). No `RateKey`, no ledger kind.
 - Audit actions (bn + en Activity sentences, #470's CI lesson): `inbox_enabled`, `saved_reply_changed`, `comment_hidden`,
   `comment_unhidden`. Single messages are not audited (too many; the message keeps its sender).
 
@@ -506,20 +578,44 @@ Replaces the sentence "আমরা আপনার ব্যক্তিগত 
 
 > **বাংলা:** ইনবক্স চালু করলে লিট্রো আপনার পেজের Messenger মেসেজ আর পোস্টের কমেন্ট পায় ও রাখে, যাতে আপনি আর আপনার
 > অনুমতি দেওয়া স্টাফ লিট্রো থেকে দেখতে আর উত্তর দিতে পারেন: কাস্টমারের ফেসবুক নাম ও ছবি, তাদের লেখা, ছবি, ভয়েস ও
-> ভিডিও। মেসেজ ও কমেন্ট 12 মাস আর ফাইল 90 দিন রাখা হয়; ডিসকানেক্ট করলে 30 দিন পরে মুছে যায়। আমরা এগুলো বিজ্ঞাপন বা অন্য
+> ভিডিও। মেসেজ ও কমেন্ট 2 মাস আর ছবি ও ফাইল 1 মাস রাখা হয়; ডিসকানেক্ট করলে 30 দিন পরে সব মুছে যায়। আমরা এগুলো বিজ্ঞাপন বা অন্য
 > কোনো কাজে ব্যবহার করি না, কারো কাছে বিক্রি করি না। আপনার ব্যক্তিগত প্রোফাইল, বন্ধু বা ব্যক্তিগত মেসেজ আমরা পড়ি না।
 >
 > **English:** When you turn on the inbox, Lytro receives and keeps your page's Messenger messages and the comments on its
 > posts, so you and the staff you allow can read and answer them in Lytro: your customers' Facebook names and pictures and
-> the words, photos, voice messages and videos they send. Messages and comments are kept for 12 months and files for 90
-> days; after you disconnect, they are deleted after 30 days. We never use them for ads or anything else, and never sell
+> the words, photos, voice messages and videos they send. Messages and comments are kept for 2 months and photos and
+> files for 1 month; after you disconnect, everything is deleted after 30 days. We never use them for ads or anything else, and never sell
 > them. We never read your personal profile, friends or personal messages.
 
 The privacy version joins `PUBLISHED_PRIVACY_VERSIONS` with its bn + en text, in the same change (LEG-01).
 
+### 9.5b The owner's answers in the build
+
+- **Chat orders count (INB-26):** the month's count of received orders (`RECEIVED_ORDER_SOURCES`, OQ-1) also counts
+  `dashboard` orders that have an `inbox_order_links` row of kind `made_from_chat`. "অর্ডার বানান" checks the quota
+  before saving: past it, the order is made only after the 1,000-credit charge (the `quota_unlock` rate and
+  `LedgerEntryType.QuotaUnlock`, one transaction with the order, as the ledger rule asks), or at once when
+  `auto_unlock_over_quota` is on; a trial past its total refuses with `plan_limit_reached`. The order is never stored
+  locked. The same rule in one place on the server, used by web and APK.
+- **Sound (INB-29):** web, a third chime `inboxSound` in `notification-sound.ts` with its on/off saved per device, the
+  claim in `chat-sound-claim.ts` keyed by the message ID so one tab plays it, skipped when the thread is the open one; the
+  row in `views/notifications/prefs.tsx`'s `SoundCard`. APK: an Android notification channel `inbox` with its own tone,
+  and an in-app chime with its switch on the sound screen.
+- **The Facebook task (INB-46):** the Home card from `useMetaConnection()` (available, not connected) and
+  `settings:manage`; "পরে" saves a per-person `hide_until` (7 days) on the server so it holds on every device; the built
+  checklist step's words change (`ckFacebook`, `ckFacebookD`); the APK's Home card and setup step likewise.
+- **Keeping (INB-41):** the nightly clean-up reads `inbox_keep_days`, `inbox_file_days`, `inbox_after_disconnect_days`;
+  a thread whose oldest kept message isn't its first shows the line.
+- **"লিট্রো উত্তর দিয়েছে" (INB-45):** web, a card beside `ChatLauncher` while `unread > 0` and the chat is closed, hidden
+  by "×" until the next answer (kept in session storage by the last message ID); APK, the same card above the tab bar
+  from `chatAt`/`chatSeen` in `hub-context.tsx`, on every screen but the chat itself.
+
 ### 9.8 Development-mode test plan (the owner's page, before each PR merges)
 
-Only people with a role on the Meta app can write to the page and be seen (R12, R18), so the "customers" are testers.
+Only people with a role on the Meta app can write to the page and be seen (§3's box, R12, R18), so the "customers" are
+testers. **The two sellers the owner adds as developers** connect their own pages the same way, and test with their staff
+and friends added as testers; their real customers' messages arrive only after Business Verification, App Review and Live
+mode (§3's box).
 
 1. The owner adds 2-3 testers to the app (their own Facebook accounts) and lists a test shop (rodh-fashion) in both console
    switches; production needs `meta_login_config_id`, `META_APP_SECRET` and the new `META_WEBHOOK_VERIFY_TOKEN`.
@@ -541,7 +637,8 @@ Only people with a role on the Meta app can write to the page and be seen (R12, 
 ### 9.9 App Review: the owner's checklist
 
 1. **Business Verification** of the Lytro portfolio (30326730933595525): the legal name exactly as the trade licence. It
-   gates Advanced Access and the Human Agent feature.
+   gates Advanced Access and the Human Agent feature, so **it is the step that decides when real customers' messages
+   reach Lytro** (§3's box); start it now.
 2. The app's basic settings already have the privacy policy, terms and data-deletion URL (FC); the icon 1024×1024; the
    app's category; a published Facebook page linked to the app.
 3. **Requests, each with a 1080p screen recording** from the working build and test steps for Meta's reviewers (a test
@@ -557,7 +654,8 @@ Only people with a role on the Meta app can write to the page and be seen (R12, 
      order questions the next day).
 4. At least one successful call per permission in the 30 days before submitting (Development-mode runs count).
 5. The data-handling questions (what's kept, for how long, who sees it: §9.7's text).
-6. After approval: the console's inbox switch to "সব শপ", and "Meta-র Human Agent অনুমোদন" on once Meta approves it.
+6. After approval: switch the app to **Live mode**, then the console's inbox switch to "সব শপ", and "Meta-র Human Agent
+   অনুমোদন" on once Meta approves it (A4: apply for it).
 
 ## 10. Later (not in v1)
 

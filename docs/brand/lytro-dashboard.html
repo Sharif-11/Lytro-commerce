@@ -11707,6 +11707,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     ibxEye: '<path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8Z"/><circle cx="12" cy="12" r="3"/>',
     ibxReply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
     ibxChecks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+    ibxHeadset: '<path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/>',
     ibxFb: '<path d="M13.6 21v-7.2h2.5l.4-3h-2.9V9c0-.9.3-1.5 1.5-1.5h1.5V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z" fill="currentColor" stroke="none"/>',
   });
   Object.assign(S, {
@@ -11969,6 +11970,70 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     return h.replace(plain, rows.join(''));
   } };
 
+  /* ---------- The owner's answers (2026-12-29): a chat order counts toward the month's orders (INB-26) ----------
+     Past the quota, "অর্ডার বানান" asks before the order is made, in the over-quota sheets' words and ways (OQ-3, 3a):
+     use credits (the flat 1,000), upgrade, top up; short of credits top up leads; staff who can't spend ask the owner; a
+     trial only "প্ল্যান নিন". The auto-unlock switch on: it goes through and is charged. What was typed stays. */
+  const Q_USE = () => `${OQ_COIN(18)} ${L('1,000 ক্রেডিট দিয়ে অর্ডার বানান', 'Make the order with 1,000 credits')}`;
+  const Q_KEEP = () => `<p class="ibx-qn">${L('আপনার লেখা অর্ডারটা এই ফর্মে থাকবে।', 'What you typed stays on this form.')}</p>`;
+  const quotaSheet = (kind) => {
+    const month = `<p class="ibx-qp">${L('এই মাসের 5টা অর্ডার শেষ। এই অর্ডারটা বানাতে 1,000 ক্রেডিট লাগবে।', 'This month’s 5 orders are used. This order needs 1,000 credits.')}</p>`;
+    if (kind === 'trial') return sheet(L('ট্রায়ালের অর্ডার শেষ', 'The trial’s orders are used'), `<p class="ibx-qp">${L('ট্রায়ালের 5টা অর্ডার শেষ। চ্যাট থেকে আরও অর্ডার বানাতে প্ল্যান নিন।', 'The trial’s 5 orders are used. Choose a plan to make more orders from chats.')}</p>${Q_KEEP()}`, btn('p', L('প্ল্যান নিন', 'Choose a plan'), "onclick=\"go('plan')\""));
+    if (kind === 'staff') return sheet(L('এই মাসের অর্ডার শেষ', 'This month’s orders are used'), `${month}<p class="ibx-qp">${L('নতুন অর্ডার বানাতে শপের মালিককে বলুন।', 'Ask the shop’s owner to make new orders.')}</p>${Q_KEEP()}`, btn('o', L('ঠিক আছে', 'OK'), "onclick=\"go('inb-order')\""));
+    const rows = kind === 'low'
+      ? `${kv(L('এই অর্ডার', 'This order'), OQ_CR('1,000'))}${kv(L('আপনার আছে', 'You have'), OQ_CR('400'))}`
+      : `${kv(L('এই অর্ডার', 'This order'), OQ_CR('1,000'))}${kv(L('আপনার আছে', 'You have'), OQ_CR('4,350'))}${kv(L('বানানোর পর থাকবে', 'Left after'), OQ_CR('3,350'))}`;
+    const short = kind === 'low' ? `<p class="ibx-qp ibx-qbad">${L('আপনার ক্রেডিট কম: লাগবে 1,000 ক্রেডিট, আছে 400 ক্রেডিট।', 'Not enough credits: 1,000 needed, 400 left.')}</p>` : '';
+    return sheet(L('এই মাসের অর্ডার শেষ', 'This month’s orders are used'), `${month}<div class="ibx-qk">${rows}</div>${short}${oqWays(Q_USE(), 'inb-quota-auto', kind === 'low')}${kind === 'low' ? Q_KEEP() : `<p class="ibx-qn">${L('ক্রেডিট ফেরত হবে না।', 'Credits don’t come back.')}</p>`}`);
+  };
+  SCREENS['inb-quota'] = { ...ORDER, base: 'inb-order', render: () => orderFromChat(), sheet: () => quotaSheet('paid') };
+  SCREENS['inb-quota-low'] = { ...ORDER, base: 'inb-order', render: () => orderFromChat(), sheet: () => quotaSheet('low') };
+  SCREENS['inb-quota-staff'] = { ...ORDER, base: 'inb-order', render: () => orderFromChat(), sheet: () => quotaSheet('staff') };
+  SCREENS['inb-quota-trial'] = { ...ORDER, base: 'inb-order', render: () => orderFromChat(), sheet: () => quotaSheet('trial') };
+  SCREENS['inb-quota-auto'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane({ after: doneLine, composer: composer({ typed: L('অর্ডার কনফার্ম হয়েছে আপু। মোট ৳1,520, পণ্য হাতে পেয়ে টাকা দিবেন।', 'Your order is confirmed. ৳1,520 in all; pay when it arrives.') }) }), panel({ newOrder: true })), toast: () => `${ic('check')} ${L('অর্ডার বানানো হয়েছে · 1,000 ক্রেডিট কাটা হয়েছে', 'Order made · 1,000 credits used')}` };
+
+  /* ---------- Facebook connect as a task on Home (the owner: "an important task for new comers and the seller who don't
+     connect yet"; INB-46). A shop the console lets connect and that isn't connected: a card on Home with one line and the
+     button; "পরে" hides it for 7 days, then it comes back until the page is connected. A new shop's setup checklist keeps
+     its built Facebook step, in the same words. ---------- */
+  const fbMark = (px) => `<span class="ibx-fbm" style="width:${px}px;height:${px}px">${ic('ibxFb', Math.round(px * 0.7))}</span>`;
+  const homeTask = () => `<div class="card ibx-task">${fbMark(40)}<div class="ibx-tb"><b>${L('Facebook পেজ কানেক্ট করুন', 'Connect your Facebook page')}</b><span>${L('কাস্টমারের মেসেজ আর কমেন্ট লিট্রোতেই দেখুন।', 'See your customers’ messages and comments right in Lytro.')}</span><div class="ibx-tbtns"><button class="btn sm ibx-fbtn" onclick="go('fc-meta-start')">${L('কানেক্ট করুন', 'Connect')}</button><button class="btn g sm">${L('পরে', 'Later')}</button></div></div></div>`;
+  SCREENS['inb-home-task'] = { ...SCREENS.home, inb: true, noCount: true, render() { return homeTask() + SCREENS.home.render.call(this); } };
+  SCREENS['inb-setup-step'] = { ...SCREENS.home, inb: true, noCount: true, shop: 'new', render() {
+    const h = SCREENS['fc-home'].render.call(this);
+    // The built step's two lines, in either language: the title and the line under it.
+    const at = h.indexOf(must(h, 'class="row fc-ckrow"', 'the Facebook step'));
+    const l1 = h.indexOf('<span class="l1"', at);
+    const l1s = h.indexOf('>', l1) + 1;
+    const l1e = h.indexOf('</span>', l1s);
+    const l2 = h.indexOf('<span class="l2">', l1e) + '<span class="l2">'.length;
+    const l2e = h.indexOf('</span>', l2);
+    return h.slice(0, l1s) + L('Facebook পেজ কানেক্ট করুন', 'Connect your Facebook page') + h.slice(l1e, l2) + L('কাস্টমারের মেসেজ আর কমেন্ট লিট্রোতেই দেখুন।', 'See your customers’ messages and comments right in Lytro.') + h.slice(l2e);
+  } };
+
+  /* ---------- The inbox's own sound (INB-29), on the built notification settings (lc-sound's card) ---------- */
+  SCREENS['inb-sound'] = { ...SCREENS['lc-sound'], inb: true, render: () => {
+    const h = SCREENS['lc-sound'].render();
+    const chatRow = L('চ্যাট মেসেজে সাউন্ড', 'Sound for a chat message');
+    const at = h.indexOf('<div class="actions" style="margin-top:8px">', h.indexOf(must(h, chatRow, 'the chat sound row')));
+    if (at < 0) throw new Error('Unified inbox: the sound card not found');
+    const row = `<div class="p37nk ibx-newperm" style="padding:10px 8px 4px;margin-top:8px"><span class="body"><span class="l1">${L('ইনবক্সে নতুন মেসেজে সাউন্ড', 'Sound for a new inbox message')}</span><span class="l2">${L('কাস্টমারের নতুন মেসেজে নিজের সাউন্ড, যেকোনো স্ক্রিনে। যে চ্যাট খোলা আছে, তার জন্য বাজবে না। শুধু এই ডিভাইসে।', 'Its own sound for a customer’s new message, on any screen; not for the chat you have open. On this device only.')}</span></span><span class="switch on"></span></div>`;
+    return h.slice(0, at) + row + h.slice(at);
+  } };
+
+  /* ---------- Keeping (the owner, A3: 60 days, files 30 days, all 30 days after a disconnect; INB-41) ---------- */
+  const farhanaMsgs = () => `<div class="ibx-kept">${ic('clock', 14)}${L('এর আগের মেসেজ আর রাখা হয় না।', 'Earlier messages are no longer kept.')}</div>
+    ${day(L('31 অক্টোবর', '31 October'))}${theirs(`<span class="ibx-gone">${ic('image', 18)}${L('ছবিটা আর নেই।', 'This photo is no longer here.')}</span>${L('এই শাড়িটা আছে?', 'Is this saree in stock?')}`, '7:12 PM')}${mine(STAFF, L('আছে আপু, ৳2,800। অর্ডার করতে লিংক দিলাম।', 'Yes, ৳2,800. Here is the link to order.'), '7:20 PM')}
+    ${day(L('গতকাল', 'Yesterday'))}${theirs(L('পেয়েছি, খুব সুন্দর ❤️', 'Got it, lovely ❤️'), '6:05 PM')}`;
+  SCREENS['inb-old-chat'] = { ...CHAT, path: '/inbox/c/farhana', chatBar: chatBar('farhana', L('Messenger · 3টা অর্ডার', 'Messenger · 3 orders')), render: () => wrap('chat', listPane({ sel: 'farhana' }), chatPane({ k: 'farhana', sub: L('Messenger · 3টা অর্ডার', 'Messenger · 3 orders'), msgs: farhanaMsgs() }), '') };
+
+  /* ---------- Lytro answered the shop's own support chat: a small card beside the built launcher, on any screen
+     (the owner: "When lytro replies use a popup with unread count in any screen"; INB-45). The built launcher already
+     comes onto every screen with the count while an answer is unread; the card adds the words and "দেখুন". ---------- */
+  const supportPop = () => `<div class="ibx-pop" role="status"><span class="ibx-popi">${ic('ibxHeadset', 18)}<span class="ibx-popn">2</span></span><span class="ibx-popt">${L('লিট্রো উত্তর দিয়েছে', 'Lytro answered')}</span><button class="ibx-popgo" onclick="go('lc-chat')">${L('দেখুন', 'See')}</button><button class="ibx-popx" aria-label="${L('লুকান', 'Hide')}">${ic('x', 16)}</button></div>`;
+  SCREENS['inb-support-pop'] = { ...SCREENS.home, inb: true, pop: true, lc: { fab: 'on', n: 2 }, render() { return SCREENS.home.render.call(this); } };
+  SCREENS['inb-support-pop-orders'] = { ...SCREENS.orders, inb: true, pop: true, lc: { fab: 'on', n: 2 }, render() { return SCREENS.orders.render.call(this); } };
+
   /* ---------- wiring: the entry on every inb-* screen, the chat's own top bar on a phone, the picker ---------- */
   const _renderIbx = render;
   render = function () {
@@ -11990,13 +12055,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       }
     }
     if (scr.noTabs) f.querySelector('.shell').classList.add('ibx-notabs');
+    if (scr.pop) f.querySelector('.shell').insertAdjacentHTML('beforeend', supportPop());
     // A chat opens at its latest message.
     f.querySelectorAll('.ibx-msgs:not(.ibx-cms)').forEach((m) => { m.scrollTop = m.scrollHeight; });
   };
   const sel = document.getElementById('selScreen');
   const og = document.createElement('optgroup');
   og.label = 'Unified inbox (sketch 2026-12-29)';
-  [['inb-nav', 'Home · the inbox icon (4) in the top bar; on a computer, the rail'], ['inb-list', 'Inbox · Messages: the chats, newest first'], ['inb-unread', '· the Unread filter'], ['inb-search', '· a search by phone digits'], ['inb-chat', 'A chat · photo, Business Suite echo, saved reply, product card, sticker, voice, a typed phone'], ['inb-customer', '· the customer: numbers, past orders, the fake-order check'], ['inb-saved', '· saved replies (sheet)'], ['inb-saved-edit', '· editing the saved replies (sheet)'], ['inb-product', '· the product card picker (sheet)'], ['inb-order', 'Order from the chat · New order, filled'], ['inb-order-phones', '· two numbers in the chat'], ['inb-order-done', '· back in the chat: the order made, the offered words'], ['inb-window-ending', '24 hours · the last 2 hours'], ['inb-window-agent', '· past 24 hours, with Meta’s Human Agent approval'], ['inb-window-closed', '· past 24 hours, without it'], ['inb-failed', '· a message that failed'], ['inb-not-connected', 'States · Facebook not connected'], ['inb-allow', '· connected, the inbox not allowed'], ['inb-ended', '· the connection ended'], ['inb-empty', '· no messages yet'], ['inb-staff-read', '· staff who may only see'], ['inb-comments', 'Comments (PR 2) · the threads'], ['inb-comment', '· a thread: reply, message privately, hide'], ['inb-private', '· the private message (sheet)'], ['inb-comment-used', '· after a private message; a comment older than 7 days'], ['inb-team', 'Team · a role with the two inbox permissions']].forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; og.appendChild(o); });
+  [['inb-nav', 'Home · the inbox icon (4) in the top bar; on a computer, the rail'], ['inb-list', 'Inbox · Messages: the chats, newest first'], ['inb-unread', '· the Unread filter'], ['inb-search', '· a search by phone digits'], ['inb-chat', 'A chat · photo, Business Suite echo, saved reply, product card, sticker, voice, a typed phone'], ['inb-customer', '· the customer: numbers, past orders, the fake-order check'], ['inb-saved', '· saved replies (sheet)'], ['inb-saved-edit', '· editing the saved replies (sheet)'], ['inb-product', '· the product card picker (sheet)'], ['inb-order', 'Order from the chat · New order, filled'], ['inb-order-phones', '· two numbers in the chat'], ['inb-order-done', '· back in the chat: the order made, the offered words'], ['inb-window-ending', '24 hours · the last 2 hours'], ['inb-window-agent', '· past 24 hours, with Meta’s Human Agent approval'], ['inb-window-closed', '· past 24 hours, without it'], ['inb-failed', '· a message that failed'], ['inb-not-connected', 'States · Facebook not connected'], ['inb-allow', '· connected, the inbox not allowed'], ['inb-ended', '· the connection ended'], ['inb-empty', '· no messages yet'], ['inb-staff-read', '· staff who may only see'], ['inb-comments', 'Comments (PR 2) · the threads'], ['inb-comment', '· a thread: reply, message privately, hide'], ['inb-private', '· the private message (sheet)'], ['inb-comment-used', '· after a private message; a comment older than 7 days'], ['inb-team', 'Team · a role with the two inbox permissions'], ['inb-quota', 'Owner’s answers · a chat order past the month’s orders: 1,000 credits (sheet)'], ['inb-quota-low', '· credits short: top up leads'], ['inb-quota-staff', '· staff who can’t spend: ask the owner'], ['inb-quota-trial', '· a trial past its orders: choose a plan'], ['inb-quota-auto', '· the auto-unlock switch on: made and charged (toast)'], ['inb-home-task', 'Home · Connect your Facebook page (a task; Later hides it 7 days)'], ['inb-setup-step', '· a new shop’s setup checklist: the Facebook step’s words'], ['inb-sound', 'Notifications · the inbox’s own sound, on'], ['inb-old-chat', 'Keeping · an older chat: earlier messages gone, a photo gone'], ['inb-support-pop', 'Lytro answered · the card beside the chat button, on Home'], ['inb-support-pop-orders', '· the same on Orders']].forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; og.appendChild(o); });
   if (sel) sel.appendChild(og);
   window.addEventListener('load', () => {
     const h = location.hash.replace('#', '');
@@ -12177,6 +12243,25 @@ u.ibx-phn{color:inherit;text-decoration:underline;text-decoration-color:var(--pr
 .ibx-barn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ibx-barbtn{flex:none;height:32px;padding:0 10px;font-size:13px}
 .ibx-notabs .tabbar{display:none}
+.ibx-qp{font-size:15px;line-height:1.6;color:var(--text);margin:0}
+.ibx-qbad{color:var(--danger);font-weight:600}
+.ibx-qn{font-size:13.5px;color:var(--n700);margin:0}
+.ibx-qk{display:flex;flex-direction:column}
+.ibx-task{display:flex;gap:12px;align-items:flex-start;border-color:#b9cdf5;background:linear-gradient(120deg,#ffffff 60%,#eef3ff 100%)}
+.ibx-fbm{border-radius:12px;background:#166FE5;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ibx-tb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ibx-tb b{font-size:16px}
+.ibx-tb span{font-size:14px;color:var(--n700)}
+.ibx-tbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ibx-tbtns .ibx-fbtn{height:36px;padding:0 16px;font-size:14px}
+.ibx-kept{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--n700);background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;padding:4px 10px;margin:4px 0 6px}
+.ibx-gone{display:flex;align-items:center;gap:6px;width:170px;height:72px;justify-content:center;border-radius:10px;background:var(--n100);color:var(--n700);font-size:13px;margin-bottom:6px}
+.ibx-pop{position:absolute;left:16px;right:68px;bottom:78px;z-index:15;display:flex;align-items:center;gap:10px;padding:6px 4px 6px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 22px rgba(16,32,31,.22)}
+.ibx-popi{position:relative;width:32px;height:32px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ibx-popt{flex:1;min-width:0;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibx-popn{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--surface)}
+.ibx-popgo{height:32px;padding:0 10px;border-radius:8px;color:var(--primary);font-weight:700;font-size:14px;flex:none}
+.ibx-popx{width:30px;height:30px;border-radius:8px;color:var(--n700);display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ibx-notabs .toast{bottom:auto;top:66px}
 @container (min-width: 1024px){
   .ibx-wrap[data-pane] .ibx-list{display:flex;flex:0 0 360px;border-right:1px solid var(--line)}
@@ -12188,6 +12273,7 @@ u.ibx-phn{color:inherit;text-decoration:underline;text-decoration-color:var(--pr
   .ibx-msgs{padding:14px 24px}
   .ibx-cms{padding:16px 24px}
   .ibx-m{max-width:68%}
+  .ibx-pop{left:auto;right:80px;bottom:24px;width:340px}
 }
 </style>`);
 })();
