@@ -5275,6 +5275,55 @@ def('tf-shop-trust-confirm', { ...tfShopBase, base: 'tf-shop-trust', label: '· 
 def('tf-shop-trust-done', { ...tfShopBase, label: '· turned back on (toast)', render: () => tfShopPage(true), toast: () => oL(`Turned back on for ${T1.name}.`, `${T1.name}-এর জন্য আবার চালু হয়েছে।`) });
 (function initTf() { const h = location.hash.replace('#', ''); if (h && h.startsWith('tf-') && SCREENS[h]) { ST.screen = h; const sel = document.getElementById('selScreen'); if (sel) sel.value = h; } })();
 /* ---------- end of Trust first (sketch) ---------- */
+/* ---------- Shop link change on the shop page (sketch 2026-12-29; docs/SHOP-LINK-CHANGE-DESIGN.md) ----------
+   Assisted set-up: an operator fixes a junk link (an email, a Facebook address) for the seller. The same rules as the
+   seller's change (the old link and every page under it lead to the new one forever; the old name stays the shop's), with
+   a reason for the audit log and without the seller's 90-day wait, which this change neither uses nor starts. A row in the
+   shop page's account card (as built: apps/operator/src/views/shop/account-card.tsx) opens the sheet; the owner gets a
+   notice and an email. The readings wait for the owner's answers. */
+const SLC_OP_G = 'Shop link change (sketch 2026-12-29)';
+const SLC_OP_OLD = 'rahimfashion1987-gmail-com';
+const SLC_OP_NEW = 'rahim-fashion';
+const slcOpMust = (h, s, what) => { if (!h.includes(s)) throw new Error('Shop link change: ' + what + ' not found'); return s; };
+const slcOpRow = (changed) => `<div class="row wrap"><span class="body"><span class="l1">${oL('Shop link', 'শপের লিংক')}</span><span class="l2 slc-op-l2"><span class="mono">${changed ? SLC_OP_NEW : SLC_OP_OLD}.lytro.app</span> · ${changed ? oL('changed today by ops@lytro.app', 'আজ বদলেছেন ops@lytro.app') : oL('never changed', 'কখনো বদলানো হয়নি')}${changed ? `<br>${oL('Old link, leads here:', 'পুরনো লিংক, এখানে নিয়ে আসে:')} <span class="mono">${SLC_OP_OLD}.lytro.app</span>` : ''}</span></span>${btn(oL('Change link', 'লিংক বদলান'), 'ghost sm', "go('slc-op-change')")}</div>`;
+/* The final shop page (every card the console has today) for a shop whose link is junk, the link row first in the account card. */
+const slcOpPage = (changed) => {
+  const h = tenantPage({ ...T1, slug: changed ? SLC_OP_NEW : SLC_OP_OLD });
+  const head = `<h3>${t('p88_account')}</h3></div><div class="list">`;
+  return h.split(slcOpMust(h, head, 'the account card')).join(head + slcOpRow(changed));
+};
+const slcOpSheet = (state) => {
+  const typed = state === 'taken' ? 'rahim' : SLC_OP_NEW;
+  const st = state === 'taken'
+    ? `<div class="slc-op-st bad">${oL('Another shop has this link: Rahim Electronics (rahim.lytro.app). Free:', 'এই লিংকটা অন্য শপের: Rahim Electronics (rahim.lytro.app)। খালি আছে:')} <span class="mono">rahim-2</span></div>`
+    : `<div class="slc-op-st ok">${I.check}<span><span class="mono">${SLC_OP_NEW}.lytro.app</span> ${oL('is free.', 'খালি আছে।')}</span></div>`;
+  const body = `${consequence(oL('The old link keeps working: it and every page under it lead to the new link, forever. The old name stays this shop’s; no other shop can take it. The owner gets a notice in the app and an email.', 'পুরনো লিংক চলতে থাকবে: পুরনো লিংক আর তার ভেতরের সব পেজ নতুন লিংকে নিয়ে যাবে, সবসময়। পুরনো নামটা এই শপেরই থাকবে; অন্য কোনো শপ নিতে পারবে না। ওনার অ্যাপে নোটিশ আর ইমেইল পাবেন।'))}
+  ${field(oL('Current link', 'এখনকার লিংক'), `<div class="slc-op-now mono">${SLC_OP_OLD}.lytro.app</div>`)}
+  ${field(oL('New link', 'নতুন লিংক'), `<div class="slc-op-in">${input(typed, 'mono', '', state === 'taken' ? 'style="border-color:var(--danger)"' : '')}<span class="suf mono">.lytro.app</span></div>${st}`)}
+  <div class="slc-op-note">${oL('The shop’s own 90-day wait doesn’t apply here, and this change doesn’t start it. The same names are refused as for the seller: another shop’s link or old link, a deleted shop’s link for its 30 days, and Lytro’s own names.', 'শপের নিজের 90 দিনের অপেক্ষা এখানে লাগে না, আর এই বদল সেটা শুরুও করে না। সেলারের মতোই এগুলো নেওয়া যায় না: অন্য শপের লিংক বা পুরনো লিংক, ডিলিট হওয়া শপের লিংক তার 30 দিন, আর লিট্রোর নিজের নাম।')}</div>
+  ${reasonField()}`;
+  const go2 = state === 'taken' ? '' : "go('slc-op-changed')";
+  return sheet(oL('Change the shop link', 'শপের লিংক বদলান'), T1.name, body, `${backTo('slc-op-shop')}${btn(oL('Change link', 'লিংক বদলান'), 'primary', go2, state === 'taken' ? 'disabled style="opacity:.5"' : '')}`, { row: true, close: 'slc-op-shop' });
+};
+const SLC_OP = { base: 'slc-op-shop', nav: 'tenants', group: SLC_OP_G, url: `admin.lytro.app/shops/${T1.id}`, bandTitle: 'tenants', back: 'tenants' };
+def('slc-op-shop', { ...SLC_OP, base: 'tenants', label: 'Shop page · the account card’s Shop link row: a junk link, never changed', render: () => slcOpPage(false) });
+def('slc-op-change', { ...SLC_OP, label: '· change the link: free, with a reason (sheet)', render: () => slcOpPage(false), sheet: () => slcOpSheet('ok') });
+def('slc-op-taken', { ...SLC_OP, label: '· another shop has it: the holder named, the next free one (sheet)', render: () => slcOpPage(false), sheet: () => slcOpSheet('taken') });
+def('slc-op-changed', { ...SLC_OP, base: 'tenants', label: '· changed: the new link, the old one leads here (toast)', render: () => slcOpPage(true), toast: () => oL(`Link changed: ${SLC_OP_NEW}.lytro.app`, `লিংক বদলানো হয়েছে: ${SLC_OP_NEW}.lytro.app`) });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.slc-op-l2{white-space:normal;color:var(--n700);line-height:1.55}
+.slc-op-now{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--n50);overflow-wrap:anywhere}
+.slc-op-in{display:flex;align-items:center;gap:8px}
+.slc-op-in .input{flex:1}
+.slc-op-in .suf{color:var(--n700)}
+.slc-op-st{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13.5px;line-height:1.5}
+.slc-op-st svg{width:16px;height:16px;flex:none}
+.slc-op-st.ok{color:var(--success)}
+.slc-op-st.bad{color:var(--danger);display:block}
+.slc-op-note{font-size:13.5px;line-height:1.55;color:var(--n700)}
+</style>`);
+(function initSlc() { const h = location.hash.replace('#', ''); if (h && h.startsWith('slc-') && SCREENS[h]) { ST.screen = h; const sel = document.getElementById('selScreen'); if (sel) sel.value = h; } })();
+/* ---------- end of Shop link change (sketch) ---------- */
 
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};

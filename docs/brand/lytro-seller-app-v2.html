@@ -4445,6 +4445,81 @@ function AQ01() {
 }
 // ---------- end of Add-on quantity (sketch) ----------
 
+/* ---------- Shop link change (sketch 2026-12-29; docs/SHOP-LINK-CHANGE-DESIGN.md) ----------
+   The same flow as the web's `slc-*`, native: F-07 as BUILT (apps/seller-app/src/shop-details/screens/shop-details.tsx,
+   the web's labels, WhatsApp, Messenger, email) with the link block gaining "লিংক বদলান"; a page for the new link with
+   the live check; a sheet to confirm old → new; F-07 after it with the old link that leads to the new one and the next
+   change's date. Staff see the link without the button. The readings (SLC-*) wait for the owner's answers. */
+const SL_OLD = 'meghfashion981-gmail-com';
+const SL_NEW = 'megh-fashion';
+const slHost = (s) => `${s}.lytro.app`;
+const SL_R = (s) => `<span style="font-family:Roboto">${s}</span>`;
+const slBtnOff = (l) => `<span class="btn am" style="flex:1;opacity:.45">${l}</span>`;
+/* The link block as built (label, link, line), with what this feature adds under it. */
+function slLink(kind) {
+  const cur = kind === 'done' || kind === 'locked' ? SL_NEW : SL_OLD;
+  const line = kind === 'staff' ? 'লিংক শুধু শপের মালিক বদলাতে পারবেন।' : 'শপের নাম বদলালে লিংক বদলায় না।';
+  const tip = kind === 'done' ? `<div style="margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#eef8f1;color:#14521a;font-size:13px;line-height:1.45;display:flex;gap:6px">${ic('check', 's', 'flex:none;width:18px;height:18px')}<span>নতুন লিংক ফেসবুক পেজের বায়ো আর বাটনে দিয়ে দিন। পুরনো লিংকেও কাস্টমার আসবে।</span></div>` : '';
+  const old = kind === 'done' || kind === 'locked' ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--outline-var)"><div class="muted" style="font-size:12px;font-weight:600">পুরনো লিংক</div><div style="margin-top:4px;overflow-wrap:anywhere">${SL_R(slHost(SL_OLD))}</div><div style="margin-top:6px">${tagS('নতুন লিংকে নিয়ে যায়')}</div></div>` : '';
+  const btn = kind === 'open' ? `<span class="btn sm o" style="margin-top:10px">${ic('edit', 's')}লিংক বদলান</span>`
+    : kind === 'staff' ? '' : `<span class="btn sm o" style="margin-top:10px;opacity:.5">${ic('edit', 's')}লিংক বদলান</span><div class="muted" style="font-size:13px;margin-top:8px;line-height:1.45">পরের বার বদলাতে পারবেন ${SL_R('29 Mar 2027')} থেকে। এর আগে দরকার হলে <b style="color:#006b63">লিট্রো সাপোর্টে</b> বলুন।</div>`;
+  return `<div style="margin:0 16px 14px;padding:10px 12px;border-radius:12px;background:var(--surface-low);font-size:13.5px">${tip}<div class="muted" style="font-size:12px">শপের লিংক</div><b style="font-family:Roboto;overflow-wrap:anywhere">${slHost(cur)}</b><div class="muted" style="font-size:12px">${line}</div>${old}${btn}</div>`;
+}
+/* F-07 as built (e1-edits: the web's labels; Messenger and email under the Facebook page), with the new link block. */
+function slF07(kind) {
+  const waCard = `<div style="margin:0 16px 14px;padding:12px;border-radius:14px;background:#eef8f1"><div style="display:flex;gap:8px;align-items:center;font-size:14.5px;font-weight:700">${wa(20)}WhatsApp যোগ</div><div style="font-size:13px;margin-top:4px">ক্রেতারা শপ থেকে সরাসরি মেসেজ দিতে পারবেন। এই নম্বরেই কি WhatsApp? <b class="num">01711234567</b></div><div style="display:flex;gap:8px;margin-top:8px"><span class="btn sm f">হ্যাঁ, এটাই</span><span class="btn sm o">অন্য নম্বর</span></div></div>`;
+  const s = 'var(--surface)';
+  return menuPage('শপের তথ্য', `${tfw('শপের নাম', 'মেঘ ফ্যাশন', false, s)}${slLink(kind)}${tfw('সাপোর্ট ফোন', '<span class="num">01711234567</span>', false, s)}${waCard}
+  ${tfw('শপের ঠিকানা', 'মিরপুর ১০, ঢাকা', false, s)}${tfw('Facebook পেজের লিংক', SL_R('facebook.com/meghfashion'), false, s)}${tfw('Messenger লিংক বা ইউজারনেম', SL_R('m.me/ meghfashion'), false, s)}${tfw('ইমেইল', '&nbsp;', false, s)}`, footBar(`<span class="btn am" style="flex:1">সেভ করুন</span>`));
+}
+/* The page for the new link: the current one, the field with the live check, the name's suggestion, the two rules. */
+function slEdit(o) {
+  const ok = o.state === 'ok';
+  const bad = ['taken', 'reserved', 'short', 'email'].includes(o.state);
+  const chip = (x) => `<span class="chip" style="border-color:#006b63;color:#006b63;font-weight:600;font-family:Roboto">${x}</span>`;
+  const mark = ok ? ic('check', 's', 'color:#1b6b34;margin-left:auto;flex:none') : bad ? ic('warn', 's', 'color:#ba1a1a;margin-left:auto;flex:none') : '';
+  const typed = o.typed ? (o.state === 'bangla' ? o.typed : SL_R(o.typed)) : '<span class="muted">ইংরেজি অক্ষরে লিখুন</span>';
+  const border = ok ? 'border:2px solid #1b6b34;' : bad ? 'border:2px solid #ba1a1a;' : '';
+  const field = `<div class="tf ${ok || bad ? '' : 'focus'}" style="display:flex;align-items:center;gap:0;${border}"><label style="background:var(--surface);${ok ? 'color:#1b6b34' : bad ? 'color:#ba1a1a' : ''}">নতুন লিংক</label>${typed}<span class="muted" style="font-family:Roboto">.lytro.app</span>${mark}</div>`;
+  const say = (t, col) => `<div style="padding:0 20px 10px;margin-top:-6px;font-size:13.5px;line-height:1.45;color:${col}">${t}</div>`;
+  const line = {
+    empty: '',
+    ok: say(`${SL_R(slHost(o.typed))} খালি আছে, নিতে পারবেন।`, '#1b6b34'),
+    taken: say('এই লিংকটা অন্য একটা শপের।', '#ba1a1a') + `<div style="padding:0 20px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px" class="muted">এটা নিতে পারেন: ${chip('megh-2')}</div>`,
+    reserved: say('এই নামটা লিট্রোর নিজের, তাই নেওয়া যাবে না। অন্য নাম দিন।', '#ba1a1a'),
+    short: say('লিংকে কমপক্ষে <span class="num">3</span>টা অক্ষর দিন।', '#ba1a1a'),
+    email: say('ইমেইল বা ফেসবুকের লিংক দিয়ে শপের লিংক হয় না। শপের নাম দিন।', '#ba1a1a'),
+    bangla: say('লিংক ইংরেজি অক্ষরে হয়। এটা নিতে পারেন:', 'var(--on-surface-var)') + `<div style="padding:0 20px 12px">${chip(SL_NEW)}</div>`,
+  }[o.state];
+  const fromName = o.typed === SL_NEW || o.state === 'bangla' ? '' : `<div style="padding:0 20px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px" class="muted">শপের নাম থেকে: ${chip(SL_NEW)}</div>`;
+  const now = `<div style="margin:4px 16px 18px;padding:10px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">এখনকার লিংক</div><b style="font-family:Roboto;font-size:14.5px;overflow-wrap:anywhere">${slHost(SL_OLD)}</b></div>`;
+  const notes = nt('পুরনো লিংকে গেলেও কাস্টমার নতুন লিংকে চলে যাবে। একবার বদলালে আবার বদলাতে পারবেন <span class="num">90</span> দিন পর।', 'blue', 'link');
+  return menuPage('শপের লিংক বদলান', `${now}${field}${line}${fromName}${notes}`, footBar(ok ? `<span class="btn am" style="flex:1">সেভ করুন</span>` : slBtnOff('সেভ করুন')));
+}
+/* The confirm sheet: old → new, what keeps working, the old name kept, the next change's date. */
+function slConfirm(domain) {
+  const li = (t) => `<div style="display:flex;gap:8px;align-items:flex-start;padding:0 20px 10px;font-size:14px;line-height:1.5">${ic('check', 's', 'flex:none;color:#1b6b34;margin-top:2px;width:18px;height:18px')}<span>${t}</span></div>`;
+  const ft = `<div style="margin:0 16px 14px;padding:12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">এখন</div><div style="font-family:Roboto;font-size:14.5px;overflow-wrap:anywhere">${slHost(SL_OLD)}</div><div style="margin:2px 0;color:var(--on-surface-var)">↓</div><div class="muted" style="font-size:12px">নতুন</div><b style="font-family:Roboto;font-size:16px;color:#006b63">${slHost(SL_NEW)}</b></div>`;
+  const items = li('পুরনো লিংকে গেলেও কাস্টমার নতুন লিংকে চলে যাবে: ফেসবুক পোস্ট, অ্যাড, SMS আর প্রিন্ট করা লেবেলের লিংকও।')
+    + li('পুরনো নামটা শুধু আপনার শপের থাকবে; অন্য কোনো শপ নিতে পারবে না।')
+    + (domain ? li(`আপনার ডোমেইন ${SL_R('megh.com')} যেমন আছে তেমনই চলবে।`) : '')
+    + li(`এরপর আবার বদলাতে পারবেন <span class="num">90</span> দিন পর, ${SL_R('29 Mar 2027')} থেকে।`);
+  return sheetOn(slEdit({ typed: SL_NEW, state: 'ok' }), `${shT('লিংক বদলাবেন?')}${ft}${items}<div style="padding:4px 16px 0;display:flex;flex-direction:column;gap:6px">${amberBtn('হ্যাঁ, বদলান')}${tB('না')}</div>`);
+}
+function SL01() { return slF07('open'); }
+function SL02() { return slEdit({ typed: '', state: 'empty' }); }
+function SL03() { return slEdit({ typed: SL_NEW, state: 'ok' }); }
+function SL04() { return slEdit({ typed: 'megh', state: 'taken' }); }
+function SL05() { return slEdit({ typed: 'support', state: 'reserved' }); }
+function SL06() { return slEdit({ typed: 'mf', state: 'short' }); }
+function SL07() { return slEdit({ typed: 'মেঘ ফ্যাশন', state: 'bangla' }); }
+function SL13() { return slEdit({ typed: 'meghfashion981@gmail.com', state: 'email' }); }
+function SL08() { return slConfirm(false); }
+function SL09() { return slConfirm(true); }
+function SL10() { return slF07('done') + snack('লিংক বদলানো হয়েছে', 'কপি'); }
+function SL11() { return slF07('locked'); }
+function SL12() { return slF07('staff'); }
+/* ---------- end of Shop link change (sketch) ---------- */
 const SCREENS = [
   ['O-01', 'h', 'welcome-three-ways', O01, 'O · স্বাগতম, একই দরজা: গুগল আগে, তারপর ফোন নম্বর, তারপর ফেসবুক; টার্মসে টিক দেওয়া'],
   ['O-01b', 'h', 'welcome-with-phone', O01B, 'O · স্বাগতম আর ফোন নম্বর এক স্ক্রিনে: ছবি আর কথা, তারপর ফোন নম্বর, পাসওয়ার্ড দিয়ে লগইন, টার্মস, স্টাফ (owner 2026-12-08)'],
@@ -4895,6 +4970,19 @@ const SCREENS = [
   ['OQ-PL8', 'h', 'play-sms-credits-short', OQPL8, 'OQ · Play-এর জন্য লিট্রোর SMS: ক্রেডিট কম, টপ-আপের লিংক (দিনে একবার)'],
   ['OQ-PL9', 'h', 'play-sms-trial-over', OQPL9, 'OQ · Play-এর জন্য লিট্রোর SMS: ট্রায়াল শেষ, প্ল্যান নেওয়ার লিংক'],
   ['AQ-01', 'h', 'addon-quantity-order', AQ01, 'AQ · একই প্রোডাক্ট দুবার: 2টা গিফট র‍্যাপসহ (× 2 · +৳100), 3টা ছাড়া'],
+  ['SL-01', 'h', 'shop-link-card', SL01, 'SL · শপের তথ্য (যেমন বানানো): লিংকের নিচে "লিংক বদলান" (মালিক, আগে বদলাননি)'],
+  ['SL-02', 'h', 'shop-link-edit', SL02, 'SL · লিংক বদলান: ফাঁকা ঘর, শপের নাম থেকে বানানো লিংক'],
+  ['SL-03', 'h', 'shop-link-free', SL03, 'SL · megh-fashion খালি আছে: সেভ চালু'],
+  ['SL-04', 'h', 'shop-link-taken', SL04, 'SL · অন্য শপের লিংক: পরের খালিটা দেখায়'],
+  ['SL-05', 'h', 'shop-link-reserved', SL05, 'SL · লিট্রোর নিজের নাম (support)'],
+  ['SL-06', 'h', 'shop-link-short', SL06, 'SL · খুব ছোট (mf)'],
+  ['SL-07', 'h', 'shop-link-bangla', SL07, 'SL · বাংলায় লেখা: ইংরেজি অক্ষরে বানিয়ে দেখায়'],
+  ['SL-08', 'h', 'shop-link-confirm', SL08, 'SL · লিংক বদলাবেন? পুরনো → নতুন, পুরনো লিংক চলবে, পরের বার কবে'],
+  ['SL-09', 'h', 'shop-link-confirm-domain', SL09, 'SL · একই, নিজের ডোমেইন আছে এমন শপ'],
+  ['SL-10', 'h', 'shop-link-done', SL10, 'SL · বদলানো হয়েছে: নতুন লিংক, পুরনোটা নতুনে নিয়ে যায়, টিপ (স্ন্যাকবার)'],
+  ['SL-11', 'h', 'shop-link-locked', SL11, 'SL · পরে: পরের বার বদলাতে পারবেন 29 Mar 2027 থেকে'],
+  ['SL-13', 'h', 'shop-link-email', SL13, 'SL · ইমেইল লেখা: নেওয়া যায় না, শপের নাম থেকে বানানোটা দেখায়'],
+  ['SL-12', 'h', 'shop-link-staff', SL12, 'SL · স্টাফ: লিংক আছে, বদলানোর বোতাম নেই'],
 ];
 const sel = document.getElementById('selScreen');
 sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
