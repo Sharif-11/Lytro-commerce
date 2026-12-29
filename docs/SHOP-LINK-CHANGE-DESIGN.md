@@ -1,7 +1,7 @@
 # Shop link change: a seller changes their shop's link (slug.lytro.app)
 
 Sketch for the owner's approval: drawn 2026-12-29, redrawn the same day with the owner's answers (section 1). No code
-yet. Screens: `slc-*` in `docs/brand/lytro-dashboard.html` (group "Shop link change (sketch 2026-12-29)"), `SL-01`..`SL-18`
+yet. Screens: `slc-*` in `docs/brand/lytro-dashboard.html` (group "Shop link change (sketch 2026-12-29)"), `SL-01`..`SL-19`
 in `docs/brand/lytro-seller-app-v2.html` (the download APK app) and `slc-op-*` in `docs/brand/lytro-operator.html`. Shots:
 `Desktop/Lytro screenshots/shop-link-change/{web/phone,web/desktop,app,operator}/`.
 
@@ -73,8 +73,8 @@ and after that it shows the storefront's ordinary "এখানে কিছু 
 | SLC-4 | **While the old link works, only this shop may take it back** (anyone else gets "এই নাম আরেকটা শপ নিয়ে নিয়েছে"). After its last day, any shop may take the name. Once another shop does, the old links open that shop: its pages, and its own "not found" for paths it doesn't have. There is no redirect from one shop to another. | decided |
 | SLC-5 | **A change to the hold setting** applies only to links changed after it. Old links already working keep their date. | decided |
 | SLC-6 | **The wait between a shop's own changes** is an operator setting, 90 days by default. My reading: the first change may be made at any time. The card says when the next one can be: "আবার বদলাতে পারবেন 29 Mar 2027 থেকে; আগে দরকার হলে লিট্রো সাপোর্টে বলুন।". | decided (setting); first change free: reading (Q2) |
-| SLC-7 | **A live check as the seller types**, after a 400 ms pause. Free: "<link> খালি আছে।". Taken (another shop's link, or an old link still working for another shop): "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion, sign-up's (`megh-2`). Lytro's own name: "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". Too short: "লিংকে কমপক্ষে 3টা অক্ষর দিন।". An email or a URL: "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". Bangla typed: "ইংরেজি অক্ষরে লিখুন, যেমন:" with a chip. Same as now: "এটাই এখনকার লিংক।". Save is on only when the link is free. | decided (taken words, one suggestion); the rest: reading |
-| SLC-8 | **Typing:** upper case becomes lower case; spaces and signs become one "-"; the field stops at 30. Bangla is kept as typed and offered in English letters. The shop name's suggestion is offered ("শপের নাম থেকে:" `megh-fashion`). | reading |
+| SLC-7 | **A live check as the seller types**, after a 400 ms pause, shown in one line right under the box. Free: "লিংক হবে: megh-fashion.lytro.app ✓". Taken (another shop's link, or an old link still working for another shop): "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion, sign-up's, shown as the whole link (`megh-2.lytro.app`). Lytro's own name: "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". Too short: "কমপক্ষে 3টা অক্ষর দিন।". An email or a URL: "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". A name with nothing a link can be made from: "অন্য নাম লিখুন।". Same as now: "এটাই এখনকার লিংক।". Save is on only when the link is free. | decided (taken words, one suggestion); the rest: reading |
+| SLC-8 | **The seller types only a name, never ".lytro.app"** (the owner, 2026-12-29), as at sign-up (`create-shop`, `csLinkWillBe`). The box is labelled "লিংকের নাম", with the placeholder "যেমন: Megh Fashion", and takes the name the seller's way: spaces, capitals and Bangla. The link is made from it by sign-up's rule (#458: Bangla in English letters; lower case; other signs become one "-"; at most 30). A pasted link (`megh.lytro.app`, `https://…`) keeps only its name part, silently. The sheet opens with the shop's name in the box. | decided (name only); the rest: reading |
 | SLC-9 | **The confirm:** "লিংক বদলাবেন?", now → new, and only the owner's line "ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।". Buttons: "না" and "হ্যাঁ, বদলান". | decided |
 | SLC-10 | **After the change:** the toast "লিংক বদলানো হয়েছে". The card shows the owner's line as a tip, the new link with Copy, "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে।" with the old link and "ফিরিয়ে আনুন", and the button off with the date of the next change. It shows the date, not a countdown. | decided (date line); the rest: reading |
 | SLC-11 | **Taking back the link just left, while it still works,** counts as an undo. It is allowed inside the wait, and the wait keeps its date. The confirm is "আগের লিংক ফিরিয়ে আনবেন?" with the owner's line and "হ্যাঁ, ফিরিয়ে আনুন". | reading (Q3) |
@@ -85,7 +85,7 @@ and after that it shows the storefront's ordinary "এখানে কিছু 
 | SLC-16 | **The console** changes a link or renames a shop by the same rules, with a reason for the audit log. The seller's wait doesn't apply, and a console change neither uses it nor starts it. A taken name shows the shop that holds it. The shop page lists each old link still working with its last day. | reading (Q7) |
 | SLC-17 | **The owner is told about every change** by a bell notice or push and an email, including a change from another device or by Lytro. | reading (Q8) |
 | SLC-18 | **Records:** the activity log gets "শপের লিংক বদলানো হয়েছে: <old> → <new>"; the console gets an audit entry; the history table keeps who and when. | reading |
-| SLC-19 | **A new shop name takes its link along.** As the seller types a name, the link made from it shows under the name field (`SlugService.suggest`, Bangla in English letters, by the same rules as SLC-7). Free and different: "শপের লিংকও বদলে যাবে: <link>" with the owner's line and "পুরনো লিংকই রাখুন" (off); one Save changes both. Taken: "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion, a field "নতুন লিংক লিখুন" with the live check, and "পুরনো লিংকই রাখুন". Save is off until one is chosen. Inside the wait: "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন 29 Mar 2027 থেকে।" and the name saves alone. Names stay non-unique: a duplicate name is never blocked or warned about. | decided (the follow, one suggestion, the choice); Save off until chosen: reading (Q9) |
+| SLC-19 | **A new shop name takes its link along.** As the seller types a name, the link made from it shows under the name field (`SlugService.suggest`, Bangla in English letters, by the same rules as SLC-7). Free and different: "শপের লিংকও বদলে যাবে: <link>" with the owner's line and "পুরনো লিংকই রাখুন" (off); one Save changes both. Taken: "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion (the whole link), a "লিংকের নাম" box with the live check under it (a name, as in SLC-8), and "পুরনো লিংকই রাখুন". Save is off until one is chosen. Inside the wait: "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন 29 Mar 2027 থেকে।" and the name saves alone. Names stay non-unique: a duplicate name is never blocked or warned about. | decided (the follow, one suggestion, the choice); Save off until chosen: reading (Q9) |
 | SLC-20 | **Which shops may change:** trial and paid shops (grace included). Read-only, locked, suspended and deleted shops can't (view-only); the console can. | reading |
 | SLC-21 | **Caches after a change:** Cloudflare and the page cache are purged for both hosts (the old slug's tags are read before the change), and `TenantCache` drops both. Again at the old link's last day. | reading |
 | SLC-22 | **Meta and Google:** Pixel and CAPI don't change. The catalogue's product links switch at the next hourly fetch. Google follows the permanent redirect while it lasts, plus the canonical tags and the sitemap. | reading |
@@ -102,14 +102,15 @@ column show the link (and a saved name) as it stands; a phone opens at the scree
 | Screen | What it shows |
 |---|---|
 | `slc-details` | The card, never changed: the link with কপি and "শপের লিংক পরিবর্তন করুন" (pencil). The built line "লিংক একবারই ঠিক হয়; নাম বদলালেও বদলায় না।" is gone: it is no longer true. |
-| `slc-edit-empty` | The sheet "শপের লিংক পরিবর্তন করুন": "এখনকার লিংক"; "নতুন লিংক", empty, with "ইংরেজি অক্ষরে লিখুন" and ".lytro.app"; "শপের নাম থেকে:" `megh-fashion`; "একবার বদলালে আবার বদলাতে পারবেন 90 দিন পর।". Save is off. |
-| `slc-edit` | "megh-fashion.lytro.app খালি আছে।" and Save on. |
-| `slc-edit-taken` | `megh`: "এই নাম আরেকটা শপ নিয়ে নিয়েছে।", "এটা নিতে পারেন:" `megh-2`, and the name's chip. |
-| `slc-edit-reserved` | `support`: "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". |
-| `slc-edit-short` | `mf`: "লিংকে কমপক্ষে 3টা অক্ষর দিন।". |
-| `slc-edit-email` | `meghfashion981@gmail.com`: "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". |
-| `slc-edit-bangla` | "মেঘ ফ্যাশন": "ইংরেজি অক্ষরে লিখুন, যেমন:" `megh-fashion`. |
-| `slc-edit-same` | "এটাই এখনকার লিংক।". |
+| `slc-edit-empty` | The sheet "শপের লিংক পরিবর্তন করুন": "এখনকার লিংক"; the box "লিংকের নাম", empty, with "যেমন: Megh Fashion"; "একবার বদলালে আবার বদলাতে পারবেন 90 দিন পর।". Save is off. |
+| `slc-edit` | "Megh Fashion" typed: "লিংক হবে: megh-fashion.lytro.app ✓" and Save on. |
+| `slc-edit-taken` | "Megh": "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" and "এটা নিতে পারেন:" `megh-2.lytro.app`. |
+| `slc-edit-reserved` | "support": "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". |
+| `slc-edit-short` | "mf": "কমপক্ষে 3টা অক্ষর দিন।". |
+| `slc-edit-none` | "★★★", a name nothing can be made from: "অন্য নাম লিখুন।". |
+| `slc-edit-email` | "meghfashion981@gmail.com": "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". |
+| `slc-edit-bangla` | "মেঘ ফ্যাশন" typed: "লিংক হবে: megh-fashion.lytro.app ✓" and Save on. |
+| `slc-edit-same` | "meghfashion981 gmail com" typed: "এটাই এখনকার লিংক।". |
 | `slc-confirm` | "লিংক বদলাবেন?", এখন → নতুন, "ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।", "না" / "হ্যাঁ, বদলান". |
 | `slc-done` | The toast "লিংক বদলানো হয়েছে"; the tip (the owner's line); the new link with কপি; "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে। ফিরিয়ে আনুন" over the old link; the button off; "আবার বদলাতে পারবেন 29 Mar 2027 থেকে; আগে দরকার হলে লিট্রো সাপোর্টে বলুন।". |
 | `slc-locked` | A later visit: the same, without the tip and the toast. |
@@ -118,18 +119,17 @@ column show the link (and a saved name) as it stands; a phone opens at the scree
 | `slc-staff` | Staff: the link with কপি and "লিংক শুধু শপের মালিক বদলাতে পারবেন।". |
 | `slc-name-follow` | The name typed as "মেঘ ফ্যাশন হাউস". Under it: "শপের লিংকও বদলে যাবে: megh-fashion-house.lytro.app", the owner's line, and "পুরনো লিংকই রাখুন" (off). |
 | `slc-name-saved` | The toast "সেভ হয়েছে · শপের লিংক এখন megh-fashion-house.lytro.app"; the card as `slc-done`. |
-| `slc-name-taken` | The name typed as "মেঘ": "এই নাম আরেকটা শপ নিয়ে নিয়েছে।", "এটা নিতে পারেন:" `megh-2`, "নতুন লিংক লিখুন" (empty), and "পুরনো লিংকই রাখুন". The page's Save is off. |
-| `slc-name-typed` | The same with `megh-bd` typed: "megh-bd.lytro.app খালি আছে।", the owner's line, and Save on. |
+| `slc-name-taken` | The name typed as "মেঘ": "এই নাম আরেকটা শপ নিয়ে নিয়েছে।", "এটা নিতে পারেন:" `megh-2.lytro.app`, the box "লিংকের নাম" (empty, "যেমন: Megh Fashion"), and "পুরনো লিংকই রাখুন". The page's Save is off. |
+| `slc-name-typed` | The same with "Megh BD" typed: "লিংক হবে: megh-bd.lytro.app ✓", the owner's line, and Save on. |
 | `slc-name-wait` | Inside the wait: "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন 29 Mar 2027 থেকে।". |
 
-English: "Change the shop link", "Current link", "New link", "Type in English letters", "From the shop’s name:", "… is
-free.", "Another shop has taken this name.", "You can take:", "This name can’t be used; try another.", "Use at least 3
-letters.", "Not an email or a Facebook link; use the shop’s name.", "Use English letters, like:", "This is the current
-link.", "After a change, the next one can be made 90 days later.", "Change the link?", "Yes, change it", "Always use the
+English: "Change the shop link", "Current link", "Link name", "e.g. Megh Fashion", "The link will be: …", "Another shop
+has taken this name.", "You can take:", "This name can’t be used; try another.", "Use at least 3 letters.", "Not an email
+or a Facebook link; use the shop’s name.", "Type another name.", "This is the current link.", "After a change, the next one can be made 90 days later.", "Change the link?", "Yes, change it", "Always use the
 new link on your Facebook page, posts and ads.", "Link changed", "The old link works until 28 Jan 2027.", "Take it back",
 "You can change it again from 29 Mar 2027; ask Lytro support if you need it sooner.", "Take the old link back?", "Yes,
 take it back", "Only the shop’s owner can change the link.", "The shop link changes too: …", "Keep the current link",
-"Type a new link", "Saved · the shop link is now …", "The link won’t change now; you can change it again from 29 Mar
+"Saved · the shop link is now …", "The link won’t change now; you can change it again from 29 Mar
 2027.".
 
 Day counts and the "{{days}}" of the settings are written with the file's digits (Latin, "90 দিন"). The page's own "সেভ
@@ -142,19 +142,20 @@ F-07 is drawn as built, with the web's words.
 | Screen | What it shows |
 |---|---|
 | `SL-01` | The link block with "শপের লিংক পরিবর্তন করুন". |
-| `SL-02` | The page "শপের লিংক পরিবর্তন করুন": empty, the name's chip, the wait note, Save off. |
-| `SL-03` | Free. |
-| `SL-04` | Taken: the message, `megh-2`. |
+| `SL-02` | The page "শপের লিংক পরিবর্তন করুন": the box "লিংকের নাম" empty ("যেমন: Megh Fashion"), the wait note, Save off. |
+| `SL-03` | "Megh Fashion" typed: "লিংক হবে: megh-fashion.lytro.app ✓". |
+| `SL-04` | Taken: the message, `megh-2.lytro.app`. |
 | `SL-05` | Lytro's own name. |
 | `SL-06` | Too short. |
-| `SL-07` | Bangla typed. |
+| `SL-07` | Bangla typed: the link in English letters, Save on. |
 | `SL-08` | An email typed. |
+| `SL-19` | A name nothing can be made from ("★★★"): "অন্য নাম লিখুন।". |
 | `SL-09` | The sheet "লিংক বদলাবেন?" with the owner's line. |
 | `SL-10` | Changed: the tip, the new link, the old link's date with "ফিরিয়ে আনুন", the button off, the snackbar "লিংক বদলানো হয়েছে · কপি". |
 | `SL-11` | Later: the same, without the tip or the snackbar. |
 | `SL-12` | Staff. |
 | `SL-13` | A new name: "শপের লিংকও বদলে যাবে", the owner's line, "পুরনো লিংকই রাখুন". |
-| `SL-14` | A new name whose link is taken: the message, `megh-2`, "নতুন লিংক লিখুন", "পুরনো লিংকই রাখুন", Save off. |
+| `SL-14` | A new name whose link is taken: the message, `megh-2.lytro.app`, the box "লিংকের নাম", "পুরনো লিংকই রাখুন", Save off. |
 | `SL-15` | Saved: the snackbar "সেভ হয়েছে · শপের লিংক এখন megh-fashion-house.lytro.app". |
 | `SL-16` | A new name inside the wait: the date line. |
 | `SL-17` | "আগের লিংক ফিরিয়ে আনবেন?". |
@@ -165,8 +166,8 @@ F-07 is drawn as built, with the web's words.
 | Screen | What it shows |
 |---|---|
 | `slc-op-shop` | The account card's new rows: "Shop name" with Rename, and "Shop link" (`rahimfashion1987-gmail-com.lytro.app`, never changed) with "Change link" / "শপের লিংক পরিবর্তন করুন". |
-| `slc-op-change` | The sheet "Change the shop link". The consequence: "The old link keeps working until 28 Jan 2027 (the setting: 30 days), then stops; after that any shop can take the name. Only this shop can take it back meanwhile. The owner gets a notice in the app and an email." Then the current link; the new link `rahim-fashion` with "is free."; that the seller's wait doesn't apply; the names that are refused; the reason. |
-| `slc-op-taken` | "Another shop has taken this name: Rahim Electronics (rahim.lytro.app). Free: rahim-2". Change link is off. |
+| `slc-op-change` | The sheet "Change the shop link". The consequence: "The old link keeps working until 28 Jan 2027 (the setting: 30 days), then stops; after that any shop can take the name. Only this shop can take it back meanwhile. The owner gets a notice in the app and an email." Then the current link; the box "Link name" / "লিংকের নাম" with "Rahim Fashion" and "The link will be: rahim-fashion.lytro.app" under it (a name, typed the seller's way); that the seller's wait doesn't apply; the names that are refused; the reason. |
+| `slc-op-taken` | "Rahim": "Another shop has taken this name: Rahim Electronics (rahim.lytro.app). Free: rahim-2.lytro.app". Change link is off. |
 | `slc-op-changed` | The toast "Link changed: rahim-fashion.lytro.app". The row: "changed today by ops@lytro.app" and "Old link … works until 28 Jan 2027; after that it stops and any shop can take the name." |
 | `slc-op-rename` | "Rename the shop": the name "Rahim Fashion House"; "The shop link changes too: rahim-fashion-house.lytro.app. The old link works until 28 Jan 2027."; "Keep the current link" / "পুরনো লিংকই রাখুন"; "Names need not be unique; only links are."; the reason. |
 | `slc-op-settings` | Settings › "Shop links" / "শপের লিংক". Row one: "How long an old link keeps working" / "পুরনো লিংক কতদিন ধরে রাখা হবে": 30 days, with a note (a new value applies to links changed after it; the reminder goes 7 days before, and not at all below 8 days). Row two: "Wait between a shop’s own link changes" / "শপ নিজে কতদিন পরপর লিংক বদলাতে পারবে": 90 days. |
@@ -181,9 +182,11 @@ F-07 is drawn as built, with the web's words.
 | The name is another shop's old link that has stopped | Free. The old links now open this shop (SLC-4). |
 | A deleted shop's link within its 30 days (LIF-21) | Taken, with the same words. After that it is free, as today. |
 | Lytro's own names (www, app, api, pay, admin, staging, support, lytro …, the dashboard's paths) | "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". |
-| Characters outside a–z, 0–9 and "-" | Changed as typed into "-", and lower case. |
-| Too short or too long | Under 3: "লিংকে কমপক্ষে 3টা অক্ষর দিন।". The field stops at 30. |
-| Bangla typed | Kept as typed; "ইংরেজি অক্ষরে লিখুন, যেমন:" with the chip (`banglaToLatin`, #458). |
+| Spaces, capitals and signs in the name | Fine: the box takes a name; the link is made from it (lower case, other signs one "-"), shown under the box. |
+| Too short or too long | Under 3: "কমপক্ষে 3টা অক্ষর দিন।". A longer name is cut at a word, as sign-up does, to 30. |
+| Bangla typed | Written in English letters by sign-up's rule (`banglaToLatin`, #458): "লিংক হবে: megh-fashion.lytro.app ✓". |
+| A name nothing can be made from (only signs or emoji) | "অন্য নাম লিখুন।". |
+| ".lytro.app" or a whole link pasted (`megh.lytro.app`, `https://megh.lytro.app/p/…`) | Only the name part is kept, silently. |
 | An email or a URL typed ("@", "http", "www.", "facebook.com") | "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". Refused. |
 | Digits only | Allowed. |
 | The same as now | "এটাই এখনকার লিংক।". |
@@ -196,7 +199,7 @@ F-07 is drawn as built, with the web's words.
 | A new name whose link is taken, reserved or invalid | The message, the one suggestion (none for a reserved or invalid base), the field, and "পুরনো লিংকই রাখুন"; Save off until one is chosen. |
 | A new name that gives the same link as now (case, spaces, signs) | Nothing about the link is shown or changed. |
 | A new name that gives the shop's own old link that still works | Offered as free; it takes it back (SLC-11). |
-| A new name with no Latin letters and nothing to write in English letters | No suggestion: "নতুন লিংক লিখুন" and the field. |
+| A new name with nothing to make a link from | No suggestion: "অন্য নাম লিখুন।" and the "লিংকের নাম" box. |
 | A new name inside the wait | "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন … থেকে।"; the name saves alone. |
 | A new name typed by staff | The name saves alone, with "লিংক শুধু শপের মালিক বদলাতে পারবেন।". |
 | Two shops with the same name | Allowed; only links are unique. No warning. |
@@ -227,9 +230,9 @@ F-07 is drawn as built, with the web's words.
 ## 6. Screens by file (for the build's comparison)
 
 - **Dashboard:** `slc-details`, `slc-edit-empty`, `slc-edit`, `slc-edit-taken`, `slc-edit-reserved`, `slc-edit-short`,
-  `slc-edit-email`, `slc-edit-bangla`, `slc-edit-same`, `slc-confirm`, `slc-done`, `slc-locked`, `slc-undo-card`,
+  `slc-edit-none`, `slc-edit-email`, `slc-edit-bangla`, `slc-edit-same`, `slc-confirm`, `slc-done`, `slc-locked`, `slc-undo-card`,
   `slc-undo`, `slc-staff`, `slc-name-follow`, `slc-name-saved`, `slc-name-taken`, `slc-name-typed`, `slc-name-wait`.
-- **App:** `SL-01`..`SL-18`.
+- **App:** `SL-01`..`SL-19`.
 - **Console:** `slc-op-shop`, `slc-op-change`, `slc-op-taken`, `slc-op-changed`, `slc-op-rename`, `slc-op-settings`,
   `slc-op-setting-hold`.
 - The existing `shopdetails`, `ux-shop-contact`, `tv-shopdetails` (web), `F-07` (app) and the console's own screens are
@@ -261,7 +264,7 @@ Each question comes with my reading, which is what the sketch draws.
 
 Settled on 2026-12-29 and removed from this list: the button's words, "লিংক" everywhere, the old link's life (configurable,
 30 days, then broken), the wait (configurable, 90 days), no SMS, one suggestion, the "পুরনো লিংকই রাখুন" choice, non-unique
-names, the confirm's one line, and the date instead of a countdown.
+names, the confirm's one line, the date instead of a countdown, and a name box instead of typing the link.
 
 ## 8. Build notes (what the build PR will touch; no code here)
 
@@ -282,6 +285,8 @@ names, the confirm's one line, and the date instead of a countdown.
     sign-up's ONE suggestion (`firstAvailable`, unchanged).
   - Endpoints: `GET /shop/link/check?address=`, `PUT /shop/link`, and `POST /shops/:id/link` with a reason.
   - The shop-details save takes an optional link (or "keep"), so a name and a link save as one.
+  - Every link box takes a name and reuses sign-up's making (`ShopSlug.suggest` / `usableShopAddress`, moved to
+    `@lytronix/validators` with `banglaToLatin`); a pasted host or URL is cut to its name part first.
 - **The change (a class with injected dependencies):**
   - Guards: owner only; the shop's state; the wait (except an operator, and a take-back of a link still working).
   - Under the shop's row lock: the old slug goes into the history with `works_until`, the new slug is written, the new

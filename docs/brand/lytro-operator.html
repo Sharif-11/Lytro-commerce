@@ -5301,13 +5301,13 @@ const slcOpPage = (changed) => {
 const SLC_OP_RULE = () => oL(`The old link keeps working until ${SLC_OP_UNTIL} (the setting: 30 days), then stops; after that any shop can take the name. Only this shop can take it back meanwhile. The owner gets a notice in the app and an email.`, `পুরনো লিংক ${SLC_OP_UNTIL} পর্যন্ত কাজ করবে (সেটিং: 30 দিন), তারপর বন্ধ হবে; এরপর যেকোনো শপ নামটা নিতে পারবে। এর মধ্যে শুধু এই শপ ফিরিয়ে নিতে পারবে। ওনার অ্যাপে নোটিশ আর ইমেইল পাবেন।`);
 const SLC_OP_WAIT = () => oL('The shop’s own wait between changes (the setting: 90 days) doesn’t apply here, and this change doesn’t start it.', 'শপের নিজের দুই বদলের মাঝের অপেক্ষা (সেটিং: 90 দিন) এখানে লাগে না, আর এই বদল সেটা শুরুও করে না।');
 const slcOpSheet = (state) => {
-  const typed = state === 'taken' ? 'rahim' : SLC_OP_NEW;
+  const typed = state === 'taken' ? 'Rahim' : 'Rahim Fashion';
   const st = state === 'taken'
-    ? `<div class="slc-op-st bad">${oL('Another shop has taken this name: Rahim Electronics (rahim.lytro.app). Free:', 'এই নাম আরেকটা শপ নিয়ে নিয়েছে: Rahim Electronics (rahim.lytro.app)। খালি আছে:')} <span class="mono">rahim-2</span></div>`
-    : `<div class="slc-op-st ok">${I.check}<span><span class="mono">${SLC_OP_NEW}.lytro.app</span> ${oL('is free.', 'খালি আছে।')}</span></div>`;
+    ? `<div class="slc-op-st bad">${oL('Another shop has taken this name: Rahim Electronics (rahim.lytro.app). Free:', 'এই নাম আরেকটা শপ নিয়ে নিয়েছে: Rahim Electronics (rahim.lytro.app)। খালি আছে:')} <span class="mono">rahim-2.lytro.app</span></div>`
+    : `<div class="slc-op-st ok">${I.check}<span>${oL('The link will be:', 'লিংক হবে:')} <span class="mono">${SLC_OP_NEW}.lytro.app</span></span></div>`;
   const body = `${consequence(SLC_OP_RULE())}
   ${field(oL('Current link', 'এখনকার লিংক'), `<div class="slc-op-now mono">${SLC_OP_OLD}.lytro.app</div>`)}
-  ${field(oL('New link', 'নতুন লিংক'), `<div class="slc-op-in">${input(typed, 'mono', '', state === 'taken' ? 'style="border-color:var(--danger)"' : '')}<span class="suf mono">.lytro.app</span></div>${st}`)}
+  ${field(oL('Link name', 'লিংকের নাম'), `${input(typed, '', oL('e.g. Rahim Fashion', 'যেমন: Rahim Fashion'), state === 'taken' ? 'style="border-color:var(--danger)"' : '')}${st}<div class="slc-op-note" style="margin-top:6px">${oL('Type the name the seller’s way; the link is made from it as at sign-up.', 'সেলারের মতো করে নাম লিখুন; সাইন-আপের মতোই এটা থেকে লিংক বানানো হয়।')}</div>`)}
   <div class="slc-op-note">${SLC_OP_WAIT()} ${oL('The same names are refused as for the seller: another shop’s link, an old link still working for another shop, a deleted shop’s link for its 30 days, and Lytro’s own names.', 'সেলারের মতোই এগুলো নেওয়া যায় না: অন্য শপের লিংক, অন্য শপের এখনো কাজ করা পুরনো লিংক, ডিলিট হওয়া শপের লিংক তার 30 দিন, আর লিট্রোর নিজের নাম।')}</div>
   ${reasonField()}`;
   return sheet(oL('Change the shop link', 'শপের লিংক পরিবর্তন করুন'), T1.name, body, `${backTo('slc-op-shop')}${btn(oL('Change link', 'শপের লিংক পরিবর্তন করুন'), 'primary', state === 'taken' ? '' : "go('slc-op-changed')", state === 'taken' ? 'disabled style="opacity:.5"' : '')}`, { row: true, close: 'slc-op-shop' });

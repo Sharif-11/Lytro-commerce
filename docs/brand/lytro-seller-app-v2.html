@@ -4484,28 +4484,29 @@ function slF07(kind, o = {}) {
   return menuPage('শপের তথ্য', `${tfw('শপের নাম', o.name || 'মেঘ ফ্যাশন', !!o.focus, s)}${o.after || ''}${slLink(kind, o.cur, o.olds)}${tfw('সাপোর্ট ফোন', '<span class="num">01711234567</span>', false, s)}${waCard}
   ${tfw('শপের ঠিকানা', 'মিরপুর ১০, ঢাকা', false, s)}${tfw('Facebook পেজের লিংক', SL_R('facebook.com/meghfashion'), false, s)}${tfw('Messenger লিংক বা ইউজারনেম', SL_R('m.me/ meghfashion'), false, s)}${tfw('ইমেইল', '&nbsp;', false, s)}`, footBar(o.saveOff ? slBtnOff('সেভ করুন') : `<span class="btn am" style="flex:1">সেভ করুন</span>`));
 }
-/* The page for the new link: the current one, the field with the live check, the name's suggestion, the wait. */
+/* The page for the new link: the current one, a box for a NAME typed the seller's way (spaces, capitals, Bangla), as at
+   sign-up -- no ".lytro.app" to type; a pasted link keeps its name part -- and under it the whole link and its state. */
+const SL_WILL = (slug) => `লিংক হবে: <b style="font-family:Roboto">${slHost(slug)}</b> ${ic('check', 's', 'width:16px;height:16px;vertical-align:-3px')}`;
 function slEdit(o) {
   const ok = o.state === 'ok';
-  const bad = ['taken', 'reserved', 'short', 'email'].includes(o.state);
+  const bad = ['taken', 'reserved', 'short', 'email', 'none'].includes(o.state);
   const mark = ok ? ic('check', 's', 'color:#1b6b34;margin-left:auto;flex:none') : bad ? ic('warn', 's', 'color:#ba1a1a;margin-left:auto;flex:none') : '';
-  const typed = o.typed ? (o.state === 'bangla' ? o.typed : SL_R(o.typed)) : '<span class="muted">ইংরেজি অক্ষরে লিখুন</span>';
+  const typed = o.typed ? `<span>${o.typed}</span>` : '<span class="muted">যেমন: Megh Fashion</span>';
   const border = ok ? 'border:2px solid #1b6b34;' : bad ? 'border:2px solid #ba1a1a;' : '';
-  const field = `<div class="tf ${ok || bad ? '' : 'focus'}" style="display:flex;align-items:center;gap:0;${border}"><label style="background:var(--surface);${ok ? 'color:#1b6b34' : bad ? 'color:#ba1a1a' : ''}">নতুন লিংক</label>${typed}<span class="muted" style="font-family:Roboto">.lytro.app</span>${mark}</div>`;
-  const say = (t, col) => `<div style="padding:0 20px 10px;margin-top:-6px;font-size:13.5px;line-height:1.45;color:${col}">${t}</div>`;
+  const field = `<div class="tf ${ok || bad ? '' : 'focus'}" style="display:flex;align-items:center;gap:0;${border}"><label style="background:var(--surface);${ok ? 'color:#1b6b34' : bad ? 'color:#ba1a1a' : ''}">লিংকের নাম</label>${typed}${mark}</div>`;
+  const say = (t, col) => `<div style="padding:0 20px 10px;margin-top:-6px;font-size:13.5px;line-height:1.45;color:${col};overflow-wrap:anywhere">${t}</div>`;
   const line = {
     empty: '',
-    ok: say(`${SL_R(slHost(o.typed))} খালি আছে।`, '#1b6b34'),
-    taken: say(SL_TAKEN, '#ba1a1a') + `<div style="padding:0 20px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px" class="muted">এটা নিতে পারেন: ${slChip('megh-2')}</div>`,
+    ok: say(SL_WILL(o.slug), '#1b6b34'),
+    taken: say(SL_TAKEN, '#ba1a1a') + `<div style="padding:0 20px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px" class="muted">এটা নিতে পারেন: ${slChip(slHost('megh-2'))}</div>`,
     reserved: say('এই নামটা নেওয়া যাবে না, অন্য নাম দিন।', '#ba1a1a'),
-    short: say('লিংকে কমপক্ষে <span class="num">3</span>টা অক্ষর দিন।', '#ba1a1a'),
+    short: say('কমপক্ষে <span class="num">3</span>টা অক্ষর দিন।', '#ba1a1a'),
     email: say('ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।', '#ba1a1a'),
-    bangla: say('ইংরেজি অক্ষরে লিখুন, যেমন:', 'var(--on-surface-var)') + `<div style="padding:0 20px 12px">${slChip(SL_NEW)}</div>`,
+    none: say('অন্য নাম লিখুন।', '#ba1a1a'),
   }[o.state];
-  const fromName = o.typed === SL_NEW || o.state === 'bangla' ? '' : `<div style="padding:0 20px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px" class="muted">শপের নাম থেকে: ${slChip(SL_NEW)}</div>`;
   const now = `<div style="margin:4px 16px 18px;padding:10px 12px;border-radius:12px;background:var(--surface-low)"><div class="muted" style="font-size:12px">এখনকার লিংক</div><b style="font-family:Roboto;font-size:14.5px;overflow-wrap:anywhere">${slHost(SL_OLD)}</b></div>`;
   const notes = nt(`একবার বদলালে আবার বদলাতে পারবেন <span class="num">${SL_WAIT}</span> দিন পর।`, 'blue', 'cal');
-  return menuPage(SL_ACT, `${now}${field}${line}${fromName}${notes}`, footBar(ok ? `<span class="btn am" style="flex:1">সেভ করুন</span>` : slBtnOff('সেভ করুন')));
+  return menuPage(SL_ACT, `${now}${field}${line}${notes}`, footBar(ok ? `<span class="btn am" style="flex:1">সেভ করুন</span>` : slBtnOff('সেভ করুন')));
 }
 /* A confirm sheet over its page: now → new (or back), the owner's one line, yes and no. */
 function slSheet(base, title, from, toLabel, to, yes) {
@@ -4519,18 +4520,19 @@ function slFollow(kind, to) {
   const keep = `<div style="display:flex;gap:10px;align-items:center;margin-top:10px;color:var(--on-surface);font-weight:500">${cbx(false)}পুরনো লিংকই রাখুন</div>`;
   if (kind === 'line') return `<div style="margin:-6px 16px 14px;padding:10px 12px;border-radius:12px;background:#e8f0ff;color:#0b2a63;font-size:13.5px;line-height:1.5"><div style="display:flex;gap:8px">${ic('link', 's', 'flex:none;margin-top:1px')}<span>শপের লিংকও বদলে যাবে: <b style="font-family:Roboto;overflow-wrap:anywhere">${slHost(to)}</b><br>${SL_PUT}</span></div>${keep}</div>`;
   const box = (icon, t, extra = '') => `<div style="margin:-6px 16px 14px;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#4a3200;font-size:13.5px;line-height:1.5"><div style="display:flex;gap:8px">${ic(icon, 's', 'flex:none;margin-top:1px')}<span>${t}</span></div>${extra}</div>`;
-  if (kind === 'taken') return box('warn', SL_TAKEN, `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">এটা নিতে পারেন: ${slChip('megh-2')}</div><div class="tf" style="margin:16px 0 0;background:#fff"><label style="background:#fff8e6">নতুন লিংক লিখুন</label><span class="muted">ইংরেজি অক্ষরে লিখুন</span> <span class="muted" style="font-family:Roboto">.lytro.app</span></div>${keep}`);
+  if (kind === 'taken') return box('warn', SL_TAKEN, `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">এটা নিতে পারেন: ${slChip(slHost('megh-2'))}</div><div class="tf" style="margin:16px 0 0;background:#fff"><label style="background:#fff8e6">লিংকের নাম</label><span class="muted">যেমন: Megh Fashion</span></div>${keep}`);
   return box('clock', `লিংক এখন বদলাবে না, আবার বদলাতে পারবেন ${SL_NEXT} থেকে।`);
 }
 function SL01() { return slF07('open'); }
 function SL02() { return slEdit({ typed: '', state: 'empty' }); }
-function SL03() { return slEdit({ typed: SL_NEW, state: 'ok' }); }
-function SL04() { return slEdit({ typed: 'megh', state: 'taken' }); }
+function SL03() { return slEdit({ typed: 'Megh Fashion', slug: SL_NEW, state: 'ok' }); }
+function SL04() { return slEdit({ typed: 'Megh', state: 'taken' }); }
 function SL05() { return slEdit({ typed: 'support', state: 'reserved' }); }
 function SL06() { return slEdit({ typed: 'mf', state: 'short' }); }
-function SL07() { return slEdit({ typed: 'মেঘ ফ্যাশন', state: 'bangla' }); }
+function SL07() { return slEdit({ typed: 'মেঘ ফ্যাশন', slug: SL_NEW, state: 'ok' }); }
 function SL08() { return slEdit({ typed: 'meghfashion981@gmail.com', state: 'email' }); }
-function SL09() { return slSheet(slEdit({ typed: SL_NEW, state: 'ok' }), 'লিংক বদলাবেন?', SL_OLD, 'নতুন', SL_NEW, 'হ্যাঁ, বদলান'); }
+function SL19() { return slEdit({ typed: '★★★', state: 'none' }); }
+function SL09() { return slSheet(slEdit({ typed: 'Megh Fashion', slug: SL_NEW, state: 'ok' }), 'লিংক বদলাবেন?', SL_OLD, 'নতুন', SL_NEW, 'হ্যাঁ, বদলান'); }
 function SL10() { return slF07('done', { cur: SL_NEW, olds: [SL_OLD] }) + snack('লিংক বদলানো হয়েছে', 'কপি'); }
 function SL11() { return slF07('locked', { cur: SL_NEW, olds: [SL_OLD] }); }
 function SL12() { return slF07('staff'); }
@@ -5005,12 +5007,13 @@ const SCREENS = [
   ['OQ-PL9', 'h', 'play-sms-trial-over', OQPL9, 'OQ · Play-এর জন্য লিট্রোর SMS: ট্রায়াল শেষ, প্ল্যান নেওয়ার লিংক'],
   ['AQ-01', 'h', 'addon-quantity-order', AQ01, 'AQ · একই প্রোডাক্ট দুবার: 2টা গিফট র‍্যাপসহ (× 2 · +৳100), 3টা ছাড়া'],
   ['SL-01', 'h', 'shop-link-card', SL01, 'SL · শপের তথ্য (যেমন বানানো): লিংকের নিচে "শপের লিংক পরিবর্তন করুন" (মালিক, আগে বদলাননি)'],
-  ['SL-02', 'h', 'shop-link-edit', SL02, 'SL · শপের লিংক পরিবর্তন করুন: ফাঁকা ঘর, শপের নাম থেকে বানানো লিংক'],
-  ['SL-03', 'h', 'shop-link-free', SL03, 'SL · megh-fashion খালি আছে: সেভ চালু'],
+  ['SL-02', 'h', 'shop-link-edit', SL02, 'SL · শপের লিংক পরিবর্তন করুন: লিংকের নামের ঘর ফাঁকা'],
+  ['SL-03', 'h', 'shop-link-free', SL03, 'SL · Megh Fashion লেখা: লিংক হবে megh-fashion.lytro.app, সেভ চালু'],
   ['SL-04', 'h', 'shop-link-taken', SL04, 'SL · এই নাম আরেকটা শপ নিয়ে নিয়েছে: একটা খালি লিংক দেখায়'],
   ['SL-05', 'h', 'shop-link-reserved', SL05, 'SL · নেওয়া যায় না এমন নাম (support)'],
   ['SL-06', 'h', 'shop-link-short', SL06, 'SL · খুব ছোট (mf)'],
-  ['SL-07', 'h', 'shop-link-bangla', SL07, 'SL · বাংলায় লেখা: ইংরেজি অক্ষরে বানিয়ে দেখায়'],
+  ['SL-07', 'h', 'shop-link-bangla', SL07, 'SL · বাংলায় লেখা: ইংরেজি অক্ষরে লিংক, সেভ চালু'],
+  ['SL-19', 'h', 'shop-link-no-name', SL19, 'SL · লিংক বানানো যায় না এমন নাম: অন্য নাম লিখুন'],
   ['SL-08', 'h', 'shop-link-email', SL08, 'SL · ইমেইল লেখা: নেওয়া যায় না, শপের নাম থেকে বানানোটা দেখায়'],
   ['SL-09', 'h', 'shop-link-confirm', SL09, 'SL · লিংক বদলাবেন? এখন → নতুন, আর মালিকের একটা লাইন'],
   ['SL-10', 'h', 'shop-link-done', SL10, 'SL · বদলানো হয়েছে: নতুন লিংক, পুরনোটা কোন তারিখ পর্যন্ত কাজ করবে, টিপ (স্ন্যাকবার)'],
