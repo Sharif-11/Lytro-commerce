@@ -106,7 +106,7 @@ tested in Development mode before the build relies on them (§9.8).
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-6 | **The entry:** a Messenger-like icon (two speech bubbles) in the top bar, beside the bell, with the number of chats that have unread messages (`inb-nav`). In the APK it sits in Home's shop row beside the support chat and the bell (`IN-01`). On a computer it is a rail item "ইনবক্স" between Home and Orders, with the same count. The tab bar stays five tabs. The live chat with Lytro keeps its own icon and place. | Default (Q1) |
+| INB-6 | **The entry:** a Messenger-like icon (two speech bubbles) in the top bar, beside the bell, with the number of chats that have unread messages (`inb-nav`). In the APK it sits in Home's shop row before the support chat and the bell (`IN-01`); the row's four icons are 40 px wide each so the shop's name keeps its room. On a computer it is a rail item "ইনবক্স" between Home and Orders, with the same count. The tab bar stays five tabs. The live chat with Lytro keeps its own icon and place. | Default (Q1) |
 | INB-7 | **The page:** `/inbox`, two tabs "মেসেজ" and "কমেন্ট" (the second comes with PR 2). On a phone: the list, then a chat full screen (the tab bar hides inside a chat; the composer takes its place). On a computer: three columns, the list (360 px), the chat, the customer panel (300 px). | Default |
 
 **The chat list**
@@ -122,7 +122,7 @@ tested in Development mode before the build relies on them (§9.8).
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-12 | **Bubbles:** the customer's on the left (white), the page's on the right (teal). Above each of the page's bubbles, only for the shop's people, who sent it: "সুমি · স্টাফ", "রহিম · মালিক", or "Business Suite থেকে" for an echo (INB-21). Times on each; "দেখেছে" under the page's last message once Messenger says the customer read it. The customer sees only the page, never a staff name. | Default |
+| INB-12 | **Bubbles:** the customer's on the left (white), the page's on the right (teal). Above each of the page's bubbles, only for the shop's people, who sent it: "সুমি · স্টাফ", "রুমানা · মালিক", or "Business Suite থেকে" for an echo (INB-21). Times on each; "দেখেছে" under the page's last message once Messenger says the customer read it. The customer sees only the page, never a staff name. | Default |
 | INB-13 | **What the customer sends shows as it is:** text; photos and GIFs (tap to open large); a sticker as a small picture; a voice message as a play bar with its length; a video as a picture with ▶; a file as a row with its name. Anything Lytro can't show (a shared reel or post, a location, a call) is a line "এই মেসেজটা এখানে দেখা যায় না" with "Messenger-এ দেখুন". A reaction (❤️) sits on the bubble it answers; an edited message says "এডিট করা". | Default |
 | INB-14 | **A phone number the customer typed** is underlined in their bubble with a small "অর্ডার বানান" chip under it (INB-17). Bangla digits, spaces and +88 are read as one number (01712345678). Only the customer's own messages count, never the page's. | Default |
 | INB-15 | **A chat started from an ad** (Click-to-Messenger, `messaging_referrals`) shows a line on top: "বিজ্ঞাপন থেকে এসেছে: {ad name}". A chat that started as a private reply to a comment shows "কমেন্ট থেকে: '{comment}'". | Default |
@@ -144,7 +144,7 @@ tested in Development mode before the build relies on them (§9.8).
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-24 | **The window, as the seller sees it** (it always counts from the customer's last message; the page's own messages and echoes never move it):<br>• **open, more than 2 hours left:** nothing extra;<br>• **open, the last 2 hours, without Meta's Human Agent approval:** an amber line over the composer: "আজ রাত 9:40-এর পর আর রিপ্লাই করা যাবে না। তার আগে রিপ্লাই দিন।" (`inb-window-ending`);<br>• **24 hours passed, up to 7 days, with the approval (console switch, INB-40):** replies go with Meta's HUMAN_AGENT tag; a quiet line: "রিপ্লাই করা যাবে 3 জানুয়ারি রাত 9:40 পর্যন্ত।" (`inb-window-agent`);<br>• **24 hours passed, without the approval:** the composer gives way to "24 ঘণ্টা পার হয়ে গেছে, তাই এখন লিট্রো থেকে রিপ্লাই যাবে না। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।" with "Business Suite-এ খুলুন" (`inb-window-closed`);<br>• **7 days passed:** "7 দিন পার হয়ে গেছে। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।"<br>A new customer message opens it again at once. The 7 days after a Click-to-Messenger ad count as open. | Default (Q4, Q5) |
+| INB-24 | **The window, as the seller sees it** (it always counts from the customer's last message; the page's own messages and echoes never move it):<br>• **open, more than 2 hours left:** nothing extra;<br>• **open, the last 2 hours, without Meta's Human Agent approval:** an amber line over the composer: "আজ সকাল 11:20-এর পর আর রিপ্লাই করা যাবে না। তার আগে রিপ্লাই দিন।" (`inb-window-ending`);<br>• **24 hours passed, up to 7 days, with the approval (console switch, INB-40):** replies go with Meta's HUMAN_AGENT tag; a quiet line: "রিপ্লাই করা যাবে 3 জানুয়ারি রাত 9:40 পর্যন্ত।" (`inb-window-agent`);<br>• **24 hours passed, without the approval:** the composer gives way to "24 ঘণ্টা পার হয়ে গেছে, তাই এখন লিট্রো থেকে রিপ্লাই যাবে না। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।" with "Business Suite-এ খুলুন" (`inb-window-closed`);<br>• **7 days passed:** "7 দিন পার হয়ে গেছে। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।"<br>A new customer message opens it again at once. The 7 days after a Click-to-Messenger ad count as open. | Default (Q4, Q5) |
 
 **An order from a chat**
 
@@ -209,7 +209,7 @@ computer, Bangla and English:**
 | ID | What it shows |
 |---|---|
 | `inb-nav` | Home with the inbox icon and its count (4) in the top bar; on a computer the rail's "ইনবক্স" with 4. |
-| `inb-list` | "মেসেজ" tab: the chats, newest first; "সব", "না পড়া 4"; search; Tania's row with 3 unread, Sharmin's with "রিপ্লাই আজ 11:20 AM পর্যন্ত". On a computer, Tania's chat and her panel open beside it. |
+| `inb-list` | "মেসেজ" tab: the chats, newest first; "সব", "না পড়া 4"; search; Tania's row with 3 unread, Sharmin's with "রিপ্লাই আজ সকাল 11:20 পর্যন্ত". On a computer, Tania's chat and her panel open beside it. |
 | `inb-unread` | The "না পড়া" filter on: the four unread chats. |
 | `inb-search` | Searching "01712": Tania's chat, the message with the number marked. |
 | `inb-chat` | Tania's chat: yesterday her photo and "এটার দাম কত আপু?", the page's answer "Business Suite থেকে"; today her question, Sumi's saved reply and product card, her sticker, voice message and "L সাইজ দিয়েন। আমার নম্বর 01712345678, মিরপুর 11, রোড 6" with the number marked and "অর্ডার বানান". |
@@ -250,7 +250,7 @@ listed shops' table) and `inbc-shop` (the shop page's Facebook card with its inb
 লিখুন…"; "সেভ করা রিপ্লাই"; "প্রোডাক্ট"; "পাঠান"; "অর্ডার করুন"; "2টা প্রোডাক্ট পাঠান"; "অর্ডার বানান"; "চ্যাট থেকে: নাম,
 ফোন আর চ্যাটে পাঠানো প্রোডাক্ট বসানো আছে। ঠিকানা মিলিয়ে নিন।"; "চ্যাটে 2টা নম্বর"; "মেসেজ থেকে ঠিকানা পড়ুন"; "অর্ডার
 #261229-0012 বানানো হয়েছে · দেখুন"; "এই চ্যাট থেকে অর্ডার এসেছে"; "কাস্টমার"; "চ্যাটে পাওয়া নম্বর"; "আগের অর্ডার"; "ফোন নম্বর
-পেলে চেক করা যাবে।"; "আজ রাত 9:40-এর পর আর রিপ্লাই করা যাবে না। তার আগে রিপ্লাই দিন।"; "রিপ্লাই করা যাবে 3 জানুয়ারি রাত
+পেলে চেক করা যাবে।"; "আজ সকাল 11:20-এর পর আর রিপ্লাই করা যাবে না। তার আগে রিপ্লাই দিন।"; "রিপ্লাই করা যাবে 3 জানুয়ারি রাত
 9:40 পর্যন্ত।"; "24 ঘণ্টা পার হয়ে গেছে, তাই এখন লিট্রো থেকে রিপ্লাই যাবে না। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে
 পারবেন।"; "Business Suite-এ খুলুন"; "7 দিন পার হয়ে গেছে। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।"; "পাঠানো যায়নি।
 আবার পাঠান।"; "কাস্টমার এখন মেসেজ নিচ্ছেন না।"; "রিপ্লাইয়ের সময় শেষ, পাঠানো যায়নি।"; "ফেসবুক পেজ কানেক্ট করলে মেসেজ আর

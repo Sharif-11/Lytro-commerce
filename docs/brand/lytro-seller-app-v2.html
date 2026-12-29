@@ -4908,5 +4908,202 @@ const hash = location.hash.slice(1);
 if (hash && SCREENS.some(s => s[0] === hash)) sel.value = hash;
 draw();
 </script>
+<script>
+// ================= IN: THE UNIFIED INBOX, NATIVE (sketch 2026-12-29; docs/UNIFIED-INBOX-DESIGN.md) =================
+// The owner (2026-12-29): v1 is Messenger + Facebook Page comments, on every plan. The same core flow as the web's
+// inb-* screens: the icon with the unread count in Home's shop row (beside the support chat and the bell, INB-6), the
+// chats, a chat (photo, the Business Suite echo, a saved reply, a product card, sticker, voice, a typed phone), saved
+// replies, the product picker, an order from the chat, the customer, Meta's 24 hours, comments with a private message,
+// the pushes, and the role's two rows. A block of its own: it adds its screens to the registry after the main script.
+(function inboxApp() {
+  Object.assign(P, {
+    ibxForum: 'M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z',
+    ibxSend: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
+    ibxBolt: 'M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z',
+    ibxOff: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z',
+    ibxPlay: 'M8 5v14l11-7z',
+    ibxReply: 'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+    ibxSeen: 'M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41 6 19l1.41-1.41L1.83 12 .41 13.41z',
+  });
+  const PH = (f) => `sample-photos/builder/${f}.jpg`;
+  const AVC = { 'তা': '#6b4a9e', 'সা': '#a5463c', 'রা': '#335a96', 'মি': '#9a4a72', 'শা': '#2a7466', 'ফা': '#66622a', 'জা': '#86502b', 'না': '#7a4a8c', 'মা': '#2f6a8a', 'সু': '#8c5a2a', 'রি': '#3d7a4a', 'তাস': '#6a3d5a' };
+  const av = (name, sz = 48, key) => `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${AVC[key || name.slice(0, 2)] || '#4a5a58'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${Math.round(sz * 0.42)}px;font-weight:700;flex:none">${name.charAt(0)}</div>`;
+  const badge = (n) => `<span class="num" style="min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ba1a1a;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">${n}</span>`;
+
+  // IN-01: Home with the inbox's icon and count in the shop row, before the support chat and the bell (INB-6).
+  function IN01() {
+    const home = C09();
+    const chat = `<span class="ibtn" style="color:#fff">${ic('chat')}`;
+    if (!home.includes(chat)) throw new Error('IN-01: the shop row changed');
+    // Four icons in the row: each 40 px wide (the built 48 px leaves the shop's name too little room).
+    return home.split('<span class="ibtn" style="color:#fff">').join('<span class="ibtn" style="color:#fff;width:40px">').replace(chat.replace('color:#fff"', 'color:#fff;width:40px"'), `<span class="ibtn" style="color:#fff;width:40px">${ic('ibxForum')}<span class="bdg">4</span></span>${chat.replace('color:#fff"', 'color:#fff;width:40px"')}`);
+  }
+
+  const tabsSeg = (on) => `<div style="margin:4px 16px 0;display:flex;background:var(--surface-c);border-radius:20px;padding:3px">${[['মেসেজ', 4], ['কমেন্ট', 3]].map(([l, n], i) => `<div style="flex:1;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;${i === on ? 'background:#fff;color:#006b63;box-shadow:0 1px 3px rgba(0,0,0,.12)' : 'color:#3a4644'}">${l}${badge(n)}</div>`).join('')}</div>`;
+  const CHATS = [
+    ['তানিয়া ইসলাম', 'L সাইজ দিয়েন। আমার নম্বর 01712345678, মিরপুর 11, রোড 6', '10:11 AM', 3, { orders: 2 }],
+    ['সাবরিনা হক', '📷 ছবি', '9:58 AM', 1, { ad: true }],
+    ['রাকিব হাসান', 'আপনি: অর্ডার কনফার্ম হয়েছে, কাল ডেলিভারি পাবেন।', '9:30 AM', 0, { orders: 1 }],
+    ['মিম আক্তার', '🎤 ভয়েস', '8:47 AM', 2, {}],
+    ['শারমিন সুলতানা', 'কালো রঙে আছে?', 'গতকাল', 1, { due: 'রিপ্লাই আজ সকাল 11:20 পর্যন্ত' }],
+    ['ফারহানা ইয়াসমিন', 'পেয়েছি, খুব সুন্দর ❤️', 'গতকাল', 0, { orders: 3 }],
+    ['জান্নাতুল ফেরদৌস', 'আপনি: লাল শাড়িটা এই সপ্তাহে আসবে আপু।', '27 ডিসে', 0, {}],
+  ];
+  const chatRow = ([n, last, tm, un, o]) => `<div class="li" style="align-items:flex-start;padding:11px 16px;gap:12px">${av(n, 48)}<div class="tx"><div style="display:flex;gap:6px;align-items:center"><span class="h" style="font-weight:${un ? 700 : 500};white-space:nowrap">${n}</span>${o.orders ? `<span style="display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;border-radius:10px;background:#d3f2ee;color:#043f3a;font-size:11.5px;font-weight:700">${ic('orders', 'xs', 'width:12px;height:12px')}<span class="num">${o.orders}</span></span>` : ''}${o.ad ? '<span style="height:20px;padding:0 7px;border-radius:10px;background:#e8f0ff;color:#0b2a63;font-size:11px;font-weight:700;display:inline-flex;align-items:center">বিজ্ঞাপন থেকে</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:12px;white-space:nowrap">${tm}</span></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:2px"><span style="flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${un ? 'font-weight:600;color:var(--on-surface)' : 'color:var(--on-surface-var)'}">${last}</span>${un ? badge(un) : ''}</div>${o.due ? `<div style="font-size:12px;font-weight:700;color:#7a4b00;margin-top:3px;display:flex;gap:4px;align-items:center">${ic('clock', 'xs', 'width:13px;height:13px')}${o.due}</div>` : ''}</div></div>`;
+  // IN-02: the chats (INB-8..INB-10).
+  function IN02() {
+    return `${sbar()}<div class="scroll">${bar('ইনবক্স', { acts: [ic('search')] })}${tabsSeg(0)}
+    <div class="chips" style="margin:12px 0 6px"><span class="chip on">${ic('check', 'xs')}সব</span><span class="chip">না পড়া <span class="n num">4</span></span></div>
+    ${CHATS.map(chatRow).join('<div class="divider" style="margin-left:76px"></div>')}</div>${gbar()}`;
+  }
+
+  // A chat (INB-12..INB-17): the bar, the bubbles and the composer.
+  const chatBar = (name, sub) => `<div class="tab" style="padding-left:4px;background:var(--surface);gap:2px;border-bottom:1px solid var(--outline-var)"><span class="ibtn" style="color:var(--on-surface)">${ic('back')}</span>${av(name, 38)}<div class="t" style="font-size:16.5px;line-height:1.25;margin-left:8px">${name}<div style="font-size:12px;font-weight:500;color:var(--on-surface-var)">${sub}</div></div><span class="btn sm am" style="height:34px;padding:0 12px;font-size:13px">অর্ডার বানান</span><span class="ibtn">${ic('person')}</span></div>`;
+  const day = (d) => `<div style="align-self:center;font-size:12px;color:var(--on-surface-var);background:#fff;border-radius:10px;padding:2px 10px;margin:6px 0">${d}</div>`;
+  const them = (body, tm, pad = '') => `<div class="bub them" style="${pad}">${body}<span class="tm num">${tm}</span></div>`;
+  const me = (who, body, tm, style = '') => `<div style="align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;max-width:80%"><span style="font-size:11.5px;font-weight:700;color:${who.startsWith('Business') ? '#0b3a7a' : '#0e6b66'};margin:0 6px 2px">${who}</span><div class="bub me" style="max-width:100%;${style}">${body}</div></div>`;
+  const pcard = `<div style="width:220px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)">${img('fashion-5.jpg', 220, 116, 0)}<div style="padding:8px 12px 6px"><div style="font-size:14.5px;font-weight:700">চিকনকারি কুর্তি</div><div class="num" style="font-size:13.5px;font-weight:600">৳1,450 · M, L, XL</div><div class="muted" style="font-size:11.5px">megh.lytro.app</div></div><div style="border-top:1px solid #e6eceb;text-align:center;padding:8px;font-weight:700;color:#0b3a7a;font-size:14px">অর্ডার করুন</div></div>`;
+  const voice = `<span style="display:flex;align-items:center;gap:10px;min-width:180px"><span style="width:30px;height:30px;border-radius:50%;background:#006b63;color:#fff;display:flex;align-items:center;justify-content:center">${ic('ibxPlay', 'xs', 'width:18px;height:18px')}</span><span style="display:flex;gap:2px;align-items:center;flex:1">${[6, 12, 18, 10, 16, 22, 14, 8, 18, 12, 20, 9, 15, 7, 12].map((h) => `<i style="width:3px;height:${h}px;border-radius:2px;background:#8a9a97"></i>`).join('')}</span><span class="num muted" style="font-size:12px">0:12</span></span>`;
+  const composer = (o = {}) => o.closed ? `<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:var(--surface-c);z-index:30;font-size:13.5px;line-height:1.5">${o.closed}</div>` : `<div style="position:absolute;left:0;right:0;bottom:0;padding:8px 8px 28px;background:var(--surface);display:flex;gap:2px;align-items:center;z-index:30;border-top:1px solid var(--outline-var)">
+    <span class="ibtn" style="width:42px;height:42px">${ic('image', 's')}</span><div style="flex:1;min-height:44px;border-radius:22px;background:var(--surface-c);display:flex;align-items:center;padding:8px 14px;color:var(--on-surface-var);font-size:14.5px;line-height:1.35">${o.typed || 'মেসেজ লিখুন'}</div><span class="ibtn" style="width:42px;height:42px;${o.saved ? 'background:#cde8e3;color:#006b63' : ''}">${ic('ibxBolt', 's')}</span><span class="ibtn" style="width:42px;height:42px;${o.prod ? 'background:#cde8e3;color:#006b63' : ''}">${ic('offer', 's')}</span><span class="ibtn" style="width:44px;height:44px;background:#006b63;color:#fff">${ic('ibxSend', 's')}</span></div>`;
+  const thread = (bubbles, o = {}) => `${sbar()}<div class="scroll" style="background:#eef3f2">${chatBar(o.name || 'তানিয়া ইসলাম', o.sub || 'Messenger')}
+    <div style="position:absolute;top:64px;left:0;right:0;bottom:${o.closed ? 118 : 84}px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end"><div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px">${bubbles}</div></div></div>${composer(o)}${gbar()}`;
+  const TANIA = `${me('সুমি · স্টাফ', 'ঢাকার ভেতরে ডেলিভারি চার্জ ৳70, ঢাকার বাইরে ৳130। ক্যাশ অন ডেলিভারি আছে। পণ্য হাতে পেয়ে টাকা দিবেন।<span class="tm num">10:05 AM</span>')}
+    ${me('সুমি · স্টাফ', `${pcard}<span class="tm num" style="padding:4px 4px 0">10:05 AM · দেখেছে</span>`, '', 'background:transparent;padding:0')}
+    <div style="display:flex;align-items:center;gap:8px;color:#ba1a1a;font-size:12px;font-weight:700;margin:4px 0"><i style="flex:1;height:1px;background:#f0b4ad"></i><span><span class="num">3</span>টা নতুন মেসেজ</span><i style="flex:1;height:1px;background:#f0b4ad"></i></div>
+    <div style="align-self:flex-start;font-size:50px;line-height:1">👍</div><span class="num muted" style="font-size:11px;margin:-4px 4px 0">10:09 AM</span>
+    ${them(voice, '10:10 AM')}
+    <div style="align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start;max-width:80%">${them('L সাইজ দিয়েন। আমার নম্বর <u style="text-decoration-color:#006b63;text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600" class="num">01712345678</u>, মিরপুর 11, রোড 6', '10:11 AM', 'max-width:100%')}<span style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:15px;border:1.5px solid #006b63;background:#fff;color:#006b63;font-size:13px;font-weight:700">${ic('add', 'xs')}অর্ডার বানান</span></div>`;
+  // IN-03: Tania's chat, at its latest message.
+  function IN03() {
+    return thread(`${day('গতকাল')}${them(`${img('fashion-5.jpg', 190, 150, 12)}<div style="margin-top:6px">এটার দাম কত আপু?</div>`, '9:40 PM', 'padding:6px')}${me('Business Suite থেকে', 'দাম 1,450 টাকা আপু। M, L, XL সাইজ আছে।<span class="tm num">9:52 PM</span>')}${day('আজ')}${them('ডেলিভারি চার্জ কত? ক্যাশ অন ডেলিভারি হবে?', '10:02 AM')}${TANIA}`);
+  }
+  // IN-04: the saved replies, over the chat (INB-18).
+  const SAVED = [['ডেলিভারি চার্জ', 'ঢাকার ভেতরে ডেলিভারি চার্জ ৳70, ঢাকার বাইরে ৳130।'], ['ক্যাশ অন ডেলিভারি', 'ক্যাশ অন ডেলিভারি আছে। পণ্য হাতে পেয়ে টাকা দিবেন।'], ['সাইজ', 'M, L, XL সাইজ আছে। আপনার সাইজ জানালে অর্ডার করে দিচ্ছি।'], ['অর্ডার করতে', 'অর্ডার করতে আপনার নাম, ফোন নম্বর আর পুরো ঠিকানা দিন।'], ['দাম', 'দাম আর অর্ডারের লিংক দিলাম, লিংকে চাপলেই অর্ডার করতে পারবেন।']];
+  function IN04() {
+    return sheetOn(thread(TANIA, { saved: true }), `<div style="display:flex;align-items:center;padding:0 8px 0 0">${shT('সেভ করা রিপ্লাই')}<span style="margin-left:auto" class="tbtn">এডিট</span></div>
+    ${SAVED.map(([h, b]) => `<div class="li" style="align-items:flex-start;padding:10px 20px"><div class="lead" style="background:#cde8e3;color:#006b63;width:36px;height:36px">${ic('ibxBolt', 's')}</div><div class="tx"><div class="h" style="font-size:15px;font-weight:600">${h}</div><div class="s">${b}</div></div></div>`).join('')}
+    <div style="padding:6px 20px 0;font-size:12.5px" class="muted">চাপলে লেখাটা মেসেজের ঘরে বসবে, পাঠানোর আগে বদলাতে পারবেন।</div>`);
+  }
+  // IN-05: the product picker (INB-19).
+  const PRODS = [['fashion-5', 'চিকনকারি কুর্তি', '৳1,450 · M, L, XL', true], ['fashion-6', 'সিল্ক শাড়ি', '৳2,800 · আগে ৳3,200', true], ['fashion-4', 'কটন পাঞ্জাবি', '৳1,250 · M, L, XL, XXL'], ['fashion-7', 'প্রিন্ট শার্ট', '৳890 · M, L, XL'], ['fashion-1', 'পোলো শার্ট', '৳650 · M, L', false, true]];
+  function IN05() {
+    return sheetOn(thread(TANIA, { prod: true }), `${shT('প্রোডাক্ট পাঠান')}<div style="margin:0 16px 8px;height:44px;border-radius:22px;background:var(--surface-c);display:flex;align-items:center;gap:8px;padding:0 14px;color:#3a4644;font-size:14px">${ic('search', 's')}প্রোডাক্ট খুঁজুন</div>
+    ${PRODS.map(([f, n, s, on, out]) => `<div class="li" style="padding:8px 16px">${cbx(on)}${img(f + '.jpg', 52, 52, 12)}<div class="tx"><div class="h" style="font-size:15px">${n}</div><div class="s num">${s}</div></div>${out ? '<span class="st" style="background:#ffefcc;color:#5a3c00">স্টক শেষ</span>' : ''}</div>`).join('')}
+    <div style="padding:8px 16px 0">${amberBtn('2টা প্রোডাক্ট পাঠান', 'ibxSend')}</div>`, 30);
+  }
+  // IN-06: New order from the chat, step 1 filled (INB-25).
+  function IN06() {
+    return noSheet(1, `<div style="margin:12px 16px 14px;padding:10px 12px;border-radius:12px;background:#e8f4f2;color:#04312d;font-size:13.5px;line-height:1.5;display:flex;gap:8px">${ic('ibxForum', 's', 'flex:none;margin-top:1px')}<div>চ্যাট থেকে: নাম, ফোন আর চ্যাটে পাঠানো প্রোডাক্ট বসানো আছে। ঠিকানা মিলিয়ে নিন।</div></div>
+    <div class="tf"><label>কাস্টমারের নাম</label>তানিয়া ইসলাম</div>
+    <div class="tf"><label>ফোন নম্বর</label><span class="num">01712345678</span><span class="tr">${ic('person', 's')}</span></div>
+    <div class="tf focus" style="min-height:84px;margin-bottom:10px"><label>ঠিকানা</label><span class="muted">বাসা, রোড, এলাকা</span></div>
+    <div style="padding:0 16px 12px"><span class="btn sm o">${ic('sms', 'xs')}মেসেজ থেকে ঠিকানা পড়ুন</span></div>
+    <div class="card tonal" style="margin:0 16px;padding:10px 12px;display:flex;gap:12px;align-items:center">${img('fashion-5.jpg', 46, 46, 10)}<div style="flex:1"><div style="font-size:12px" class="muted">চ্যাটে পাঠানো প্রোডাক্ট</div><b style="font-size:14.5px">চিকনকারি কুর্তি</b><div class="num" style="font-size:13px">L · × 1 · ৳1,450</div></div></div>`,
+      `<div style="display:flex;gap:10px"><span class="btn o" style="flex:1">বাতিল</span><span class="btn am" style="flex:1.6">পরের ধাপ</span></div>`);
+  }
+  // IN-07: the customer (INB-27).
+  function IN07() {
+    const ord = (no, d, amt) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e6eceb"><div style="flex:1"><b class="num" style="font-size:14px">#${no}</b><div class="muted" style="font-size:12px">${d}</div></div><span class="num" style="font-weight:600">${amt}</span><span class="st st-d">ডেলিভারড</span></div>`;
+    return sheetOn(thread(TANIA), `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 20px 10px">${av('তানিয়া ইসলাম', 56)}<b style="font-size:18px">তানিয়া ইসলাম</b><span class="muted" style="font-size:12.5px">Messenger থেকে · প্রথম মেসেজ <span class="num">18</span> নভেম্বর</span></div>
+    <div style="padding:0 20px"><div style="font-size:13px;font-weight:700" class="muted">চ্যাটে পাওয়া নম্বর</div><div style="display:flex;align-items:center;gap:4px"><b class="num" style="flex:1;font-size:17px">01712345678</b><span class="ibtn" style="width:40px;height:40px">${ic('copy', 's')}</span><span class="ibtn" style="width:40px;height:40px;color:#006b63">${ic('call', 's')}</span></div>
+    <div style="font-size:13px;font-weight:700;margin-top:8px" class="muted">আগের অর্ডার · <span style="color:var(--on-surface)"><span class="num">2</span>টা অর্ডার · <span class="num">৳2,230</span> ডেলিভারড</span></div>${ord('261204-0031', '4 ডিসে', '৳1,250')}${ord('261118-0012', '18 নভে', '৳980')}
+    <div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--surface-low);display:flex;align-items:center;gap:10px">${ic('shield', 's', 'color:#006b63')}<div style="flex:1;font-size:13.5px"><b>ফেক অর্ডার চেক</b><div class="muted" style="font-size:12.5px">এই নম্বর এখনো চেক হয়নি</div></div><span class="btn sm o">চেক করুন</span></div></div>
+    <div style="padding:12px 16px 0">${amberBtn('অর্ডার বানান', 'add')}</div>`, 30);
+  }
+  // IN-08: past 24 hours, without Meta's Human Agent approval (INB-24).
+  function IN08() {
+    return thread(`${day('27 ডিসেম্বর')}${them(`${img('fashion-6.jpg', 190, 140, 12)}<div style="margin-top:6px">লাল শাড়িটা কি আছে?</div>`, '9:40 PM', 'padding:6px')}${me('সুমি · স্টাফ', 'লাল শাড়িটা এই সপ্তাহে আসবে আপু।<span class="tm num">9:48 PM · দেখেছে</span>')}`,
+      { name: 'জান্নাতুল ফেরদৌস', sub: 'শেষ মেসেজ <span class="num">27</span> ডিসেম্বর', closed: `<div style="display:flex;gap:8px;align-items:flex-start">${ic('clock', 's', 'flex:none;margin-top:1px')}<div>24 ঘণ্টা পার হয়ে গেছে, তাই এখন লিট্রো থেকে রিপ্লাই যাবে না। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।</div></div><span class="btn sm o" style="margin-top:8px">${ic('ext', 'xs')}Business Suite-এ খুলুন</span>` });
+  }
+  // IN-09: the comments (INB-34).
+  const CMTS = [['নাসরিন আক্তার', 'দাম কত?', '12 মিনিট', 'fashion-5', 'নতুন চিকনকারি কুর্তি এসেছে…', true], ['মাহি রহমান', 'Price plz', '40 মিনিট', 'fashion-5', 'নতুন চিকনকারি কুর্তি এসেছে…', true], ['সুমাইয়া খান', 'ডেলিভারি চার্জ কত?', '1 ঘণ্টা', 'fashion-6', 'সিল্ক শাড়ি · ঈদ অফার…', true, true], ['রিয়া চৌধুরী', 'L সাইজ আছে?', '2 ঘণ্টা', 'fashion-5', 'নতুন চিকনকারি কুর্তি এসেছে…', false, false, true]];
+  function IN09() {
+    return `${sbar()}<div class="scroll">${bar('ইনবক্স', { acts: [ic('search')] })}${tabsSeg(1)}
+    <div class="chips" style="margin:12px 0 6px"><span class="chip on">${ic('check', 'xs')}সব</span><span class="chip">উত্তর বাকি <span class="n num">3</span></span><span class="chip">লুকানো <span class="n num">1</span></span></div>
+    ${CMTS.map(([n, c, tm, ph, post, un, ad, done]) => `<div class="li" style="align-items:flex-start;padding:11px 16px;gap:12px">${img(ph + '.jpg', 48, 48, 10)}<div class="tx"><div style="display:flex;gap:6px;align-items:center"><span class="h" style="font-weight:${un ? 700 : 500}">${n}</span>${ad ? '<span style="height:20px;padding:0 7px;border-radius:10px;background:#e8f0ff;color:#0b2a63;font-size:11px;font-weight:700;display:inline-flex;align-items:center">বিজ্ঞাপন</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:12px">${tm}</span>${un ? '<i style="width:9px;height:9px;border-radius:50%;background:#ba1a1a"></i>' : ''}</div><div style="font-size:14px;${un ? 'font-weight:600' : ''}">“${c}”</div><div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">পোস্ট: ${post}</div>${done ? `<div style="font-size:12px;font-weight:700;color:#14521a;display:flex;gap:4px;align-items:center">${ic('check', 'xs', 'width:13px;height:13px')}ইনবক্সে পাঠানো হয়েছে</div>` : ''}</div></div>`).join('<div class="divider" style="margin-left:76px"></div>')}</div>${gbar()}`;
+  }
+  // IN-10: a thread on a post: reply, message privately, hide (INB-35..INB-38).
+  const act = (i, l, dis) => `<span style="display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--outline-var);background:#fff;font-size:12.5px;font-weight:600;color:#3a4644;${dis ? 'opacity:.5' : ''}">${ic(i, 'xs', 'width:15px;height:15px')}${l}</span>`;
+  const cm = (n, c, tm, extra = '', style = '') => `<div style="display:flex;gap:10px;padding:8px 16px;${style}">${av(n, 32)}<div style="flex:1;min-width:0"><div style="display:inline-block;background:var(--surface-c);border-radius:14px;padding:6px 12px"><b style="font-size:13px">${n}</b><div style="font-size:14.5px">${c}</div></div><div class="muted num" style="font-size:11.5px;margin:2px 6px 4px">${tm}</div>${extra}</div></div>`;
+  const acts = (sent) => `<div style="display:flex;gap:6px;flex-wrap:wrap">${act('ibxReply', 'রিপ্লাই')}${sent ? `<span style="font-size:12.5px;font-weight:700;color:#14521a;display:inline-flex;align-items:center;gap:3px">${ic('check', 'xs', 'width:14px;height:14px')}ইনবক্সে পাঠানো হয়েছে</span>` : act('ibxForum', 'ইনবক্সে মেসেজ')}${act('ibxOff', 'লুকান')}</div>`;
+  const POSTHEAD = `<div style="margin:8px 16px 4px;padding:10px;border-radius:14px;background:var(--surface-low);display:flex;gap:10px">${img('fashion-5.jpg', 64, 64, 10)}<div style="flex:1;font-size:13.5px;line-height:1.45"><div style="display:flex;gap:6px;align-items:center"><b>মেঘ ফ্যাশন</b><span class="muted" style="font-size:11.5px"><span class="num">2</span> ঘণ্টা আগে</span></div>নতুন চিকনকারি কুর্তি এসেছে ✨ M, L, XL সাইজ। অর্ডার করতে ইনবক্স করুন।<div style="color:#006b63;font-weight:700;margin-top:2px">ফেসবুকে দেখুন</div></div></div>`;
+  function IN10() {
+    return `${sbar()}<div class="scroll">${bar('পোস্টের কমেন্ট', { sub: 'নতুন চিকনকারি কুর্তি এসেছে…' })}${POSTHEAD}
+    ${cm('নাসরিন আক্তার', 'দাম কত?', '12 মিনিট', acts(false))}${cm('মাহি রহমান', 'Price plz', '40 মিনিট', acts(false))}
+    ${cm('রিয়া চৌধুরী', 'L সাইজ আছে?', '2 ঘণ্টা', `${acts(true)}<div style="display:flex;gap:8px;margin-top:8px"><div style="width:28px;height:28px;border-radius:50%;background:#0e6b66;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none">ম</div><div><div style="display:inline-block;background:#d3f2ee;border-radius:14px;padding:6px 12px"><b style="font-size:13px">মেঘ ফ্যাশন</b><div style="font-size:14px">ইনবক্সে জানিয়েছি আপু 💌</div></div><div class="muted" style="font-size:11.5px;margin:2px 6px">সুমি পাঠিয়েছেন · <span class="num">1</span> ঘণ্টা</div></div></div>`)}
+    ${cm('জাহিদ পেজ', 'আমার পেজে লাইক দিন 👉👉', '3 ঘণ্টা', `<span style="font-size:12px;font-weight:700;color:#3a4644">লুকানো · <span style="color:#006b63">দেখান</span></span>`, 'opacity:.6')}</div>
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:6px 8px 28px;background:var(--surface);border-top:1px solid var(--outline-var);z-index:30"><div style="font-size:12px;font-weight:700;margin:0 8px 4px" class="muted">${ic('ibxReply', 'xs', 'width:13px;height:13px')} নাসরিন আক্তারকে</div><div style="display:flex;gap:4px;align-items:center"><div style="flex:1;height:44px;border-radius:22px;background:var(--surface-c);display:flex;align-items:center;padding:0 14px;color:var(--on-surface-var);font-size:14px">মেঘ ফ্যাশন হিসেবে পাবলিক রিপ্লাই লিখুন</div><span class="ibtn" style="width:42px;height:42px">${ic('ibxBolt', 's')}</span><span class="ibtn" style="width:44px;height:44px;background:#006b63;color:#fff">${ic('ibxSend', 's')}</span></div></div>${gbar()}`;
+  }
+  // IN-11: the private message (INB-36).
+  function IN11() {
+    return sheetOn(IN10(), `${shT('নাসরিন আক্তারকে ইনবক্সে মেসেজ')}<div style="margin:0 16px 12px;padding:8px 12px;border-radius:12px;background:var(--surface-low);font-size:14px;display:flex;gap:8px;align-items:center">${av('নাসরিন আক্তার', 26)}<span><b>নাসরিন আক্তার</b> “দাম কত?”</span></div>
+    <div class="tf focus" style="min-height:96px"><label style="background:var(--surface-lowest)">মেসেজ</label>আপু, চিকনকারি কুর্তির দাম <span class="num">৳1,450</span>। সাইজ M, L, XL। অর্ডার করতে লিংকে চাপুন: <span style="font-family:Roboto">megh.lytro.app/p/8c1d…</span></div>
+    <div class="chips" style="margin:4px 0 10px">${SAVED.slice(0, 3).map(([h]) => `<span class="chip">${ic('ibxBolt', 'xs')}${h}</span>`).join('')}</div>
+    <div class="li" style="padding:4px 16px;gap:10px">${cbx(true)}<div class="tx" style="font-size:14px">কমেন্টেও লিখুন: ইনবক্সে জানিয়েছি আপু 💌</div></div>
+    <div style="padding:4px 20px 10px;font-size:12.5px;line-height:1.5" class="muted">একটা কমেন্টে একবারই ইনবক্সে মেসেজ দেওয়া যায়। কাস্টমার উত্তর দিলে চ্যাটটা মেসেজে আসবে।</div>
+    <div style="padding:0 16px">${amberBtn('ইনবক্সে পাঠান', 'ibxSend')}</div>`, 30);
+  }
+  // IN-12: the pushes on the lock screen: one per chat, the summary, a comment (INB-30).
+  function IN12() {
+    const icon = `<span style="width:26px;height:26px;border-radius:50%;background:#0e6b66;display:flex;align-items:center;justify-content:center;flex:none">${mark(14)}</span>`;
+    const head = (t) => `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#c9d3d1">${icon}<span>লিট্রো · ইনবক্স</span><span>·</span><span>${t}</span></div>`;
+    const card = (t, body) => `<div style="background:#2a3332;border-radius:22px;padding:14px 16px;margin:0 12px 10px;color:#eef3f2">${head(t)}${body}</div>`;
+    const line = (n, m, k) => `<div style="display:flex;gap:10px;align-items:flex-start;margin-top:10px">${av(n, 32, k)}<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:700">${n}</div><div style="font-size:13.5px;color:#c9d3d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m}</div></div></div>`;
+    return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0f1716 0%,#16201f 100%)"></div>${sbar(true)}
+    <div style="position:absolute;top:34px;left:0;right:0">
+     <div style="color:#eef3f2;font-size:46px;font-weight:300;text-align:center;font-family:Roboto" class="num">10:12</div>
+     <div style="color:#c9d3d1;font-size:14px;text-align:center;margin:2px 0 18px">সোমবার, <span class="num">29</span> ডিসেম্বর</div>
+     <div style="color:#9fb0ae;font-size:12px;font-weight:700;margin:0 24px 6px">একটা চ্যাট: নতুন মেসেজে একই নোটিফিকেশন বদলায়</div>
+     ${card('এইমাত্র', line('তানিয়া ইসলাম', '<span class="num">3</span>টা নতুন মেসেজ · L সাইজ দিয়েন। আমার নম্বর 01712345678…'))}
+     <div style="color:#9fb0ae;font-size:12px;font-weight:700;margin:14px 24px 6px">কয়েকটা চ্যাট: একসাথে, খুললে প্রতিটা আলাদা</div>
+     ${card('এইমাত্র', `<div style="font-size:15px;font-weight:700;margin-top:8px">মেঘ ফ্যাশন · <span class="num">4</span>টা চ্যাটে নতুন মেসেজ</div>${line('তানিয়া ইসলাম', 'L সাইজ দিয়েন। আমার নম্বর 01712345678…')}${line('সাবরিনা হক', '📷 ছবি')}${line('মিম আক্তার', '🎤 ভয়েস')}`)}
+     <div style="color:#9fb0ae;font-size:12px;font-weight:700;margin:14px 24px 6px">কমেন্ট</div>
+     ${card('<span class="num">12</span> মিনিট', `<div style="font-size:15px;font-weight:700;margin-top:8px">নাসরিন আক্তার কমেন্ট করেছেন</div><div style="font-size:13.5px;color:#c9d3d1">“দাম কত?” · নতুন চিকনকারি কুর্তি এসেছে…</div>`)}
+    </div>${gbar(true)}`;
+  }
+  // IN-13: not connected (INB-5).
+  function IN13() {
+    return `${sbar()}<div class="scroll">${bar('ইনবক্স')}
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:60px 28px 0">
+     <div style="width:112px;height:112px;border-radius:50%;background:#cde8e3;display:flex;align-items:center;justify-content:center;color:#006b63">${ic('ibxForum', 'l', 'width:54px;height:54px')}</div>
+     <div style="font-size:19px;font-weight:700;margin-top:18px;line-height:1.35">Facebook-এর মেসেজ আর কমেন্ট এক জায়গায়</div>
+     <div class="muted" style="font-size:14.5px;margin-top:8px;line-height:1.55">ফেসবুক পেজ কানেক্ট করলে মেসেজ আর কমেন্ট এখানে আসবে।</div>
+     <span class="btn" style="width:100%;margin-top:22px;background:#166FE5;color:#fff">${fb(20).replace('fill:#0866FF', 'fill:#fff')}Facebook কানেক্ট করুন</span>
+    </div></div>${gbar()}`;
+  }
+  // IN-14: the role editor with the inbox's two switches (INB-31), on F-05.
+  function IN14() {
+    const h = F05();
+    const at = grp('প্রোডাক্ট');
+    if (!h.includes(at) || !h.includes('রোল: প্যাকার')) throw new Error('IN-14: the role screen changed');
+    const rows = `<div style="background:#fff8e1;box-shadow:inset 0 0 0 2px #f2c46b;border-radius:12px;margin:4px 8px">${grp('ইনবক্স')}${swRow('মেসেজ ও কমেন্ট দেখা', '', true)}${swRow('রিপ্লাই করা', 'মেসেজ, কমেন্ট আর ইনবক্সে মেসেজ', true)}</div>`;
+    return h.replace('রোল: প্যাকার', 'রোল: মেসেজ স্টাফ').replace(at, rows + at);
+  }
+
+  SCREENS.push(
+    ['IN-01', 'h', 'inbox-home-icon', IN01, 'IN · হোম: শপের সারিতে ইনবক্সের আইকন, 4টা চ্যাটে না-পড়া; সাপোর্ট চ্যাট আর বেল যেমন আছে'],
+    ['IN-02', 'h', 'inbox-chats', IN02, 'IN · ইনবক্স: চ্যাটগুলো, নতুনটা ওপরে; না পড়া, অর্ডারের ব্যাগ, বিজ্ঞাপন থেকে, রিপ্লাইয়ের শেষ সময়'],
+    ['IN-03', 'h', 'inbox-chat', IN03, 'IN · চ্যাট: Business Suite থেকে, সেভ করা রিপ্লাই, প্রোডাক্ট কার্ড, স্টিকার, ভয়েস, ফোন নম্বরে অর্ডার বানান'],
+    ['IN-04', 'h', 'inbox-saved-replies', IN04, 'IN · সেভ করা রিপ্লাই শিট: চাপলে লেখা ঘরে বসে'],
+    ['IN-05', 'h', 'inbox-product-picker', IN05, 'IN · প্রোডাক্ট পাঠান: দুটো টিক, স্টক শেষও পাঠানো যায়'],
+    ['IN-06', 'h', 'inbox-order-from-chat', IN06, 'IN · চ্যাট থেকে অর্ডার: নাম, ফোন, প্রোডাক্ট বসানো; ঠিকানা মেসেজ থেকে পড়ুন'],
+    ['IN-07', 'h', 'inbox-customer', IN07, 'IN · কাস্টমার: চ্যাটে পাওয়া নম্বর, আগের অর্ডার, ফেক অর্ডার চেক'],
+    ['IN-08', 'h', 'inbox-window-closed', IN08, 'IN · 24 ঘণ্টা পার, Meta-র অনুমোদন নেই: রিপ্লাই যাবে না, Business Suite-এ খুলুন'],
+    ['IN-09', 'h', 'inbox-comments', IN09, 'IN · কমেন্ট: পোস্ট আর বিজ্ঞাপনের কমেন্ট, উত্তর বাকি, লুকানো'],
+    ['IN-10', 'h', 'inbox-comment-thread', IN10, 'IN · একটা পোস্টের কমেন্ট: রিপ্লাই, ইনবক্সে মেসেজ, লুকান; পাবলিক রিপ্লাই'],
+    ['IN-11', 'h', 'inbox-private-reply', IN11, 'IN · ইনবক্সে মেসেজ শিট: লেখা তৈরি, কমেন্টেও লিখুন টিক'],
+    ['IN-12', 'h', 'inbox-pushes', IN12, 'IN · লক স্ক্রিনে নোটিফিকেশন: চ্যাটপ্রতি একটা, কয়েকটা চ্যাট একসাথে, কমেন্ট'],
+    ['IN-13', 'h', 'inbox-not-connected', IN13, 'IN · ফেসবুক কানেক্ট নেই: Facebook কানেক্ট করুন'],
+    ['IN-14', 'h', 'inbox-role', IN14, 'IN · রোল: ইনবক্সের দুটো অনুমতি (দেখা, রিপ্লাই)'],
+  );
+  sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
+  const h = location.hash.slice(1);
+  sel.value = h && SCREENS.some((s) => s[0] === h) ? h : 'all';
+  draw();
+})();
+// ================= end of IN: the unified inbox (sketch) =================
+</script>
 </body>
 </html>

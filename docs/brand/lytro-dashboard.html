@@ -11689,6 +11689,508 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 (function initLc() { const h = location.hash.replace('#', ''); if (h && h.startsWith('lc-') && SCREENS[h] && h !== ST.screen) { ST.screen = h; document.getElementById('selScreen').value = h; render(); } })();
 /* ---------- end of live chat (sketch) ---------- */
+/* ---------- Unified inbox (sketch 2026-12-29; docs/UNIFIED-INBOX-DESIGN.md) ----------
+   The owner (2026-12-29): v1 is Messenger + Facebook Page comments, on every plan, built in Meta's Development mode first.
+   One place to read and answer the page's customers and to turn a chat into an order in a tap. The entry is an icon with
+   the unread count in the top bar on a phone and a rail item on a computer (INB-6); the page is three panes on a computer
+   (list, chat, customer) and one pane at a time on a phone, where the tab bar gives way to the composer inside a chat
+   (INB-7). Customers' names and numbers are made up. Self-contained: classes are ibx-*, screens inb-*, nothing above this
+   block changes; the screens are added to the picker by this block. */
+(function inboxSketch() {
+  Object.assign(I, {
+    ibxMsgs: '<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
+    ibxSend: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+    ibxZap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    ibxMic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+    ibxPlay: '<polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/>',
+    ibxEyeOff: '<path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a17 17 0 0 1-2.2 3.4"/><path d="M6.6 6.6A16 16 0 0 0 2 12s3 8 10 8a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/>',
+    ibxEye: '<path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8Z"/><circle cx="12" cy="12" r="3"/>',
+    ibxReply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+    ibxChecks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+    ibxFb: '<path d="M13.6 21v-7.2h2.5l.4-3h-2.9V9c0-.9.3-1.5 1.5-1.5h1.5V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z" fill="currentColor" stroke="none"/>',
+  });
+  Object.assign(S, {
+    ibxTitle: ['ইনবক্স', 'Inbox'],
+    ibxNewOrder: ['চ্যাট থেকে অর্ডার', 'Order from a chat'],
+  });
+
+  const IMG = (n) => `sample-photos/builder/${n}.jpg`;
+  const NOW_UNREAD = 4;
+  const must = (h, s, what) => { if (!h.includes(s)) throw new Error('Unified inbox: ' + what + ' not found'); return s; };
+  const note = (text) => `<div class="ibx-skn"><b>${L('স্কেচ নোট', 'Sketch note')}:</b> ${text}</div>`;
+
+  /* ---------- people and products (one scenario: Megh Fashion, Monday 29 December, 10:15 AM) ---------- */
+  const OWNER = ['রুমানা · মালিক', 'Rumana · owner'];
+  const STAFF = ['সুমি · স্টাফ', 'Sumi · staff'];
+  const ROWS = [
+    { k: 'tania', n: ['তানিয়া ইসলাম', 'Tania Islam'], c: '#6b4a9e', last: ['L সাইজ দিয়েন। আমার নম্বর 01712345678, মিরপুর 11, রোড 6', 'Size L please. My number is 01712345678, Mirpur 11, Road 6'], tm: ['10:11 AM', '10:11 AM'], un: 3, orders: 2 },
+    { k: 'sabrina', n: ['সাবরিনা হক', 'Sabrina Haque'], c: '#a5463c', last: ['📷 ছবি', '📷 Photo'], tm: ['9:58 AM', '9:58 AM'], un: 1, ad: true },
+    { k: 'rakib', n: ['রাকিব হাসান', 'Rakib Hasan'], c: '#335a96', last: ['আপনি: অর্ডার কনফার্ম হয়েছে, কাল ডেলিভারি পাবেন।', 'You: Order confirmed, it arrives tomorrow.'], tm: ['9:30 AM', '9:30 AM'], un: 0, orders: 1 },
+    { k: 'mim', n: ['মিম আক্তার', 'Mim Akter'], c: '#9a4a72', last: ['🎤 ভয়েস', '🎤 Voice'], tm: ['8:47 AM', '8:47 AM'], un: 2 },
+    { k: 'sharmin', n: ['শারমিন সুলতানা', 'Sharmin Sultana'], c: '#2a7466', last: ['কালো রঙে আছে?', 'Do you have it in black?'], tm: ['গতকাল', 'Yesterday'], un: 1, due: ['রিপ্লাই আজ সকাল 11:20 পর্যন্ত', 'Reply by 11:20 AM today'] },
+    { k: 'farhana', n: ['ফারহানা ইয়াসমিন', 'Farhana Yasmin'], c: '#66622a', last: ['পেয়েছি, খুব সুন্দর ❤️', 'Got it, lovely ❤️'], tm: ['গতকাল', 'Yesterday'], un: 0, orders: 3 },
+    { k: 'jannat', n: ['জান্নাতুল ফেরদৌস', 'Jannatul Ferdous'], c: '#86502b', last: ['আপনি: লাল শাড়িটা এই সপ্তাহে আসবে আপু।', 'You: The red saree arrives this week.'], tm: ['27 ডিসে', '27 Dec'], un: 0 },
+  ];
+  const PRODUCTS = [
+    { img: 'fashion-5', n: ['চিকনকারি কুর্তি', 'Chikankari kurti'], p: 1450, sz: 'M, L, XL', on: true },
+    { img: 'fashion-6', n: ['সিল্ক শাড়ি', 'Silk saree'], p: 2800, was: 3200, sz: '', on: true },
+    { img: 'fashion-4', n: ['কটন পাঞ্জাবি', 'Cotton panjabi'], p: 1250, sz: 'M, L, XL, XXL' },
+    { img: 'fashion-7', n: ['প্রিন্ট শার্ট', 'Print shirt'], p: 890, sz: 'M, L, XL' },
+    { img: 'fashion-1', n: ['পোলো শার্ট', 'Polo shirt'], p: 650, sz: 'M, L', out: true },
+    { img: 'fashion-2', n: ['কটন টি-শার্ট', 'Cotton T-shirt'], p: 450, sz: 'S, M, L, XL' },
+  ];
+  const row = (k) => ROWS.find((r) => r.k === k);
+  const av = (r, size) => `<span class="ibx-av" style="background:${r.c};${size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px` : ''}">${L(...r.n).charAt(0)}</span>`;
+
+  /* ---------- the entry (INB-6): the top bar's icon and the rail's item, added after the shell is drawn ---------- */
+  const iconBtn = (n) => `<button class="ib ibx-ib" onclick="go('inb-list')" aria-label="${L('ইনবক্স', 'Inbox')}">${ic('ibxMsgs')}${n ? `<span class="badge ibx-badge">${n}</span>` : ''}</button>`;
+  const railBtn = (on, n) => `<button class="${on ? 'on' : ''}" onclick="go('inb-list')">${ic('ibxMsgs')}<span>${L('ইনবক্স', 'Inbox')}</span>${n ? `<span class="pill ibx-pill">${n}</span>` : ''}</button>`;
+
+  /* ---------- the list pane ---------- */
+  const tabs = (on) => `<div class="ibx-tabs" role="tablist"><button class="${on === 'msg' ? 'on' : ''}" onclick="go('inb-list')">${L('মেসেজ', 'Messages')}<span class="c">${NOW_UNREAD}</span></button><button class="${on === 'cmt' ? 'on' : ''}" onclick="go('inb-comments')">${L('কমেন্ট', 'Comments')}<span class="c">3</span></button></div>`;
+  const rowHtml = (r, o) => {
+    const unread = r.un > 0;
+    const last = o.hit ? L(...r.last).replace('01712345678', '<mark>01712345678</mark>') : L(...r.last);
+    return `<button class="ibx-row ${unread ? 'un' : ''} ${o.sel === r.k ? 'sel' : ''}" onclick="go('inb-chat')">${av(r)}<span class="ibx-rb"><span class="ibx-rn">${L(...r.n)}${r.orders ? `<span class="ibx-ord" title="${L('আগের অর্ডার', 'Past orders')}">${ic('orders', 13)}${r.orders}</span>` : ''}${r.ad ? `<span class="ibx-adc">${L('বিজ্ঞাপন থেকে', 'From an ad')}</span>` : ''}</span><span class="ibx-rl">${last}</span>${r.due ? `<span class="ibx-due">${ic('clock', 13)}${L(...r.due)}</span>` : ''}</span><span class="ibx-rt"><span class="ibx-tm">${L(...r.tm)}</span>${unread ? `<span class="ibx-n">${r.un}</span>` : ''}</span></button>`;
+  };
+  const listPane = (o = {}) => {
+    const rows = o.rows || (o.filter === 'unread' ? ROWS.filter((r) => r.un) : o.filter === 'search' ? [row('tania')] : ROWS);
+    const search = o.filter === 'search' ? `<div class="search ibx-search">${ic('search')}<span style="color:var(--text)">01712</span>${ic('x', 18)}</div>` : `<div class="search ibx-search">${ic('search')}<span>${L('নাম, মেসেজ বা ফোন নম্বর খুঁজুন', 'Search a name, a message or a phone')}</span></div>`;
+    const chipsRow = o.filter === 'search' ? `<div class="ibx-found">${L('1টা চ্যাট', '1 chat')}</div>` : `<div class="ibx-chips">${chips([{ l: L('সব', 'All'), on: o.filter !== 'unread', go: 'inb-list' }, { l: L('না পড়া', 'Unread'), c: NOW_UNREAD, on: o.filter === 'unread', go: 'inb-unread' }])}</div>`;
+    return `<div class="ibx-list">${o.top || ''}<div class="ibx-lhead">${tabs('msg')}${search}${chipsRow}</div><div class="ibx-rows">${rows.map((r) => rowHtml(r, { sel: o.sel === undefined ? 'tania' : o.sel, hit: o.filter === 'search' })).join('')}</div></div>`;
+  };
+
+  /* ---------- a chat (INB-12..INB-16) ---------- */
+  const day = (text) => `<div class="ibx-day"><span>${text}</span></div>`;
+  const sys = (icon, text, link, goTo) => `<div class="ibx-sys">${ic(icon, 16)}<span>${text}</span>${link ? `<a href="#" onclick="go('${goTo}');return false">${link}</a>` : ''}</div>`;
+  const theirs = (body, time, extra = '') => `<div class="ibx-m ibx-mi"><div class="ibx-b">${body}</div>${extra}<span class="ibx-t">${time}</span></div>`;
+  const mine = (who, body, time, o = {}) => `<div class="ibx-m ibx-mo ${o.failed ? 'failed' : ''}"><span class="ibx-who ${o.bs ? 'bs' : ''}">${o.bs ? `${ic('ibxFb', 13)}${L('Business Suite থেকে', 'From Business Suite')}` : L(...who)}</span><div class="ibx-b ${o.card ? 'card' : ''}">${body}</div>${o.failed ? `<span class="ibx-fail">${ic('alert', 14)}${o.failed}<button class="lnk">${L('আবার পাঠান', 'Send again')}</button></span>` : `<span class="ibx-t">${time}${o.seen ? ` · ${ic('ibxChecks', 13)} ${L('দেখেছে', 'Seen')}` : ''}</span>`}</div>`;
+  const photo = (n) => `<img class="ibx-pic" src="${IMG(n)}" alt="">`;
+  const voice = (len) => `<span class="ibx-voice"><span class="ibx-play">${ic('ibxPlay', 14)}</span><span class="ibx-wave">${[6, 12, 18, 10, 16, 22, 14, 8, 18, 12, 20, 9, 15, 7, 12, 17, 10, 6].map((h) => `<i style="height:${h}px"></i>`).join('')}</span><span class="num">${len}</span></span>`;
+  const sticker = () => `<span class="ibx-sticker" aria-label="${L('স্টিকার', 'Sticker')}">👍</span>`;
+  const card = (p) => `<span class="ibx-card"><img src="${IMG(p.img)}" alt=""><span class="ibx-cb"><b>${L(...p.n)}</b><span class="num">${money(p.p)}${p.was ? ` · ${L('আগে', 'was')} ${money(p.was)}` : ''}${p.sz ? ` · ${p.sz}` : ''}</span><small>megh.lytro.app</small></span><span class="ibx-cbtn">${L('অর্ডার করুন', 'Order now')}</span></span>`;
+  const phoneMark = (text) => text.replace('01712345678', `<u class="ibx-phn">01712345678</u>`);
+  const KURTI = PRODUCTS[0];
+  const taniaMsgs = (o = {}) => `${day(L('গতকাল', 'Yesterday'))}
+    ${theirs(`${photo('fashion-5')}${L('এটার দাম কত আপু?', 'How much is this one?')}`, '9:40 PM')}
+    ${mine(OWNER, L('দাম 1,450 টাকা আপু। M, L, XL সাইজ আছে।', 'It is 1,450 taka. Sizes M, L and XL.'), '9:52 PM', { bs: true })}
+    ${day(L('আজ', 'Today'))}
+    ${theirs(L('ডেলিভারি চার্জ কত? ক্যাশ অন ডেলিভারি হবে?', 'What is the delivery charge? Cash on delivery?'), '10:02 AM')}
+    ${mine(STAFF, L('ঢাকার ভেতরে ডেলিভারি চার্জ ৳70, ঢাকার বাইরে ৳130। ক্যাশ অন ডেলিভারি আছে। পণ্য হাতে পেয়ে টাকা দিবেন।', 'Delivery is ৳70 inside Dhaka, ৳130 outside. Cash on delivery: pay when it arrives.'), '10:05 AM')}
+    ${mine(STAFF, card(KURTI), '10:05 AM', { card: true, seen: true })}
+    ${o.unreadLine ? `<div class="ibx-new"><span>${L('3টা নতুন মেসেজ', '3 new messages')}</span></div>` : ''}
+    ${theirs(sticker(), '10:09 AM')}
+    ${theirs(voice('0:12'), '10:10 AM')}
+    ${theirs(phoneMark(L('L সাইজ দিয়েন। আমার নম্বর 01712345678, মিরপুর 11, রোড 6', 'Size L please. My number is 01712345678, Mirpur 11, Road 6')), '10:11 AM', `<button class="ibx-mk" onclick="go('inb-order')">${ic('plus', 14)}${L('অর্ডার বানান', 'Make the order')}</button>`)}
+    ${o.after || ''}`;
+
+  /* The composer (INB-17): photo, the box, saved replies, product, send. `state` swaps it for a line (INB-24, INB-32). */
+  const composer = (o = {}) => {
+    if (o.closed) return `<div class="ibx-closed">${o.closed}</div>`;
+    const typed = o.typed ? `<span class="ibx-typed">${o.typed}</span>` : `<span class="ibx-ph">${L('মেসেজ লিখুন…', 'Write a message…')}</span>`;
+    return `${o.line || ''}<div class="ibx-comp"><button class="ibx-cb1" aria-label="${L('ছবি', 'Photo')}">${ic('image')}</button><div class="ibx-box">${typed}</div><button class="ibx-cb1 ${o.saved ? 'on' : ''}" onclick="go('inb-saved')" aria-label="${L('সেভ করা রিপ্লাই', 'Saved replies')}">${ic('ibxZap')}<span>${L('সেভ করা রিপ্লাই', 'Saved replies')}</span></button><button class="ibx-cb1 ${o.prod ? 'on' : ''}" onclick="go('inb-product')" aria-label="${L('প্রোডাক্ট', 'Product')}">${ic('tag')}<span>${L('প্রোডাক্ট', 'Product')}</span></button><button class="ibx-send" aria-label="${L('পাঠান', 'Send')}">${ic('ibxSend', 20)}</button></div>`;
+  };
+  const chatHead = (r, sub) => `<div class="ibx-chead">${av(r, 40)}<span class="ibx-chn"><b>${L(...r.n)}</b><small>${sub}</small></span>${btn('p sm', `${ic('plus', 16)} ${L('অর্ডার বানান', 'Make the order')}`, "onclick=\"go('inb-order')\"")}</div>`;
+  const chatPane = (o = {}) => {
+    const r = row(o.k || 'tania');
+    return `<div class="ibx-chat">${chatHead(r, o.sub || L('Messenger · 2টা অর্ডার', 'Messenger · 2 orders'))}${o.banner || ''}<div class="ibx-msgs">${o.msgs || taniaMsgs(o)}</div>${o.composer === undefined ? composer() : o.composer}</div>`;
+  };
+
+  /* ---------- the customer panel (INB-27, INB-28) ---------- */
+  const pastOrders = (o = {}) => `<div class="ibx-po">${o.newOrder ? `<div class="ibx-por"><span><b class="num">#261229-0012</b><small>${L('আজ', 'Today')}</small></span><span class="num">${money(1520)}</span>${st('pending')}</div>` : ''}
+    <div class="ibx-por"><span><b class="num">#261204-0031</b><small>${L('4 ডিসে', '4 Dec')}</small></span><span class="num">${money(1250)}</span><span class="st ok">${L('ডেলিভারড', 'Delivered')}</span></div>
+    <div class="ibx-por"><span><b class="num">#261118-0012</b><small>${L('18 নভে', '18 Nov')}</small></span><span class="num">${money(980)}</span><span class="st ok">${L('ডেলিভারড', 'Delivered')}</span></div></div>`;
+  const panel = (o = {}) => {
+    const r = row('tania');
+    const fraud = o.checked
+      ? p37Fraud({ when: L('এইমাত্র', 'just now'), own: [2, 0, 0], fig: [91, 6, 3], to: 'inb-customer' })
+      : p37Fraud({ notYet: true, to: 'inb-customer' });
+    return `<div class="ibx-side">
+    <div class="ibx-who1">${av(r, 56)}<b>${L(...r.n)}</b><small>${L('Messenger থেকে · প্রথম মেসেজ 18 নভেম্বর', 'On Messenger · first message 18 November')}</small></div>
+    <div class="ibx-sec"><h4>${L('চ্যাটে পাওয়া নম্বর', 'Numbers in the chat')}</h4><div class="ibx-phone"><span class="num">01712345678</span><button class="ib" aria-label="${L('কপি', 'Copy')}">${ic('copy', 18)}</button><button class="ib" aria-label="${L('কল', 'Call')}">${ic('phone', 18)}</button></div></div>
+    <div class="ibx-sec"><h4>${L('আগের অর্ডার', 'Past orders')}</h4><div class="ibx-tot">${o.newOrder ? L('3টা অর্ডার · ৳2,230 ডেলিভারড', '3 orders · ৳2,230 delivered') : L('2টা অর্ডার · ৳2,230 ডেলিভারড', '2 orders · ৳2,230 delivered')}</div>${pastOrders(o)}</div>
+    <div class="ibx-sec ibx-fr">${fraud}</div>
+    <div class="ibx-sec">${btn('p w', `${ic('plus', 18)} ${L('অর্ডার বানান', 'Make the order')}`, "onclick=\"go('inb-order')\"")}</div></div>`;
+  };
+
+  /* ---------- the page frame: one pane on a phone, three on a computer ---------- */
+  const wrap = (pane, list, chat, side, cls = '') => `<div class="ibx-wrap ${cls}" data-pane="${pane}">${list}${chat}${side === undefined ? panel() : side}</div>`;
+  const BASE = { hub: 'inbox', title: 'ibxTitle', back: true, base: 'home', path: '/inbox', inb: true };
+  // On a phone, a chat's top bar is the customer's: back, name, the order button and the panel's button (INB-7).
+  const chatBar = (k, sub) => () => {
+    const r = row(k || 'tania');
+    return `<button class="ib" onclick="go('inb-list')">${ic('left')}</button>${av(r, 34)}<div class="shop ibx-barn"><span class="name">${L(...r.n)}</span><small>${sub || L('Messenger · 2টা অর্ডার', 'Messenger · 2 orders')}</small></div><button class="btn p xs ibx-barbtn" onclick="go('inb-order')">${L('অর্ডার বানান', 'Make the order')}</button><button class="ib" onclick="go('inb-customer')" aria-label="${L('কাস্টমার', 'Customer')}">${ic('user')}</button>`;
+  };
+  const CHAT = { ...BASE, path: '/inbox/c/tania', base: 'inb-list', chatBar: chatBar(), noTabs: true };
+
+  SCREENS['inb-nav'] = { ...SCREENS.home, inb: true, render() { return note(L('ওপরের বারে বেলের পাশে ইনবক্সের আইকন: যত চ্যাটে না-পড়া মেসেজ, তত সংখ্যা। কম্পিউটারে বাঁ পাশের রেলে "ইনবক্স"। নিচের পাঁচটা ট্যাব যেমন আছে।', 'The inbox icon sits beside the bell in the top bar, with the number of chats that have unread messages. On a computer it is "Inbox" on the rail. The five tabs stay as they are.')) + SCREENS.home.render.call(this); } };
+  SCREENS['inb-list'] = { ...BASE, render: () => wrap('list', listPane(), chatPane({ unreadLine: true })) };
+  SCREENS['inb-unread'] = { ...BASE, render: () => wrap('list', listPane({ filter: 'unread' }), chatPane({ unreadLine: true })) };
+  SCREENS['inb-search'] = { ...BASE, render: () => wrap('list', listPane({ filter: 'search' }), chatPane()) };
+  SCREENS['inb-chat'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane({ unreadLine: true })) };
+  SCREENS['inb-customer'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane(), panel({ checked: true })), sheet: () => (ST.device === 'desktop' ? '' : sheet(L('কাস্টমার', 'Customer'), panel(), '')) };
+
+  /* ---------- saved replies (INB-18) ---------- */
+  const SAVED = [
+    [['ডেলিভারি চার্জ', 'Delivery charge'], ['ঢাকার ভেতরে ডেলিভারি চার্জ ৳70, ঢাকার বাইরে ৳130।', 'Delivery is ৳70 inside Dhaka, ৳130 outside.']],
+    [['ক্যাশ অন ডেলিভারি', 'Cash on delivery'], ['ক্যাশ অন ডেলিভারি আছে। পণ্য হাতে পেয়ে টাকা দিবেন।', 'Cash on delivery is available: pay when it arrives.']],
+    [['সাইজ', 'Sizes'], ['M, L, XL সাইজ আছে। আপনার সাইজ জানালে অর্ডার করে দিচ্ছি।', 'Sizes M, L and XL. Tell me your size and I will place the order.']],
+    [['অর্ডার করতে', 'To order'], ['অর্ডার করতে আপনার নাম, ফোন নম্বর আর পুরো ঠিকানা দিন।', 'To order, send your name, phone number and full address.']],
+    [['দাম', 'Price'], ['দাম আর অর্ডারের লিংক দিলাম, লিংকে চাপলেই অর্ডার করতে পারবেন।', 'Here are the price and the order link: tap the link to order.']],
+  ];
+  const savedList = () => `<div class="card flush list">${SAVED.map(([h, b]) => `<button class="row ibx-sr"><span class="body"><span class="l1">${L(...h)}</span><span class="l2">${L(...b)}</span></span></button>`).join('')}</div><p class="hint ibx-hint">${L('চাপলে লেখাটা মেসেজের ঘরে বসবে, পাঠানোর আগে বদলাতে পারবেন।', 'A tap puts the words in the box; change them before sending.')}</p>`;
+  SCREENS['inb-saved'] = { ...CHAT, base: 'inb-chat', render: () => wrap('chat', listPane(), chatPane({ composer: composer({ saved: true }) })), sheet: () => sheet(L('সেভ করা রিপ্লাই', 'Saved replies'), savedList(), btn('o', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('inb-saved-edit')\"")) };
+  const savedEdit = () => `${SAVED.map(([h, b], i) => i === 0
+    ? `<div class="card ibx-sredit">${field(L('নাম', 'Name'), L(...h))}${field(L('লেখা', 'Words'), L(...b), { ta: true })}<div class="actions">${btn('p sm', L('সেভ করুন', 'Save'))}${btn('o sm', L('ক্যানসেল', 'Cancel'))}</div></div>`
+    : `<div class="ibx-srrow"><span class="body"><b>${L(...h)}</b><span>${L(...b)}</span></span><button class="ib" aria-label="${L('এডিট', 'Edit')}">${ic('pencil', 18)}</button><button class="ib" aria-label="${L('ডিলিট', 'Delete')}">${ic('trash', 18)}</button></div>`).join('')}`;
+  SCREENS['inb-saved-edit'] = { ...CHAT, base: 'inb-saved', render: () => wrap('chat', listPane(), chatPane()), sheet: () => sheet(L('সেভ করা রিপ্লাই এডিট', 'Edit saved replies'), `${savedEdit()}<p class="hint ibx-hint">${L('শপের সবাই একই রিপ্লাইগুলো পায়। যাঁরা রিপ্লাই করতে পারেন, তাঁরা বদলাতে পারেন।', 'Everyone in the shop shares these. Whoever may reply may change them.')}</p>`, btn('o', `${ic('plus', 18)} ${L('নতুন রিপ্লাই যোগ করুন', 'Add a reply')}`)) };
+
+  /* ---------- the product card picker (INB-19) ---------- */
+  const picker = () => `<div class="search">${ic('search')}<span>${L('প্রোডাক্ট খুঁজুন', 'Search products')}</span></div>
+    <div class="card flush list">${PRODUCTS.map((p) => `<div class="row ibx-pp"><span class="checkbox ${p.on ? 'on' : ''}">${p.on ? ic('check') : ''}</span><img class="ibx-pimg" src="${IMG(p.img)}" alt=""><span class="body"><span class="l1">${L(...p.n)}</span><span class="l2 num">${money(p.p)}${p.was ? ` · ${L('আগে', 'was')} ${money(p.was)}` : ''}${p.sz ? ` · ${p.sz}` : ''}</span></span>${p.out ? `<span class="st warn">${L('স্টক শেষ', 'Out of stock')}</span>` : ''}</div>`).join('')}</div>
+    <p class="hint ibx-hint">${L('কাস্টমার Messenger-এ ছবি, দাম আর “অর্ডার করুন” বাটন পাবেন।', 'The customer gets the photo, the price and an “Order now” button in Messenger.')}</p>`;
+  SCREENS['inb-product'] = { ...CHAT, base: 'inb-chat', render: () => wrap('chat', listPane(), chatPane({ composer: composer({ prod: true }) })), sheet: () => sheet(L('প্রোডাক্ট পাঠান', 'Send products'), picker(), btn('p', `${ic('ibxSend', 18)} ${L('2টা প্রোডাক্ট পাঠান', 'Send 2 products')}`)) };
+
+  /* ---------- an order from the chat (INB-25, INB-26), on the built New order form ---------- */
+  const orderFromChat = (o = {}) => {
+    let h = o29NewOrder();
+    // The phone the customer typed, the digits together, no +880 (as mo-order-prefilled).
+    h = h.replace(must(h, '<span class="pre">+880</span>', 'the phone prefix'), '').replace(must(h, '1711 234 567', 'the phone'), '01712345678');
+    if (o.two) {
+      const at = h.indexOf('01712345678');
+      const end = h.indexOf('</div></div>', at) + '</div></div>'.length;
+      h = h.slice(0, end) + `<div class="ibx-two"><span>${L('চ্যাটে 2টা নম্বর:', '2 numbers in the chat:')}</span>${chips([{ l: '01712345678', on: true }, { l: '01819876543' }])}</div>` + h.slice(end);
+    }
+    h = h.replace(must(h, L('নুসরাত জাহান', 'Nusrat Jahan'), 'the name'), L('তানিয়া ইসলাম', 'Tania Islam'));
+    // Where: the district and the address are not read by themselves; the paid reader is one tap away.
+    const district = field(t('districtL'), L('ঢাকা · মিরপুর', 'Dhaka · Mirpur'), { trail: ic('down'), help: t('o29Zone', { z: L('ঢাকার ভেতরে', 'Inside Dhaka'), c: money(70) }) });
+    h = h.replace(must(h, district, 'the district'), field(t('districtL'), null, { ph: L('জেলা · এলাকা সিলেক্ট করুন', 'Choose the district · area'), trail: ic('down') }));
+    const address = field(t('addressL'), L('বাসা 5, রোড 10, মিরপুর 11', 'House 5, Road 10, Mirpur 11'));
+    h = h.replace(must(h, address, 'the address'), field(t('addressL'), null, { ph: L('বাসা, রোড, এলাকা', 'House, road, area') }) + `<button class="ibx-read" onclick="return false">${ic('sms', 16)}${L('মেসেজ থেকে ঠিকানা পড়ুন', 'Read the address from the messages')}</button>`);
+    // The items: the product sent as a card in this chat, one (the second line of the drawing goes).
+    const itemsAt = h.indexOf(must(h, '<div class="card flush"><div class="sechead" style="padding:16px 16px 8px">', 'the items card'));
+    const rowMark = '<div class="row" style="align-items:flex-start;min-height:72px;';
+    const second = h.indexOf(rowMark, h.indexOf(rowMark, itemsAt) + rowMark.length);
+    const more = h.indexOf(must(h, '<div class="card" style="display:flex;flex-direction:column;gap:12px">' + field(t('o29OrderDiscount'), '0', { pre: '৳' }), 'the more card'), itemsAt);
+    if (second < 0 || more < 0) throw new Error('Unified inbox: the items lines not found');
+    h = h.slice(0, second) + '</div></div>' + h.slice(more);
+    const first = h.indexOf(rowMark, itemsAt);
+    let line = h.slice(first, h.indexOf('</div></div>', first));
+    const was = line;
+    line = line.replace(`<span class="thumb">${ic('image')}</span>`, `<span class="thumb ibx-thumb"><img src="${IMG('fashion-5')}" alt=""></span>`)
+      .replace(L('কটন টি-শার্ট', 'Cotton T-shirt'), L('চিকনকারি কুর্তি', 'Chikankari kurti'))
+      .replace(`L · ${L('কালো', 'Black')} · <span class="num">${money(450)}</span>`, `L · <span class="num">${money(1450)}</span>`)
+      .replace('<span>2</span>', '<span>1</span>')
+      .replace(`<span class="amt num">${money(900)}</span>`, `<span class="amt num">${money(1450)}</span>`);
+    if (line === was) throw new Error('Unified inbox: the item line did not change');
+    h = h.replace(was, line);
+    // The pricing: one kurti, the delivery set once the area is chosen.
+    const pricing = h.indexOf(must(h, `<div class="card"><h3>${t('pricing')}</h3>`, 'the pricing card'));
+    const bar = h.indexOf('<div class="actionbar">', pricing);
+    const close = h.lastIndexOf('</div></div>', bar);
+    h = h.slice(0, pricing) + `<div class="card"><h3>${t('pricing')}</h3>${kv(t('subtotal'), money(1450))}${kv(L('ডেলিভারি চার্জ', 'Delivery charge'), L('এলাকা দিলে বসবে', 'Set by the area'))}${kv(t('discount'), money(0))}${kv(t('grandTotal'), money(1450), 'total')}
+      <div class="hint" style="margin:-2px 0 6px">${t('o29TaxIn', { c: 'VAT', r: 5 })} <span class="num">${money(69.05, true)}</span></div>${kv(t('cod'), money(1450))}</div>` + h.slice(close);
+    // The banner, under the title (as mo-order-prefilled).
+    h = h.replace(must(h, title('newOrder'), 'the title'), title('newOrder') + `<div class="banner info">${ic('ibxMsgs')}<span class="b">${L('চ্যাট থেকে: নাম, ফোন আর চ্যাটে পাঠানো প্রোডাক্ট বসানো আছে। ঠিকানা মিলিয়ে নিন।', 'From the chat: the name, the phone and the product sent in the chat are filled in. Check the address.')}</span></div>`);
+    return h.replace(`go('o29-created')`, `go('inb-order-done')`);
+  };
+  const ORDER = { hub: 'inbox', inb: true, title: 'ibxNewOrder', back: true, base: 'inb-chat', path: '/orders/new?chat=tania' };
+  SCREENS['inb-order'] = { ...ORDER, render: () => orderFromChat() };
+  SCREENS['inb-order-phones'] = { ...ORDER, render: () => orderFromChat({ two: true }) };
+  const doneLine = sys('check', L('অর্ডার #261229-0012 বানানো হয়েছে', 'Order #261229-0012 made'), L('দেখুন', 'Open'), 'order');
+  SCREENS['inb-order-done'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane({ after: doneLine, composer: composer({ typed: L('অর্ডার কনফার্ম হয়েছে আপু। মোট ৳1,520, পণ্য হাতে পেয়ে টাকা দিবেন।', 'Your order is confirmed. ৳1,520 in all; pay when it arrives.') }) }), panel({ newOrder: true })), toast: () => `${ic('check')} ${L('অর্ডার বানানো হয়েছে', 'Order made')}` };
+
+  /* ---------- Meta's 24 hours (INB-24) and a failed message (INB-23) ---------- */
+  const sharminMsgs = () => `${day(L('গতকাল', 'Yesterday'))}${theirs(`${photo('fashion-7')}${L('কালো রঙে আছে?', 'Do you have it in black?')}`, '11:20 AM')}`;
+  const jannatMsgs = () => `${day(L('27 ডিসেম্বর', '27 December'))}${theirs(`${photo('fashion-6')}${L('লাল শাড়িটা কি আছে?', 'Is the red saree in stock?')}`, '9:40 PM')}${mine(STAFF, L('লাল শাড়িটা এই সপ্তাহে আসবে আপু।', 'The red saree arrives this week.'), '9:48 PM', { seen: true })}`;
+  const jannatSub = L('Messenger · শেষ মেসেজ 27 ডিসেম্বর', 'Messenger · last message 27 December');
+  SCREENS['inb-window-ending'] = { ...CHAT, path: '/inbox/c/sharmin', chatBar: chatBar('sharmin', L('Messenger · নতুন কাস্টমার', 'Messenger · new customer')), render: () => wrap('chat', listPane({ sel: 'sharmin' }), chatPane({ k: 'sharmin', sub: L('Messenger · নতুন কাস্টমার', 'Messenger · new customer'), msgs: sharminMsgs(), composer: composer({ line: `<div class="ibx-line warn">${ic('clock', 16)}<span>${L('আজ সকাল 11:20-এর পর আর রিপ্লাই করা যাবে না। তার আগে রিপ্লাই দিন।', 'After 11:20 AM today you can no longer reply. Reply before then.')}</span></div>` }) }), '') };
+  SCREENS['inb-window-agent'] = { ...CHAT, path: '/inbox/c/jannat', chatBar: chatBar('jannat', jannatSub), render: () => wrap('chat', listPane({ sel: 'jannat' }), chatPane({ k: 'jannat', sub: jannatSub, msgs: jannatMsgs(), composer: composer({ line: `<div class="ibx-line">${ic('clock', 16)}<span>${L('রিপ্লাই করা যাবে 3 জানুয়ারি রাত 9:40 পর্যন্ত।', 'You can reply until 9:40 PM on 3 January.')}</span></div>` }) }), '') };
+  SCREENS['inb-window-closed'] = { ...CHAT, path: '/inbox/c/jannat', chatBar: chatBar('jannat', jannatSub), render: () => wrap('chat', listPane({ sel: 'jannat' }), chatPane({ k: 'jannat', sub: jannatSub, msgs: jannatMsgs(), composer: composer({ closed: `${ic('clock', 18)}<span>${L('24 ঘণ্টা পার হয়ে গেছে, তাই এখন লিট্রো থেকে রিপ্লাই যাবে না। কাস্টমার আবার মেসেজ দিলে রিপ্লাই করতে পারবেন।', 'More than 24 hours have passed, so Lytro can’t send a reply now. You can reply once the customer writes again.')}</span>${btn('o sm', `${ic('external', 16)} ${L('Business Suite-এ খুলুন', 'Open in Business Suite')}`)}` }) }), '') };
+  SCREENS['inb-failed'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane({ after: mine(STAFF, L('ধন্যবাদ আপু, অর্ডার করে দিচ্ছি।', 'Thank you, placing the order now.'), '10:14 AM', { failed: L('পাঠানো যায়নি।', 'Not sent.') }) })) };
+
+  /* ---------- connection states (INB-4, INB-5, FC-10) and an empty inbox ---------- */
+  const stateCard = (icon, head, text, action) => `<div class="ibx-state"><div class="ibx-sti">${ic(icon, 30)}</div><h2>${head}</h2><p>${text}</p>${action}</div>`;
+  const fbBtn = (label, goTo) => `<button class="btn ibx-fbtn" onclick="go('${goTo}')">${ic('ibxFb', 20)}${label}</button>`;
+  SCREENS['inb-not-connected'] = { ...BASE, noCount: true, render: () => stateCard('ibxMsgs', L('Facebook-এর মেসেজ আর কমেন্ট এক জায়গায়', 'Facebook messages and comments in one place'), L('ফেসবুক পেজ কানেক্ট করলে মেসেজ আর কমেন্ট এখানে আসবে।', 'Connect your Facebook page and its messages and comments come here.'), fbBtn(L('Facebook কানেক্ট করুন', 'Connect Facebook'), 'fc-meta-start')) };
+  SCREENS['inb-allow'] = { ...BASE, noCount: true, render: () => stateCard('ibxMsgs', L('ইনবক্স চালু করুন', 'Turn on the inbox'), L('পেজ কানেক্ট আছে। মেসেজ আর কমেন্ট দেখতে Facebook-এ একবার অনুমতি দিন।', 'Your page is connected. Allow it once in Facebook to see messages and comments here.'), fbBtn(L('ইনবক্স চালু করুন', 'Turn on the inbox'), 'inb-list')) };
+  const endedTop = `<div class="ibx-ended">${banner('bad', L('ফেসবুকের সংযোগ শেষ হয়েছে', 'The Facebook connection has ended'), L('আবার কানেক্ট করুন', 'Connect again'), 'fc-meta-start')}</div>`;
+  SCREENS['inb-ended'] = { ...BASE, render: () => wrap('list', listPane({ top: endedTop }), chatPane({ composer: composer({ closed: `${ic('alert', 18)}<span>${L('ফেসবুকের সংযোগ শেষ হয়েছে, তাই এখন রিপ্লাই যাবে না। আবার কানেক্ট করলে চলবে।', 'The Facebook connection has ended, so replies can’t go. Connect again to carry on.')}</span>${btn('o sm', L('আবার কানেক্ট করুন', 'Connect again'), "onclick=\"go('fc-meta-start')\"")}` }) })) };
+  SCREENS['inb-empty'] = { ...BASE, noCount: true, render: () => wrap('list', `<div class="ibx-list"><div class="ibx-lhead">${tabs('msg').replace(`<span class="c">${NOW_UNREAD}</span>`, '').replace('<span class="c">3</span>', '')}</div>${empty('ibxMsgs', L('এখনো কোনো মেসেজ আসেনি। কেউ পেজে মেসেজ দিলে এখানে দেখাবে।', 'No messages yet. When someone writes to your page, it shows here.'))}</div>`, `<div class="ibx-chat ibx-blank">${empty('ibxMsgs', L('একটা চ্যাট খুলুন', 'Open a chat'))}</div>`, '') };
+  SCREENS['inb-staff-read'] = { ...CHAT, render: () => wrap('chat', listPane(), chatPane({ composer: composer({ closed: `${ic('lock', 18)}<span>${L('রিপ্লাই করার অনুমতি নেই। মালিককে বলুন।', 'You may not reply. Ask the owner.')}</span>` }) })) };
+
+  /* ---------- Page comments (PR 2; INB-34..INB-38) ---------- */
+  const POST = { img: 'fashion-5', words: ['নতুন চিকনকারি কুর্তি এসেছে ✨ M, L, XL সাইজ। অর্ডার করতে ইনবক্স করুন।', 'New chikankari kurtis are in ✨ Sizes M, L, XL. Message us to order.'], when: ['2 ঘণ্টা আগে', '2 hours ago'] };
+  const AD = { img: 'fashion-6', words: ['সিল্ক শাড়ি · ঈদ অফার ৳2,800। সারা দেশে ক্যাশ অন ডেলিভারি।', 'Silk saree · Eid offer ৳2,800. Cash on delivery across the country.'], when: ['9 দিন আগে', '9 days ago'], ad: true };
+  const C_ROWS = [
+    { who: ['নাসরিন আক্তার', 'Nasrin Akter'], c: '#7a4a8c', text: ['দাম কত?', 'How much?'], tm: ['12 মিনিট', '12 min'], post: POST, un: true },
+    { who: ['মাহি রহমান', 'Mahi Rahman'], c: '#2f6a8a', text: ['Price plz', 'Price plz'], tm: ['40 মিনিট', '40 min'], post: POST, un: true },
+    { who: ['সুমাইয়া খান', 'Sumaiya Khan'], c: '#8c5a2a', text: ['ডেলিভারি চার্জ কত?', 'What is the delivery charge?'], tm: ['1 ঘণ্টা', '1 hour'], post: AD, un: true },
+    { who: ['রিয়া চৌধুরী', 'Ria Chowdhury'], c: '#3d7a4a', text: ['L সাইজ আছে?', 'Is size L there?'], tm: ['2 ঘণ্টা', '2 hours'], post: POST, done: true },
+  ];
+  const cAv = (r, size) => `<span class="ibx-av" style="background:${r.c};${size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px` : ''}">${L(...r.who).charAt(0)}</span>`;
+  const cRow = (r, sel) => `<button class="ibx-row ibx-crow ${r.un ? 'un' : ''} ${sel ? 'sel' : ''}" onclick="go('inb-comment')"><img class="ibx-cimg" src="${IMG(r.post.img)}" alt=""><span class="ibx-rb"><span class="ibx-rn">${L(...r.who)}${r.post.ad ? `<span class="ibx-adc">${L('বিজ্ঞাপন', 'Ad')}</span>` : ''}</span><span class="ibx-rl">“${L(...r.text)}”</span><span class="ibx-on">${L('পোস্ট', 'Post')}: ${L(...r.post.words)}</span>${r.done ? `<span class="ibx-ok">${ic('check', 13)}${L('ইনবক্সে পাঠানো হয়েছে', 'Sent to the inbox')}</span>` : ''}</span><span class="ibx-rt"><span class="ibx-tm">${L(...r.tm)}</span>${r.un ? '<span class="ibx-dot"></span>' : ''}</span></button>`;
+  const cList = (selIdx = 0) => `<div class="ibx-list"><div class="ibx-lhead">${tabs('cmt')}<div class="ibx-chips">${chips([{ l: L('সব', 'All'), on: true }, { l: L('উত্তর বাকি', 'To answer'), c: 3 }, { l: L('লুকানো', 'Hidden'), c: 1 }])}</div></div><div class="ibx-rows">${C_ROWS.map((r, i) => cRow(r, i === selIdx)).join('')}</div></div>`;
+  const postHead = (p) => `<div class="ibx-post"><img src="${IMG(p.img)}" alt=""><div class="ibx-postb"><div class="ibx-pmeta"><span class="mono">${L('ম', 'M')}</span><b>${L(...SHOP.name)}</b>${p.ad ? `<span class="ibx-adc">${L('বিজ্ঞাপন', 'Ad')}</span>` : ''}<small>${L(...p.when)}</small></div><p>${L(...p.words)}</p><a href="#" onclick="return false">${ic('external', 14)}${L('ফেসবুকে দেখুন', 'See on Facebook')}</a></div></div>`;
+  const acts = (o = {}) => `<div class="ibx-acts"><button>${ic('ibxReply', 15)}${L('রিপ্লাই', 'Reply')}</button>${o.sent ? `<span class="ibx-ok">${ic('check', 13)}${L('ইনবক্সে পাঠানো হয়েছে', 'Sent to the inbox')}</span>` : o.old ? `<button disabled>${ic('ibxMsgs', 15)}${L('ইনবক্সে মেসেজ', 'Message privately')}</button>` : `<button onclick="go('inb-private')">${ic('ibxMsgs', 15)}${L('ইনবক্সে মেসেজ', 'Message privately')}</button>`}<button>${ic('ibxEyeOff', 15)}${L('লুকান', 'Hide')}</button></div>${o.old ? `<div class="ibx-cnote">${o.old}</div>` : ''}`;
+  const comment = (r, o = {}) => `<div class="ibx-cm ${o.hidden ? 'hid' : ''}">${cAv(r, 32)}<div class="ibx-cmb"><div class="ibx-cmt"><b>${L(...r.who)}</b><span>${L(...r.text)}</span></div><div class="ibx-cmm"><small>${L(...r.tm)}</small>${o.hidden ? `<span class="st neu">${L('লুকানো', 'Hidden')}</span><button class="lnk">${ic('ibxEye', 14)}${L('দেখান', 'Show')}</button>` : ''}</div>${o.hidden ? '' : acts(o)}${o.reply ? `<div class="ibx-cm pg"><span class="mono">${L('ম', 'M')}</span><div class="ibx-cmb"><div class="ibx-cmt"><b>${L(...SHOP.name)}</b><span>${o.reply}</span></div><div class="ibx-cmm"><small>${L('সুমি পাঠিয়েছেন · ', 'Sent by Sumi · ')}${o.replyTm || L('1 ঘণ্টা', '1 hour')}</small></div></div></div>` : ''}</div></div>`;
+  const SPAM = { who: ['জাহিদ পেজ', 'Zahid Page'], c: '#5a5a5a', text: ['আমার পেজে লাইক দিন 👉👉', 'Like my page 👉👉'], tm: ['3 ঘণ্টা', '3 hours'] };
+  const cComposer = (to) => `<div class="ibx-comp ibx-pub">${to ? `<span class="ibx-to">${ic('ibxReply', 14)}${to}</span>` : ''}<div class="ibx-box"><span class="ibx-ph">${L(`${L(...SHOP.name)} হিসেবে পাবলিক রিপ্লাই লিখুন…`, `Write a public reply as ${L(...SHOP.name)}…`)}</span></div><button class="ibx-cb1" aria-label="${L('সেভ করা রিপ্লাই', 'Saved replies')}">${ic('ibxZap')}</button><button class="ibx-send" aria-label="${L('পাঠান', 'Send')}">${ic('ibxSend', 20)}</button></div>`;
+  const thread = () => `<div class="ibx-chat ibx-thread"><div class="ibx-msgs ibx-cms">${postHead(POST)}
+    ${comment(C_ROWS[0])}${comment(C_ROWS[1])}${comment(C_ROWS[3], { sent: true, reply: L('ইনবক্সে জানিয়েছি আপু 💌', 'Sent you the details in Messenger 💌') })}${comment(SPAM, { hidden: true })}</div>${cComposer(L('নাসরিন আক্তারকে', 'To Nasrin Akter'))}</div>`;
+  const CMT = { ...BASE, path: '/inbox/comments', inb: true };
+  const CMT_ONE = { ...CMT, path: '/inbox/comments/1', base: 'inb-comments', chatBar: () => `<button class="ib" onclick="go('inb-comments')">${ic('left')}</button><div class="shop ibx-barn"><span class="name">${L('পোস্টের কমেন্ট', 'Comments on a post')}</span><small>${L('নতুন চিকনকারি কুর্তি এসেছে…', 'New chikankari kurtis are in…')}</small></div>`, noTabs: true };
+  SCREENS['inb-comments'] = { ...CMT, render: () => wrap('list', cList(), thread(), '', 'nopanel') };
+  SCREENS['inb-comment'] = { ...CMT_ONE, render: () => wrap('chat', cList(), thread(), '', 'nopanel') };
+  const privateSheet = () => `<div class="ibx-quote">${cAv(C_ROWS[0], 28)}<span><b>${L('নাসরিন আক্তার', 'Nasrin Akter')}</b> “${L('দাম কত?', 'How much?')}”</span></div>
+    ${field(L('মেসেজ', 'Message'), L('আপু, চিকনকারি কুর্তির দাম ৳1,450। সাইজ M, L, XL। অর্ডার করতে লিংকে চাপুন: megh.lytro.app/p/8c1d…', 'The chikankari kurti is ৳1,450, sizes M, L, XL. Tap the link to order: megh.lytro.app/p/8c1d…'), { ta: true })}
+    <div class="ibx-chipline">${chips(SAVED.slice(0, 4).map(([h]) => ({ l: `${ic('ibxZap', 14)} ${L(...h)}` })))}</div>
+    <div class="row ibx-tick"><span class="checkbox on">${ic('check')}</span><span class="body"><span class="l1">${L('কমেন্টেও লিখুন: ইনবক্সে জানিয়েছি আপু 💌', 'Also reply on the comment: Sent you the details in Messenger 💌')}</span></span></div>
+    <p class="hint ibx-hint">${L('একটা কমেন্টে একবারই ইনবক্সে মেসেজ দেওয়া যায়। কাস্টমার উত্তর দিলে চ্যাটটা মেসেজে আসবে।', 'A comment can get one private message. When the customer answers, the chat comes into Messages.')}</p>`;
+  SCREENS['inb-private'] = { ...CMT_ONE, base: 'inb-comment', render: () => wrap('chat', cList(), thread(), '', 'nopanel'), sheet: () => sheet(L('নাসরিন আক্তারকে ইনবক্সে মেসেজ', 'A private message to Nasrin Akter'), privateSheet(), btn('p', `${ic('ibxSend', 18)} ${L('ইনবক্সে পাঠান', 'Send privately')}`)) };
+  const TASLIMA = { who: ['তাসলিমা বেগম', 'Taslima Begum'], c: '#6a3d5a', text: ['শাড়ির দাম কত?', 'How much is the saree?'], tm: ['8 দিন', '8 days'] };
+  const usedThread = () => `<div class="ibx-chat ibx-thread"><div class="ibx-msgs ibx-cms">${postHead(AD)}
+    ${comment(C_ROWS[2], { sent: true, reply: L('ইনবক্সে জানিয়েছি আপু 💌', 'Sent you the details in Messenger 💌'), replyTm: L('এইমাত্র', 'just now') })}
+    ${comment(TASLIMA, { old: L('7 দিনের বেশি পুরোনো কমেন্টে ইনবক্সে মেসেজ দেওয়া যায় না।', 'A comment older than 7 days can’t get a private message.') })}</div>${cComposer(L('তাসলিমা বেগমকে', 'To Taslima Begum'))}</div>`;
+  SCREENS['inb-comment-used'] = { ...CMT_ONE, chatBar: () => `<button class="ib" onclick="go('inb-comments')">${ic('left')}</button><div class="shop ibx-barn"><span class="name">${L('বিজ্ঞাপনের কমেন্ট', 'Comments on an ad')}</span><small>${L('সিল্ক শাড়ি · ঈদ অফার…', 'Silk saree · Eid offer…')}</small></div>`, render: () => wrap('chat', cList(2), usedThread(), '', 'nopanel'), toast: () => `${ic('check')} ${L('ইনবক্সে পাঠানো হয়েছে', 'Sent to the inbox')}` };
+
+  /* ---------- the staff permission (INB-31), on the built role editor (Part 12) ---------- */
+  const INBOX_PERMS = [[L('ইনবক্সের মেসেজ ও কমেন্ট দেখা', 'See inbox messages and comments'), 'inbox:read'], [L('ইনবক্সে রিপ্লাই করা', 'Reply in the inbox'), 'inbox:reply']];
+  const ROLE_PERMS = ['orders:read', 'orders:manage', 'customers:read', 'inbox:read', 'inbox:reply'];
+  const permRow = (label, on, isNew, sub) => `<div class="row ${isNew ? 'ibx-newperm' : ''}" style="padding:0;min-height:40px"><span class="checkbox ${on ? 'on' : ''}">${on ? ic('check') : ''}</span><span class="body"><span class="l1" style="font-size:15px;white-space:normal">${label}</span>${sub ? `<span class="l2">${sub}</span>` : ''}</span></div>`;
+  SCREENS['inb-team'] = { ...SCREENS['roles-new'], inb: true, render: () => {
+    let h = rolesPage12('new');
+    h = h.replace(must(h, `<span class="ph">${t('roleNamePh')}</span>`, 'the role name'), `<span class="val">${L('মেসেজ স্টাফ', 'Messages staff')}</span>`);
+    const rows = PERMS11.map(([k, p, sub]) => permRow(t(k), ROLE_PERMS.includes(p), false, sub ? t(sub) : ''));
+    const plain = permRows12([]);
+    must(h, plain, 'the permission rows');
+    const at = PERMS11.findIndex(([, p]) => p === 'customers:manage') + 1;
+    rows.splice(at, 0, ...INBOX_PERMS.map(([l, p]) => permRow(l, ROLE_PERMS.includes(p), true)));
+    return h.replace(plain, rows.join(''));
+  } };
+
+  /* ---------- wiring: the entry on every inb-* screen, the chat's own top bar on a phone, the picker ---------- */
+  const _renderIbx = render;
+  render = function () {
+    _renderIbx();
+    const scr = SCREENS[ST.screen];
+    if (!scr || !scr.inb) return;
+    const f = document.getElementById('frame');
+    const railEl = f.querySelector('.rail');
+    if (railEl) {
+      const btns = railEl.querySelectorAll(':scope > button');
+      if (btns[1]) btns[1].insertAdjacentHTML('beforebegin', railBtn(scr.hub === 'inbox', scr.noCount ? 0 : NOW_UNREAD));
+    }
+    const bar = f.querySelector('.appbar');
+    if (bar) {
+      if (scr.chatBar) { bar.innerHTML = scr.chatBar(); bar.classList.add('ibx-cbar'); }
+      else {
+        const bell = bar.querySelector(`button[onclick="go('notifications')"]`);
+        if (bell) bell.insertAdjacentHTML('beforebegin', iconBtn(scr.noCount ? 0 : NOW_UNREAD));
+      }
+    }
+    if (scr.noTabs) f.querySelector('.shell').classList.add('ibx-notabs');
+    // A chat opens at its latest message.
+    f.querySelectorAll('.ibx-msgs:not(.ibx-cms)').forEach((m) => { m.scrollTop = m.scrollHeight; });
+  };
+  const sel = document.getElementById('selScreen');
+  const og = document.createElement('optgroup');
+  og.label = 'Unified inbox (sketch 2026-12-29)';
+  [['inb-nav', 'Home · the inbox icon (4) in the top bar; on a computer, the rail'], ['inb-list', 'Inbox · Messages: the chats, newest first'], ['inb-unread', '· the Unread filter'], ['inb-search', '· a search by phone digits'], ['inb-chat', 'A chat · photo, Business Suite echo, saved reply, product card, sticker, voice, a typed phone'], ['inb-customer', '· the customer: numbers, past orders, the fake-order check'], ['inb-saved', '· saved replies (sheet)'], ['inb-saved-edit', '· editing the saved replies (sheet)'], ['inb-product', '· the product card picker (sheet)'], ['inb-order', 'Order from the chat · New order, filled'], ['inb-order-phones', '· two numbers in the chat'], ['inb-order-done', '· back in the chat: the order made, the offered words'], ['inb-window-ending', '24 hours · the last 2 hours'], ['inb-window-agent', '· past 24 hours, with Meta’s Human Agent approval'], ['inb-window-closed', '· past 24 hours, without it'], ['inb-failed', '· a message that failed'], ['inb-not-connected', 'States · Facebook not connected'], ['inb-allow', '· connected, the inbox not allowed'], ['inb-ended', '· the connection ended'], ['inb-empty', '· no messages yet'], ['inb-staff-read', '· staff who may only see'], ['inb-comments', 'Comments (PR 2) · the threads'], ['inb-comment', '· a thread: reply, message privately, hide'], ['inb-private', '· the private message (sheet)'], ['inb-comment-used', '· after a private message; a comment older than 7 days'], ['inb-team', 'Team · a role with the two inbox permissions']].forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; og.appendChild(o); });
+  if (sel) sel.appendChild(og);
+  window.addEventListener('load', () => {
+    const h = location.hash.replace('#', '');
+    if (h && h.startsWith('inb-') && SCREENS[h]) { ST.screen = h; if (sel) sel.value = h; render(); }
+  });
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+/* Unified inbox (sketch) */
+.ibx-skn{border:1px dashed #b45309;background:#fff7ed;color:#7c2d12;border-radius:10px;padding:10px 12px;font-size:13px}
+.ibx-av{width:44px;height:44px;border-radius:50%;color:#fff;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.appbar .ibx-ib .ibx-badge,.rail .ibx-pill{background:var(--danger);color:#fff}
+.page:has(> .ibx-wrap){padding:0;gap:0;max-width:none;height:100%;min-height:0}
+.page:has(> .ibx-state){align-items:center;justify-content:center}
+.ibx-wrap{display:flex;height:100%;min-height:0;background:var(--surface)}
+.ibx-list,.ibx-chat,.ibx-side{display:none;flex-direction:column;min-height:0;min-width:0}
+.ibx-wrap[data-pane=list] .ibx-list,.ibx-wrap[data-pane=chat] .ibx-chat{display:flex;flex:1}
+.ibx-lhead{display:flex;flex-direction:column;gap:10px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.ibx-tabs{display:flex;background:var(--n100);border-radius:10px;padding:3px}
+.ibx-tabs button{flex:1;height:36px;border-radius:8px;font-size:15px;font-weight:600;color:var(--n700);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ibx-tabs button.on{background:var(--surface);color:var(--primary);box-shadow:0 1px 3px rgba(16,32,31,.12)}
+.ibx-tabs .c{font-size:12px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.ibx-search{flex:none;height:42px;font-size:15px}
+.ibx-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibx-chips .chips{margin:0;padding:0}
+.ibx-found{font-size:13px;color:var(--n700)}
+.ibx-rows{overflow:auto;flex:1}
+.ibx-row{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);color:inherit;background:var(--surface)}
+.ibx-row.sel{background:var(--primary-soft)}
+.ibx-rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ibx-rn{font-size:15.5px;font-weight:500;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.ibx-row.un .ibx-rn{font-weight:700}
+.ibx-rl{font-size:14px;color:var(--n700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibx-row.un .ibx-rl{color:var(--text);font-weight:600}
+.ibx-rl mark{background:#fff0b8;color:inherit;border-radius:3px;padding:0 2px}
+.ibx-ord{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--teal-700);background:var(--teal-50,#e6f4f2);border-radius:999px;padding:0 6px;height:20px}
+.ibx-adc{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:#e8f0ff;color:#1f4fa8;font-size:11.5px;font-weight:700;flex:none}
+.ibx-due{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:#7a4b00}
+.ibx-rt{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.ibx-tm{font-size:12.5px;color:var(--n700)}
+.ibx-n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.ibx-dot{width:10px;height:10px;border-radius:50%;background:var(--danger)}
+.ibx-chead{display:none;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.ibx-chn{flex:1;min-width:0;display:flex;flex-direction:column}
+.ibx-chn b{font-size:16px}
+.ibx-chn small,.ibx-barn small{font-size:12.5px;color:var(--n700);font-weight:500}
+.ibx-msgs{flex:1;overflow:auto;background:#eef3f2;padding:10px 12px 14px;display:flex;flex-direction:column}
+.ibx-day{display:flex;justify-content:center;margin:10px 0 4px}
+.ibx-day span{font-size:12px;color:var(--n700);background:var(--surface);border-radius:10px;padding:2px 10px}
+.ibx-new{display:flex;align-items:center;gap:8px;margin:10px 0 2px;color:var(--danger);font-size:12.5px;font-weight:700}
+.ibx-new::before,.ibx-new::after{content:"";flex:1;height:1px;background:#f0b4ad}
+.ibx-m{display:flex;flex-direction:column;max-width:80%;margin:5px 0}
+.ibx-mi{align-self:flex-start;align-items:flex-start}
+.ibx-mo{align-self:flex-end;align-items:flex-end}
+.ibx-b{padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.ibx-m.ibx-mi .ibx-b{background:var(--surface);color:var(--text);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(16,32,31,.08)}
+.ibx-m.ibx-mo .ibx-b{background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+.ibx-m.ibx-mo .ibx-b.card{background:transparent;padding:0}
+.ibx-m.failed .ibx-b{background:#9fb5b2}
+.ibx-who{font-size:12px;font-weight:600;color:var(--teal-700);margin:0 4px 3px;display:inline-flex;align-items:center;gap:4px}
+.ibx-who.bs{color:#1f4fa8}
+.ibx-t{font-size:11.5px;color:var(--n700);margin:3px 4px 0;display:inline-flex;align-items:center;gap:3px}
+.ibx-fail{font-size:12.5px;color:var(--danger);font-weight:600;margin:4px 4px 0;display:inline-flex;align-items:center;gap:6px}
+.ibx-fail .lnk{color:var(--primary);font-weight:700;font-size:12.5px}
+.ibx-pic{display:block;width:170px;height:170px;object-fit:cover;border-radius:10px;margin-bottom:6px}
+.ibx-sticker{font-size:54px;line-height:1;display:block;padding:4px}
+.ibx-m.ibx-mi .ibx-b:has(.ibx-sticker){background:transparent;box-shadow:none;padding:0}
+.ibx-voice{display:inline-flex;align-items:center;gap:10px;min-width:200px}
+.ibx-play{width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ibx-wave{display:inline-flex;align-items:center;gap:2px;flex:1}
+.ibx-wave i{width:3px;border-radius:2px;background:var(--n400)}
+.ibx-voice .num{font-size:12.5px;color:var(--n700)}
+.ibx-card{display:flex;flex-direction:column;width:240px;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:0 1px 3px rgba(16,32,31,.1)}
+.ibx-card img{width:100%;height:126px;object-fit:cover}
+.ibx-cb{display:flex;flex-direction:column;gap:1px;padding:8px 12px 6px}
+.ibx-cb b{font-size:15px}
+.ibx-cb span{font-size:14px;font-weight:600}
+.ibx-cb small{font-size:12px;color:var(--n700)}
+.ibx-cbtn{border-top:1px solid var(--line);text-align:center;padding:9px;font-weight:700;color:#1f4fa8;font-size:14.5px}
+.ibx-ph{color:var(--n700)}
+u.ibx-phn{color:inherit;text-decoration:underline;text-decoration-color:var(--primary);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600}
+.ibx-mk{margin:4px 2px 0;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--primary);background:var(--surface);color:var(--primary);font-size:13.5px;font-weight:700}
+.ibx-sys{align-self:center;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0;padding:6px 12px;border-radius:12px;background:var(--success-soft);color:#14521a;font-size:13.5px;font-weight:600}
+.ibx-sys a{color:var(--primary);font-weight:700;text-decoration:none}
+.ibx-comp{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface);flex:none}
+.ibx-box{flex:1;min-height:42px;border:1px solid var(--line-strong);border-radius:21px;padding:9px 14px;font-size:15px;display:flex;align-items:center;min-width:0}
+.ibx-typed{color:var(--text);line-height:1.4}
+.ibx-cb1{height:40px;min-width:40px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--n700);flex:none;padding:0 8px}
+.ibx-cb1 span{display:none;font-size:13.5px;font-weight:600}
+.ibx-cb1.on{background:var(--primary-soft);color:var(--primary)}
+.ibx-send{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ibx-line{display:flex;align-items:flex-start;gap:8px;padding:8px 14px;font-size:13.5px;line-height:1.5;background:var(--info-soft);color:var(--teal-900);border-top:1px solid var(--line)}
+.ibx-line.warn{background:#fff4d6;color:#4a3200}
+.ibx-line svg.i{flex:none;margin-top:2px}
+.ibx-closed{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:var(--n50);font-size:14px;line-height:1.5;color:var(--text)}
+.ibx-closed > span{flex:1 1 220px}
+.ibx-closed svg.i{flex:none}
+.ibx-ended{padding:12px 16px 0}
+.ibx-side .ibx-sec{padding:14px 16px;border-top:1px solid var(--line)}
+.ibx-side h4{font-size:13.5px;font-weight:700;color:var(--n700);margin:0 0 8px}
+.ibx-who1{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 16px 14px;text-align:center}
+.ibx-who1 b{font-size:17px}
+.ibx-who1 small{font-size:12.5px;color:var(--n700)}
+.ibx-phone{display:flex;align-items:center;gap:4px}
+.ibx-phone .num{flex:1;font-size:16px;font-weight:600}
+.ibx-phone .ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:var(--n700)}
+.ibx-tot{font-size:14px;font-weight:600;margin-bottom:6px}
+.ibx-po{display:flex;flex-direction:column}
+.ibx-por{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.ibx-por:first-child{border-top:0}
+.ibx-por > span:first-child{flex:1;display:flex;flex-direction:column}
+.ibx-por small{font-size:12px;color:var(--n700)}
+.ibx-fr .fr37{border-top:0;padding-top:0}
+.sheet .ibx-side{display:flex}
+.sheet .ibx-side .ibx-who1{padding-top:4px}
+.ibx-hint{font-size:13.5px;color:var(--n700);margin:0}
+.ibx-sr{align-items:flex-start}
+.ibx-sr .l2{white-space:normal}
+.ibx-sredit{display:flex;flex-direction:column;gap:12px}
+.ibx-srrow{display:flex;align-items:flex-start;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ibx-srrow .body{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--n700)}
+.ibx-srrow .body b{color:var(--text);font-size:15px}
+.ibx-srrow .ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;color:var(--n700);border-radius:8px}
+.ibx-pp{min-height:68px}
+.ibx-pimg{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none}
+.ibx-thumb{overflow:hidden}
+.ibx-thumb img{width:100%;height:100%;object-fit:cover}
+.ibx-read{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--primary);font-weight:600;font-size:14px}
+.ibx-two{display:flex;flex-direction:column;gap:6px;margin-top:-4px;font-size:13.5px;color:var(--n700)}
+.ibx-two .chips{margin:0;padding:0}
+.ibx-state{max-width:440px;margin:40px auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
+.ibx-state h2{font-size:20px;font-weight:700;line-height:1.35}
+.ibx-state p{font-size:15px;color:var(--n700);line-height:1.6}
+.ibx-sti{width:64px;height:64px;border-radius:18px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center}
+.ibx-fbtn{background:#166FE5;color:#fff;height:48px;padding:0 20px;gap:8px}
+.ibx-blank{align-items:center;justify-content:center;background:#eef3f2}
+.ibx-cimg{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.ibx-on{font-size:12.5px;color:var(--n700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibx-ok{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:#14521a}
+.ibx-cms{background:var(--surface);gap:4px}
+.ibx-post{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--n50);margin-bottom:8px}
+.ibx-post img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none}
+.ibx-postb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ibx-pmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ibx-pmeta .mono{width:22px;height:22px;font-size:12px;border-radius:6px}
+.ibx-pmeta b{font-size:14px}
+.ibx-pmeta small{font-size:12px;color:var(--n700)}
+.ibx-postb p{font-size:14px;line-height:1.5;margin:0}
+.ibx-postb a{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:600;color:var(--primary);text-decoration:none}
+.ibx-cm{display:flex;gap:10px;padding:8px 0}
+.ibx-cm.hid{opacity:.62}
+.ibx-cm.pg{padding:8px 0 0}
+.ibx-cm.pg .mono{width:32px;height:32px;font-size:14px;border-radius:50%}
+.ibx-cmb{flex:1;min-width:0}
+.ibx-cmt{display:inline-flex;flex-direction:column;background:var(--n100);border-radius:14px;padding:7px 12px;font-size:14.5px;line-height:1.45;max-width:100%}
+.ibx-cm.pg .ibx-cmt{background:var(--primary-soft)}
+.ibx-cmt b{font-size:13.5px}
+.ibx-cmm{display:flex;align-items:center;gap:8px;margin:3px 4px 0}
+.ibx-cmm small{font-size:12px;color:var(--n700)}
+.ibx-cmm .lnk{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;color:var(--primary)}
+.ibx-acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 0}
+.ibx-acts button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;color:var(--n700)}
+.ibx-acts button[disabled]{opacity:.5}
+.ibx-acts .ibx-ok{padding:0 6px}
+.ibx-cnote{font-size:12.5px;color:var(--n700);margin:4px 4px 0}
+.ibx-pub{flex-wrap:wrap}
+.ibx-to{width:100%;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--n700);padding:0 4px}
+.ibx-quote{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--n50);font-size:14.5px}
+.ibx-chipline .chips{margin:0;padding:0;flex-wrap:wrap}
+.ibx-chipline .chip{height:32px;font-size:13.5px}
+.ibx-tick{padding:0;min-height:44px}
+.ibx-tick .l1{white-space:normal;font-size:14.5px}
+.ibx-newperm{background:#fff8e1;border-radius:8px;outline:2px solid #f2c46b;outline-offset:2px}
+.appbar.ibx-cbar{gap:6px;padding:0 6px 0 4px}
+.ibx-barn{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
+.ibx-barn .name{font-size:15.5px}
+.appbar .ibx-barn{min-width:0;overflow:hidden}
+.ibx-barn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ibx-barbtn{flex:none;height:32px;padding:0 10px;font-size:13px}
+.ibx-notabs .tabbar{display:none}
+.ibx-notabs .toast{bottom:auto;top:66px}
+@container (min-width: 1024px){
+  .ibx-wrap[data-pane] .ibx-list{display:flex;flex:0 0 360px;border-right:1px solid var(--line)}
+  .ibx-wrap[data-pane] .ibx-chat{display:flex;flex:1}
+  .ibx-wrap .ibx-side{display:flex;flex:0 0 300px;border-left:1px solid var(--line);overflow:auto}
+  .ibx-wrap.nopanel .ibx-side{display:none}
+  .ibx-chead{display:flex}
+  .ibx-cb1 span{display:inline}
+  .ibx-msgs{padding:14px 24px}
+  .ibx-cms{padding:16px 24px}
+  .ibx-m{max-width:68%}
+}
+</style>`);
+})();
+/* ---------- end of Unified inbox (sketch) ---------- */
 /* ---------- In-app tutorial videos (sketch, 2026-11-27) ----------
    The owner: most sellers are on phones, so each tutorial plays INSIDE the app, 9:16, full screen (not YouTube). A small
    row at the top of each screen it belongs to ("▶ ভিডিও দেখুন: কীভাবে …", its length, "আর দেখাবেন না" per screen and per

@@ -4990,6 +4990,71 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fcc-a svg{width:14px;height:14px}
 </style>`);
 /* ---------- end of Facebook connect (sketch) ---------- */
+/* ---------- Unified inbox: the console (sketch 2026-12-29; docs/UNIFIED-INBOX-DESIGN.md INB-3, INB-43, INB-44) ----------
+   The console's part of the inbox: who sees it while Meta's review is pending (as Facebook connect's switch), the webhook's
+   address and last event, Meta's Human Agent approval, how long messages are kept, the listed shops' state, and the shop
+   page's Facebook card with its inbox part. Counts and states only: the console never shows a customer's message. */
+const INBC_G = 'Unified inbox (sketch 2026-12-29)';
+const inbcSub = (h) => `<div class="inbc-sub">${h}</div>`;
+const inbcCard = () => `<div class="card inbc-card"><h3>${I.inbox || ''}${oL('Inbox: Messenger and Page comments', 'ইনবক্স: Messenger আর পেজের কমেন্ট')}</h3>
+  ${ocLine(oL('Show the inbox to', 'ইনবক্স দেখাবে'), select([['off', oL('No shop', 'কোনো শপকে না')], ['list', oL('Only these shops', 'শুধু এই শপগুলো')], ['all', oL('Every shop', 'সব শপ')]], 'list'), oL('Only shops that also see Facebook connect. Until Meta’s review passes, only the app’s testers’ messages reach Lytro.', 'শুধু যেসব শপ Facebook কানেক্টও দেখে। Meta-র রিভিউ পাস না হওয়া পর্যন্ত শুধু অ্যাপের টেস্টারদের মেসেজ লিট্রোতে আসে।'))}
+  ${ocLine(oL('These shops', 'এই শপগুলো'), `<span class="fcc-chips"><span class="fcc-chip">rodh-fashion ×</span><span class="fcc-chip">mahia-store ×</span>${input('', 'fcc-add', oL('Add a shop link', 'শপের লিংক যোগ করুন'))}</span>`)}
+  ${ocLine(oL('Webhook address', 'ওয়েবহুকের ঠিকানা'), `<span class="inbc-hook"><span class="mono">https://api.lytro.app/v1/meta/webhook</span>${st('ok', oL('Verified by Meta', 'Meta যাচাই করেছে'))}</span>`, oL('Set once in the Meta app (Webhooks → Page). The verify token is META_WEBHOOK_VERIFY_TOKEN in server.env, never shown here.', 'Meta অ্যাপে একবার বসানো (Webhooks → Page)। যাচাইয়ের টোকেন server.env-এর META_WEBHOOK_VERIFY_TOKEN, এখানে দেখায় না।'))}
+  ${ocLine(oL('Last event from Meta', 'Meta থেকে শেষ ইভেন্ট'), `<span class="oc-ro">${oL('2 min ago · rodh-fashion · a message', '২ মিনিট আগে · rodh-fashion · একটা মেসেজ')}</span>`, oL('Nothing for an hour while shops are listed means Meta may have unsubscribed a page; the hourly check subscribes it again.', 'শপ তালিকায় থাকার পরও এক ঘণ্টা কিছু না এলে Meta হয়তো কোনো পেজ সরিয়ে দিয়েছে; প্রতি ঘণ্টার চেক আবার যুক্ত করে।'))}
+  ${ocLine(oL('Meta’s Human Agent approval', 'Meta-র Human Agent অনুমোদন'), select([['off', oL('Not approved', 'অনুমোদন নেই')], ['on', oL('Approved', 'অনুমোদন আছে')]], 'off'), oL('Turn on only after Meta approves it: replies can then go up to 7 days after the customer’s last message, not 24 hours.', 'Meta অনুমোদন দিলে তবেই চালু করুন: তখন কাস্টমারের শেষ মেসেজের 24 ঘণ্টা নয়, 7 দিন পর্যন্ত রিপ্লাই যাবে।'))}
+  ${ocLine(oL('Keep messages and comments', 'মেসেজ ও কমেন্ট রাখা'), `<span class="inbc-n">${input('12', 'num inbc-in')}<span>${oL('months', 'মাস')}</span></span>`)}
+  ${ocLine(oL('Keep photos, voice, videos, files', 'ছবি, ভয়েস, ভিডিও, ফাইল রাখা'), `<span class="inbc-n">${input('90', 'num inbc-in')}<span>${oL('days', 'দিন')}</span></span>`, oL('Inbox files never count toward a shop’s storage; Lytro pays for them.', 'ইনবক্সের ফাইল শপের স্টোরেজে গোনা হয় না; খরচ লিট্রোর।'))}
+  ${ocLine(oL('After a disconnect', 'ডিসকানেক্টের পর'), `<span class="inbc-n">${input('30', 'num inbc-in')}<span>${oL('days, then deleted', 'দিন, তারপর মুছে যায়')}</span></span>`, oL('Meta’s data-deletion request deletes at once.', 'Meta-র ডেটা মোছার অনুরোধে সঙ্গে সঙ্গে মোছে।'))}</div>
+  <div class="inbc-th"><h3>${oL('Listed shops', 'তালিকার শপ')}</h3><span>${oL('State only; no message is ever shown', 'শুধু অবস্থা; কোনো মেসেজ দেখায় না')}</span></div>
+  ${table([
+    { k: 'shop', label: oL('Shop', 'শপ'), w: '1.2fr', cls: 'main' },
+    { k: 'page', label: oL('Page', 'পেজ'), w: '1.2fr' },
+    { k: 'inbox', label: oL('Inbox', 'ইনবক্স'), w: '1.3fr' },
+    { k: 'sub', label: oL('Page subscribed', 'পেজ যুক্ত'), w: '1.4fr' },
+    { k: 'last', label: oL('Last message received', 'শেষ মেসেজ এসেছে'), w: '1fr' },
+  ], [
+    { on: "go('inbc-shop')", cells: { shop: '<b>rodh-fashion</b>', page: 'Rodh Fashion', inbox: st('ok', oL('On · messages and comments', 'চালু · মেসেজ ও কমেন্ট')), sub: st('ok', oL('Yes · 8 fields', 'হ্যাঁ · ৮টা ঘর')), last: oL('2 min ago', '২ মিনিট আগে') } },
+    { cells: { shop: '<b>mahia-store</b>', page: 'Mahia Store', inbox: st('ok', oL('On · messages only', 'চালু · শুধু মেসেজ')), sub: st('warn', oL('Re-subscribed 09:14', '09:14-এ আবার যুক্ত')), last: oL('3 h ago', '৩ ঘণ্টা আগে') } },
+    { cells: { shop: '<b>bekari</b>', page: 'Bekari BD', inbox: st('warn', oL('Not allowed in Meta’s window', 'Meta-র উইন্ডোতে অনুমতি দেয়নি')), sub: '<span class="vc-dash">—</span>', last: '<span class="vc-dash">—</span>' } },
+  ], '')}`;
+const inbcSettings = () => {
+  const h = fccSettings();
+  const at = h.indexOf(`<div class="card"><h3>${oL('The app', 'অ্যাপ')}</h3>`);
+  if (at < 0) throw new Error('Unified inbox: the Meta app settings changed');
+  return h.slice(0, at) + inbcCard() + h.slice(at);
+};
+const inbcPart = () => `<div class="inbc-part"><h4>${oL('Inbox', 'ইনবক্স')} ${st('ok', oL('On', 'চালু'))}</h4><div class="facts fcc-facts">
+  ${fccFact(oL('Allowed in Meta’s window', 'Meta-র উইন্ডোতে অনুমতি'), oL('Messages and comments · 2 Dec', 'মেসেজ ও কমেন্ট · ২ ডিসেম্বর'))}
+  ${fccFact(oL('Page subscribed', 'পেজ যুক্ত'), `<span class="mono inbc-fields">messages, message_echoes, message_reads, message_reactions, message_edits, messaging_referrals, standby, feed</span> · ${oL('checked 1 h ago', '১ ঘণ্টা আগে যাচাই')}`)}
+  ${fccFact(oL('Last message received', 'শেষ মেসেজ এসেছে'), oL('4 min ago', '৪ মিনিট আগে'))}
+  ${fccFact(oL('Last reply sent', 'শেষ রিপ্লাই গেছে'), oL('6 min ago · from Lytro', '৬ মিনিট আগে · লিট্রো থেকে'))}
+  ${fccFact(oL('Last error', 'শেষ এরর'), `<span class="mono">meta_10_2018278</span> · ${oL('a reply after 24 hours · 27 Dec', '24 ঘণ্টা পরের রিপ্লাই · ২৭ ডিসেম্বর')}`)}
+  ${fccFact(oL('This month', 'এই মাসে'), oL('214 chats · 1,930 messages in · 1,610 out · 88 comments · 31 orders made from chats', '২১৪টা চ্যাট · ১,৯৩০ মেসেজ এসেছে · ১,৬১০ গেছে · ৮৮ কমেন্ট · চ্যাট থেকে ৩১টা অর্ডার'))}
+  </div>${inbcSub(oL('No message is shown here: support never reads a shop’s customers’ messages.', 'এখানে কোনো মেসেজ দেখায় না: সাপোর্ট শপের কাস্টমারদের মেসেজ পড়ে না।'))}</div>`;
+const inbcShop = () => {
+  const h = fccShop();
+  const foot = `<div class="vc-foot">${oL('Read-only. Support explains; it never acts in the seller’s Facebook. Only the seller disconnects.', 'শুধু দেখার জন্য। সাপোর্ট বুঝিয়ে বলে; বিক্রেতার ফেসবুকে কিছু করে না। ডিসকানেক্ট শুধু বিক্রেতা করেন।')}</div>`;
+  if (!h.includes(foot)) throw new Error('Unified inbox: the Facebook card changed');
+  return h.replace(foot, inbcPart() + foot);
+};
+def('inbc-settings', { nav: 'settings', group: INBC_G, label: 'Settings · Meta app: the inbox card (who sees it, webhook, Human Agent, keeping) and the listed shops', url: 'admin.lytro.app/settings/meta-app', bandTitle: 'settings', render: inbcSettings });
+def('inbc-shop', { base: 'vc-shops', nav: 'tenants', group: INBC_G, label: 'Shop page · the Facebook card with its inbox part (state and counts only)', url: 'admin.lytro.app/shops/rahim-fashion', bandTitle: 'tenants', back: 'vc-shops', render: inbcShop });
+document.head.insertAdjacentHTML('beforeend', `<style>
+/* Unified inbox: the console (sketch) */
+.inbc-card h3{display:flex;align-items:center;gap:8px}
+.inbc-card h3 svg{width:20px;height:20px}
+.inbc-hook{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;font-size:13px}
+.inbc-n{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.inbc-in{width:72px;text-align:right}
+.inbc-th{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px}
+.inbc-th h3{font-size:17px;font-weight:600;margin:0}
+.inbc-th span{font-size:13px;color:var(--n700)}
+.inbc-part{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.inbc-part h4{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px}
+.inbc-fields{font-size:12px;overflow-wrap:anywhere}
+.inbc-sub{font-size:13px;color:var(--n700);margin:4px 0 8px}
+</style>`);
+/* ---------- end of Unified inbox: the console (sketch) ---------- */
 /* ---------- Facebook import with AI: the console (sketch, 2026-12-02; FACEBOOK-CONNECT-PLAN FC-42..FC-44, FC-60..FC-68) ----------
    The AI import's own switch, provider and pinned model, $ rates, ৳ per $, the price per AI-read post and Lytro's monthly $
    cap; each plan's free AI (৳ a month; Trial in posts); and the spend report, real cost against what was charged. */
