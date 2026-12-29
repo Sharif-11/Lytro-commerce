@@ -11841,7 +11841,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   const savedList = () => `<div class="card flush list">${SAVED.map(([h, b]) => `<button class="row ibx-sr"><span class="body"><span class="l1">${L(...h)}</span><span class="l2">${L(...b)}</span></span></button>`).join('')}</div><p class="hint ibx-hint">${L('চাপলে লেখাটা মেসেজের ঘরে বসবে, পাঠানোর আগে বদলাতে পারবেন।', 'A tap puts the words in the box; change them before sending.')}</p>`;
   SCREENS['inb-saved'] = { ...CHAT, base: 'inb-chat', render: () => wrap('chat', listPane(), chatPane({ composer: composer({ saved: true }) })), sheet: () => sheet(L('সেভ করা রিপ্লাই', 'Saved replies'), savedList(), btn('o', `${ic('pencil', 18)} ${L('এডিট করুন', 'Edit')}`, "onclick=\"go('inb-saved-edit')\"")) };
   const savedEdit = () => `${SAVED.map(([h, b], i) => i === 0
-    ? `<div class="card ibx-sredit">${field(L('নাম', 'Name'), L(...h))}${field(L('লেখা', 'Words'), L(...b), { ta: true })}<div class="actions">${btn('p sm', L('সেভ করুন', 'Save'))}${btn('o sm', L('ক্যানসেল', 'Cancel'))}</div></div>`
+    ? `<div class="card ibx-sredit">${field(L('নাম', 'Name'), L(...h))}<div class="ibx-ta">${field(L('লেখা', 'Words'), L(...b), { ta: true })}</div><div class="actions">${btn('p sm', L('সেভ করুন', 'Save'))}${btn('o sm', L('ক্যানসেল', 'Cancel'))}</div></div>`
     : `<div class="ibx-srrow"><span class="body"><b>${L(...h)}</b><span>${L(...b)}</span></span><button class="ib" aria-label="${L('এডিট', 'Edit')}">${ic('pencil', 18)}</button><button class="ib" aria-label="${L('ডিলিট', 'Delete')}">${ic('trash', 18)}</button></div>`).join('')}`;
   SCREENS['inb-saved-edit'] = { ...CHAT, base: 'inb-saved', render: () => wrap('chat', listPane(), chatPane()), sheet: () => sheet(L('সেভ করা রিপ্লাই এডিট', 'Edit saved replies'), `${savedEdit()}<p class="hint ibx-hint">${L('শপের সবাই একই রিপ্লাইগুলো পায়। যাঁরা রিপ্লাই করতে পারেন, তাঁরা বদলাতে পারেন।', 'Everyone in the shop shares these. Whoever may reply may change them.')}</p>`, btn('o', `${ic('plus', 18)} ${L('নতুন রিপ্লাই যোগ করুন', 'Add a reply')}`)) };
 
@@ -11943,7 +11943,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   SCREENS['inb-comments'] = { ...CMT, render: () => wrap('list', cList(), thread(), '', 'nopanel') };
   SCREENS['inb-comment'] = { ...CMT_ONE, render: () => wrap('chat', cList(), thread(), '', 'nopanel') };
   const privateSheet = () => `<div class="ibx-quote">${cAv(C_ROWS[0], 28)}<span><b>${L('নাসরিন আক্তার', 'Nasrin Akter')}</b> “${L('দাম কত?', 'How much?')}”</span></div>
-    ${field(L('মেসেজ', 'Message'), L('আপু, চিকনকারি কুর্তির দাম ৳1,450। সাইজ M, L, XL। অর্ডার করতে লিংকে চাপুন: megh.lytro.app/p/8c1d…', 'The chikankari kurti is ৳1,450, sizes M, L, XL. Tap the link to order: megh.lytro.app/p/8c1d…'), { ta: true })}
+    <div class="ibx-ta">${field(L('মেসেজ', 'Message'), L('আপু, চিকনকারি কুর্তির দাম ৳1,450। সাইজ M, L, XL। অর্ডার করতে লিংকে চাপুন: megh.lytro.app/p/8c1d…', 'The chikankari kurti is ৳1,450, sizes M, L, XL. Tap the link to order: megh.lytro.app/p/8c1d…'), { ta: true })}</div>
     <div class="ibx-chipline">${chips(SAVED.slice(0, 4).map(([h]) => ({ l: `${ic('ibxZap', 14)} ${L(...h)}` })))}</div>
     <div class="row ibx-tick"><span class="checkbox on">${ic('check')}</span><span class="body"><span class="l1">${L('কমেন্টেও লিখুন: ইনবক্সে জানিয়েছি আপু 💌', 'Also reply on the comment: Sent you the details in Messenger 💌')}</span></span></div>
     <p class="hint ibx-hint">${L('একটা কমেন্টে একবারই ইনবক্সে মেসেজ দেওয়া যায়। কাস্টমার উত্তর দিলে চ্যাটটা মেসেজে আসবে।', 'A comment can get one private message. When the customer answers, the chat comes into Messages.')}</p>`;
@@ -12112,6 +12112,7 @@ u.ibx-phn{color:inherit;text-decoration:underline;text-decoration-color:var(--pr
 .sheet .ibx-side{display:flex}
 .sheet .ibx-side .ibx-who1{padding-top:4px}
 .ibx-hint{font-size:13.5px;color:var(--n700);margin:0}
+.ibx-ta .field .ctl.ta .val{white-space:normal;line-height:1.55}
 .ibx-sr{align-items:flex-start}
 .ibx-sr .l2{white-space:normal}
 .ibx-sredit{display:flex;flex-direction:column;gap:12px}
