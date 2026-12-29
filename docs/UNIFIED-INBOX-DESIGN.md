@@ -4,7 +4,7 @@ Sketch for the owner's approval, drawn 2026-12-29. No code yet.
 
 Screens:
 - `inb-*` in `docs/brand/lytro-dashboard.html`, group "Unified inbox (sketch 2026-12-29)", phone and computer;
-- `IN-01`..`IN-14` in `docs/brand/lytro-seller-app-v2.html` (the download APK app);
+- `IN-01`..`IN-16` in `docs/brand/lytro-seller-app-v2.html` (the download APK app);
 - `inbc-*` in `docs/brand/lytro-operator.html`, group "Unified inbox (sketch 2026-12-29)".
 
 Shots: `Desktop/Lytro screenshots/unified-inbox/{web/phone,web/desktop,app,operator}/`.
@@ -18,6 +18,8 @@ LC-*) and the live orders (#496).
 - 2026-12-29: "can you start unified inbox also. at first tell me its scope". The proposed scope (PR 1 Messenger, PR 2 Page
   comments) was sent the same day, with three questions.
 - 2026-12-29, the answers: "1. messenger + facebook 2. every plan 3. can code".
+- 2026-12-29, on the APK's Home (`IN-01`): "since there is two identical chatbox in app home, it is confusing remove the
+  operator facing chat and relocate it" (INB-45).
   - **v1 channels: Facebook Messenger and Facebook Page comments.** Instagram, WhatsApp and an AI agent come later.
   - **Every plan, trial included.** A console rollout switch like Facebook connect's is fine.
   - **The build may start before Meta's Business Verification and App Review**, in Development mode with the owner's Meta
@@ -106,7 +108,7 @@ tested in Development mode before the build relies on them (§9.8).
 
 | ID | Decision | Who |
 |---|---|---|
-| INB-6 | **The entry:** a Messenger-like icon (two speech bubbles) in the top bar, beside the bell, with the number of chats that have unread messages (`inb-nav`). In the APK it sits in Home's shop row before the support chat and the bell (`IN-01`); the row's four icons are 40 px wide each so the shop's name keeps its room. On a computer it is a rail item "ইনবক্স" between Home and Orders, with the same count. The tab bar stays five tabs. The live chat with Lytro keeps its own icon and place. | Default (Q1) |
+| INB-6 | **The entry:** a Messenger-like icon (two speech bubbles) in the top bar, beside the bell, with the number of chats that have unread messages (`inb-nav`). In the APK it takes the place of the chat with Lytro's icon in Home's shop row: search, the inbox, the bell, at the built sizes (`IN-01`, INB-45). On a computer it is a rail item "ইনবক্স" between Home and Orders, with the same count. The tab bar stays five tabs. | Default (Q1) + owner (INB-45) |
 | INB-7 | **The page:** `/inbox`, two tabs "মেসেজ" and "কমেন্ট" (the second comes with PR 2). On a phone: the list, then a chat full screen (the tab bar hides inside a chat; the composer takes its place). On a computer: three columns, the list (360 px), the chat, the customer panel (300 px). | Default |
 
 **The chat list**
@@ -200,6 +202,7 @@ tested in Development mode before the build relies on them (§9.8).
 |---|---|---|
 | INB-43 | **Settings › Meta অ্যাপ gains a card "ইনবক্স"** (`inbc-settings`): the rollout switch (INB-3); the webhook address `api.lytro.app/v1/meta/webhook`, its verify state and the last event received; "Meta-র Human Agent অনুমোদন" (off until Meta approves; on lets replies go up to 7 days, INB-24); the keeping settings (12 months, 90 days, 30 days). A table of listed shops: page, inbox state, page subscribed, last message received. | Default |
 | INB-44 | **The shop page's Facebook card gains an inbox part** (`inbc-shop`): messaging permission, the page's webhook subscription and its fields, the last message received, the last reply sent, the last error code, this month's counts (chats, messages in and out, comments). **No message words, ever** (support explains; it never reads customers' messages). A page Meta unsubscribed (R5) is subscribed again by the hourly check; the card shows when. | Default |
+| INB-45 | **The chat with Lytro leaves the APK's Home** (the owner: two identical chat icons there confuse). My reading, drawn:<br>• **Home's shop row:** search, the inbox (with its count), the bell; the support chat's icon goes (`IN-01`);<br>• **Menu:** the chat with Lytro moves from the Help group to the top, right under the shop's card: "লিট্রো সাপোর্ট চ্যাট", with a **headset** icon (never the chat bubble the inbox uses), the unread count, and "লিট্রো উত্তর দিয়েছে" while an answer is unread (`IN-15`). The help line's own "Lytro সাপোর্ট" row (call, WhatsApp, hours) stays in Help as built; the row's name says "চ্যাট" so the two aren't confused;<br>• **the Menu tab** shows the dot while Lytro's answer is unread, as it does for notices (`IN-01`, `IN-15`);<br>• **Lytro's push** still opens the chat with Lytro directly; Home's plan card's support button still opens it; every "লিট্রো সাপোর্টে যোগাযোগ করুন" button (plan status, wallet, SMS, Home's plan card) carries the headset instead of the bubble;<br>• **the Orders tab's header** also has the support chat's icon (built): it goes too, so a chat bubble always means the inbox (`IN-16`, Q16);<br>• **the web dashboard:** unchanged. Its chat with Lytro is the floating round launcher (Lucide "message", one bubble), not a top-bar icon, and the inbox uses two bubbles ("messages-square"), so the two never sit side by side. | Owner (2026-12-29: move it) + default (where, the icon, the Orders header) |
 
 ## 5. Screens
 
@@ -235,11 +238,13 @@ computer, Bangla and English:**
 | `inb-comment-used` | After a private reply ("ইনবক্সে পাঠানো হয়েছে") and an 8-day-old comment (the button off). |
 | `inb-team` | The role editor: a new role "মেসেজ স্টাফ" with the two inbox rows ticked. |
 
-**The APK (`docs/brand/lytro-seller-app-v2.html`):** `IN-01` Home with the inbox icon (4); `IN-02` the chats; `IN-03`
+**The APK (`docs/brand/lytro-seller-app-v2.html`):** `IN-01` Home: search, the inbox icon (4), the bell, and the Menu tab's
+dot (the chat with Lytro's icon gone, INB-45); `IN-02` the chats; `IN-03`
 Tania's chat; `IN-04` the saved replies sheet; `IN-05` the product picker; `IN-06` New order from the chat; `IN-07` the
 customer sheet; `IN-08` past 24 hours without the approval; `IN-09` the comments; `IN-10` a comment thread; `IN-11` the
 private-reply sheet; `IN-12` the pushes on the lock screen (one per chat, the summary, a comment); `IN-13` not connected;
-`IN-14` the role's two inbox rows.
+`IN-14` the role's two inbox rows; `IN-15` Menu with "লিট্রো সাপোর্ট চ্যাট" at the top (headset, 1 unread, the Menu tab's
+dot); `IN-16` Orders without the chat with Lytro's icon in its header (Q16).
 
 **The console (`docs/brand/lytro-operator.html`):** `inbc-settings` (the inbox card in Settings › Meta অ্যাপ, with the
 listed shops' table) and `inbc-shop` (the shop page's Facebook card with its inbox part).
@@ -339,6 +344,8 @@ notification switch).
 | Meta Business Agent owns a chat (R20) | Lytro shows the messages and does not send while Meta says another app owns the chat; reading: the composer says "এই চ্যাট এখন Business Suite-এ চলছে।" (UNCONFIRMED how often this happens in Bangladesh). |
 | Mark seen | Sent when a person opens the chat (INB-11, Q6). |
 | Language | Messages show as written; the screens follow each person's language. |
+| The chat with Lytro (APK) | In Menu, at the top, with a headset; the Menu tab's dot while an answer is unread; Lytro's push opens it directly (INB-45). |
+| The chat with Lytro (web) | The floating launcher, unchanged; its single bubble differs from the inbox's two (INB-45). |
 
 ## 7. What changes underneath (summary)
 
@@ -386,6 +393,8 @@ Each with my reading; "yes" to a number means my reading stands.
 15. **The private message's form:** Meta allows one message per comment, words or a product card (R10). Reading: words
     with the product's link, as drawn, so the answer (price, sizes) and the link go together; the other way is the card
     with its "অর্ডার করুন" button and no words.
+16. **The Orders tab's header** also carries the chat with Lytro's icon (built). Reading: it goes too, so in the APK a chat
+    bubble always means the inbox and the chat with Lytro lives in Menu (`IN-16`). The other way keeps it there.
 
 ## 9. Build notes (no code here)
 
@@ -468,6 +477,20 @@ Each with my reading; "yes" to a number means my reading stands.
   `inbox_order_links` gets `placed_from_card` (INB-20).
 - `mark_seen` when a person opens a thread (INB-11); no `typing_on` to customers.
 - The 24-hour state is worked out in one place on the server and sent to every screen with the thread (one definition).
+
+### 9.5a The chat with Lytro in the APK (INB-45, PR 1)
+
+- `apps/seller-app/src/hub/screens/home.tsx` (~424): the shop row's `IconButton icon="chat"` (`chatT`, `chatUnread`)
+  becomes the inbox's button (its count, opening the inbox); the plan card's support button (~579) keeps opening the chat
+  with Lytro, with the headset icon.
+- `apps/seller-app/src/menu/screens/menu.tsx` (~154): the `chat` row moves above the "শপ চালানো" group, as "লিট্রো সাপোর্ট
+  চ্যাট" with a new `headset` icon and the unread count; the bottom bar's Menu tab shows the dot from the same unread flag
+  Home used (`chatAt`/`chatSeen` in `hub-context.tsx`).
+- `apps/seller-app/src/hub/screens/orders.tsx` (~267): the header's chat button goes (if Q16 stays yes).
+- The headset replaces `chat` on the support buttons: `billing/screens/plan-status.tsx` (~91), `billing/screens/wallet.tsx`
+  (~220), `sms/screens/sms.tsx` (~368).
+- The app's screen comparison (`apps/seller-app/compare`) redraws C-11 (Home), C-12 (Orders) and F-01 (Menu) from `IN-01`,
+  `IN-16` and `IN-15`.
 
 ### 9.6 Live and push (reuse)
 

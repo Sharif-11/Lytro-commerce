@@ -4911,10 +4911,13 @@ draw();
 <script>
 // ================= IN: THE UNIFIED INBOX, NATIVE (sketch 2026-12-29; docs/UNIFIED-INBOX-DESIGN.md) =================
 // The owner (2026-12-29): v1 is Messenger + Facebook Page comments, on every plan. The same core flow as the web's
-// inb-* screens: the icon with the unread count in Home's shop row (beside the support chat and the bell, INB-6), the
+// inb-* screens: the icon with the unread count in Home's shop row, where the support chat's icon was (INB-6), the
 // chats, a chat (photo, the Business Suite echo, a saved reply, a product card, sticker, voice, a typed phone), saved
 // replies, the product picker, an order from the chat, the customer, Meta's 24 hours, comments with a private message,
-// the pushes, and the role's two rows. A block of its own: it adds its screens to the registry after the main script.
+// the pushes, and the role's two rows. The owner (2026-12-29, on IN-01): "since there is two identical chatbox in app home,
+// it is confusing remove the operator facing chat and relocate it": the chat with Lytro leaves Home's row for the top of
+// Menu, with a headset (INB-45, IN-15); the Orders header's own chat icon goes too (IN-16, a reading).
+// A block of its own: it adds its screens to the registry after the main script.
 (function inboxApp() {
   Object.assign(P, {
     ibxForum: 'M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z',
@@ -4923,6 +4926,7 @@ draw();
     ibxOff: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z',
     ibxPlay: 'M8 5v14l11-7z',
     ibxReply: 'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+    ibxHeadset: 'M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h4v1h-7v2h6c1.66 0 3-1.34 3-3V10c0-4.97-4.03-9-9-9z',
     ibxSeen: 'M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41 6 19l1.41-1.41L1.83 12 .41 13.41z',
   });
   const PH = (f) => `sample-photos/builder/${f}.jpg`;
@@ -4930,13 +4934,38 @@ draw();
   const av = (name, sz = 48, key) => `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${AVC[key || name.slice(0, 2)] || '#4a5a58'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${Math.round(sz * 0.42)}px;font-weight:700;flex:none">${name.charAt(0)}</div>`;
   const badge = (n) => `<span class="num" style="min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ba1a1a;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">${n}</span>`;
 
-  // IN-01: Home with the inbox's icon and count in the shop row, before the support chat and the bell (INB-6).
+  // The chat with Lytro's icon in a header, as the built shop row and Orders header draw it (one definition).
+  const lytroChatIcon = (h) => {
+    const at = h.indexOf(`<span class="ibtn" style="color:#fff">${ic('chat')}`);
+    if (at < 0) throw new Error('IN: the support chat icon not found');
+    return h.slice(at, h.indexOf('</span>', at) + '</span>'.length);
+  };
+  // The Menu tab's dot while Lytro's answer is unread (INB-45), as the bottom bar draws its other marks.
+  const MENU_DOT = '<i class="ndot"></i>';
+  // IN-01: Home: the inbox's icon and count take the support chat's place in the shop row (search, inbox, bell, the built
+  // sizes); the Menu tab carries the dot while Lytro's answer is unread (INB-6, INB-45).
   function IN01() {
     const home = C09();
-    const chat = `<span class="ibtn" style="color:#fff">${ic('chat')}`;
-    if (!home.includes(chat)) throw new Error('IN-01: the shop row changed');
-    // Four icons in the row: each 40 px wide (the built 48 px leaves the shop's name too little room).
-    return home.split('<span class="ibtn" style="color:#fff">').join('<span class="ibtn" style="color:#fff;width:40px">').replace(chat.replace('color:#fff"', 'color:#fff;width:40px"'), `<span class="ibtn" style="color:#fff;width:40px">${ic('ibxForum')}<span class="bdg">4</span></span>${chat.replace('color:#fff"', 'color:#fff;width:40px"')}`);
+    const nav0 = homeNav();
+    if (!home.includes(nav0)) throw new Error('IN-01: the bottom bar changed');
+    return home.replace(lytroChatIcon(home), `<span class="ibtn" style="color:#fff">${ic('ibxForum')}<span class="bdg">4</span></span>`)
+      .replace(nav0, nav(0, { 1: '<span class="bdg">2</span>', 4: MENU_DOT }));
+  }
+  // IN-15: Menu (F-01): the chat with Lytro moves from Help to the top, under the shop's card, with a headset and the
+  // unread count; its old row in Help goes; the help line's "Lytro সাপোর্ট" row stays as it is (INB-45).
+  function IN15() {
+    const h = F01();
+    const old = setRow('chat', 'লিট্রো চ্যাট', 'সাধারণত কয়েক মিনিটে উত্তর');
+    const run = grp('শপ চালানো');
+    const nav4 = nav(4);
+    if (!h.includes(old) || !h.includes(run) || !h.includes(nav4)) throw new Error('IN-15: the menu changed');
+    const row = `<div style="margin:8px 8px 0;border-radius:14px;background:#fff8e1;box-shadow:inset 0 0 0 2px #f2c46b">${setRow('ibxHeadset', 'লিট্রো সাপোর্ট চ্যাট', '<b style="color:#161d1c">লিট্রো উত্তর দিয়েছে</b>', tagS('<span class="num">1</span>', '#ba1a1a', '#fff'))}</div>`;
+    return h.replace(old, '').replace(run, row + run).replace(nav4, nav(4, { 4: MENU_DOT }));
+  }
+  // IN-16 (a reading, Q16): Orders (C-12) without the chat with Lytro's icon in its header, so a bubble always means the inbox.
+  function IN16() {
+    const h = C11();
+    return h.replace(lytroChatIcon(h), '');
   }
 
   const tabsSeg = (on) => `<div style="margin:4px 16px 0;display:flex;background:var(--surface-c);border-radius:20px;padding:3px">${[['মেসেজ', 4], ['কমেন্ট', 3]].map(([l, n], i) => `<div style="flex:1;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;${i === on ? 'background:#fff;color:#006b63;box-shadow:0 1px 3px rgba(0,0,0,.12)' : 'color:#3a4644'}">${l}${badge(n)}</div>`).join('')}</div>`;
@@ -5083,7 +5112,7 @@ draw();
   }
 
   SCREENS.push(
-    ['IN-01', 'h', 'inbox-home-icon', IN01, 'IN · হোম: শপের সারিতে ইনবক্সের আইকন, 4টা চ্যাটে না-পড়া; সাপোর্ট চ্যাট আর বেল যেমন আছে'],
+    ['IN-01', 'h', 'inbox-home-icon', IN01, 'IN · হোম: সার্চ, ইনবক্স (4টা চ্যাটে না-পড়া), বেল; লিট্রো চ্যাট মেনুতে, মেনু ট্যাবে ডট'],
     ['IN-02', 'h', 'inbox-chats', IN02, 'IN · ইনবক্স: চ্যাটগুলো, নতুনটা ওপরে; না পড়া, অর্ডারের ব্যাগ, বিজ্ঞাপন থেকে, রিপ্লাইয়ের শেষ সময়'],
     ['IN-03', 'h', 'inbox-chat', IN03, 'IN · চ্যাট: Business Suite থেকে, সেভ করা রিপ্লাই, প্রোডাক্ট কার্ড, স্টিকার, ভয়েস, ফোন নম্বরে অর্ডার বানান'],
     ['IN-04', 'h', 'inbox-saved-replies', IN04, 'IN · সেভ করা রিপ্লাই শিট: চাপলে লেখা ঘরে বসে'],
@@ -5097,6 +5126,8 @@ draw();
     ['IN-12', 'h', 'inbox-pushes', IN12, 'IN · লক স্ক্রিনে নোটিফিকেশন: চ্যাটপ্রতি একটা, কয়েকটা চ্যাট একসাথে, কমেন্ট'],
     ['IN-13', 'h', 'inbox-not-connected', IN13, 'IN · ফেসবুক কানেক্ট নেই: Facebook কানেক্ট করুন'],
     ['IN-14', 'h', 'inbox-role', IN14, 'IN · রোল: ইনবক্সের দুটো অনুমতি (দেখা, রিপ্লাই)'],
+    ['IN-15', 'h', 'menu-lytro-support-chat', IN15, 'IN · মেনু: লিট্রো সাপোর্ট চ্যাট ওপরে, হেডসেট আইকন, না-পড়ার সংখ্যা; মেনু ট্যাবে ডট (হোম থেকে সরানো)'],
+    ['IN-16', 'h', 'orders-no-support-icon', IN16, 'IN · অর্ডার: হেডারে লিট্রো চ্যাটের আইকন নেই (রিডিং, মালিকের হ্যাঁ বাকি)'],
   );
   sel.innerHTML = '<option value="all">All (' + SCREENS.length + ')</option>' + SCREENS.map(([id, , t]) => `<option value="${id}">${id} · ${t}</option>`).join('');
   const h = location.hash.slice(1);
