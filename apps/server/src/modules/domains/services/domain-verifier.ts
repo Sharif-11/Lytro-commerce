@@ -17,13 +17,18 @@ export class DomainVerifier {
     @Inject(DomainRecords) private readonly records: DomainRecords,
   ) {}
 
-  async domain(hostname: string, slug: string): Promise<DnsAnswer> {
+  /**
+   * `names`: what the TXT record may name for this shop -- its fixed code, and (SLC-13) the link it had when the record
+   * was made: its link now, or for an active domain any link it left since.
+   */
+  async domain(hostname: string, names: readonly string[]): Promise<DnsAnswer> {
     try {
       const [addresses, texts] = await Promise.all([
         this.dns.addresses(hostname),
         this.dns.texts(`${DOMAIN_TXT_LABEL}.${hostname}`),
       ]);
-      return this.allOurs(addresses) && texts.includes(domainTxtValue(slug)) ? 'found' : 'missing';
+      const named = names.some((name) => texts.includes(domainTxtValue(name)));
+      return this.allOurs(addresses) && named ? 'found' : 'missing';
     } catch {
       return 'unknown';
     }

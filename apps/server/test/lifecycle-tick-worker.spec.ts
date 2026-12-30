@@ -10,6 +10,7 @@ import type { PlanPaymentsService } from '../src/modules/payments/services/plan-
 import type { ChatPush } from '../src/modules/live-chat/services/chat-push';
 import type { TrustSmsCheck } from '../src/modules/lytro-payments/services/trust-sms-check';
 import type { PgBossClient } from '../src/modules/shared/queue/services/pg-boss-client';
+import type { ShopLinkTick } from '../src/modules/shop-link/services/shop-link-tick';
 
 // This worker is the one thing standing between TrialLifecycleService.convertExpiredTrials()/
 // DowngradeService.applyDueChanges() being correct in isolation and actually running in production -- the
@@ -63,6 +64,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
     const trustSms = { flagDue: () => Promise.resolve([]) } as unknown as TrustSmsCheck;
     const operatorPush = { toOperators: () => Promise.resolve() } as unknown as ChatPush;
     const accountDeletions = { runTick: () => Promise.resolve() } as unknown as AccountDeletionTick;
+    const shopLinks = { runTick: () => Promise.resolve() } as unknown as ShopLinkTick;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -73,6 +75,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       trustSms,
       operatorPush,
       accountDeletions,
+      shopLinks,
     );
 
     await worker.onModuleInit();
@@ -141,6 +144,13 @@ describe('LifecycleTickWorker (D2-6)', () => {
         return Promise.resolve();
       },
     } as unknown as AccountDeletionTick;
+    // SHOP-LINK-CHANGE-DESIGN SLC-12, SLC-21: the old links' reminders and releases, after them.
+    const shopLinks = {
+      runTick: () => {
+        order.push('shop-links');
+        return Promise.resolve();
+      },
+    } as unknown as ShopLinkTick;
     const worker = new LifecycleTickWorker(
       client,
       lifecycle,
@@ -151,6 +161,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       trustSms,
       operatorPush,
       accountDeletions,
+      shopLinks,
     );
 
     await worker.onModuleInit();
@@ -166,6 +177,7 @@ describe('LifecycleTickWorker (D2-6)', () => {
       'operator-push',
       'addons',
       'account-deletions',
+      'shop-links',
     ]);
   });
 });

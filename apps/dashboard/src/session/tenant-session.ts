@@ -26,6 +26,9 @@ export class TenantSession {
 
   private setupToken: string | null;
 
+  /** TEN-31: the shop the last /me named (the page's), so the shell knows its answer is about this page's shop. */
+  private meAskedFor: string | null = null;
+
   constructor(
     baseUrl = '/api/v1',
     private readonly tokens = new CsrfTokenStore(CSRF_STORAGE_KEY),
@@ -112,8 +115,26 @@ export class TenantSession {
 
   /** Fetches a fresh /me and caches it. A failure here is a query error, never a silent sign-out. */
   async refreshMe(): Promise<MeResponse> {
+    const asked = shopOfPath(window.location.pathname);
     this.me = await this.client.get<MeResponse>('/me');
+    this.meAskedFor = asked;
     return this.me;
+  }
+
+  /**
+   * TEN-31, SLC-15: the shop the last fresh /me was asked about -- the page's slug then. When it is the page's slug and the
+   * shop's own slug differs, the page was opened by an old link still working, and the shell moves to the shop's link.
+   */
+  shopMeAskedFor(): string | null {
+    return this.meAskedFor;
+  }
+
+  /**
+   * SLC-15: the /me held stands for this path's shop -- the page is about to follow the shop to its new link, so the shell
+   * keeps it while the address moves.
+   */
+  meStandsFor(shop: string | null): void {
+    this.meAskedFor = shop;
   }
 
   /** Whether a session was established: true right after sign-in, before any /me has run. */

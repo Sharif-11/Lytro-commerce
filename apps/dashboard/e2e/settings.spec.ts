@@ -74,11 +74,19 @@ test('Shop details shows what is saved and saves the name, contact and shop type
   await expect(main(page).getByLabel('Support phone')).toHaveValue('01711234567');
   await expect(main(page).getByLabel('What you mainly sell')).toHaveValue('clothing');
   await expect(main(page).getByLabel('Shop address')).toHaveValue('24/B, Mirpur 10, Dhaka 1216');
-  // The shop's link, with the note that renaming never changes it.
-  await expect(main(page).getByLabel('Shop link')).toHaveValue(`${SLUG}.lytro.app`);
+  // The shop's link with Copy, and the owner's way to change it (SHOP-LINK-CHANGE-DESIGN, `slc-details`).
+  await expect(main(page).getByRole('group', { name: 'Shop link' })).toContainText(
+    `${SLUG}.lytro.app`,
+  );
+  await expect(main(page).getByRole('button', { name: 'Change the shop link' })).toBeEnabled();
   await expectAccessible(page);
 
   await main(page).getByLabel('Shop name').fill('Megh Fashion House');
+  // SLC-19: the new name would take its link along; this owner keeps the link they have.
+  await expect(main(page).getByTestId('name-follow')).toContainText(
+    'The shop link changes too: megh-fashion-house.lytro.app',
+  );
+  await main(page).getByRole('checkbox', { name: 'Keep the current link' }).check();
   await main(page).getByLabel('Support phone').fill('1811 222 333');
   await main(page).getByLabel('Email').fill('hello@megh.example');
   await main(page).getByLabel('Shop address').fill('');

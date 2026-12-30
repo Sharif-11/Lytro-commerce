@@ -1,13 +1,15 @@
-import { phoneShown } from '@lytronix/validators';
+import { phoneShown, shopLinkDate, type OperatorShopLink } from '@lytronix/validators';
 import { useNavigate } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
+import { Fragment } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@lytronix/ui';
 import { useShopAudit } from '@/api/shops';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsoleCard } from '@/components/ui/console-page';
 import { NOTE, SMALL_BUTTON } from '@/components/ui/sizes';
 import { formatDay, taka } from '@/lib/format';
+import { changedToday, linkHost } from '@/lib/shop-link';
 import type { AuditEntry } from '@/types/records';
 import { actionWords } from '@/views/audit/summary';
 
@@ -90,18 +92,109 @@ function ActionsCard({ shopId }: { shopId: string }): React.JSX.Element {
   );
 }
 
+/** SLC-16: who made the last change, and when -- "today" or its day. */
+function lastChangeWords(change: OperatorShopLink['lastChange'], t: TFunction): string {
+  if (!change) return t('shopLink.never');
+  const who = change.by === 'owner' ? t('shopLink.owner') : (change.operatorEmail ?? '—');
+  return changedToday(change.at, new Date())
+    ? t('shopLink.changedToday', { who })
+    : t('shopLink.changedOn', { d: formatDay(change.at), who });
+}
+
 /**
- * ADM-04, ADM-13 (OPERATOR-CONSOLE-DESIGN v7 §5): resetting the owner's sign-in and deleting the shop's data, in the place
- * the dashed Shop detail card held, then the operators' latest actions on the shop.
+ * SHOP-LINK-CHANGE-DESIGN SLC-16 (sketch `slc-op-shop`, `slc-op-changed`): the shop's name with Rename, and its link with
+ * the last change and each old link still working, its last day exact, with "Change link". Both open once the link is
+ * read, since their sheets say the console's settings.
+ */
+function NameAndLinkRows({
+  shopName,
+  slug,
+  link,
+  onRename,
+  onChangeLink,
+}: {
+  shopName: string;
+  slug: string;
+  link: OperatorShopLink | undefined;
+  onRename: () => void;
+  onChangeLink: () => void;
+}): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className={ROW}>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[15px] font-medium">{t('shopLink.nameRow')}</span>
+          <span className="text-[13px] text-fg-muted">{shopName}</span>
+        </span>
+        <Button
+          type="button"
+          tone="outline"
+          small
+          fit
+          className={SMALL_BUTTON}
+          disabled={!link}
+          onClick={onRename}
+        >
+          {t('shopLink.rename')}
+        </Button>
+      </div>
+      <div className={ROW}>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[15px] font-medium">{t('shopLink.linkRow')}</span>
+          <span className="text-[13px] leading-[1.55] text-fg-muted">
+            <span className="mono">{linkHost(link?.slug ?? slug)}</span>
+            {link ? ` · ${lastChangeWords(link.lastChange, t)}` : null}
+            {link?.olds.map((old) => (
+              <Fragment key={old.slug}>
+                <br />
+                <Trans
+                  i18nKey="shopLink.oldWorks"
+                  values={{ host: linkHost(old.slug), d: shopLinkDate(old.lastDay) }}
+                  components={{ mono: <span className="mono" /> }}
+                />
+              </Fragment>
+            ))}
+          </span>
+        </span>
+        <Button
+          type="button"
+          tone="outline"
+          small
+          fit
+          className={SMALL_BUTTON}
+          disabled={!link}
+          onClick={onChangeLink}
+        >
+          {t('shopLink.change')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * ADM-04, ADM-13 (OPERATOR-CONSOLE-DESIGN v7 §5): the shop's name and link (SLC-16), resetting the owner's sign-in and
+ * deleting the shop's data, in the place the dashed Shop detail card held, then the operators' latest actions on the shop.
  */
 export function AccountCards({
   shopId,
+  shopName,
+  slug,
+  link,
   ownerPhone,
+  onRename,
+  onChangeLink,
   onReset,
   onDelete,
 }: {
   shopId: string;
+  shopName: string;
+  slug: string;
+  link: OperatorShopLink | undefined;
   ownerPhone: string | null;
+  onRename: () => void;
+  onChangeLink: () => void;
   onReset: () => void;
   onDelete: () => void;
 }): React.JSX.Element {
@@ -111,6 +204,13 @@ export function AccountCards({
       <ConsoleCard className="p-0!">
         <h2 className="mb-1 px-4 pt-4 pb-1 text-[16px] font-semibold">{t('p88shops.account')}</h2>
         <div className="flex flex-col">
+          <NameAndLinkRows
+            shopName={shopName}
+            slug={slug}
+            link={link}
+            onRename={onRename}
+            onChangeLink={onChangeLink}
+          />
           <div className={ROW}>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[15px] font-medium">{t('p88shops.resetRow')}</span>

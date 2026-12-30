@@ -46,6 +46,26 @@ describe('findUnavailableSlugs (AUTH-11, TEN-26)', () => {
     expect([...unavailable].sort()).toEqual(['admin', 'www']);
   });
 
+  // SHOP-LINK-CHANGE-DESIGN SLC-4: an old link still working is held for its shop; ended or stopped, it is free.
+  it("reports a shop's old link while it still works, and frees it once taken back or stopped", async () => {
+    const hold = (slug: string, worksUntil: string, ended: boolean) =>
+      admin.query(
+        `INSERT INTO control.tenant_slug_history
+           (tenant_id, slug, to_slug, kind, changed_by_kind, changed_at, works_until, ended_at)
+         VALUES ($1, $2, $3, 'change', 'owner', now(), now() + $4::interval, $5)`,
+        [tenant.tenantId, slug, takenSlug, worksUntil, ended ? new Date() : null],
+      );
+    await hold('held-old-link', '30 days', false);
+    await hold('ended-old-link', '30 days', true);
+    await hold('stopped-old-link', '-1 second', false);
+    const unavailable = await new SlugRepository().findUnavailable(handle.db, [
+      'held-old-link',
+      'ended-old-link',
+      'stopped-old-link',
+    ]);
+    expect([...unavailable]).toEqual(['held-old-link']);
+  });
+
   it('answers an empty batch without a query', async () => {
     expect((await new SlugRepository().findUnavailable(handle.db, [])).size).toBe(0);
   });

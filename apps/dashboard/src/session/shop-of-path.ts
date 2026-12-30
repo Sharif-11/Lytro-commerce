@@ -10,3 +10,14 @@ export function shopOfPath(pathname: string): string | null {
   const pages: readonly string[] = DASHBOARD_PATHS;
   return pages.includes(first) ? null : decodeURIComponent(first);
 }
+
+/**
+ * TEN-31, SLC-15: the same page under the shop's link now -- for an old link still working, whose path names the shop
+ * by the link it left. The first segment is replaced; the rest of the path, the query and the fragment are kept. A path
+ * that names no shop is left as it is.
+ */
+export function withShopInPath(href: string, shop: string): string {
+  const match = /^\/([^/?#]+)(.*)$/s.exec(href);
+  if (!match || shopOfPath(`/${match[1] ?? ''}`) === null) return href;
+  return `/${encodeURIComponent(shop)}${match[2] ?? ''}`;
+}

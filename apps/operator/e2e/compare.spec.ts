@@ -14,6 +14,7 @@ import { VISIT_PAIRS } from './compare-visits';
 import { TRUST_FIRST_PAIRS } from './compare-trust-first';
 import { FACEBOOK_CONNECT_PAIRS } from './compare-facebook-connect';
 import { AI_IMPORT_PAIRS } from './compare-ai-import';
+import { SHOP_LINK_PAIRS } from './compare-shop-link';
 import { retiringCouriers } from './support/courier-mock';
 import { phase7Changes, phase7RateHistory, phase7Rates } from './support/notice-mock';
 import {
@@ -52,6 +53,8 @@ interface Pair {
   state?: ConsoleState;
   /** What to do in the app before its picture. */
   then?: (page: Page) => Promise<void>;
+  /** What to do in the sketch before its picture: scrolled to the place the app's picture shows. */
+  sketchThen?: (page: Page) => Promise<void>;
   /** Where the screen exists, when it isn't everywhere. */
   only?: Device[];
 }
@@ -950,6 +953,8 @@ const PAIRS: Pair[] = [
   ...AI_IMPORT_PAIRS,
   // TRUST-FIRST-PAYMENTS (sketch O8, O7, O11): the queue, the switch and the shop page's trust card.
   ...TRUST_FIRST_PAIRS,
+  // SHOP-LINK-CHANGE-DESIGN §4.3 (sketch 2026-12-29): the account card's name and link, its sheets, Settings › Shop links.
+  ...SHOP_LINK_PAIRS,
 ];
 
 const DEVICES: Device[] = ['phone', 'desktop', 'tablet'];
@@ -970,6 +975,7 @@ for (const pair of PAIRS) {
         await drawn.click(`#segLang button[data-v="${language}"]`);
         await drawn.selectOption('#selScreen', pair.screen);
         await drawn.evaluate(() => document.fonts.ready);
+        await pair.sketchThen?.(drawn);
         await drawn
           .locator(pair.bare ? '#frame .bare' : '#frame .shell')
           .screenshot({ path: `${out}-sketch.png` });

@@ -36,6 +36,12 @@ export {
 } from './repositories/tenancy/tenant-domain.repository';
 export { SlugRepository } from './repositories/tenancy/slug.repository';
 export {
+  ShopLinkRepository,
+  type LastLinkChangeRow,
+  type LinkShopRow,
+  type SlugHistoryRow,
+} from './repositories/tenancy/shop-link.repository';
+export {
   ChallengeRepository,
   type ChallengeRow,
 } from './repositories/identity/challenge.repository';

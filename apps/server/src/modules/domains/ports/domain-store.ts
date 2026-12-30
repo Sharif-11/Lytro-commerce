@@ -17,6 +17,8 @@ export interface DomainStore {
   /** Every waiting or active domain, with its shop's address. */
   listToCheck(): Promise<DomainToCheck[]>;
   holdings(tx: Transaction, tenantId: string): Promise<FeatureHoldings>;
+  /** SHOP-LINK-CHANGE-DESIGN SLC-13: every link the shop has left (its domain may have been verified naming one). */
+  formerSlugs(tenantId: string): Promise<string[]>;
   /** LIF-19: the deleted shop's domain, removed. Safe to run again. */
   removeAllForTenant(tenantId: string, at: Date): Promise<void>;
 }

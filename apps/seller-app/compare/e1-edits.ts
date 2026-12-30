@@ -52,12 +52,11 @@ export function e1Menu(id: string): void {
 }
 
 /**
- * F-03…F-07 as built (the web's team, team/roles and settings/shop):
+ * F-03…F-05 as built (the web's team and team/roles; F-07's comparison is SL-01's now):
  * - the team's lead is the web's "মালিকসহ Nটির মধ্যে Nটি সিট", and a row has the phone alone (the server keeps no last
  *   active time);
  * - F-04: the web's "স্টাফ যোগ করুন" sheet, its first password and its button;
  * - F-05: the web's 18 permissions under the sketch's groups and the web's fourth, with the ⋮ for rename and delete;
- * - F-07: the web's labels and its line under the link.
  */
 export function e1Team(id: string): void {
   const phone = document.querySelector<HTMLElement>(`.device[data-id="${id}"] .phone`);
@@ -151,26 +150,6 @@ export function e1Team(id: string): void {
               .join(''),
         )
         .join(''),
-    );
-  }
-  if (id === 'F-07') {
-    label('ফোন নম্বর', 'সাপোর্ট ফোন');
-    label('ঠিকানা', 'শপের ঠিকানা');
-    label('ফেসবুক পেজের লিংক', 'Facebook পেজের লিংক');
-    const line = all('div').find(
-      (node) => node.children.length === 0 && node.textContent === 'লিংক এখন বদলানো যায় না',
-    );
-    if (line) line.textContent = 'লিংক একবারই ঠিক হয়; নাম বদলালেও বদলায় না।';
-    const card = all('div').find(
-      (node) => node.children.length > 0 && node.textContent === 'WhatsApp যোগ করুন',
-    );
-    if (card?.lastChild) card.lastChild.textContent = 'WhatsApp যোগ';
-    const facebook = all('.tf').find((node) => node.textContent.includes('Facebook পেজের লিংক'));
-    facebook?.insertAdjacentHTML(
-      'afterend',
-      sketch(
-        `tfw('Messenger লিংক বা ইউজারনেম', '<span style="font-family:Roboto">m.me/ meghfashion</span>', false, 'var(--surface)')`,
-      ) + sketch(`tfw('ইমেইল', '&nbsp;', false, 'var(--surface)')`),
     );
   }
 }

@@ -32,3 +32,15 @@ export async function dropDraft(slug: string): Promise<void> {
   for (let index = 0; index < before; index += 1)
     await SecureStore.deleteItemAsync(key(slug, index));
 }
+
+/**
+ * SHOP-LINK-CHANGE-DESIGN: the shop's link changed while a count was running; the count kept under the old link
+ * follows the shop to the new one (unless one is kept there already), so it carries on.
+ */
+export async function moveDraft(from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const draft = await readDraft(from);
+  if (draft === null) return;
+  if ((await readDraft(to)) === null) await writeDraft(to, draft);
+  await dropDraft(from);
+}

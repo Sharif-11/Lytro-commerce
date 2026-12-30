@@ -21,7 +21,13 @@ import type { Database } from '../../client';
 import type { PlanStanding } from '../../schema';
 import type { Executor } from '../../transactions';
 import { escapeLike } from '../like';
-import { plans, subscriberIdentities, tenantDomains, tenants } from '../../schema';
+import {
+  plans,
+  subscriberIdentities,
+  tenantDomains,
+  tenantSlugHistory,
+  tenants,
+} from '../../schema';
 import {
   DomainStatus,
   KycStatus,
@@ -238,10 +244,33 @@ export class TenantRepository {
     return rows[0]?.slug ?? null;
   }
 
-  /** TEN-31: the shop a dashboard page names by its slug. */
+  /**
+   * TEN-31: the shop a dashboard page names by its slug -- or by an old link of its own still working
+   * (SHOP-LINK-CHANGE-DESIGN SLC-15: a bookmark, the installed browser app or a push link on the old path).
+   */
   async findSummaryBySlug(db: Database, slug: string): Promise<TenantSummaryRow | null> {
     const rows = await this.summaryQuery(db).where(eq(tenants.slug, slug)).limit(1);
-    return rows[0] ? summaryOf(rows[0]) : null;
+    if (rows[0]) return summaryOf(rows[0]);
+    const holder = await this.heldBy(db, slug);
+    if (holder === null) return null;
+    const held = await this.summaryQuery(db).where(eq(tenants.id, holder)).limit(1);
+    return held[0] ? summaryOf(held[0]) : null;
+  }
+
+  /** SLC-3, SLC-4: the shop an old link still working belongs to; null for a name no shop holds that way. */
+  private async heldBy(db: Executor, slug: string): Promise<string | null> {
+    const rows = await db
+      .select({ tenantId: tenantSlugHistory.tenantId })
+      .from(tenantSlugHistory)
+      .where(
+        and(
+          eq(tenantSlugHistory.slug, slug),
+          isNull(tenantSlugHistory.endedAt),
+          gt(tenantSlugHistory.worksUntil, sql`now()`),
+        ),
+      )
+      .limit(1);
+    return rows[0]?.tenantId ?? null;
   }
 
   private summaryQuery(db: Database) {
@@ -292,6 +321,10 @@ export class TenantRepository {
         or(
           ilike(tenants.shopName, pattern),
           ilike(tenants.slug, pattern),
+          // SHOP-LINK-CHANGE-DESIGN §5: an old link of the shop's still working finds it too.
+          sql`EXISTS (SELECT 1 FROM ${tenantSlugHistory} WHERE ${tenantSlugHistory.tenantId} = ${tenants.id}
+                AND ${tenantSlugHistory.slug} ILIKE ${pattern} AND ${tenantSlugHistory.endedAt} IS NULL
+                AND ${tenantSlugHistory.worksUntil} > now())`,
           phone === null
             ? undefined
             : 'exact' in phone
@@ -396,19 +429,23 @@ export class TenantRepository {
       .where(eq(tenants.id, id));
   }
 
-  /** Finds a shop by its address label, e.g. `fashion-house` for fashion-house.<platform domain>. */
+  /**
+   * Finds a shop by its address label, e.g. `fashion-house` for fashion-house.<platform domain> -- or by an old link of
+   * its own still working (SHOP-LINK-CHANGE-DESIGN SLC-3), when the row's slug (its link now) differs from the label.
+   */
   async findBySlug(db: Database, slug: string): Promise<TenantLookupRow | null> {
-    const rows = await db
-      .select({
-        id: tenants.id,
-        slug: tenants.slug,
-        state: tenants.state,
-        suspendedAt: tenants.suspendedAt,
-      })
-      .from(tenants)
-      .where(eq(tenants.slug, slug))
-      .limit(1);
-    return rows[0] ?? null;
+    const lookup = {
+      id: tenants.id,
+      slug: tenants.slug,
+      state: tenants.state,
+      suspendedAt: tenants.suspendedAt,
+    };
+    const rows = await db.select(lookup).from(tenants).where(eq(tenants.slug, slug)).limit(1);
+    if (rows[0]) return rows[0];
+    const holder = await this.heldBy(db, slug);
+    if (holder === null) return null;
+    const held = await db.select(lookup).from(tenants).where(eq(tenants.id, holder)).limit(1);
+    return held[0] ?? null;
   }
 
   /**

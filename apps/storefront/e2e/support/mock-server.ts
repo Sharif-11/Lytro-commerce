@@ -1158,9 +1158,26 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     });
     return;
   }
+  // SHOP-LINK-CHANGE-DESIGN SLC-14: the shop with this tracking code among those that once had the host's link.
+  if (path === '/api/v1/internal/storefront/moved-order') {
+    const label = (url.searchParams.get('host') ?? '').split('.')[0] ?? '';
+    const code = (url.searchParams.get('trackingId') ?? '').toUpperCase();
+    const holder = [...shops.values()].find(
+      (each) => each.fixture.formerLinks?.includes(label) === true && code in each.fixture.tracked,
+    );
+    send(response, 200, {
+      origin: holder ? `http://${holder.fixture.slug}.localhost:${String(STOREFRONT_PORT)}` : null,
+    });
+    return;
+  }
   if (path === '/api/v1/internal/storefront/context') {
     const host = url.searchParams.get('host') ?? '';
-    const state = shops.get(host.split('.')[0] ?? '');
+    const label = host.split('.')[0] ?? '';
+    // SLC-3: an old link still working names its shop, whose current link is the main address.
+    const leading = [...shops.values()].find(
+      (each) => each.fixture.oldLinks?.includes(label) === true,
+    );
+    const state = shops.get(label) ?? leading;
     if (!state) {
       send(response, 200, { outcome: 'not_found', shop: null });
       return;
@@ -1177,8 +1194,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         storefrontEnabled: state.fixture.storefrontEnabled,
         key: `key-${state.fixture.slug}`,
         origin,
-        mainHost: null,
+        mainHost: state === leading ? `${state.fixture.slug}.localhost` : null,
         publicOrigin: origin,
+        oldLink: state === leading,
       },
       savingPaused: state.fixture.savingPaused ?? false,
     });

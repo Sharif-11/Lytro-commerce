@@ -13,7 +13,13 @@ import { NOTE, SMALL_BUTTON } from '@/components/ui/sizes';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDay } from '@/lib/format';
 import { PAYG_NEW_SETTINGS, paygStillNew } from '@/lib/payg-new';
-import { SETTING_GROUPS, SETTING_SHAPES, VAT_GROUP, type SettingShape } from '@/lib/setting-shapes';
+import {
+  SETTING_GROUPS,
+  SETTING_SHAPES,
+  SHOP_LINK_GROUP,
+  VAT_GROUP,
+  type SettingShape,
+} from '@/lib/setting-shapes';
 import { settingWords } from '@/lib/setting-words';
 import type { PlatformSetting } from '@/types/operator';
 import { PricesPanel } from './prices-panel';
@@ -63,7 +69,9 @@ export function SettingRow({
             {PAYG_NEW_SETTINGS.has(setting.key) && paygStillNew(rows) ? <NewBadge /> : null}
           </>
         }
-        detail={`${setting.description}${
+        // SHOP-LINK-CHANGE-DESIGN (sketch `slc-op-settings`): a setting the console words itself, in both languages;
+        // every other row says what the server's own description says.
+        detail={`${t(`settingDescriptions.${setting.key}`, { defaultValue: setting.description })}${
           setting.updatedByEmail
             ? ` · ${t('settings.updated', { d: formatDay(setting.updatedAt) })} · ${setting.updatedByEmail}`
             : ''
@@ -128,7 +136,12 @@ export function Settings(): React.JSX.Element {
   };
 
   const group = (number: number): React.JSX.Element => (
-    <section key={number} id={groupId(number)} className="flex min-w-0 scroll-mt-4 flex-col gap-2">
+    <section
+      key={number}
+      id={groupId(number)}
+      // The sketch sets "Shop links" (`#slc-g`) a little apart from the groups above it.
+      className={`flex min-w-0 scroll-mt-4 flex-col gap-2 ${number === SHOP_LINK_GROUP ? 'mt-4' : ''}`}
+    >
       <SectionTitle>{t(`settings.groups.${String(number)}`)}</SectionTitle>
       {/* D8-68: where the help line's numbers show. */}
       {number === HELP_GROUP ? (
@@ -209,6 +222,8 @@ export function Settings(): React.JSX.Element {
             />
           </div>
           {SETTING_GROUPS.slice(2).map(group)}
+          {/* SHOP-LINK-CHANGE-DESIGN SLC-3, SLC-6: the "Shop links" group, after every group the page had. */}
+          {group(SHOP_LINK_GROUP)}
         </>
       )}
     </ConsolePage>

@@ -1859,5 +1859,18 @@ export function drawnSettings(): Record<string, unknown>[] {
       'The address Lytro is registered for VAT at, as its invoices print it (D9-7).',
       { at: '2026-11-13T00:00:00.000Z', by: null },
     ),
+    // SHOP-LINK-CHANGE-DESIGN SLC-3, SLC-6 (migration 0177): the console's "Shop links" group, as the sketch draws it.
+    setting(
+      'shop_link_hold_days',
+      30,
+      'Days an old shop link keeps working after a change, leading to the new one; only that shop may take it back meanwhile (SLC-3).',
+      { at: '2026-12-29T00:00:00.000Z', by: null },
+    ),
+    setting(
+      'shop_link_change_wait_days',
+      90,
+      "Days between a shop's own link changes; the console's changes don't count (SLC-6).",
+      { at: '2026-12-29T00:00:00.000Z', by: null },
+    ),
   ];
 }

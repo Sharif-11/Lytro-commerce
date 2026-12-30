@@ -55,6 +55,7 @@ import { MediaCostsModule } from '../../media-costs/media-costs.module';
 import { ReportsModule } from '../../reports/reports.module';
 import { PaymentEvidenceModule } from '../../payment-evidence/payment-evidence.module';
 import { LiveChatModule } from '../../live-chat/live-chat.module';
+import { ShopLinkModule } from '../../shop-link/shop-link.module';
 import { TutorialsModule } from '../../tutorials/tutorials.module';
 import { TutorialFilesTickWorker } from './services/tutorial-files-tick-worker';
 import { VisitFlushTickWorker } from './services/visit-flush-tick-worker';
@@ -121,6 +122,8 @@ import { RawMessagePurgeTickWorker } from './services/raw-message-purge-tick-wor
     ReportsModule,
     PaymentEvidenceModule,
     LiveChatModule,
+    // SHOP-LINK-CHANGE-DESIGN: the lifecycle tick's shop link pass.
+    ShopLinkModule,
     TutorialsModule,
     // VISIT-COUNTER-PLAN VC-5: the hourly flush.
     VisitsModule,

@@ -460,6 +460,11 @@ export const ACT_WORDS: Readonly<Record<string, { bn: string; en: string }>> = {
   serial_removed: { bn: '{{actor}} সিরিয়াল সরিয়েছেন', en: '{{actor}} removed a serial' },
   serials_added: { bn: '{{actor}} সিরিয়াল যোগ করেছেন', en: '{{actor}} added serials' },
   shop_closed: { bn: '{{actor}} শপ বন্ধ করেছেন', en: '{{actor}} closed the shop' },
+  // SHOP-LINK-CHANGE-DESIGN SLC-18: the old link and the new, as hosts (megh-fashion.lytro.app); by the owner or by Lytro.
+  shop_link_changed: {
+    bn: 'শপের লিংক বদলানো হয়েছে: {{from}} → {{to}}',
+    en: 'Shop link changed: {{from}} → {{to}}',
+  },
   shop_icon_saved: { bn: '{{actor}} শপের আইকন বদলেছেন', en: '{{actor}} changed the shop icon' },
   shop_logo_saved: { bn: '{{actor}} শপের লোগো বদলেছেন', en: '{{actor}} changed the shop logo' },
   shop_settings_updated: {

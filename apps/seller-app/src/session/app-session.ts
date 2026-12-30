@@ -6,10 +6,14 @@ import { currentLanguage } from '../i18n';
 const CSRF_KEY = 'lytro.csrf';
 const SHOP_KEY = 'lytro.shop';
 
-/** What `/me` answers that the app reads (TEN-31's shops, SA-16's lowest version). */
+/**
+ * What `/me` answers that the app reads (TEN-31's shops, SA-16's lowest version). `tenant` is the shop the SHOP header
+ * named, by its link now: a link kept from before a change (SHOP-LINK-CHANGE-DESIGN) still names the shop while it works.
+ */
 export interface Me {
   shops: { slug: string; shopName: string; role: 'owner' | 'staff' }[];
   sellerApp?: { minVersion: string | null } | null;
+  tenant?: { slug: string } | null;
 }
 
 /** A sign-in answer (API-CONTRACT §2): the session's anti-CSRF token and where the person goes next. */

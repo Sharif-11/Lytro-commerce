@@ -1,5 +1,8 @@
 export * from './limits';
 export * from './shop-address';
+// SHOP-LINK-CHANGE-DESIGN: a shop's link made from a name, and its change's words and dates, also the seller app's.
+export * from './bangla-latin';
+export * from './shop-link';
 export * from './courier-limits';
 export * from './money';
 export * from './dates';

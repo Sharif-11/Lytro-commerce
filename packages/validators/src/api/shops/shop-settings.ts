@@ -15,6 +15,7 @@ import {
   whatsAppNumberField,
 } from '../../common/social-contacts';
 import { PaymentPolicy } from '../../db/enums';
+import { SHOP_LINK_TYPED_MAX_LENGTH } from '../../common/shop-link';
 
 // TEN-30: a tenant's own support/contact details, set from dashboard settings any time after onboarding --
 // never a field at shop creation (that step has its own, unrelated `address`, the subdomain-slug candidate,
@@ -23,7 +24,8 @@ import { PaymentPolicy } from '../../db/enums';
 // (`tenant.shop_settings`) from the three contact fields above (`control.tenants`), but shares this same
 // "the shop's own settings" API shape -- the service layer hides that split, not the request/response shape.
 export const shopSettingsSchema = z.object({
-  // TEN-19: the shop's name, which the dashboard, the tab title and new installs follow; the address never changes.
+  // TEN-19: the shop's name, which the dashboard, the tab title and new installs follow; its link follows only when the
+  // owner takes it along (SHOP-LINK-CHANGE-DESIGN SLC-19).
   shopName: z.string().max(NAME_MAX_LENGTH),
   contactPhone: z.string().max(30).nullable(),
   contactEmail: z.string().max(254).nullable(),
@@ -61,5 +63,9 @@ export const updateShopSettingsSchema = z.object({
   defaultAdvanceAmount: nonNegativeMoneyField.nullable().optional(),
   // SFT-16: switch the shared storefront on or off; landing pages and the API keep working either way.
   storefrontEnabled: z.boolean().optional(),
+  // SHOP-LINK-CHANGE-DESIGN SLC-19 (the owner, 2026-12-29): a new shop name takes its link along -- the link name the
+  // owner chose under the name (the one made from it, the one free suggestion, or one typed), saved with the name as one.
+  // Left out keeps the current link ("পুরনো লিংকই রাখুন", the wait, or staff).
+  address: z.string().trim().min(1).max(SHOP_LINK_TYPED_MAX_LENGTH).optional(),
 });
 export type UpdateShopSettingsInput = z.infer<typeof updateShopSettingsSchema>;

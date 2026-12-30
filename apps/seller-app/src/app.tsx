@@ -39,6 +39,7 @@ import { NewPassword, type NewPasswordFor } from './screens/sign-in/new-password
 import { ShopPickerScreen } from './screens/sign-in/shops';
 import { StaffSignIn } from './screens/sign-in/staff';
 import { SplashScreen } from './screens/splash';
+import { moveDraft } from './stock/draft';
 import { session, type Me, type SignedIn } from './session/app-session';
 import { ShopTabs, type SharedForOrder, type SharedForProduct, type Target } from './shop-tabs';
 import { loadLanguage } from './ui/brand-bar';
@@ -112,12 +113,32 @@ export function App(): React.JSX.Element {
       setPhase({ kind: 'update' });
       return;
     }
-    const kept = me.shops.find((shop) => shop.slug === session.shopSlug);
+    // SHOP-LINK-CHANGE-DESIGN: a shop whose link changed elsewhere is still found by the link kept here (the server
+    // answers `tenant` with its link now), and its running count follows it.
+    const keptSlug = session.shopSlug;
+    const kept =
+      me.shops.find((shop) => shop.slug === keptSlug) ??
+      me.shops.find((shop) => shop.slug === me.tenant?.slug);
+    if (kept && keptSlug !== null && kept.slug !== keptSlug)
+      await moveDraft(keptSlug, kept.slug).catch(() => undefined);
     if (kept) await openShop(kept.slug);
     else if (me.shops.length === 1 && me.shops[0]) await openShop(me.shops[0].slug);
     else if (me.shops.length === 0) setPhase({ kind: 'web', path: '/create-shop' });
     else setPhase({ kind: 'pick', shops: me.shops });
   }, [openShop]);
+
+  /**
+   * SHOP-LINK-CHANGE-DESIGN (SLC-15): the shop's link changed -- here, on the web or by Lytro -- and `me` says so: the
+   * session's shop (the SHOP header every call sends) and every path built from it follow, the screens staying where they
+   * are; a running count moves with it.
+   */
+  const moved = useCallback((slug: string): void => {
+    const from = session.shopSlug;
+    if (from !== null && from !== slug) void moveDraft(from, slug).catch(() => undefined);
+    void session.chooseShop(slug).then(() => {
+      setPhase((now) => (now.kind === 'shop' ? { kind: 'shop', slug } : now));
+    });
+  }, []);
 
   const signedOut = useCallback(() => {
     void session.forget().then(() => {
@@ -342,6 +363,7 @@ export function App(): React.JSX.Element {
             onPickShop={(shops) => {
               setPhase({ kind: 'pick', shops, from: phase.slug });
             }}
+            onMoved={moved}
           />
         </View>
       );

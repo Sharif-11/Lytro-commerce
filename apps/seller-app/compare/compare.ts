@@ -36,6 +36,7 @@ import {
   e1Team,
 } from './e1-edits.ts';
 import { printEdit } from './print-edits.ts';
+import { slEdit } from './sl-edits.ts';
 
 interface Screen {
   /** The sketch's id, also the preview link's: lytro://preview/<id>. */
@@ -222,6 +223,26 @@ const OQ_LIST_END = 620;
 const OQ_PLANS_HEAD_END = 192;
 
 /** An OC screen: its items from `top` down to the foot (aligned under the status bar), the foot `foot` dp from the bottom. */
+/** SHOP-LINK-CHANGE-DESIGN's sheets, where each starts (dp, logged by `sketch`). */
+const SL_SHEET_TOP = { 'SL-09': 403, 'SL-17': 403 };
+/** SL-10's and SL-15's snackbars (the sketch's snack(), 110dp over the phone's bottom): where each starts, in dp. */
+const SL_SNACK_TOP = { 'SL-10': 642, 'SL-15': 623 };
+/** The snackbar's foot, 110dp over the phone's bottom, and its shadow's 4dp (as PLAY_TOAST). */
+const SNACK_BOTTOM = HEIGHT - 110 + 4;
+
+/**
+ * A page under a snackbar (SL-10, SL-15): the page from the top down to the snackbar; the snackbar where it is on the
+ * whole screen (the preview lays it 110dp over the phone's foot, as the sketch does, whatever Android's bars); the foot
+ * bar from the bottom; the strips of page between them left out, as a seam is.
+ */
+function snackOver(top: number): Screen['bands'] {
+  return [
+    { from: SKETCH_STATUS_DP, to: top - SEAM_DP, anchor: 'top' },
+    { from: top, to: SNACK_BOTTOM, anchor: 'middle' },
+    { from: HEIGHT - SKETCH_GESTURE_DP - 70, to: HEIGHT - SKETCH_GESTURE_DP, anchor: 'bottom' },
+  ];
+}
+
 function ocBands(top: number, foot: number): Screen['bands'] {
   const footTop = HEIGHT - foot;
   return [
@@ -387,7 +408,8 @@ const SCREENS: readonly Screen[] = [
   { id: 'F-03', title: 'team', foot: { dp: 76 }, edit: e1Team },
   { id: 'F-04', title: 'staff-add', edit: e1Team, bands: sheetAt(334) },
   { id: 'F-05', title: 'role', foot: { dp: 70 }, edit: e1Team },
-  { id: 'F-07', title: 'shop-details', foot: { dp: 70 }, edit: e1Team },
+  // F-07's comparison is SL-01's now (SHOP-LINK-CHANGE-DESIGN §6: the link block gained its button and lost "লিংক একবারই
+  // ঠিক হয়…"); lytro://preview/F-07 still opens the page, at megh-fashion.lytro.app.
   { id: 'F-08', title: 'couriers', edit: e1Couriers },
   { id: 'F-09', title: 'courier-connect', edit: e1Couriers, bands: sheetAt(440) },
   { id: 'F-10b', title: 'payment-methods-logos' },
@@ -746,6 +768,38 @@ const SCREENS: readonly Screen[] = [
   { id: 'OQ-U2', title: 'usage-auto-unlock-on', edit: [gEdit, oqEdit, meterAt80] },
   { id: 'OQ-F1', title: 'biggest-files', edit: greyPhotos },
   { id: 'OQ-F2', title: 'biggest-files-delete', edit: greyPhotos },
+  // SHOP-LINK-CHANGE-DESIGN (sketch 2026-12-29): F-07 as built with its link block (SL-01, SL-10…SL-16) and the page that
+  // changes the link (SL-02…SL-08, SL-19), each a page over a 70dp foot bar; the confirm and the take-back in bands, the
+  // snackbars (SL-10, SL-15) from the bottom. SL-18 is Android's lock screen with the reminder's push: shot on the phone
+  // (lytro://preview/SL-18 posts it), not compared.
+  { id: 'SL-01', title: 'shop-link-card', foot: { dp: 70 }, edit: slEdit },
+  { id: 'SL-02', title: 'shop-link-edit', foot: { dp: 70 } },
+  { id: 'SL-03', title: 'shop-link-free', foot: { dp: 70 } },
+  { id: 'SL-04', title: 'shop-link-taken', foot: { dp: 70 }, edit: slEdit },
+  { id: 'SL-05', title: 'shop-link-reserved', foot: { dp: 70 } },
+  { id: 'SL-06', title: 'shop-link-short', foot: { dp: 70 } },
+  { id: 'SL-07', title: 'shop-link-bangla', foot: { dp: 70 } },
+  { id: 'SL-19', title: 'shop-link-no-name', foot: { dp: 70 } },
+  { id: 'SL-08', title: 'shop-link-email', foot: { dp: 70 } },
+  { id: 'SL-09', title: 'shop-link-confirm', bands: sheetAt(SL_SHEET_TOP['SL-09']) },
+  { id: 'SL-10', title: 'shop-link-done', bands: snackOver(SL_SNACK_TOP['SL-10']), edit: slEdit },
+  { id: 'SL-11', title: 'shop-link-locked', foot: { dp: 70 }, edit: slEdit },
+  { id: 'SL-12', title: 'shop-link-staff', foot: { dp: 70 }, edit: slEdit },
+  { id: 'SL-13', title: 'shop-name-link-follows', foot: { dp: 70 }, edit: slEdit },
+  { id: 'SL-14', title: 'shop-name-link-taken', foot: { dp: 70 }, edit: slEdit },
+  {
+    id: 'SL-15',
+    title: 'shop-name-link-saved',
+    bands: snackOver(SL_SNACK_TOP['SL-15']),
+    edit: slEdit,
+  },
+  { id: 'SL-16', title: 'shop-name-link-wait', foot: { dp: 70 }, edit: slEdit },
+  {
+    id: 'SL-17',
+    title: 'shop-link-take-back',
+    bands: sheetAt(SL_SHEET_TOP['SL-17']),
+    edit: slEdit,
+  },
 ];
 
 /**

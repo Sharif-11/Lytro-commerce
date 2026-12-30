@@ -26,12 +26,15 @@ async function typeReason(page: Page): Promise<void> {
 const timeline = (page: Page) =>
   main(page).locator('section').filter({ hasText: 'What these numbers do' });
 
-test('shows all 52 in their seventeen groups, each saying what its number counts', async ({
+test('shows all 54 in their seventeen groups and Shop links, each saying what its number counts', async ({
   page,
 }) => {
   await open(page);
-  await expect(main(page).getByRole('button', { name: /^Change:/ })).toHaveCount(52);
-  await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(17);
+  // SHOP-LINK-CHANGE-DESIGN (sketch `slc-op-settings`): the "Shop links" group's two, after the seventeen.
+  await expect(main(page).getByRole('button', { name: /^Change:/ })).toHaveCount(54);
+  await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(18);
+  await expect(main(page).locator('#settings-group-19')).toContainText('30 days');
+  await expect(main(page).locator('#settings-group-19')).toContainText('90 days');
   await expect(main(page).locator('#settings-group-1')).toContainText('30 days');
   await expect(main(page).locator('#settings-group-1')).toContainText('৳50,000');
   await expect(main(page).locator('#settings-group-3')).toContainText('30 minutes');

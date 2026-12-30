@@ -10,6 +10,7 @@ import {
   detailOf,
   filterOf,
   isFailure,
+  SENTENCE_VALUES,
   sentenceOf,
 } from '../src/views/activity/activity-words';
 
@@ -112,8 +113,39 @@ describe('the Activity sentences', () => {
       expect(bangla, action).toBeTypeOf('string');
       expect(english, action).toBeTypeOf('string');
       expect(values(bangla ?? ''), action).toEqual(values(english ?? ''));
-      for (const value of values(english ?? ''))
-        expect(['actor', 'amount'], action).toContain(value);
+      for (const value of values(english ?? '')) expect(SENTENCE_VALUES, action).toContain(value);
+      // A link's two ends are a shop link change's alone (SLC-18).
+      if (action !== AuditAction.ShopLinkChanged) {
+        expect(values(english ?? ''), action).not.toContain('from');
+      }
     }
+  });
+});
+
+describe('a shop link change (SHOP-LINK-CHANGE-DESIGN SLC-18)', () => {
+  const changed = entryOf({
+    action: AuditAction.ShopLinkChanged,
+    summary: { from: 'meghfashion981-gmail-com', to: 'megh-fashion', takeBack: false, by: 'owner' },
+  });
+
+  it('names the link left and the link now, each as its whole address', () => {
+    expect(sentenceOf(changed, t, (slug) => `${slug}.lytro.app`)).toBe(
+      'act.shop_link_changed {"actor":"কামাল","amount":"","from":"meghfashion981-gmail-com.lytro.app","to":"megh-fashion.lytro.app"}',
+    );
+  });
+
+  it('reads as the owner wrote it in both languages', () => {
+    expect(bn.act.shop_link_changed).toBe('শপের লিংক বদলানো হয়েছে: {{from}} → {{to}}');
+    expect(en.act.shop_link_changed).toBe('Shop link changed: {{from}} → {{to}}');
+  });
+
+  it('has no second line: the sentence already says both ends', () => {
+    expect(detailOf(changed)).toBeNull();
+  });
+
+  it('keeps any other entry’s values as they were', () => {
+    expect(sentenceOf(entryOf({ summary: { from: '7', to: '4' } }), t)).toBe(
+      'act.sign_in {"actor":"কামাল","amount":""}',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { formatDay } from '@/lib/format';
+import { linkHost } from '@/lib/shop-link';
 import type { AuditEntry } from '@/types/records';
 import { countWords, takaSigned } from '@/views/records/numbers';
 import { METHOD_NAMES } from '@/views/wallets/providers';
@@ -116,6 +117,20 @@ export function lineOf(entry: AuditEntry, t: TFunction): ReactNode {
               </span>,
             ]
           : []),
+      ]);
+    }
+    // SHOP-LINK-CHANGE-DESIGN SLC-16, SLC-18: the link (or the name) it had and has, then the reason.
+    case 'shop_link_changed':
+    case 'shop_renamed': {
+      const from = text(summary.from);
+      const to = text(summary.to);
+      if (!from || !to) return reason;
+      const shown = (value: string): string =>
+        entry.action === 'shop_link_changed' && !value.includes('.') ? linkHost(value) : value;
+      return withReason([
+        <span key="change" className={entry.action === 'shop_link_changed' ? 'mono' : undefined}>
+          {shown(from)} → {shown(to)}
+        </span>,
       ]);
     }
     case 'usage_fast_spend_alerted': {

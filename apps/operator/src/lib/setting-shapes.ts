@@ -57,6 +57,13 @@ export const VAT_GROUP = 17;
  */
 export const CHAT_GROUP = 18;
 
+/**
+ * SHOP-LINK-CHANGE-DESIGN SLC-3, SLC-5, SLC-6 (sketch `slc-op-settings`): how long an old link keeps working and the wait
+ * between a shop's own changes, in their own "Shop links" group after the seventeen, which the jump chips leave out as
+ * the sketch draws them.
+ */
+export const SHOP_LINK_GROUP = 19;
+
 /** D8-76: a setting stored empty is one not set, such as a help number never given or cleared. */
 export const isUnset = (value: unknown): boolean =>
   value === null || value === undefined || value === '';
@@ -135,6 +142,9 @@ export const SETTING_SHAPES: readonly SettingShape[] = [
   { key: PlatformSettingKey.ChatHistoryDays, group: CHAT_GROUP, unit: 'days' },
   { key: PlatformSettingKey.ChatPhotoDays, group: CHAT_GROUP, unit: 'days' },
   { key: PlatformSettingKey.ChatMessagesPerMinute, group: CHAT_GROUP, unit: 'perMinute' },
+  // SHOP-LINK-CHANGE-DESIGN (the owner, 2026-12-29: both set here): whole days, 30 and 90 until changed.
+  { key: PlatformSettingKey.ShopLinkHoldDays, group: SHOP_LINK_GROUP, unit: 'days' },
+  { key: PlatformSettingKey.ShopLinkChangeWaitDays, group: SHOP_LINK_GROUP, unit: 'days' },
 ];
 
 /** Slice 9.9: the four VAT settings, by the order the page shows them. */

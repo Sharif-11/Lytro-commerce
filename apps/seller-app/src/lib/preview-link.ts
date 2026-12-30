@@ -243,6 +243,27 @@ export const PREVIEW_SCREENS = [
   'OQ-U2',
   'OQ-F1',
   'OQ-F2',
+  // SHOP-LINK-CHANGE-DESIGN (sketch 2026-12-29): F-07's link block, the page that changes the link and its live check,
+  // the confirm and the take-back, a new name that takes its link along, and the reminder's push (SL-18).
+  'SL-01',
+  'SL-02',
+  'SL-03',
+  'SL-04',
+  'SL-05',
+  'SL-06',
+  'SL-07',
+  'SL-08',
+  'SL-19',
+  'SL-09',
+  'SL-10',
+  'SL-11',
+  'SL-12',
+  'SL-13',
+  'SL-14',
+  'SL-15',
+  'SL-16',
+  'SL-17',
+  'SL-18',
 ] as const;
 
 export type PreviewScreenId = (typeof PREVIEW_SCREENS)[number];

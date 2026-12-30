@@ -13,6 +13,26 @@ import { PREVIEW_MARK_HEADER } from '../samples/preview-cookie';
 export const PAGES_KEPT = 20;
 export const PHOTOS_KEPT = 60;
 
+/**
+ * SHOP-LINK-CHANGE-DESIGN §8: the worker an old link's host answers -- one still leading on, or one with no shop at all --
+ * in place of the shop's: it drops everything kept, removes itself, and reloads the pages it looked after, so their next
+ * load reaches the server and its redirect to the shop's current address (a redirect would not replace a worker).
+ */
+export function removingWorkerSource(): string {
+  return `'use strict';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((names) => Promise.all(names.map((name) => caches.delete(name))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((pages) => Promise.all(pages.map((page) => page.navigate(page.url).catch(() => undefined)))),
+  );
+});
+`;
+}
+
 /** The worker's source for this build. A new build is a new worker, which drops the old build's files. */
 export function serviceWorkerSource(version: string): string {
   return `'use strict';

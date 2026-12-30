@@ -168,7 +168,7 @@ export class DomainService {
 
   /** One check of one domain: DNS first, outside any transaction, then its outcome written. Returns its status after. */
   private async checkOne(domain: DomainRow, slug: string, now: Date): Promise<DomainStatus> {
-    const answer = await this.verifier.domain(domain.hostname, slug);
+    const answer = await this.verifier.domain(domain.hostname, await this.namesFor(domain, slug));
     const twin =
       answer === 'found' ? await this.verifier.twin(domain.twin, domain.hostname) : 'missing';
     const result = await this.store.run(async (tx) => {
@@ -198,6 +198,19 @@ export class DomainService {
     return result?.status ?? domain.status;
   }
 
+  /**
+   * SHOP-LINK-CHANGE-DESIGN SLC-13 (Q5): what the domain's TXT record may name -- the shop's fixed code (what the page
+   * asks for since the link could change), its link now (records made before that), and for a domain already active
+   * every link the shop has left: an active domain can't be claimed by another shop (TEN-12), so it keeps working.
+   */
+  private async namesFor(domain: DomainRow, slug: string): Promise<string[]> {
+    const names = [this.records.codeOf(domain.tenantId), slug];
+    if (domain.status === DomainStatus.Active) {
+      names.push(...(await this.store.formerSlugs(domain.tenantId)));
+    }
+    return names;
+  }
+
   private async viewIn(tx: Transaction, shop: DomainShop): Promise<DomainView> {
     const allowed = await this.allowed(tx, shop.id);
     const current = await this.store.current(tx, shop.id);
@@ -210,7 +223,7 @@ export class DomainService {
         state: this.stateOf(current, allowed),
         lost: current.status === DomainStatus.Pending && current.lostAt !== null,
         twinActive: current.twinActive,
-        records: this.records.forDomain(current.hostname, shop.slug),
+        records: this.records.forDomain(current.hostname, shop.id),
         twinRecords: this.records.forTwin(current.twin),
         addedAt: current.createdAt.toISOString(),
         checkedAt: current.checkedAt?.toISOString() ?? null,

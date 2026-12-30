@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   AddonPurchaseRepository,
+  ShopLinkRepository,
   TenantDomainRepository,
   TenantRepository,
   TransactionRunner,
@@ -20,7 +21,12 @@ export class DrizzleDomainStore implements DomainStore {
     @Inject(TenantDomainRepository) private readonly domains: TenantDomainRepository,
     @Inject(TenantRepository) private readonly tenants: TenantRepository,
     @Inject(AddonPurchaseRepository) private readonly addonPurchases: AddonPurchaseRepository,
+    @Inject(ShopLinkRepository) private readonly links: ShopLinkRepository,
   ) {}
+
+  formerSlugs(tenantId: string): Promise<string[]> {
+    return this.links.formerSlugs(this.database.handle.db, tenantId);
+  }
 
   run<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
     return this.transactions.run(this.database.handle.db, work);

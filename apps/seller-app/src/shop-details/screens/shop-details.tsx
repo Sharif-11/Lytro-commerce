@@ -1,18 +1,35 @@
 import { ApiClientError } from '@lytronix/api-client';
+import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText } from '../../../modules/lytro-share/src';
 import type { MediaPurpose } from '../../catalogue/model';
-import { failureOf, useHub, useLoad } from '../../hub/hub-context';
-import { shopLink } from '../../hub/screens/help-sheet';
+import { failureOf, useHub, useLoad, type RootParams } from '../../hub/hub-context';
+import type { ChatView } from '../../hub/model';
+import { HelpSheet } from '../../hub/screens/help-sheet';
 import { Choice, Icon, Sheet, SkeletonRows, T, Btn } from '../../hub/ui/kit';
 import { ErrorNote, LoadFailed } from '../../hub/ui/failure';
 import { Field } from '../../hub/ui/field';
 import { currentLanguage } from '../../i18n';
 import { Group, Page } from '../../settings/kit';
 import { color } from '../../ui/theme';
+import {
+  blockOf,
+  breakable,
+  followAddress,
+  followOf,
+  followSaveOn,
+  followSlug,
+  linkHost,
+  readsCardAgain,
+  takeBackOf,
+  type Follow,
+  type LinkBlock,
+  type LinkCheck,
+  type OldLink,
+} from '../link-rules';
 import type { ShopTypePreset } from '../model';
 import {
   formOf,
@@ -24,6 +41,8 @@ import {
 } from '../rules';
 import { ShopDetailsApi } from '../shop-details-api';
 import { sw } from '../words';
+import { FollowBlock, LinkBlockView, LinkConfirm } from './shop-link';
+import { useLinkCheck } from './use-link-check';
 
 /** The shop's logo is uploaded as the media manager uploads (MediaPurpose.ShopLogo, the server's `shop_logo`). */
 const SHOP_LOGO = 'shop_logo' as unknown as MediaPurpose;
@@ -39,17 +58,20 @@ const EMPTY: ShopForm = {
 };
 
 /**
- * F-07, the web's Shop details (TENANT-DASHBOARD-DESIGN §7.16, TEN-16, TEN-19, TEN-30, PST-01): the shop's name (its
- * link never changes, tapped to copy), the support phone, WhatsApp -- offered with one tap while there is none
+ * F-07, the web's Shop details (TENANT-DASHBOARD-DESIGN §7.16, TEN-16, TEN-30, PST-01): the shop's name, its link (tapped
+ * to copy; SHOP-LINK-CHANGE-DESIGN: the owner changes it on its own page, takes an old one back while it works, and a
+ * new name takes its link along, SLC-19), the support phone, WhatsApp -- offered with one tap while there is none
  * ("এই নম্বরেই কি WhatsApp?") --, the address, the Facebook page and Messenger, the email, the logo and what the shop
  * mainly sells. One সেভ করুন for the page.
  */
 export function ShopDetailsScreen(): React.JSX.Element {
   const hub = useHub();
+  const navigation = useNavigation<NavigationProp<RootParams>>();
   const api = useMemo(() => new ShopDetailsApi(hub.client), [hub.client]);
   const settings = useLoad(() => api.settings(), [api]);
   const presets = useLoad(() => api.presets(), [api]);
   const business = useLoad(() => api.businessType(), [api]);
+  const card = useLoad(() => api.link(), [api]);
   const [form, setForm] = useState<ShopForm>(EMPTY);
   const [type, setType] = useState('');
   const [errors, setErrors] = useState<ShopErrors>({});
@@ -60,6 +82,15 @@ export function ShopDetailsScreen(): React.JSX.Element {
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  // SHOP-LINK-CHANGE-DESIGN: the tip right after a change, the old link being taken back, Lytro's support, and the
+  // new name's link (SLC-19): "পুরনো লিংকই রাখুন", the box's own name, and a round to check again after a refusal.
+  const [tip, setTip] = useState(false);
+  const [back, setBack] = useState<OldLink | null>(null);
+  const [backBusy, setBackBusy] = useState(false);
+  const [help, setHelp] = useState<{ chat: ChatView | null } | null>(null);
+  const [keep, setKeep] = useState(false);
+  const [boxTyped, setBoxTyped] = useState('');
+  const [round, setRound] = useState(0);
   const manage = hub.viewer.isOwner || hub.viewer.permissions.includes('settings:manage');
 
   useEffect(() => {
@@ -68,6 +99,44 @@ export function ShopDetailsScreen(): React.JSX.Element {
   useEffect(() => {
     setType(business.data ?? '');
   }, [business.data]);
+  // SL-10: the card read with another link than it first showed (a change here, on the page, or by a new name) shows
+  // the owner's tip until the page is left.
+  const shownSlug = useRef<string | null>(null);
+  useEffect(() => {
+    const now = card.data?.slug;
+    if (now === undefined) return;
+    if (shownSlug.current !== null && shownSlug.current !== now) setTip(true);
+    shownSlug.current = now;
+  }, [card.data]);
+  // Back from the link's page: the card is read again.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) card.reload();
+      focusedOnce.current = true;
+    }, [card.reload]),
+  );
+
+  const view = card.data;
+  const readOnly = hub.viewer.readOnly === true;
+  const savedName = settings.data?.shopName ?? '';
+  const nameChanged = form.shopName.trim() !== savedName.trim();
+  const followable = view?.owner === true && !readOnly && nameChanged;
+  const nameCheck = useLinkCheck(
+    api,
+    form.shopName,
+    view,
+    followable && view.nextChangeOn === null,
+    round,
+  );
+  const follow = followOf({
+    card: view,
+    readOnly,
+    savedName,
+    typedName: form.shopName,
+    nameCheck,
+  });
+  const boxCheck = useLinkCheck(api, boxTyped, view, follow.kind === 'problem', round);
 
   if (!settings.data) {
     return (
@@ -89,22 +158,75 @@ export function ShopDetailsScreen(): React.JSX.Element {
     const made = shopChange(form);
     setErrors(made.errors ?? {});
     if (made.change === null) return;
+    const field = { typed: boxTyped, check: boxCheck };
+    const address = followAddress(follow, keep, form.shopName, field);
+    const movedTo = followSlug(follow, keep, field.check);
     setSaving(true);
     setError(null);
     api
-      .save(made.change)
+      .save(address === undefined ? made.change : { ...made.change, address })
       .then(async () => {
         if (type !== '' && type !== business.data) await api.setBusinessType(type);
-        hub.toast(sw('saved'));
+        hub.toast(
+          movedTo === null ? sw('saved') : sw('savedLink', { host: breakable(linkHost(movedTo)) }),
+        );
         settings.reload();
         business.reload();
+        card.reload();
+        setKeep(false);
+        setBoxTyped('');
+        // `me` answers with the shop's link: after a new one the app moves to it.
         void hub.reloadMe();
       })
       .catch((failure: unknown) => {
         setError(failure);
+        if (address !== undefined && readsCardAgain(failure)) {
+          card.reload();
+          setRound((n) => n + 1);
+        }
       })
       .finally(() => {
         setSaving(false);
+      });
+  };
+
+  const takeBack = (): void => {
+    if (back === null) return;
+    setBackBusy(true);
+    setError(null);
+    api
+      .changeLink(back.slug)
+      .then((changed) => {
+        setBack(null);
+        hub.toast(sw('linkChanged'), {
+          label: sw('copy'),
+          onPress: () => {
+            if (copyText(linkHost(changed.slug))) hub.toast(sw('copied'));
+          },
+        });
+        card.reload();
+        void hub.reloadMe();
+      })
+      .catch((failure: unknown) => {
+        setBack(null);
+        setError(failure);
+        if (readsCardAgain(failure)) card.reload();
+      })
+      .finally(() => {
+        setBackBusy(false);
+      });
+  };
+
+  const support = (): void => {
+    // Home's way: Lytro's chat while it is on, else the support sheet (WhatsApp, a call).
+    hub.api
+      .chat()
+      .then((chat) => {
+        if (chat.enabled) navigation.navigate('Chat');
+        else setHelp({ chat });
+      })
+      .catch(() => {
+        setHelp({ chat: null });
       });
   };
 
@@ -142,7 +264,18 @@ export function ShopDetailsScreen(): React.JSX.Element {
 
   return (
     <ShopDetailsBody
-      slug={hub.slug}
+      link={blockOf(view, hub.slug, { tip, readOnly })}
+      onLinkChange={() => {
+        navigation.navigate('ShopLink');
+      }}
+      onTakeBack={setBack}
+      onSupport={support}
+      follow={follow}
+      keep={keep}
+      onKeep={setKeep}
+      box={{ typed: boxTyped, check: boxCheck }}
+      onBox={setBoxTyped}
+      saveOff={!followSaveOn(follow, keep, boxCheck)}
       form={form}
       onForm={setForm}
       errors={{ ...errors, ...pick(problems) }}
@@ -168,7 +301,7 @@ export function ShopDetailsScreen(): React.JSX.Element {
         setPutAway(true);
       }}
       onCopy={() => {
-        if (copyText(shopLink(hub.slug))) hub.toast(sw('copied'));
+        if (copyText(linkHost(view?.slug ?? hub.slug))) hub.toast(sw('copied'));
       }}
       logo={hub.me?.tenant?.logo?.urls.thumbnail ?? null}
       shopName={hub.me?.tenant?.shopName ?? settings.data.shopName}
@@ -183,27 +316,49 @@ export function ShopDetailsScreen(): React.JSX.Element {
       error={Object.keys(problems).length === 0 ? error : null}
       onSave={save}
       over={
-        <Sheet
-          open={picking}
-          onClose={() => {
-            setPicking(false);
-          }}
-          title={sw('bizType')}
-          sub={sw('bizNote')}
-          scroll
-        >
-          {(presets.data ?? []).map((preset) => (
-            <Choice
-              key={preset.key}
-              on={preset.key === type}
-              title={currentLanguage() === 'bn' ? preset.labelBn : preset.labelEn}
-              onPress={() => {
-                setType(preset.key);
-                setPicking(false);
+        <>
+          <Sheet
+            open={picking}
+            onClose={() => {
+              setPicking(false);
+            }}
+            title={sw('bizType')}
+            sub={sw('bizNote')}
+            scroll
+          >
+            {(presets.data ?? []).map((preset) => (
+              <Choice
+                key={preset.key}
+                on={preset.key === type}
+                title={currentLanguage() === 'bn' ? preset.labelBn : preset.labelEn}
+                onPress={() => {
+                  setType(preset.key);
+                  setPicking(false);
+                }}
+              />
+            ))}
+          </Sheet>
+          {view && back ? (
+            <LinkConfirm
+              open
+              from={view.slug}
+              to={back.slug}
+              check={takeBackOf(back)}
+              busy={backBusy}
+              onYes={takeBack}
+              onNo={() => {
+                setBack(null);
               }}
             />
-          ))}
-        </Sheet>
+          ) : null}
+          <HelpSheet
+            open={help !== null}
+            onClose={() => {
+              setHelp(null);
+            }}
+            chat={help?.chat ?? null}
+          />
+        </>
       }
     />
   );
@@ -228,7 +383,21 @@ function labelOf(presets: readonly ShopTypePreset[], key: string): string {
 
 /** F-07 itself, as the sketch lays it out, the web's other fields under it. */
 export function ShopDetailsBody(props: {
-  slug: string;
+  /** SHOP-LINK-CHANGE-DESIGN: the link block (SL-01, SL-10…SL-12), its button, its old links and Lytro's support. */
+  link: LinkBlock;
+  onLinkChange: () => void;
+  onTakeBack: (old: OldLink) => void;
+  onSupport: () => void;
+  /** SLC-19: a new name's link under the name (SL-13, SL-14, SL-16), its keep and its own box. */
+  follow: Follow;
+  keep: boolean;
+  onKeep: (keep: boolean) => void;
+  box: { typed: string; check: LinkCheck };
+  onBox: (typed: string) => void;
+  /** Save waits for a new name's link to be settled (SLC-19, Q9). */
+  saveOff: boolean;
+  /** The preview's name field drawn focused, as the sketch draws a name being typed (SL-13, SL-14, SL-16). */
+  nameFocused?: boolean;
   form: ShopForm;
   onForm: (form: ShopForm) => void;
   errors: ShopErrors;
@@ -262,7 +431,13 @@ export function ShopDetailsBody(props: {
     <Page
       title={sw('title')}
       foot={
-        <Btn label={sw('save')} busy={props.saving} onPress={props.onSave} style={styles.grow} />
+        <Btn
+          label={sw('save')}
+          busy={props.saving}
+          disabled={props.saveOff}
+          onPress={props.onSave}
+          style={styles.grow}
+        />
       }
       over={props.over}
       bare
@@ -278,24 +453,23 @@ export function ShopDetailsBody(props: {
           value={form.shopName}
           max={60}
           labelBg={color.surface}
+          focusLook={props.nameFocused === true}
           onChange={set('shopName')}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={sw('copied')}
-          onPress={props.onCopy}
-          style={styles.link}
-        >
-          <T size={12} color={color.onSurfaceVariant}>
-            {sw('shopLink')}
-          </T>
-          <T size={13.5} weight={700}>
-            {shopLink(props.slug)}
-          </T>
-          <T size={12} color={color.onSurfaceVariant}>
-            {sw('shopLinkNote')}
-          </T>
-        </Pressable>
+        <FollowBlock
+          follow={props.follow}
+          keep={props.keep}
+          onKeep={props.onKeep}
+          field={props.box}
+          onField={props.onBox}
+        />
+        <LinkBlockView
+          block={props.link}
+          onCopy={props.onCopy}
+          onChange={props.onLinkChange}
+          onTakeBack={props.onTakeBack}
+          onSupport={props.onSupport}
+        />
         <Field
           label={sw('supportPhone')}
           value={form.phone}
@@ -358,7 +532,7 @@ export function ShopDetailsBody(props: {
         <Field
           label={sw('email')}
           value={form.email}
-          placeholder={`hello@${props.slug}.com`}
+          placeholder={`hello@${props.link.slug}.com`}
           keyboard="email-address"
           max={254}
           labelBg={color.surface}
@@ -454,14 +628,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   tx: { flex: 1, minWidth: 0 },
   scroll: { marginTop: -10 },
-  link: {
-    marginHorizontal: 16,
-    marginBottom: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: color.surfaceLow,
-  },
   ask: {
     marginHorizontal: 16,
     marginBottom: 14,

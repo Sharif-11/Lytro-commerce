@@ -89,6 +89,10 @@ export interface ShopFixture {
   savingPaused?: boolean;
   /** Slice 9.10: what the server refuses for now. */
   refusals?: Refusal[];
+  /** SHOP-LINK-CHANGE-DESIGN SLC-3: the shop's old links still working, which lead to its current one. */
+  oldLinks?: string[];
+  /** SLC-14: old links of the shop's that stopped working; a tracking code of its own still finds it from them. */
+  formerLinks?: string[];
   /** SB-12: the shop's draft design, which a preview link shows. */
   draft?: PublicStorefrontDesign;
   /** OFFERS-PLAN: the shop's public offers (running or ended), each with the product IDs it holds. */

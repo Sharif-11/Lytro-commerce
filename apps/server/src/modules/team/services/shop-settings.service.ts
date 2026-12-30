@@ -17,6 +17,8 @@ import type { CatalogueActor } from '../../catalogue/types/catalogue';
 import { MediaService } from '../../media/services/media.service';
 import { StaffService } from '../../staff/services/staff.service';
 import { TenantService } from '../../tenancy/services/tenant.service';
+import { ApiError } from '../../../common/api-error';
+import { ShopLinks } from '../../shop-link/services/shop-links';
 import { WhatsAppOffer } from './whatsapp-offer';
 
 /**
@@ -40,6 +42,7 @@ export class ShopSettingsService {
     @Inject(ShopStorefrontService) private readonly storefront: ShopStorefrontService,
     @Inject(EdgePurges) private readonly edge: EdgePurges,
     @Inject(WhatsAppOffer) private readonly whatsappOffer: WhatsAppOffer,
+    @Inject(ShopLinks) private readonly links: Pick<ShopLinks, 'change'>,
   ) {}
 
   async get(tenantId: string): Promise<ShopSettingsView> {
@@ -94,6 +97,7 @@ export class ShopSettingsService {
     actingUserId: string | null,
     input: UpdateShopSettingsInput,
     ip?: string | null,
+    subscriberId?: string | null,
   ): Promise<ShopSettingsView> {
     // PRD-08 first: a policy the rule refuses must refuse the whole update, before anything is written.
     const policy =
@@ -104,8 +108,22 @@ export class ShopSettingsService {
           })
         : null;
 
+    // SHOP-LINK-CHANGE-DESIGN SLC-19: a new name taking its link along saves both as one, under the link change's own
+    // rules (the owner only, the wait, a free name); refused, nothing of the update is saved.
+    let linked = false;
+    if (input.address !== undefined) {
+      if (actingUserId !== null) throw new ApiError('forbidden', 'ShopLinkOwnerOnly', {});
+      await this.links.change(
+        tenantId,
+        input.address,
+        { kind: 'owner', subscriberId: subscriberId ?? null, ip: ip ?? null },
+        input.shopName ?? null,
+      );
+      linked = true;
+    }
+
     const values: Partial<ContactDetailsRow> = {};
-    if (input.shopName !== undefined) values.shopName = input.shopName;
+    if (input.shopName !== undefined && !linked) values.shopName = input.shopName;
     if ('contactPhone' in input) values.contactPhone = input.contactPhone ?? null;
     if ('contactEmail' in input) values.contactEmail = input.contactEmail ?? null;
     if ('businessAddress' in input) values.businessAddress = input.businessAddress ?? null;
@@ -119,7 +137,11 @@ export class ShopSettingsService {
       );
     }
 
-    const summary: Record<string, unknown> = { ...values, ...(policy ?? {}) };
+    const summary: Record<string, unknown> = {
+      ...values,
+      ...(linked && input.shopName !== undefined ? { shopName: input.shopName } : {}),
+      ...(policy ?? {}),
+    };
     if (input.extraDeliveryChargePerKg !== undefined) {
       summary.extraDeliveryChargePerKg = await this.deliveryRate.set(
         tenantId,

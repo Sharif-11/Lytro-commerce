@@ -10,9 +10,67 @@ const WORDS = {
   loadFailed: { bn: 'শপের তথ্য লোড হয়নি', en: "The shop's details didn't load" },
   shopName: { bn: 'শপের নাম', en: 'Shop name' },
   shopLink: { bn: 'শপের লিংক', en: 'Shop link' },
-  shopLinkNote: {
-    bn: 'লিংক একবারই ঠিক হয়; নাম বদলালেও বদলায় না।',
-    en: 'Set once; renaming the shop never changes it.',
+  // SHOP-LINK-CHANGE-DESIGN §4 (SL-01…SL-19), the web's own words (slc-*). "লিংক একবারই ঠিক হয়; নাম বদলালেও বদলায় না।"
+  // is gone: it is no longer true. Dates are written "28 Jan 2027" in both languages (shopLinkDate), digits Latin.
+  linkChange: { bn: 'শপের লিংক পরিবর্তন করুন', en: 'Change the shop link' },
+  linkOwnerOnly: {
+    bn: 'লিংক শুধু শপের মালিক বদলাতে পারবেন।',
+    en: 'Only the shop’s owner can change the link.',
+  },
+  linkOldUntil: {
+    bn: 'পুরনো লিংক {{date}} পর্যন্ত কাজ করবে।',
+    en: 'The old link works until {{date}}.',
+  },
+  linkTakeBack: { bn: 'ফিরিয়ে আনুন', en: 'Take it back' },
+  // [ ] marks the words that open Lytro's support.
+  linkNextOn: {
+    bn: 'আবার বদলাতে পারবেন {{date}} থেকে; আগে দরকার হলে [লিট্রো সাপোর্টে] বলুন।',
+    en: 'You can change it again from {{date}}; ask [Lytro support] if you need it sooner.',
+  },
+  linkUseNew: {
+    bn: 'ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।',
+    en: 'Always use the new link on your Facebook page, posts and ads.',
+  },
+  linkNow: { bn: 'এখনকার লিংক', en: 'Current link' },
+  linkName: { bn: 'লিংকের নাম', en: 'Link name' },
+  linkNameHint: { bn: 'যেমন: Megh Fashion', en: 'e.g. Megh Fashion' },
+  linkWill: { bn: 'লিংক হবে:', en: 'The link will be:' },
+  linkTaken: { bn: 'এই নাম আরেকটা শপ নিয়ে নিয়েছে।', en: 'Another shop has taken this name.' },
+  linkCanTake: { bn: 'এটা নিতে পারেন:', en: 'You can take:' },
+  linkReserved: {
+    bn: 'এই নামটা নেওয়া যাবে না, অন্য নাম দিন।',
+    en: 'This name can’t be used; try another.',
+  },
+  linkShort: { bn: 'কমপক্ষে {{n}}টা অক্ষর দিন।', en: 'Use at least {{n}} letters.' },
+  linkEmail: {
+    bn: 'ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।',
+    en: 'Not an email or a Facebook link; use the shop’s name.',
+  },
+  linkNone: { bn: 'অন্য নাম লিখুন।', en: 'Type another name.' },
+  linkSame: { bn: 'এটাই এখনকার লিংক।', en: 'This is the current link.' },
+  linkWaitNote: {
+    bn: 'একবার বদলালে আবার বদলাতে পারবেন {{days}} দিন পর।',
+    en: 'After a change, the next one can be made {{days}} days later.',
+  },
+  linkConfirm: { bn: 'লিংক বদলাবেন?', en: 'Change the link?' },
+  linkFrom: { bn: 'এখন', en: 'Now' },
+  linkTo: { bn: 'নতুন', en: 'New' },
+  linkYes: { bn: 'হ্যাঁ, বদলান', en: 'Yes, change it' },
+  linkBackQ: { bn: 'আগের লিংক ফিরিয়ে আনবেন?', en: 'Take the old link back?' },
+  linkBackTo: { bn: 'আবার', en: 'Again' },
+  linkBackYes: { bn: 'হ্যাঁ, ফিরিয়ে আনুন', en: 'Yes, take it back' },
+  no: { bn: 'না', en: 'No' },
+  linkChanged: { bn: 'লিংক বদলানো হয়েছে', en: 'Link changed' },
+  copy: { bn: 'কপি', en: 'Copy' },
+  linkFollows: { bn: 'শপের লিংকও বদলে যাবে:', en: 'The shop link changes too:' },
+  linkKeep: { bn: 'পুরনো লিংকই রাখুন', en: 'Keep the current link' },
+  linkFollowWait: {
+    bn: 'লিংক এখন বদলাবে না, আবার বদলাতে পারবেন {{date}} থেকে।',
+    en: 'The link won’t change now; you can change it again from {{date}}.',
+  },
+  savedLink: {
+    bn: 'সেভ হয়েছে · শপের লিংক এখন {{host}}',
+    en: 'Saved · the shop link is now {{host}}',
   },
   supportPhone: { bn: 'সাপোর্ট ফোন', en: 'Support phone' },
   phoneInvalid: {

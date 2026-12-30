@@ -68,6 +68,7 @@ import { PublicOrdersController } from './controllers/public-orders.controller';
 import { PublicShopperController } from './controllers/public-shopper.controller';
 import { PublicPaymentMethodsController } from './controllers/public-payment-methods.controller';
 import { StorefrontContextController } from './controllers/storefront-context.controller';
+import { ShopLinkModule } from '../shop-link/shop-link.module';
 import { MetaPurchaseSender } from './services/meta-purchase-sender';
 import { MetaShopEventSender } from './services/meta-shop-event-sender';
 import { MetaShopEvents } from './services/meta-shop-events';
@@ -112,6 +113,8 @@ import {
     // D9-32: a Pixel's change drops the pages Cloudflare keeps.
     EdgeCacheModule,
     TenancyModule,
+    // SHOP-LINK-CHANGE-DESIGN SLC-14: tracking links sent with an old link that has stopped.
+    ShopLinkModule,
     CatalogueModule,
     PlatformSettingsModule,
     // PAYG-FAIR-USE-PLAN: locked orders, the paused storefront and the API charge, and its warnings (PF-36).

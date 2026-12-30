@@ -43,7 +43,7 @@ import { MenuPreview, SettingsPreview } from '../menu/preview-values';
 import { NoticesPreview } from '../notify/preview-values';
 import { PayMethodsPreview } from '../pay-methods/preview-values';
 import { ProfilePreview } from '../profile/preview-values';
-import { ShopDetailsPreview } from '../shop-details/preview-values';
+import { ShopDetailsPreview, ShopLinkPreview } from '../shop-details/preview-values';
 import { SmsPreview } from '../sms/preview-values';
 import { TaxPreview } from '../tax/preview-values';
 import { TeamPreview } from '../team/preview-values';
@@ -216,6 +216,26 @@ export function PreviewScreen(props: { id: PreviewScreenId }): React.JSX.Element
       return <TeamPreview id={props.id} />;
     case 'F-07':
       return <ShopDetailsPreview />;
+    case 'SL-01':
+    case 'SL-02':
+    case 'SL-03':
+    case 'SL-04':
+    case 'SL-05':
+    case 'SL-06':
+    case 'SL-07':
+    case 'SL-08':
+    case 'SL-09':
+    case 'SL-10':
+    case 'SL-11':
+    case 'SL-12':
+    case 'SL-13':
+    case 'SL-14':
+    case 'SL-15':
+    case 'SL-16':
+    case 'SL-17':
+    case 'SL-18':
+    case 'SL-19':
+      return <ShopLinkPreview id={props.id} />;
     case 'F-08':
     case 'F-09':
       return <CouriersPreview id={props.id} />;

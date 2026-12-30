@@ -10,17 +10,25 @@ import {
   NAME_MAX_LENGTH,
   Permission,
   TutorialScreen,
+  type ShopLinkOld,
 } from '@lytronix/validators';
+import {
+  useChangeShopLink,
+  useFollowShopLink,
+  useReadShopLinkNow,
+  useShopLink,
+  useShopLinkCheck,
+} from '@/api/shop-link';
 import { useSetLogo, useShopSettings, useUpdateShopSettings } from '@/api/shop-settings';
 import { useBusinessType, usePresets, useSetBusinessType } from '@/api/shop-setup';
 import { ErrorBanner } from '@/components/error-banner';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { CopyButton } from '@/components/ui/copy-button';
 import { AreaField, Field, SelectField } from '@/components/ui/field';
 import { ShopMark } from '@/components/ui/shop-mark';
 import { Toast } from '@/components/ui/toast';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useErrorText } from '@/hooks/use-error-text';
 import { useToast } from '@/hooks/use-toast';
 import { appConfig } from '@/lib/app-config';
@@ -30,7 +38,16 @@ import { WhatsAppAsk } from '@/components/whatsapp-ask';
 import { allows } from '@/shell/hubs';
 import { useShell } from '@/shell/shell-context';
 import { ShellPage } from '@/shell/shell-page';
-import { InCardTutorial } from '@/views/tutorials/tutorial-rows';
+import { useSteady } from '@/hooks/use-steady';
+import { ChangeLinkSheet, LinkDialog, NameFollowNote, ShopLinkCard } from './shop-link';
+import {
+  LINK_TYPING_REST_MS,
+  linkToAsk,
+  mayTake,
+  nameFollowOf,
+  nameSaveOf,
+  verdictOf,
+} from './shop-link-words';
 
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
@@ -45,11 +62,15 @@ type ContactErrors = Partial<Record<'whatsapp' | 'messenger' | 'facebookPage', s
  * what it mainly sells (PST-01: new products' defaults only), and the contact details its storefront shows (TEN-30) --
  * with WhatsApp, Messenger and the Facebook page (Fixes · UI/UX batch 2, item 2.1, the prototype's `ux-shop-contact`),
  * each read by the shared rules the server keeps them by; beside them the shop's link with Copy. One Save for the page.
+ *
+ * SHOP-LINK-CHANGE-DESIGN (approved by the owner 2026-12-29, the sketch's `slc-*`): the owner changes the link from its
+ * card (a sheet with a live check, then a confirm), takes an old link back while it still works, and a new shop name
+ * takes its link along with the page's one Save (SLC-19). After any of them the page moves to the new link's address.
  */
 export function ShopDetailsView(): React.JSX.Element {
   const { t, i18n } = useTranslation('menu');
   const errorText = useErrorText();
-  const { slug, tenant, viewer } = useShell();
+  const { slug, tenant, viewer, showToast } = useShell();
   const settings = useShopSettings();
   const update = useUpdateShopSettings();
   const businessType = useBusinessType();
@@ -73,6 +94,47 @@ export function ShopDetailsView(): React.JSX.Element {
   // Batch 4: "অন্য নম্বর" puts the one-tap offer away for this visit and hands over to the field.
   const [offerPut, setOfferPut] = useState(false);
   const whatsappField = useRef<HTMLDivElement>(null);
+
+  // The shop link (SHOP-LINK-CHANGE-DESIGN): the card's state, the sheet's box, the confirm, and the link a new name takes.
+  const link = useShopLink();
+  const view = link.data;
+  const owner = view?.owner ?? viewer.isOwner;
+  const current = view?.slug ?? slug;
+  const savedName = settings.data?.shopName ?? tenant.shopName;
+  const change = useChangeShopLink();
+  const followLink = useFollowShopLink();
+  const readLinkNow = useReadShopLinkNow();
+  const [justChanged, setJustChanged] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const typedSettled = useDebouncedValue(typed, LINK_TYPING_REST_MS);
+  const typedCheck = useShopLinkCheck(sheetOpen ? linkToAsk(typedSettled, current) : null);
+  const typedVerdict = verdictOf(typed, typedSettled, current, typedCheck.data);
+  const [dialog, setDialog] = useState<{ kind: 'change' | 'takeBack'; to: string } | null>(null);
+  // SLC-19: the link the shop's new name makes, under the name as the owner types it; outside the wait only.
+  const nameSettled = useDebouncedValue(shopName, LINK_TYPING_REST_MS);
+  const asksName =
+    owner && view !== undefined && view.nextChangeOn === null && shopName !== savedName;
+  const nameCheck = useShopLinkCheck(asksName ? linkToAsk(nameSettled, current) : null);
+  const follow = nameFollowOf({
+    owner: owner && view !== undefined,
+    savedName,
+    name: shopName,
+    settled: nameSettled,
+    current,
+    nextChangeOn: view?.nextChangeOn ?? null,
+    check: nameCheck.data,
+  });
+  // The note stays as it was while the next name is asked about, so the page doesn't jump at every pause.
+  const shownFollow = useSteady(follow, follow.kind === 'pending');
+  const [keep, setKeep] = useState(false);
+  const [own, setOwn] = useState('');
+  const ownSettled = useDebouncedValue(own, LINK_TYPING_REST_MS);
+  const ownCheck = useShopLinkCheck(
+    shownFollow.kind === 'warn' ? linkToAsk(ownSettled, current) : null,
+  );
+  const ownVerdict = verdictOf(own, ownSettled, current, ownCheck.data);
+  const nameSave = nameSaveOf(follow, keep, ownVerdict);
 
   useEffect(() => {
     if (!settings.data) return;
@@ -108,6 +170,9 @@ export function ShopDetailsView(): React.JSX.Element {
     setPhoneError(badPhone ? t('phoneInvalid') : null);
     setContactErrors(wrong);
     if (badPhone || Object.keys(wrong).length > 0) return;
+    if (!nameSave.ready) return;
+    // SLC-19: the link a new name takes along, saved with it as one; left out to keep the link.
+    const linkTo = nameSave.address;
     setSaving(true);
     try {
       await update.mutateAsync({
@@ -118,13 +183,59 @@ export function ShopDetailsView(): React.JSX.Element {
         whatsapp: whatsappNumber,
         messenger: blankToNull(messenger),
         facebookPage: blankToNull(facebookPage),
+        ...(linkTo === undefined ? {} : { address: linkTo }),
       });
       if (type !== '' && type !== businessType.data) await setType.mutateAsync(type);
-      toast.show(t('saved'));
-    } catch {
-      // The refusal shows under its field or above the page.
+      setKeep(false);
+      setOwn('');
+      if (linkTo === undefined) {
+        toast.show(t('saved'));
+      } else {
+        const moved = await readLinkNow();
+        setJustChanged(true);
+        await followLink(moved);
+        toast.show(t('slc.savedTo', { host: appConfig.shopHost(moved.slug) }));
+      }
+    } catch (error) {
+      // The refusal shows under its field or above the page; a link refused (the wait, a name taken meanwhile) is read
+      // again, so the note under the name says why.
+      if (
+        error instanceof ApiClientError &&
+        (error.status === 409 || error.fieldProblems()['address'] !== undefined)
+      ) {
+        void link.refetch();
+      }
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openChange(): void {
+    setTyped(savedName);
+    setSheetOpen(true);
+  }
+
+  async function changeLink(): Promise<void> {
+    if (!dialog) return;
+    const kind = dialog.kind;
+    try {
+      const moved = await change.mutateAsync(dialog.to);
+      setDialog(null);
+      setJustChanged(kind === 'change');
+      await followLink(moved);
+      toast.show(t('slc.changed'));
+    } catch (error) {
+      setDialog(null);
+      // A name taken meanwhile goes back to the sheet, asked again; the rest say why.
+      if (
+        kind === 'change' &&
+        error instanceof ApiClientError &&
+        error.fieldProblems()['address'] !== undefined
+      ) {
+        setSheetOpen(true);
+      } else {
+        showToast(errorText(error), { tone: 'error' });
+      }
     }
   }
 
@@ -165,6 +276,14 @@ export function ShopDetailsView(): React.JSX.Element {
               onChange={(event) => {
                 setShopName(event.target.value);
               }}
+            />
+            <NameFollowNote
+              follow={shownFollow}
+              keep={keep}
+              onKeep={setKeep}
+              own={own}
+              ownVerdict={ownVerdict}
+              onOwn={setOwn}
             />
             <div className="flex flex-col gap-1.5">
               <span className="text-[14px] font-medium text-fg-muted">{t('logo')}</span>
@@ -324,24 +443,24 @@ export function ShopDetailsView(): React.JSX.Element {
             />
           </Card>
         </div>
-        <Card className="flex flex-col gap-2">
-          <h3 className="mb-1 text-[17px] font-semibold">{t('shopLink')}</h3>
-          {/* §7.49 (`tv-shopdetails`): part 4 inside the shop link card, without a dismiss, until it is watched. */}
-          <InCardTutorial screen={TutorialScreen.ShopLinkCard} />
-          <Field
-            label={t('shopLink')}
-            className="[&>label]:sr-only"
-            name="shopLink"
-            readOnly
-            value={appConfig.shopHost(slug)}
-            help={t('shopLinkNote')}
-            suffix={<CopyButton text={appConfig.shopHost(slug)} />}
-          />
-        </Card>
+        <ShopLinkCard
+          slug={slug}
+          view={view}
+          owner={owner}
+          justChanged={justChanged}
+          onChange={openChange}
+          onTakeBack={(old: ShopLinkOld) => {
+            setDialog({ kind: 'takeBack', to: old.slug });
+          }}
+        />
       </div>
       <ActionBar atEnd>
         <Button
           busy={saving}
+          // SLC-19 (Q9): off until the seller picks a link for the new name or keeps the current one (the sketch holds it
+          // at .6 in the bar).
+          disabled={!nameSave.ready}
+          className="disabled:opacity-60"
           onClick={() => {
             void save();
           }}
@@ -349,6 +468,38 @@ export function ShopDetailsView(): React.JSX.Element {
           {t('save')}
         </Button>
       </ActionBar>
+      <ChangeLinkSheet
+        open={sheetOpen}
+        current={current}
+        waitDays={view?.waitDays ?? 0}
+        value={typed}
+        verdict={typedVerdict}
+        onType={setTyped}
+        onClose={() => {
+          setSheetOpen(false);
+        }}
+        onSave={() => {
+          if (!mayTake(typedVerdict)) return;
+          setSheetOpen(false);
+          setDialog({ kind: 'change', to: typedVerdict.slug });
+        }}
+      />
+      <LinkDialog
+        open={dialog !== null}
+        kind={dialog?.kind ?? 'change'}
+        from={current}
+        to={dialog?.to ?? current}
+        busy={change.isPending}
+        onNo={() => {
+          if (change.isPending) return;
+          const back = dialog?.kind === 'change';
+          setDialog(null);
+          if (back) setSheetOpen(true);
+        }}
+        onYes={() => {
+          void changeLink();
+        }}
+      />
       <Toast message={toast.message} />
     </ShellPage>
   );

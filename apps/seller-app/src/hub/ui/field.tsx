@@ -51,17 +51,40 @@ export function Field(props: {
   noMark?: boolean;
   /** PF-02: a quiet note right after what is typed ("৳850 · সবগুলোর, আলাদা হলে নিচে"). */
   after?: string;
+  /**
+   * SHOP-LINK-CHANGE-DESIGN SL-03…SL-08: what is typed is good (green edge and label) or refused (red), the line under
+   * the box being the caller's; `end` is drawn at the box's right (the sketch's ✓ or ⚠).
+   */
+  tone?: 'ok' | 'bad' | null;
+  end?: React.ReactNode;
 }): React.JSX.Element {
   const [typing, setFocused] = useState(false);
   const focused = typing || props.focused === true || props.focusLook === true;
   const check = props.mark === 'check';
-  const edge = props.error ? styles.bad : focused ? styles.focus : check ? styles.check : null;
+  const edge =
+    props.error || props.tone === 'bad'
+      ? styles.bad
+      : props.tone === 'ok'
+        ? styles.good
+        : focused
+          ? styles.focus
+          : check
+            ? styles.check
+            : null;
+  const labelColour =
+    props.tone === 'ok'
+      ? GOOD
+      : props.tone === 'bad'
+        ? color.error
+        : focused
+          ? color.primary
+          : color.onSurfaceVariant;
   // The label sits in the border, laid out in a full-width row rather than measured on its own: Android re-used an
   // absolutely placed label's measure between screens and dropped its last letter ("নাম" drawn "না"; C's ef1e59de).
   const label = (
     <View style={styles.labelRow} pointerEvents="none">
       <View style={[styles.label, { backgroundColor: props.labelBg ?? color.surfaceLowest }]}>
-        <T size={12} color={focused ? color.primary : color.onSurfaceVariant} line={1.3} clip>
+        <T size={12} color={labelColour} line={1.3} clip>
           {props.label}
         </T>
         {check ? <Mark text={hw('readCheck')} bg="#ffefcc" fg="#6b4a00" /> : null}
@@ -145,6 +168,7 @@ export function Field(props: {
               {props.after}
             </T>
           ) : null}
+          {props.end ?? null}
         </View>
       )}
       {props.error ? (
@@ -162,6 +186,9 @@ export function Field(props: {
 
 /** One line of the box's 16dp text, as Android lays Hind Siliguri out (its own line spacing, about 1.5). */
 const INPUT_LINE = 24;
+
+/** The sketch's green for what may be taken as typed (SL-03's edge, label, ✓ and line). */
+export const GOOD = '#1b6b34';
 
 function Mark(props: { text: string; bg: string; fg: string }): React.JSX.Element {
   return (
@@ -189,6 +216,7 @@ const styles = StyleSheet.create({
   focus: { borderWidth: 2, borderColor: color.primary, paddingHorizontal: 13 },
   check: { borderWidth: 2, borderColor: color.accent, paddingHorizontal: 13 },
   bad: { borderWidth: 2, borderColor: color.error, paddingHorizontal: 13 },
+  good: { borderWidth: 2, borderColor: GOOD, paddingHorizontal: 13 },
   labelRow: { position: 'absolute', top: -10, left: 10, right: 10, flexDirection: 'row' },
   label: {
     paddingHorizontal: 4,

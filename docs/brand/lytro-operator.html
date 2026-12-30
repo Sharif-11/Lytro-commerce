@@ -5275,6 +5275,85 @@ def('tf-shop-trust-confirm', { ...tfShopBase, base: 'tf-shop-trust', label: '· 
 def('tf-shop-trust-done', { ...tfShopBase, label: '· turned back on (toast)', render: () => tfShopPage(true), toast: () => oL(`Turned back on for ${T1.name}.`, `${T1.name}-এর জন্য আবার চালু হয়েছে।`) });
 (function initTf() { const h = location.hash.replace('#', ''); if (h && h.startsWith('tf-') && SCREENS[h]) { ST.screen = h; const sel = document.getElementById('selScreen'); if (sel) sel.value = h; } })();
 /* ---------- end of Trust first (sketch) ---------- */
+/* ---------- Shop link change on the shop page (sketch 2026-12-29; docs/SHOP-LINK-CHANGE-DESIGN.md) ----------
+   Assisted set-up: an operator fixes a junk link (an email, a Facebook address) for the seller, or renames the shop and
+   its link follows. The same rules as the seller's change (the old link keeps working for the platform setting's days --
+   30 by default -- then stops and any shop may take the name; only this shop may take it back meanwhile), with a reason
+   for the audit log and without the seller's wait, which a console change neither uses nor starts. Rows in the shop
+   page's account card (as built: apps/operator/src/views/shop/account-card.tsx) open the sheets; the owner gets a notice
+   and an email. Settings gains a "Shop links" group: how long an old link keeps working, and the wait between a shop's
+   own changes (the owner, 2026-12-29: both configurable). Operators see exact dates. */
+const SLC_OP_G = 'Shop link change (sketch 2026-12-29)';
+const SLC_OP_OLD = 'rahimfashion1987-gmail-com';
+const SLC_OP_NEW = 'rahim-fashion';
+const SLC_OP_HOUSE = 'rahim-fashion-house';
+const SLC_OP_UNTIL = '28 Jan 2027'; // a change on 29 Dec 2026 + the hold setting (30 days)
+const slcOpMust = (h, s, what) => { if (!h.includes(s)) throw new Error('Shop link change: ' + what + ' not found'); return s; };
+const slcOpRows = (changed) => `<div class="row wrap"><span class="body"><span class="l1">${oL('Shop name', 'শপের নাম')}</span><span class="l2">${T1.name}</span></span>${btn(oL('Rename', 'নাম বদলান'), 'ghost sm', "go('slc-op-rename')")}</div>
+  <div class="row wrap"><span class="body"><span class="l1">${oL('Shop link', 'শপের লিংক')}</span><span class="l2 slc-op-l2"><span class="mono">${changed ? SLC_OP_NEW : SLC_OP_OLD}.lytro.app</span> · ${changed ? oL('changed today by ops@lytro.app', 'আজ বদলেছেন ops@lytro.app') : oL('never changed', 'কখনো বদলানো হয়নি')}${changed ? `<br>${oL(`Old link <span class="mono">${SLC_OP_OLD}.lytro.app</span> works until ${SLC_OP_UNTIL}; after that it stops and any shop can take the name.`, `পুরনো লিংক <span class="mono">${SLC_OP_OLD}.lytro.app</span> ${SLC_OP_UNTIL} পর্যন্ত কাজ করবে; এরপর বন্ধ হবে আর যেকোনো শপ নামটা নিতে পারবে।`)}` : ''}</span></span>${btn(oL('Change link', 'শপের লিংক পরিবর্তন করুন'), 'ghost sm', "go('slc-op-change')")}</div>`;
+/* The final shop page (every card the console has today) for a shop whose link is junk, the name and link rows first in the
+   account card. */
+const slcOpPage = (changed) => {
+  const h = tenantPage({ ...T1, slug: changed ? SLC_OP_NEW : SLC_OP_OLD });
+  const head = `<h3>${t('p88_account')}</h3></div><div class="list">`;
+  return h.split(slcOpMust(h, head, 'the account card')).join(head + slcOpRows(changed));
+};
+const SLC_OP_RULE = () => oL(`The old link keeps working until ${SLC_OP_UNTIL} (the setting: 30 days), then stops; after that any shop can take the name. Only this shop can take it back meanwhile. The owner gets a notice in the app and an email.`, `পুরনো লিংক ${SLC_OP_UNTIL} পর্যন্ত কাজ করবে (সেটিং: 30 দিন), তারপর বন্ধ হবে; এরপর যেকোনো শপ নামটা নিতে পারবে। এর মধ্যে শুধু এই শপ ফিরিয়ে নিতে পারবে। ওনার অ্যাপে নোটিশ আর ইমেইল পাবেন।`);
+const SLC_OP_WAIT = () => oL('The shop’s own wait between changes (the setting: 90 days) doesn’t apply here, and this change doesn’t start it.', 'শপের নিজের দুই বদলের মাঝের অপেক্ষা (সেটিং: 90 দিন) এখানে লাগে না, আর এই বদল সেটা শুরুও করে না।');
+const slcOpSheet = (state) => {
+  const typed = state === 'taken' ? 'Rahim' : 'Rahim Fashion';
+  const st = state === 'taken'
+    ? `<div class="slc-op-st bad">${oL('Another shop has taken this name: Rahim Electronics (rahim.lytro.app). Free:', 'এই নাম আরেকটা শপ নিয়ে নিয়েছে: Rahim Electronics (rahim.lytro.app)। খালি আছে:')} <span class="mono">rahim-2.lytro.app</span></div>`
+    : `<div class="slc-op-st ok">${I.check}<span>${oL('The link will be:', 'লিংক হবে:')} <span class="mono">${SLC_OP_NEW}.lytro.app</span></span></div>`;
+  const body = `${consequence(SLC_OP_RULE())}
+  ${field(oL('Current link', 'এখনকার লিংক'), `<div class="slc-op-now mono">${SLC_OP_OLD}.lytro.app</div>`)}
+  ${field(oL('Link name', 'লিংকের নাম'), `${input(typed, '', oL('e.g. Rahim Fashion', 'যেমন: Rahim Fashion'), state === 'taken' ? 'style="border-color:var(--danger)"' : '')}${st}<div class="slc-op-note" style="margin-top:6px">${oL('Type the name the seller’s way; the link is made from it as at sign-up.', 'সেলারের মতো করে নাম লিখুন; সাইন-আপের মতোই এটা থেকে লিংক বানানো হয়।')}</div>`)}
+  <div class="slc-op-note">${SLC_OP_WAIT()} ${oL('The same names are refused as for the seller: another shop’s link, an old link still working for another shop, a deleted shop’s link for its 30 days, and Lytro’s own names.', 'সেলারের মতোই এগুলো নেওয়া যায় না: অন্য শপের লিংক, অন্য শপের এখনো কাজ করা পুরনো লিংক, ডিলিট হওয়া শপের লিংক তার 30 দিন, আর লিট্রোর নিজের নাম।')}</div>
+  ${reasonField()}`;
+  return sheet(oL('Change the shop link', 'শপের লিংক পরিবর্তন করুন'), T1.name, body, `${backTo('slc-op-shop')}${btn(oL('Change link', 'শপের লিংক পরিবর্তন করুন'), 'primary', state === 'taken' ? '' : "go('slc-op-changed')", state === 'taken' ? 'disabled style="opacity:.5"' : '')}`, { row: true, close: 'slc-op-shop' });
+};
+/* A rename from the console: the link made from the new name follows when it is free, as for the seller. */
+const slcOpRename = () => {
+  const body = `${field(oL('Shop name', 'শপের নাম'), input('Rahim Fashion House', '', '', ''))}
+  <div class="slc-op-follow">${I.check}<span>${oL(`The shop link changes too: <span class="mono">${SLC_OP_HOUSE}.lytro.app</span>. The old link works until ${SLC_OP_UNTIL}.`, `শপের লিংকও বদলে যাবে: <span class="mono">${SLC_OP_HOUSE}.lytro.app</span>। পুরনো লিংক ${SLC_OP_UNTIL} পর্যন্ত কাজ করবে।`)}</span></div>
+  <div>${chk(false, oL('Keep the current link', 'পুরনো লিংকই রাখুন'))}</div>
+  <div class="slc-op-note">${SLC_OP_WAIT()} ${oL('Names need not be unique; only links are.', 'শপের নাম এক হতে পারে; শুধু লিংক আলাদা হতে হয়।')}</div>
+  ${reasonField()}`;
+  return sheet(oL('Rename the shop', 'শপের নাম বদলান'), T1.name, body, `${backTo('slc-op-shop')}${btn(t('save'), 'primary', "go('slc-op-shop')")}`, { row: true, close: 'slc-op-shop' });
+};
+/* Settings: the "Shop links" group, after every group the page has today. */
+const slcOpSetRow = (label, desc, value, editing) => `<div class="row" style="flex-wrap:wrap;gap:8px 12px"><span class="body"><span class="l1">${label}</span><span class="l2" style="white-space:normal;color:var(--n700)">${desc}</span></span>${editing
+  ? `<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="input inline mono" value="${value}" style="width:110px"><input class="input" placeholder="${t('reason')}" style="height:36px;width:220px;max-width:100%">${btn(t('save'), 'primary sm', "go('slc-op-settings')")}${btn(t('cancel'), 'ghost sm', "go('slc-op-settings')")}</span>`
+  : `<span class="money" style="font-size:20px;min-width:90px;text-align:right">${value} <span style="font-size:13px;font-weight:500;color:var(--n700)">${oL('days', 'দিন')}</span></span>${btn(t('change'), 'ghost sm', "go('slc-op-setting-hold')")}`}</div>`;
+const slcOpSettings = (editing) => `${settingsPage()}<div id="slc-g"><div class="sechead"><h2>${oL('Shop links', 'শপের লিংক')}</h2></div><div class="card flush" style="margin-top:8px"><div class="list">
+  ${slcOpSetRow(oL('How long an old link keeps working', 'পুরনো লিংক কতদিন ধরে রাখা হবে'), oL('After a shop changes its link, the old one leads to the new one for this many days and only that shop can take it back; then it stops and any shop can take the name. A new value applies to links changed after it; old links already working keep their date. The reminder goes 7 days before, and not at all below 8 days.', 'শপ লিংক বদলালে পুরনোটা এতদিন নতুন লিংকে নিয়ে যায়, আর শুধু সেই শপ ফিরিয়ে নিতে পারে; তারপর বন্ধ হয়, যেকোনো শপ নামটা নিতে পারে। নতুন মান লাগবে এরপর বদলানো লিংকে; যেগুলো এখন কাজ করছে, সেগুলোর তারিখ বদলায় না। রিমাইন্ডার যায় 7 দিন আগে; 8 দিনের কম হলে যায় না।'), 30, editing)}
+  ${slcOpSetRow(oL('Wait between a shop’s own link changes', 'শপ নিজে কতদিন পরপর লিংক বদলাতে পারবে'), oL('The first change can be made any time. Changes from the console don’t count. A new value applies from each shop’s next change.', 'প্রথমবার যেকোনো সময়। কনসোল থেকে বদল এতে গোনা হয় না। নতুন মান লাগবে প্রতিটা শপের পরের বদল থেকে।'), 90, false)}
+  </div></div></div>`;
+const SLC_OP = { base: 'slc-op-shop', nav: 'tenants', group: SLC_OP_G, url: `admin.lytro.app/shops/${T1.id}`, bandTitle: 'tenants', back: 'tenants' };
+def('slc-op-shop', { ...SLC_OP, base: 'tenants', label: 'Shop page · the account card’s name and link rows: a junk link, never changed', render: () => slcOpPage(false) });
+def('slc-op-change', { ...SLC_OP, label: '· change the link: free, with a reason (sheet)', render: () => slcOpPage(false), sheet: () => slcOpSheet('ok') });
+def('slc-op-taken', { ...SLC_OP, label: '· another shop has taken it: the holder named, one free link (sheet)', render: () => slcOpPage(false), sheet: () => slcOpSheet('taken') });
+def('slc-op-changed', { ...SLC_OP, base: 'tenants', label: '· changed: the new link, the old one’s date (toast)', render: () => slcOpPage(true), toast: () => oL(`Link changed: ${SLC_OP_NEW}.lytro.app`, `লিংক বদলানো হয়েছে: ${SLC_OP_NEW}.lytro.app`) });
+def('slc-op-rename', { ...SLC_OP, label: '· rename the shop: the link follows (sheet)', render: () => slcOpPage(false), sheet: () => slcOpRename() });
+def('slc-op-settings', { base: 'settings', nav: 'settings', group: SLC_OP_G, url: 'admin.lytro.app/settings', bandTitle: 'settings', anchor: 'slc-g', label: 'Settings · Shop links: how long an old link works, the wait between changes', render: () => slcOpSettings(false) });
+def('slc-op-setting-hold', { base: 'slc-op-settings', nav: 'settings', group: SLC_OP_G, url: 'admin.lytro.app/settings', bandTitle: 'settings', anchor: 'slc-g', label: '· change how long an old link works', render: () => slcOpSettings(true) });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.slc-op-l2{white-space:normal;color:var(--n700);line-height:1.55}
+.slc-op-now{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--n50);overflow-wrap:anywhere}
+.slc-op-in{display:flex;align-items:center;gap:8px}
+.slc-op-in .input{flex:1}
+.slc-op-in .suf{color:var(--n700)}
+.slc-op-st{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13.5px;line-height:1.5}
+.slc-op-st svg{width:16px;height:16px;flex:none}
+.slc-op-st.ok{color:var(--success)}
+.slc-op-st.bad{color:var(--danger);display:block}
+.slc-op-note{font-size:13.5px;line-height:1.55;color:var(--n700)}
+.slc-op-follow{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:var(--n50);border:1px solid var(--line);font-size:14px;line-height:1.55}
+.slc-op-follow svg{width:16px;height:16px;flex:none;margin-top:3px;color:var(--success)}
+#slc-g{margin-top:16px}
+</style>`);
+(function initSlc() { const h = location.hash.replace('#', ''); if (h && h.startsWith('slc-') && SCREENS[h]) { ST.screen = h; const sel = document.getElementById('selScreen'); if (sel) sel.value = h; } })();
+/* ---------- end of Shop link change (sketch) ---------- */
 
 (function init() {
   const sel = document.getElementById('selScreen'); const groups = {};

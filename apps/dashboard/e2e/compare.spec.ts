@@ -87,6 +87,7 @@ import { trustFirstPairs } from './compare-trust-first';
 import { productFormPairs } from './compare-product-form';
 import { quantityRulePairs } from './compare-quantity-rule';
 import { overQuotaPairs } from './compare-over-quota';
+import { shopLinkPairs } from './compare-shop-link';
 import { DRAWN_BELL } from './support/phase7';
 
 // TENANT-DASHBOARD-DESIGN §11: each built screen beside the prototype's drawing of it, at the prototype's own frame
@@ -4837,8 +4838,12 @@ function settingsPairs(): Pair[] {
   return [
     one('settings', '/settings'),
     one('settings', '/settings', {}, 'desktop', 'en'),
-    one('shopdetails', '/settings/shop'),
-    one('shopdetails', '/settings/shop', {}, 'desktop', 'en'),
+    // SHOP-LINK-CHANGE-DESIGN §6: the built page's link card is the sketch's `slc-details` now (the change button, the
+    // old line gone), drawn on `ux-shop-contact` with its phones as built; the drawn shop opens by its old address.
+    ...shopLinkPairs(['bn', 'en'])
+      .filter((pair) => pair.screen === 'slc-details')
+      .filter((pair) => (pair.device === 'phone') === (pair.language === 'bn'))
+      .map((pair) => ({ ...pair, name: 'shopdetails' })),
     // Batch 4: no WhatsApp yet, so the owner's phone is offered under the field with one tap.
     one('wa-prefill', '/settings/shop', {
       state: {
@@ -6117,6 +6122,13 @@ const PRODUCT_FORM: Pair[] = productFormPairs();
 const QUANTITY_RULE: Pair[] = quantityRulePairs();
 /** OVER-QUOTA-ORDERS-DESIGN (the sketch's `oq-*` and the Basic screens it changed, `pp99-*`). */
 const OVER_QUOTA: Pair[] = overQuotaPairs();
+/**
+ * SHOP-LINK-CHANGE-DESIGN (the sketch's `slc-*`), in Bangla as the neighbours are; `COMPARE_SHOP_LINK_EN=1` adds English
+ * for the proof pictures.
+ */
+const SHOP_LINK: Pair[] = shopLinkPairs(
+  process.env['COMPARE_SHOP_LINK_EN'] ? ['bn', 'en'] : ['bn'],
+);
 
 /** Scrolls the card holding this text to the top of its scrolling page. */
 async function scrollToCard(within: Locator, text: RegExp): Promise<void> {
@@ -6169,6 +6181,7 @@ test.describe('the built shell beside the prototype', () => {
     ...PRODUCT_FORM,
     ...QUANTITY_RULE,
     ...OVER_QUOTA,
+    ...SHOP_LINK,
   ]) {
     test(`${pair.name} on a ${pair.device} in ${pair.language}`, async ({ browser }) => {
       // The pictures set their own sizes, so they are taken once, not in every project.
