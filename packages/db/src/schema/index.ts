@@ -8,6 +8,7 @@ export * from './control/identity';
 export * from './control/account-deletions';
 export * from './control/offer-schedules';
 export * from './control/tenancy';
+export * from './control/shop-link-history';
 export * from './control/sessions';
 export * from './control/created-shops';
 export * from './control/signup';

@@ -63,6 +63,25 @@ describe('slug immutability (TEN-19, AUTH-11)', () => {
     ).rejects.toThrow(/slug is immutable/);
   });
 
+  // SHOP-LINK-CHANGE-DESIGN (migration 0177): the link change's own transaction-local setting lets its one write through,
+  // and nothing outside that transaction.
+  it('lets the shop link change write it, inside its own transaction only', async () => {
+    await app.query('BEGIN');
+    await app.query("SELECT set_config('lytro.shop_link_change', 'on', true)");
+    const changed = await app.query<{ slug: string }>(
+      'UPDATE control.tenants SET slug = $1 WHERE id = $2 RETURNING slug',
+      ['changed-by-link', tenant.tenantId],
+    );
+    await app.query('ROLLBACK');
+    expect(changed.rows[0]?.slug).toBe('changed-by-link');
+    await expect(
+      app.query('UPDATE control.tenants SET slug = $1 WHERE id = $2', [
+        'after-the-change',
+        tenant.tenantId,
+      ]),
+    ).rejects.toThrow(/slug is immutable/);
+  });
+
   it('still allows other updates, such as the shop display name', async () => {
     const result = await app.query(
       'UPDATE control.tenants SET shop_name = $1 WHERE id = $2 RETURNING shop_name',
