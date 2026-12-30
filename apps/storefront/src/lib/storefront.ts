@@ -1,5 +1,5 @@
 import { cookies, headers } from 'next/headers';
-import { permanentRedirect } from 'next/navigation';
+import { permanentRedirect, redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { DeliveryChoice } from '@lytronix/validators/enums';
 import { SHOPPER_COOKIE } from './account/shopper-cookie';
@@ -22,7 +22,12 @@ import {
 import { EDGE_HOST_HEADER, EDGE_RENDER_HEADER } from './edge/edge-cache';
 import { StorefrontEnvironment } from './env';
 import { LANGUAGE_COOKIE, parseLanguage, Words } from './i18n/words';
-import { mainAddressTarget, STOREFRONT_PATH_HEADER, STOREFRONT_QUERY_HEADER } from './request-path';
+import {
+  mainAddressTarget,
+  movedOrderTarget,
+  STOREFRONT_PATH_HEADER,
+  STOREFRONT_QUERY_HEADER,
+} from './request-path';
 import { PREVIEW_COOKIE, SAMPLE_ORDER_COOKIE } from './samples/preview-cookie';
 import { withSampleFacts } from './samples/sample-catalogue';
 import { decodeSampleOrder, trackedOfSample } from './samples/sample-order';
@@ -187,6 +192,22 @@ export async function leadToMainAddress(page: ShopPage): Promise<void> {
     incoming.get(STOREFRONT_QUERY_HEADER) ?? '',
   );
   if (target !== null) permanentRedirect(target);
+}
+
+/**
+ * SHOP-LINK-CHANGE-DESIGN SLC-14 (Q6): a tracking or payment page whose order this host can't open -- it has no shop, or
+ * its shop has no such order -- leads to the same page at the shop that has it, found by the code among the shops that
+ * once had this host's link. Not permanent: the next shop to take the name may answer it itself. Nothing when none has it.
+ */
+export async function leadToMovedOrder(trackingId: string): Promise<void> {
+  const [shopper, incoming] = await Promise.all([shoppers.read(), headers()]);
+  const target = movedOrderTarget(
+    shopper.host,
+    await storefrontApi.movedOrder(shopper.host, trackingId),
+    incoming.get(STOREFRONT_PATH_HEADER) ?? '/',
+    incoming.get(STOREFRONT_QUERY_HEADER) ?? '',
+  );
+  if (target !== null) redirect(target);
 }
 
 /** A product by its link (its ID, or a slug from before), read once per request (the page and its preview tags share it). */

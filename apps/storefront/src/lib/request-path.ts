@@ -24,6 +24,23 @@ export function mainAddressTarget(
 }
 
 /**
+ * SHOP-LINK-CHANGE-DESIGN SLC-14 (Q6): a tracking or payment page asked on a host whose shop can't open its order -- the
+ * old link it was sent with has stopped -- opens at the order's shop's current address, the same path and query. Null
+ * when no shop that had the link has the order, or when the address found is the one asked on.
+ */
+export function movedOrderTarget(
+  host: string,
+  origin: string | null,
+  path: string,
+  query: string,
+): string | null {
+  if (origin === null) return null;
+  const there = new URL(origin);
+  if (there.host === host) return null;
+  return `${there.origin}${path === '' ? '/' : path}${query}`;
+}
+
+/**
  * A product's or category's slug from its page's address (/p/, /l/, /c/), as the shop has it. Next hands a page that
  * segment still percent-encoded when it holds letters outside ASCII -- a Bangla product's /p/অর্গানজা-শাড়ি arrives as
  * %E0%A6%85... -- and the API, asked with it encoded once more, found nothing: every Bangla product and category page

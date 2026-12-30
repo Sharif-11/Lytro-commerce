@@ -60,6 +60,11 @@ export interface StorefrontShopContext {
   mainHost: string | null;
   /** Where the shop's links and previews point: its own domain while that serves, else its Lytro address. */
   publicOrigin: string;
+  /**
+   * SHOP-LINK-CHANGE-DESIGN SLC-3: the host is an old link of the shop's, still working: mainHost then names the shop's
+   * current address, which every page leads to. Absent from an older server's answer.
+   */
+  oldLink?: boolean;
 }
 export interface StorefrontContext {
   outcome: 'open' | 'closed' | 'not_found';
@@ -729,6 +734,25 @@ export class StorefrontApi {
       throw new Error(`the server did not name the shop (status ${String(answer.status)})`);
     }
     return answer.data;
+  }
+
+  /**
+   * SHOP-LINK-CHANGE-DESIGN SLC-14 (Q6): where the shop with this tracking code now is, when the host it was asked on
+   * has no shop or none with that order -- a tracking or payment link sent with an old link that has since stopped. The
+   * shop's current main address, or null. Never thrown on: a failed read is no answer.
+   */
+  async movedOrder(host: string, trackingId: string): Promise<string | null> {
+    try {
+      const answer = await this.server.send<{ origin: string | null }>({
+        method: 'GET',
+        path: `/api/v1/internal/storefront/moved-order?host=${encodeURIComponent(host.toLowerCase())}&trackingId=${encodeURIComponent(trackingId)}`,
+        host: this.env.platformDomain,
+        headers: this.internalHeaders(),
+      });
+      return answer.status === 200 ? (answer.data?.origin ?? null) : null;
+    } catch {
+      return null;
+    }
   }
 
   shop(shop: StorefrontShopContext, asking: ShopperRequest): Promise<PublicShop> {
