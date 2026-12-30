@@ -510,7 +510,8 @@
       "14": "Help line",
       "15": "Media costs",
       "16": "Limited mode",
-      "17": "VAT"
+      "17": "VAT",
+      "19": "Shop links"
     },
     "units": {
       "days": "days",
@@ -660,7 +661,13 @@
     "chat_history_days": "Keep messages",
     "chat_photo_days": "Keep photos",
     "chat_messages_per_minute": "Messages per person",
-    "trust_first_payments": "Turn on first, check after"
+    "trust_first_payments": "Turn on first, check after",
+    "shop_link_hold_days": "How long an old link keeps working",
+    "shop_link_change_wait_days": "Wait between a shop’s own link changes"
+  },
+  "settingDescriptions": {
+    "shop_link_hold_days": "After a shop changes its link, the old one leads to the new one for this many days and only that shop can take it back; then it stops and any shop can take the name. A new value applies to links changed after it; old links already working keep their date. The reminder goes 7 days before, and not at all below 8 days.",
+    "shop_link_change_wait_days": "The first change can be made any time. Changes from the console don’t count. A new value applies from each shop’s next change."
   },
   "wallets": {
     "lead": "How shops can pay Lytro for plans, add-ons and top-ups, and how each payment is confirmed. Shops see only the methods turned on here.",
@@ -1061,7 +1068,9 @@
       "payment_method_type_removed": "Wallet type removed",
       "tutorial_uploaded": "Tutorial uploaded",
       "tutorial_replaced": "Tutorial replaced",
-      "tutorial_removed": "Tutorial removed"
+      "tutorial_removed": "Tutorial removed",
+      "shop_link_changed": "Shop link changed",
+      "shop_renamed": "Shop renamed"
     },
     "keys": {
       "days": "Days",
@@ -1408,6 +1417,42 @@
     "cuBad": "\"To\" can’t be before \"From\".",
     "cuDownload": "Download",
     "cuDone": "The CSV is downloading."
+  },
+  "shopLink": {
+    "nameRow": "Shop name",
+    "rename": "Rename",
+    "linkRow": "Shop link",
+    "change": "Change link",
+    "never": "never changed",
+    "changedToday": "changed today by {{who}}",
+    "changedOn": "changed on {{d}} by {{who}}",
+    "owner": "the shop owner",
+    "oldWorks": "Old link <mono>{{host}}</mono> works until {{d}}; after that it stops and any shop can take the name.",
+    "changeTitle": "Change the shop link",
+    "rule": "The old link keeps working until {{d}} (the setting: {{n}} days), then stops; after that any shop can take the name. Only this shop can take it back meanwhile. The owner gets a notice in the app and an email.",
+    "current": "Current link",
+    "linkName": "Link name",
+    "example": "e.g. {{name}}",
+    "willBe": "The link will be:",
+    "taken": "Another shop has taken this name: {{shop}} ({{host}}).",
+    "takenNobody": "Another shop has taken this name.",
+    "free": "Free:",
+    "reserved": "This name can’t be used; try another.",
+    "short": "Use at least 3 letters.",
+    "email": "Not an email or a Facebook link; use the shop’s name.",
+    "none": "Type another name.",
+    "same": "This is the current link.",
+    "typeHelp": "Type the name the seller’s way; the link is made from it as at sign-up.",
+    "wait": "The shop’s own wait between changes (the setting: {{n}} days) doesn’t apply here, and this change doesn’t start it.",
+    "refusedNames": "The same names are refused as for the seller: another shop’s link, an old link still working for another shop, a deleted shop’s link for its 30 days, and Lytro’s own names.",
+    "changed": "Link changed: {{host}}",
+    "renameTitle": "Rename the shop",
+    "follows": "The shop link changes too: <mono>{{host}}</mono>. The old link works until {{d}}.",
+    "keep": "Keep the current link",
+    "notUnique": "Names need not be unique; only links are.",
+    "nameAlone": "The name saves alone; the link stays as it is.",
+    "saved": "Saved",
+    "savedWithLink": "Saved · the shop link is now {{host}}"
   },
   "p88shops": {
     "pots": "prepaid {{p}} · top-up {{u}}",

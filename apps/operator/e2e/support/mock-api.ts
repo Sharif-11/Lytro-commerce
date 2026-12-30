@@ -49,6 +49,7 @@ import { courierAnswer, courierDefaults, type CourierMockState } from './courier
 import { noticeAnswer, noticeDefaults, type NoticeMockState } from './notice-mock';
 import { shopAnswer, shopListAnswer } from './p88-shops-mock';
 import { shopVisitsAnswer } from './visits-mock';
+import { drawnShopLinks, shopLinkAnswer, type ShopLinkMockState } from './shop-link-mock';
 import {
   answerUploads,
   moneyAnswer,
@@ -111,6 +112,8 @@ export interface ConsoleState
   metaConnections?: Record<string, Record<string, unknown>>;
   /** TRUST-FIRST-PAYMENTS TF-D7: each shop's trust, by shop id, as GET /operator/tenants/:id/trust-first answers; on unless given. */
   shopTrust?: Record<string, Record<string, unknown>>;
+  /** SHOP-LINK-CHANGE-DESIGN SLC-16: each shop's link history and the names other shops hold; never changed unless given. */
+  shopLinks?: ShopLinkMockState;
   /** FC-42: the AI import's settings, as the sketch draws them unless a test gives others. */
   aiImport?: AiImportSettingsView;
   /** Whether the browser starts signed in. */
@@ -490,6 +493,9 @@ function consoleAnswer(
   // VISIT-COUNTER-PLAN VC-10, §4: the visits card, and no link marker (the shop's link stays plain in these tests).
   if (rest === 'visits') return { data: shopVisitsAnswer(shop.id, Date.now()) };
   if (rest === 'open-marker') return { data: { marker: '' } };
+  // SHOP-LINK-CHANGE-DESIGN SLC-16: the shop's link and name, changed with a reason.
+  const linked = shopLinkAnswer(method, rest, url, body, shop, state, EMAIL);
+  if (linked) return linked;
   const p88 = shopAnswer(rest, url, body, shop, state.courierUses, state.now);
   if (p88) return p88;
   if (rest === 'addons') return { data: state.addons };
@@ -651,6 +657,7 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
     metaCheck: 'ok',
     metaConnections: {},
     shopTrust: {},
+    shopLinks: drawnShopLinks(),
     aiImport: drawnAiImportSettings(),
     ...given,
   };
@@ -667,6 +674,9 @@ export async function mockApi(page: Page, given: ConsoleState = {}): Promise<Api
   state.createdShops = structuredClone(state.createdShops);
   state.differences = structuredClone(state.differences);
   state.settings = structuredClone(state.settings);
+  state.shopLinks = structuredClone(state.shopLinks);
+  // A link change moves a shop's slug: a pair's shops, made once for every device and language, stay as given.
+  state.shops = structuredClone(state.shops);
   state.payments = withShots(state.payments);
   const log: ApiLog = {
     calls: [],

@@ -4,6 +4,10 @@ import type {
   DeleteShopDataInput,
   ExtendPlanInput,
   NewShopCapInput,
+  OperatorShopLink,
+  OperatorShopLinkChangeInput,
+  OperatorShopLinkCheck,
+  OperatorShopRenameInput,
   OwnerResetInput,
   SalesBucket,
   SetPlanLimitOverrideInput,
@@ -352,5 +356,40 @@ export function useOwnerReset() {
 export function useDeleteShopData() {
   return useShopWrite(({ shopId, ...input }: DeleteShopDataInput & { shopId: string }) =>
     operatorSession.client.post<{ ok: true }>(`/operator/tenants/${shopId}/delete-data`, input),
+  );
+}
+
+/** SHOP-LINK-CHANGE-DESIGN SLC-16: the shop's name and link, its last change and each old link still working. */
+export function useShopLink(id: string) {
+  return useQuery({
+    queryKey: [...shopKey(id), 'link'],
+    queryFn: () => operatorSession.client.get<OperatorShopLink>(`/operator/tenants/${id}/link`),
+  });
+}
+
+/** SLC-7, SLC-16: whether a typed name's link is free, with the shop holding it when taken; no wait applies. */
+export function useShopLinkCheck(id: string, typed: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...shopKey(id), 'link-check', typed],
+    queryFn: () =>
+      operatorSession.client.get<OperatorShopLinkCheck>(
+        `/operator/tenants/${id}/link/check?address=${encodeURIComponent(typed)}`,
+      ),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** SLC-16: the shop's link changed from the console, by the seller's rules but not their wait, with a reason. */
+export function useChangeShopLink() {
+  return useShopWrite(({ shopId, ...input }: OperatorShopLinkChangeInput & { shopId: string }) =>
+    operatorSession.client.put<OperatorShopLink>(`/operator/tenants/${shopId}/link`, input),
+  );
+}
+
+/** SLC-16, SLC-19: the shop renamed, the link its new name makes taken along unless `address` is null. */
+export function useRenameShop() {
+  return useShopWrite(({ shopId, ...input }: OperatorShopRenameInput & { shopId: string }) =>
+    operatorSession.client.put<OperatorShopLink>(`/operator/tenants/${shopId}/name`, input),
   );
 }

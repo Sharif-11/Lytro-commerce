@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@lytronix/api-client';
 import { Button } from '@lytronix/ui';
 import { TenantState } from '@lytronix/validators';
-import { useShop, useShopFigures, useShopOpenLink } from '@/api/shops';
+import { useShop, useShopFigures, useShopLink, useShopOpenLink } from '@/api/shops';
 import { Banner } from '@/components/ui/banner';
 import { ConsoleIcon } from '@/components/ui/console-icon';
 import { ConsoleCard, ConsolePage, PageTitle } from '@/components/ui/console-page';
@@ -18,6 +18,7 @@ import { daysFromNow, formatDay } from '@/lib/format';
 import { ShopStateChip } from '@/views/shops/shop-state-chip';
 import { AccountCards } from './account-card';
 import { DeleteDataPanel, ExtendPanel, OwnerResetPanel } from './account-panels';
+import { ChangeLinkPanel, RenamePanel } from './link-panels';
 import { TrustCard } from './trust-card';
 import { AddonsCards } from './addons-card';
 import { OverridesCard } from './overrides-card';
@@ -33,7 +34,17 @@ import { PhonesCard } from './phones-card';
 import { AdjustPanel, AssignPanel, RestorePanel, SuspendPanel } from './shop-panels';
 import { VisitsCard } from './visits-card';
 
-type HeaderPanel = 'suspend' | 'restore' | 'adjust' | 'assign' | 'extend' | 'reset' | 'delete';
+type HeaderPanel =
+  | 'suspend'
+  | 'restore'
+  | 'adjust'
+  | 'assign'
+  | 'extend'
+  | 'reset'
+  | 'delete'
+  // SHOP-LINK-CHANGE-DESIGN SLC-16: the account card's link and name.
+  | 'link'
+  | 'rename';
 
 const ACTION = 'flex-[1_1_auto] sm:flex-none';
 
@@ -55,6 +66,7 @@ export function Shop(): React.JSX.Element {
   const search = useSearch({ from: '/_console/shops/$id/' });
   const shop = useShop(id);
   const figures = useShopFigures(id);
+  const link = useShopLink(id);
   const [panel, setPanel] = useState<HeaderPanel | null>(search.open ?? null);
   const [list, setList] = useState<FigureList | null>(null);
   const [overridePanelOpen, setOverridePanelOpen] = useState(false);
@@ -284,7 +296,16 @@ export function Shop(): React.JSX.Element {
         <OverridesCard shop={data} adding={overridePanelOpen} onAdd={setOverridePanelOpen} />
         <AccountCards
           shopId={data.id}
+          shopName={data.shopName}
+          slug={data.slug}
+          link={link.data}
           ownerPhone={owner?.phone ?? null}
+          onRename={() => {
+            setPanel('rename');
+          }}
+          onChangeLink={() => {
+            setPanel('link');
+          }}
           onReset={() => {
             setPanel('reset');
           }}
@@ -319,6 +340,12 @@ export function Shop(): React.JSX.Element {
         />
       ) : null}
       {panel === 'delete' ? <DeleteDataPanel shop={data} onClose={close} /> : null}
+      {panel === 'link' && link.data ? (
+        <ChangeLinkPanel shopId={data.id} link={link.data} onClose={close} />
+      ) : null}
+      {panel === 'rename' && link.data ? (
+        <RenamePanel shopId={data.id} link={link.data} onClose={close} />
+      ) : null}
       {list === 'errors' ? <ErrorsPanel shop={data} onClose={closeList} /> : null}
       {list === 'sms' ? <SmsPanel shop={data} onClose={closeList} /> : null}
       {list === 'courier' ? <CourierPanel shop={data} onClose={closeList} /> : null}
