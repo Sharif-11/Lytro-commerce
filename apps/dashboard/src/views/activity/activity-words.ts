@@ -1,4 +1,10 @@
-import { ACTIVITY_GROUPS, type ActivityGroup, ActorType, AuditResult } from '@lytronix/validators';
+import {
+  ACTIVITY_GROUPS,
+  type ActivityGroup,
+  ActorType,
+  AuditAction,
+  AuditResult,
+} from '@lytronix/validators';
 import { formatTaka } from '@lytronix/ui';
 import type { ActivityEntry } from '@/types/activity';
 
@@ -51,15 +57,35 @@ function summaryOf(entry: ActivityEntry): Record<string, unknown> {
 const isFigure = (value: unknown): value is string | number =>
   typeof value === 'string' || typeof value === 'number';
 
-/** The entry's one sentence: who did what, or what a payment or a job did; the amount where the entry carries one. */
-export function sentenceOf(entry: ActivityEntry, t: T): string {
+/** The values a sentence may carry: who, the amount, and a shop link's two ends (SLC-18). */
+export const SENTENCE_VALUES: readonly string[] = ['actor', 'amount', 'from', 'to'];
+
+const SHOP_LINK_CHANGED: string = AuditAction.ShopLinkChanged;
+
+/** A link's whole address as the sentence writes it (`megh-fashion.lytro.app`); a bare slug from the summary. */
+type HostOf = (slug: string) => string;
+
+/**
+ * The entry's one sentence: who did what, or what a payment or a job did; the amount where the entry carries one. A shop
+ * link's change names the link left and the link now, each as its whole address (SHOP-LINK-CHANGE-DESIGN SLC-18).
+ */
+export function sentenceOf(entry: ActivityEntry, t: T, hostOf: HostOf = (slug) => slug): string {
   const summary = summaryOf(entry);
   const amount = isFigure(summary['amount']) ? formatTaka(String(summary['amount'])) : '';
-  return t(`act.${entry.action}`, { actor: actorOf(entry, t), amount, defaultValue: entry.action });
+  const values: Record<string, unknown> = { actor: actorOf(entry, t), amount };
+  if (entry.action === SHOP_LINK_CHANGED) {
+    const from = summary['from'];
+    const to = summary['to'];
+    values['from'] = typeof from === 'string' ? hostOf(from) : '';
+    values['to'] = typeof to === 'string' ? hostOf(to) : '';
+  }
+  return t(`act.${entry.action}`, { ...values, defaultValue: entry.action });
 }
 
 /** The line under it: what the entry was about, from its summary -- a name, or a stock change from one figure to another. */
 export function detailOf(entry: ActivityEntry): string | null {
+  // A shop link's change says its two ends in the sentence itself.
+  if (entry.action === SHOP_LINK_CHANGED) return null;
   const summary = summaryOf(entry);
   const name = summary['name'] ?? summary['hostname'];
   if (typeof name === 'string' && name.trim() !== '') return name;

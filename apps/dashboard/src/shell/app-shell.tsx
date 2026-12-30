@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useMatches, useNavigate } from '@tanstack/react-router';
+import { Link, useLocation, useMatches, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Permission, TenantState } from '@lytronix/validators';
 import { ApiClientError, errorMessage } from '@lytronix/api-client';
@@ -16,6 +16,8 @@ import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useRefusedSaving } from '@/hooks/use-saving-paused';
 import { useToast } from '@/hooks/use-toast';
 import { connectionSignal } from '@/lib/connection';
+import { withShopInPath } from '@/session/shop-of-path';
+import { tenantSession } from '@/session/tenant-session';
 import type { MeResponse, MeTenant } from '@/types/me';
 import { AppBar } from './app-bar';
 import { DeskHeader } from './desk-header';
@@ -49,15 +51,28 @@ interface AppShellProps {
  * The container for every screen under /<slug> (ENGINEERING-STANDARDS §2a), and the one place in this subtree that
  * reads /me. It checks the path's slug against the person's shop (TEN-31: a stranger's slug and an unknown one get
  * the same not-found), renders the lifecycle exits (staff of an offline shop, a suspended owner, LIF-11, LIF-24) and
- * otherwise the shell around the page (TENANT-DASHBOARD-DESIGN §4).
+ * otherwise the shell around the page (TENANT-DASHBOARD-DESIGN §4). A path naming the shop by an old link still working
+ * (SHOP-LINK-CHANGE-DESIGN SLC-15) moves to the shop's link, the rest of the path and the query kept.
  */
-export function AppShell({ slug, children }: AppShellProps): React.JSX.Element {
+export function AppShell({ slug: pathSlug, children }: AppShellProps): React.JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
   const matches = useMatches();
+  const router = useRouter();
   const me = useMe();
   const signOut = useSignOut();
   const tenant = me.data?.tenant ?? null;
+  // TEN-31, SLC-15: /me, asked about this path's slug, answered with the shop's own -- an old link still working. The
+  // page shows under the shop's slug at once (nothing remounts) while the address moves to it.
+  const moved =
+    tenant !== null && tenant.slug !== pathSlug && tenantSession.shopMeAskedFor() === pathSlug;
+  const slug = moved ? tenant.slug : pathSlug;
+  const current = tenant?.slug ?? null;
+  useEffect(() => {
+    if (!moved || current === null) return;
+    const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    router.history.replace(withShopInPath(here, current));
+  }, [moved, current, router]);
 
   useDocumentTitle(tenant ? `${tenant.shopName} · Lytro` : null);
   // BRN-02: the shop's identity while it shows, on this shop's screens only.

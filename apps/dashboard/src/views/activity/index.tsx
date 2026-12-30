@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Chip, ChipRow } from '@/components/ui/chips';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusTag } from '@/components/ui/status-tag';
+import { appConfig } from '@/lib/app-config';
 import { dayLabel, formatDayMonthYear, formatTime, groupByDay } from '@/lib/dates';
 import { initialOf } from '@/lib/initial';
 import { useShell } from '@/shell/shell-context';
@@ -144,7 +145,7 @@ function ActivityRow({
         {failed ? '!' : initialOf(actorOf(entry, t))}
       </span>
       <span className="text-[15px]">
-        {sentenceOf(entry, t)}
+        {sentenceOf(entry, t, (slug) => appConfig.shopHost(slug))}
         {failed ? (
           <>
             {' '}

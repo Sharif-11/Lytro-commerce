@@ -99,6 +99,7 @@ import { variantRead } from './variants';
 import { PRESETS } from './presets';
 import { drawnTeam, teamAnswer, teamFull, teamWrite, type TeamFixture } from './team';
 import { stubTurnstile } from './turnstile-stub';
+import { drawnShopLink, shopLinkAnswer, shopLinkWithName, type ShopLinkFixture } from './shop-link';
 import { screenshotAnswer } from './p88-money-mock';
 import {
   drawnLedger,
@@ -283,6 +284,11 @@ export interface ShopState {
    * locked, no sheet) with the shop's credits.
    */
   overQuota?: OverQuotaFixture | null;
+  /**
+   * SHOP-LINK-CHANGE-DESIGN: the shop's link, its old links still working and the wait; left out, the working shop's
+   * `megh` with no change made. /me names the shop by it, so a test may open the dashboard by an old link.
+   */
+  shopLink?: ShopLinkFixture | null;
 }
 
 export function envelope(data: unknown, statusCode = 200): string {
@@ -326,7 +332,7 @@ export function me(state: Required<ShopState>): unknown {
         : 'Kamal',
     tenant: {
       id: 'tenant-1',
-      slug: SLUG,
+      slug: state.shopLink?.slug ?? SLUG,
       shopName: state.settings?.shopName ?? shopName(state.language),
       state: state.state,
       suspended: state.money.suspended ?? false,
@@ -365,7 +371,11 @@ export function me(state: Required<ShopState>): unknown {
             },
     },
     shops: [
-      { slug: SLUG, shopName: shopName(state.language), role: state.isOwner ? 'owner' : 'staff' },
+      {
+        slug: state.shopLink?.slug ?? SLUG,
+        shopName: shopName(state.language),
+        role: state.isOwner ? 'owner' : 'staff',
+      },
     ],
     hasDeletedShop: false,
     needsPhone: false,
@@ -522,6 +532,7 @@ export function shopState(given: ShopState = {}): Required<ShopState> {
     tourSteps: 'take',
     incomplete: null,
     overQuota: null,
+    shopLink: null,
     ...given,
     money: { ...given.money },
     sales: { ...given.sales },
@@ -761,6 +772,7 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
   const paymentMethods = (state.paymentMethods ??= drawnMethods(state.language));
   const phonesNamed = state.shopPayments !== null;
   const shopPayments = (state.shopPayments ??= drawnShopPayments());
+  const shopLink = (state.shopLink ??= drawnShopLink(SLUG));
   // A connect leaves for the provider (AUTH-27); a blank page stands in for it.
   await page.route(`**${OAUTH_PAGE}**`, (route: Route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<p>provider</p>' }),
@@ -1404,6 +1416,19 @@ export async function mockApi(page: Page, given: ShopState = {}): Promise<ApiLog
       (state.cards ??= drawnCards()),
     );
     if (cardsSaved) return ok(cardsSaved.data);
+    // SHOP-LINK-CHANGE-DESIGN: the shop's link -- read, checked and changed, and taken along by a new name (SLC-19).
+    const linked =
+      shopLinkAnswer(method, path, url, body, shopLink, state.isOwner) ??
+      shopLinkWithName(method, path, body, shopLink, state.isOwner);
+    if (linked && 'refused' in linked) {
+      const { status, code, message, details } = linked.refused;
+      return route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: refusal(code, message, details),
+      });
+    }
+    if (linked && path !== '/shop-settings') return ok(linked.data);
     const saved = settingsWrite(
       method,
       path,
