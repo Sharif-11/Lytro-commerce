@@ -61,6 +61,7 @@ export class ShopSettingsController {
       request.session?.userId ?? null,
       body,
       this.clientIp.resolve(request),
+      request.session?.subscriberId ?? null,
     );
   }
 

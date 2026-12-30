@@ -27,6 +27,11 @@ export interface StorefrontContext {
     origin: string;
     mainHost: string | null;
     publicOrigin: string;
+    /**
+     * SHOP-LINK-CHANGE-DESIGN SLC-3: the host is one of the shop's old links still working -- every page of it leads to
+     * the main address (mainHost is then never null), and its service worker removes itself.
+     */
+    oldLink: boolean;
   } | null;
 }
 
@@ -45,12 +50,17 @@ export class StorefrontContextService {
     const resolved = await this.tenants.resolve(host);
     if (resolved.outcome !== 'tenant') return { outcome: resolved.outcome, shop: null };
     const { id, slug } = resolved.tenant;
-    const mainHost = await this.domains.servingHost(id);
+    const ownDomain = await this.domains.servingHost(id);
+    const target = this.hosts.classify(host);
     // DWN-10, TEN-14: an own domain (or its twin) answers only while the shop's domain serves, checked here on every
     // ask as well as in the host lookup the server keeps a minute -- so a downgrade shows at once.
-    if (mainHost === null && this.hosts.classify(host).kind === 'custom') {
+    if (ownDomain === null && target.kind === 'custom') {
       return { outcome: 'not_found', shop: null };
     }
+    // SLC-3, SLC-13: an old link still working leads to the shop's main address in one hop -- its own domain while that
+    // serves, else its current Lytro link -- for every path, silently.
+    const oldLink = target.kind === 'shop' && target.slug !== slug;
+    const mainHost = ownDomain ?? (oldLink ? `${slug}.${this.env.PLATFORM_DOMAIN}` : null);
     const key = await this.keys.keyFor(id, slug);
     return {
       outcome: 'open',
@@ -60,7 +70,8 @@ export class StorefrontContextService {
         key: key.value,
         origin: key.origin,
         mainHost,
-        publicOrigin: mainOrigin(this.env, slug, mainHost),
+        publicOrigin: mainOrigin(this.env, slug, ownDomain),
+        oldLink,
       },
     };
   }

@@ -164,26 +164,26 @@ describe('what points here for a shop (TEN-11, TEN-12)', () => {
     const verifier = verifierOver(
       new DnsTable({ 'www.megh.com': { cname: ['megh.lytro.app'], a: ['104.21.0.1'] } }),
     );
-    expect(await verifier.domain('www.megh.com', 'megh')).toBe('missing');
+    expect(await verifier.domain('www.megh.com', ['megh'])).toBe('missing');
     const aRecord = verifierOver(
       new DnsTable({
         'www.megh.com': { a: [OURS] },
         '_lytro.www.megh.com': { txt: ['lytro=megh'] },
       }),
     );
-    expect(await aRecord.domain('www.megh.com', 'megh')).toBe('found');
+    expect(await aRecord.domain('www.megh.com', ['megh'])).toBe('found');
   });
 
   it("accepts A records all the platform's with the TXT naming the shop, and nothing less", async () => {
     const root = (a: string[], txt: string[]): DomainVerifier =>
       verifierOver(new DnsTable({ 'megh.com': { a }, '_lytro.megh.com': { txt } }));
-    expect(await root([OURS], ['lytro=megh']).domain('megh.com', 'megh')).toBe('found');
-    expect(await root([OURS], []).domain('megh.com', 'megh')).toBe('missing');
-    expect(await root([OURS], ['lytro=rahim']).domain('megh.com', 'megh')).toBe('missing');
-    expect(await root([OURS, '198.51.100.7'], ['lytro=megh']).domain('megh.com', 'megh')).toBe(
+    expect(await root([OURS], ['lytro=megh']).domain('megh.com', ['megh'])).toBe('found');
+    expect(await root([OURS], []).domain('megh.com', ['megh'])).toBe('missing');
+    expect(await root([OURS], ['lytro=rahim']).domain('megh.com', ['megh'])).toBe('missing');
+    expect(await root([OURS, '198.51.100.7'], ['lytro=megh']).domain('megh.com', ['megh'])).toBe(
       'missing',
     );
-    expect(await root([], ['lytro=megh']).domain('megh.com', 'megh')).toBe('missing');
+    expect(await root([], ['lytro=megh']).domain('megh.com', ['megh'])).toBe('missing');
   });
 
   it("leads the twin here by the platform's addresses or a CNAME to the domain itself, never to the shop's address", async () => {
@@ -198,26 +198,46 @@ describe('what points here for a shop (TEN-11, TEN-12)', () => {
   it("answers 'unknown' when DNS cannot be asked, never 'missing'", async () => {
     const dns = new DnsTable({});
     dns.down = true;
-    expect(await verifierOver(dns).domain('megh.com', 'megh')).toBe('unknown');
+    expect(await verifierOver(dns).domain('megh.com', ['megh'])).toBe('unknown');
     expect(await verifierOver(dns).twin('www.megh.com', 'megh.com')).toBe('unknown');
   });
 });
 
 describe('the records a page asks for (Slice 13 point 1)', () => {
   const records = new DomainRecords(ENV);
+  const SHOP = '6f1c2a54-9d0e-4b7a-8c3f-1e2d3c4b5a69';
+  const code = records.codeOf(SHOP);
+
+  it('names the shop by a fixed code made from its ID, never its link (SHOP-LINK-CHANGE-DESIGN SLC-13)', () => {
+    expect(code).toMatch(/^[0-9a-f]{16}$/);
+    expect(records.codeOf(SHOP)).toBe(code);
+    expect(records.codeOf('0b3c6d9e-1f2a-4b5c-8d7e-9f0a1b2c3d4e')).not.toBe(code);
+  });
+
+  it("accepts the TXT naming any of the names given: the code, the link now, an active domain's links before", async () => {
+    const root = verifierOver(
+      new DnsTable({ 'megh.com': { a: [OURS] }, '_lytro.megh.com': { txt: [`lytro=${code}`] } }),
+    );
+    expect(await root.domain('megh.com', [code, 'megh-bd'])).toBe('found');
+    const old = verifierOver(
+      new DnsTable({ 'megh.com': { a: [OURS] }, '_lytro.megh.com': { txt: ['lytro=megh'] } }),
+    );
+    expect(await old.domain('megh.com', [code, 'megh-bd', 'megh'])).toBe('found');
+    expect(await old.domain('megh.com', [code, 'megh-bd'])).toBe('missing');
+  });
 
   it('asks a root domain for the A and TXT records, and its www twin for an A record (batch 4)', () => {
-    expect(records.forDomain('megh.com', 'megh')).toEqual([
+    expect(records.forDomain('megh.com', SHOP)).toEqual([
       { type: 'A', name: '@', value: OURS },
-      { type: 'TXT', name: '_lytro', value: 'lytro=megh' },
+      { type: 'TXT', name: '_lytro', value: `lytro=${code}` },
     ]);
     expect(records.forTwin('www.megh.com')).toEqual([{ type: 'A', name: 'www', value: OURS }]);
   });
 
   it('asks a www name for its A and TXT records, and its root twin for the A record (batch 4)', () => {
-    expect(records.forDomain('www.megh.com.bd', 'megh')).toEqual([
+    expect(records.forDomain('www.megh.com.bd', SHOP)).toEqual([
       { type: 'A', name: 'www', value: OURS },
-      { type: 'TXT', name: '_lytro.www', value: 'lytro=megh' },
+      { type: 'TXT', name: '_lytro.www', value: `lytro=${code}` },
     ]);
     expect(records.forTwin('megh.com.bd')).toEqual([{ type: 'A', name: '@', value: OURS }]);
   });

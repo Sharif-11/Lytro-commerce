@@ -3430,6 +3430,38 @@ const DICTIONARY: Record<MessageKey, { en: MessageText; bn: MessageText }> = {
     en: 'Saved',
     bn: 'সেভ হয়েছে',
   },
+  // SHOP-LINK-CHANGE-DESIGN SLC-7, SLC-9 (the owner's words, 2026-12-29): one short line each, "লিংক", never "URL".
+  ShopLinkRetrieved: { en: 'Shop link', bn: 'শপের লিংক' },
+  ShopLinkChecked: { en: 'Checked', bn: 'চেক হয়েছে' },
+  ShopLinkChanged: { en: 'Link changed', bn: 'লিংক বদলানো হয়েছে' },
+  ShopRenamed: { en: 'Saved', bn: 'সেভ হয়েছে' },
+  ShopLinkOwnerOnly: {
+    en: 'Only the shop’s owner can change the link.',
+    bn: 'লিংক শুধু শপের মালিক বদলাতে পারবেন।',
+  },
+  ShopLinkWait: {
+    en: (p) => `You can change it again from ${String(p.date ?? '')}.`,
+    bn: (p) => `আবার বদলাতে পারবেন ${String(p.date ?? '')} থেকে।`,
+  },
+  ShopLinkTaken: {
+    en: 'Another shop has taken this name.',
+    bn: 'এই নাম আরেকটা শপ নিয়ে নিয়েছে।',
+  },
+  ShopLinkReserved: {
+    en: 'This name can’t be used; try another.',
+    bn: 'এই নামটা নেওয়া যাবে না, অন্য নাম দিন।',
+  },
+  ShopLinkSame: { en: 'This is the current link.', bn: 'এটাই এখনকার লিংক।' },
+  ShopLinkEmail: {
+    en: 'Not an email or a Facebook link; use the shop’s name.',
+    bn: 'ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।',
+  },
+  ShopLinkNone: { en: 'Type another name.', bn: 'অন্য নাম লিখুন।' },
+  ShopLinkShort: { en: 'Use at least 3 letters.', bn: 'কমপক্ষে 3টা অক্ষর দিন।' },
+  ShopLinkShopDeleted: {
+    en: 'This shop was deleted; its link can’t change.',
+    bn: 'এই শপ ডিলিট হয়েছে; এর লিংক বদলানো যাবে না।',
+  },
 };
 
 export function translate(key: MessageKey, lang: Language, params: MessageParams = {}): string {

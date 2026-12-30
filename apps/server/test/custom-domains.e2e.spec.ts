@@ -8,7 +8,9 @@ import { DAY_MS, HOUR_MS } from '../src/common/time';
 import type { MessageKey } from '../src/common/i18n/message-key';
 import { translate } from '../src/common/i18n/messages';
 import { AppModule } from '../src/app/app.module';
+import type { Env } from '../src/config/env';
 import { DomainEraser } from '../src/modules/domains/services/domain-eraser';
+import { DomainRecords } from '../src/modules/domains/services/domain-records';
 import { DomainService } from '../src/modules/domains/services/domain.service';
 import { DNS_LOOKUP } from '../src/modules/domains/tokens';
 import { SMS_PROVIDER } from '../src/modules/shared/messaging/tokens';
@@ -30,6 +32,8 @@ const DB_NAME = 'lytronix_domains_test';
 const describeIfDatabase = ADMIN_URL ? describe : describe.skip;
 const SECRET = 'domains-e2e-storefront-secret-0123456789abcdef';
 const OURS = '203.0.113.10';
+// SHOP-LINK-CHANGE-DESIGN SLC-13: the TXT record names the shop's fixed code, made from its ID alone.
+const ENV_FOR_CODES = { PLATFORM_ADDRESSES: [OURS] } as unknown as Env;
 
 let app: INestApplication;
 let port: number;
@@ -228,7 +232,11 @@ describeIfDatabase("a shop's own domain (TEN-09 to TEN-14, DWN-10)", () => {
         twinActive: false,
         records: [
           { type: 'A', name: '@', value: OURS },
-          { type: 'TXT', name: '_lytro', value: `lytro=${shop.slug}` },
+          {
+            type: 'TXT',
+            name: '_lytro',
+            value: `lytro=${new DomainRecords(ENV_FOR_CODES).codeOf(shop.tenantId)}`,
+          },
         ],
         twinRecords: [{ type: 'A', name: 'www', value: OURS }],
         verifiedAt: null,
@@ -285,7 +293,11 @@ describeIfDatabase("a shop's own domain (TEN-09 to TEN-14, DWN-10)", () => {
       twin: 'megh-www.test',
       records: [
         { type: 'A', name: 'www', value: OURS },
-        { type: 'TXT', name: '_lytro.www', value: `lytro=${shop.slug}` },
+        {
+          type: 'TXT',
+          name: '_lytro.www',
+          value: `lytro=${new DomainRecords(ENV_FOR_CODES).codeOf(shop.tenantId)}`,
+        },
       ],
       twinRecords: [{ type: 'A', name: '@', value: OURS }],
     });

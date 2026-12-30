@@ -1088,6 +1088,20 @@ export const MESSAGE_KEYS = [
   'OrderUnlocked',
   'OrdersUnlocked',
   'OverQuotaSettingsSaved',
+  // SHOP-LINK-CHANGE-DESIGN: a shop's link changed by its owner or the console.
+  'ShopLinkRetrieved',
+  'ShopLinkChecked',
+  'ShopLinkChanged',
+  'ShopRenamed',
+  'ShopLinkOwnerOnly',
+  'ShopLinkWait',
+  'ShopLinkTaken',
+  'ShopLinkReserved',
+  'ShopLinkSame',
+  'ShopLinkEmail',
+  'ShopLinkNone',
+  'ShopLinkShort',
+  'ShopLinkShopDeleted',
 ] as const;
 
 export type MessageKey = (typeof MESSAGE_KEYS)[number];

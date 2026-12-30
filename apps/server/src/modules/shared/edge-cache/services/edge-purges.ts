@@ -51,6 +51,14 @@ export class EdgePurges {
     if (slug !== null) await this.enqueue(tx, [shopEdgeTag(slug)]);
   }
 
+  /**
+   * SHOP-LINK-CHANGE-DESIGN SLC-21: every page kept under each of these links -- the link a shop left and the one it
+   * moved to, named here because the shop's row already holds the new one.
+   */
+  links(tx: Transaction, slugs: readonly string[]): Promise<void> {
+    return this.enqueue(tx, slugs.map(shopEdgeTag));
+  }
+
   /** What every shop's pages show changed (the platform's attribute library). */
   everything(tx: Transaction): Promise<void> {
     return this.enqueue(tx, [EDGE_TAG_EVERY]);

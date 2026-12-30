@@ -8,6 +8,7 @@ import { TrialLifecycleService } from '../../../billing/services/trial-lifecycle
 import { ChatPush } from '../../../live-chat/services/chat-push';
 import { TrustSmsCheck } from '../../../lytro-payments/services/trust-sms-check';
 import { PlanPaymentsService } from '../../../payments/services/plan-payments.service';
+import { ShopLinkTick } from '../../../shop-link/services/shop-link-tick';
 import { PgBossClient } from '../../queue/services/pg-boss-client';
 
 // LIF-03: within 15 minutes of each boundary -- every 5 minutes comfortably clears that SLA.
@@ -35,6 +36,7 @@ export class LifecycleTickWorker implements OnModuleInit {
     @Inject(TrustSmsCheck) private readonly trustSms: TrustSmsCheck,
     @Inject(ChatPush) private readonly operatorPush: ChatPush,
     @Inject(AccountDeletionTick) private readonly accountDeletions: AccountDeletionTick,
+    @Inject(ShopLinkTick) private readonly shopLinks: ShopLinkTick,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -54,6 +56,8 @@ export class LifecycleTickWorker implements OnModuleInit {
       await this.addons.runTick(now);
       // PLAY-RELEASE-PLAN §1.1: an account deletion's reminder the day before, and its day-7 step.
       await this.accountDeletions.runTick(now);
+      // SHOP-LINK-CHANGE-DESIGN SLC-12, SLC-21: the old link's reminder 7 days before it stops, and its pages purged after.
+      await this.shopLinks.runTick(now);
     });
   }
 }

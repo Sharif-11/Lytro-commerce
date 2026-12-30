@@ -62,6 +62,9 @@ import { PaymentsController } from './controllers/payments.controller';
 import { ListenerController } from './controllers/listener.controller';
 import { OperatorListenerController } from './controllers/operator-listener.controller';
 import { ShopSettingsController } from './controllers/shop-settings.controller';
+import { ShopLinkController } from './controllers/shop-link.controller';
+import { OperatorShopLinkController } from './controllers/operator-shop-link.controller';
+import { ShopLinkModule } from '../shop-link/shop-link.module';
 import { BrandController } from './controllers/brand.controller';
 import { StorefrontDesignController } from './controllers/storefront-design.controller';
 import { StorefrontDesignModule } from '../storefront-design/storefront-design.module';
@@ -182,6 +185,8 @@ import { NoticesModule } from '../notices/notices.module';
     CouriersModule,
     IdentityModule,
     TenancyModule,
+    // SHOP-LINK-CHANGE-DESIGN: the shop link's change, from Settings › Shop details, the app and the console.
+    ShopLinkModule,
     StaffModule,
     AuditModule,
     OperatorModule,
@@ -244,6 +249,7 @@ import { NoticesModule } from '../notices/notices.module';
     OperatorShopReadsController,
     OperatorCreatedShopsController,
     OperatorShopActionsController,
+    OperatorShopLinkController,
     OperatorRecentChangesController,
     OperatorMediaCostsController,
     OperatorReconciliationController,
@@ -270,6 +276,7 @@ import { NoticesModule } from '../notices/notices.module';
     AddonsController,
     OperatorPaymentQueueController,
     ShopSettingsController,
+    ShopLinkController,
     BrandController,
     StorefrontDesignController,
     SamplesController,

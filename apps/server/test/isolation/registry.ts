@@ -163,6 +163,13 @@ export const ISOLATION_REGISTRY: Readonly<Record<string, string>> = {
   // Checked in test/shop-settings.e2e.spec.ts: a shop's own contact details only (TEN-30).
   'GET /shop-settings': "reads only the session shop's own contact details",
   'PATCH /shop-settings': "shop A's owner naming shop B answers 404, never updates shop B",
+  // SHOP-LINK-CHANGE-DESIGN, checked in test/shop-link.e2e.spec.ts: the card, the check and the change are always the
+  // session shop's own; a name another shop holds (live or as an old link still working) is only ever reported taken.
+  'GET /shop/link': "reads only the session shop's own link and its own old links",
+  'GET /shop/link/check':
+    "checks a name for the session shop only; another shop's link or old link reads as taken",
+  'PUT /shop/link':
+    "changes only the session shop's link; another shop's link or old link is refused",
   // Checked in test/data-export.e2e.spec.ts: a shop's own export requests and files only (LIF-16/17).
   'POST /exports': 'creates an export request scoped to the session shop only',
   'GET /exports': "lists only the session shop's own export requests",

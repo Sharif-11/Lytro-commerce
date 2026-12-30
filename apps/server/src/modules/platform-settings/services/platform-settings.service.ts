@@ -187,6 +187,10 @@ const DESCRIPTIONS: Record<PlatformSettingKey, string> = {
     'Whether a plan or add-on paid by a method on the listener or manual way turns on when the TrxID is typed (TF-D1).',
   [PlatformSettingKey.TrustFirstSince]:
     "The day trust first started: only rejections from then on take a shop's trust away (TF-D6).",
+  [PlatformSettingKey.ShopLinkHoldDays]:
+    "How many days a shop's old link keeps working after a change, then stops; fixed on each link when it changes (SLC-3, SLC-5).",
+  [PlatformSettingKey.ShopLinkChangeWaitDays]:
+    "The wait, in days, between a shop's own link changes; the console's changes neither use it nor start it (SLC-6, SLC-16).",
 };
 
 // A positive-int check, the only shape any key needs today; slice 7 extends this map, not a switch, as more
@@ -342,6 +346,8 @@ const VALIDATORS: Record<PlatformSettingKey, (value: unknown) => boolean> = {
   [PlatformSettingKey.AiImportMonthlyCapUsd]: isMoneyAmount,
   [PlatformSettingKey.TrustFirstPayments]: isBoolean,
   [PlatformSettingKey.TrustFirstSince]: isIsoDate,
+  [PlatformSettingKey.ShopLinkHoldDays]: isPositiveInt,
+  [PlatformSettingKey.ShopLinkChangeWaitDays]: isPositiveInt,
 };
 
 // D8-77: the help line's two hours, each checked against the other.

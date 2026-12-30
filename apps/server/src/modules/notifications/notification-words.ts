@@ -52,6 +52,8 @@ export const NOTIFICATION_LINKS = {
   apiKeys: '/settings/api-keys',
   balance: '/balance',
   account: '/account',
+  // SHOP-LINK-CHANGE-DESIGN SLC-12, SLC-17: Settings › Shop details, where the shop's link is.
+  shopDetails: '/settings/shop',
   // NTC-06 (Slice 7.4): a notice from Lytro, on the shop's board.
   notice: (noticeId: string): string => `${NOTICE_LINK_PREFIX}${noticeId}`,
 } as const;
