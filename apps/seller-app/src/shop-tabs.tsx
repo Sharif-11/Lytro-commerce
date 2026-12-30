@@ -53,7 +53,7 @@ import { Bar, Toast, type ToastLine } from './hub/ui/kit';
 import { limitGoOf, StorageAskHost } from './over-quota/limit-ask';
 import { hw } from './hub/words';
 import { currentLanguage, useLanguage } from './i18n';
-import { HUBS, type HubId } from './lib/hubs';
+import { HUBS, otherShopOf, type HubId } from './lib/hubs';
 import { watchForUpdates } from './lib/app-update';
 import { useNet } from './lib/net';
 import { APP_HOST, canBuy } from './config';
@@ -105,6 +105,7 @@ import { PaymentMethodsScreen } from './pay-methods/screens/payment-methods';
 import { AccountScreen } from './profile/screens/account';
 import { SignInWaysScreen } from './profile/screens/sign-in-ways';
 import { ShopDetailsScreen } from './shop-details/screens/shop-details';
+import { ShopLinkScreen } from './shop-details/screens/shop-link';
 import { SmsScreen } from './sms/screens/sms';
 import { tabBarStyle } from './hub/ui/tab-bar';
 import { PrintScreen } from './print/screens/print';
@@ -243,6 +244,12 @@ export function ShopTabs(props: {
   onSignedOut: () => void;
   /** E2: the menu's বদলান: the shop picker (C-08) with the person's shops. */
   onPickShop: (shops: { slug: string; shopName: string; role: 'owner' | 'staff' }[]) => void;
+  /**
+   * SHOP-LINK-CHANGE-DESIGN (SLC-15, "after a change the app reloads the shop"): `me` answered with another link for this
+   * shop -- changed here, on the web, or by Lytro -- so the app moves to it: the session's shop (the SHOP header), the
+   * dashboard's paths, the live line and the links it shares.
+   */
+  onMoved: (slug: string) => void;
 }): React.JSX.Element {
   const navigation = useRef(createNavigationContainerRef<RootParams>()).current;
   const [ready, setReady] = useState(false);
@@ -280,8 +287,17 @@ export function ShopTabs(props: {
       }),
     [],
   );
-  const { target, shared, onSharedTaken, photos, onPhotosTaken, slug, onSignedOut, onPickShop } =
-    props;
+  const {
+    target,
+    shared,
+    onSharedTaken,
+    photos,
+    onPhotosTaken,
+    slug,
+    onSignedOut,
+    onPickShop,
+    onMoved,
+  } = props;
   // The live orders (the owner, 2026-12-13): when an order was placed or changed, a new one arrived, the bell changed.
   const [liveAt, setLiveAt] = useState(0);
   const [arrivedAt, setArrivedAt] = useState(0);
@@ -295,21 +311,37 @@ export function ShopTabs(props: {
       .then(setHome)
       .catch(() => undefined);
   }, [api]);
-  const reloadMe = useCallback(
-    () =>
-      api
-        .me()
-        .then((answer) => {
-          setMe(answer);
-          return answer;
-        })
-        .catch(() => null),
-    [api],
-  );
+  // Only the newest read of `me` counts: an older answer arriving late could name the link the shop just left.
+  const meRound = useRef(0);
+  const reloadMe = useCallback(() => {
+    meRound.current += 1;
+    const round = meRound.current;
+    return api
+      .me()
+      .then((answer) => {
+        if (round === meRound.current) setMe(answer);
+        return answer;
+      })
+      .catch(() => null);
+  }, [api]);
   useEffect(() => {
     void reloadMe();
     reloadHome();
   }, [reloadMe, reloadHome]);
+  // SHOP-LINK-CHANGE-DESIGN: the shop's link as `me` answers it is the one the app uses; it is read again each time the
+  // app comes to the front, so a change made elsewhere (the web, Lytro) reaches this phone at once.
+  useEffect(() => {
+    const now = me?.tenant?.slug;
+    if (now !== undefined && now !== slug) onMoved(now);
+  }, [me, slug, onMoved]);
+  useEffect(() => {
+    const front = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void reloadMe();
+    });
+    return () => {
+      front.remove();
+    };
+  }, [reloadMe]);
 
   /**
    * The live orders (C-11d…C-11g): the shop's live connection while the app is in front, closed behind. A new order goes
@@ -480,11 +512,26 @@ export function ShopTabs(props: {
     ],
   );
 
-  // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs.
+  // SA-8: a tapped alert opens where it leads: its native screen, or the dashboard's page over the tabs. An alert sent
+  // after the shop's link changed elsewhere names the new link: `me` is read first, and once the app has moved to it
+  // (onMoved) the alert opens in the shop's own screens (F-07 for the link's own notices, `/settings/shop`).
   useEffect(() => {
-    if (target && ready) {
+    if (!target || !ready) return undefined;
+    const open = (): void => {
       goTo(navigation as unknown as NavigationProp<RootParams>, routeOf(slug, target.path));
+    };
+    const other = otherShopOf(slug, target.path);
+    if (other === null) {
+      open();
+      return undefined;
     }
+    let live = true;
+    void reloadMe().then((answer) => {
+      if (live && answer?.tenant?.slug !== other) open();
+    });
+    return () => {
+      live = false;
+    };
   }, [navigation, target, ready, slug]);
 
   // SH-03, SH-14: a shared message, or a chat screenshot, opens New order once the shop's screens are up.
@@ -583,6 +630,7 @@ export function ShopTabs(props: {
           <Stack.Screen name="Team" component={TeamScreen} />
           <Stack.Screen name="TeamRoles" component={TeamRolesScreen} />
           <Stack.Screen name="ShopDetails" component={ShopDetailsScreen} />
+          <Stack.Screen name="ShopLink" component={ShopLinkScreen} />
           <Stack.Screen name="Couriers" component={CouriersScreen} />
           <Stack.Screen name="Courier" component={CourierScreen} />
           <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />

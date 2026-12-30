@@ -43,3 +43,13 @@ export function hubOfPath(slug: string, path: string): HubId | null {
   if (['balance', 'payments', 'billing', 'plan', 'usage'].includes(segment)) return 'money';
   return 'menu';
 }
+
+/**
+ * SHOP-LINK-CHANGE-DESIGN: a tapped alert's path that names another shop link than the app's (`/<other>/settings/shop`,
+ * sent after the link changed on the web or by Lytro), or null for this shop's own paths and the bare `/`.
+ */
+export function otherShopOf(slug: string, path: string): string | null {
+  if (hubOfPath(slug, path) !== null) return null;
+  const first = path.replace(/[?#].*$/, '').split('/')[1] ?? '';
+  return first === '' ? null : first;
+}

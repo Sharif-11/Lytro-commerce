@@ -117,6 +117,8 @@ export interface RootParams extends Record<string, object | undefined> {
   TeamRoles: { roleId?: string } | undefined;
   /** F-07: the shop's details. */
   ShopDetails: undefined;
+  /** SHOP-LINK-CHANGE-DESIGN (SL-02…SL-09, SL-19): the page that changes the shop's link. */
+  ShopLink: undefined;
   /** F-08: the couriers. */
   Couriers: undefined;
   /** F-09 and the web's settings/couriers/$courierKey: one courier's connection. */

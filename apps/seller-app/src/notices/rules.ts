@@ -205,6 +205,15 @@ const summaryOf = (entry: Pick<ActivityEntry, 'summary'>): Record<string, unknow
 const isFigure = (value: unknown): value is string | number =>
   typeof value === 'string' || typeof value === 'number';
 
+/**
+ * SHOP-LINK-CHANGE-DESIGN SLC-18: the entries whose sentence names the shop's old link and its new one (summary `from`,
+ * `to`: the links' names), written whole (megh-fashion.lytro.app), so no detail repeats them.
+ */
+const LINK_ACTIONS: ReadonlySet<string> = new Set(['shop_link_changed']);
+
+/** A link's name from an entry's summary as the seller says it: megh-fashion.lytro.app. */
+const hostOf = (value: unknown): string => (typeof value === 'string' ? `${value}.lytro.app` : '');
+
 /** The entry's one sentence (the web's sentenceOf): who did what, with the amount where the entry carries one. */
 export function sentenceOf(entry: ActivityEntry): string {
   const summary = summaryOf(entry);
@@ -212,6 +221,10 @@ export function sentenceOf(entry: ActivityEntry): string {
   const words = ACT_WORDS[entry.action];
   if (!words) return entry.action;
   const values: Record<string, string> = { actor: actorOf(entry), amount };
+  if (LINK_ACTIONS.has(entry.action)) {
+    values['from'] = hostOf(summary['from']);
+    values['to'] = hostOf(summary['to']);
+  }
   return words[currentLanguage()].replace(
     /\{\{(\w+)\}\}/g,
     (_, name: string) => values[name] ?? '',
@@ -219,7 +232,10 @@ export function sentenceOf(entry: ActivityEntry): string {
 }
 
 /** What the entry was about, from its summary: a name, or a stock change from one figure to another. */
-export function detailOf(entry: Pick<ActivityEntry, 'summary'>): string | null {
+export function detailOf(
+  entry: Pick<ActivityEntry, 'summary'> & { action?: string },
+): string | null {
+  if (entry.action !== undefined && LINK_ACTIONS.has(entry.action)) return null;
   const summary = summaryOf(entry);
   const name = summary['name'] ?? summary['hostname'];
   if (typeof name === 'string' && name.trim() !== '') return name;
