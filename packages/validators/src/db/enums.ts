@@ -321,6 +321,9 @@ export enum AuditAction {
   PlanPaymentRejected = 'plan_payment_rejected',
   // TEN-30: the owner (or a holder of settings:manage) updating contact phone/email/business address.
   ShopSettingsUpdated = 'shop_settings_updated',
+  // SHOP-LINK-CHANGE-DESIGN SLC-18: the shop's link changed -- by its owner (a change, a new name taking its link along,
+  // or an old link taken back) or by Lytro's support from the console, with a reason.
+  ShopLinkChanged = 'shop_link_changed',
   // LIF-16/17: the owner's own data export -- one entry when requested, one when actually downloaded.
   DataExportRequested = 'data_export_requested',
   DataExportDownloaded = 'data_export_downloaded',
@@ -870,6 +873,10 @@ export enum PlatformAuditAction {
   TutorialUploaded = 'tutorial_uploaded',
   TutorialReplaced = 'tutorial_replaced',
   TutorialRemoved = 'tutorial_removed',
+  // SHOP-LINK-CHANGE-DESIGN SLC-16 (approved 2026-12-29): an operator changed a shop's link, or renamed it (its link
+  // taken along or kept), with a reason.
+  ShopLinkChanged = 'shop_link_changed',
+  ShopRenamed = 'shop_renamed',
 }
 
 // DAT-51, D9-16 (Phase 9 Slice 9.5): what became of a courier's message kept as it arrived. `received` is stored and not yet
@@ -1158,6 +1165,10 @@ export enum PlatformSettingKey {
   // migration: only rejections from then on take a shop's trust away (TF-D6). Not shown among the console's settings.
   TrustFirstPayments = 'trust_first_payments',
   TrustFirstSince = 'trust_first_since',
+  // SHOP-LINK-CHANGE-DESIGN SLC-3, SLC-5, SLC-6 (the owner, 2026-12-29: both configurable): how many days a shop's old
+  // link keeps working after a change (fixed on each link when it changes), and the wait between a shop's own changes.
+  ShopLinkHoldDays = 'shop_link_hold_days',
+  ShopLinkChangeWaitDays = 'shop_link_change_wait_days',
 }
 
 // PYG-30: pay-as-you-go fair use, off or on.
