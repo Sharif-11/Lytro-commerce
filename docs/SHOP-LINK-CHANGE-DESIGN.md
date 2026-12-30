@@ -1,11 +1,13 @@
 # Shop link change: a seller changes their shop's link (slug.lytro.app)
 
-Sketch for the owner's approval: drawn 2026-12-29, redrawn the same day with the owner's answers (section 1). No code
-yet. Screens: `slc-*` in `docs/brand/lytro-dashboard.html` (group "Shop link change (sketch 2026-12-29)"), `SL-01`..`SL-19`
+Drawn 2026-12-29, redrawn the same day with the owner's answers (section 1). **Approved by the owner on 2026-12-29**
+("the shop link change is ok"), every open question's reading as drawn, and the date written "28 Jan 2027" as drawn
+(section 7). Built in one pull request (feat/shop-link-change). Screens: `slc-*` in `docs/brand/lytro-dashboard.html` (group "Shop link change (sketch 2026-12-29)"), `SL-01`..`SL-19`
 in `docs/brand/lytro-seller-app-v2.html` (the download APK app) and `slc-op-*` in `docs/brand/lytro-operator.html`. Shots:
 `Desktop/Lytro screenshots/shop-link-change/{web/phone,web/desktop,app,operator}/`.
 
-Rules marked **decided** are the owner's (2026-12-29). The rest are **my readings**; section 7 asks each one.
+Rules marked **decided** are the owner's (2026-12-29). The rest were **my readings**; the owner approved each one as
+drawn the same day (section 7), so every rule below is decided.
 
 ## 1. The owner's words
 
@@ -67,28 +69,28 @@ and after that it shows the storefront's ordinary "এখানে কিছু 
 
 | # | Decision | Status |
 |---|---|---|
-| SLC-1 | **Only the shop's owner changes the link.** Staff see it with Copy and "লিংক শুধু শপের মালিক বদলাতে পারবেন।". The server refuses staff even when they have the settings permission. | reading (Q1) |
+| SLC-1 | **Only the shop's owner changes the link.** Staff see it with Copy and "লিংক শুধু শপের মালিক বদলাতে পারবেন।". The server refuses staff even when they have the settings permission. | reading (Q1) → approved 2026-12-29 |
 | SLC-2 | **Where:** in the dashboard, the Settings › Shop details card. In the app, F-07's link block. In the console, the shop page's account card. The button reads "শপের লিংক পরিবর্তন করুন". | decided (words) |
 | SLC-3 | **The old link keeps working for a set number of days**, an operator setting, 30 by default. It leads to the new link with every path and query (products, categories, landing pages, tracking, orders, checkout), in one hop to the shop's main address. On the day after its last day it stops. The old link then shows the storefront's ordinary "এখানে কিছু নেই" page, even if no other shop has taken the name. | decided |
 | SLC-4 | **While the old link works, only this shop may take it back** (anyone else gets "এই নাম আরেকটা শপ নিয়ে নিয়েছে"). After its last day, any shop may take the name. Once another shop does, the old links open that shop: its pages, and its own "not found" for paths it doesn't have. There is no redirect from one shop to another. | decided |
 | SLC-5 | **A change to the hold setting** applies only to links changed after it. Old links already working keep their date. | decided |
-| SLC-6 | **The wait between a shop's own changes** is an operator setting, 90 days by default. My reading: the first change may be made at any time. The card says when the next one can be: "আবার বদলাতে পারবেন 29 Mar 2027 থেকে; আগে দরকার হলে লিট্রো সাপোর্টে বলুন।". | decided (setting); first change free: reading (Q2) |
-| SLC-7 | **A live check as the seller types**, after a 400 ms pause, shown in one line right under the box. Free: "লিংক হবে: megh-fashion.lytro.app ✓". Taken (another shop's link, or an old link still working for another shop): "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion, sign-up's, shown as the whole link (`megh-2.lytro.app`). Lytro's own name: "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". Too short: "কমপক্ষে 3টা অক্ষর দিন।". An email or a URL: "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". A name with nothing a link can be made from: "অন্য নাম লিখুন।". Same as now: "এটাই এখনকার লিংক।". Save is on only when the link is free. | decided (taken words, one suggestion); the rest: reading |
-| SLC-8 | **The seller types only a name, never ".lytro.app"** (the owner, 2026-12-29), as at sign-up (`create-shop`, `csLinkWillBe`). The box is labelled "লিংকের নাম", with the placeholder "যেমন: Megh Fashion", and takes the name the seller's way: spaces, capitals and Bangla. The link is made from it by sign-up's rule (#458: Bangla in English letters; lower case; other signs become one "-"; at most 30). A pasted link (`megh.lytro.app`, `https://…`) keeps only its name part, silently. The sheet opens with the shop's name in the box. | decided (name only); the rest: reading |
+| SLC-6 | **The wait between a shop's own changes** is an operator setting, 90 days by default. My reading: the first change may be made at any time. The card says when the next one can be: "আবার বদলাতে পারবেন 29 Mar 2027 থেকে; আগে দরকার হলে লিট্রো সাপোর্টে বলুন।". | decided (setting); first change free: reading (Q2) → approved 2026-12-29 |
+| SLC-7 | **A live check as the seller types**, after a 400 ms pause, shown in one line right under the box. Free: "লিংক হবে: megh-fashion.lytro.app ✓". Taken (another shop's link, or an old link still working for another shop): "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion, sign-up's, shown as the whole link (`megh-2.lytro.app`). Lytro's own name: "এই নামটা নেওয়া যাবে না, অন্য নাম দিন।". Too short: "কমপক্ষে 3টা অক্ষর দিন।". An email or a URL: "ইমেইল বা ফেসবুক লিংক নয়, শপের নাম দিন।". A name with nothing a link can be made from: "অন্য নাম লিখুন।". Same as now: "এটাই এখনকার লিংক।". Save is on only when the link is free. | decided (taken words, one suggestion); the rest: reading → approved 2026-12-29 |
+| SLC-8 | **The seller types only a name, never ".lytro.app"** (the owner, 2026-12-29), as at sign-up (`create-shop`, `csLinkWillBe`). The box is labelled "লিংকের নাম", with the placeholder "যেমন: Megh Fashion", and takes the name the seller's way: spaces, capitals and Bangla. The link is made from it by sign-up's rule (#458: Bangla in English letters; lower case; other signs become one "-"; at most 30). A pasted link (`megh.lytro.app`, `https://…`) keeps only its name part, silently. The sheet opens with the shop's name in the box. | decided (name only); the rest: reading → approved 2026-12-29 |
 | SLC-9 | **The confirm:** "লিংক বদলাবেন?", now → new, and only the owner's line "ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।". Buttons: "না" and "হ্যাঁ, বদলান". | decided |
-| SLC-10 | **After the change:** the toast "লিংক বদলানো হয়েছে". The card shows the owner's line as a tip, the new link with Copy, "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে।" with the old link and "ফিরিয়ে আনুন", and the button off with the date of the next change. It shows the date, not a countdown. | decided (date line); the rest: reading |
-| SLC-11 | **Taking back the link just left, while it still works,** counts as an undo. It is allowed inside the wait, and the wait keeps its date. The confirm is "আগের লিংক ফিরিয়ে আনবেন?" with the owner's line and "হ্যাঁ, ফিরিয়ে আনুন". | reading (Q3) |
-| SLC-12 | **One reminder, 7 days before the old link stops**, as a bell notice and an app push. No SMS. It reads "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে। ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।". When the hold setting is under 8 days, there is no reminder. | decided (reminder, no SMS); under 8 days: reading (Q4) |
-| SLC-13 | **The own domain keeps working.** It stays the main address, and the old Lytro link leads to it in one hop. DNS doesn't change (build note: the TXT check must not depend on the link). | reading (Q5) |
+| SLC-10 | **After the change:** the toast "লিংক বদলানো হয়েছে". The card shows the owner's line as a tip, the new link with Copy, "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে।" with the old link and "ফিরিয়ে আনুন", and the button off with the date of the next change. It shows the date, not a countdown. | decided (date line); the rest: reading → approved 2026-12-29 |
+| SLC-11 | **Taking back the link just left, while it still works,** counts as an undo. It is allowed inside the wait, and the wait keeps its date. The confirm is "আগের লিংক ফিরিয়ে আনবেন?" with the owner's line and "হ্যাঁ, ফিরিয়ে আনুন". | reading (Q3) → approved 2026-12-29 |
+| SLC-12 | **One reminder, 7 days before the old link stops**, as a bell notice and an app push. No SMS. It reads "পুরনো লিংক 28 Jan 2027 পর্যন্ত কাজ করবে। ফেসবুক পেজ, পোস্ট এবং অ্যাডে সবসময় নতুন লিংক ব্যবহার করুন।". When the hold setting is under 8 days, there is no reminder. | decided (reminder, no SMS); under 8 days: reading (Q4) → approved 2026-12-29 |
+| SLC-13 | **The own domain keeps working.** It stays the main address, and the old Lytro link leads to it in one hop. DNS doesn't change (build note: the TXT check must not depend on the link). | reading (Q5) → approved 2026-12-29 |
 | SLC-14 | **Everything Lytro sends from then on uses the new link:** SMS, emails, share sheets, QR codes, labels, Meta feed product links, sitemap and canonical tags. What was already sent works while the old link works. Tracking and payment links keep finding their order after that (build risk, section 8). | reading; tracking: Q6 |
-| SLC-15 | **The dashboard follows:** `app.lytro.app/<old>/…` leads to `/<new>/…` while the old link works. Other devices pick up the new link at their next load. | reading |
-| SLC-16 | **The console** changes a link or renames a shop by the same rules, with a reason for the audit log. The seller's wait doesn't apply, and a console change neither uses it nor starts it. A taken name shows the shop that holds it. The shop page lists each old link still working with its last day. | reading (Q7) |
-| SLC-17 | **The owner is told about every change** by a bell notice or push and an email, including a change from another device or by Lytro. | reading (Q8) |
-| SLC-18 | **Records:** the activity log gets "শপের লিংক বদলানো হয়েছে: <old> → <new>"; the console gets an audit entry; the history table keeps who and when. | reading |
-| SLC-19 | **A new shop name takes its link along.** As the seller types a name, the link made from it shows under the name field (`SlugService.suggest`, Bangla in English letters, by the same rules as SLC-7). Free and different: "শপের লিংকও বদলে যাবে: <link>" with the owner's line and "পুরনো লিংকই রাখুন" (off); one Save changes both. Taken: "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion (the whole link), a "লিংকের নাম" box with the live check under it (a name, as in SLC-8), and "পুরনো লিংকই রাখুন". Save is off until one is chosen. Inside the wait: "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন 29 Mar 2027 থেকে।" and the name saves alone. Names stay non-unique: a duplicate name is never blocked or warned about. | decided (the follow, one suggestion, the choice); Save off until chosen: reading (Q9) |
-| SLC-20 | **Which shops may change:** trial and paid shops (grace included). Read-only, locked, suspended and deleted shops can't (view-only); the console can. | reading |
-| SLC-21 | **Caches after a change:** Cloudflare and the page cache are purged for both hosts (the old slug's tags are read before the change), and `TenantCache` drops both. Again at the old link's last day. | reading |
-| SLC-22 | **Meta and Google:** Pixel and CAPI don't change. The catalogue's product links switch at the next hourly fetch. Google follows the permanent redirect while it lasts, plus the canonical tags and the sitemap. | reading |
+| SLC-15 | **The dashboard follows:** `app.lytro.app/<old>/…` leads to `/<new>/…` while the old link works. Other devices pick up the new link at their next load. | reading → approved 2026-12-29 |
+| SLC-16 | **The console** changes a link or renames a shop by the same rules, with a reason for the audit log. The seller's wait doesn't apply, and a console change neither uses it nor starts it. A taken name shows the shop that holds it. The shop page lists each old link still working with its last day. | reading (Q7) → approved 2026-12-29 |
+| SLC-17 | **The owner is told about every change** by a bell notice or push and an email, including a change from another device or by Lytro. | reading (Q8) → approved 2026-12-29 |
+| SLC-18 | **Records:** the activity log gets "শপের লিংক বদলানো হয়েছে: <old> → <new>"; the console gets an audit entry; the history table keeps who and when. | reading → approved 2026-12-29 |
+| SLC-19 | **A new shop name takes its link along.** As the seller types a name, the link made from it shows under the name field (`SlugService.suggest`, Bangla in English letters, by the same rules as SLC-7). Free and different: "শপের লিংকও বদলে যাবে: <link>" with the owner's line and "পুরনো লিংকই রাখুন" (off); one Save changes both. Taken: "এই নাম আরেকটা শপ নিয়ে নিয়েছে।" with ONE free suggestion (the whole link), a "লিংকের নাম" box with the live check under it (a name, as in SLC-8), and "পুরনো লিংকই রাখুন". Save is off until one is chosen. Inside the wait: "লিংক এখন বদলাবে না, আবার বদলাতে পারবেন 29 Mar 2027 থেকে।" and the name saves alone. Names stay non-unique: a duplicate name is never blocked or warned about. | decided (the follow, one suggestion, the choice); Save off until chosen: reading (Q9) → approved 2026-12-29 |
+| SLC-20 | **Which shops may change:** trial and paid shops (grace included). Read-only, locked, suspended and deleted shops can't (view-only); the console can. | reading → approved 2026-12-29 |
+| SLC-21 | **Caches after a change:** Cloudflare and the page cache are purged for both hosts (the old slug's tags are read before the change), and `TenantCache` drops both. Again at the old link's last day. | reading → approved 2026-12-29 |
+| SLC-22 | **Meta and Google:** Pixel and CAPI don't change. The catalogue's product links switch at the next hourly fetch. Google follows the permanent redirect while it lasts, plus the canonical tags and the sitemap. | reading → approved 2026-12-29 |
 
 ## 4. Screens and their words
 
@@ -238,29 +240,43 @@ F-07 is drawn as built, with the web's words.
 - The existing `shopdetails`, `ux-shop-contact`, `tv-shopdetails` (web), `F-07` (app) and the console's own screens are
   left as they are. The build points their comparisons at the new screens.
 
-## 7. Open questions for the owner
+## 7. Open questions for the owner -- all answered 2026-12-29
 
-Each question comes with my reading, which is what the sketch draws.
+Each question came with my reading, which is what the sketch draws. **The owner approved the sketch on 2026-12-29 ("the
+shop link change is ok"): every reading below stands as drawn.** The date format was asked apart and answered the same
+day: "28 Jan 2027", as drawn, in Bangla and English alike.
 
 1. **Who:** the owner only, not staff with the settings permission? *Reading: owner only (SLC-1).*
+   **Answered: yes, the owner only.**
 2. **The first change:** may it be made at any time, with the wait counting from it? *Reading: yes.*
+   **Answered: yes.**
 3. **Taking back the link just left, while it still works:** allowed inside the wait, with the wait keeping its date?
    *Reading: yes ("ফিরিয়ে আনুন", `slc-undo`, `SL-17`).*
+   **Answered: yes.**
 4. **A hold setting under 8 days:** no reminder? *Reading: none.*
+   **Answered: none.**
 5. **Own domain:** may the build make its TXT record independent of the link, so a link change never needs a DNS change?
    *Reading: yes. Domains verified with the old value keep working while they stay active.*
+   **Answered: yes.**
 6. **Tracking and payment links after the old link stops:** do they still open their order by their code, on whatever host
    they arrive at? *Reading: yes. Every other path breaks, as decided.*
+   **Answered: yes.**
 7. **The console:** may it change a link or rename a shop by the same rules, with a reason, without the seller's wait, and
    without using it? *Reading: yes (SLC-16).*
+   **Answered: yes.**
 8. **Telling the owner** about every change (bell or push, and email)? *Reading: yes.*
+   **Answered: yes.**
 9. **A new name whose link is taken:** is Save off until the seller picks the free one, types one, or ticks "পুরনো লিংকই
    রাখুন" (nothing preselected)? *Reading: yes.*
+   **Answered: yes.**
 10. **Carts:** a shopper's open cart on the old link starts empty on the new one, as with an own domain today. Is that
     acceptable? *Reading: accepted.*
+    **Answered: accepted.**
 11. **Junk links today:** a one-time Home card for shops whose link looks like an email, a URL or a phone? *Reading: not
     in this build.*
+    **Answered: not in this build.**
 12. **Does a name-follow count as the shop's change for the wait?** *Reading: yes, the same as a manual change.*
+    **Answered: yes.**
 
 Settled on 2026-12-29 and removed from this list: the button's words, "লিংক" everywhere, the old link's life (configurable,
 30 days, then broken), the wait (configurable, 90 days), no SMS, one suggestion, the "পুরনো লিংকই রাখুন" choice, non-unique
@@ -324,3 +340,19 @@ names, the confirm's one line, the date instead of a countdown, and a name box i
   - e2e compare pairs for every new screen.
   - Prove that `dist/main.js` boots.
 - **Release:** nothing to switch on and no production data to change. The settings start at 30 and 90.
+
+### 8.1 As built (2026-12-30)
+
+- **One name held at a time:** PostgreSQL can't make a partial unique index on "works_until is in the future" (`now()` is
+  not immutable). The change takes the shop's row lock and an advisory lock on the name it takes, the check reads the
+  history's working rows, and the live slug stays unique; a released name is free with no clean-up job.
+- **The redirect** is answered where the own domain's already is: the storefront's root layout leads every page of a
+  host that isn't the shop's main address there (308), and the server names the current link as the main address of an
+  old link still working. The page cache and the edge keep only 200 pages, and both hosts' kept pages are purged at the
+  change, so no kept copy answers the old host.
+- **The TXT record** asks for `lytro=<code>`, the shop's fixed code (16 hex of a hash of its ID). The check still takes
+  `lytro=<link now>`, and for an active domain every link the shop left.
+- **The reminder** goes at 10:00 Dhaka time on the day 7 days before the old link stops (the lifecycle tick, every
+  5 minutes); the release purge within 5 minutes of the stop.
+- **Notices** use the account notice kind (`account_notice`), which the previous release already reads; the change and
+  the reminder add no new kind.
